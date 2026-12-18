@@ -774,20 +774,22 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
 - **No automatic close.** Starting a year never closes the current one; it is
   refused (400, naming the active year) until that year's close is begun. The
   start date is compared with the department's today (`resolve_org_today`).
-- **What each status admits** (`FinanceService._require_year_accepts`, read
+- **What each status admits** (`FinanceService.require_year_accepts`, read
   under a share lock on the year's row so it waits out a lock that is
-  landing). _New_ — create, edit, add a line item to, or submit a purchase
-  request, expense report or check request — needs a draft or active year.
-  _Finish_ — mark ordered/received/paid, cancel, pay an expense report, issue
-  or void a check — needs only a year that is not locked, so a closing year
-  settles its last bills. Approvals are not gated: a locked year has nothing
+  landing). Every request action — create, edit, add a line item to, submit,
+  mark ordered/received/paid, cancel, pay, issue or void — needs only a year
+  that is not locked. A closing year takes late requests _(owner decision
+  2026-12-18)_: last purchases arrive while the books close, a request draws
+  on the budget only once approved, and every submitted one holds the lock
+  back until it is settled. `GET /fiscal-years/options` offers a closing year
+  until it is locked, and the request forms label it **(Closing)**. Approvals are not gated: a locked year has nothing
   left to approve, which the lock's open-items rule guarantees. Budget
   amendments keep their own rule (refused only when locked).
 - **Open items** (`GET /fiscal-years/{id}/open-items`): purchase requests
   `submitted`, `pending_approval`, `approved`, `ordered` or `received`;
   expense reports and check requests `submitted`, `pending_approval` or
-  `approved`. Drafts are not open items — they moved no money and can no
-  longer be submitted. Each item carries `blocksLock`. The lock re-reads the
+  `approved`. Drafts are not open items — they moved no money, and once the
+  year is locked they can no longer be submitted. Each item carries `blocksLock`. The lock re-reads the
   list under the year's row lock and refuses while any blocking item is
   left, naming the count and the first five numbers.
 - **Outstanding cash advances** _(owner decision 2026-11-01, built
@@ -829,9 +831,8 @@ Receipts**, linked by `receipt_document_id`, migration `c0bf0b155719`).
   A draft has no approvers. Everyone else gets 404. Before this, the approvals
   queue linked an approver without `finance.manage` to a report that answered 404.
 - **The year's close.** Attaching a receipt also passes
-  `require_year_accepts`: a member's (`new`) is refused in a closing or locked
-  year; a finance manager's (`finish`) only in a locked one, so the office can
-  file evidence for what it is settling.
+  `require_year_accepts`, which refuses it only in a locked year: a closing
+  year still takes late reports, so it takes their receipts too.
 - **Screen.** _Expense report_ disables **Submit for Approval** while any line
   has no receipt, with the count of lines still missing one beside it.
 

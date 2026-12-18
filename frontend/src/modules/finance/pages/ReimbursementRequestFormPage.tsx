@@ -19,6 +19,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { fiscalYearService } from '../services/api';
+import { fiscalYearOptionLabel } from '../utils/fiscalYearLabel';
 import { reimbursementRequestService, reimbursementTypeService } from '../services/reimbursementApi';
 import { MAX_MONEY_AMOUNT, MAX_MONEY_MESSAGE } from '../utils/moneyLimits';
 import { Skeleton } from '@/components/ux/Skeleton';
@@ -378,7 +379,7 @@ const ReimbursementRequestFormPage: React.FC = () => {
                 <option value="">Choose a year</option>
                 {years.map((fy) => (
                   <option key={fy.id} value={fy.id}>
-                    {fy.name}
+                    {fiscalYearOptionLabel(fy)}
                   </option>
                 ))}
               </select>
