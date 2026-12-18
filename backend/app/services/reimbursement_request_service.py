@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.api.dependencies import PaginationParams
+from app.api.dependencies import PaginationParams, user_has_permission
 from app.core.utils import list_within_detail_limit
 from app.models.finance import (
     ApprovalChain,
@@ -50,6 +50,7 @@ from app.schemas.reimbursement_request import (
     ReimbursementTypeCreate,
     ReimbursementTypeUpdate,
 )
+from app.services.finance_approver_matching import ApproverDirectory
 from app.services.finance_budget_access import assert_may_charge
 from app.services.finance_service import (
     FinanceEntityNotFoundError,
@@ -74,6 +75,7 @@ from app.services.reimbursement_request_gates import (
     GateResult,
     evaluate_gates,
 )
+from app.services.suspension_policy import is_suspended
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 
@@ -857,6 +859,17 @@ class ReimbursementRequestService:
                     "Attach proof for ", missing, " before you send the claim"
                 )
             )
+        if str(claimer_id) != str(request.requested_by) and not (
+            await self._has_independent_reviewer(request, claimer_id)
+        ):
+            # Neither the member nor the sender may decide the claim, so a
+            # claim sent for the member with nobody else to check it would
+            # wait for ever: the member could not replace it, and the sender
+            # could not decide it. The member's own claim the sender can.
+            raise ValueError(
+                "No other finance manager can check a claim you send for this "
+                "member. Ask the member to send it themselves"
+            )
         request.completion_answers = answers
         request.completion_state = CompletionState.CLAIMED
         request.completion_claimed_at = datetime.now(timezone.utc)
@@ -866,6 +879,20 @@ class ReimbursementRequestService:
         await self.db.flush()
         logger.info("Completion claimed on reimbursement request {}", request.id)
         return await self._reloaded(request_id, org_id)
+
+    async def _has_independent_reviewer(
+        self, request: ReimbursementRequest, claimer_id: str
+    ) -> bool:
+        """Whether a current finance manager other than the member and the
+        sender could decide a claim the sender makes."""
+        directory = ApproverDirectory(self.db, str(request.organization_id))
+        excluded = {str(request.requested_by), str(claimer_id)}
+        return any(
+            str(m.id) not in excluded
+            and not is_suspended(m)
+            and user_has_permission(m, "finance.manage")
+            for m in await directory.active_members()
+        )
 
     async def _claimed(
         self, request_id: str, org_id: str, reviewer_id: str, claim_number: int

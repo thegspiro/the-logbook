@@ -19,6 +19,7 @@ from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestDocument,
 )
+from app.models.user import UserStatus
 from app.services.documents_service import DocumentsService
 from app.services.reimbursement_request_service import ReimbursementRequestService
 from tests.test_finance_budget_owners import _org, _position, _user, _year
@@ -364,6 +365,23 @@ class TestVerifying:
         assert (await _row(db_session, filed["id"])).completion_claimed_by == (
             dept["treasurer"].id
         )
+
+    async def test_the_only_finance_manager_cannot_claim_for_a_member(
+        self, db_session, dept
+    ):
+        dept["deputy"].status = UserStatus.RETIRED
+        await db_session.flush()
+        filed = await _approved(db_session, dept, questions=[])
+        with patch(NOTICES, AsyncMock(return_value=1)):
+            refused = await _claim(db_session, dept["treasurer"], filed["id"], [])
+            assert refused.status_code == 400, refused.text
+            assert "No other finance manager" in refused.json()["detail"]
+            assert (await _row(db_session, filed["id"])).completion_state is None
+
+            own = await _claim(db_session, dept["alice"], filed["id"], [])
+            assert own.status_code == 200, own.text
+            resp = await _verify(db_session, dept["treasurer"], filed["id"])
+        assert resp.status_code == 200, resp.text
 
     async def test_a_decision_on_an_earlier_claim_is_refused(self, db_session, dept):
         filed = await _approved(db_session, dept, questions=[])

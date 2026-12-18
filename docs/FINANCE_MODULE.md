@@ -1103,7 +1103,8 @@ required, proof_required}]`. Once approved, the member answers them
   (`completion_claimed_by`, which may be a finance manager claiming for the
   member) verifies or returns it, and a decision carries the
   `completion_claim_number` the reviewer read, so a page left open on an
-  earlier claim is refused rather than deciding the new one. A
+  earlier claim is refused rather than deciding the new one. A manager may
+  claim for a member only while another finance manager could check it. A
   claim emails the other `finance.manage` holders (`FINANCE_DUTIES`); a verification or
   return emails the member (`FINANCE_REQUESTS`). The detail response carries
   `can_claim`, `can_verify`, `can_attach`, `missing_proof` and each file's
