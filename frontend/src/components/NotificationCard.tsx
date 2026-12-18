@@ -161,7 +161,8 @@ const NotificationCard: React.FC<NotificationCardProps> = ({ notification, onMar
     // A member's training history lives under /members but is gated on Training.
     const destination =
       url.match(/^\/(training|scheduling)(?=[/?#]|$)/)?.[1] ??
-      (/^\/members\/[^/?#]+\/training(?=[/?#]|$)/.test(url) ? 'training' : undefined);
+      (/^\/members\/[^/?#]+\/training(?=[/?#]|$)/.test(url) ? 'training' : undefined) ??
+      (/^\/inventory\/my-equipment(?=[/?#]|$)/.test(url) ? 'inventory' : undefined);
     return !destination || (!modulesLoading && isModuleOn(destination));
   });
   // Stay visually active while expanded for the first time, or if pinned

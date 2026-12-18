@@ -232,6 +232,24 @@ describe('NotificationCard', () => {
       expect(screen.queryByRole('button', { name: 'View My Submissions' })).not.toBeInTheDocument();
     });
 
+    it.each([true, false])('gates a historical My Equipment link on Inventory (Inventory on: %s)', async (on) => {
+      disabledModule = on ? undefined : 'inventory';
+      const user = userEvent.setup();
+      renderWithRouter(
+        <NotificationCard
+          notification={makeNotification({
+            category: 'inventory',
+            action_url: '/inventory/my-equipment',
+          })}
+          onMarkRead={vi.fn()}
+          onTogglePin={vi.fn()}
+        />
+      );
+
+      await expand(user);
+      expect(screen.queryAllByRole('button', { name: 'View Details' })).toHaveLength(on ? 1 : 0);
+    });
+
     it.each([true, false])("gates a link to a member's training history on Training (Training on: %s)", async (on) => {
       disabledModule = on ? undefined : 'training';
       const user = userEvent.setup();
