@@ -2397,5 +2397,19 @@
       "file": "wiki/Module-Scheduling.md",
       "heading": "### The shift detail panel"
     }
+  ],
+  "04-chief-23-grant-finance": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "## Paying From a Grant"
+    },
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Spending Recorded by Finance"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Paying from a grant"
+    }
   ]
 }

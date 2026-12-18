@@ -1,0 +1,66 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — GRANT MONEY GOES THROUGH FINANCE",
+  "series": "Fire Chief Guide",
+  "chapter": "Chapter 7",
+  "title": "Grant Money Goes Through Finance",
+  "callout": "One trail for the grant report and the books",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "form",
+      "section": "Paid from grant",
+      "say": "If you run on grants, the money for a grant purchase now goes through Finance like everything else. Here a member asks to buy a thermal imaging camera."
+    },
+    {
+      "id": "grant",
+      "say": "Paid from grant names the grant. Only grants that are awarded, active or in reporting are offered."
+    },
+    {
+      "id": "line",
+      "say": "Then Grant budget line names the line it comes out of. The Budget box goes away, because the grant line is the only charge."
+    },
+    {
+      "id": "names",
+      "say": "The member sees names only, never the grant's amounts. Check requests and expense reports have the same two boxes."
+    },
+    {
+      "id": "submit",
+      "say": "The draft is saved and submitted for approval. The request shows which grant and line will pay for it."
+    },
+    {
+      "id": "approve",
+      "section": "Reserved, then spent",
+      "say": "On the Approvals page, the chief approves it. Final approval reserves the amount on that grant line."
+    },
+    {
+      "id": "budget",
+      "say": "On the grant's own page, the Budget tab shows it under Reserved: approved in Finance, not yet paid."
+    },
+    {
+      "id": "spent",
+      "say": "When the treasurer pays it, the grant's expenditure is written for you. Its Source reads Finance, and the document number links back to it."
+    },
+    {
+      "id": "trail",
+      "say": "Void or cancel it, and the grant gives the money back. One trail, so the grant report and the books can't disagree."
+    },
+    {
+      "id": "over",
+      "section": "Over a grant's budget",
+      "say": "Going over a line warns the approver and the treasurer. This request would take the camera line past its budget."
+    },
+    {
+      "id": "call",
+      "say": "It doesn't block them. It can still be approved and paid. That's your call."
+    }
+  ]
+}

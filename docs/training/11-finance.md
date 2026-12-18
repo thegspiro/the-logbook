@@ -1502,6 +1502,9 @@ A **cash advance** cannot be voided once an expense report or a returned-cash en
 
 ## Paying From a Grant
 
+<!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
 When a grant the department was awarded pays for something, charge it on the
 Finance request itself. Approval and payment then keep the grant's own page up
 to date, so the grant's report and the treasurer's books show the same

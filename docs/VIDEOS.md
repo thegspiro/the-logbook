@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-255 videos, 0 with a link.
+256 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -192,6 +192,10 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `04-chief-21-guest-qr.mp4`: The Guest Code on the Event's Own QR Page
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › What the guest sees
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › A guest QR code for an event with no kiosk room _(2026-10-25)_
+- `04-chief-23-grant-finance.mp4`: Grant Money Goes Through Finance
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Paying From a Grant
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Paying from a grant
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Spending Recorded by Finance
 
 ## Training Officer, Part 1 (`05-training-officer-guide.md`)
 

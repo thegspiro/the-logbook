@@ -1470,6 +1470,15 @@ needs `finance.manage`. Each line's QuickBooks accounts are set under Finance's
 QuickBooks export settings, **Grant accounts**. Details:
 docs/FINANCE_MODULE.md and docs/GRANTS_FUNDRAISING_MODULE.md.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-23-grant-finance`. A
+requester cannot approve their own request (`assert_different_person`), so
+"submitted and approved" is two people: a member raises and submits it, and the
+chief approves it on Finance › **Approvals**. Choosing a grant line hides the
+**Budget** box (and the restricted-fund box, which this demo department does
+not have). Payment, void and cancel are narrated over the **Expenditures** tab
+rather than performed. The over-budget warning is filmed on the Approvals row;
+it also shows on the document's own page and in the payment dialogs.]**
+
 ### YEAR-END AWARDS: THE HOURS BOARD (added 2026-12-16)
 
 **[SCREEN: Members Admin → Settings → **Hours Board**. Turn on **Show the

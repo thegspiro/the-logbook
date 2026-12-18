@@ -260,6 +260,9 @@ cannot give the second approval as well.
 
 ## Paying from a grant
 
+<!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
 A purchase request, check request or expense line can be charged to a budget
 line of an open grant (Awarded, Active or Reporting) in
 [Grants & Fundraising](Module-Grants-Fundraising) with **Paid from grant**,
