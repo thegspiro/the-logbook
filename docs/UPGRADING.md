@@ -115,6 +115,12 @@ check before each upgrade.
 
 ## Before every upgrade: back up, and do not downgrade to fix a fork
 
+<!-- video: 01-install-05-tls-upgrades.mp4 -->
+<!-- /video -->
+
+<!-- video: 03-admin-12-operations.mp4 -->
+<!-- /video -->
+
 The backend applies database migrations itself when it starts, so the restart
 _is_ the upgrade. Before it:
 

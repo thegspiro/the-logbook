@@ -1,0 +1,2051 @@
+{
+  "01-install-01-quick-install": [
+    {
+      "file": "wiki/Installation.md",
+      "heading": "## Universal Installer"
+    },
+    {
+      "file": "docs/DEPLOYMENT.md",
+      "heading": "## Quick Start (Docker)"
+    }
+  ],
+  "01-install-02-manual-docker": [
+    {
+      "file": "wiki/Deployment-Docker.md",
+      "heading": "## Install Manually"
+    },
+    {
+      "file": "wiki/Installation.md",
+      "heading": "## Docker Compose"
+    }
+  ],
+  "01-install-03-platforms": [
+    {
+      "file": "wiki/Installation.md",
+      "heading": "## Choose a Method"
+    },
+    {
+      "file": "wiki/Deployment-Docker.md",
+      "heading": "## ARM and Raspberry Pi"
+    }
+  ],
+  "01-install-04-verify": [
+    {
+      "file": "wiki/Installation.md",
+      "heading": "## Verification"
+    },
+    {
+      "file": "wiki/Installation.md",
+      "heading": "## Troubleshooting"
+    }
+  ],
+  "01-install-05-tls-upgrades": [
+    {
+      "file": "wiki/Configuration-Security.md",
+      "heading": "## Database & Redis TLS Verification _(updated 2026-08)_"
+    },
+    {
+      "file": "docs/TLS.md",
+      "heading": "## Refusing plaintext"
+    },
+    {
+      "file": "docs/UPGRADING.md",
+      "heading": "## Before every upgrade: back up, and do not downgrade to fix a fork"
+    }
+  ],
+  "02-setup-01-organization": [
+    {
+      "file": "wiki/Onboarding.md",
+      "heading": "#### Step 1: Organization Setup"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### The installation wizard"
+    },
+    {
+      "file": "docs/ONBOARDING_FLOW.md",
+      "heading": "### Organization Setup (`/onboarding/start`)"
+    }
+  ],
+  "02-setup-02-modules": [
+    {
+      "file": "wiki/Onboarding.md",
+      "heading": "#### Step 3: Encryption Key"
+    },
+    {
+      "file": "docs/ONBOARDING_FLOW.md",
+      "heading": "### Module Overview (`/onboarding/modules`)"
+    }
+  ],
+  "02-setup-03-positions": [
+    {
+      "file": "wiki/Onboarding.md",
+      "heading": "#### Step 5: Ranks & Positions"
+    },
+    {
+      "file": "docs/ONBOARDING_FLOW.md",
+      "heading": "### Positions (`/onboarding/positions`)"
+    }
+  ],
+  "02-setup-04-stations": [
+    {
+      "file": "wiki/Onboarding.md",
+      "heading": "#### Step 6: Stations"
+    },
+    {
+      "file": "docs/ONBOARDING_FLOW.md",
+      "heading": "### Stations (`/onboarding/stations`)"
+    }
+  ],
+  "02-setup-05-integrations": [
+    {
+      "file": "wiki/Onboarding.md",
+      "heading": "#### Step 8: IT & Backup Contacts"
+    },
+    {
+      "file": "docs/ONBOARDING_FLOW.md",
+      "heading": "### IT & Backup Contacts (`/onboarding/it-team`)"
+    }
+  ],
+  "02-setup-06-finish": [
+    {
+      "file": "wiki/Onboarding.md",
+      "heading": "#### Step 11: Sign-In Method"
+    },
+    {
+      "file": "docs/ONBOARDING_FLOW.md",
+      "heading": "### Setup Complete (`/onboarding/complete`)"
+    }
+  ],
+  "03-admin-01-organization": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Organization Settings"
+    }
+  ],
+  "03-admin-02-members": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## Importing Members from CSV"
+    }
+  ],
+  "03-admin-03-positions": [
+    {
+      "file": "wiki/Role-System.md",
+      "heading": "## Using the system"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Role and Permission Management"
+    }
+  ],
+  "03-admin-04-security": [
+    {
+      "file": "wiki/Configuration-Security.md",
+      "heading": "# Security Configuration"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Security and Compliance"
+    }
+  ],
+  "03-admin-05-modules": [
+    {
+      "file": "wiki/Configuration-Modules.md",
+      "heading": "## Module-Specific Configuration"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Module Management"
+    }
+  ],
+  "03-admin-06-integrations": [
+    {
+      "file": "docs/training/16-integrations.md",
+      "heading": "## Integrations Overview"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Integrations"
+    }
+  ],
+  "03-admin-07-monitoring": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Error Monitoring"
+    }
+  ],
+  "03-admin-08-maintenance": [
+    {
+      "file": "wiki/Deployment-Production.md",
+      "heading": "## Updating in Production"
+    },
+    {
+      "file": "docs/BACKUP.md",
+      "heading": "## Operational checklist"
+    }
+  ],
+  "03-admin-09-privacy": [
+    {
+      "file": "wiki/Security-Privacy.md",
+      "heading": "## Overview"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Privacy, Retention & Data Rights"
+    }
+  ],
+  "03-admin-10-quick-reference": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "# Administration, Reports & Settings"
+    }
+  ],
+  "03-admin-11-scanner": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Scan Member ID"
+    }
+  ],
+  "03-admin-12-operations": [
+    {
+      "file": "wiki/Security-Audit-Logging.md",
+      "heading": "## Hash Chain Integrity"
+    },
+    {
+      "file": "docs/UPGRADING.md",
+      "heading": "## Before every upgrade: back up, and do not downgrade to fix a fork"
+    }
+  ],
+  "03-admin-13-claude": [
+    {
+      "file": "wiki/Integration-Claude-MCP.md",
+      "heading": "## Setting it up"
+    },
+    {
+      "file": "docs/training/16-integrations.md",
+      "heading": "## Claude (MCP) — asking questions of your Logbook"
+    }
+  ],
+  "03-admin-14-brute-force": [
+    {
+      "file": "wiki/Configuration-Security.md",
+      "heading": "## Brute-Force Controls _(2026-08-17)_"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Too many sign-in attempts"
+    }
+  ],
+  "03-admin-15-id-cards": [
+    {
+      "file": "wiki/Member-ID-Cards.md",
+      "heading": "## The Member ID Cards page _(2026-10-24)_"
+    },
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### The Member ID Cards page"
+    }
+  ],
+  "04-chief-01-dashboard": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## The Dashboard for Administrators"
+    }
+  ],
+  "04-chief-03-events": [
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Creating and Editing Events"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Creating Events (Officers)"
+    }
+  ],
+  "04-chief-04-members": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## Member Profiles"
+    }
+  ],
+  "04-chief-05-elections": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Workflow"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Elections Overview"
+    }
+  ],
+  "04-chief-06-scheduling": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Scheduling Administration"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Scheduling Administration"
+    }
+  ],
+  "04-chief-07-reports": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Reports"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Scheduling Reports"
+    }
+  ],
+  "04-chief-08-daily": [],
+  "04-chief-09-reminders": [
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Reminders and Notifications"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Event Reminders"
+    }
+  ],
+  "05-officer-01-dashboard": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Officer Dashboard"
+    }
+  ],
+  "05-officer-02-recording": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training Records"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Training Record Attachments"
+    }
+  ],
+  "05-officer-03-submissions": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Self-Reported Training"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Reviewing Submissions"
+    }
+  ],
+  "05-officer-04-programs": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training Requirements"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Training Requirements"
+    }
+  ],
+  "05-officer-05-bookends": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### The top of the Training Administration page"
+    }
+  ],
+  "07-secretary-00-intro": [],
+  "07-secretary-01-minutes": [
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## The life of a set of minutes"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Meeting Minutes"
+    }
+  ],
+  "07-secretary-02-publishing": [
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Publishing"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Circulating and adopting minutes"
+    }
+  ],
+  "07-secretary-03-suggestions": [
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Suggestion Boxes _(2026-09-23)_"
+    },
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "## Suggestion Boxes"
+    }
+  ],
+  "07-secretary-04-events": [
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Attendance Finalization and the Lock"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Creating Events (Officers)"
+    }
+  ],
+  "07-secretary-05-roster": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "# Membership Management"
+    }
+  ],
+  "07-secretary-06-documents": [
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "# Documents, Forms & Communications"
+    }
+  ],
+  "07-secretary-07-elections": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Elections Overview"
+    },
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "## Department Messages"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Public Portal Configuration"
+    }
+  ],
+  "07-secretary-08-email-templates": [
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Email Templates (2026-08-07)"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Email Templates"
+    }
+  ],
+  "07-secretary-09-weekly": [],
+  "09-pipelines-officer-01-enrolling": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Building & enrolling"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Enrolling Members"
+    }
+  ],
+  "09-pipelines-officer-02-progress": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Phases that gate"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Phases & Advancing"
+    }
+  ],
+  "09-pipelines-officer-03-recert": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Recert cycle"
+    },
+    {
+      "file": "docs/TRAINING_PROGRAMS.md",
+      "heading": "#### Recertification Cycle (Progress Reset)"
+    }
+  ],
+  "09-pipelines-officer-04-alerts": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Enrollment expiry and reopen"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### When an Enrollment Runs Out of Time"
+    }
+  ],
+  "10-pipelines-01-progress": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Student progress view"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Viewing Your Own Progress (Members)"
+    }
+  ],
+  "10-pipelines-02-automatic": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### What updates pipeline progress automatically"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### What Automatically Updates Progress"
+    }
+  ],
+  "10-pipelines-03-pace": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Attendance phase warning"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Attending a session for a phase you have not reached"
+    }
+  ],
+  "11-build-01-program": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Building & enrolling"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Building a Training Pipeline"
+    }
+  ],
+  "11-build-02-requirements": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Building a Training Pipeline"
+    }
+  ],
+  "11-build-03-launch": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Building a Training Pipeline"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Enrolling Members"
+    }
+  ],
+  "11-build-04-rules": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Recert cycle"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "#### Deadline reminders, per program"
+    }
+  ],
+  "12-elections-01-setup": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Election Settings"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Creating an Election"
+    }
+  ],
+  "12-elections-02-ballot": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Ballot Builder and Voting Methods"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Configuring Ballot Items"
+    }
+  ],
+  "12-elections-03-voters": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Voter Eligibility"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Voter Eligibility & Overrides"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Opening an Election"
+    }
+  ],
+  "12-elections-04-voting": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Casting Votes"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Casting Votes"
+    }
+  ],
+  "12-elections-05-proxy-monitor": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Proxy Voting"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Proxy Voting"
+    }
+  ],
+  "12-elections-06-results": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Closing, Results and Reporting"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Monitoring & Results"
+    }
+  ],
+  "12-elections-07-runoffs": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Runoffs"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Runoff Elections"
+    }
+  ],
+  "12-elections-08-auditing": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Anonymity, Audit and Forensics"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Vote Integrity & Forensics"
+    }
+  ],
+  "12-elections-09-nominations": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Nominations"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## The Nomination Phase"
+    }
+  ],
+  "12-elections-10-paper": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Paper Ballots and Attestation"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Paper Ballots & Attestation"
+    }
+  ],
+  "12-elections-11-automation": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Lifecycle Automation"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Reminders & Lifecycle Automation"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## The Certified Results Package"
+    }
+  ],
+  "12a-why-cant-vote": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Eligibility Roster"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Voter Eligibility & Overrides"
+    }
+  ],
+  "12b-test-ballots": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Test Ballots"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Test Ballot"
+    }
+  ],
+  "12c-closed-early": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Closing"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Closing an Election"
+    }
+  ],
+  "12d-vote-receipt": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Vote Receipts"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Vote Receipt Verification"
+    }
+  ],
+  "12e-proxy": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Proxy Voting"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Authorizing a Proxy"
+    }
+  ],
+  "12f-runoffs": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Runoffs"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Runoff Elections"
+    }
+  ],
+  "12g-quorum": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Defaults"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Defaults"
+    }
+  ],
+  "12h-no-reopen": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Election Statuses"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Closing an Election"
+    }
+  ],
+  "12i-disputed": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Anonymity, Audit and Forensics"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Integrity & Audit"
+    }
+  ],
+  "12j-voting-method": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Methods and Conditions"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### How is the Winner Determined?"
+    }
+  ],
+  "12k-pre-meeting-package": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Pre-Meeting Package"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## The Pre-Meeting Package"
+    }
+  ],
+  "12l-paper-attest": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Paper Ballots and Attestation"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Officer Attestation"
+    }
+  ],
+  "12m-accept-nomination": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Nominations"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## The Nomination Phase"
+    }
+  ],
+  "12n-runs-itself": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Lifecycle Automation"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Reminders & Lifecycle Automation"
+    }
+  ],
+  "12o-tie-rule": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Methods and Conditions"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Tie Handling"
+    }
+  ],
+  "12p-merge-write-ins": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Methods and Conditions"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Write-In Consolidation"
+    }
+  ],
+  "12q-certified-results": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Reports"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## The Certified Results Package"
+    }
+  ],
+  "13-store-01-setup": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Turning the Store On"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "## Where it lives"
+    }
+  ],
+  "13-store-02-catalog": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Building the Catalog"
+    }
+  ],
+  "13-store-03-windows": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Order Windows"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "## Order windows"
+    }
+  ],
+  "13-store-04-member": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Placing an Order (Member View)"
+    }
+  ],
+  "13-store-05-orders": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Working the Orders"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "## Order lifecycle"
+    }
+  ],
+  "13-store-06-paypal": [
+    {
+      "file": "wiki/Integration-PayPal.md",
+      "heading": "## Key Features"
+    },
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Automatic PayPal Reconciliation"
+    },
+    {
+      "file": "docs/STOREFRONT_PAYPAL.md",
+      "heading": "## How a payment is matched"
+    }
+  ],
+  "13-store-07-vendor": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Closing a Window and Ordering from the Vendor"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "## Exports"
+    }
+  ],
+  "13-store-08-workflow-counts": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Working the Orders"
+    }
+  ],
+  "13a-pay-from-phone": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Paying (Member View)"
+    },
+    {
+      "file": "docs/STOREFRONT_PAYPAL.md",
+      "heading": "## Payment buttons (all methods)"
+    }
+  ],
+  "13b-no-zelle-button": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Paying (Member View)"
+    },
+    {
+      "file": "docs/STOREFRONT_PAYPAL.md",
+      "heading": "## Payment buttons (all methods)"
+    }
+  ],
+  "13c-sent-not-paid": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Paying (Member View)"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "### Recording money"
+    }
+  ],
+  "13d-close-the-window": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Closing a Window and Ordering from the Vendor"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "## Order windows"
+    }
+  ],
+  "13e-paypal-marks-paid": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Automatic PayPal Reconciliation"
+    },
+    {
+      "file": "docs/STOREFRONT_PAYPAL.md",
+      "heading": "## How a payment is matched"
+    }
+  ],
+  "13f-two-statuses": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Two statuses, not one"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "## Order lifecycle"
+    }
+  ],
+  "13g-unpaid-rule": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Unpaid orders — your department's rule"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "### Payment policy"
+    }
+  ],
+  "13h-record-how-paid": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Record how they _actually_ paid"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "### Recording money"
+    }
+  ],
+  "13i-tell-vendor-members": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Telling the Vendor, and Telling the Members"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "### The vendor order"
+    }
+  ],
+  "13j-nine-emails": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Notifications"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "## Notifications"
+    }
+  ],
+  "13k-preview-email": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Seeing one before you send it"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "### Previewing a notice"
+    }
+  ],
+  "13l-test-to-me": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Sending it to yourself"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "### Previewing a notice"
+    }
+  ],
+  "13m-rewrite-store-email": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Rewriting one properly"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Department Store templates"
+    }
+  ],
+  "13n-reworded-never-arrived": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### When it doesn't do what you expect"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "### Wording and templates"
+    }
+  ],
+  "14-cohorts-01-syllabus": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Building a syllabus"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Building a Course Syllabus"
+    }
+  ],
+  "14-cohorts-02-generate": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Generating a cohort"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Generating a Cohort"
+    }
+  ],
+  "14-cohorts-03-changes": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Running a cohort"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Running a Cohort"
+    }
+  ],
+  "14-cohorts-04-gotchas": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Edge cases"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Cohorts vs. Recurring Sessions"
+    }
+  ],
+  "15-skills-01-sheet": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Building a skill sheet"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "## Creating a Template"
+    }
+  ],
+  "15-skills-02-running": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Running a test"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "## Administering a Skills Test"
+    }
+  ],
+  "15-skills-03-validate": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Officer validation"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "## Officer Validation"
+    }
+  ],
+  "15-skills-04-conflict": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Your scoring saves itself"
+    }
+  ],
+  "15-skills-05-visibility": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Who sees a result"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "## Who Sees a Result — Disclosure Settings"
+    }
+  ],
+  "15-skills-06-release": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Releasing a withheld result"
+    }
+  ],
+  "15-skills-07-withdraw": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Void, cancel, delete"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "## Withdrawing a Result — Void, Cancel, Delete"
+    }
+  ],
+  "15-skills-08-practice": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Practice mode"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "## Practice Mode"
+    }
+  ],
+  "15-skills-09-member": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### What the member sees"
+    },
+    {
+      "file": "docs/SKILLS_TESTING_FEATURE.md",
+      "heading": "## 18. Member-Facing Results _(2026-08-08)_"
+    }
+  ],
+  "15-skills-10-snapshot": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### A completed scorecard is frozen"
+    },
+    {
+      "file": "docs/SKILLS_TESTING_FEATURE.md",
+      "heading": "## 17. Scorecard Integrity _(2026-08-08)_"
+    }
+  ],
+  "15a-my-results": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Your Skills Tests"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### What the member sees"
+    }
+  ],
+  "15b-void-cancel-delete": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Void, cancel, delete"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "## Withdrawing a Result — Void, Cancel, Delete"
+    }
+  ],
+  "15c-deliver-in-person": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Who sees a result"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### When they see it — Release"
+    }
+  ],
+  "15d-scores-only": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Who sees a result"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### What the member sees — Results disclosure"
+    }
+  ],
+  "15e-autosave": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Your scoring saves itself"
+    },
+    {
+      "file": "docs/SKILLS_TESTING_FEATURE.md",
+      "heading": "### 17.3 Autosave"
+    }
+  ],
+  "15f-seven-hours": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### The timer records what you measured"
+    },
+    {
+      "file": "docs/SKILLS_TESTING_FEATURE.md",
+      "heading": "### 17.2 The Examiner's Stopwatch Is Trusted"
+    }
+  ],
+  "15g-snapshot": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### A completed scorecard is frozen"
+    },
+    {
+      "file": "docs/SKILLS_TESTING_FEATURE.md",
+      "heading": "### 17.1 Every Test Freezes Its Template"
+    }
+  ],
+  "15h-practice": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Practice mode"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "## Practice Mode"
+    }
+  ],
+  "15i-any-member-examines": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Running a test"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Who can run a test"
+    }
+  ],
+  "15j-not-your-own": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "### Separation of duties"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Separation of Duties"
+    }
+  ],
+  "15k-deduct-not-fail": [
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Pass or fail"
+    },
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "#### A failed step that costs points without ending the test"
+    }
+  ],
+  "16-compliance-01-forecast": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Compliance Forecast"
+    }
+  ],
+  "16-compliance-02-configure": [
+    {
+      "file": "wiki/Compliance-Configuration.md",
+      "heading": "# Compliance Configuration"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Compliance Settings"
+    }
+  ],
+  "16-compliance-03-reports": [
+    {
+      "file": "wiki/Compliance-Configuration.md",
+      "heading": "## Reports"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Bulk and Reporting Exports (Reports Tab)"
+    }
+  ],
+  "16-compliance-04-qualifications": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Department Qualifications _(2026-12-11)_"
+    }
+  ],
+  "16-reports-00-completion": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Shift Completion Reports"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Shift Completion Reports"
+    }
+  ],
+  "16-reports-01-batch": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Shift Reports"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Reviewing Shift Reports"
+    }
+  ],
+  "16-training-01-events": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training Sessions & Attendance Credit"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Finalizing a Training Session"
+    }
+  ],
+  "16-training-02-external": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## External Training Integration"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## External Training Integrations"
+    }
+  ],
+  "16-training-03-links": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training Sessions & Attendance Credit"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Linking a Session to What It Counts Toward"
+    }
+  ],
+  "6-member-02-dashboard": [
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "## Your Dashboard"
+    }
+  ],
+  "6-member-03-events": [
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## RSVP, Attendees and the Waitlist"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Viewing and RSVPing to Events"
+    }
+  ],
+  "6-member-04-training": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## My Training Dashboard"
+    }
+  ],
+  "6-member-05-scheduling": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## The Shift Board"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "## The Schedule Board and Standing Shifts"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## My Issued Gear"
+    }
+  ],
+  "6-member-06-documents": [
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "## Documents Overview"
+    },
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## Member Directory"
+    }
+  ],
+  "6-member-07-profile": [
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "## Account Settings"
+    },
+    {
+      "file": "docs/training/17-privacy-data-rights.md",
+      "heading": "## Your Privacy Choices"
+    }
+  ],
+  "6-member-08-your-scope": [
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "### What's on the dashboard"
+    },
+    {
+      "file": "docs/training/17-privacy-data-rights.md",
+      "heading": "## Downloading Your Data"
+    }
+  ],
+  "8a-rsvp": [
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### RSVP"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Viewing and RSVPing to Events"
+    }
+  ],
+  "8aa-email-footer": [
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Email Footer Library (2026-08-10)"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Email footers"
+    }
+  ],
+  "8ab-tell-the-truck": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Supply Tracking: the Shelf and the Truck as One Loop"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Recording what you used, and the report it raises"
+    }
+  ],
+  "8ac-receive-stock": [
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "### Tracking and stock"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Receiving a delivery"
+    }
+  ],
+  "8ad-reorder-alert": [
+    {
+      "file": "wiki/Module-Medical-Supplies.md",
+      "heading": "## On-hand comes from the lots"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Where \"on hand\" comes from"
+    }
+  ],
+  "8ae-lots-aboard": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### Lots aboard, not one lot per position"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Lots Aboard"
+    }
+  ],
+  "8af-room-qr": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "## Check-In QR Codes"
+    }
+  ],
+  "8ah-claim-shift": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### Signing up"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "## Open Shifts"
+    }
+  ],
+  "8ai-standing-shift": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Standing Shifts"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Standing shifts"
+    }
+  ],
+  "8ak-seal-not-full": [
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "## Equipment checks"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Sealed Containers"
+    }
+  ],
+  "8al-watch-desk-printer": [
+    {
+      "file": "wiki/Module-Label-Printing.md",
+      "heading": "## Registering a printer"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "## Printing Station Documents"
+    }
+  ],
+  "8am-org-chart": [
+    {
+      "file": "wiki/Module-Governance-Org-Chart.md",
+      "heading": "# Governance — Organizational Chart"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Governance: Organizational Chart"
+    }
+  ],
+  "8an-life-members-ballot": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Eligible Voter Types"
+    },
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### How class and status affect elections"
+    }
+  ],
+  "8ao-testing-module": [
+    {
+      "file": "wiki/Module-Testing-Checklist.md",
+      "heading": "## Where did `/testing` go?"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Testing Checklist Module"
+    }
+  ],
+  "8ap-check-template": [
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "### Authoring and performing a check"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Building a Check Template"
+    }
+  ],
+  "8aq-thread-colour": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Personalization"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "## Personalization"
+    }
+  ],
+  "8ar-suggestion-box": [
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Suggestion Boxes _(2026-09-23)_"
+    },
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### What \"anonymous\" means here"
+    }
+  ],
+  "8as-label-room": [
+    {
+      "file": "wiki/Module-Label-Printing.md",
+      "heading": "## Printing labels"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Choosing which items to label"
+    }
+  ],
+  "8at-close-out": [
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "### Stage types"
+    },
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "## Stage Types"
+    }
+  ],
+  "8au-whos-going": [
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Who's going"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Who's going, RSVP and the waitlist"
+    }
+  ],
+  "8av-old-wording": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### Previous version (wording from before the redesign)"
+    }
+  ],
+  "8aw-email-links": [
+    {
+      "file": "docs/EMAIL_DELIVERABILITY.md",
+      "heading": "### Links inside emails _(2026-09-24)_"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### The email link address"
+    }
+  ],
+  "8ax-email-choices": [
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Member emails and notification stacks _(2026-09-28)_"
+    },
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### Member notification controls"
+    }
+  ],
+  "8ay-required-email": [
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Member emails and notification stacks _(2026-09-28)_"
+    },
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "#### Which emails are required — Member Emails & Texts"
+    }
+  ],
+  "8az-compliance-box": [
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Suggestion Boxes _(2026-09-23)_"
+    },
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "## Suggestion Boxes"
+    }
+  ],
+  "8b-compliance": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## My Training Dashboard"
+    }
+  ],
+  "8ba-idea-board": [
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### The idea board"
+    }
+  ],
+  "8bb-former-member": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Former Members Who Rejoin"
+    }
+  ],
+  "8bc-hours-resubmit": [
+    {
+      "file": "wiki/Module-Admin-Hours.md",
+      "heading": "## Members correct their own entries _(2026-09-27)_"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### My Admin Hours"
+    }
+  ],
+  "8bd-finalize-drill": [
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Finalizing"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Finalizing attendance"
+    }
+  ],
+  "8be-public-form": [
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### Public Forms"
+    }
+  ],
+  "8bf-put-away": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Putting items away by scanning"
+    }
+  ],
+  "8bg-not-seen": [
+    {
+      "file": "wiki/Inventory-NFC-Tags.md",
+      "heading": "### Items not seen"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Items not seen"
+    }
+  ],
+  "8bi-sign-off": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "## Sign-offs: Multi-Signer Approval"
+    }
+  ],
+  "8bj-look-under-more": [
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "## Navigation Sidebar"
+    },
+    {
+      "file": "docs/training/10-mobile-pwa.md",
+      "heading": "### The Top Bar and the Menu"
+    }
+  ],
+  "8bk-gear-request": [
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "## Gear Requests"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### What the member is told"
+    }
+  ],
+  "8bl-leave-covers": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Managing Leaves"
+    }
+  ],
+  "8bm-drill-time": [
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Series management"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Managing Recurring Event Series"
+    }
+  ],
+  "8bn-outside-shift": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Shifts With Other Departments"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "## Shifts with Other Departments"
+    }
+  ],
+  "8bo-new-badge-code": [
+    {
+      "file": "wiki/Member-ID-Cards.md",
+      "heading": "## Badge codes and printing CR80 ID cards _(2026-10-05)_"
+    },
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Badge Codes"
+    }
+  ],
+  "8bp-not-eligible": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Your shifts on the dashboard"
+    }
+  ],
+  "8bq-held-offline": [
+    {
+      "file": "wiki/Security-Authentication.md",
+      "heading": "### Offline Queues Belong to the Member Who Queued Them"
+    },
+    {
+      "file": "docs/training/10-mobile-pwa.md",
+      "heading": "### Queued Work Is Sent Only by the Member Who Saved It"
+    }
+  ],
+  "8br-sign-out": [
+    {
+      "file": "wiki/Security-Authentication.md",
+      "heading": "### Sign-Out Is Confirmed, Not Assumed"
+    },
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "## Sign-In and Session Problems"
+    }
+  ],
+  "8bs-late-recruit": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Running a cohort"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Running a Cohort"
+    }
+  ],
+  "8bt-waiting-on": [
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    },
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### The Approvals screen"
+    }
+  ],
+  "8bu-finalized-typo": [
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Editing a finalized event"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Editing a finalized event"
+    }
+  ],
+  "8bv-checklist-advance": [
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "### Day to day"
+    },
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "### Advancing to Next Stage"
+    }
+  ],
+  "8bw-hours-board": [
+    {
+      "file": "wiki/Module-Hours-Board.md",
+      "heading": "## Settings"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Hours for Year-End Awards: the Hours Board _(2026-12-16)_"
+    }
+  ],
+  "8c-shift-swap": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Swaps, Trades and Time Off"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "## Shift Swap Requests"
+    }
+  ],
+  "8d-qr-check-in": [
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### QR code and self check-in"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### For Officers (Setting Up Check-In)"
+    }
+  ],
+  "8e-election": [
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Workflow"
+    },
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Creating an Election"
+    }
+  ],
+  "8f-new-member": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## Adding Members"
+    }
+  ],
+  "8g-two-factor": [
+    {
+      "file": "docs/MFA.md",
+      "heading": "### Enrollment (My Account → Security)"
+    },
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "## Account Settings"
+    }
+  ],
+  "8h-schedule-board": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### What the board shows"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Reading the month"
+    }
+  ],
+  "8i-calendar-feed": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Member Conveniences and Automation"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Subscribe to your shifts in your calendar"
+    }
+  ],
+  "8j-end-of-shift-checks": [
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### Close-out rules"
+    },
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Close-Out Rules and Other Shift Settings"
+    }
+  ],
+  "8k-data-export": [
+    {
+      "file": "wiki/Security-Privacy.md",
+      "heading": "## Personal Data Export"
+    },
+    {
+      "file": "docs/training/17-privacy-data-rights.md",
+      "heading": "## Downloading Your Data"
+    }
+  ],
+  "8l-texts": [
+    {
+      "file": "wiki/Security-Privacy.md",
+      "heading": "## Consent"
+    },
+    {
+      "file": "docs/training/17-privacy-data-rights.md",
+      "heading": "## Your Privacy Choices"
+    }
+  ],
+  "8m-unwaive": [
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    },
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Reversing a Waiver"
+    }
+  ],
+  "8n-duplicate-payment": [
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    },
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Recording Payments"
+    }
+  ],
+  "8r-push": [
+    {
+      "file": "docs/training/10-mobile-pwa.md",
+      "heading": "### Turning On Push"
+    }
+  ],
+  "8s-bottom-bar": [
+    {
+      "file": "docs/training/10-mobile-pwa.md",
+      "heading": "### Choosing Your Bottom-Bar Tabs"
+    }
+  ],
+  "8t-csv-import": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## Importing Members from CSV"
+    }
+  ],
+  "8u-quiet-import": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Welcome Emails Are Off by Default for Imports"
+    }
+  ],
+  "8v-cant-delete": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### When Deletion Is Refused"
+    }
+  ],
+  "8w-officer-signature": [
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "### Officer Signature Variables"
+    },
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Signing notices with an officer's name"
+    }
+  ],
+  "8x-own-file": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "### After Conversion, the File Stays Confidential"
+    }
+  ],
+  "8y-freshness": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Freshness window"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Freshness Window — \"taken within the last N days\""
+    }
+  ],
+  "8z-course-ids": [
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Course-library links"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Picking Courses from the Library"
+    }
+  ]
+}

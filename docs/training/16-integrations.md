@@ -52,6 +52,9 @@ Most members never open this page. The parts a member may meet are the
 
 ## Integrations Overview
 
+<!-- video: 03-admin-06-integrations.mp4 -->
+<!-- /video -->
+
 Open **Administration → Forms & Comms → Integrations**. The menu entry appears
 only when the Integrations module is turned on for your department.
 
@@ -1869,6 +1872,9 @@ own page repeats them.
 ---
 
 ## Claude (MCP) — asking questions of your Logbook
+
+<!-- video: 03-admin-13-claude.mp4 -->
+<!-- /video -->
 
 **Claude (MCP)** lets Claude answer questions about your department's Logbook.
 It works with Claude Code, Claude Desktop and claude.ai. MCP stands for Model

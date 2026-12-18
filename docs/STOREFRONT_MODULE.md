@@ -37,6 +37,9 @@ forty job shirts a year.
 
 ## Where it lives
 
+<!-- video: 13-store-01-setup.mp4 -->
+<!-- /video -->
+
 | Path                     | Page                                                            | Permission          |
 | ------------------------ | --------------------------------------------------------------- | ------------------- |
 | `/store`                 | Member storefront — browse the open window, build a cart, order | `storefront.view`   |
@@ -108,6 +111,12 @@ out in the same second get distinct numbers rather than one of them getting a 50
 
 ## Order windows
 
+<!-- video: 13-store-03-windows.mp4 -->
+<!-- /video -->
+
+<!-- video: 13d-close-the-window-vertical.mp4 -->
+<!-- /video -->
+
 A window is an ordering period. Statuses: `draft` → `scheduled` → `open` →
 `closed` → `fulfilled`, plus `cancelled`.
 
@@ -165,6 +174,12 @@ and silently under-reported any window larger than that.
 ---
 
 ## Order lifecycle
+
+<!-- video: 13-store-05-orders.mp4 -->
+<!-- /video -->
+
+<!-- video: 13f-two-statuses-vertical.mp4 -->
+<!-- /video -->
 
 **Fulfillment status** (`store_orders.status`): `submitted`,
 `awaiting_payment`, `paid`, `ordered`, `ready_for_pickup`, `fulfilled`,
@@ -334,6 +349,9 @@ never hidden — including when no method is configured at all.
 
 ### Payment policy
 
+<!-- video: 13g-unpaid-rule-vertical.mp4 -->
+<!-- /video -->
+
 `StoreSettings.payment_policy` decides what an unpaid order is allowed to do.
 Departments genuinely differ here and both directions are defensible, so the
 default is `none` — the behaviour a store already had before the setting
@@ -373,6 +391,9 @@ does.
 
 ### The vendor order
 
+<!-- video: 13i-tell-vendor-members-vertical.mp4 -->
+<!-- /video -->
+
 `POST /store/windows/{id}/vendor-order` records that the bulk order has gone
 out, and is the step between "ordering closed" and "come pick it up" — the one
 members chase. It does three things in one call so they cannot drift apart:
@@ -404,6 +425,12 @@ vendor received, so recording them as ordered would be a lie the member
 discovers at pickup.
 
 ### Recording money
+
+<!-- video: 13c-sent-not-paid-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 13h-record-how-paid-vertical.mp4 -->
+<!-- /video -->
 
 | Action         | Endpoint                            | Effect                                                                                                                                                                         |
 | -------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -482,6 +509,9 @@ being stored and served back to members.
 
 ## Personalization
 
+<!-- video: 8aq-thread-colour-vertical.mp4 -->
+<!-- /video -->
+
 Per-product: enable it, optionally require it, set the label the member sees
 ("Name for embroidery"), a max length, and an optional surcharge.
 
@@ -493,6 +523,9 @@ listed separately.
 ---
 
 ## Notifications
+
+<!-- video: 13j-nine-emails-vertical.mp4 -->
+<!-- /video -->
 
 Email via `storefront_notification_service.py`. Every notice the module sends
 is switched by exactly one setting, so the Notifications panel is a complete
@@ -545,6 +578,12 @@ address is never disclosed to the rest of the department.
 
 ### Previewing a notice
 
+<!-- video: 13k-preview-email-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 13l-test-to-me-vertical.mp4 -->
+<!-- /video -->
+
 `GET /store/settings/notifications/{notice}/preview` (permission
 `storefront.manage`) renders any of the ten against a sample order or window
 and returns the subject, HTML and plain-text bodies, who receives it, whether
@@ -592,6 +631,9 @@ logged to `message_history` under the notice's own `storefront_*` type and
 audited as `store_notification_test_sent`.
 
 ### Wording and templates
+
+<!-- video: 13n-reworded-never-arrived-vertical.mp4 -->
+<!-- /video -->
 
 Every notice is editable in **Communications → Email Templates**, as
 `EmailTemplateType.STOREFRONT_*`. The defaults live in
@@ -683,6 +725,9 @@ typed note, so the default reads correctly either way.
 ---
 
 ## Exports
+
+<!-- video: 13-store-07-vendor.mp4 -->
+<!-- /video -->
 
 `GET /store/orders/export` produces a line-level CSV for a window or status —
 the file you hand a vendor or a treasurer.

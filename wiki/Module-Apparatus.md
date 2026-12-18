@@ -315,6 +315,9 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
 
 ## Equipment checks
 
+<!-- video: 8ak-seal-not-full-vertical.mp4 -->
+<!-- /video -->
+
 Equipment checklists belong to the Inventory module (a checklist is a list of
 inventory items) and are documented in full in
 [Inventory → Authoring and performing a check](Module-Inventory#authoring-and-performing-a-check).

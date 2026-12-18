@@ -253,12 +253,18 @@ roster locks.
 
 ## The Schedule Board and Standing Shifts
 
+<!-- video: 6-member-05-scheduling.mp4 -->
+<!-- /video -->
+
 The **Schedule** tab is a board. It tells you whether each shift still needs
 somebody, and lets you take the seat without leaving the page. For the phone
 layout, see
 [The schedule on a phone](./10-mobile-pwa.md#the-schedule-on-a-phone).
 
 ### Reading the month
+
+<!-- video: 8h-schedule-board-vertical.mp4 -->
+<!-- /video -->
 
 Each shift carries a small label (a _chip_):
 
@@ -310,6 +316,9 @@ finalizing all happen in Shift Details.
 ![The September board: urgent days of red open-seat chips, the member's own blue You + 0 chip, past days struck through as closed, and the selected day's panel listing each crew's open seats, one badged Closed to signups](./images/19-34-schedule-board-desktop.png)
 
 ### Standing shifts
+
+<!-- video: 8ai-standing-shift-vertical.mp4 -->
+<!-- /video -->
 
 A _standing shift_ is a repeating claim on a seat, such as "every Tuesday
 night". To start one, select a day, then **Make this every Tuesday night…**
@@ -615,6 +624,9 @@ period (see [Reports](./08-admin-reports.md#available-report-types)).
 
 ### Your shifts on the dashboard
 
+<!-- video: 8bp-not-eligible-vertical.mp4 -->
+<!-- /video -->
+
 The dashboard's **Next 30 Days** list shows your own shifts (marked **Yours**),
 open shifts you can sign up for, and upcoming events. A line at the bottom
 says how many more lie beyond 30 days. **All Shifts** opens the schedule on
@@ -629,6 +641,9 @@ Shifts** for that.
 ---
 
 ## Open Shifts
+
+<!-- video: 8ah-claim-shift-vertical.mp4 -->
+<!-- /video -->
 
 The **Open Shifts** tab lists shifts that still need people. The top of the
 tab says: _"Shifts with open seats. Sign up for one and it goes straight onto
@@ -831,6 +846,9 @@ member compare lists and see different shifts, that is why.
 ---
 
 ## Shifts with Other Departments
+
+<!-- video: 8bn-outside-shift-vertical.mp4 -->
+<!-- /video -->
 
 If you ride a neighbouring department's apparatus, you can log that time so
 it counts toward your hours.
@@ -1095,6 +1113,9 @@ _(2026-12-16)_ A negative minimum staffing is refused. Before, it was saved.
 ---
 
 ## Printing Station Documents
+
+<!-- video: 8al-watch-desk-printer-vertical.mp4 -->
+<!-- /video -->
 
 Two things crews read on paper can be printed on a **receipt printer** at the
 watch desk: the **shift roster** and an **apparatus check sheet**. Both use a
@@ -1578,6 +1599,9 @@ confirm.
 ---
 
 ## Shift Swap Requests
+
+<!-- video: 8c-shift-swap-vertical.mp4 -->
+<!-- /video -->
 
 A swap starts from the shift you are giving up.
 
@@ -2264,6 +2288,9 @@ card**. Save.
 
 ### Close-Out Rules and Other Shift Settings
 
+<!-- video: 8j-end-of-shift-checks-vertical.mp4 -->
+<!-- /video -->
+
 These settings are under **Scheduling Settings → General**, for administrators
 who can manage scheduling settings.
 
@@ -2296,6 +2323,9 @@ each cycle.
 ### Before and During the Shift
 
 #### Subscribe to your shifts in your calendar
+
+<!-- video: 8i-calendar-feed-vertical.mp4 -->
+<!-- /video -->
 
 You can see your shifts in Google Calendar, Apple Calendar or Outlook.
 
@@ -2382,6 +2412,9 @@ goes back where the department requires review. Saving unchanged values keeps
 the approval, and training credit is not granted twice.
 
 ### Scheduling Reports
+
+<!-- video: 04-chief-07-reports.mp4 -->
+<!-- /video -->
 
 Open **Scheduling Reports** from the Scheduling Administration hub. You need
 the **Manage schedules** permission. It has five tabs:
@@ -2775,6 +2808,9 @@ are waiting.
 | The same shift is submitted online and offline | The second set is skipped as already reported                    |
 
 ### Reviewing Shift Reports
+
+<!-- video: 16-reports-01-batch.mp4 -->
+<!-- /video -->
 
 If your department requires review, reports wait for a reviewer before the
 member can see them. Reviewers are officers who can manage training records.
@@ -3445,6 +3481,9 @@ The status always comes from the number. Confirming 18 of 24 files a
 
 #### Sealed Containers
 
+<!-- video: 8ak-seal-not-full-vertical.mp4 -->
+<!-- /video -->
+
 A drug bag, trauma kit or sealed pack can be marked as **closed with a numbered
 tamper seal**. On the check, it shows a seal card:
 
@@ -3679,6 +3718,9 @@ things anyone stocks.
 
 #### Recording what you used, and the report it raises
 
+<!-- video: 8ab-tell-the-truck-vertical.mp4 -->
+<!-- /video -->
+
 Each item offers these actions:
 
 | Action                  | What it records                                                                                                                                                       | Who can use it                                 |
@@ -3703,6 +3745,9 @@ by **+**, a swap or a check — the report clears, along with the reporter's nam
 and note. An item with no par clears on any restock.
 
 #### Lots Aboard
+
+<!-- video: 8ae-lots-aboard-vertical.mp4 -->
+<!-- /video -->
 
 One item can carry units from several lots with different expiry dates. The
 Logbook records each lot aboard separately:
@@ -3813,6 +3858,9 @@ date.
 ---
 
 ### Building a Check Template
+
+<!-- video: 8ap-check-template-vertical.mp4 -->
+<!-- /video -->
 
 This part is for officers who can create and edit equipment check templates.
 The seeded **Quartermaster** position can. Building a checklist does not, on
@@ -4655,6 +4703,9 @@ to complete.
 > still goes out.
 
 ### Scheduling Administration
+
+<!-- video: 04-chief-06-scheduling.mp4 -->
+<!-- /video -->
 
 Everything an officer sets up for the schedule is under **Administration →
 Scheduling Admin**, beside Training Admin and Inventory Admin. Every page there

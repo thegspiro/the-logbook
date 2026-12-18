@@ -151,6 +151,9 @@ only finance rights open.
 
 ### Approval chains
 
+<!-- video: 8bt-waiting-on-vertical.mp4 -->
+<!-- /video -->
+
 **Approval Chains** (`finance.configure_approvals`) defines who approves what, in
 order. A chain applies to one type — purchase requests, expense reports or check
 requests — and routes only that type: a purchase chain never routes an expense
@@ -309,6 +312,12 @@ or closes anything.
 3. A locked year reads **Closed** and nothing in it changes.
 
 ## Dues
+
+<!-- video: 8m-unwaive-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8n-duplicate-payment-vertical.mp4 -->
+<!-- /video -->
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
 amount, frequency, due date, grace period, late fee, fiscal year, the

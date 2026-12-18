@@ -78,6 +78,12 @@ certified results, audit logging and ballot forensics.
 
 ## Workflow
 
+<!-- video: 04-chief-05-elections.mp4 -->
+<!-- /video -->
+
+<!-- video: 8e-election-vertical.mp4 -->
+<!-- /video -->
+
 1. **Create Election** — Set title, type, candidates, voting period,
    eligibility rules, and optionally link to a meeting or event
 2. **Nominations (optional)** — Open a nomination phase where members nominate
@@ -94,6 +100,9 @@ certified results, audit logging and ballot forensics.
 7. **Archive** — Election and all ballots are preserved for audit
 
 ### Election Statuses
+
+<!-- video: 12h-no-reopen-vertical.mp4 -->
+<!-- /video -->
 
 | Status        | Meaning                                                                 |
 | ------------- | ----------------------------------------------------------------------- |
@@ -139,6 +148,9 @@ from that election's own endpoints (W50-78):
 
 ## Voter Eligibility
 
+<!-- video: 12-elections-03-voters.mp4 -->
+<!-- /video -->
+
 Voter eligibility for each ballot item is determined by the member's
 **standing**, not by their assigned roles/positions. A member may hold
 multiple roles (e.g. EMT on the operational side and Quartermaster on the
@@ -181,6 +193,9 @@ A member's role (e.g. EMT) does **not** make them eligible for "operational"
 ballot items. Their member class does.
 
 ### Eligible Voter Types
+
+<!-- video: 8an-life-members-ballot-vertical.mp4 -->
+<!-- /video -->
 
 Each ballot item has an `eligible_voter_types` field that controls who can
 vote on it:
@@ -415,6 +430,9 @@ cannot disagree.
 
 ### Eligibility Roster
 
+<!-- video: 12a-why-cant-vote-vertical.mp4 -->
+<!-- /video -->
+
 The **Eligibility** section (`EligibilityRoster`,
 `GET /elections/{id}/eligibility-roster`) lists every active member with
 per-ballot-item eligibility. Rows are colour-coded: green (eligible), red
@@ -489,6 +507,9 @@ and unchanged.
 
 ## Ballot Builder and Voting Methods
 
+<!-- video: 12-elections-02-ballot.mp4 -->
+<!-- /video -->
+
 The **Ballot** section (`BallotBuilder`) is a card-based editor with `@dnd-kit`
 drag-and-drop reordering, expandable inline editing, colour-coded type
 badges, two-step inline delete, a template popover and summary pills.
@@ -546,6 +567,15 @@ Enforced on create and update:
   exceed it.
 
 ### Methods and Conditions
+
+<!-- video: 12j-voting-method-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 12o-tie-rule-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 12p-merge-write-ins-vertical.mp4 -->
+<!-- /video -->
 
 | Setting           | Values                                                               |
 | ----------------- | -------------------------------------------------------------------- |
@@ -716,6 +746,9 @@ is generated) — and optionally copies accepted candidates.
 
 ## Casting Votes
 
+<!-- video: 12-elections-04-voting.mp4 -->
+<!-- /video -->
+
 ### In-App Ballot
 
 `GET /elections/{id}/ballot` returns every item and position with the
@@ -786,6 +819,12 @@ it has rendered, so this no longer happens.
 
 ### Proxy Voting
 
+<!-- video: 12-elections-05-proxy-monitor.mp4 -->
+<!-- /video -->
+
+<!-- video: 12e-proxy-vertical.mp4 -->
+<!-- /video -->
+
 When enabled in Election Settings, officers authorize a proxy for an absent
 member (`POST /elections/{id}/proxy-authorizations`). The proxy votes through
 the proxy ballot or `POST /elections/{id}/proxy-vote`. **Max Proxies Per
@@ -809,6 +848,9 @@ reported failed, not sent (see [Communications](Module-Communications)).
 
 ### Test Ballots
 
+<!-- video: 12b-test-ballots-vertical.mp4 -->
+<!-- /video -->
+
 **Send Test Ballot** (Election Settings → Test Ballot, or
 `POST /elections/{id}/send-test-ballot`) sends the sender a flagged token.
 The mail carries a "[TEST]" subject and stamp; the lookup reports `is_test`;
@@ -817,6 +859,9 @@ never consume the sender's real vote. The receipt reads `counted: false`.
 A test send does not set `email_sent`.
 
 ### Vote Receipts
+
+<!-- video: 12d-vote-receipt-vertical.mp4 -->
+<!-- /video -->
 
 Ballot submissions return receipt hashes. `POST /elections/{id}/verify-receipt`
 with `{"receipt": …}` in the body verifies one publicly (rate-limited); the
@@ -917,6 +962,12 @@ as the position instead of that id.
 
 ## Nominations
 
+<!-- video: 12-elections-09-nominations.mp4 -->
+<!-- /video -->
+
+<!-- video: 12m-accept-nomination-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-14)_ The detail page's **Candidates** section link carries a count of
 nominees for a manager, using the same `nomineesOf` filter as the list (a
 ballot item's Approve/Deny rows are options, not nominees). The minutes module
@@ -963,6 +1014,12 @@ pre-meeting package) no longer close on Escape mid-request (ELEC2-45).
 ---
 
 ## Paper Ballots and Attestation
+
+<!-- video: 12-elections-10-paper.mp4 -->
+<!-- /video -->
+
+<!-- video: 12l-paper-attest-vertical.mp4 -->
+<!-- /video -->
 
 With **paper ballots** enabled, officers record in-room paper tallies
 (`POST /elections/{id}/manual-ballots`): up to 50 candidate lines of 1–500
@@ -1040,7 +1097,13 @@ ballots count. A disputed batch is voided with a reason.
 
 ## Closing, Results and Reporting
 
+<!-- video: 12-elections-06-results.mp4 -->
+<!-- /video -->
+
 ### Closing
+
+<!-- video: 12c-closed-early-vertical.mp4 -->
+<!-- /video -->
 
 Closing (manual or automatic) finalizes results, evaluates runoff conditions,
 stamps `closed_at` / `closed_by`, and — on anonymous elections — erases
@@ -1048,6 +1111,12 @@ per-vote IP address and user agent and destroys the anonymity salt. Runoffs
 are evaluated on every close, including an early close.
 
 ### Runoffs
+
+<!-- video: 12-elections-07-runoffs.mp4 -->
+<!-- /video -->
+
+<!-- video: 12f-runoffs-vertical.mp4 -->
+<!-- /video -->
 
 Auto-created runoffs inherit the parent's rules — quorum, position
 eligibility, the meeting/event link, attendees, voter overrides, tie policy,
@@ -1090,6 +1159,9 @@ and turnout, a **Publish Results** toggle (only when closed), and **Email
 Results Report** / **Send Report** (only after close).
 
 ### Reports
+
+<!-- video: 12q-certified-results-vertical.mp4 -->
+<!-- /video -->
 
 - **Results report email** (`POST /elections/{id}/send-report`) is refused
   with 400 until the election closes. **Send Report** emails it to the officer
@@ -1161,6 +1233,12 @@ sent once it opens and members will vote in the app only.
 
 ## Lifecycle Automation
 
+<!-- video: 12-elections-11-automation.mp4 -->
+<!-- /video -->
+
+<!-- video: 12n-runs-itself-vertical.mp4 -->
+<!-- /video -->
+
 The `election_lifecycle` scheduled task (every 15 minutes) automates status
 transitions and reminders:
 
@@ -1205,6 +1283,9 @@ election is still running.
 ---
 
 ## Pre-Meeting Package
+
+<!-- video: 12k-pre-meeting-package-vertical.mp4 -->
+<!-- /video -->
 
 Secretaries generate and distribute a **pre-meeting package** for annual and
 special meetings — a print-ready PDF containing the linked meeting's details
@@ -1285,6 +1366,9 @@ with status badges and links.
 
 ## Election Settings
 
+<!-- video: 12-elections-01-setup.mp4 -->
+<!-- /video -->
+
 `/elections/settings` (`elections.manage`) has six sections:
 
 | Section               | Contents                                                       |
@@ -1344,6 +1428,9 @@ meeting.
 
 ### Defaults
 
+<!-- video: 12g-quorum-vertical.mp4 -->
+<!-- /video -->
+
 The **Create Election** form starts from the department's defaults (since
 2026-10-29, ELEC2-9): the winner rule and its percentage, anonymous voting,
 write-ins, and the quorum. An officer can change any of them on one election,
@@ -1375,6 +1462,12 @@ and an in-flight nomination phase must always be closeable.
 ---
 
 ## Anonymity, Audit and Forensics
+
+<!-- video: 12-elections-08-auditing.mp4 -->
+<!-- /video -->
+
+<!-- video: 12i-disputed-vertical.mp4 -->
+<!-- /video -->
 
 - **Anonymous elections** store a per-election salted voter hash instead of a
   voter id. `vote_cast` audit rows carry no `user_id`, voter-action audit

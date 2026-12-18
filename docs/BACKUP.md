@@ -385,6 +385,9 @@ recovering them.
 
 ## Operational checklist
 
+<!-- video: 03-admin-08-maintenance.mp4 -->
+<!-- /video -->
+
 - [ ] Nightly cron installed and writing to an **offsite** destination
 - [ ] `BACKUP_RETENTION_DAYS` set to your retention policy (≥30 recommended)
 - [ ] Backup keys created (`scripts/backup-keygen.sh`), the private key and a

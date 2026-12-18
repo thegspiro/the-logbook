@@ -103,6 +103,9 @@ buttons along the bottom of the card.
 
 ## Creating a Template
 
+<!-- video: 15-skills-01-sheet.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers with the **Manage training records** permission.
 
 Go to **Training Admin > Evaluations > Skills Test Templates** and select
@@ -323,9 +326,15 @@ and the **Archived** filter still finds it.
 
 ## Administering a Skills Test
 
+<!-- video: 15-skills-02-running.mp4 -->
+<!-- /video -->
+
 **Who can do this:** any member. You are the examiner of any test you start.
 
 ### Who can run a test
+
+<!-- video: 15i-any-member-examines-vertical.mp4 -->
+<!-- /video -->
 
 **Any member can run an official skills test.** In most departments a senior
 member often holds the clipboard. What a member cannot do is decide that the
@@ -396,6 +405,9 @@ why every member can use it without opening the member directory.
 
 ### Separation of Duties
 
+<!-- video: 15j-not-your-own-vertical.mp4 -->
+<!-- /video -->
+
 The examiner and the candidate on an **official** test must be different
 people. A passing test can complete a training requirement and count toward
 certification, so nobody can examine themselves. The Logbook refuses to create
@@ -436,6 +448,12 @@ allowed.
 | **voided**      | A completed official result an officer withdrew. See [Withdrawing a Result](#withdrawing-a-result--void-cancel-delete) |
 
 ### Your scoring saves itself
+
+<!-- video: 15-skills-04-conflict.mp4 -->
+<!-- /video -->
+
+<!-- video: 15e-autosave-vertical.mp4 -->
+<!-- /video -->
 
 While a test is in progress, the scoring screen **saves on its own**, every
 30 seconds. The **Save** button still works if you want to save by hand.
@@ -501,6 +519,9 @@ don't have to do anything.
   loaded, and for good if a load was slow.
 
 ### The timer records what you measured
+
+<!-- video: 15f-seven-hours-vertical.mp4 -->
+<!-- /video -->
 
 The examiner's stopwatch reading is what gets recorded. A test begun at 09:00
 and finished after lunch records the time you actually measured, not the hours
@@ -640,6 +661,9 @@ Two things make this readable:
 > result, make it **Critical**.
 
 #### A failed step that costs points without ending the test
+
+<!-- video: 15k-deduct-not-fail-vertical.mp4 -->
+<!-- /video -->
 
 A step set to **Deducts points — taken off if failed** costs a fixed number of
 points when the examiner records a fail. It ends the test only if it is also
@@ -815,6 +839,9 @@ completed requirement moves a program forward.
 
 ## Officer Validation
 
+<!-- video: 15-skills-03-validate.mp4 -->
+<!-- /video -->
+
 Any member can run a test, so somebody has to decide that a member-run result
 stands. That is a training officer, and the step is called **validation**.
 
@@ -980,6 +1007,12 @@ _(2026-12-08)_ Three more screens do the same:
 
 ### What the member sees
 
+<!-- video: 15-skills-09-member.mp4 -->
+<!-- /video -->
+
+<!-- video: 15a-my-results-vertical.mp4 -->
+<!-- /video -->
+
 **My Training** has a **Skills Tests** section. It lists the member's own
 official and practice results, and each one opens a read-only page.
 **My Results** on **Training > Skills Testing** opens the same page for a
@@ -1010,6 +1043,12 @@ are told how it went.
 > they scored. The scorecard names the step that failed them.
 
 ### A completed scorecard is frozen
+
+<!-- video: 15-skills-10-snapshot.mp4 -->
+<!-- /video -->
+
+<!-- video: 15g-snapshot-vertical.mp4 -->
+<!-- /video -->
 
 Every test keeps a copy of the template it was scored against, taken when the
 test was created. Editing a published template afterwards only changes future
@@ -1269,6 +1308,12 @@ NREMT rules.
 
 ## Practice Mode
 
+<!-- video: 15-skills-08-practice.mp4 -->
+<!-- /video -->
+
+<!-- video: 15h-practice-vertical.mp4 -->
+<!-- /video -->
+
 A **Practice Run** is for training. It never touches official records or
 compliance.
 
@@ -1325,6 +1370,9 @@ from every member.
 
 ## Who Sees a Result — Disclosure Settings
 
+<!-- video: 15-skills-05-visibility.mp4 -->
+<!-- /video -->
+
 Showing the candidate the whole scorecard is right for a routine drill. It is
 wrong for, say, a promotional evaluation. Examiner notes are often frank
 working notes for the training file ("hesitant, needed two prompts"), not
@@ -1336,6 +1384,9 @@ The third is set on the template or the test.
 
 ### What the member sees — Results disclosure
 
+<!-- video: 15d-scores-only-vertical.mp4 -->
+<!-- /video -->
+
 | Setting                                                  | The candidate sees                                   |
 | -------------------------------------------------------- | ---------------------------------------------------- |
 | **Full results — scores and examiner notes** _(default)_ | Every mark, every point, every written note          |
@@ -1343,6 +1394,9 @@ The third is set on the template or the test.
 | **Nothing — results are never shown to the member**      | The result does not appear for them at all           |
 
 ### When they see it — Release
+
+<!-- video: 15c-deliver-in-person-vertical.mp4 -->
+<!-- /video -->
 
 | Setting                                         | What happens                                                  |
 | ----------------------------------------------- | ------------------------------------------------------------- |
@@ -1429,6 +1483,9 @@ they see pass or fail and the points, but none of the examiner's written notes.
 
 ### Releasing a withheld result
 
+<!-- video: 15-skills-06-release.mp4 -->
+<!-- /video -->
+
 In **Skills Test Records**, a completed official result that has not been
 released has a release icon next to the void icon. It appears on any
 unreleased result, whatever the release setting, except a result still
@@ -1492,6 +1549,12 @@ so nobody goes looking for notes that were held back on purpose.
 ---
 
 ## Withdrawing a Result — Void, Cancel, Delete
+
+<!-- video: 15-skills-07-withdraw.mp4 -->
+<!-- /video -->
+
+<!-- video: 15b-void-cancel-delete-vertical.mp4 -->
+<!-- /video -->
 
 Three different things can go wrong with a test, and each has its own action.
 **Skills Test Records** offers the one that fits on each official test's row. It

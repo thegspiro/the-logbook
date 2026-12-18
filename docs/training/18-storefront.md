@@ -105,6 +105,9 @@ cannot mark their own order paid, waive it or refund it. Another officer has to.
 
 ## Turning the Store On
 
+<!-- video: 13-store-01-setup.mp4 -->
+<!-- /video -->
+
 There are two separate switches, and it is worth knowing why.
 
 1. **The module** — **Organization Settings → Modules → Department Store**.
@@ -245,6 +248,9 @@ footer**.
 
 ### Unpaid orders — your department's rule
 
+<!-- video: 13g-unpaid-rule-vertical.mp4 -->
+<!-- /video -->
+
 Departments really do differ on this, so pick the rule that matches yours.
 Under **Payments**, **What happens to an unpaid order?** offers three:
 
@@ -280,6 +286,9 @@ sooner. It cannot be marked **ordered** or **ready for pickup** until it is
 paid or the balance is waived. The message gives the balance.
 
 ### Notifications
+
+<!-- video: 13j-nine-emails-vertical.mp4 -->
+<!-- /video -->
 
 The **Notifications** section lists every email the store can send, in two
 groups, each with a line saying who receives it. Untick one and the department
@@ -344,6 +353,9 @@ come from your department's email branding.
 
 ### Seeing one before you send it
 
+<!-- video: 13k-preview-email-vertical.mp4 -->
+<!-- /video -->
+
 Every switch has a **Preview** button. It opens the actual email: subject,
 layout, your logo, and the pay buttons as a member's phone shows them. It uses
 a sample job-shirt order and a sample window.
@@ -374,6 +386,9 @@ touch a window or email anybody, including you.
 
 ### Sending it to yourself
 
+<!-- video: 13l-test-to-me-vertical.mp4 -->
+<!-- /video -->
+
 Inside the preview, **Send this to me** emails you the same notice with the
 same sample order. A preview on screen is not an inbox. Gmail and Outlook
 change how emails look, and only a real email shows whether the Venmo button
@@ -389,6 +404,9 @@ than claiming it sent something. Every test is recorded in **Communications →
 Message History** like any other email.
 
 ### Rewriting one properly
+
+<!-- video: 13m-rewrite-store-email-vertical.mp4 -->
+<!-- /video -->
 
 The switches, previews and test sends are in the Notifications section. The
 _words_ are in **Communications → Email Templates**, with your welcome message
@@ -429,6 +447,9 @@ time zone from **Organization Settings → General → Profile**.
 
 ### When it doesn't do what you expect
 
+<!-- video: 13n-reworded-never-arrived-vertical.mp4 -->
+<!-- /video -->
+
 | What you did                                     | What happens                                                                         | What to do                                                                                                                  |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | Edited a template and nobody got it              | The **switch** for that notice is off. Editing the words does not turn it on         | Tick it under **Settings → Notifications**                                                                                  |
@@ -455,6 +476,9 @@ an answer.
 ---
 
 ## Building the Catalog
+
+<!-- video: 13-store-02-catalog.mp4 -->
+<!-- /video -->
 
 Open the console's **Catalog** page (under **Selling**) and select **New item**.
 
@@ -509,6 +533,9 @@ alphabetically.
 
 ## Personalization
 
+<!-- video: 8aq-thread-colour-vertical.mp4 -->
+<!-- /video -->
+
 For items with a name embroidered or engraved on them. On the item:
 
 | Setting                                                   | Effect                                                                                                                                                                                       |
@@ -541,6 +568,9 @@ Members shop by picture. A catalog of text sells nothing.
 ---
 
 ## Order Windows
+
+<!-- video: 13-store-03-windows.mp4 -->
+<!-- /video -->
 
 Open the console's **Order Windows** page (under **Selling**) and select **New order window**.
 
@@ -650,6 +680,9 @@ orders — cancel it instead of deleting".
 
 ## Placing an Order (Member View)
 
+<!-- video: 13-store-04-member.mp4 -->
+<!-- /video -->
+
 Select **Department Store** in the sidebar.
 
 1. Browse the items in the open window.
@@ -701,6 +734,15 @@ showing an empty catalog.
 
 ## Paying (Member View)
 
+<!-- video: 13a-pay-from-phone-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 13b-no-zelle-button-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 13c-sent-not-paid-vertical.mp4 -->
+<!-- /video -->
+
 **My Orders** shows each order with its balance and a button for every payment
 method the department has set up.
 
@@ -747,6 +789,12 @@ Logbook.
 ---
 
 ## Working the Orders
+
+<!-- video: 13-store-05-orders.mp4 -->
+<!-- /video -->
+
+<!-- video: 13-store-08-workflow-counts.mp4 -->
+<!-- /video -->
 
 The **Overview** tab is where a stint of order work starts.
 
@@ -841,6 +889,9 @@ downloads the list.
 
 ### Two statuses, not one
 
+<!-- video: 13f-two-statuses-vertical.mp4 -->
+<!-- /video -->
+
 Every order has an **order status** and a **payment status**, and they move
 separately:
 
@@ -862,6 +913,9 @@ owed, and you just need to say so. It reads the balance from the order, so
 there is no amount to mistype.
 
 ### Record how they _actually_ paid
+
+<!-- video: 13h-record-how-paid-vertical.mp4 -->
+<!-- /video -->
 
 **Paid by** starts on the method the member chose at checkout. Change it if
 they paid another way. Casey picked Venmo, then handed you cash at drill:
@@ -939,6 +993,12 @@ confirmation.
 
 ## Automatic PayPal Reconciliation
 
+<!-- video: 13-store-06-paypal.mp4 -->
+<!-- /video -->
+
+<!-- video: 13e-paypal-marks-paid-vertical.mp4 -->
+<!-- /video -->
+
 This is optional. If your department has a PayPal **Business** account, an
 administrator can connect it on the **Integrations** page, under **PayPal**.
 PayPal then tells The Logbook what it received. Orders whose payment carries
@@ -980,6 +1040,9 @@ Payments tab.
 
 ## Telling the Vendor, and Telling the Members
 
+<!-- video: 13i-tell-vendor-members-vertical.mp4 -->
+<!-- /video -->
+
 Once you have the Tally, place the order with your vendor. Then come back and
 select **Record vendor order** on the window. (It reads **Update vendor order**
 once recorded.)
@@ -1020,6 +1083,12 @@ email, so nobody is told twice.
 ---
 
 ## Closing a Window and Ordering from the Vendor
+
+<!-- video: 13-store-07-vendor.mp4 -->
+<!-- /video -->
+
+<!-- video: 13d-close-the-window-vertical.mp4 -->
+<!-- /video -->
 
 1. **Close ordering.** No new orders; existing ones keep moving.
 2. Open the window's **Tally**. It shows the money (order count, members,

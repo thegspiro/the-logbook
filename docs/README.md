@@ -8,6 +8,8 @@ Welcome to The Logbook documentation! This directory contains comprehensive guid
 
 The training guides, the wiki's setup and administration pages and the reference docs are also published, with search, at **[thelogbook.us](https://thelogbook.us/)** _(2026-11-23)_. The site is built from this directory and `wiki/` unedited, by [`docs-site/`](../docs-site/README.md), so an edit here reaches it on the next merge to `main`. Review rotations, audits, agent rules and video scripts are kept off it.
 
+Every finished video, by file name, and the guide and wiki sections it is placed under, is listed in **[VIDEOS.md](./VIDEOS.md)** _(2026-12-18)_.
+
 ---
 
 ## 📚 Documentation Index

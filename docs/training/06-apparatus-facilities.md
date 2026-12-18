@@ -661,6 +661,9 @@ number**. The printer you choose is remembered for your position.
 
 ## Check-In QR Codes
 
+<!-- video: 8af-room-qr-vertical.mp4 -->
+<!-- /video -->
+
 Every station and room gets a kiosk **display code** when it is created. Its
 QR code opens the room's kiosk display, a public screen for event check-in.
 On the kiosk, each QR code is now named for screen readers _(2026-11-17)_:

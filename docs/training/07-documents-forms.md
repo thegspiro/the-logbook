@@ -1,5 +1,8 @@
 # Documents, Forms & Communications
 
+<!-- video: 07-secretary-06-documents.mp4 -->
+<!-- /video -->
+
 This guide covers four parts of The Logbook:
 
 - **Documents** — the department's file library: SOPs, policies and other
@@ -60,6 +63,9 @@ and [Suggestion Boxes](#suggestion-boxes).
 ---
 
 ## Documents Overview
+
+<!-- video: 6-member-06-documents.mp4 -->
+<!-- /video -->
 
 Select **Documents** in the menu. The page is called **Documents & Files**. It
 shows:
@@ -684,6 +690,9 @@ from members, use public access with sign-in required, below.
 
 ### Public Forms
 
+<!-- video: 8be-public-form-vertical.mp4 -->
+<!-- /video -->
+
 Anyone with a public form's link can **open** it. Whether they can **send** it
 without signing in is a separate choice, and **a new form needs a signed-in
 member until you change it**.
@@ -1054,6 +1063,9 @@ message down for every member (see
 
 ## Department Messages
 
+<!-- video: 07-secretary-07-elections.mp4 -->
+<!-- /video -->
+
 Department messages are announcements from leadership to the whole department
 or a chosen group.
 
@@ -1233,6 +1245,9 @@ Use it for standing notices, such as "SCBA annual inspection mandatory by March
 
 ### Member notification controls
 
+<!-- video: 8ax-email-choices-vertical.mp4 -->
+<!-- /video -->
+
 Members choose how they are reached under **Settings → Notifications**:
 
 - **Email Notifications** — the main switch for the emails a member may turn
@@ -1259,6 +1274,9 @@ Members choose how they are reached under **Settings → Notifications**:
 The in-app notification always arrives, whatever these settings say.
 
 #### Which emails are required — Member Emails & Texts
+
+<!-- video: 8ay-required-email-vertical.mp4 -->
+<!-- /video -->
 
 **Administration → Forms & Comms → Member Emails & Texts** lists every email
 The Logbook sends to members and officers, under **Always sent** and
@@ -1296,6 +1314,12 @@ requires cannot be made optional. Each change is recorded in the audit log.
 ---
 
 ## Suggestion Boxes
+
+<!-- video: 07-secretary-03-suggestions.mp4 -->
+<!-- /video -->
+
+<!-- video: 8az-compliance-box-vertical.mp4 -->
+<!-- /video -->
 
 A department can run any number of **suggestion boxes** — "Training ideas",
 "Station 2 facilities", a complaints box. Each has its own reviewers and its
@@ -1478,6 +1502,9 @@ shows the same history when you open it with its follow-up key.
 
 ### What "anonymous" means here
 
+<!-- video: 8ar-suggestion-box-vertical.mp4 -->
+<!-- /video -->
+
 It is built into what is saved, not just hidden on screen:
 
 - **No name is saved.** The submission has no author, and nothing in the audit
@@ -1517,6 +1544,9 @@ it.
 > report, raise it with leadership another way.
 
 ### The idea board
+
+<!-- video: 8ba-idea-board-vertical.mp4 -->
+<!-- /video -->
 
 Some boxes have an **Idea board** tab on the Suggestions page. It shows ideas
 the box's reviewers chose to share with everyone, written up in their own

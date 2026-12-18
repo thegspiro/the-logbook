@@ -346,6 +346,9 @@ groups the Role Management screen shows.
 
 ## Using the system
 
+<!-- video: 03-admin-03-positions.mp4 -->
+<!-- /video -->
+
 ### Screens
 
 | Screen                | Route             | Gate                           | What it does                                                    |

@@ -214,6 +214,9 @@ does not touch them (it deletes only **Inactive** applications).
 
 ## Stage Types
 
+<!-- video: 8at-close-out-vertical.mp4 -->
+<!-- /video -->
+
 Each stage has a type that decides how it behaves:
 
 | Type                              | What happens                                                                                                                  | Moves on by itself?                                        |
@@ -507,6 +510,9 @@ address:
 ## Moving Applicants Through Stages
 
 ### Advancing to Next Stage
+
+<!-- video: 8bv-checklist-advance-vertical.mp4 -->
+<!-- /video -->
 
 1. Open the applicant's drawer.
 2. Select **Advance**. The applicant moves to the next stage.
@@ -928,6 +934,9 @@ for the voting workflow.
 
 ## Sign-offs: Multi-Signer Approval
 
+<!-- video: 8bi-sign-off-vertical.mp4 -->
+<!-- /video -->
+
 A **Multi-Signer Approval** stage names the officers who must each approve an
 applicant — "Require Chief and President to both approve". Those officers
 rarely hold any prospective-members permission, so they sign from a page of
@@ -1092,6 +1101,9 @@ already been transferred_.
 | The ballot closed but the result was never recorded                        | The applicant stays put. Record the result, or untick **Required** on the stage and **Skip** it, which is recorded                                                                                                                                                                                                                                                                                                                                                   |
 
 ### After Conversion, the File Stays Confidential
+
+<!-- video: 8x-own-file-vertical.mp4 -->
+<!-- /video -->
 
 A prospective-member record is **not the applicant's copy of their
 application**. It holds interview notes, recommendations, reference checks,

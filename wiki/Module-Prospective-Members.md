@@ -81,6 +81,9 @@ page stays disabled ("Set up a pipeline first") until one exists.
 
 ### Stage types
 
+<!-- video: 8at-close-out-vertical.mp4 -->
+<!-- /video -->
+
 Add stages under **Pipeline Stages**, drag to reorder, and click a stage to
 configure it. The picker offers quick presets (Application Form, Background
 Check Docs, Chief Interview, Membership Vote, Welcome Email, Physical Exam and
@@ -307,6 +310,9 @@ way is purged after that setting's grace period like any other.
   pipeline when none does.
 
 ### Day to day
+
+<!-- video: 8bv-checklist-advance-vertical.mp4 -->
+<!-- /video -->
 
 The page has **Active Pipeline**, **Inactive Applications**, **Rejected**,
 **Withdrawn** and **Converted** tabs, with a board or table view on the

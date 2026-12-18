@@ -47,6 +47,9 @@ batch scanner is titled **Distribute Items**.
 
 ### Tracking and stock
 
+<!-- video: 8ac-receive-stock-vertical.mp4 -->
+<!-- /video -->
+
 - **Individual & Pool Items** — individual items (serialized, assigned to one
   person) and pool/quantity items (shared stock), selected by `tracking_type`.
   A new item's tracking type follows its category until the officer picks one:
@@ -393,6 +396,9 @@ batch scanner is titled **Distribute Items**.
 
 ## Gear Requests
 
+<!-- video: 8bk-gear-request-vertical.mp4 -->
+<!-- /video -->
+
 The request form (`RequestEquipmentModal`, opened from My Issued Gear):
 
 - **Browses.** The department's gear loads when the form opens, with the real
@@ -559,6 +565,9 @@ is what makes template naming resolvable. A shift with no `template_id`
 resolves by apparatus.
 
 ### Authoring and performing a check
+
+<!-- video: 8ap-check-template-vertical.mp4 -->
+<!-- /video -->
 
 - **Builder apparatus.** A checklist can be pinned to an apparatus from the
   Apparatus module only; the server rejects an apparatus id outside the

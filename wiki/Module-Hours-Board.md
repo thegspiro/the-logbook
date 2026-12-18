@@ -27,6 +27,9 @@ member.
 
 ## Settings
 
+<!-- video: 8bw-hours-board-vertical.mp4 -->
+<!-- /video -->
+
 Stored in `Organization.settings["hours_board"]` and written **only** through
 `PUT /hours-board/settings`. `OrganizationService` refuses the key, so each
 list's ranks and positions are always checked against the department's own

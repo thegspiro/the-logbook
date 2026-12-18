@@ -78,6 +78,15 @@ POST   /api/v1/messages/{id}/acknowledge         # Acknowledge (ack-required mes
 
 ## Suggestion Boxes _(2026-09-23)_
 
+<!-- video: 07-secretary-03-suggestions.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ar-suggestion-box-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8az-compliance-box-vertical.mp4 -->
+<!-- /video -->
+
 A department can run any number of suggestion boxes, each with its own
 reviewers (positions and/or members), an **Anonymity** rule (**Submitter
 chooses**, **Always anonymous**, **Always named**) and an **Allow follow-up**
@@ -219,6 +228,9 @@ See the member/officer how-to in the
 [Documents, Forms & Communications training guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/07-documents-forms.md#department-messages).
 
 ## Email Templates (2026-08-07)
+
+<!-- video: 07-secretary-08-email-templates.mp4 -->
+<!-- /video -->
 
 **Saving with a refused field** _(2026-11-20, forms batch 24)_. The editor's
 **Save** is no longer greyed out while a CC or BCC list holds a bad address.
@@ -414,6 +426,9 @@ sheet entry.
 
 ### Officer Signature Variables
 
+<!-- video: 8w-officer-signature-vertical.mp4 -->
+<!-- /video -->
+
 A notice sent by a member-services clerk, or by a nightly scheduled task, had no
 way to be signed by the officer whose name belongs on it.
 
@@ -456,6 +471,9 @@ See [DEPARTMENT_OFFICERS.md](https://github.com/thegspiro/the-logbook/blob/main/
 and API.
 
 ## Email Footer Library (2026-08-10)
+
+<!-- video: 8aa-email-footer-vertical.mp4 -->
+<!-- /video -->
 
 The footer was copy-pasted into all 35 default bodies: 32 copies of "This is an
 automated message from …" and 25 of the contact line. Changing the wording meant
@@ -888,6 +906,12 @@ fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
 204 rather than 500. A file another row still names is kept.
 
 ## Member emails and notification stacks _(2026-09-28)_
+
+<!-- video: 8ax-email-choices-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ay-required-email-vertical.mp4 -->
+<!-- /video -->
 
 **Every member email is on one list.** `app/services/email_policy.py` classes
 each email to a member's account as **required** (account and security,

@@ -431,6 +431,9 @@ has, so the app sends them to sign in instead.
 
 ### Sign-Out Is Confirmed, Not Assumed
 
+<!-- video: 8br-sign-out-vertical.mp4 -->
+<!-- /video -->
+
 The server clears the httpOnly auth cookies only on a successful
 `POST /auth/logout`, so a sign-out that failed on a shared station computer
 would leave the previous member's session live behind a login screen.
@@ -444,6 +447,9 @@ the server confirms. The block is stored in `localStorage`, so a reload cannot
 bring back a plain login screen.
 
 ### Offline Queues Belong to the Member Who Queued Them
+
+<!-- video: 8bq-held-offline-vertical.mp4 -->
+<!-- /video -->
 
 Equipment checks, shift reports and generic submissions queued while offline
 record the owning member (`ownerId`) when they are written, and nothing is

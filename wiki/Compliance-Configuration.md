@@ -1,5 +1,8 @@
 # Compliance Configuration
 
+<!-- video: 16-compliance-02-configure.mp4 -->
+<!-- /video -->
+
 How a department decides what "compliant" means: the thresholds that turn a
 member's met/total tally into a standing, the profiles that grade different
 groups differently, the member emails, and the scheduled compliance reports.
@@ -274,6 +277,9 @@ keep the figures they were generated with.
 ---
 
 ## Reports
+
+<!-- video: 16-compliance-03-reports.mp4 -->
+<!-- /video -->
 
 ### Generate one now
 

@@ -955,6 +955,9 @@ As a request moves through its approval chain, each step has a status:
 
 ### The Approvals screen
 
+<!-- video: 8bt-waiting-on-vertical.mp4 -->
+<!-- /video -->
+
 **Finance > Approvals**, also reached from the
 dashboard's **Pending Approvals** card and its **Approvals** quick link, lists
 the requests waiting on an approval step you can act on — one row per request,
@@ -1705,6 +1708,9 @@ the list it links to.
 
 ### Recording Payments
 
+<!-- video: 8n-duplicate-payment-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager
 
 1. On the **Finance > Dues** page, find the member's dues record. **Record payment** is offered while the dues are Pending, Partial or Overdue.
@@ -1809,6 +1815,9 @@ owing, so recording money against them would quietly cancel the waiver and move
 the waived amount into your collection figures.
 
 ### Reversing a Waiver
+
+<!-- video: 8m-unwaive-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance manager
 

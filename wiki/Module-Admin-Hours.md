@@ -387,6 +387,9 @@ failure state, so it is now the single statement.
 
 ## Members correct their own entries _(2026-09-27)_
 
+<!-- video: 8bc-hours-resubmit-vertical.mp4 -->
+<!-- /video -->
+
 Until this change a submitted entry was out of the member's hands: no edit, no
 withdraw, and a rejection was final — so an officer had no way to send hours
 back for correction short of rejecting them and asking for a fresh entry.

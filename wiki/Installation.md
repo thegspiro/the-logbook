@@ -9,6 +9,9 @@ each platform's full procedure lives on its own page.
 
 ## Choose a Method
 
+<!-- video: 01-install-03-platforms.mp4 -->
+<!-- /video -->
+
 | Platform                                | Install with                       | Full guide                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | --------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Linux server, VM, macOS, Windows (WSL2) | `scripts/universal-install.sh`     | [Docker Deployment](Deployment-Docker#install-with-a-script)                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -56,6 +59,9 @@ backups copied off the host, and the encryption keys stored somewhere safe.
 
 ## Universal Installer
 
+<!-- video: 01-install-01-quick-install.mp4 -->
+<!-- /video -->
+
 Detects the OS and CPU architecture, installs Docker if needed, generates
 secrets, writes `.env` and starts the production stack:
 
@@ -77,6 +83,9 @@ The script asks for the public HTTPS URL of your reverse proxy, so set that up
 first. Full procedure: [Unraid Deployment](Deployment-Unraid).
 
 ## Docker Compose
+
+<!-- video: 01-install-02-manual-docker.mp4 -->
+<!-- /video -->
 
 ```bash
 git clone https://github.com/thegspiro/the-logbook.git
@@ -192,6 +201,9 @@ Details: [Backend Development](Development-Backend) ·
 
 ## Verification
 
+<!-- video: 01-install-04-verify.mp4 -->
+<!-- /video -->
+
 Commands for the standard Docker Compose stack, run from the install directory.
 On Unraid use [Unraid → Verify](Deployment-Unraid#verify).
 
@@ -225,6 +237,9 @@ docker compose exec redis sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warnin
 ---
 
 ## Troubleshooting
+
+<!-- video: 01-install-04-verify.mp4 -->
+<!-- /video -->
 
 - [Troubleshooting Guide](Troubleshooting)
 - [Container & Docker diagnostics](Troubleshooting#container--docker-diagnostics)
