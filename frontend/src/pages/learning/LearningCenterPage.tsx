@@ -13,13 +13,14 @@ export default function LearningCenterPage() {
   if (modulesLoading) return <LoadingSpinner message="Loading available lessons…" />;
 
   const resumeUrl = completedCount > 0 ? learningResumeUrl(visiblePaths, completed) : undefined;
+  const savedCheckmarkCount = Object.values(completed).filter(Boolean).length;
 
   // Progress lives only in this browser, so a reset has no copy anywhere to
   // restore from — ask before discarding every tick at once.
   const handleReset = async () => {
     const ok = await confirm({
       title: 'Reset your progress?',
-      message: `This clears the ${completedCount} ${completedCount === 1 ? 'task' : 'tasks'} you have completed, in every lesson. It cannot be undone.`,
+      message: `This clears the ${savedCheckmarkCount} ${savedCheckmarkCount === 1 ? 'task' : 'tasks'} you have completed, in every lesson. It cannot be undone.`,
       confirmLabel: 'Reset progress',
       cancelLabel: 'Keep my progress',
       variant: 'warning',
@@ -43,7 +44,7 @@ export default function LearningCenterPage() {
         <button
           type="button"
           onClick={() => void handleReset()}
-          disabled={completedCount === 0}
+          disabled={savedCheckmarkCount === 0}
           className="border-theme-surface-border text-theme-text-muted hover:bg-theme-surface-hover focus:ring-theme-focus-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />

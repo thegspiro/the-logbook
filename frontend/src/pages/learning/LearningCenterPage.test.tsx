@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -150,6 +150,31 @@ describe('LearningCenterPage', () => {
 
     expect(await screen.findByText(`1 of ${ALL} tasks`)).toBeInTheDocument();
     expect(localStorage.getItem('logbook.learning-progress.v2.member-a')).not.toBeNull();
+  });
+
+  it('can reset saved checkmarks even when all completed tasks are hidden', async () => {
+    canManageEvents = false;
+    const key = 'logbook.learning-progress.v2.member-a';
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        'apparatus-events.template': true,
+        'apparatus-events.schedule': true,
+        'apparatus-events.email': false,
+      })
+    );
+
+    renderPage();
+
+    const reset = screen.getByRole('button', { name: 'Reset progress' });
+    expect(reset).toBeEnabled();
+    fireEvent.click(reset);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('clears the 2 tasks you have completed');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reset progress' }));
+
+    await waitFor(() => expect(reset).toBeDisabled());
+    expect(localStorage.getItem(key)).toBeNull();
   });
 
   it('reports the completed count to assistive technology', () => {
