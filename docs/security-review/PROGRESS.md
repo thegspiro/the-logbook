@@ -82,6 +82,20 @@ either ran).
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-18, ~09:21 UTC):** CI finished green on the current
+head (`0bd2a989`) — all required jobs `success`, `CI Success` itself
+`success` — `mergeable_state: clean`, and `pulls/5431/ccr/review_threads`
+returned `[]` (the two automated reviewers that had commented, Codex and
+Devin, both reported no findings). Per Step 0's tend path, attempted to arm
+auto-merge: `gh api repos/thegspiro/the-logbook/pulls/5431/ccr/auto_merge -X
+PUT -f merge_method=squash` returned HTTP 422, `"Pull request is in clean
+status"` — a variant of the documented edge case (this skill's own Step 0
+anticipates the call coming back with nothing to wait for, just not this
+exact error shape) that amounts to the same thing: GitHub treats a PR
+already satisfying every merge requirement as having nothing left to
+schedule. Per the skill, saying this once rather than retrying the call:
+**PR #5431 is fully green and needs a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 01, Auth & session
 lifecycle, pass 22, PR #5429, merged), preserved for history</summary>
