@@ -67,19 +67,19 @@ the new `ReimbursementRequest` model carries no payment-tracking fields and
 `docs/FINANCE_MODULE.md` has no section yet describing how an approved
 request is paid, unlike the existing purchase-request → reimbursement-check
 flow it documents. FIN-30, FIN8-05-1 and FIN2-9 all re-confirmed unchanged.
-**One new finding, flagged (FIN-34, MED):** the grant overspend warning
-text `FinanceService.grant_warnings` attaches to a purchase/check/expense
-document's response (`finance.py`'s `_with_approval_steps`, and the
-pending-approvals list) names the grant's exact award amount and a budget
-line's exact budgeted amount, and reaches the document's own requester
-(`finance.request` only) and any Finance approver/treasurer — none of whom
-needs, or anywhere else receives, the `fundraising.view`/`.manage`
-permission that gates those same amounts on every other screen, contrary to
-the owner's own 2026-12-16 decision that such a holder "sees line names
+**One new finding, flagged (FIN-34, MED) — reproduction detail withheld
+from this public file per `SECURITY.md`'s responsible-disclosure policy,
+flagged by the repo's own automated security reviewer on this PR.** A
+Finance advisory message that reports an over-budget grant charge is
+reachable by a Finance-only permission holder and names the grant's exact
+award amount and a budget line's exact budgeted amount — figures the rest
+of the app keeps behind a separate Fundraising permission, contrary to the
+owner's own 2026-12-16 decision that a Finance-only holder "sees line names
 only." Same-tenant, not cross-tenant; the right remedy (suppress the
 figures, or grant a document's own participants narrow visibility into that
 one line) is a product decision, so this is flagged into
-`docs/KNOWN_LIMITATIONS.md` and `docs/OWNER_DECISIONS.md` rather than fixed.
+`docs/KNOWN_LIMITATIONS.md` and `docs/OWNER_DECISIONS.md` rather than fixed,
+both likewise written without a step-by-step exploitation path.
 0 fixed, 1 new finding flagged. Full write-up:
 [`FIN-05-finance-approvals.md`](./FIN-05-finance-approvals.md)'s **Pass 22**
 section.

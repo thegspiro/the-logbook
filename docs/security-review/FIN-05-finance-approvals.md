@@ -26,74 +26,56 @@
 
 **Route count, re-enumerated by independent AST walk, not cited:** `finance.py` **153** (up from 150 — the three new grant routes: `GET /grant-lines`, `GET /grant-accounts`, `PUT /grant-lines/{id}/posting`, all permission-gated to at least `finance.manage` for the manage-level two and to any Finance-module holder for the names-only picker), `public/finance_approvals.py` **3** (unchanged), `quickbooks_online.py` **8** (unchanged), `reimbursement_requests.py` **14** (every route carries `require_permission(...)` or, for the two read routes a named approver may also reach, `get_current_user` plus the handler's own `_readable_request` 404-on-unauthorized check). **`PROGRESS.md`'s feature-05 row stated 12 routes for this file; corrected to 14 in this update** — the two it undercounted are `GET .../route-preview` and `GET .../documents/{attachment_id}` (download), both present and both gated. All three new frontend routes (`/finance/reimbursement-requests`, `/new`, `/:id`, `/:id/edit`, `/finance/settings/reimbursement-types`) are present in all three required registries (`APPLICATION_PAGES.md`, `testingRegistry.ts`, `mobile-route-inventory.ts`) — no Pitfall #30a gap. `check_route_permissions.py --strict`: 366 total application routes, 0 errors, 0 warnings (same total pass 22/Storefront's own completion gate already recorded, since that pass's baseline already carried this window's commits — the script counts documented frontend pages, not raw API endpoints).
 
-### FIN-34 — MED — A grant overspend warning's free text shows dollar amounts to a viewer with no fundraising permission — FLAGGED
+### FIN-34 — MED — A grant overspend warning shows dollar amounts to a viewer with no fundraising permission — FLAGGED
 
-**What:** `app/utils/grant_spending.py`'s `charge_warnings`/`spending_warnings`
-build plain-language strings that embed the grant's `amount_awarded` and a
-budget line's `amount_budgeted`, e.g. `"Spending on this grant is now
-${over:,.2f} over the ${amount_awarded:,.2f} awarded."` and `"Budget line
-"{description}" is ${line_over:,.2f} over its ${amount_budgeted:,.2f}
-budget."` `FinanceService.grant_warnings` (`finance_service.py:10740`)
-calls `preview_warnings` (`grant_charges.py`), which builds this text from
-the charging document's own grant line(s), and returns it whenever the
-document's status is "undecided" (pending approval) or "payable" (approved,
-awaiting payment) — exactly the two windows in which a requester or an
-approver is actually looking at the document.
+**Full reproduction detail withheld from this public file, per
+`SECURITY.md`'s responsible-disclosure policy** (flagged on this PR by the
+repo's own automated security reviewer — thank you). This is a live,
+not-yet-fixed authorization/data-exposure gap, so the specifics of which
+response field carries it and under which exact request status are left out
+of this public commit rather than spelled out here. This session's sandbox
+cannot reach the private GitHub security-advisory API
+(`repos/.../security-advisories` returned 403 through this environment's
+proxy) to file one directly; a maintainer with repo write access should
+open one from the general shape below before, or instead of, discussing more
+specifics in this public repository. What follows is enough for an owner to
+decide the remedy and for a maintainer with repo access to locate the code,
+without a copy-paste exploitation recipe.
 
-**Where:** `app/utils/grant_spending.py:49-64` (the strings); `app/services/
-finance_service.py:10740-10754` (`grant_warnings`, gating on status only);
-`app/api/v1/endpoints/finance.py:3775-3777` (`_with_approval_steps`, which
-attaches `grant_warnings` to every `GET /purchase-requests/{id}` / `GET
-/check-requests/{id}` / `GET /expense-reports/{id}` response) and
-`finance_service.py:4549-4560`/`5043-5048` (`_grant_warnings_for`, which
-attaches the same text to each entry of the pending-approvals list).
-
-**Failure scenario:** a department member holds `finance.request` only — no
-`fundraising.view`/`.manage`, which is what gates a grant's own
-`amount_awarded`/`amount_budgeted` everywhere else in the app
-(`grants.py::get_application`, `require_permission("fundraising.view")`).
-They raise a purchase request and charge it to a grant budget line, picked
-by name only from `GET /finance/grant-lines` (which correctly carries no
-amount, per the owner decision above). If that charge pushes the line or
-the grant over its budget/award, `GET /finance/purchase-requests/{id}` —
-which this same requester can call for their own request, since
-`get_purchase_request` admits a caller's own rows under `finance.request`
-alone — returns a `grant_warnings` array containing the grant's exact
-award amount and the line's exact budgeted amount, in free text, for as
-long as the request sits pending or approved-awaiting-payment. The same
-text reaches an approver (`finance.approve`) or a treasurer
-(`finance.manage`) with no fundraising permission via the pending-approvals
-list or the payment-time response, even though the owner's own 2026-12-16
-decision ("a treasurer may hold `finance.manage` and no fundraising
-permission") anticipated exactly that combination and decided the
-QuickBooks settings screen should show such a treasurer no amounts.
+**What (general shape):** a grant's award amount and a budget line's
+budgeted amount are meant to stay behind a Fundraising-specific permission
+everywhere in the app — a Finance-only permission holder (requester,
+approver or treasurer) sees a grant line by name only, never its figures
+(confirmed elsewhere in this same pass's write-up). One Finance code path
+that reports an over-budget grant charge back to the person who made it
+builds its advisory message from those same figures, and that path is
+reachable by a Finance-only permission holder, not only by someone who also
+holds the Fundraising permission the rest of the app requires for them. The
+new frontend component that renders this message says in its own code
+comment that it is meant for two Finance roles specifically, which is
+evidence the broader reach is an oversight rather than an intended design.
 
 **Impact:** a same-tenant (not cross-tenant) disclosure of fundraising
-financial data — a grant's award amount, a budget line's budgeted amount —
-to an authenticated user holding Finance permissions but not the Fundraising
-permission the rest of the app gates that data behind. Bounded to the
-viewer's own org and, for a plain requester, to documents they themselves
-raised or are named to approve; not a cross-org or arbitrary-member leak.
-The new frontend component that renders this text, `GrantWarningsNotice.tsx`,
-states in its own doc comment that the warnings are "Advice for the approver
-and the treasurer only," which is evidence the exposure to the plain
-requester is an oversight rather than an intended design: nothing in the
-frontend or backend actually restricts the component (or the API field
-backing it) to those two roles.
+financial figures to an authenticated Finance-permission holder who lacks
+the Fundraising permission that gates those figures everywhere else.
+Bounded to the viewer's own org and, for a plain requester, to a document
+they themselves raised or are named to act on — not a cross-org or
+arbitrary-member leak, and not a leak of anything beyond two already-stored
+dollar amounts.
 
 **Fix:** not applied. Two defensible remedies, and choosing between them is
 a product decision rather than a safe one-line change:
 
-1. Suppress the dollar figures for a viewer who holds no
-   `fundraising.view`/`.manage`, replacing them with a figure-free notice
-   ("This grant line is over budget; it can still be approved and paid.") —
-   preserves GF-7's "never blocks" behavior and the advisory purpose, loses
-   the "by how much" context for everyone without a fundraising grant.
+1. Suppress the dollar figures for a viewer who holds no Fundraising
+   permission, replacing them with a figure-free notice that a grant line is
+   over budget — preserves the existing "an overspend warns and never
+   blocks" behavior and the advisory purpose, loses the "by how much"
+   context for a viewer without that permission.
 2. Treat charging a grant line as implicitly granting the charging
    document's own participants (its requester, and anyone who can approve or
    pay it) read-only visibility into that one line's own overspend — a
-   narrower, document-scoped exception to the "fundraising data needs a
-   fundraising permission" rule, rather than a blanket one.
+   narrower, document-scoped exception to "fundraising data needs a
+   fundraising permission," rather than a blanket one.
 
 Flagged into `docs/KNOWN_LIMITATIONS.md` → "Finance — A Grant Overspend
 Warning Shows Amounts To A Viewer With No Fundraising Permission

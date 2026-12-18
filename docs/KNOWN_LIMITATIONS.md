@@ -6,29 +6,28 @@ Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIM
 
 Found by the security-review rotation (`docs/security-review/FIN-05-finance-approvals.md`,
 pass 22, finding FIN-34), while reviewing "Grant spending goes through
-Finance" (the 2026-12-16 decisions immediately below).
+Finance" (the 2026-12-16 decisions immediately below). **Full reproduction
+detail is withheld from this public file per this project's own
+responsible-disclosure policy (`SECURITY.md`'s "Vulnerability Reporting"
+section) — this is a live, not-yet-fixed gap, flagged on the security-review
+PR by the repo's own automated security reviewer.** This session could not
+file a GitHub security advisory directly (its sandbox has no write access
+to that API); a maintainer with repo access should open one from the shape
+below.
 
-`app/utils/grant_spending.py`'s `charge_warnings`/`spending_warnings` build
-free text that names the grant's exact `amount_awarded` and a budget line's
-exact `amount_budgeted` — e.g. `"Spending on this grant is now $X over the
-$Y awarded"`. `FinanceService.grant_warnings` attaches this text as
-`grant_warnings` on a purchase request, check request or expense report
-whenever it is pending approval or approved-awaiting-payment. That response
-reaches: the request's own requester (`finance.request` only, via `GET
-/finance/purchase-requests/{id}` and its check/expense-report equivalents,
-which admit a caller's own rows under that permission alone); an approver
-(`finance.approve`, via the pending-approvals list); and a treasurer
-(`finance.manage`, at payment time) — none of whom needs, or everywhere else
-in the app receives, `fundraising.view`/`.manage`, which is what gates a
-grant's amounts on every other screen (`grants.py::get_application`). The
-owner's own 2026-12-16 decision ("Any requester may charge a grant line, and
-sees line names only... A treasurer may hold `finance.manage` and no
-fundraising permission") anticipated exactly this combination of holder and
-permission, and decided amounts stay hidden from it; the warning text is the
-one place that does not hold. The new `GrantWarningsNotice.tsx` component
-says in its own doc comment the warnings are "Advice for the approver and
-the treasurer only," which is why this reads as an oversight rather than
-an intended design.
+One Finance advisory message that reports an over-budget grant charge back
+to the person who made it is reachable by a Finance-only permission holder
+(a plain requester, an approver or a treasurer) and names the grant's exact
+award amount and a budget line's exact budgeted amount. Everywhere else in
+the app, those same figures sit behind a separate Fundraising permission
+(`fundraising.view`/`.manage`), and the owner's own 2026-12-16 decision ("Any
+requester may charge a grant line, and sees line names only... A treasurer
+may hold `finance.manage` and no fundraising permission") anticipated
+exactly that combination of holder and permission and decided amounts stay
+hidden from it; this one advisory message is where that does not hold. The
+frontend component rendering the message says in its own code comment it is
+meant for two Finance roles specifically, which is why this reads as an
+oversight rather than an intended design.
 
 Not cross-tenant: the exposure is bounded to the viewer's own org and, for a
 plain requester, to a document they themselves raised or are named to act
