@@ -487,6 +487,37 @@ class TestInventoryStatus:
         assert report["low_stock_count"] == 1
         assert report["entries"][0]["is_low_stock"] is True
 
+    async def test_lot_stock_drives_availability_and_valuation(self, db_session):
+        org = await _org(db_session)
+        item = InventoryItem(
+            organization_id=org,
+            name="Lot-stocked gloves",
+            tracking_type=TrackingType.POOL,
+            quantity=2,
+            quantity_issued=1,
+            reorder_point=5,
+            current_value=10,
+        )
+        db_session.add(item)
+        await db_session.flush()
+        inventory = InventoryService(db_session)
+        await inventory.add_lot(item.id, org, {"quantity": 4})
+        await inventory.add_lot(
+            item.id, org, {"quantity": 9, "expiration_date": date(2000, 1, 1)}
+        )
+
+        assert item.quantity == 0
+        assert await inventory.get_low_stock_items_for_alerts(org) == []
+        report = await ReportsService(db_session).generate_report(
+            org, "inventory_status"
+        )
+        row = report["entries"][0]
+        assert row["is_low_stock"] is False
+        assert row["available_quantity"] == 6
+        assert row["assigned_quantity"] == 1
+        assert row["total_quantity"] == 7
+        assert report["total_value"] == 60
+
 
 async def test_member_summary_uses_live_overdue_state(db_session):
     org = await _org(db_session)

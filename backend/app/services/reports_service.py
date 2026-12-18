@@ -1294,12 +1294,8 @@ class ReportsService:
 
         result = await self.db.execute(items_query)
         items = result.scalars().unique().all()
-        low_stock_item_ids = {
-            item.id
-            for item, _, _ in await InventoryService(
-                self.db
-            ).get_low_stock_items_for_alerts(organization_id)
-        }
+        inventory = InventoryService(self.db)
+        ready_stock = await inventory.ready_on_hand(str(organization_id), items)
 
         report_entries = []
         low_stock_count = 0
@@ -1309,11 +1305,8 @@ class ReportsService:
         for item in items:
             cat_name = item.category.name if item.category else None
 
-            # `quantity` is the on-hand count; issuing lowers it and raises
-            # `quantity_issued`. Subtracting the issued units again reported
-            # 6 on hand with 4 issued as 2 available, and `or 1` turned an
-            # empty shelf into one unit.
-            on_hand_qty = item.quantity or 0
+            # Issued units have already left ready stock.
+            on_hand_qty, _ = ready_stock[item.id]
             available_qty = on_hand_qty
             issued_qty = item.quantity_issued or 0
             total_qty = available_qty + issued_qty
@@ -1322,7 +1315,9 @@ class ReportsService:
                 issued_qty = total_qty
                 available_qty = 0
 
-            is_low = item.id in low_stock_item_ids
+            is_low = inventory.is_at_or_below_reorder_point(
+                on_hand_qty, item.reorder_point
+            )
             if is_low:
                 low_stock_count += 1
 
