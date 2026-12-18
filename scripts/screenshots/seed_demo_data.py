@@ -202,10 +202,11 @@ PASSKEY_MEMBER_USERNAME = "eadeyemi"
 def password_login_members(members: list[dict]) -> list[dict]:
     """Members a step may sign in as with a password.
 
-    Excludes the administrator (who has their own credentials) and the TOTP
-    account (whose password sign-in stops at the code step).
+    Excludes the administrator (who has their own credentials), the TOTP
+    account (whose password sign-in stops at the code step) and any member
+    whose two-factor grace period has lapsed (whose session reaches nothing).
     """
-    excluded = {DEMO_ADMIN_USERNAME, TWO_FACTOR_USERNAME}
+    excluded = {DEMO_ADMIN_USERNAME, TWO_FACTOR_USERNAME, *MFA_LOCKED_OUT_USERNAMES}
     return [m for m in members if m.get("username") not in excluded]
 
 
@@ -464,9 +465,21 @@ def write_admin_totp_secret(secret: str) -> Path:
 # beside its one — `Api._sign_in` completes the code step for any account
 # listed here, so the steps below that sign in as them need no change.
 #
+# The deputy chief is here for the seeder's sake, not a capture's: no shot
+# signs in as that account, but the all-members loops below do, and once its
+# grace period had lapsed every request it made was refused, which failed the
+# event RSVP and message acknowledgement steps of any re-seed more than two
+# weeks after the first.
+#
 # Not every privileged member: the grace banner itself is pictured, as
 # MFA_GRACE_USERNAME, which must therefore stay unenrolled.
-ENROLLED_MEMBER_USERNAMES = ("okittredge",)
+ENROLLED_MEMBER_USERNAMES = ("okittredge", "mbell")
+
+# Members whose grace period has ended without enrolment, found by the
+# "two-factor grace period" step. They can sign in and are then refused
+# everything but the enrolment screens, so `password_login_members` leaves
+# them out for the rest of the run.
+MFA_LOCKED_OUT_USERNAMES: set[str] = set()
 
 # The privileged member the grace-period shots (00-35, 00-36) sign in as. An
 # assistant chief: the position requires two-step sign-in, and no other shot
@@ -1843,6 +1856,33 @@ class Seeder:
                 )
             except ApiError as exc:
                 self.blocked.append(f"two-factor: enrol {username}: {exc}")
+
+    def check_mfa_grace_member(self) -> None:
+        """Find out whether MFA_GRACE_USERNAME still has a grace period.
+
+        The period runs from the account's first request and nothing an
+        administrator can do restarts it short of taking the member's rank
+        away and giving it back, which would write a demotion and a promotion
+        into the member's history. So a lapse is reported rather than repaired:
+        the account is left out of the steps that sign in as every member, and
+        the two shots that picture its banner need a fresh database.
+        """
+        user_id = self._user_id(MFA_GRACE_USERNAME)
+        if not user_id:
+            self.blocked.append(
+                f"two-factor grace period: {MFA_GRACE_USERNAME} is not on the roster"
+            )
+            return
+        session = self.member_session(self.base_url, user_id, MFA_GRACE_USERNAME)
+        me = session.get("/auth/me") or {}
+        if not pick(me, "mfa_enrollment_required", "mfaEnrollmentRequired"):
+            return
+        MFA_LOCKED_OUT_USERNAMES.add(MFA_GRACE_USERNAME)
+        self.blocked.append(
+            f"two-factor grace period: {MFA_GRACE_USERNAME}'s has ended, so the "
+            "grace-banner shots (00-35, 00-36) need a freshly seeded database; "
+            "the account is left out of the member sign-in steps"
+        )
 
     def _fill_in_the_administrator(self, members: list[dict]) -> None:
         """Give the demo administrator the contact details everyone else has.
@@ -4360,6 +4400,11 @@ class Seeder:
             # no timestamps and would otherwise mask the gap forever.
             if any(pick(row, "checked_in_at", "checkedInAt") for row in existing):
                 continue
+            # A member is allowed one row per shift, so one of those empty rows
+            # is given its times rather than joined by a second.
+            empty_rows = {
+                str(pick(row, "user_id", "userId")): pick(row, "id") for row in existing
+            }
             start = pick(shift, "start_time", "startTime")
             end = pick(shift, "end_time", "endTime")
             if not start or not end:
@@ -4380,15 +4425,19 @@ class Seeder:
                 # durations are not all identical to the minute.
                 checked_in = started + timedelta(minutes=index * 3)
                 checked_out = ended - timedelta(minutes=(index % 3) * 5)
+                times = {
+                    "checked_in_at": iso(checked_in),
+                    "checked_out_at": iso(checked_out),
+                }
                 try:
-                    self.api.post(
-                        f"/scheduling/shifts/{shift_id}/attendance",
-                        {
-                            "user_id": user_id,
-                            "checked_in_at": iso(checked_in),
-                            "checked_out_at": iso(checked_out),
-                        },
-                    )
+                    empty_row = empty_rows.get(str(user_id))
+                    if empty_row:
+                        self.api.patch(f"/scheduling/attendance/{empty_row}", times)
+                    else:
+                        self.api.post(
+                            f"/scheduling/shifts/{shift_id}/attendance",
+                            {"user_id": user_id, **times},
+                        )
                 except ApiError as exc:
                     if exc.code not in (400, 409):
                         raise
@@ -18848,11 +18897,23 @@ class Seeder:
         if any(pick(r, "result_summary") == self.BACKLOG13_WAIVER for r in records):
             return
         with_records = {str(pick(r, "user_id")) for r in records}
+        # seed_medical_screening files a record on the first fourteen members
+        # of the roster as the API returns it, and that order is not fixed: on
+        # one database it covered all three of the original candidates. The
+        # later names are accounts no capture signs in as.
         subject = next(
             (
                 uid
                 for uid in (
-                    self._user_id(u) for u in ("ytanaka", "mbell", "smarchetti")
+                    self._user_id(u)
+                    for u in (
+                        "ytanaka",
+                        "mbell",
+                        "smarchetti",
+                        "jwhitfield",
+                        "vbrennan",
+                        "ecaldwell",
+                    )
                 )
                 if uid and uid not in with_records
             ),
@@ -21039,6 +21100,14 @@ class Seeder:
         if not window_id:
             return
         try:
+            # A window whose closing time has passed is refused, which is what
+            # a database seeded more than eighteen days ago holds.
+            closes = str(pick(window, "closes_at", "closesAt") or "")
+            if closes and closes <= iso(NOW):
+                self.api.put(
+                    f"/store/windows/{window_id}",
+                    {"closesAt": iso(NOW + timedelta(days=18))},
+                )
             self.api.post(
                 f"/store/windows/{window_id}/open",
                 {"notifyMembers": False},
@@ -23053,6 +23122,10 @@ class Seeder:
         print("Seeding demo data...")
         self.step("enable all modules", self.enable_all_modules)
         members = self.step("members", self.seed_members) or []
+        # Before any step signs in as a member: a privileged account whose grace
+        # period has lapsed is refused everything until it is enrolled.
+        self.step("capture member two-factor", self.seed_capture_member_two_factor)
+        self.step("two-factor grace period", self.check_mfa_grace_member)
         self.step("member changes", lambda: self.seed_member_changes(members))
         self.step("guide 01 member states", self.seed_guide01_member_states)
         facilities = self.step("facilities", self.seed_facilities) or []
@@ -23306,13 +23379,13 @@ class Seeder:
         self.step("waitlisted event", self.seed_waitlisted_event)
         self.step("out-of-stock size", self.seed_out_of_stock_size)
         self.step("passkey member", self.seed_backlog_00_passkey_member)
-        self.step("capture member two-factor", self.seed_capture_member_two_factor)
         # Last: it parks two coats on a new shelf and issues gloves, which no
         # earlier step expects to find moved or issued.
         self.step("guide 05 states", self.seed_guide05_states)
         self.step("guide 02 states", self.seed_guide02_states)
         self.step(
-            "guide 02 knowledge tests", lambda: self.seed_guide02_knowledge_tests(members)
+            "guide 02 knowledge tests",
+            lambda: self.seed_guide02_knowledge_tests(members),
         )
         self.step("backlog 02 pipeline states", self.seed_backlog_02_pipeline_states)
         # After scheduling and the shift reports: it enrolls three members found

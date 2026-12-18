@@ -276,14 +276,18 @@ page, and once the grace period ends (two weeks after seeding) reaches nothing
 but the enrolment screens. The secretary is privileged, so the seeder enrols it
 too (`ENROLLED_MEMBER_USERNAMES`, the "capture member two-factor" step) and
 stores its secret in `member-totp.env` beside `admin-totp.env`, one
-`username=secret` line per account, mode 600. The seeder's own sign-ins and
+`username=secret` line per account, mode 600. The deputy chief is enrolled the
+same way, because the seeder itself signs in as every member to record RSVPs
+and acknowledgements. The seeder's own sign-ins and
 `capture.mjs` both read it from there. An account enrolled with no stored
 secret is reset with the administrator's Reset MFA and enrolled again on the
 next seed.
 
 The grace banner itself is pictured as `auth: "mfagrace"`, an assistant chief
 left unenrolled on purpose. Those shots have to be taken within two weeks of
-seeding.
+seeding. After that the seeder's "two-factor grace period" step lists the
+account under Blocked and leaves it out of the steps that sign in as every
+member; nothing restarts the period short of a fresh database.
 
 ## Shots a seeded department cannot produce
 
