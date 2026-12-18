@@ -229,3 +229,26 @@ class TestDowngrade:
         _run(engine, "downgrade")
 
         assert tuple(_raw(engine, "r1")) == (DIETARY, ACCESS)
+
+    def test_an_answer_the_key_cannot_open_stops_the_downgrade_and_changes_nothing(
+        self, engine
+    ):
+        """As with the wrong ENCRYPTION_KEY: the short ciphertext would fit the
+        narrow column, and the previous release would show it as the answer."""
+        _seed(engine)
+        _run(engine, "upgrade")
+        before = tuple(_raw(engine, "r1"))
+        sealed_elsewhere = "$gcm2$" + "QUJD" * 20
+        with engine.begin() as conn:
+            conn.execute(
+                sa.text(f"UPDATE {TABLE} SET accessibility_needs = :v WHERE id = 'r2'"),
+                {"v": sealed_elsewhere},
+            )
+
+        with pytest.raises(RuntimeError, match="cannot be decrypted"):
+            _run(engine, "downgrade")
+
+        assert tuple(_raw(engine, "r1")) == before
+        assert _raw(engine, "r2")[1] == sealed_elsewhere
+        assert _is_text(engine, "dietary_restrictions")
+        assert _is_text(engine, "accessibility_needs")

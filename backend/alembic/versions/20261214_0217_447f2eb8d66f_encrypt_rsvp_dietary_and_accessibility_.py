@@ -31,7 +31,11 @@ Nothing in the application compares, sorts or searches either column in SQL
 any more: the attendance-export record, which trimmed them there, counts in
 Python as of this revision's release.
 
-The downgrade decrypts every value and restores ``VARCHAR(500)``. Every value
+The downgrade decrypts every value and restores ``VARCHAR(500)``. It first
+checks that every value in an upgraded column that carries the ciphertext
+prefix decrypts, and stops before changing anything if one does not: with the
+wrong key it would otherwise leave ciphertext in the narrow column and the
+previous release would show it as the member's answer. Every value
 the application writes is 500 characters or fewer, so the narrower column
 holds them; a longer value put there by hand stops the downgrade at that
 step under a strict ``sql_mode``, after the values are decrypted.
@@ -157,15 +161,41 @@ def downgrade() -> None:
         return _decrypted(value)
 
     types = _column_types()
-    for column in reversed(_COLUMNS):
-        if column not in types:
-            continue
+    upgraded = [
+        column
+        for column in _COLUMNS
+        if column in types and isinstance(types[column], sa.Text)
+    ]
+
+    # Checked across both columns before either changes. After the upgrade
+    # every prefixed value in a TEXT column is ciphertext this migration or
+    # the application wrote, so one that does not open means the wrong key.
+    conn = op.get_bind()
+    unreadable = 0
+    for column in upgraded:
+        values = conn.execute(
+            sa.text(f"SELECT {column} FROM {_TABLE} WHERE {column} IS NOT NULL")
+        ).scalars()
+        unreadable += sum(
+            1
+            for v in values
+            if str(v).startswith(_CIPHERTEXT_PREFIXES) and _decrypted(str(v)) is None
+        )
+    if unreadable:
+        raise RuntimeError(
+            f"{unreadable} RSVP dietary or accessibility answers cannot be "
+            "decrypted with the configured ENCRYPTION_KEY (and "
+            "ENCRYPTION_KEYS_LEGACY); refusing to downgrade and leave "
+            "ciphertext where the previous release expects plain text. "
+            "Nothing was changed."
+        )
+
+    for column in reversed(upgraded):
         _rewrite(column, decrypt_value)
-        if isinstance(types[column], sa.Text):
-            op.alter_column(
-                _TABLE,
-                column,
-                existing_type=sa.Text(),
-                type_=sa.String(500),
-                existing_nullable=True,
-            )
+        op.alter_column(
+            _TABLE,
+            column,
+            existing_type=sa.Text(),
+            type_=sa.String(500),
+            existing_nullable=True,
+        )
