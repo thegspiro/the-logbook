@@ -1691,6 +1691,16 @@ turned off.]**
 > the change rather than locking the department out — but you don't want to
 > discover that on the day your only admin retires."
 
+**[PRODUCTION NOTE — 2026-12-18. These three beats are current behaviour, not
+upgrade history. The screening beat is filmed in `04-chief-18-admin-numbers`:
+without `medical_screening.view` the card shows a dash (not "unknown"). The
+eligibility rule is filmed in `04-chief-06-scheduling`, where approving an
+exchange stops on a member not cleared for the Driver Operator seat. The
+last-administrator refusal is filmed in `03-admin-03-positions` (shots
+`last-admin`, `last-admin-why`): taking IT Manager off the only member holding
+`*` is refused, which `app/services/admin_continuity_service.py` does as well as
+refusing to leave nobody with `members.manage`.]**
+
 ### THE SEPTEMBER 6 UPGRADE: TWO MODULES CHANGED ADDRESS (ADDED 2026-09-06)
 
 **[SCREEN: Terminal — backup, `alembic heads`, `alembic upgrade head`]**
