@@ -88,6 +88,8 @@ describe('TrainingRequirementsPage', () => {
       {
         id: 'req-1',
         name: 'Annual Fire Training',
+        start_date: '2026-12-08',
+        due_date: '2026-12-09',
         requirement_type: 'hours',
         source: 'department',
         training_type: 'certification',
@@ -117,6 +119,15 @@ describe('TrainingRequirementsPage', () => {
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
     });
+  });
+
+  it('shows the saved start and due calendar dates in expanded details', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<TrainingRequirementsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Expand details' }));
+    expect(screen.getByText('Dec 8, 2026')).toBeInTheDocument();
+    expect(screen.getByText('Dec 9, 2026')).toBeInTheDocument();
   });
 
   it('names the one seat a shift requirement counts time in', async () => {

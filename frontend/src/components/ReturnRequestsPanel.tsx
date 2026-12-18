@@ -9,13 +9,11 @@ import { formatDate } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { useDeepLinkedRecord } from '../hooks/useDeepLinkedRecord';
 import toast from 'react-hot-toast';
-
-const STATUS_BADGES: Record<string, string> = {
-  requested: 'bg-yellow-500/10 text-yellow-800 dark:text-yellow-400',
-  received: 'bg-green-500/10 text-green-800 dark:text-green-400',
-  denied: 'bg-red-500/10 text-red-700 dark:text-red-400',
-  completed: 'bg-blue-500/10 text-blue-700 dark:text-blue-400',
-};
+import {
+  RETURN_REQUEST_STATUS_LABELS,
+  RETURN_REQUEST_TYPE_LABELS,
+  RETURN_REQUEST_STATUS_BADGES,
+} from '../modules/inventory/utils/returnRequestDisplay';
 
 const CONDITION_OPTIONS = ['excellent', 'good', 'fair', 'poor', 'damaged', 'out_of_service'] as const;
 const UNSAFE_CONDITIONS = ['poor', 'damaged', 'out_of_service'] as const;
@@ -195,7 +193,7 @@ const ReturnRequestsPanel: React.FC = () => {
                     )}
                   </div>
                   <p className="text-theme-text-secondary text-xs">
-                    {req.requester_name || 'Unknown member'} — <span className="capitalize">{req.return_type}</span>
+                    {req.requester_name || 'Unknown member'} — {RETURN_REQUEST_TYPE_LABELS[req.return_type]}
                   </p>
                   <div className="text-theme-text-muted mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
                     <span>
@@ -210,9 +208,9 @@ const ReturnRequestsPanel: React.FC = () => {
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGES[req.status] ?? ''}`}
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${RETURN_REQUEST_STATUS_BADGES[req.status]}`}
                   >
-                    {req.status}
+                    {RETURN_REQUEST_STATUS_LABELS[req.status]}
                   </span>
                   {req.status === 'requested' && (
                     <div className="flex gap-1">

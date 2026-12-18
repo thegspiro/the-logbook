@@ -234,7 +234,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
           } as NavItem,
         ]
       : []),
-    { label: 'Admin Hours', path: '/admin-hours' },
+    { label: 'My Admin Hours', path: '/admin-hours', excludePrefixes: ['/admin-hours/manage'] },
     ...(isModuleOn('scheduling') ? [{ label: 'Shift Scheduling', path: '/scheduling' } as NavItem] : []),
     {
       label: 'Operations',
@@ -358,13 +358,13 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                   ]
                 : []),
               DIV,
-              { label: 'Manage Events', path: '/events/admin', permission: 'events.manage' },
+              { label: 'Events Administration', path: '/events/admin', permission: 'events.manage' },
               ...(isModuleOn('training')
-                ? [{ label: 'Training Admin', path: '/training/admin', permission: 'training.manage' }]
+                ? [{ label: 'Training Administration', path: '/training/admin', permission: 'training.manage' }]
                 : []),
               ...(isModuleOn('scheduling')
                 ? // Gate mirrors SideNavigation; the reasoning is documented there.
-                  [{ label: 'Scheduling Admin', path: '/scheduling/admin', permission: 'scheduling.manage' }]
+                  [{ label: 'Scheduling Administration', path: '/scheduling/admin', permission: 'scheduling.manage' }]
                 : []),
               ...(isModuleOn('inventory')
                 ? // Gate mirrors SideNavigation; the reasoning is documented there.
@@ -373,7 +373,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                   // neighbouring row's gate instead of this one.
                   [
                     {
-                      label: 'Inventory Admin',
+                      label: 'Inventory Administration',
                       path: '/inventory/admin',
                       anyPermission: ['inventory.manage', 'inventory.check_manage'],
                     },

@@ -29,6 +29,7 @@ import { RequirementDeleteDialog, type RequirementDeleteAction } from '../compon
 import { useCourseLibrary } from '../hooks/useCourseLibrary';
 import { isSafeExternalUrl } from '@/utils/safeUrl';
 import { toChecklistItems } from '../utils/checklistItems';
+import { formatCalendarDate } from '../utils/dateFormatting';
 import type {
   TrainingRequirement,
   TrainingRequirementCreate,
@@ -881,7 +882,9 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                 {requirement.year && requirement.frequency !== 'one_time' && (
                   <DetailRow label="Year" value={String(requirement.year)} />
                 )}
-                {requirement.due_date && <DetailRow label="Due Date" value={requirement.due_date} />}
+                {requirement.due_date && (
+                  <DetailRow label="Due Date" value={formatCalendarDate(requirement.due_date)} />
+                )}
                 {requirement.frequency !== 'one_time' &&
                   requirement.due_date_type === 'rolling' &&
                   requirement.rolling_period_months && (
@@ -919,7 +922,9 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                 {requirement.category_ids && requirement.category_ids.length > 0 && (
                   <DetailRow label="Categories" value={getCategoryNames() || ''} />
                 )}
-                {requirement.start_date && <DetailRow label="Start Date" value={requirement.start_date} />}
+                {requirement.start_date && (
+                  <DetailRow label="Start Date" value={formatCalendarDate(requirement.start_date)} />
+                )}
               </DetailSection>
             </div>
           </div>

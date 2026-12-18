@@ -116,7 +116,7 @@ describe('EquipmentRequestsPage', () => {
       expect(screen.getByText('Radio XTS 5000')).toBeInTheDocument();
     });
     // The badge carries the same label the member sees, not the raw value.
-    expect(screen.getByText('Awaiting review', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText('Pending', { selector: 'span' })).toBeInTheDocument();
     expect(screen.queryByText('pending')).not.toBeInTheDocument();
     expect(screen.getByText('Temporary need')).toBeInTheDocument();
     expect(screen.getByText(/John Doe/)).toBeInTheDocument();
@@ -143,7 +143,7 @@ describe('EquipmentRequestsPage', () => {
       expect(screen.getByText('No Requests')).toBeInTheDocument();
     });
     // Named with the filter's own words, not the stored status value.
-    expect(screen.getByText('Nothing awaiting review.')).toBeInTheDocument();
+    expect(screen.getByText('No pending requests.')).toBeInTheDocument();
   });
 
   it('describes the requested item in words in the review dialog', async () => {
@@ -184,6 +184,8 @@ describe('EquipmentRequestsPage', () => {
       expect(mockGetEquipmentRequests).toHaveBeenCalledWith({ status: 'pending', skip: 0, limit: 25 });
     });
     const select = screen.getByLabelText('Filter by status');
+    expect(within(select).getByRole('option', { name: 'Pending' })).toHaveProperty('selected', true);
+    expect(within(select).getByRole('option', { name: 'All Statuses' })).toBeInTheDocument();
     await user.selectOptions(select, 'approved');
     await waitFor(() => {
       expect(mockGetEquipmentRequests).toHaveBeenCalledWith({ status: 'approved', skip: 0, limit: 25 });

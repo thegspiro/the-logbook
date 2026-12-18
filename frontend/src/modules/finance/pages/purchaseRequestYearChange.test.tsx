@@ -114,7 +114,7 @@ describe('the purchase request form, when the fiscal year changes', () => {
     await user.selectOptions(screen.getByLabelText('Fiscal Year *'), 'fy-2');
     await user.type(screen.getByLabelText(/^Title/), 'Hose replacement');
     fireEvent.change(screen.getByLabelText('Estimated Amount *'), { target: { value: '250' } });
-    await user.click(screen.getByRole('button', { name: /Save Draft/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     const create = storeState.createPurchaseRequest as ReturnType<typeof vi.fn>;
     await vi.waitFor(() => expect(create).toHaveBeenCalled());

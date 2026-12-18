@@ -75,7 +75,7 @@ describe('the checklist officer can find the console they administer', () => {
     mockCheckPermission.mockImplementation((permission: string) => permission === 'inventory.check_manage');
   });
 
-  it('offers Inventory Admin in the side navigation', () => {
+  it('offers Inventory Administration in the side navigation', () => {
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
     // Both are needed: the section is what the parent gate withholds, and the
@@ -84,10 +84,10 @@ describe('the checklist officer can find the console they administer', () => {
     expect(screen.getByText('Administration')).toBeInTheDocument();
     // A nav row is a button here, not an anchor -- it navigates through the
     // router rather than through an href.
-    expect(screen.getByRole('button', { name: /Inventory Admin/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Inventory Administration/ })).toBeInTheDocument();
   });
 
-  it('offers Inventory Admin in the top navigation', async () => {
+  it('offers Inventory Administration in the top navigation', async () => {
     const user = userEvent.setup();
     renderWithRouter(<TopNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
     act(() => {
@@ -100,7 +100,7 @@ describe('the checklist officer can find the console they administer', () => {
     expect(trigger, 'no Admin group for the checklist officer').toBeDefined();
     await user.click(trigger as HTMLElement);
 
-    expect(screen.getByRole('link', { name: /Inventory Admin/ })).toHaveAttribute('href', '/inventory/admin');
+    expect(screen.getByRole('link', { name: /Inventory Administration/ })).toHaveAttribute('href', '/inventory/admin');
   });
 
   it('still shows nothing to a member holding no administrative grant', () => {
@@ -110,7 +110,7 @@ describe('the checklist officer can find the console they administer', () => {
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
     expect(screen.queryByText('Administration')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Inventory Admin/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Inventory Administration/ })).not.toBeInTheDocument();
   });
 });
 
@@ -124,14 +124,14 @@ describe('the scheduling officer can find the schedule they administer', () => {
     mockCheckPermission.mockImplementation((permission: string) => permission === 'scheduling.manage');
   });
 
-  it('offers Scheduling Admin in the side navigation', () => {
+  it('offers Scheduling Administration in the side navigation', () => {
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
     expect(screen.getByText('Administration')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Scheduling Admin/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Scheduling Administration/ })).toBeInTheDocument();
   });
 
-  it('offers Scheduling Admin in the top navigation', async () => {
+  it('offers Scheduling Administration in the top navigation', async () => {
     const user = userEvent.setup();
     renderWithRouter(<TopNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
     act(() => {
@@ -142,7 +142,10 @@ describe('the scheduling officer can find the schedule they administer', () => {
     expect(trigger, 'no Admin group for the scheduling officer').toBeDefined();
     await user.click(trigger as HTMLElement);
 
-    expect(screen.getByRole('link', { name: /Scheduling Admin/ })).toHaveAttribute('href', '/scheduling/admin');
+    expect(screen.getByRole('link', { name: /Scheduling Administration/ })).toHaveAttribute(
+      'href',
+      '/scheduling/admin'
+    );
   });
 });
 
@@ -163,10 +166,10 @@ describe('a training officer is not an administrator of the schedule', () => {
     expect(screen.queryByText('Administration')).not.toBeInTheDocument();
   });
 
-  it('is not offered the Scheduling Admin row', () => {
+  it('is not offered the Scheduling Administration row', () => {
     renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
 
-    expect(screen.queryByRole('button', { name: /Scheduling Admin/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Scheduling Administration/ })).not.toBeInTheDocument();
   });
 });
 

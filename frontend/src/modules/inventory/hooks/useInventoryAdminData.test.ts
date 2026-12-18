@@ -15,6 +15,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 
 const mockGetEquipmentRequests = vi.fn();
 const mockGetMaintenanceDueItems = vi.fn();
+const mockGetOverdueCheckouts = vi.fn();
 const mockGetReorderRequests = vi.fn();
 const mockGetReturnRequests = vi.fn();
 const mockGetWriteOffRequests = vi.fn();
@@ -26,7 +27,7 @@ vi.mock('../../../services/api', () => ({
     getReturnRequests: (...a: unknown[]) => mockGetReturnRequests(...a) as unknown,
     getEquipmentRequests: (...a: unknown[]) => mockGetEquipmentRequests(...a) as unknown,
     getSetupStatus: () => Promise.resolve({ is_complete: true }),
-    getOverdueCheckouts: () => Promise.resolve({ checkouts: [], total: 0 }),
+    getOverdueCheckouts: () => mockGetOverdueCheckouts() as unknown,
     getMaintenanceDueItems: (...a: unknown[]) => mockGetMaintenanceDueItems(...a) as unknown,
     getWriteOffRequests: (...a: unknown[]) => mockGetWriteOffRequests(...a) as unknown,
     getReorderRequests: (...a: unknown[]) => mockGetReorderRequests(...a) as unknown,
@@ -59,6 +60,7 @@ describe('useInventoryAdminData — attention queue dates', () => {
     for (const mock of [
       mockGetEquipmentRequests,
       mockGetMaintenanceDueItems,
+      mockGetOverdueCheckouts,
       mockGetReorderRequests,
       mockGetReturnRequests,
       mockGetWriteOffRequests,
@@ -67,6 +69,7 @@ describe('useInventoryAdminData — attention queue dates', () => {
     }
     mockGetEquipmentRequests.mockResolvedValue({ requests: [], total: 0 });
     mockGetMaintenanceDueItems.mockResolvedValue([]);
+    mockGetOverdueCheckouts.mockResolvedValue({ checkouts: [], total: 0 });
     mockGetReorderRequests.mockResolvedValue([]);
     mockGetReturnRequests.mockResolvedValue([]);
     mockGetWriteOffRequests.mockResolvedValue([]);
@@ -94,6 +97,16 @@ describe('useInventoryAdminData — attention queue dates', () => {
     for (const when of whens) {
       expect(when).toBe('Filed 3d ago · 12/7/2026');
     }
+  });
+
+  it('formats an overdue loan deadline in the department zone like Checkouts', async () => {
+    mockGetOverdueCheckouts.mockResolvedValue({
+      checkouts: [{ checkout_id: 'c1', item_name: 'Coat', expected_return_at: '2026-12-09T02:00:00Z' }],
+      total: 1,
+    });
+
+    const rows = await renderQueue();
+    expect(rows.find((r) => r.key === 'loan-c1')?.when).toBe('2d overdue · due Dec 8, 2026');
   });
 
   it('does not call a delivery due today overdue in the department’s evening', async () => {

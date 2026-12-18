@@ -192,7 +192,7 @@ describe('TopNavigation overflow into More', () => {
     // Training and read as its page.
     expect(nav.getAllByRole('separator')).toHaveLength(5);
     expect(
-      within(nav.getByRole('group', { name: 'Training' })).queryByRole('link', { name: 'Admin Hours' })
+      within(nav.getByRole('group', { name: 'Training' })).queryByRole('link', { name: 'My Admin Hours' })
     ).toBeNull();
   });
 

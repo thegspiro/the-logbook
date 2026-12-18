@@ -42,6 +42,14 @@ describe('ReturnRequestsPanel', () => {
     mockReviewReturnRequest.mockResolvedValue({});
   });
 
+  it('labels checkout return notices with the pending badge', async () => {
+    mockGetReturnRequests.mockResolvedValue([{ ...gloves, return_type: 'checkout' }]);
+    renderWithRouter(<ReturnRequestsPanel />);
+
+    expect(await screen.findByText('Jordan Avery — Checkout')).toBeInTheDocument();
+    expect(screen.getByText('Requested', { selector: 'span' })).toHaveClass('bg-yellow-500/10');
+  });
+
   // The count started at 1 and the server accepts only the quantity being
   // returned, so receiving 2 boxes on the default was refused every time.
   it('receives a multi-unit return only once the count matches what the member reported', async () => {
