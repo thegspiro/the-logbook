@@ -171,6 +171,29 @@ def test_the_vote_total_is_labelled_votes_not_ballots():
     assert "Ballots cast" not in text
 
 
+def test_a_results_table_names_its_contest_on_each_page_it_runs_onto():
+    # These pages are filed and handed round loose. A page that begins
+    # part-way through a table of candidates has to say which contest's.
+    data = _data()
+    data["results"]["results_by_position"][0]["candidates"] = [
+        {"candidate_name": f"Cand {n}", "vote_count": n, "percentage": 1.0}
+        for n in range(120)
+    ]
+    pages = [page.extract_text() for page in _render(data).pages]
+    carrying = [page for page in pages if "Cand 119" in page or "Cand 60" in page]
+
+    assert len(carrying) == 2
+    for page in carrying:
+        assert "Results — Chief (continued)" in page
+    # The page the table starts on has the heading as it always was.
+    start = next(page for page in pages if "Cand 0 " in page)
+    assert "(continued)" not in start
+
+
+def test_a_section_that_fits_its_page_is_not_marked_continued():
+    assert "(continued)" not in _text(_render())
+
+
 def test_batch_ballots_column_prints_the_attested_sheet_count():
     """A batch's ``total_ballots`` sums every race's tally, so a four-sheet
     batch over three offices printed "Ballots 11". The Ballots column is the
