@@ -1615,6 +1615,8 @@ describe('Dashboard', () => {
       ['training', '/training/submit', false, '/notifications?tab=inbox'],
       ['training', '/members/member1/training', false, '/notifications?tab=inbox'],
       ['scheduling', '/scheduling?shift=1', false, '/notifications?tab=inbox'],
+      ['inventory', '/inventory/my-equipment', false, '/notifications?tab=inbox'],
+      ['inventory', '/inventory/my-equipment', true, '/inventory/my-equipment'],
     ] as const)(
       'opens the right destination for %s notification %s (enabled: %s)',
       async (module, url, enabled, expected) => {
