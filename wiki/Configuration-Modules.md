@@ -32,7 +32,7 @@ Navigate to **Settings > Modules** to enable or disable modules at any time. Cha
 | **Members**       | Member directory, profiles, admin management, audit history |
 | **Dashboard**     | Organization dashboard with module-specific widgets         |
 | **Documents**     | File storage with folder hierarchy                          |
-| **Notifications** | In-app and email notification system                        |
+| **[Events](Module-Events)** | Event management, QR check-in, reminders              |
 | **Settings**      | Organization and system configuration                       |
 
 ### Optional Modules
@@ -42,7 +42,7 @@ Navigate to **Settings > Modules** to enable or disable modules at any time. Cha
 | **[Training](Module-Training)**                                                                               | Training records, requirements, programs, multi-class courses and cohorts, compliance                                      | —            |
 | **[Compliance](Module-Compliance)**                                                                           | Compliance matrix, competency tracking, cert alerts                                                                        | Training     |
 | **[Scheduling](Module-Scheduling)**                                                                           | Shift scheduling, signup, swap/time-off requests                                                                           | —            |
-| **[Events](Module-Events)**                                                                                   | Event management, QR check-in, reminders                                                                                   | —            |
+| **In-App Notifications**                                                                                     | Bell, inbox, push notifications, and notification rules. On by default; email notices can still be sent when it is off.    | —            |
 | **[Elections](Module-Elections)**                                                                             | Ranked-choice voting, ballot forensics                                                                                     | —            |
 | **[Inventory](Module-Inventory)**                                                                             | Equipment tracking, assignments, pool items, labels                                                                        | —            |
 | **[Facilities](https://github.com/thegspiro/the-logbook/blob/main/docs/training/06-apparatus-facilities.md)** | Building management, maintenance, inspections                                                                              | —            |

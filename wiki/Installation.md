@@ -130,8 +130,9 @@ For MySQL and Redis on the host, set `DB_HOST=127.0.0.1` and
 the template. Use the ports and credentials of the running services, not
 the template placeholders.
 
-Open `http://localhost:3000`; Vite proxies `/api` to the backend
-(`VITE_BACKEND_URL`, default `http://localhost:3001`). API docs are at
+Open `http://localhost:3000`; Vite proxies `/api` to `http://localhost:3001`.
+For a different backend address, set `VITE_BACKEND_URL` in the shell that
+starts Vite. API docs are at
 `http://localhost:3001/docs` while `ENABLE_DOCS=true`.
 
 Details: [Backend Development](Development-Backend) ·
