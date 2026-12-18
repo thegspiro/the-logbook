@@ -1527,6 +1527,10 @@ ended event as checked in ÷ Going, leaves out cancelled and draft events,
 shows "-" for an event with no rate, and has a new Going column. If the
 report is on screen, re-record it.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Re-recorded in `04-chief-07-reports`: the
+Event Attendance table now has its Going column, each rate is checked in out
+of Going, and the narration says so.]**
+
 > "And if your members help staff other departments' units, Scheduling Reports,
 > **Member Hours** now shows it under **Outside apparatus staffed** — shifts,
 > hours and member counts per unit. Those outside shifts count toward the

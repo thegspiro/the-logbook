@@ -441,6 +441,8 @@ interface CandidateRow {
 }
 
 const pct = (n: number, of: number) => Math.round((n / of) * 10000) / 100;
+/** share_percentage: a candidate's share is cut, not rounded, to two decimals. */
+const share = (n: number, of: number) => Math.floor((n * 10000) / of) / 100;
 
 /** Rows sorted by votes, highest first; the winners as _declare_seat_winners marks them. */
 const contest = (
@@ -457,7 +459,7 @@ const contest = (
     candidate_name: name,
     position,
     vote_count: n,
-    percentage: total ? pct(n, total) : 0,
+    percentage: total ? share(n, total) : 0,
     is_winner: total > 0 && bar(n, total),
     is_tied: false,
   }));
@@ -473,7 +475,8 @@ const contest = (
 };
 
 const majority = (n: number, total: number) => n >= Math.floor(total / 2) + 1;
-const twoThirds = (n: number, total: number) => pct(n, total) >= 67;
+// _clears_bar compares the counts, not the share shown.
+const twoThirds = (n: number, total: number) => total > 0 && n * 100 >= 67 * total;
 
 /**
  * President: Drew, Dana and Morgan for Dana; Casey and Luis for Luis. Vice
@@ -1135,7 +1138,7 @@ test('capture 12-elections-06-results', async ({ page }) => {
       'advisory',
       async () => {
         const lieutenant = contestCard('Lieutenant');
-        await expect(row('Sam Whitaker: 2 votes, 66.67%')).toBeVisible();
+        await expect(row('Sam Whitaker: 2 votes, 66.66%')).toBeVisible();
         await expect(row('Avery Brandt: 1 vote, 33.33%')).toBeVisible();
         await expect(lieutenant).not.toContainText('Winner');
         await centre(page, lieutenant);

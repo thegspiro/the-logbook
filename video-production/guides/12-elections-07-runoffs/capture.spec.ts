@@ -357,6 +357,8 @@ const VOTED = [VANCE, LINDQVIST, TATE, MORALES, ORTEGA];
 const RUNOFF_VOTED = [...VOTED, GRANT];
 
 const pct = (n: number, of: number) => Math.round((n / of) * 10000) / 100;
+/** share_percentage: a candidate's share is cut, not rounded, to two decimals. */
+const share = (n: number, of: number) => Math.floor((n * 10000) / of) / 100;
 const TURNOUT = pct(VOTED.length, ELIGIBLE);
 const RUNOFF_TURNOUT = pct(RUNOFF_VOTED.length, ELIGIBLE);
 
@@ -479,7 +481,7 @@ const trusteeContest = (rows: [string, string, number][]) => {
       candidate_name: name,
       position: 'Trustee',
       vote_count: n,
-      percentage: pct(n, total),
+      percentage: share(n, total),
       is_winner: majority(n, total),
       is_tied: false,
     })),
@@ -1351,7 +1353,7 @@ test('capture 12-elections-07-runoffs', async ({ page }) => {
       await page.waitForURL(`**/elections/${RUNOFF_ID}/results`);
       await main.getByRole('heading', { name: 'Election Summary' }).waitFor();
       const card = contestCard('Trustee');
-      await expect(row('Drew Vance: 4 votes, 66.67%, winner')).toContainText('Winner');
+      await expect(row('Drew Vance: 4 votes, 66.66%, winner')).toContainText('Winner');
       await expect(row('Sam Whitaker: 2 votes, 33.33%')).not.toContainText('Winner');
       await centre(page, card);
     });

@@ -420,6 +420,8 @@ interface CandidateRow {
 }
 
 const pct = (n: number, of: number) => Math.round((n / of) * 10000) / 100;
+/** share_percentage: a candidate's share is cut, not rounded, to two decimals. */
+const share = (n: number, of: number) => Math.floor((n * 10000) / of) / 100;
 
 const contest = (position: string, itemId: string, rows: CandidateRow[]) => ({
   position,
@@ -484,7 +486,7 @@ const row = (id: string, name: string, position: string, votes: number, total: n
   candidate_name: name,
   position,
   vote_count: votes,
-  percentage: pct(votes, total),
+  percentage: share(votes, total),
   is_winner: winner,
   is_tied: false,
 });

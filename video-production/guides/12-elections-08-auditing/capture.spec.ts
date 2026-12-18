@@ -308,6 +308,8 @@ const ELIGIBLE = FROZEN.length;
 /** The officer election's voters. */
 const VOTED = [VANCE, LINDQVIST, TATE, MORALES, ORTEGA];
 const pct = (n: number, of: number) => Math.round((n / of) * 10000) / 100;
+/** share_percentage: a candidate's share is cut, not rounded, to two decimals. */
+const share = (n: number, of: number) => Math.floor((n * 10000) / of) / 100;
 const TURNOUT = pct(VOTED.length, ELIGIBLE);
 
 const ME_RECORD = {
@@ -473,7 +475,7 @@ const contest = (
       candidate_name: name,
       position,
       vote_count: n,
-      percentage: total ? pct(n, total) : 0,
+      percentage: total ? share(n, total) : 0,
       is_winner: total > 0 && bar(n, total),
       is_tied: false,
     })),
@@ -482,7 +484,8 @@ const contest = (
 };
 
 const majority = (n: number, total: number) => n >= Math.floor(total / 2) + 1;
-const twoThirds = (n: number, total: number) => pct(n, total) >= 67;
+// _clears_bar compares the counts, not the share shown.
+const twoThirds = (n: number, total: number) => total > 0 && n * 100 >= 67 * total;
 
 const CONTESTS = [
   contest(
