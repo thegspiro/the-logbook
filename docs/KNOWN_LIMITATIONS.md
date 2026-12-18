@@ -2,6 +2,46 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Finance — A Grant Overspend Warning Shows Amounts To A Viewer With No Fundraising Permission (2026-12-18)
+
+Found by the security-review rotation (`docs/security-review/FIN-05-finance-approvals.md`,
+pass 22, finding FIN-34), while reviewing "Grant spending goes through
+Finance" (the 2026-12-16 decisions immediately below).
+
+`app/utils/grant_spending.py`'s `charge_warnings`/`spending_warnings` build
+free text that names the grant's exact `amount_awarded` and a budget line's
+exact `amount_budgeted` — e.g. `"Spending on this grant is now $X over the
+$Y awarded"`. `FinanceService.grant_warnings` attaches this text as
+`grant_warnings` on a purchase request, check request or expense report
+whenever it is pending approval or approved-awaiting-payment. That response
+reaches: the request's own requester (`finance.request` only, via `GET
+/finance/purchase-requests/{id}` and its check/expense-report equivalents,
+which admit a caller's own rows under that permission alone); an approver
+(`finance.approve`, via the pending-approvals list); and a treasurer
+(`finance.manage`, at payment time) — none of whom needs, or everywhere else
+in the app receives, `fundraising.view`/`.manage`, which is what gates a
+grant's amounts on every other screen (`grants.py::get_application`). The
+owner's own 2026-12-16 decision ("Any requester may charge a grant line, and
+sees line names only... A treasurer may hold `finance.manage` and no
+fundraising permission") anticipated exactly this combination of holder and
+permission, and decided amounts stay hidden from it; the warning text is the
+one place that does not hold. The new `GrantWarningsNotice.tsx` component
+says in its own doc comment the warnings are "Advice for the approver and
+the treasurer only," which is why this reads as an oversight rather than
+an intended design.
+
+Not cross-tenant: the exposure is bounded to the viewer's own org and, for a
+plain requester, to a document they themselves raised or are named to act
+on.
+
+**The decision:** suppress the dollar figures for a viewer with no
+fundraising permission (replace the warning with a figure-free notice —
+loses the "by how much" context for such a viewer), or treat charging a
+grant line as implicitly granting that document's own participants
+(requester, approver, payer) read-only visibility into that one line's own
+overspend (a narrower, document-scoped exception to "fundraising data needs
+a fundraising permission").
+
 ## Owner Decisions of 2026-12-16 — Grant Spending Goes Through Finance
 
 Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#grant-spending-2026-12-16).
