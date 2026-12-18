@@ -2175,6 +2175,11 @@ event templates** permission (`apparatus_events.manage`). Taking a seat needs
 **Sign up for crew seats** (`apparatus_events.signup`), which every position
 that can see events has by default.
 
+In the Learning Center, **Apparatus Events: Join a Crew** covers member signup.
+**Apparatus Events: Coordinate a Crew** covers setup and follow-through and is
+shown only to members who have both **Manage events** (`events.manage`) and
+**Manage apparatus event templates** (`apparatus_events.manage`).
+
 ### Before you start
 
 Apparatus events are usually run by your outreach coordinator, who often

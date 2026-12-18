@@ -5,6 +5,15 @@ section at the top of the current month's file, and a new month starts a
 new file. The plain-language handoff for each pass is in
 [`wiki/Recent-Changes-2026-12.md`](../wiki/Recent-Changes-2026-12.md).
 
+## Documentation QA follow-up: December 18, 2026
+
+- Matched the onboarding guides to the required encryption-key step, the
+  always-on modules, and the current communication choices.
+- Corrected module and account settings guidance, the Notifications and Admin
+  Hours tab lists, and the per-category Admin Hours QR printing workflow.
+- Added the required Compose MySQL root password and corrected the native Vite
+  proxy override instructions. No application behavior changed.
+
 ## Change audit: December 16 – 17, 2026
 
 The 40 first-parent merges after `fa5aca1b` (where the December 15 – 16 pass

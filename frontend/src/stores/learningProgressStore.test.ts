@@ -112,6 +112,34 @@ describe('learningProgressStore', () => {
     expect(useLearningProgressStore.getState().completed).toEqual(persisted);
   });
 
+  it('does not undo another tab’s change to a step in its stale snapshot', () => {
+    const { loadFor, setStepComplete } = useLearningProgressStore.getState();
+    loadFor('member-a');
+    setStepComplete('getting-started', 'dashboard', true);
+    const key = 'logbook.learning-progress.v2.member-a';
+    localStorage.setItem(key, JSON.stringify({ 'getting-started.dashboard': false }));
+
+    setStepComplete('getting-started', 'account', true);
+
+    const expected = { 'getting-started.dashboard': false, 'getting-started.account': true };
+    expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual(expected);
+    expect(useLearningProgressStore.getState().completed).toEqual(expected);
+  });
+
+  it('does not restore other checkmarks after a reset in another tab', () => {
+    const { loadFor, setStepComplete } = useLearningProgressStore.getState();
+    loadFor('member-a');
+    setStepComplete('getting-started', 'dashboard', true);
+    const key = 'logbook.learning-progress.v2.member-a';
+    localStorage.removeItem(key);
+
+    setStepComplete('getting-started', 'account', true);
+
+    const expected = { 'getting-started.account': true };
+    expect(JSON.parse(localStorage.getItem(key) ?? '{}')).toEqual(expected);
+    expect(useLearningProgressStore.getState().completed).toEqual(expected);
+  });
+
   it('still lets a member untick a step', () => {
     useLearningProgressStore.getState().loadFor('member-a');
     useLearningProgressStore.getState().setStepComplete('getting-started', 'dashboard', true);

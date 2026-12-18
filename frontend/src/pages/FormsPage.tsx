@@ -46,7 +46,7 @@ import {
 } from '../services/api';
 import { FormBuilder, FormRenderer, SubmissionViewer, FormResultsPanel } from '../components/forms';
 import { FormEmbedShare } from '../components/forms/FormEmbedShare';
-import { FormStatus, FieldType } from '../constants/enums';
+import { FormStatus, FieldType, FORM_STATUS_LABELS } from '../constants/enums';
 import {
   INTEGRATION_HINT_LABELS,
   INTEGRATION_TARGET_FIELDS,
@@ -59,7 +59,7 @@ import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 
 type FormCategory = 'all' | 'Safety' | 'Operations' | 'Administration' | 'Training' | 'Other';
 
-// The API stores status and category in lowercase; show them as labels.
+// The API stores categories in lowercase; show them as labels.
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 // The server enforces this on both the in-app and the public submit path
@@ -139,7 +139,7 @@ const FormsPage: React.FC = () => {
     try {
       const [formsRes, summaryRes] = await Promise.all([
         formsService.getForms({
-          search: searchQuery || undefined,
+          search: searchQuery.trim() || undefined,
           category: categoryFilter !== 'all' ? categoryFilter : undefined,
         }),
         formsService.getSummary(),
@@ -747,6 +747,17 @@ const FormsPage: React.FC = () => {
                   Loading forms...
                 </p>
               </div>
+            ) : forms.length === 0 && (searchQuery.trim() || categoryFilter !== 'all') ? (
+              <EmptyState
+                icon={Search}
+                title="No forms match"
+                description={
+                  searchQuery.trim()
+                    ? `No forms match "${searchQuery.trim()}"${categoryFilter === 'all' ? '' : ` in ${categoryFilter}`}.`
+                    : `There are no forms in ${categoryFilter}. Choose another category to see more.`
+                }
+                className="card"
+              />
             ) : forms.length === 0 ? (
               <EmptyState
                 icon={FormInput}
@@ -781,7 +792,7 @@ const FormsPage: React.FC = () => {
                         <h3 className="text-theme-text-primary font-semibold">{form.name}</h3>
                         <div className="mt-1 flex flex-wrap items-center space-x-2 gap-y-1">
                           <span className={`rounded-sm border px-2 py-0.5 text-xs ${statusColor(form.status)}`}>
-                            {capitalize(form.status)}
+                            {FORM_STATUS_LABELS[form.status] ?? capitalize(form.status)}
                           </span>
                           {form.status === FormStatus.PUBLISHED && (
                             <span className="inline-flex items-center space-x-1 rounded-sm border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-xs text-green-800 dark:text-green-400">
@@ -1136,7 +1147,7 @@ const FormsPage: React.FC = () => {
                 </div>
                 <div className="split-row-aside flex flex-wrap items-center gap-2">
                   <span className={`rounded-sm border px-2 py-0.5 text-xs ${statusColor(editingForm.status)}`}>
-                    {capitalize(editingForm.status)}
+                    {FORM_STATUS_LABELS[editingForm.status] ?? capitalize(editingForm.status)}
                   </span>
                   <span className="rounded-sm border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-xs text-red-700 dark:text-red-400">
                     {capitalize(editingForm.category)}

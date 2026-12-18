@@ -68,8 +68,8 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   auto-credit hours/shifts/calls/skills toward program requirements
 - **Skills Testing** — NREMT-style psychomotor skill sheets with result
   disclosure rules, officer validation and offline scoring
-- **Knowledge Tests** — Online written tests with a question bank and
-  auto-grading, plus officer-entered scores
+- **Knowledge Tests** — Online written tests with reusable question banks,
+  automatic and officer grading, plus officer-entered scores
 - **Compliance Matrix** — A triage rail: members grouped by standing
   (non-compliant, at risk, compliant), each requirement's figure on opening a
   member, and a By requirement view. Existing members inside a catch-up period
@@ -994,14 +994,16 @@ the ones that come up most:
 
 ## Knowledge Tests
 
-Officers (`training.manage`) write a test and its question bank in the admin
-hub (Evaluations → Knowledge Tests) and publish it; any member may then sit a
-published test from `/training/knowledge-tests`. The server draws the paper,
+For authoring, screenshots of all 19 question types, and the member and grading
+workflows, see the [Online Knowledge Tests guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-knowledge-tests.md).
+
+Officers (`training.manage`) write a test, link optional reusable banks and
+publish the test in the admin hub (Evaluations → Knowledge Tests). Any member
+may then sit a published test from `/training/knowledge-tests`. The server draws the paper,
 keeps the answers to itself until the attempt is submitted, grades it, and
-records the score on the member's linked `knowledge_test` requirement through
-the same path an officer's typed-in score takes, so `passing_score` and
-`max_attempts` hold the same way for both. Each attempt is scoped to the member
-who sat it (or an officer).
+records the final score on eligible linked `knowledge_test` requirements through
+the same progress-recording path as an officer's typed-in score. Only the
+member who sat an attempt or an officer can open that attempt.
 
 _(2026-12-08, #5016)_ A **department** requirement (one a program links in
 with **Link existing**, or one no program holds) stores no
@@ -2302,7 +2304,7 @@ heat map (`GET /training/competency/department`) and the per-position
 | Events            | Training           | RSVP / self-check-in to a session in a phase ahead of the member's current phase → soft override warning                                           | Pipeline phase gate                                                     |
 | Training Sessions | Training Pipelines | Approved session advances its linked requirement (or the program's requirements in the session's category)                                         | `training_session.program_id` / `requirement_id` / `category_id`        |
 | Skills Testing    | Training Pipelines | A validated pass on a skills test linked to a requirement completes that pipeline requirement                                                      | Requirement linkage                                                     |
-| Knowledge Tests   | Training Pipelines | A graded attempt records its score on the linked `knowledge_test` requirement                                                                      | `update_requirement_progress`                                           |
+| Knowledge Tests   | Training Pipelines | A finalized attempt records its score on eligible linked `knowledge_test` requirements and a pass can satisfy a milestone                          | `update_requirement_progress`                                           |
 | Training          | Users              | Compliance per member                                                                                                                              | `GET /training/compliance-summary/{user_id}`                            |
 | Training          | Scheduling         | Shift completion reports → Training credit; Shift Compliance grades shift-credited requirements                                                    | `POST /training/shift-reports`, `shift_credited`                        |
 | Training          | Apparatus          | EVOC levels link to the training program that certifies them                                                                                       | `evoc_levels.training_program_id`                                       |

@@ -1428,9 +1428,9 @@ switched on under Settings → Modules.
 > anyone has cause to send a colleague a link to) could not be linked at all. All
 > four now round-trip, still gated on the permission that shows them.
 
-> Three-tab interface: **Notification Rules** (list, create, enable/disable rules with trigger/category/channel configuration), **Email Templates** (link to template management), and **Send Log** (table view with channel filter: All / Email / In-App, mark-all-read, status indicators). Summary statistics cards show total rules, active rules, and combined send count.
+> **My Notifications** is the personal inbox, with **Show read** and **Mark all as read** when there are unread items. **Send Log** shows delivery history with **All**, **Email**, and **In-App** channel filters, status indicators, and a mark-all-read action. Permissions determine whether **Notification Rules** (list and manage rules; shows total rules, active rules, and sends this month) and **Email Templates** (link to template management) also appear.
 
-> The Notifications page includes a **channel filter** (email, in-app, SMS) for filtering by delivery method. Dashboard notification cards include **clear/dismiss buttons**. Administrators can create **persistent department messages** that only admins can clear.
+> Dashboard notification cards include **clear/dismiss buttons**. Administrators can create **persistent department messages** that only admins can clear.
 
 ---
 

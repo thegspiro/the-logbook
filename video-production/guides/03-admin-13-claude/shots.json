@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CLAUDE (MCP): AN INTEGRATION THAT IS OFF",
+  "series": "IT Manager & System Admin",
+  "chapter": "Chapter 13",
+  "title": "Claude (MCP): An Integration That Is Off",
+  "callout": "Off by default · needs a key · no personal information",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "card",
+      "section": "Claude (MCP)",
+      "say": "In the Integrations catalog: Claude, over the Model Context Protocol. It lets Claude answer questions about the department's Logbook, like the roster, shifts, training and apparatus. It is off on every installation until an administrator connects it."
+    },
+    {
+      "id": "form",
+      "say": "The part your members will ask about. Member records never carry personal information through this connection. Phone numbers, email and home addresses, dates of birth, emergency contacts and medical results are stripped, and free text is scrubbed of phone numbers and email addresses."
+    },
+    {
+      "id": "published",
+      "say": "What it cannot catch is a personal detail someone typed into a published document or note. So keep those out of published content."
+    },
+    {
+      "id": "switches",
+      "say": "Access is read-only unless you choose otherwise. Finance totals, medical screening status, the full duty schedule and medical supply inventory each sit behind their own switch, and every one is off. Members connecting with their own account is off too."
+    },
+    {
+      "id": "connect",
+      "section": "Connecting",
+      "say": "Connect, and confirm it's you with your authenticator code."
+    },
+    {
+      "id": "connected",
+      "say": "Connected, it still answers nothing. Someone has to issue a service key, and that is a separate step, on purpose."
+    },
+    {
+      "id": "panel",
+      "section": "The service key",
+      "say": "Select Service key. Issuing and revoking a key takes its own permission, which only the IT Manager position holds by default."
+    },
+    {
+      "id": "issued",
+      "say": "Issue the key. Copy it now. It is shown once, and the server keeps only a digest of it, so it cannot be recovered."
+    },
+    {
+      "id": "outro",
+      "say": "And if you do not want any of this, do nothing. It is already off."
+    }
+  ]
+}

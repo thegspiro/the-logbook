@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Circle, ExternalLink, Target } from 'lucide-react';
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useParams } from 'react-router';
 
+import { LoadingSpinner } from '../../components/LoadingSpinner';
 import { useLearningProgress } from '../../hooks/useLearningProgress';
-import { findLearningPath } from './learningPaths';
+import { findLearningPath, learningStepAnchor } from './learningPaths';
 
 /**
  * One lesson, taught in the app.
@@ -14,20 +16,21 @@ import { findLearningPath } from './learningPaths';
  */
 export default function LearningPathPage() {
   const { pathId } = useParams<{ pathId: string }>();
+  const { hash, key } = useLocation();
   const { visiblePaths, modulesLoading, isStepComplete, setStepComplete } = useLearningProgress();
-
-  // An unknown id is a stale bookmark or a mistyped URL, not an error state
-  // worth a screen of its own.
-  if (!findLearningPath(pathId)) return <Navigate to="/learning" replace />;
-
-  // A lesson for a module the department has since switched off must not open
-  // either: its steps link to screens that are gone, and ticking them records
-  // progress the index filters out of its own totals — leaving the member with
-  // a lesson they completed and a counter that never moves. Waiting for the
-  // module lookup to settle first, because it is permissive until it does and
-  // bouncing a valid lesson on first paint would be the worse failure.
+  const lesson = findLearningPath(pathId);
   const path = visiblePaths.find((candidate) => candidate.id === pathId);
-  if (!path) return modulesLoading ? null : <Navigate to="/learning" replace />;
+  const stepAnchor = path?.steps.map(({ id }) => learningStepAnchor(id)).find((anchor) => hash === `#${anchor}`);
+
+  useEffect(() => {
+    if (!stepAnchor) return;
+    const heading = document.getElementById(stepAnchor);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
+  }, [key, stepAnchor]);
+
+  if (lesson?.module && modulesLoading) return <LoadingSpinner message="Loading lesson…" />;
+  if (!path) return <Navigate to="/learning" replace />;
 
   const done = path.steps.filter((step) => isStepComplete(path.id, step.id)).length;
 
@@ -65,7 +68,13 @@ export default function LearningPathPage() {
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-theme-text-primary text-lg font-bold">{step.label}</h2>
+                  <h2
+                    id={learningStepAnchor(step.id)}
+                    tabIndex={-1}
+                    className="text-theme-text-primary scroll-mt-24 text-lg font-bold"
+                  >
+                    {step.label}
+                  </h2>
 
                   <p className="text-theme-text-muted mt-2 text-sm">{step.why}</p>
 

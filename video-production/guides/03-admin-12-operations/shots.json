@@ -1,0 +1,42 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — AUGUST 14 RELEASE INSERTS, Maintenance & Operations",
+  "series": "IT Manager & System Admin",
+  "chapter": "Maintenance & Operations",
+  "title": "Upgrade Boundaries and Reset Limits",
+  "callout": "Account resets stop at your own privileges.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Operations",
+      "say": "Three operations notes. Transport security and the upgrade checks are the same as in the installation video, so start there. This one adds the audit log's upgrade boundary, and the limit on account resets."
+    },
+    {
+      "id": "legacy",
+      "section": "Audit log boundary",
+      "say": "Audit entries are now sealed with a keyed hash. Audit Log Legacy Max I D marks the last entry allowed to use the older, unkeyed format. A new installation leaves it at zero."
+    },
+    {
+      "id": "legacy-set",
+      "say": "An upgraded installation sets it once, to the last audit entry from before the upgrade. It lives in the environment, not the database, so someone who can write to the database cannot move it. Any unkeyed entry after it fails the integrity check, and rehashing refuses to run."
+    },
+    {
+      "id": "reset",
+      "section": "Account resets",
+      "say": "Resetting a member's password or two-factor sign-in stops at your own privileges. If the member holds any permission you do not, the reset is refused, and the attempt is reported as a privilege escalation."
+    },
+    {
+      "id": "reset-more",
+      "say": "The same limit covers unlocking an account, removing a passkey, and deleting a member. And suspending a stronger member does not lower it: the check uses the permissions they get back on reinstatement. The recovery script run inside the backend container has no such limit. It needs shell access to the server."
+    }
+  ]
+}

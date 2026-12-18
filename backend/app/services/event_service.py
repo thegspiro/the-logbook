@@ -105,6 +105,7 @@ from app.services.suspension_policy import (
     may_attend_events,
 )
 from app.utils.event_attachments import validate_attachments_for_org
+from app.utils.event_queries import published_event_clause
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
 from app.utils.org_scoping import is_in_org
@@ -112,6 +113,8 @@ from app.utils.org_timezone import (
     format_in_org_timezone,
     local_and_utc_dates,
     local_date,
+    local_range_utc,
+    resolve_reporting_timezone,
     resolve_scheduling_timezone,
     to_local,
 )
@@ -358,6 +361,7 @@ class SeriesPhaseGateWarning(Exception):
 # The start every "check-in window closed" refusal shares, so a caller can
 # tell that refusal apart without matching the whole sentence.
 CHECK_IN_CLOSED_PREFIX = "Check-in has closed for this event."
+DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER = 15
 
 ATTENDANCE_LOCKED_PREFIX = "ATTENDANCE_LOCKED::"
 
@@ -417,7 +421,7 @@ def _effective_attendance_values(values: Dict[str, Any]) -> Dict[str, Any]:
             15 if window == CheckInWindowType.WINDOW.value else 60
         )
     if effective["check_in_minutes_after"] is None:
-        effective["check_in_minutes_after"] = 15
+        effective["check_in_minutes_after"] = DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER
     effective["require_checkout"] = bool(effective["require_checkout"])
     return effective
 
@@ -6857,7 +6861,7 @@ class EventService:
             minutes_after = (
                 event.check_in_minutes_after
                 if event.check_in_minutes_after is not None
-                else 15
+                else DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER
             )
             check_in_start = _ensure_utc(event.start_datetime) - timedelta(
                 minutes=minutes_before
@@ -8308,8 +8312,8 @@ class EventService:
     async def get_analytics_summary(
         self,
         organization_id: UUID | str,
-        start_date: Optional[datetime] = None,
-        end_date: Optional[datetime] = None,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> Dict[str, Any]:
         """Return aggregated analytics for the attendance trends dashboard.
 
@@ -8318,31 +8322,23 @@ class EventService:
         and top events by attendance.
         """
 
-        # Base filter: org, not cancelled, not draft
+        tz = await resolve_reporting_timezone(self.db, organization_id)
+        range_start, range_end = local_range_utc(start_date, end_date, tz)
         base_filter = [
             Event.organization_id == str(organization_id),
-            Event.is_cancelled.is_(False),
-            Event.is_draft.is_(False),
+            published_event_clause(),
         ]
-        if start_date:
-            base_filter.append(Event.start_datetime >= start_date)
-        if end_date:
-            base_filter.append(Event.start_datetime <= end_date)
+        if range_start is not None:
+            base_filter.append(Event.start_datetime >= range_start)
+        if range_end is not None:
+            base_filter.append(Event.start_datetime < range_end)
 
         # 1) Total events
         total_q = select(func.count(Event.id)).where(*base_filter)
         total_events = (await self.db.execute(total_q)).scalar() or 0
 
         # 2) RSVP / check-in aggregates
-        rsvp_filter = [
-            EventRSVP.organization_id == str(organization_id),
-            Event.is_cancelled.is_(False),
-            Event.is_draft.is_(False),
-        ]
-        if start_date:
-            rsvp_filter.append(Event.start_datetime >= start_date)
-        if end_date:
-            rsvp_filter.append(Event.start_datetime <= end_date)
+        rsvp_filter = [*base_filter, EventRSVP.organization_id == str(organization_id)]
 
         agg_q = (
             select(
@@ -8436,7 +8432,6 @@ class EventService:
         # rather than with EXTRACT in SQL: that reads the UTC month, which files
         # a 9 PM meeting on the 31st under the next month, and MySQL's
         # CONVERT_TZ needs time-zone tables an installation may not have loaded.
-        tz = await resolve_scheduling_timezone(self.db, organization_id)
         starts = (
             await self.db.execute(select(Event.start_datetime).where(*base_filter))
         ).scalars()
@@ -8466,7 +8461,7 @@ class EventService:
                 ),
             )
             .join(EventRSVP, EventRSVP.event_id == Event.id)
-            .where(*base_filter)
+            .where(*rsvp_filter)
             .group_by(Event.id, Event.title, Event.event_type, Event.start_datetime)
             .having(
                 func.sum(case((EventRSVP.status == RSVPStatus.GOING, 1), else_=0)) > 0

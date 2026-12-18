@@ -1495,97 +1495,21 @@ For a **knowledge test** requirement, the officer records the result:
    (pass)"**. Once the maximum is reached, the field and **Record** are greyed
    out and the count says "no attempts remaining".
 
-Members can also take the test online. When an officer links an online
-knowledge test to the requirement, a member's submitted attempt is marked by
-The Logbook and recorded here exactly like a typed-in score, with the same
-passing score and attempt count. See
-[Online Knowledge Tests](#online-knowledge-tests).
+Members can also take the test online. Once grading is final, an eligible
+linked requirement can receive the member's score. Online and officer-entered
+scores share the requirement's attempt allowance; an online test can set a
+passing score that overrides the requirement's threshold for that attempt.
+See [Online Knowledge Tests](#online-knowledge-tests).
 
 ![A knowledge-test requirement — the last score with its pass, the attempts used, and the score field that records the next](./images/02-95-knowledge-test-entry.png)
 
 ### Online Knowledge Tests
 
-**Who can do this:** training officers write and publish tests. Any member may
-take a published test.
-
-**Writing a test.** Open **Training Admin → Evaluations → Knowledge Tests** and
-select **New test**:
-
-| Setting                                                | What it does                                                                                                      |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| **Counts toward requirement**                          | A knowledge-test requirement. A submitted attempt is recorded on it for every active enrollment that has it.      |
-| **Passing score %**                                    | Blank uses the requirement's passing score, or 70%.                                                               |
-| **Time limit (minutes)**                               | Blank for none. When time runs out, the answers saved so far are marked.                                          |
-| **Questions per attempt**                              | Blank asks every active question. A number draws that many at random from the question bank for each attempt.     |
-| **Shuffle questions and options for each attempt**     | Shuffles the question order and each question's options. True/false keeps True before False.                      |
-| **Show members the correct answers after they submit** | Off at first. When on, a member sees which answers were right, and each question's explanation, after submitting. |
-
-Then **Questions & results** opens the question bank. Each question has one
-correct answer, several correct answers, or true/false. Each has points (1
-unless changed) and an optional explanation. A several-answers question scores
-only when the member picks **exactly** the right set; ticking every box earns
-nothing.
-
-**Publish** makes the test available. It needs at least one active question,
-and at least as many as it asks per attempt. The same screen lists every
-attempt with its score and whether it was recorded on the requirement.
-
-**Taking a test.** Members open **Training > Knowledge Tests**, select
-**Start**, and answer. Answers save as they go. **Submit answers** marks the
-attempt at once and shows the score. Starting a test you already have open
-continues it instead of drawing a new set of questions.
-
-> **The answers stay hidden.** A member's screen never receives the correct
-> answers before they submit. The Logbook works out the score from the saved
-> answers.
-
-> **Editing a published test does not change attempts already started.** Each
-> attempt keeps the questions, options and passing score it was given. A
-> correction to a question cannot re-score a member who already answered it.
-
-> **One allowance of attempts.** The requirement's **maximum attempts** counts
-> online attempts and officer-entered scores together. A member who has used
-> them all cannot start another: **Start** answers "Maximum attempts (N)
-> reached for this test". Once the requirement is met, the limit no longer
-> applies, so a member can retake a test to refresh.
->
-> _(2026-12-08)_ Two things changed in how the allowance is counted:
->
-> - **An unfinished attempt uses one up.** An attempt that is open but not yet
->   submitted, on a published test for the same requirement, counts. Before,
->   a member could open several tests for one requirement at once and get past
->   the limit. Continuing an attempt you already have open still works.
-> - **The limit now holds on a department requirement.** On a requirement your
->   department set up itself (whether or not a program links it in with **Link
->   existing**), the limit was not checked at all, so a member could keep
->   taking the test. It is now counted from the member's submitted online
->   attempts plus any score an officer typed in, without counting the same
->   attempt twice.
-
-> **A passed online test counts toward a department requirement**
-> _(2026-12-08)_. When a test **Counts toward** a requirement your department
-> set up itself, a passed attempt now completes that requirement in the
-> compliance matrix, dashboards, reports, My Training and any program that
-> links it in. Before, the result page said the attempt was credited, but the
-> program still showed **0%** and **Not started**, and My Training showed
-> **0/1** beside **Complete**. An attempt that did not pass, or is not yet
-> submitted, shows the requirement as **In progress**. The pass counts on the department's date it
-> was submitted, within the requirement's own period.
->
-> **A failed attempt still reads In progress** (CS9-2, an open owner
-> decision). A member who submitted a failing attempt reads **In progress**
-> on the compliance matrix, My Training and the reports until the
-> requirement's period ends, even with no attempts left. They are graded not
-> compliant either way; only the label is misleading. Check the officer's
-> results list to see whether an **In progress** member has actually failed.
-
-> **What if an attempt is not recorded?** The result page says why: the member
-> is not enrolled in a program with the requirement, the requirement was
-> already met, or the attempt limit was reached. The score still stands and is
-> listed in the officer's results.
-
-> **Deleting a test.** A test nobody has taken can be deleted. A test with
-> attempts can only be archived, which keeps the members' results.
+Training officers build and publish written tests under **Training Admin →
+Evaluations → Knowledge Tests**. Members take published tests from **Training →
+Knowledge Tests**. See the [Online Knowledge Tests guide](./02-knowledge-tests.md)
+for all 19 question types, banks and draw quotas, linked requirements, and how
+to submit, review or retake a test.
 
 ### Phases & Advancing
 

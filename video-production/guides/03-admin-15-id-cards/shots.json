@@ -1,0 +1,58 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — Member ID cards, Card Readers and Card Check-ins",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 9",
+  "title": "Managing Member ID Cards",
+  "callout": "Every card, every tap, one page",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "cards",
+      "section": "ID Cards",
+      "say": "Cards are no longer managed one profile at a time. Under Members Admin, Member ID cards opens one page for every card in the department, in four tabs. Cards lists each one, with its status and when it was last used."
+    },
+    {
+      "id": "select",
+      "say": "Tick several, and the bar above the list suspends, reactivates, reports lost or revokes them at once. Lost and revoked cards cannot be ticked."
+    },
+    {
+      "id": "auto",
+      "say": "When a member becomes inactive, suspended, dropped or archived, their active cards suspend themselves. This one notes that its holder left, and it comes back only if they rejoin. A card an officer suspended stays suspended."
+    },
+    {
+      "id": "coverage",
+      "section": "Coverage",
+      "say": "Coverage shows current members without a working card, each with Issue card, and cards still held by former members, which already fail at every reader. A third list finds active cards nobody has used in months."
+    },
+    {
+      "id": "taps",
+      "section": "Tap log",
+      "say": "Tap log lists every tap, refused ones included, and Export CSV saves them. A card nobody registered shows as Unknown card, with a short key in place of its number."
+    },
+    {
+      "id": "settings",
+      "section": "Settings",
+      "say": "Settings decides how long the tap log is kept: twenty-four months by default, anywhere from three to eighty-four. Older taps are deleted overnight. The check-ins themselves stay on the shift, event or admin hours record."
+    },
+    {
+      "id": "readers",
+      "section": "Card Readers",
+      "say": "For rooms with a kiosk, the Card Readers page lists each room, whether its reader is on, and the last seven days of taps and refusals."
+    },
+    {
+      "id": "recent",
+      "say": "Select Recent taps beside a room, and its own log opens, newest tap first."
+    },
+    {
+      "id": "checkins",
+      "section": "Card Check-ins",
+      "say": "And in Events Admin, under Check-ins, the Card Check-ins tab lists taps against events, from stations and room kiosks alike."
+    }
+  ]
+}

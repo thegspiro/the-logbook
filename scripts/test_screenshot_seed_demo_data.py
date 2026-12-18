@@ -133,6 +133,30 @@ await handler({
         )
 
 
+class KnowledgeTestFixtureTest(unittest.TestCase):
+    def test_standard_seed_prepares_knowledge_tests_for_capture(self):
+        seeder = Seeder(Mock(), "http://localhost:3001")
+        members = [
+            {"id": "member", "username": "another-member"},
+            {"id": "reviewer", "username": seeder.SECOND_MEMBER_USERNAME},
+        ]
+
+        def run_fixture_step(label, seed):
+            if label == "members":
+                return members
+            if label == "guide 02 knowledge tests":
+                return seed()
+            return None
+
+        with (
+            patch.object(seeder, "step", side_effect=run_fixture_step),
+            patch("screenshots.seed_demo_data.seed_knowledge_tests") as seed_tests,
+        ):
+            assert seeder.run() == 0
+
+        seed_tests.assert_called_once_with(seeder, "reviewer")
+
+
 class SharedToolCheckoutTest(unittest.TestCase):
     """The loans the checkouts page and shot 05-82 picture.
 

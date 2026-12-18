@@ -581,6 +581,16 @@ the browser console for CSP, not the server log."]**
 > your CORS configuration or the preflight rejects it and the challenge can
 > never be submitted."
 
+**[PRODUCTION NOTE — 2026-12-17. Filmed as `03-admin-14-brute-force`, with
+four corrections checked against the code. The sign-in rate limits (5 a
+minute per account at an address, 30 for the address) are constants in
+`rate_limit_login`, not settings. CAPTCHA guards password-reset requests,
+public forms and public event requests, not sign-in. A new provider needs a
+third entry, `_CAPTCHA_PROVIDERS` in `config.py`, or the startup warning still
+calls it unsupported. And the app's own CORS already allows `X-Captcha-Token`,
+so only a proxy in front of it can strip the header.
+`ACCOUNT_LOCKOUT_REVEAL=true` makes the lockout message specific.]**
+
 > "Last thing — **lockout messages are generic by default**. The sign-in form
 > won't say 'this account is locked,' because that confirms the account exists
 > and tells an attacker their spray is landing. The specific reason is in your
@@ -1575,6 +1585,14 @@ bottom of the page]**
 > **Card Check-ins** page for taps against events. A tap from a card nobody
 > registered is logged as Unknown card, without the card's number."
 
+**[PRODUCTION NOTE — 2026-12-17. Filmed as `03-admin-15-id-cards`, with three
+corrections checked against the code. The Members Admin button reads "Member ID
+cards" but the page it opens is titled **ID Cards**. Coverage has a third list,
+"Active cards not used in N days" (180 by default), each with Revoke. And Card
+Check-ins is a tab in Events Admin's Check-ins area, beside QR Code Analytics,
+not a page of its own. An Unknown card row shows an eight-character key from
+the card's peppered hash, never the serial.]**
+
 **[PRODUCTION NOTE — 2026-10-06. New beat, about 50 seconds; new footage for
 Print ID Cards and the Accept old badges switch (0549b7e0, 5273c49a). Never film
 a real badge code; reissue one first. Nothing stops scanning on upgrade: every
@@ -1624,6 +1642,12 @@ turned off.]**
 > "Watch what that looks like. It does not error. It lands on the dashboard,
 > because the catch-all redirect succeeds. So the person following your station
 > SOP thinks the link worked and is simply looking at the wrong page."
+
+**[PRODUCTION NOTE — 2026-12-17. Not filmed: this is no longer true. Since the
+December 7 merge (#5055), `App.tsx` routes an unknown address to `NotFoundPage`
+("Page not found"), not to the dashboard, so an old `/scheduling/equipment`
+link now says plainly that it is gone. The advice to update SOP links still
+stands; the "looks like it worked" warning does not.]**
 
 **[SCREEN: The two before/after tables from the release notes]**
 
@@ -1774,6 +1798,14 @@ boxes, and the wildcard becomes the other Inventory permissions".]**
 > call, issue and revocation is audit-logged."
 
 > "If you do not want it, do nothing. It is already off."
+
+**[PRODUCTION NOTE — 2026-12-17. Filmed as `03-admin-13-claude`, following the
+connect form as it now stands: four data switches, not three (medical supply
+inventory was added); an Access setting, Read-only or Read and write, in
+place of a separate write switch; and a fifth switch, off, for members
+connecting with their own account. The form also says that a personal detail
+typed into a published document or note is not detectable, which the
+narration repeats.]**
 
 ### THE SEPTEMBER 12 UPGRADE: NOTHING MOVED, THREE THINGS CHANGED HANDS (ADDED 2026-09-12)
 

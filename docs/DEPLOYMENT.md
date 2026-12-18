@@ -527,9 +527,10 @@ openssl rand -base64 32
 ### 1. Initial Setup
 
 1. Access your application at `https://yourdomain.com`
-2. Complete the onboarding wizard
-3. Create administrator account
-4. Configure organization settings
+2. Complete the onboarding wizard, including creating the administrator account
+   and confirming that the server's encryption key and salt are stored safely
+   outside the server and its backups
+3. Configure organization settings
 
 ### 2. Configure Backups
 
@@ -549,8 +550,9 @@ See [BACKUP.md](./BACKUP.md) for detailed backup configuration.
 
 **Health Checks:**
 
-- Backend: `https://yourdomain.com/health`. Alert on anything but HTTP 200:
-  it answers 503 with `"status": "unhealthy"` when startup failed, when the
+- Backend: `https://yourdomain.com/health`. For readiness, require HTTP 200
+  and `"ready": true`; the endpoint can return 200 during startup. It answers
+  503 with `"status": "unhealthy"` when startup failed, when the
   database is unreachable, or when Redis is unreachable and
   `REDIS_REQUIRED=true`. A lost Redis is otherwise `degraded` with HTTP 200.
   The backend container's Docker healthcheck accepts 503 too, so

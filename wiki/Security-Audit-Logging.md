@@ -225,9 +225,10 @@ to catch, so the purge is designed not to look like tampering:
 
 Archive directories are created with mode `0700` and archive files with `0600`,
 through an exclusive file descriptor, so audit data is never briefly readable
-with a permissive mode. Archives written before this behaviour existed keep
-whatever mode they were given; check them by hand rather than loosening the
-live archive path for backup convenience.
+with a permissive mode. Archive files written before this behaviour existed
+keep whatever mode they were given; check them by hand rather than loosening
+the live archive path for backup convenience. The directory itself is set back
+to `0700` on every purge run, an existing one included.
 
 > ⚠️ **Back up `AUDIT_ARCHIVE_DIR`.** After a purge, those archives are the
 > only copy of the oldest audit history. The production backup sidecar
