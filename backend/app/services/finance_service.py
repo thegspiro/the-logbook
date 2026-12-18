@@ -177,7 +177,10 @@ from app.services.separation_of_duties import (
 )
 from app.services.suspension_policy import is_suspended
 from app.utils.csv_export import SafeCsvWriter, csv_safe_cell
-from app.utils.document_locks import lock_documents_for_reference
+from app.utils.document_locks import (
+    lock_documents_for_reference,
+    read_referencing_rows_nowait,
+)
 from app.utils.finance_settings import (
     FINANCE_SETTINGS_KEY,
     FUND_OVERSPEND_BLOCK,
@@ -1189,13 +1192,26 @@ class FinanceService:
         logger.info("Began year-end close of fiscal year {}", fy_id)
         return fy
 
-    async def list_open_items(self, fy_id: str, org_id: str) -> list[dict]:
+    async def list_open_items(
+        self, fy_id: str, org_id: str, *, for_lock: bool = False
+    ) -> list[dict]:
         """What still has to be paid, issued, cancelled or denied before lock.
 
         Submitted items still in approval, approved purchases not yet paid,
-        approved expense reports not yet paid and approved checks not yet
-        issued. Drafts are not open items: they moved no money, and nothing
-        submits them once the year is closing.
+        approved expense reports not yet paid, approved checks not yet
+        issued, and reimbursement requests still awaiting a decision (an
+        approved one is a promise to pay later, not money in flight). Drafts
+        are not open items: they moved no money, and once the year is locked
+        nothing submits them.
+
+        ``for_lock``: read the blocking items with NOWAIT locking reads, for
+        ``lock_fiscal_year`` holding the year's row. A closing year still takes
+        submissions (owner decision 2026-12-18), and one that committed while
+        the lock waited for the year is newer than this transaction's
+        snapshot, which a plain read would answer from. A locking read sees
+        it. NOWAIT because a submission takes its request's row before the
+        year's share lock, so waiting on that row while holding the year
+        could deadlock; a row being changed refuses the lock instead.
 
         The year's cash advances still outstanding are listed too (owner
         decision 2026-11-01), with ``blocks_lock`` false: a member may take
@@ -1248,10 +1264,30 @@ class FinanceService:
                     CheckRequestStatus.APPROVED,
                 ),
             ),
+            (
+                "reimbursement_request",
+                ReimbursementRequest,
+                ReimbursementRequest.request_number,
+                ReimbursementRequest.title,
+                ReimbursementRequest.total_amount,
+                (ReimbursementRequestStatus.PENDING_APPROVAL,),
+            ),
         )
+        busy = (
+            f"A request in {fy.name} is being changed right now. "
+            "Try locking it again in a moment."
+        )
+
+        async def _rows(statement):
+            if for_lock:
+                return await read_referencing_rows_nowait(
+                    self.db, statement, busy, exclusive=False
+                )
+            return list((await self.db.execute(statement)).all())
+
         items: list[dict] = []
         for kind, model, number, label, amount, statuses in sources:
-            result = await self.db.execute(
+            rows = await _rows(
                 select(model.id, number, label, model.status, amount)
                 .where(
                     model.organization_id == org_id,
@@ -1260,7 +1296,7 @@ class FinanceService:
                 )
                 .order_by(number)
             )
-            for row in result.all():
+            for row in rows:
                 items.append(
                     {
                         "kind": kind,
@@ -1275,7 +1311,7 @@ class FinanceService:
         # An amendment awaiting its second officer is open too: locking would
         # freeze the line with the decision still owed. entity_id is the line,
         # which is where it is confirmed or rejected.
-        pending = await self.db.execute(
+        pending = await _rows(
             select(
                 BudgetAmendment.budget_id,
                 BudgetCategory.name,
@@ -1303,7 +1339,7 @@ class FinanceService:
             )
             .order_by(BudgetAmendment.created_at, BudgetAmendment.id)
         )
-        for budget_id, category, reason, amendment_amount in pending.all():
+        for budget_id, category, reason, amendment_amount in pending:
             items.append(
                 {
                     "kind": "budget_amendment",
@@ -1383,7 +1419,7 @@ class FinanceService:
             )
         open_items = [
             item
-            for item in await self.list_open_items(fy.id, org_id)
+            for item in await self.list_open_items(fy.id, org_id, for_lock=True)
             if item["blocks_lock"]
         ]
         if open_items:
@@ -1417,21 +1453,22 @@ class FinanceService:
         return fy
 
     async def require_year_accepts(
-        self, fiscal_year_id: Optional[str], org_id: str, *, action: str
+        self, fiscal_year_id: Optional[str], org_id: str
     ) -> None:
-        """Refuse finance activity a fiscal year no longer accepts.
+        """Refuse finance activity against a locked fiscal year.
 
-        ``new`` — raising, editing or submitting a request — needs an active
-        or draft year. ``finish`` — paying, issuing, voiding or cancelling
-        what is already in flight — needs only a year that is not locked, so a
-        closing year can settle its last bills. Read under a share lock so it
-        waits out a ``lock_fiscal_year`` that is landing.
+        A year closing for year-end still takes new requests (owner decision
+        2026-12-18): last-minute purchases arrive while the books close, and
+        a request draws on the budget only when it is approved, so filing one
+        moves no money. The open request then holds the lock back until it is
+        paid, issued, cancelled or denied. Read under a share lock so it waits
+        out a ``lock_fiscal_year`` that is landing.
         """
         if not fiscal_year_id:
             return
         row = (
             await self.db.execute(
-                select(FiscalYear.name, FiscalYear.status, FiscalYear.is_locked)
+                select(FiscalYear.name, FiscalYear.is_locked)
                 .where(
                     FiscalYear.id == fiscal_year_id,
                     FiscalYear.organization_id == org_id,
@@ -1441,14 +1478,9 @@ class FinanceService:
         ).one_or_none()
         if row is None:
             return
-        name, status, is_locked = row
+        name, is_locked = row
         if is_locked:
             raise ValueError(f"{name} is locked; its records can no longer change.")
-        if action == "new" and status == FiscalYearStatus.CLOSED:
-            raise ValueError(
-                f"{name} is closing for year-end: new requests can no longer be "
-                "raised or submitted against it."
-            )
 
     async def get_active_fiscal_year(self, org_id: str) -> Optional[FiscalYear]:
         result = await self.db.execute(
@@ -3126,18 +3158,24 @@ class FinanceService:
         return [{"id": row.id, "name": row.name} for row in result.all()]
 
     async def list_fiscal_year_options(self, org_id: str) -> list[FiscalYear]:
-        """Fiscal years a request can still be raised against: active and draft.
+        """Fiscal years a request can still be raised against.
 
-        Closed years are left out — nothing new should be charged to them —
-        and so is every field the settings page shows but a requester has no
-        use for.
+        Active and draft years, and a year closing for year-end until it is
+        locked (owner decision 2026-12-18; see ``require_year_accepts``).
+        Every field the settings page shows but a requester has no use for is
+        left out.
         """
         result = await self.db.execute(
             select(FiscalYear)
             .where(
                 FiscalYear.organization_id == org_id,
+                FiscalYear.is_locked.is_(False),
                 FiscalYear.status.in_(
-                    [FiscalYearStatus.ACTIVE, FiscalYearStatus.DRAFT]
+                    [
+                        FiscalYearStatus.ACTIVE,
+                        FiscalYearStatus.DRAFT,
+                        FiscalYearStatus.CLOSED,
+                    ]
                 ),
             )
             .order_by(FiscalYear.start_date.desc(), FiscalYear.id)
@@ -5974,7 +6012,7 @@ class FinanceService:
             org_id, [kwargs.get("budget_id")]
         )
         fiscal_year_id = kwargs.get("fiscal_year_id", "")
-        await self.require_year_accepts(fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(fiscal_year_id, org_id)
         pr = PurchaseRequest(
             organization_id=org_id,
             requested_by=requested_by,
@@ -5995,11 +6033,9 @@ class FinanceService:
         )
         if not pr:
             _raise_not_found("Purchase request", requester_id)
-        await self.require_year_accepts(pr.fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(pr.fiscal_year_id, org_id)
         if kwargs.get("fiscal_year_id"):
-            await self.require_year_accepts(
-                kwargs["fiscal_year_id"], org_id, action="new"
-            )
+            await self.require_year_accepts(kwargs["fiscal_year_id"], org_id)
         if pr.status not in (
             PurchaseRequestStatus.DRAFT,
             PurchaseRequestStatus.SUBMITTED,
@@ -6033,7 +6069,7 @@ class FinanceService:
         )
         if not pr:
             _raise_not_found("Purchase request", requester_id)
-        await self.require_year_accepts(pr.fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(pr.fiscal_year_id, org_id)
         if pr.status != PurchaseRequestStatus.DRAFT:
             raise ValueError("Only draft requests can be submitted")
         await self._assert_budget_open_for_new_charges(org_id, [pr.budget_id])
@@ -6080,7 +6116,7 @@ class FinanceService:
         pr = await self.get_purchase_request(pr_id, org_id, for_update=True)
         if not pr:
             raise ValueError("Purchase request not found")
-        await self.require_year_accepts(pr.fiscal_year_id, org_id, action="finish")
+        await self.require_year_accepts(pr.fiscal_year_id, org_id)
         if pr.status != PurchaseRequestStatus.APPROVED:
             raise ValueError("Only approved requests can be marked as ordered")
         pr.status = PurchaseRequestStatus.ORDERED
@@ -6093,7 +6129,7 @@ class FinanceService:
         pr = await self.get_purchase_request(pr_id, org_id, for_update=True)
         if not pr:
             raise ValueError("Purchase request not found")
-        await self.require_year_accepts(pr.fiscal_year_id, org_id, action="finish")
+        await self.require_year_accepts(pr.fiscal_year_id, org_id)
         if pr.status != PurchaseRequestStatus.ORDERED:
             raise ValueError("Only ordered requests can be marked as received")
         pr.status = PurchaseRequestStatus.RECEIVED
@@ -6139,7 +6175,7 @@ class FinanceService:
             PurchaseRequestStatus.RECEIVED,
         ):
             raise ValueError("Request cannot be marked as paid in this status")
-        await self.require_year_accepts(pr.fiscal_year_id, org_id, action="finish")
+        await self.require_year_accepts(pr.fiscal_year_id, org_id)
         # Paying the vendor as well as the member would pay for it twice.
         await self._refuse_while_claimed(pr, org_id, "marked as paid")
         # Owner decision 2026-11-01: no payment without the receipt on file.
@@ -6244,7 +6280,7 @@ class FinanceService:
         pr: PurchaseRequest | None = result.scalar_one_or_none()
         if not pr:
             _raise_not_found("Purchase request", requester_id)
-        await self.require_year_accepts(pr.fiscal_year_id, org_id, action="finish")
+        await self.require_year_accepts(pr.fiscal_year_id, org_id)
         if pr.status in (PurchaseRequestStatus.PAID,):
             raise ValueError("Paid requests cannot be cancelled")
         if pr.status == PurchaseRequestStatus.REIMBURSED:
@@ -6370,7 +6406,7 @@ class FinanceService:
         if kwargs.get("advance_id"):
             await assert_settleable(self.db, org_id, kwargs["advance_id"], submitted_by)
         fiscal_year_id = kwargs.get("fiscal_year_id", "")
-        await self.require_year_accepts(fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(fiscal_year_id, org_id)
         er = ExpenseReport(
             organization_id=org_id,
             submitted_by=submitted_by,
@@ -6405,11 +6441,9 @@ class FinanceService:
         )
         if not er:
             _raise_not_found("Expense report", requester_id)
-        await self.require_year_accepts(er.fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(er.fiscal_year_id, org_id)
         if kwargs.get("fiscal_year_id"):
-            await self.require_year_accepts(
-                kwargs["fiscal_year_id"], org_id, action="new"
-            )
+            await self.require_year_accepts(kwargs["fiscal_year_id"], org_id)
         if er.status not in (
             ExpenseReportStatus.DRAFT,
             ExpenseReportStatus.SUBMITTED,
@@ -6443,7 +6477,7 @@ class FinanceService:
         )
         if not er:
             _raise_not_found("Expense report", requester_id)
-        await self.require_year_accepts(er.fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(er.fiscal_year_id, org_id)
         if er.status not in (ExpenseReportStatus.DRAFT,):
             raise ValueError("Can only add items to draft reports")
         self._assert_single_charge_target(kwargs)
@@ -6518,7 +6552,7 @@ class FinanceService:
         )
         if not er:
             _raise_not_found("Expense report", requester_id)
-        await self.require_year_accepts(er.fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(er.fiscal_year_id, org_id)
         if er.status != ExpenseReportStatus.DRAFT:
             raise ValueError("Lines can only be changed while the report is a draft")
         # Re-read under the report's lock rather than taken from
@@ -6673,9 +6707,7 @@ class FinanceService:
             )
         if not open_to_change:
             raise ValueError("A receipt can't be attached to a report in this status")
-        await self.require_year_accepts(
-            er.fiscal_year_id, org_id, action="new" if requester_id else "finish"
-        )
+        await self.require_year_accepts(er.fiscal_year_id, org_id)
         lines = {line.id: line for line in er.line_items}
         item = lines.get(item_id)
         source = lines.get(from_item_id)
@@ -6735,7 +6767,7 @@ class FinanceService:
         )
         if not er:
             _raise_not_found("Expense report", requester_id)
-        await self.require_year_accepts(er.fiscal_year_id, org_id, action="finish")
+        await self.require_year_accepts(er.fiscal_year_id, org_id)
         if er.status == ExpenseReportStatus.PAID:
             raise ValueError("Paid reports cannot be cancelled")
         if er.status in (ExpenseReportStatus.DENIED, ExpenseReportStatus.CANCELLED):
@@ -6837,7 +6869,7 @@ class FinanceService:
         )
         if not er:
             _raise_not_found("Expense report", requester_id)
-        await self.require_year_accepts(er.fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(er.fiscal_year_id, org_id)
         if er.status != ExpenseReportStatus.DRAFT:
             raise ValueError("Only draft reports can be submitted")
         if er.total_amount <= 0:
@@ -6972,7 +7004,7 @@ class FinanceService:
         )
         if er.status != ExpenseReportStatus.APPROVED:
             raise ValueError("Only approved reports can be marked as paid")
-        await self.require_year_accepts(er.fiscal_year_id, org_id, action="finish")
+        await self.require_year_accepts(er.fiscal_year_id, org_id)
         check = await live_check_for_report(self.db, org_id, er.id)
         if check is not None:
             raise ReimbursementLinkError(
@@ -7080,7 +7112,7 @@ class FinanceService:
             raise ReimbursementLinkError(
                 "Only the member who raised this purchase request can claim it back."
             )
-        await self.require_year_accepts(pr.fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(pr.fiscal_year_id, org_id)
         if pr.status not in CLAIMABLE_PURCHASE_STATUSES:
             raise ReimbursementLinkError(
                 "Only an approved purchase that has not been paid can be "
@@ -7154,7 +7186,7 @@ class FinanceService:
         er = await self.get_expense_report(er_id, org_id, for_update=True)
         if er is None:
             raise ValueError("Expense report not found")
-        await self.require_year_accepts(er.fiscal_year_id, org_id, action="finish")
+        await self.require_year_accepts(er.fiscal_year_id, org_id)
         if er.status != ExpenseReportStatus.APPROVED:
             raise ReimbursementLinkError(
                 "Only an approved expense report can be paid by check."
@@ -7631,7 +7663,7 @@ class FinanceService:
             org_id, [kwargs.get("budget_id")]
         )
         fiscal_year_id = kwargs.get("fiscal_year_id", "")
-        await self.require_year_accepts(fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(fiscal_year_id, org_id)
         cr = CheckRequest(
             organization_id=org_id,
             requested_by=requested_by,
@@ -7652,11 +7684,9 @@ class FinanceService:
         )
         if not cr:
             _raise_not_found("Check request", requester_id)
-        await self.require_year_accepts(cr.fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(cr.fiscal_year_id, org_id)
         if kwargs.get("fiscal_year_id"):
-            await self.require_year_accepts(
-                kwargs["fiscal_year_id"], org_id, action="new"
-            )
+            await self.require_year_accepts(kwargs["fiscal_year_id"], org_id)
         if cr.status not in (
             CheckRequestStatus.DRAFT,
             CheckRequestStatus.SUBMITTED,
@@ -7689,7 +7719,7 @@ class FinanceService:
         )
         if not cr:
             _raise_not_found("Check request", requester_id)
-        await self.require_year_accepts(cr.fiscal_year_id, org_id, action="new")
+        await self.require_year_accepts(cr.fiscal_year_id, org_id)
         if cr.status != CheckRequestStatus.DRAFT:
             raise ValueError("Only draft requests can be submitted")
         await self._assert_budget_open_for_new_charges(org_id, [cr.budget_id])
@@ -7747,7 +7777,7 @@ class FinanceService:
         )
         if not cr:
             _raise_not_found("Check request", requester_id)
-        await self.require_year_accepts(cr.fiscal_year_id, org_id, action="finish")
+        await self.require_year_accepts(cr.fiscal_year_id, org_id)
         if cr.status == CheckRequestStatus.ISSUED:
             raise ValueError("An issued check is voided, not cancelled")
         if cr.status in (
@@ -7804,7 +7834,7 @@ class FinanceService:
         assert_not_raiser(acted_by, cr.raised_by, action="issue")
         if cr.status != CheckRequestStatus.APPROVED:
             raise ValueError("Only approved requests can have checks issued")
-        await self.require_year_accepts(cr.fiscal_year_id, org_id, action="finish")
+        await self.require_year_accepts(cr.fiscal_year_id, org_id)
         # Owner decision 2026-11-01: no check without the receipt or invoice
         # on file, an advance's and a reimbursement check's aside.
         if (
@@ -7831,9 +7861,7 @@ class FinanceService:
                     "The expense report this check pays is no longer approved "
                     "and unpaid."
                 )
-            await self.require_year_accepts(
-                report.fiscal_year_id, org_id, action="finish"
-            )
+            await self.require_year_accepts(report.fiscal_year_id, org_id)
             warnings = await self._settle_report(
                 report, org_id, issued_on, "check", paid_by=acted_by
             )
@@ -7908,7 +7936,7 @@ class FinanceService:
         cr: CheckRequest | None = result.scalar_one_or_none()
         if not cr:
             raise ValueError("Check request not found")
-        await self.require_year_accepts(cr.fiscal_year_id, org_id, action="finish")
+        await self.require_year_accepts(cr.fiscal_year_id, org_id)
         if cr.status != CheckRequestStatus.ISSUED:
             raise ValueError("Only issued checks can be voided")
         if cr.is_advance and await is_accounted_for(self.db, org_id, cr.id, lock=True):

@@ -165,9 +165,9 @@ class TestUploading:
         (line,) = await _lines(db_session, er.id)
         assert line.receipt_document_id == resp.json()["receiptDocumentId"]
 
-    async def test_a_closing_year_takes_no_new_receipts_from_members(
-        self, db_session, dept, uploads
-    ):
+    async def test_a_closing_year_still_takes_receipts(self, db_session, dept, uploads):
+        """A closing year still takes late reports (owner decision
+        2026-12-18), so it takes their receipts from members too."""
         er = await _report(db_session, dept, lines=("Hotel",))
         (line,) = await _lines(db_session, er.id)
         await FinanceService(db_session).begin_year_end_close(
@@ -177,9 +177,7 @@ class TestUploading:
         member = await _upload(db_session, dept["alice"], er.id, line.id)
         office = await _upload(db_session, dept["treasurer"], er.id, line.id)
 
-        assert member.status_code == 400
-        assert "closing for year-end" in member.json()["detail"]
-        # The finance office may still file evidence for what it settles.
+        assert member.status_code == 200, member.text
         assert office.status_code == 200, office.text
 
     async def test_a_locked_year_takes_none_at_all(self, db_session, dept, uploads):

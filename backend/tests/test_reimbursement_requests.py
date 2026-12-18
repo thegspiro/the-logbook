@@ -612,20 +612,14 @@ class TestFiling:
             )
         assert resp.status_code == 400
 
-    @pytest.mark.parametrize("year_state", ["closing", "locked"])
-    async def test_a_draft_in_a_year_that_no_longer_takes_requests_cannot_be_edited(
-        self, db_session, dept, year_state
-    ):
+    async def test_a_draft_in_a_locked_year_cannot_be_edited(self, db_session, dept):
         """An edit that leaves the year as it is still answers to that year:
-        a closing or locked year takes no new or edited requests, as the
-        other request editors already refuse."""
+        a locked year takes no new or edited requests, as the other request
+        editors already refuse."""
         request_type = await _type(db_session, dept)
         filed = await _file(db_session, dept, request_type["id"])
         year = await db_session.get(FiscalYear, dept["fy_id"])
-        if year_state == "closing":
-            year.status = FiscalYearStatus.CLOSED
-        else:
-            year.is_locked = True
+        year.is_locked = True
         await db_session.flush()
 
         async with _client(db_session, dept["alice"]) as client:
@@ -637,6 +631,54 @@ class TestFiling:
         assert (await _get(db_session, dept["alice"], filed["id"])).json()[
             "title"
         ] == filed["title"]
+
+    async def test_a_closing_year_still_takes_a_late_request(self, db_session, dept):
+        """Owner decision 2026-12-18: a request filed while the year closes is
+        edited and submitted as usual, and draws on the budget only once it
+        is approved."""
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        year = await db_session.get(FiscalYear, dept["fy_id"])
+        year.status = FiscalYearStatus.CLOSED
+        await db_session.flush()
+
+        async with _client(db_session, dept["alice"]) as client:
+            edited = await client.put(
+                f"/finance/reimbursement-requests/{filed['id']}",
+                json={"title": "Paramedic course"},
+            )
+        assert edited.status_code == 200, edited.text
+        assert edited.json()["title"] == "Paramedic course"
+        submitted = await _submit(db_session, dept["alice"], filed["id"])
+        assert submitted.status_code == 200, submitted.text
+
+    async def test_a_request_awaiting_a_decision_holds_the_lock_back(
+        self, db_session, dept
+    ):
+        """Locking would leave the decision owed against a year that no longer
+        changes; once it is decided (here, withdrawn) the year locks."""
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        await _submit(db_session, dept["alice"], filed["id"])
+        year = await db_session.get(FiscalYear, dept["fy_id"])
+        year.status = FiscalYearStatus.CLOSED
+        await db_session.flush()
+        finance = FinanceService(db_session)
+
+        with pytest.raises(ValueError, match=filed["requestNumber"]):
+            await finance.lock_fiscal_year(
+                dept["fy_id"], dept["org_id"], locked_by=dept["alice"].id, notes="Done"
+            )
+
+        async with _client(db_session, dept["alice"]) as client:
+            cancelled = await client.post(
+                f"/finance/reimbursement-requests/{filed['id']}/cancel"
+            )
+        assert cancelled.status_code == 200, cancelled.text
+        locked = await finance.lock_fiscal_year(
+            dept["fy_id"], dept["org_id"], locked_by=dept["alice"].id, notes="Done"
+        )
+        assert locked.is_locked is True
 
     async def test_an_update_clears_an_optional_field_with_null(self, db_session, dept):
         request_type = await _type(db_session, dept)
