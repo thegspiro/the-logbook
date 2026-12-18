@@ -6,6 +6,7 @@ import { formatDate, formatTime } from '../utils/dateFormatting';
 import { formatRelativeTime } from '../hooks/useRelativeTime';
 import type { NotificationLogRecord } from '../services/adminServices';
 import { getCategoryDisplay } from './notificationCategoryDisplay';
+import { useEnabledModules } from '../hooks/useEnabledModules';
 
 interface CtaAction {
   label: string;
@@ -152,9 +153,14 @@ const NotificationCard: React.FC<NotificationCardProps> = ({ notification, onMar
   const contentRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | undefined>(0);
   const contentId = useId();
+  const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
 
   const categoryDisplay = getCategoryDisplay(notification.category);
   const ctaActions = getCtaActions(notification);
+  const visibleActions = ctaActions.filter(({ url }) => {
+    const destination = url.match(/^\/(training|scheduling)(?=[/?#]|$)/)?.[1];
+    return !destination || (!modulesLoading && isModuleOn(destination));
+  });
   // Stay visually active while expanded for the first time, or if pinned
   const isVisuallyActive = !notification.read || notification.pinned || (isExpanded && !hasBeenOpened);
 
@@ -283,7 +289,7 @@ const NotificationCard: React.FC<NotificationCardProps> = ({ notification, onMar
 
           {/* Action buttons */}
           <div className="flex flex-wrap items-center gap-2">
-            {ctaActions.map((action, idx) => (
+            {visibleActions.map((action, idx) => (
               <button
                 key={action.label}
                 onClick={() => void handleNavigate(action.url)}
