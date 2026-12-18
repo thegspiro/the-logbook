@@ -407,7 +407,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Hours for Year-End Awards: the Hours Board _(2026-12-16)_
   - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Settings
 - `8bx-awaiting-review-vertical.mp4`: Your Written Test Is Waiting on an Officer
-- `8by-reimbursement-vertical.mp4`: Ask Before You Pay
+- `8by-reimbursement-vertical.mp4`: Ask Before You Pay for That Class
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Asking for a Reimbursement (members)
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
 - `8c-shift-swap-vertical.mp4`: Swap a Shift
