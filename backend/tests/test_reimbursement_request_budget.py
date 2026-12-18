@@ -348,6 +348,36 @@ class TestChoosingTheLine:
         assert resp.status_code == 200, resp.text
         assert [row["id"] for row in resp.json()] == [line.id]
 
+    async def test_a_drafts_line_kept_when_its_category_closes(self, db_session, dept):
+        """The picker still lists a draft's own line after its category is
+        made inactive, flagged, so an unrelated save does not clear it and
+        submitting does not quietly move the request to another line."""
+        closing = await self._sub(db_session, dept, "North courses")
+        north = await _line(db_session, dept, "5000.00", category_id=closing.id)
+        south = await _line(db_session, dept, "5000.00")
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"], budgetId=north.id)
+        closing.is_active = False
+        await db_session.flush()
+
+        async with _client(db_session, dept["alice"]) as client:
+            resp = await client.get(
+                "/finance/budgets/options",
+                params={
+                    "fiscal_year_id": dept["fy_id"],
+                    "reimbursement_type_id": request_type["id"],
+                },
+            )
+        assert resp.status_code == 200, resp.text
+        flags = {row["id"]: row["categoryActive"] for row in resp.json()}
+        assert flags == {north.id: False, south.id: True}
+
+        submitted = await _submit(db_session, dept["alice"], filed["id"])
+        assert submitted.status_code == 400, submitted.text
+        assert (
+            await _reread(db_session, ReimbursementRequest, filed["id"])
+        ).budget_id == north.id
+
 
 class TestLockedYear:
     async def test_a_held_request_in_a_locked_year_cannot_be_cancelled(
@@ -488,6 +518,15 @@ class TestDowngrade:
                 module._release_holds()
 
         connection = await db_session.connection()
+        await connection.run_sync(release)
+
+        assert (await _reread(db_session, Budget, line.id)).amount_encumbered == (
+            Decimal("500.00")
+        )
+
+        # A downgrade stopped after this step, before the columns went, is
+        # run again from the start: the release must not take the
+        # purchase request's $500 as well.
         await connection.run_sync(release)
 
         assert (await _reread(db_session, Budget, line.id)).amount_encumbered == (

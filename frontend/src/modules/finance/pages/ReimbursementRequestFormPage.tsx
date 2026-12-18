@@ -246,6 +246,9 @@ const ReimbursementRequestFormPage: React.FC = () => {
   }, [requestTypeId, fiscalYearId]);
   const savedBudgetId = existing?.budgetId ?? null;
   const offeredLines = selectableBudgetOptions(lineOptions, savedBudgetId);
+  // A saved line under a category made inactive since is still listed, so
+  // the member sees it and can move off it: submitting on it is refused.
+  const savedLineClosed = offeredLines.some((option) => option.categoryActive === false);
   useEffect(() => {
     if (budgetId && lineOptions.length > 0 && !lineOptions.some((option) => option.id === budgetId)) {
       setValue('budgetId', '');
@@ -438,12 +441,16 @@ const ReimbursementRequestFormPage: React.FC = () => {
             )}
           </FormField>
 
-          {offeredLines.length > 1 && (
+          {(offeredLines.length > 1 || savedLineClosed) && (
             <FormField
               id="budgetId"
               label="Budget line"
               error={errors.budgetId?.message}
-              hint="This year has more than one line for this kind of request. Choose the one it comes out of before you submit."
+              hint={
+                savedLineClosed
+                  ? "This request's line is under a category that no longer takes new charges. Choose another line before you submit."
+                  : 'This year has more than one line for this kind of request. Choose the one it comes out of before you submit.'
+              }
             >
               {(field) => (
                 <select {...field} {...register('budgetId')} className="form-input">

@@ -1009,7 +1009,8 @@ async def list_budget_options(
     ``reimbursement_type_id`` keeps only the lines a request of that type
     may come out of: its budget category and the categories below it
     (``reimbursement_request_budget.lines_for``, which the request writes
-    enforce too).
+    enforce too). A line under an inactive category stays in the list,
+    flagged, as it does without the filter.
     """
     # Registered before `/budgets/{budget_id}` for the reason
     # get_budget_summary gives.
@@ -1037,6 +1038,7 @@ async def list_budget_options(
             fiscal_year_id,
             request_type,
             charger_id=_requester_scope(current_user),
+            include_inactive=True,
         )
     )
     return [option for option in options if str(option["id"]) in allowed]

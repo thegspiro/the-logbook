@@ -105,6 +105,17 @@ def _release_holds() -> None:
             ),
             {"amount": amount, "budget_id": budget_id},
         )
+    # MySQL commits this at the first DDL statement below. Clearing the
+    # markers in the same transaction means a downgrade that stops before
+    # the columns are gone, and is run again, releases nothing twice: the
+    # line's encumbrance also carries purchase requests' holds.
+    bind.execute(
+        sa.text(
+            "UPDATE reimbursement_requests SET budget_held_at = NULL "
+            "WHERE budget_held_at IS NOT NULL AND budget_id IS NOT NULL "
+            "AND status = 'approved'"
+        )
+    )
 
 
 def downgrade() -> None:

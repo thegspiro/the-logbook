@@ -313,6 +313,35 @@ describe('the request form', () => {
     );
   });
 
+  it("keeps a draft's line through a save after its category is made inactive", async () => {
+    api.budgetOptions.mockResolvedValue([
+      { id: 'b-north', label: 'Training (North)', amountRemaining: null, categoryActive: false },
+      { id: 'b-south', label: 'Training (South)', amountRemaining: null, categoryActive: true },
+    ]);
+    api.getRequest.mockResolvedValue(request({ budgetId: 'b-north' }));
+    api.updateRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    expect(await screen.findByLabelText(/Budget line/)).toHaveValue('b-north');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() =>
+      expect(api.updateRequest).toHaveBeenCalledWith('rr-1', expect.objectContaining({ budgetId: 'b-north' }))
+    );
+  });
+
+  it("shows a draft's only line when its category is made inactive, so it can be changed", async () => {
+    api.budgetOptions.mockResolvedValue([
+      { id: 'b-north', label: 'Training (North)', amountRemaining: null, categoryActive: false },
+    ]);
+    api.getRequest.mockResolvedValue(request({ budgetId: 'b-north' }));
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    expect(await screen.findByLabelText(/Budget line/)).toHaveValue('b-north');
+    expect(screen.getByText(/no longer takes new charges/)).toBeInTheDocument();
+  });
+
   it('asks nothing when the year has one line for the type', async () => {
     api.budgetOptions.mockResolvedValue([
       { id: 'b-only', label: 'Training', amountRemaining: null, categoryActive: true },

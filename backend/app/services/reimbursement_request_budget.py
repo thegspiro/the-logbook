@@ -68,13 +68,19 @@ async def lines_for(
     request_type: ReimbursementRequestType,
     *,
     charger_id: Optional[str],
+    include_inactive: bool = False,
 ) -> list[str]:
     """The ids of the lines a request of this type in this year may come out
     of, in a stable order: in the type's category or below it, under an
     active category, and open to ``charger_id`` (None for ``finance.manage``,
-    who may charge any line). The picker offers exactly these, and
-    ``settle_line`` counts exactly these, so a line the member is never
-    shown can neither be chosen for them nor stop their submission.
+    who may charge any line). ``settle_line`` counts exactly these, so a
+    line the member is never offered can neither be chosen for them nor stop
+    their submission.
+
+    The picker asks with ``include_inactive``: it also needs the lines under
+    an inactive category, which the options list flags, so a draft already
+    on one keeps it through a save instead of being moved to another line
+    without the member choosing (submitting on it is still refused).
     """
     tree = await load_category_tree(db, org_id)
     categories = await type_category_ids(db, org_id, request_type)
@@ -87,7 +93,7 @@ async def lines_for(
     rows = [
         row
         for row in (await db.execute(query.order_by(Budget.id))).all()
-        if tree.is_effectively_active(str(row.category_id))
+        if include_inactive or tree.is_effectively_active(str(row.category_id))
     ]
     if charger_id and rows:
         held = await held_position_ids(db, org_id, charger_id)
