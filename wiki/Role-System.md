@@ -283,6 +283,9 @@ groups the Role Management screen shows.
 
 ### Grants worth knowing
 
+<!-- video: 03-admin-24-wildcard.mp4 -->
+<!-- /video -->
+
 - **`members.view`** is the redacted member directory. The ID-card scanner
   (`/members/scan`) needs `users.view` or `members.manage`.
 - **Another member's ID card page** needs `members.manage` or

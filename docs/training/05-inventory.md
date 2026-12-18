@@ -3381,6 +3381,9 @@ off, the checklist entries disappear rather than showing errors.
 
 ### Checklist permissions
 
+<!-- video: 03-admin-24-wildcard.mp4 -->
+<!-- /video -->
+
 | Permission (as shown on Role Management)       | What it allows                  |
 | ---------------------------------------------- | ------------------------------- |
 | **View equipment check templates and results** | Fleet views, check log, reports |

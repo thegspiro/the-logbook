@@ -1800,6 +1800,13 @@ Before, a wildcard position opened with empty boxes, so footage of
 `inventory.*` with nothing ticked is out of date. Say: "untick the checklist
 boxes, and the wildcard becomes the other Inventory permissions".]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `03-admin-24-wildcard`. The
+Inventory group also lists the three `storefront.*` permissions, which
+`inventory.*` does not cover, so the group's own box shows a dash rather than a
+tick. The capture opens with the step-up already confirmed, so no "Confirm it's
+you" dialog is filmed; the Quartermaster's `inventory.check_manage` is shown
+without its September 30 date.]**
+
 ### GMAIL AND MICROSOFT 365 EMAIL NEVER WORKED (ADDED 2026-09-06)
 
 **[SCREEN: Settings → Email, Gmail selected]**

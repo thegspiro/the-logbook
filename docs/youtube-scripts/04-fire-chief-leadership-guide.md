@@ -582,6 +582,19 @@ footage from before shows the suggestion line alone. Optional added line:
 figure would have suggested." An evaluation snapshotted before the change shows
 no list until its figures are updated.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-22-evaluations`.
+Evaluations is its own side-navigation entry, not under Reports, and opens on My
+evaluations; **Draft a review period** is on All evaluations. Drafting previews
+the members first, leaves out anyone already drafted, without a matching form or
+without a full month's service (saying why), and the drafter's own row must be
+given an evaluator or unticked. The Annual Member Evaluation's hours scale has
+five ranges (0, 12, 24, 36 and 48 h), each line led by its rating, with the
+member's range marked current; the example ranges above are illustrative. The
+reason for departing from the suggestion is required at submit, not at Save
+draft. Deleting needs `evaluations.delete`, which the Chief holds by default and
+can be granted to others. Period results are filmed on last year's closed
+period, since a freshly drafted period has nothing complete.]**
+
 > "The approving position signs, the member acknowledges, and the last signature
 > freezes a PDF on your letterhead. The member then has thirty days to write a
 > response. Nobody evaluates, amends or deletes their own — and only the Chief

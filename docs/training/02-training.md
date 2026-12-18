@@ -7749,6 +7749,9 @@ result. If the item is in the self-evaluation, the member rates them too.
 
 ### Period results and export _(2026-11-20)_
 
+<!-- video: 04-chief-22-evaluations.mp4 -->
+<!-- /video -->
+
 On **Evaluations I conduct** / **All evaluations**, a **Period** list beside
 **Show** filters the list to one review period. A holder of
 `evaluations.view_all` also sees:

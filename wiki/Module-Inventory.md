@@ -725,6 +725,9 @@ folded back into range ("24 is the most allowed. 24 was saved.").
 
 ### Permissions
 
+<!-- video: 03-admin-24-wildcard.mp4 -->
+<!-- /video -->
+
 | Permission               | Grants                                                |
 | ------------------------ | ----------------------------------------------------- |
 | `inventory.check_view`   | Read templates, results, reports and the fleet board  |

@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-256 videos, 0 with a link.
+258 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -131,6 +131,10 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [TROUBLESHOOTING.md](../docs/TROUBLESHOOTING.md) › Problem: Startup is blocked complaining about unverified TLS
 - `03-admin-23-folder-rights.mp4`: Who Opens the Built-in Folders
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Built-in folders
+- `03-admin-24-wildcard.mp4`: Checklists and the Inventory Wildcard
+  - Placed in [Role-System.md](../wiki/Role-System.md) › Grants worth knowing
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Checklist permissions
+  - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Permissions
 
 ## Fire Chief & Department Leadership (`04-fire-chief-leadership-guide.md`)
 
@@ -192,6 +196,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `04-chief-21-guest-qr.mp4`: The Guest Code on the Event's Own QR Page
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › What the guest sees
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › A guest QR code for an event with no kiosk room _(2026-10-25)_
+- `04-chief-22-evaluations.mp4`: Member Evaluations: The Chief's View
+  - Placed in [02-training.md](../docs/training/02-training.md) › Period results and export _(2026-11-20)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Drafting evaluations
 - `04-chief-23-grant-finance.mp4`: Grant Money Goes Through Finance
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Paying From a Grant
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Paying from a grant

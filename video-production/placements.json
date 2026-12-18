@@ -2411,5 +2411,29 @@
       "file": "wiki/Module-Finance.md",
       "heading": "## Paying from a grant"
     }
+  ],
+  "03-admin-24-wildcard": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Checklist permissions"
+    },
+    {
+      "file": "wiki/Role-System.md",
+      "heading": "### Grants worth knowing"
+    },
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "### Permissions"
+    }
+  ],
+  "04-chief-22-evaluations": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Period results and export _(2026-11-20)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## Drafting evaluations"
+    }
   ]
 }

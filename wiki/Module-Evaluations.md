@@ -381,6 +381,9 @@ period stops new evaluations being drafted for it.
 
 ## Drafting evaluations
 
+<!-- video: 04-chief-22-evaluations.mp4 -->
+<!-- /video -->
+
 **Evaluations → Evaluations I conduct** (**All evaluations** for `view_all`
 and `manage` holders) **→ New evaluation** drafts one: choose the member, the period
 and the kind. A manager may choose the evaluator; left blank, it goes to the
