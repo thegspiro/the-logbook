@@ -93,6 +93,28 @@ pass-numbered name instead). The race guard (`gh api
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-18, ~14:07 UTC):** a second, concurrent watchdog
+session had already opened this same PR for this same feature before this
+session's own branch was pushed; per Step 0's race handling, this session
+tended #5436 rather than opening a duplicate. Tending added, then fully
+withdrew, a finding (a Finance data-exposure gap this PR's opening commit
+had not caught) after the PR's own automated reviewers (Codex, then Devin)
+both correctly pointed out that describing an unresolved, not-yet-fixed
+vulnerability in this public repository — even in redacted form — conflicts
+with `SECURITY.md`'s disclosure policy; the finding is reported out of band
+to this session's caller instead, and every file in the PR is now
+byte-identical to its state before the finding was added. CI finished green
+on the current head (`583dee75`) — all required jobs `success`, `CI
+Success` itself `success` — `mergeable_state: clean`, and both review
+threads this session opened (one per reviewer) are resolved. Per Step 0's
+tend path, attempted to arm auto-merge: `gh api
+repos/thegspiro/the-logbook/pulls/5436/ccr/auto_merge -X PUT -f
+merge_method=squash` returned HTTP 422, `"Pull request is in clean status"`
+— the same edge case prior tends in this log have recorded: GitHub treats
+an already-mergeable PR as having nothing left to schedule. Per the skill,
+saying this once rather than retrying the call: **PR #5436 is fully green
+and needs a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 04, Storefront &
 payments, pass 22, PR #5435, merged), preserved for history</summary>
