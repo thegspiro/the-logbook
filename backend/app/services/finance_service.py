@@ -1175,9 +1175,10 @@ class FinanceService:
     async def begin_year_end_close(self, fy_id: str, org_id: str) -> FiscalYear:
         """Move the active year into its closing period.
 
-        Nothing new is raised or submitted against it from here; what was
-        already submitted can still be approved, paid, issued or cancelled
-        (``require_year_accepts``). Locking ends the period.
+        Late requests can still be raised and submitted against it, and what
+        was already submitted can still be approved, paid, issued or cancelled
+        (``require_year_accepts``; owner decision 2026-12-18). Locking ends the
+        period.
         """
         fy = await self._fiscal_year_for_update(fy_id, org_id)
         if fy.status != FiscalYearStatus.ACTIVE:
