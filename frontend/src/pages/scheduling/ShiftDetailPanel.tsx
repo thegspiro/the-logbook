@@ -422,8 +422,13 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // index in the whole crew board. Not by position, or two open firefighter
   // seats would share one entry; and not by its place among the open seats,
   // or removing an earlier crew member while the form is open would slide a
-  // choice onto a different position's row.
-  const [bulkAssignments, setBulkAssignments] = useState<Record<number, string>>({});
+  // choice onto a different position's row. The draft also records the
+  // layout it was made against: editing the shift's positions renumbers every
+  // seat after the change, so a draft from another layout is discarded.
+  const [bulkDraft, setBulkDraft] = useState<{ layout: string; picks: Record<number, string> }>({
+    layout: '',
+    picks: {},
+  });
 
   const apparatusPositions = useMemo(() => shift.apparatus_positions ?? [], [shift.apparatus_positions]);
   const hasApparatusPositions = apparatusPositions.length > 0;
@@ -981,7 +986,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   };
 
   const openBulkAssign = () => {
-    setBulkAssignments({});
+    setBulkDraft({ layout: '', picks: {} });
     setShowAssignForm(false);
     setShowBulkAssign(true);
   };
@@ -1008,7 +1013,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     if (successCount > 0) {
       toast.success(`${successCount} member${successCount > 1 ? 's' : ''} assigned`);
       setShowBulkAssign(false);
-      setBulkAssignments({});
+      setBulkDraft({ layout: '', picks: {} });
       await refreshAssignments();
       onRefresh?.();
     }
@@ -1426,6 +1431,13 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     () => crewBoard?.filter((s) => !s.assignment).map((s) => s.position) || [],
     [crewBoard]
   );
+  const crewLayout = (crewBoard ?? []).map((s) => s.position).join('|');
+  const bulkAssignments = bulkDraft.layout === crewLayout ? bulkDraft.picks : {};
+  const setBulkPick = (seat: number, userId: string) =>
+    setBulkDraft((prev) => ({
+      layout: crewLayout,
+      picks: { ...(prev.layout === crewLayout ? prev.picks : {}), [seat]: userId },
+    }));
   const openSeats = useMemo(
     () => crewBoard?.flatMap((s, seat) => (s.assignment ? [] : [{ seat, position: s.position }])) ?? [],
     [crewBoard]
@@ -3075,7 +3087,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                               <select
                                 aria-label={`Member for ${label}`}
                                 value={bulkAssignments[seat] ?? ''}
-                                onChange={(e) => setBulkAssignments((prev) => ({ ...prev, [seat]: e.target.value }))}
+                                onChange={(e) => setBulkPick(seat, e.target.value)}
                                 className={inputCls + ' py-1.5 text-xs'}
                               >
                                 <option value="">— skip —</option>
