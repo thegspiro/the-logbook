@@ -6296,7 +6296,11 @@ async function ensureOneDateStandingClaim(page, shiftId) {
   const at = `/scheduling/shifts/${shiftId}`;
   const covering = await checkedApi(page, "GET", `${at}/standing-claim`);
   if (covering) {
-    oneDateStandingClaimId = covering.id;
+    // A one-date claim is this shot's own, left by a run whose cleanup did
+    // not finish. A longer series is somebody's, and is left standing.
+    if (covering.start_date && covering.start_date === covering.end_date) {
+      oneDateStandingClaimId = covering.id;
+    }
     return;
   }
   const shift = await checkedApi(page, "GET", at);
@@ -6436,6 +6440,9 @@ const DEMO_SPARE_RADIO = {
 const KEY_MANAGER_ROLE_NAME = "Claude Key Manager";
 // Held here because a cleanup receives only its own page, the member's.
 let keyManagerAdminPage = null;
+// Disconnecting revokes the department's keys, so only a connection this
+// shot made is undone.
+let keyManagerConnected = false;
 
 async function keyManagerFixture(admin) {
   const roles = await checkedApi(admin, "GET", "/roles");
@@ -6472,6 +6479,7 @@ async function openIntegrationsAsKeyManager(page, { lookupPage }) {
   const row = await claudeMcpRow(admin);
   // Connect refuses an integration that is already connected.
   if (row.status !== "connected") {
+    keyManagerConnected = true;
     await postIntegration(admin, `${row.id}/connect`, {
       config: {
         access_mode: "read_only",
@@ -6501,7 +6509,10 @@ async function removeKeyManager() {
   const admin = keyManagerAdminPage;
   keyManagerAdminPage = null;
   const row = await claudeMcpRow(admin);
-  if (row.status === "connected") await postIntegration(admin, `${row.id}/disconnect`);
+  if (keyManagerConnected && row.status === "connected") {
+    await postIntegration(admin, `${row.id}/disconnect`);
+  }
+  keyManagerConnected = false;
   const { user, role } = await keyManagerFixture(admin);
   if (!role) return;
   const released = await apiFromPage(admin, "DELETE", `/users/${user.id}/roles/${role.id}`);
@@ -6696,8 +6707,9 @@ async function grantWithBothExpenditureSources(page) {
   handEnteredExpenditureRestore = manual.id;
 
   const requests = await checkedApi(page, "GET", "/finance/purchase-requests");
-  const request = requests.find((r) => r.requestNumber === "PR-2026-0001");
-  if (!request) throw new Error("12-29: purchase request PR-2026-0001 is not seeded");
+  // By title: the number carries the fiscal year the demo was seeded in.
+  const request = requests.find((r) => r.title === "Thermal Imaging Camera");
+  if (!request) throw new Error("12-29: the Thermal Imaging Camera purchase request is not seeded");
   const equipment = (application.budgetItems ?? []).find(
     (b) => b.category === "equipment",
   );
@@ -6740,7 +6752,7 @@ async function grantWithBothExpenditureSources(page) {
       });
     },
   );
-  return { applicationId: summary.id };
+  return { applicationId: summary.id, requestNumber: request.requestNumber };
 }
 
 async function removeHandEnteredExpenditure(page) {
@@ -7175,13 +7187,13 @@ export const SHOTS = [
     route: "/grants",
     expect: "Recorded outside Finance",
     prepare: async (page) => {
-      const { applicationId } = await grantWithBothExpenditureSources(page);
+      const { applicationId, requestNumber } = await grantWithBothExpenditureSources(page);
       await page.goto(new URL(`/grants/applications/${applicationId}`, page.url()).href);
       await page
         .getByRole("button", { name: "Expenditures", exact: true })
         .click({ timeout: 15_000 });
       await page.getByText("Recorded outside Finance").first().waitFor({ timeout: 15_000 });
-      await page.getByText("PR-2026-0001").first().waitFor({ timeout: 15_000 });
+      await page.getByText(requestNumber).first().waitFor({ timeout: 15_000 });
       await page.mouse.move(5, 5);
       await page.waitForTimeout(300);
     },
