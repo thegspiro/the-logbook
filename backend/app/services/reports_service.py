@@ -1296,14 +1296,12 @@ class ReportsService:
 
         result = await self.db.execute(items_query)
         items = list(result.scalars().unique().all())
-        shelf_stock, _ = await InventoryService(self.db).ready_shelf_stock(
-            org_id, items
-        )
+        stock = await InventoryService(self.db).stock_breakdown(org_id, items)
 
         category_stock: Dict[str, int] = defaultdict(int)
         for item in items:
             if item.category_id is not None:
-                category_stock[item.category_id] += shelf_stock[item.id][0]
+                category_stock[item.category_id] += stock[item.id]["shelf"]
 
         report_entries = []
         low_stock_count = 0
@@ -1315,7 +1313,8 @@ class ReportsService:
             cat_name = category.name if category else None
             low_threshold = category.low_stock_threshold if category else None
 
-            shelf_qty, _ = shelf_stock[item.id]
+            item_stock = stock[item.id]
+            shelf_qty = item_stock["shelf"]
             available_qty = shelf_qty
             issued_qty = item.quantity_issued or 0
             total_qty = available_qty + issued_qty
@@ -1338,7 +1337,9 @@ class ReportsService:
                 assigned_count += 1
 
             if item.current_value:
-                total_value += float(item.current_value) * shelf_qty
+                total_value += float(item.current_value) * (
+                    shelf_qty + item_stock["apparatus"]
+                )
 
             condition_val = (
                 item.condition.value
