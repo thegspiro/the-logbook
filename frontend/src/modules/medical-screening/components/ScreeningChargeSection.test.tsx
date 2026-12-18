@@ -161,6 +161,19 @@ describe('ScreeningRecordForm — visit cost', () => {
     expect(updateRecordCharge).not.toHaveBeenCalled();
   });
 
+  it('closes as usual when the save waives the visit, which removes its cost', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderWithRouter(<ScreeningRecordForm record={record({})} requirements={[]} onSave={onSave} onClose={vi.fn()} />);
+    await user.type(await screen.findByRole('textbox', { name: /this visit's cost/i }), '125');
+    await user.selectOptions(screen.getByRole('combobox', { name: /status/i }), 'waived');
+
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: 'waived' }));
+    expect(screen.queryByText(/The visit cost below is not saved yet/)).not.toBeInTheDocument();
+  });
+
   it('asks before closing over an unsaved cost change', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

@@ -124,6 +124,8 @@ export const ScreeningChargeSection: React.FC<ScreeningChargeSectionProps> = ({ 
             type="text"
             inputMode="decimal"
             autoComplete="off"
+            // Held while a save is in flight: its answer replaces both fields.
+            disabled={isSaving}
             value={override}
             onChange={(e) => {
               setOverride(e.target.value);
@@ -148,6 +150,7 @@ export const ScreeningChargeSection: React.FC<ScreeningChargeSectionProps> = ({ 
           <select
             {...field}
             value={paidBy}
+            disabled={isSaving}
             onChange={(e) => {
               setPaidBy(e.target.value as ScreeningChargePayer);
               setSaved(false);

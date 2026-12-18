@@ -218,7 +218,9 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
       // The visit cost saves on its own, so an unsaved change to it keeps the
       // dialog open after the record is written (owner rule of 2026-11-05:
       // the rest of an edit saves, and what did not stays in front of them).
-      if (chargeDirty) {
+      // A save that waives the visit, books it again or clears its date
+      // removes its charge, so a pending cost has nothing left to apply to.
+      if (chargeDirty && recordsAVisit({ status: recordStatus as ScreeningStatus, completed_date: completedDate })) {
         await onSave(data, { keepOpen: true });
         setCostPending(true);
       } else {
