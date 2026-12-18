@@ -942,6 +942,8 @@ export const eventRequestService = {
       event_date: string;
       event_end_date?: string | undefined;
       location_id?: string | undefined;
+      /** Omitted keeps the request's setup time; null clears it. */
+      volunteer_setup_minutes?: number | null | undefined;
       notes?: string | undefined;
       create_calendar_event?: boolean | undefined;
       acknowledge_conflicts?: boolean | undefined;

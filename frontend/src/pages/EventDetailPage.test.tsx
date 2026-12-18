@@ -1714,12 +1714,21 @@ describe('EventDetailPage', () => {
       );
     });
 
+    it("saves the event's volunteer setup time, and none for an event without one", async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...openHouse, volunteer_setup_minutes: 45 });
+      await saveAsTemplate('Open House');
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(savedTemplate()).toEqual(expect.objectContaining({ default_volunteer_setup_minutes: 45 }));
+    });
+
     it('saves no roles for an outreach event without a sheet', async () => {
       vi.mocked(eventService.getStaffing).mockResolvedValue({ shift_id: null, roles: [] } as never);
       await saveAsTemplate('Open House');
 
       await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
       expect(savedTemplate()).not.toHaveProperty('staffing_roles');
+      expect(savedTemplate()).not.toHaveProperty('default_volunteer_setup_minutes');
     });
 
     it('says so, and saves nothing, when the sheet cannot be read', async () => {

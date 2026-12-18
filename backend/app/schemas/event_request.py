@@ -24,6 +24,7 @@ from app.schemas.base import SUBMISSION_KEY_PATTERN, UTCResponseBase, as_utc
 from app.schemas.member_audience import MemberAudiencePayload
 from app.schemas.membership_pipeline import PublicFollowUpFormField
 from app.services.member_audience import AudienceFilter
+from app.utils.volunteer_setup import MAX_VOLUNTEER_SETUP_MINUTES
 
 
 def calendar_date(value: Any) -> Any:
@@ -215,6 +216,16 @@ class EventRequestSchedule(BaseModel):
         None, description="Confirmed event end date/time"
     )
     location_id: Optional[str] = Field(None, description="Location/room ID for booking")
+    # Owner decision, 2026-12-17: the requester is told ``event_date``; the
+    # volunteers staffing the event are asked to arrive this much earlier.
+    # Omitted leaves the request's setup time as it is, so a reschedule that
+    # does not mention it keeps it; null or 0 clears it.
+    volunteer_setup_minutes: Optional[int] = Field(
+        None,
+        ge=0,
+        le=MAX_VOLUNTEER_SETUP_MINUTES,
+        description="Minutes before the start that volunteers arrive to set up",
+    )
     notes: Optional[str] = Field(None, max_length=500)
     create_calendar_event: bool = Field(
         default=True,
@@ -561,6 +572,7 @@ class EventRequestResponse(UTCResponseBase):
     event_id: Optional[str] = None
     event_date: Optional[datetime] = None
     event_end_date: Optional[datetime] = None
+    volunteer_setup_minutes: Optional[int] = None
     event_location_id: Optional[str] = None
     event_location_name: Optional[str] = None
     staffing_shift_id: Optional[str] = None

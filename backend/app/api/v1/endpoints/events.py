@@ -553,6 +553,7 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         location_details=event.location_details,
         start_datetime=event.start_datetime,
         end_datetime=event.end_datetime,
+        volunteer_setup_minutes=event.volunteer_setup_minutes,
         actual_start_time=event.actual_start_time,
         actual_end_time=event.actual_end_time,
         requires_rsvp=event.requires_rsvp,

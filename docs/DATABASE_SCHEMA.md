@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**465 tables · 7032 columns · 1534 foreign keys**
+**465 tables · 7035 columns · 1534 foreign keys**
 
 ---
 
@@ -264,7 +264,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_request_activity`](#event_request_activity) | `EventRequestActivity` | 9 | Audit trail for event request pipeline actions. |
 | [`event_request_email_templates`](#event_request_email_templates) | `EventRequestEmailTemplate` | 12 | Reusable email templates for the event request pipeline. |
 | [`event_request_feedback`](#event_request_feedback) | `EventRequestFeedback` | 10 | A requester's answers to the department's feedback form, one per request. |
-| [`event_requests`](#event_requests) | `EventRequest` | 40 | Public outreach event request. |
+| [`event_requests`](#event_requests) | `EventRequest` | 41 | Public outreach event request. |
 
 ### Events
 
@@ -275,8 +275,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_attendance_petitions`](#event_attendance_petitions) | `EventAttendancePetition` | 14 | A member's request to be recorded as present at an event that is over. |
 | [`event_external_attendees`](#event_external_attendees) | `EventExternalAttendee` | 18 | External (non-member) attendee at an event. |
 | [`event_rsvps`](#event_rsvps) | `EventRSVP` | 22 | Event RSVP model for tracking attendance |
-| [`event_templates`](#event_templates) | `EventTemplate` | 32 | Event Template model for reusable event configurations |
-| [`events`](#events) | `Event` | 68 | Event model for managing department events |
+| [`event_templates`](#event_templates) | `EventTemplate` | 33 | Event Template model for reusable event configurations |
+| [`events`](#events) | `Event` | 69 | Event model for managing department events |
 | [`rsvp_history`](#rsvp_history) | `RSVPHistory` | 9 | RSVP History model for tracking RSVP status changes. |
 
 ### External_Shift_Hours
@@ -3956,6 +3956,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `feedback_reminder_sent_at` | DATETIME | yes |  |  |  |
 | `event_date` | DATETIME | yes |  |  |  |
 | `event_end_date` | DATETIME | yes |  |  |  |
+| `volunteer_setup_minutes` | INTEGER | yes |  |  |  |
 | `event_location_id` | VARCHAR(36) | yes | FK |  | → `locations.id` ON DELETE RESTRICT |
 | `task_completions` | JSON | yes |  | `dict()` |  |
 | `event_id` | VARCHAR(36) | yes | FK |  | → `events.id` ON DELETE SET NULL |
@@ -4105,6 +4106,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `default_location` | VARCHAR(300) | yes |  |  |  |
 | `default_location_details` | TEXT | yes |  |  |  |
 | `default_duration_minutes` | INTEGER | yes |  |  |  |
+| `default_volunteer_setup_minutes` | INTEGER | yes |  |  |  |
 | `requires_rsvp` | BOOL | no |  | `0` |  |
 | `max_attendees` | INTEGER | yes |  |  |  |
 | `is_mandatory` | BOOL | no |  | `0` |  |
@@ -4155,6 +4157,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `guest_headcount` | INTEGER | yes |  |  |  |
 | `staffing_shift_id` | VARCHAR(36) | yes | FK |  | → `shifts.id` ON DELETE SET NULL |
 | `staffing_roles` | JSON | yes |  |  |  |
+| `volunteer_setup_minutes` | INTEGER | yes |  |  |  |
 | `volunteer_call_sent_at` | DATETIME | yes |  |  |  |
 | `outreach_outcome_note` | TEXT | yes |  |  |  |
 | `outreach_apparatus_ids` | JSON | yes |  |  |  |

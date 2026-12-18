@@ -44,6 +44,7 @@ from app.schemas.training_session import (
 )
 from app.utils.outreach_reminders import DAYS_MAX as REMINDER_DAYS_MAX
 from app.utils.outreach_reminders import DAYS_MIN as REMINDER_DAYS_MIN
+from app.utils.volunteer_setup import MAX_VOLUNTEER_SETUP_MINUTES
 
 _response_config = ConfigDict(from_attributes=True)
 
@@ -324,6 +325,17 @@ class EventBase(BaseModel):
     location_details: Optional[str] = None
     start_datetime: datetime
     end_datetime: datetime
+    # Owner decision, 2026-12-17: the public is told ``start_datetime``; the
+    # volunteers staffing the event are asked to arrive this much earlier.
+    volunteer_setup_minutes: Optional[int] = Field(
+        default=None,
+        ge=0,
+        le=MAX_VOLUNTEER_SETUP_MINUTES,
+        description=(
+            "Minutes before the start that volunteers are asked to arrive "
+            "and set up. The volunteer signup sheet starts then."
+        ),
+    )
     requires_rsvp: bool = Field(default=False)
     rsvp_deadline: Optional[datetime] = None
     max_attendees: Optional[int] = Field(default=None, ge=1, le=INT32_MAX)
@@ -515,6 +527,11 @@ class EventUpdate(BaseModel):
     check_in_window_type: Optional[str] = None
     check_in_minutes_before: Optional[int] = Field(None, ge=0, le=1440)
     check_in_minutes_after: Optional[int] = Field(None, ge=0, le=1440)
+    # Omitted leaves it alone; null or 0 clears it. Changing it moves the
+    # event's volunteer signup sheet, as changing the start does.
+    volunteer_setup_minutes: Optional[int] = Field(
+        None, ge=0, le=MAX_VOLUNTEER_SETUP_MINUTES
+    )
     require_checkout: Optional[bool] = None
     allow_guest_check_in: Optional[bool] = None
     guest_check_in_creates_prospect: Optional[bool] = None
@@ -1592,6 +1609,10 @@ class EventTemplateCreate(BaseModel):
     default_location: Optional[str] = Field(None, max_length=300)
     default_location_details: Optional[str] = None
     default_duration_minutes: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    # The volunteer setup time an event made from the template starts with.
+    default_volunteer_setup_minutes: Optional[int] = Field(
+        None, ge=0, le=MAX_VOLUNTEER_SETUP_MINUTES
+    )
     requires_rsvp: bool = False
     max_attendees: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     is_mandatory: bool = False
@@ -1635,6 +1656,9 @@ class EventTemplateUpdate(BaseModel):
     default_location: Optional[str] = Field(None, max_length=300)
     default_location_details: Optional[str] = None
     default_duration_minutes: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_volunteer_setup_minutes: Optional[int] = Field(
+        None, ge=0, le=MAX_VOLUNTEER_SETUP_MINUTES
+    )
     requires_rsvp: Optional[bool] = None
     max_attendees: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     is_mandatory: Optional[bool] = None
@@ -1673,6 +1697,7 @@ class EventTemplateResponse(UTCResponseBase):
     default_location: Optional[str] = None
     default_location_details: Optional[str] = None
     default_duration_minutes: Optional[int] = None
+    default_volunteer_setup_minutes: Optional[int] = None
     requires_rsvp: bool
     max_attendees: Optional[int] = None
     is_mandatory: bool
@@ -1702,6 +1727,7 @@ class EventTemplateStarter(BaseModel):
     description: str
     event_type: str
     default_duration_minutes: int
+    default_volunteer_setup_minutes: Optional[int] = None
     staffing_roles: List[StaffingRoleNeed]
     # The same roles in the department's own labels, for display.
     roles_summary: str = ""

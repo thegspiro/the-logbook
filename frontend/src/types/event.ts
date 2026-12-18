@@ -19,6 +19,8 @@ export interface Event {
   location_details?: string;
   start_datetime: string;
   end_datetime: string;
+  /** Minutes before the start that volunteers arrive to set up; null is none. */
+  volunteer_setup_minutes?: number | null;
   actual_start_time?: string;
   actual_end_time?: string;
   requires_rsvp: boolean;
@@ -459,6 +461,12 @@ export interface EventCreate {
    * only: an existing event's sheet is opened and changed on its own page.
    */
   staffing_roles?: StaffingRoleNeed[] | undefined;
+  /**
+   * Minutes before the start that volunteers are asked to arrive and set up
+   * (owner decision, 2026-12-17). The public is told the start; the signup
+   * sheet starts this much earlier. null clears it on an edit.
+   */
+  volunteer_setup_minutes?: number | null | undefined;
   // The `| null` fields below (all Optional on the backend) are shared with
   // the event form's edit payload, where null clears a stored value: an update
   // reads an omitted key as "leave alone" (CLAUDE.md pitfall #1). A create
@@ -861,6 +869,8 @@ export interface EventTemplate {
   default_location?: string;
   default_location_details?: string;
   default_duration_minutes?: number;
+  /** Outreach templates only: the volunteer setup time an event made from it starts with. */
+  default_volunteer_setup_minutes?: number | null;
   requires_rsvp: boolean;
   max_attendees?: number;
   is_mandatory: boolean;
@@ -897,6 +907,8 @@ export interface EventTemplateCreate {
   default_location?: string | null | undefined;
   default_location_details?: string | undefined;
   default_duration_minutes?: number | null | undefined;
+  /** Outreach templates only. `null` clears it on an update. */
+  default_volunteer_setup_minutes?: number | null | undefined;
   requires_rsvp?: boolean | undefined;
   max_attendees?: number | null | undefined;
   is_mandatory?: boolean | undefined;
@@ -1218,6 +1230,8 @@ export interface EventRequest {
   event_id?: string;
   event_date?: string;
   event_end_date?: string;
+  /** Minutes before the confirmed start that volunteers arrive to set up. */
+  volunteer_setup_minutes?: number | null;
   event_location_id?: string;
   event_location_name?: string;
   /** Shift members sign up on to cover this event; null until signups are opened. */
@@ -1442,6 +1456,7 @@ export interface EventTemplateStarter {
   description: string;
   event_type: EventType;
   default_duration_minutes: number;
+  default_volunteer_setup_minutes?: number | null;
   staffing_roles: StaffingRoleNeed[];
   /** The roles in the department's own labels, e.g. "2 x Tour Guide, 1 x Greeter". */
   roles_summary: string;

@@ -4505,8 +4505,10 @@ built yet.
   the request was scheduled as; before the request is on the calendar the
   message names the event request, whose confirmed date you change
   instead.) Other changes to the sheet, such as its notes or lead, still
-  save. To give volunteers setup
-  time, say so in the event's description or the sheet's notes. **Cancelling or deleting the
+  save. _(2026-12-17)_ To give volunteers setup time, set **Volunteer Setup**
+  on the event (see
+  [Volunteer setup time](#volunteer-setup-time-2026-12-17) below).
+  **Cancelling or deleting the
   event** stands the sheet down and tells the members who had signed up.
   **Cancel Entire Series** and deleting a series do the same for every
   occurrence that had a sheet _(2026-11-21)_.
@@ -4887,6 +4889,52 @@ see the event's bell entry but get no email for it. A volunteer who signs up
 after the sheet's own reminder has gone out is not reminded by the sheet.
 
 ![A member sees two filled seats, two open Tour Guide seats and an optional seat on an outreach volunteer sheet](./images/04-109-event-volunteer-signup.png)
+
+### Volunteer setup time _(2026-12-17)_
+
+An outreach event has two times. The **start** is what the public and the
+requester are told. **Volunteer Setup** is how long before the start the
+members staffing it should arrive to get ready.
+
+**Where you set it**
+
+- **On the event.** On **Create Event** or **Edit Event**, under the start
+  and end, pick **Volunteer Setup**: No setup time, or 15 minutes up to 2
+  hours before the start. The form then reads, for example, "Volunteers
+  arrive at 9:30 AM." The field appears for event types that can have a
+  volunteer signup sheet.
+- **On a public request.** The **Schedule Event** form has the same
+  **Volunteer Setup** choice next to the start and end.
+- **On a template.** An outreach template's **Volunteer Sign-Up** section has
+  **Volunteer Setup**, and an event made from the template starts with it.
+  The starter templates come with one (15 minutes for a Station Tour, up to
+  an hour for an Open House); edit the template to change it.
+
+**What it changes**
+
+- The volunteer signup sheet starts at the arrival time and ends when the
+  event ends, so volunteers are scheduled, and credited, from setup onwards.
+- The event page shows "Volunteers arrive at 9:30 AM to set up" under the
+  date and time. A request shows **Volunteers arrive** under its confirmed
+  date.
+- The email asking the membership for help adds a **Volunteers arrive** line
+  under **When**.
+- Change the setup time later on **Edit Event** and the sheet moves to the
+  new arrival time. Members keep their seats.
+- Volunteers on the sheet get the signup sheet's reminder, which gives the
+  arrival time, even when the event's own reminder (which gives the public
+  start) has already reached them. Without a setup time a volunteer the event
+  reminded is not reminded a second time.
+- **Save as Template** on the event carries its setup time into the template.
+
+There is no separate cleanup time: the sheet ends when the event does.
+
+**Editing a request's event on the calendar.** When an event came from a
+public request, changing its date, time or setup time on **Edit Event** (or
+with **Postpone**) now also updates the request's confirmed date and moves the
+request's signup sheet. The request's activity records "The calendar entry was
+changed; the confirmed date and volunteer setup time follow it". The requester
+is not emailed by this; tell them from the request if the public time changed.
 
 ### The Outreach Overview
 

@@ -286,13 +286,14 @@ export const useEventFormModel = ({
       });
   }, []);
 
-  // What a signup sheet can ask for, and on which event types. Read only
-  // when creating: an existing event's sheet is opened and changed on its own
-  // page. Without it the form offers no sheet and sends no roles.
+  // What a signup sheet can ask for, and on which event types. The roles are
+  // used only when creating: an existing event's sheet is opened and changed
+  // on its own page. The types also say whether the volunteer setup time is
+  // offered, which an edit changes too. Without it the form offers neither
+  // and sends neither.
   const [outreachRoles, setOutreachRoles] = useState<OutreachRole[]>([]);
   const [staffableTypes, setStaffableTypes] = useState<string[]>([]);
   useEffect(() => {
-    if (editingEventId) return;
     let cancelled = false;
     const loadVocabulary = async () => {
       try {
@@ -308,12 +309,16 @@ export const useEventFormModel = ({
     return () => {
       cancelled = true;
     };
-  }, [editingEventId]);
+  }, []);
   const staffingLoaded = outreachRoles.length > 0;
   // A new event of a type that can open a sheet. A recurring series opens
   // none: each occurrence's sheet is opened from its own page.
   const canPlanStaffing = !editingEventId && staffingLoaded && staffableTypes.includes(formData.event_type);
   const seriesSkipsStaffing = Boolean(isRecurring && onSubmitRecurring);
+  // The volunteer setup time (owner decision, 2026-12-17): on a new event or
+  // an existing one, of a type that can have a signup sheet. Not on a series
+  // being created, which opens no sheets and stores no setup time.
+  const canSetVolunteerSetup = staffableTypes.includes(formData.event_type) && !seriesSkipsStaffing;
   const plannedRoles = configuredRoleNeeds(formData.staffing_roles, outreachRoles);
   // Roles a template carried that the department has since removed.
   const droppedPlannedRoles = staffingLoaded ? (formData.staffing_roles?.length ?? 0) - plannedRoles.length : 0;
@@ -675,6 +680,16 @@ export const useEventFormModel = ({
       delete submitData.staffing_roles;
     }
 
+    // The volunteer setup time, only where the form offered it. Not offered
+    // (another type, or the types never loaded), the key is left out, which
+    // an edit reads as "leave alone". Offered and set to none, an edit sends
+    // null so a stored setup time is cleared (pitfall #1).
+    if (!canSetVolunteerSetup) {
+      delete submitData.volunteer_setup_minutes;
+    } else if (!submitData.volunteer_setup_minutes) {
+      submitData.volunteer_setup_minutes = editingEventId ? null : undefined;
+    }
+
     // Attachments are added and removed on the event page, never here: the
     // form only lists them. Sending back the list it loaded overwrote any file
     // another officer attached or removed while the form was open.
@@ -742,7 +757,7 @@ export const useEventFormModel = ({
     }
     const needsWeekday = recurrencePattern === 'monthly_weekday' || recurrencePattern === 'annually_weekday';
     // A series opens no signup sheets, so it is sent no roles.
-    const { staffing_roles: _sheet, ...seriesData } = submitData;
+    const { staffing_roles: _sheet, volunteer_setup_minutes: _setup, ...seriesData } = submitData;
     return {
       recurring: {
         ...seriesData,
@@ -840,6 +855,7 @@ export const useEventFormModel = ({
     // Volunteer signup sheet (new outreach events)
     outreachRoles,
     canPlanStaffing,
+    canSetVolunteerSetup,
     seriesSkipsStaffing,
     plannedRoles,
     droppedPlannedRoles,

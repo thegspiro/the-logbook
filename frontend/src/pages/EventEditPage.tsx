@@ -265,6 +265,7 @@ export const EventEditPage: React.FC = () => {
     location_details: event.location_details ?? undefined,
     start_datetime: event.start_datetime,
     end_datetime: event.end_datetime,
+    volunteer_setup_minutes: event.volunteer_setup_minutes ?? undefined,
     requires_rsvp: event.requires_rsvp,
     rsvp_deadline: event.rsvp_deadline ?? undefined,
     max_attendees: event.max_attendees ?? undefined,

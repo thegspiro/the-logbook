@@ -174,6 +174,13 @@ class EventRequest(Base):
     event_end_date: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # How long before the confirmed start volunteers are asked to arrive and
+    # set up (owner decision, 2026-12-17). The requester is told
+    # ``event_date``; the signup sheet starts this many minutes earlier. Kept
+    # equal to the calendar entry's own value once the request has one.
+    volunteer_setup_minutes: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
     # RESTRICT, so deleting the location deactivates it instead (owner
     # decision 2026-11-01; LocationService._RESTRICTING_LOCATION_REFERENCES).
     event_location_id: Mapped[Optional[str]] = mapped_column(

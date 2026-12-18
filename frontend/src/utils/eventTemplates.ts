@@ -53,6 +53,9 @@ export function templateToInitialData(template: EventTemplate, tz: string): Part
     // An outreach template's signup sheet. The form drops any role the
     // department has removed from its settings since the template was saved.
     staffing_roles: template.staffing_roles?.length ? template.staffing_roles.map((need) => ({ ...need })) : undefined,
+    // The lead its volunteers arrive by. The form sends it only for a type
+    // that can open a signup sheet.
+    volunteer_setup_minutes: template.default_volunteer_setup_minutes || undefined,
   };
 }
 

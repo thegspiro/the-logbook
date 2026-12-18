@@ -42,6 +42,11 @@ from app.utils.outreach_roles import (
     normalize_staffing_roles,
     role_label,
 )
+from app.utils.volunteer_setup import (
+    arrival_if_earlier,
+    owner_setup_minutes,
+    volunteer_arrival,
+)
 
 STATUS_LABELS = {
     "submitted": "Submitted",
@@ -1134,6 +1139,7 @@ async def create_outreach_shift(
     roles: list[dict[str, Any]],
     note_lines: list[str],
     actor_id: str,
+    setup_minutes: Optional[int] = None,
 ):
     """Create the shift members sign up on to staff an outreach event.
 
@@ -1144,6 +1150,10 @@ async def create_outreach_shift(
     not by operational rank — and self-signup capacity is what caps it at the
     number of seats requested. It gets one plain ``volunteer`` seat per person;
     the caller stores ``roles`` to say which seat is which job.
+
+    ``start`` and ``end`` are the event's own; the sheet starts
+    ``setup_minutes`` earlier, when its volunteers are asked to arrive
+    (owner decision, 2026-12-17).
 
     Returns ``(shift, error)``.
     """
@@ -1156,6 +1166,7 @@ async def create_outreach_shift(
     end = end or (start + timedelta(hours=2))
     if end.tzinfo is None:
         end = end.replace(tzinfo=timezone.utc)
+    start = volunteer_arrival(start, setup_minutes)
 
     shift, error = await SchedulingService(db).create_shift(
         organization_id,
@@ -1220,6 +1231,7 @@ async def open_staffing_shift(
         roles,
         note_lines,
         actor_id,
+        setup_minutes=owner_setup_minutes(event_request),
     )
     if error or shift is None:
         return None, error
@@ -1568,13 +1580,16 @@ async def email_volunteer_call(
     sheet_open: bool,
     message: Optional[str],
     db: AsyncSession,
+    setup_minutes: Optional[int] = None,
 ) -> None:
     """Email a call for help on an outreach event to ``recipients``.
 
     Shared by a request's call (``send_volunteer_call``) and an event's own
     sheet (``event_staffing_service.send_event_volunteer_call``), so both say
     the same thing the same way. Every email names what and when; a request
-    also names who it is ``requester`` for, and ``detail_rows`` follow.
+    also names who it is ``requester`` for, and ``detail_rows`` follow. With
+    a volunteer setup time, the email also says when volunteers arrive: "When"
+    is the time the public was given, which is not when the member is needed.
 
     Email only, deliberately. This is a routine call for help a member acts on
     during the week, not one of the alerts in ``SmsAlert`` — see CLAUDE.md
@@ -1591,7 +1606,18 @@ async def email_volunteer_call(
     rows = [("What", label)]
     if requester:
         rows.append(("For", requester))
-    rows += [("When", when), *detail_rows]
+    rows.append(("When", when))
+    arrival = arrival_if_earlier(start, setup_minutes)
+    if arrival is not None:
+        local_arrival = arrival.astimezone(tz)
+        # The day as well when setting up starts the evening before.
+        arrival_format = (
+            "%I:%M %p"
+            if local_arrival.date() == start.astimezone(tz).date()
+            else "%A, %B %d at %I:%M %p"
+        )
+        rows.append(("Volunteers arrive", local_arrival.strftime(arrival_format)))
+    rows += detail_rows
     signup_url = f"{settings.FRONTEND_URL}/scheduling?tab=open-shifts"
 
     details_html = "".join(
@@ -1713,6 +1739,7 @@ async def send_volunteer_call(
         sheet_open=bool(event_request.staffing_shift_id),
         message=message,
         db=db,
+        setup_minutes=owner_setup_minutes(event_request),
     )
     sent = len(recipients)
 
@@ -2051,6 +2078,9 @@ async def sheet_owner_times(
 ) -> Optional[tuple[str, datetime, Optional[datetime]]]:
     """What a signup sheet's time follows, and the time that gives it.
 
+    The start returned is the sheet's: the owner's start less its volunteer
+    setup time, which is when the sheet's volunteers are asked to arrive.
+
     ``("event", start, end)`` when the sheet staffs a calendar event, its own
     or the one its request was scheduled as: the event is what a seat is
     recorded as an RSVP to, so its time is the one the sheet must match. A
@@ -2084,7 +2114,11 @@ async def sheet_owner_times(
         end = request.event_end_date or (start + timedelta(hours=2))
         if end.tzinfo is None:
             end = end.replace(tzinfo=timezone.utc)
-        return "event request", start, end
+        return (
+            "event request",
+            volunteer_arrival(start, owner_setup_minutes(request)),
+            end,
+        )
     if event is None:
         event = await db.scalar(
             select(Event).where(
@@ -2100,7 +2134,7 @@ async def sheet_owner_times(
     end = event.end_datetime
     if end is not None and end.tzinfo is None:
         end = end.replace(tzinfo=timezone.utc)
-    return "event", start, end
+    return "event", volunteer_arrival(start, owner_setup_minutes(event)), end
 
 
 async def get_live_staffing_shift(
@@ -2163,6 +2197,8 @@ async def sync_staffing_shift_date(
         end = event_request.event_end_date or (start + timedelta(hours=2))
         if end.tzinfo is None:
             end = end.replace(tzinfo=timezone.utc)
+        # The sheet starts when its volunteers arrive to set up.
+        start = volunteer_arrival(start, owner_setup_minutes(event_request))
 
         if shift.start_time == start and shift.end_time == end:
             return
@@ -2189,6 +2225,128 @@ async def sync_staffing_shift_date(
             "Could not move staffing shift {} for request {}: {}",
             event_request.staffing_shift_id,
             event_request.id,
+            e,
+        )
+
+
+class RequestBusyError(ValueError):
+    """A calendar edit met its request locked by another transaction.
+
+    A ``ValueError`` so the event endpoints report it as they report every
+    other refused edit.
+    """
+
+
+async def follow_calendar_event(
+    db: AsyncSession,
+    event: Event,
+    actor_id: Optional[str],
+) -> None:
+    """Carry an edit of a request's calendar entry back to the request.
+
+    Owner decision, 2026-12-17: the calendar entry, the request's confirmed
+    date and the volunteer signup sheet move together, whichever of them the
+    coordinator edits. Rescheduling from the request already moved the entry
+    and the sheet; an edit made on the calendar left the request and its
+    sheet on the old time, and the sheet could then only be brought back by
+    hand. Called inside the event's own transaction, after its fields are
+    set. The request takes the entry's start, end and volunteer setup time,
+    and ``sync_staffing_shift_date`` moves the sheet, where members keep
+    their seats.
+
+    The requester is not emailed from here: a calendar edit is an internal
+    correction, and the coordinator tells the requester from the request.
+
+    The request is locked with SKIP LOCKED, never waited for. The request's
+    own endpoints lock the request first and the event second; this path
+    holds the event and wants the request, the opposite order, so waiting
+    here could leave the two waiting on each other. A request another
+    transaction holds is being scheduled, postponed or having its signup
+    sheet opened right now, from dates this edit is about to change, so the
+    edit is refused with ``RequestBusyError`` and nothing it wrote is kept
+    (the caller's transaction rolls back). A lock this transaction already
+    holds, as when the request's own endpoint moves its entry, is not skipped.
+
+    Apart from that refusal it never raises into the caller, as
+    ``move_event_staffing`` does not: the event edit itself must not fail
+    over the request it came from.
+    """
+    request_id = await db.scalar(
+        select(EventRequest.id)
+        .where(
+            EventRequest.event_id == str(event.id),
+            EventRequest.organization_id == str(event.organization_id),
+        )
+        .order_by(EventRequest.created_at, EventRequest.id)
+        .limit(1)
+    )
+    if request_id is None:
+        return
+    request = await db.scalar(
+        select(EventRequest)
+        .where(
+            EventRequest.id == request_id,
+            EventRequest.organization_id == str(event.organization_id),
+        )
+        .with_for_update(skip_locked=True)
+    )
+    if request is None:
+        raise RequestBusyError(
+            "The request this event came from is being changed right now. "
+            "Try again in a moment."
+        )
+    try:
+
+        def _aware(value: Optional[datetime]) -> Optional[datetime]:
+            if value is not None and value.tzinfo is None:
+                return value.replace(tzinfo=timezone.utc)
+            return value
+
+        start = _aware(event.start_datetime)
+        end = _aware(event.end_datetime)
+        if start is None:
+            return
+        # NULL, not 0, for none: the request stores what the event does.
+        setup = owner_setup_minutes(event) or None
+        moved = _aware(request.event_date) != start or (
+            _aware(request.event_end_date) != end
+        )
+        setup_changed = owner_setup_minutes(request) != (setup or 0)
+        if moved or setup_changed:
+            request.event_date = start
+            request.event_end_date = end
+            request.volunteer_setup_minutes = setup
+            db.add(
+                EventRequestActivity(
+                    request_id=request.id,
+                    action="rescheduled_from_calendar",
+                    notes=(
+                        "The calendar entry was changed; the confirmed date "
+                        "and volunteer setup time follow it"
+                    ),
+                    details={
+                        "event_id": str(event.id),
+                        "event_date": start.isoformat(),
+                        "event_end_date": end.isoformat() if end else None,
+                        "volunteer_setup_minutes": setup or 0,
+                    },
+                    performed_by=actor_id,
+                )
+            )
+        # Always: it writes nothing when the sheet is already on this time,
+        # and brings back a sheet an earlier calendar edit left behind. The
+        # department is read only now, so an event with no request behind it
+        # (nearly every event) costs the one lookup above.
+        if not request.staffing_shift_id:
+            return
+        org = await db.scalar(
+            select(Organization).where(Organization.id == str(event.organization_id))
+        )
+        await sync_staffing_shift_date(db, request, org, actor_id)
+    except Exception as e:
+        logger.warning(
+            "Could not carry the edit of event {} back to its request: {}",
+            getattr(event, "id", None),
             e,
         )
 
@@ -2322,10 +2480,17 @@ async def sync_calendar_event_date(
         room_move = bool(location_id) and str(
             getattr(event, "location_id", None) or ""
         ) != str(location_id)
+        # The volunteer setup time goes with the date (owner decision,
+        # 2026-12-17): the request and its entry say the same arrival time.
+        # Left out, a setup time set while rescheduling stayed on the request
+        # alone, and the entry's old one was then copied back over it.
+        setup = owner_setup_minutes(event_request) or None
+        setup_change = owner_setup_minutes(event) != (setup or 0)
         if (
             event.start_datetime == start
             and event.end_datetime == end
             and not room_move
+            and not setup_change
         ):
             return None
 
@@ -2343,6 +2508,8 @@ async def sync_calendar_event_date(
         # already had.
         if location_id:
             update_fields["location_id"] = str(location_id)
+        if setup_change:
+            update_fields["volunteer_setup_minutes"] = setup
         try:
             await EventService(db).update_event(
                 event_id=event_uuid,

@@ -3097,15 +3097,23 @@ async def _reminded_by_event(
     Read from the reminders ``run_event_reminders`` actually logged, member
     by member, and not from the event existing or being set to remind: that
     job stamps an interval for the whole event, whoever was on it at the time.
-    Empty for a duty shift and for a sheet with no event.
+    Empty for a duty shift, for a sheet with no event, and for an event with
+    a volunteer setup time.
     """
     from app.models.notification import NotificationLog
     from app.services.event_staffing_service import sheet_event
+    from app.utils.volunteer_setup import owner_setup_minutes
 
     if getattr(shift, "is_outreach", False) is not True or not user_ids:
         return set()
     event = await sheet_event(db, str(shift.id), str(organization_id))
     if event is None or event.end_datetime is None:
+        return set()
+    # An event with a volunteer setup time (owner decision, 2026-12-17) tells
+    # its volunteers a different time from the public. The event's reminder
+    # gives the public start; only the sheet's gives the arrival time, so it
+    # is not held back, and nobody on such a sheet counts as reminded.
+    if owner_setup_minutes(event) > 0:
         return set()
 
     def aware(value: datetime) -> datetime:

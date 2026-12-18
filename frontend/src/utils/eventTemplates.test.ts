@@ -84,4 +84,14 @@ describe('templateToInitialData', () => {
     expect(templateToInitialData(template({ staffing_roles: [] }), 'UTC').staffing_roles).toBeUndefined();
     expect(templateToInitialData(template(), 'UTC').staffing_roles).toBeUndefined();
   });
+
+  it("carries a template's volunteer setup time, and none for a template without one", () => {
+    expect(
+      templateToInitialData(template({ default_volunteer_setup_minutes: 45 }), 'UTC').volunteer_setup_minutes
+    ).toBe(45);
+    expect(
+      templateToInitialData(template({ default_volunteer_setup_minutes: null }), 'UTC').volunteer_setup_minutes
+    ).toBeUndefined();
+    expect(templateToInitialData(template(), 'UTC').volunteer_setup_minutes).toBeUndefined();
+  });
 });
