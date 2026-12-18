@@ -250,9 +250,16 @@ class ReportsService:
         status_filter = (filters or {}).get("status")
         if status_filter:
             try:
-                query = query.where(User.status == UserStatus(status_filter))
+                status = UserStatus(status_filter)
             except ValueError:
                 pass
+            else:
+                statuses = (
+                    ACTIVE_ACCOUNT_STATUSES
+                    if status == UserStatus.ACTIVE
+                    else (status,)
+                )
+                query = query.where(User.status.in_(statuses))
 
         result = await self.db.execute(query)
         users = result.scalars().all()
