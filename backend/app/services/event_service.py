@@ -358,6 +358,7 @@ class SeriesPhaseGateWarning(Exception):
 # The start every "check-in window closed" refusal shares, so a caller can
 # tell that refusal apart without matching the whole sentence.
 CHECK_IN_CLOSED_PREFIX = "Check-in has closed for this event."
+DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER = 15
 
 ATTENDANCE_LOCKED_PREFIX = "ATTENDANCE_LOCKED::"
 
@@ -417,7 +418,7 @@ def _effective_attendance_values(values: Dict[str, Any]) -> Dict[str, Any]:
             15 if window == CheckInWindowType.WINDOW.value else 60
         )
     if effective["check_in_minutes_after"] is None:
-        effective["check_in_minutes_after"] = 15
+        effective["check_in_minutes_after"] = DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER
     effective["require_checkout"] = bool(effective["require_checkout"])
     return effective
 
@@ -6844,7 +6845,7 @@ class EventService:
             minutes_after = (
                 event.check_in_minutes_after
                 if event.check_in_minutes_after is not None
-                else 15
+                else DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER
             )
             check_in_start = _ensure_utc(event.start_datetime) - timedelta(
                 minutes=minutes_before
