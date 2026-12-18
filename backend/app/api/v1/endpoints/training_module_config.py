@@ -567,6 +567,7 @@ async def get_my_training_summary(
     # single "training year" (cycles are per requirement), and a lifetime
     # figure beside "your requirements" read as this year's progress.
     year_start = today.replace(month=1, day=1)
+    next_year_start = year_start.replace(year=year_start.year + 1)
     ytd_result = await db.execute(
         select(
             func.count(TrainingRecord.id),
@@ -576,6 +577,7 @@ async def get_my_training_summary(
             TrainingRecord.user_id == user_id,
             TrainingRecord.status == TrainingStatus.COMPLETED,
             TrainingRecord.completion_date >= year_start,
+            TrainingRecord.completion_date < next_year_start,
         )
     )
     ytd_row = ytd_result.one()

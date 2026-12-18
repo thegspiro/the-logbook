@@ -15,6 +15,7 @@ clear the location filter it looked like it applied.
 """
 
 import uuid
+from datetime import date
 
 import pytest
 
@@ -157,6 +158,33 @@ async def test_without_the_carve_out_every_domain_is_counted(db_session):
     panel = await InventoryService(db_session).get_summary_by_location(org.id)
 
     assert _card(panel, "Unassigned")["total_quantity"] == 52
+
+
+async def test_location_cards_use_the_same_ready_stock_as_the_header(db_session):
+    org = await _org(db_session)
+    storage = await _location(db_session, org)
+    item = await _item(db_session, org, location=storage, quantity=2, value=10)
+    loose = await _item(db_session, org, quantity=1, value=5)
+    service = InventoryService(db_session)
+    await service.add_lot(item.id, org.id, {"quantity": 4})
+    await service.add_lot(
+        item.id, org.id, {"quantity": 9, "expiration_date": date(2000, 1, 1)}
+    )
+    await service.add_lot(loose.id, org.id, {"quantity": 2})
+
+    panel = await service.get_summary_by_location(org.id)
+    header = await service.get_inventory_summary(org.id)
+
+    card = _card(panel, storage.name)
+    assert (card["item_count"], card["total_quantity"], card["total_value"]) == (
+        1,
+        6,
+        60,
+    )
+    unassigned = _card(panel, "Unassigned")
+    assert (unassigned["total_quantity"], unassigned["total_value"]) == (3, 15)
+    assert sum(card["total_quantity"] for card in panel) == header["total_items"]
+    assert sum(card["total_value"] for card in panel) == header["total_value"]
 
 
 async def test_an_uncategorized_item_stays_in_the_panel(db_session):

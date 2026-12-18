@@ -12,15 +12,21 @@
 import uuid
 from csv import DictReader
 from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import text
 
+from app.api.v1.endpoints.dashboard import get_admin_summary
+from app.api.v1.endpoints.events import get_analytics_summary
+from app.models.event import Event, EventType
 from app.models.inventory import (
+    CheckOutRecord,
     InventoryCategory,
     InventoryItem,
     InventoryLot,
     InventoryLotRecall,
+    ItemStatus,
     ItemType,
     TrackingType,
 )
@@ -219,6 +225,80 @@ class TestTrainingSummary:
         assert course["total"] == 1
         assert course["completed"] == 1
         assert course["total_hours"] == sum(e["total_hours"] for e in report["entries"])
+
+
+def _event(org, start, **status):
+    return Event(
+        organization_id=org,
+        title="Drill",
+        event_type=EventType.TRAINING,
+        start_datetime=start,
+        end_datetime=start + timedelta(hours=1),
+        **status,
+    )
+
+
+async def test_attendance_trends_uses_department_day_across_dst(db_session):
+    org = await _org(db_session)
+    await db_session.execute(
+        text("UPDATE organizations SET timezone = 'America/New_York' WHERE id = :id"),
+        {"id": org},
+    )
+    local_day = date(2026, 3, 8)
+    db_session.add_all(
+        [
+            _event(org, datetime(2026, 3, 8, 4, 59, tzinfo=timezone.utc)),
+            _event(org, datetime(2026, 3, 8, 5, tzinfo=timezone.utc)),
+            _event(org, datetime(2026, 3, 9, 3, 59, tzinfo=timezone.utc)),
+            _event(org, datetime(2026, 3, 9, 4, tzinfo=timezone.utc)),
+        ]
+    )
+    await db_session.flush()
+
+    trends = await get_analytics_summary(
+        start_date=local_day,
+        end_date=local_day,
+        db=db_session,
+        current_user=SimpleNamespace(organization_id=org),
+    )
+    report = await ReportsService(db_session).generate_report(
+        org, "event_attendance", start_date=local_day, end_date=local_day
+    )
+    assert trends.total_events == report["total_events"] == 2
+    assert sum(bucket.count for bucket in trends.monthly_event_counts) == 2
+
+
+async def test_event_totals_exclude_drafts_and_cancellations(db_session):
+    org = await _org(db_session)
+    start = datetime.now(timezone.utc) + timedelta(days=1)
+    db_session.add_all(
+        [
+            _event(org, start),
+            _event(org, start, is_draft=True),
+            _event(org, start, is_cancelled=True),
+        ]
+    )
+    await db_session.flush()
+
+    user = SimpleNamespace(
+        id=await _member(db_session, org, "Chief"),
+        organization_id=org,
+        positions=[],
+        rank=None,
+    )
+    trends = await get_analytics_summary(db=db_session, current_user=user)
+    dashboard = await get_admin_summary(db=db_session, current_user=user)
+    reports = ReportsService(db_session)
+    period = {"start_date": start.date(), "end_date": start.date()}
+    attendance = await reports.generate_report(org, "event_attendance", **period)
+    department = await reports.generate_report(org, "department_overview", **period)
+
+    assert (
+        attendance["total_events"],
+        trends.total_events,
+        department["events"]["total_events"],
+        dashboard.upcoming_events_count,
+    ) == (1, 1, 1, 1)
 
 
 class TestInventoryStatus:
@@ -458,6 +538,136 @@ class TestInventoryStatus:
         )
 
         assert report["total_items"] == 0
+
+    async def test_individual_assignment_matches_the_assigned_summary(self, db_session):
+        org = await _org(db_session)
+        uid = await _member(db_session, org, "Member")
+        db_session.add(
+            InventoryItem(
+                organization_id=org,
+                name="Radio",
+                tracking_type=TrackingType.INDIVIDUAL,
+                status=ItemStatus.ASSIGNED,
+                assigned_to_user_id=uid,
+                quantity=1,
+                quantity_issued=0,
+            )
+        )
+        await db_session.flush()
+
+        report = await ReportsService(db_session).generate_report(
+            org, "inventory_status"
+        )
+        (row,) = report["entries"]
+        assert report["assigned_count"] == row["assigned_quantity"] == 1
+        assert row["available_quantity"] == 0
+        assert row["total_quantity"] == 1
+
+    async def test_threshold_equality_and_pool_on_hand_valuation(self, db_session):
+        org = await _org(db_session)
+        category = InventoryCategory(
+            organization_id=org,
+            name="Gloves",
+            item_type=ItemType.CONSUMABLE,
+            low_stock_threshold=5,
+        )
+        db_session.add(category)
+        await db_session.flush()
+        db_session.add(
+            InventoryItem(
+                organization_id=org,
+                category_id=category.id,
+                name="Gloves",
+                tracking_type=TrackingType.POOL,
+                quantity=5,
+                quantity_issued=2,
+                current_value=35,
+            )
+        )
+        await db_session.flush()
+
+        report = await ReportsService(db_session).generate_report(
+            org, "inventory_status"
+        )
+        assert (report["low_stock_count"], report["total_value"]) == (1, 175)
+        assert report["entries"][0]["is_low_stock"] is True
+        summary = await InventoryService(db_session).get_inventory_summary(org)
+        assert summary["total_value"] == report["total_value"]
+
+    async def test_lot_stock_drives_availability_and_valuation(self, db_session):
+        org = await _org(db_session)
+        item = InventoryItem(
+            organization_id=org,
+            name="Lot-stocked gloves",
+            tracking_type=TrackingType.POOL,
+            quantity=2,
+            quantity_issued=1,
+            current_value=10,
+        )
+        db_session.add(item)
+        await db_session.flush()
+        inventory = InventoryService(db_session)
+        await inventory.add_lot(item.id, org, {"quantity": 4})
+        await inventory.add_lot(
+            item.id, org, {"quantity": 9, "expiration_date": date(2000, 1, 1)}
+        )
+
+        assert item.quantity == 0
+        report = await ReportsService(db_session).generate_report(
+            org, "inventory_status"
+        )
+        row = report["entries"][0]
+        assert row["is_low_stock"] is False
+        assert row["available_quantity"] == 6
+        assert row["assigned_quantity"] == 1
+        assert row["total_quantity"] == 7
+        assert report["total_value"] == 60
+        summary = await inventory.get_inventory_summary(org)
+        assert summary["total_items"] == row["available_quantity"]
+        assert summary["total_value"] == report["total_value"]
+
+
+async def test_member_summary_uses_live_overdue_state(db_session):
+    org = await _org(db_session)
+    uid = await _member(db_session, org, "Member")
+    now = datetime.now(timezone.utc)
+    records = []
+    for index, (due, stored, returned) in enumerate(
+        [
+            (now - timedelta(days=1), False, False),
+            (now - timedelta(days=2), False, False),
+            (now + timedelta(days=1), True, False),
+            (None, True, False),
+            (now - timedelta(days=1), True, True),
+        ]
+    ):
+        item = InventoryItem(organization_id=org, name=f"Loan {index}")
+        db_session.add(item)
+        await db_session.flush()
+        records.append(
+            CheckOutRecord(
+                organization_id=org,
+                user_id=uid,
+                item_id=item.id,
+                expected_return_at=due,
+                is_overdue=stored,
+                is_returned=returned,
+            )
+        )
+    db_session.add_all(records)
+    await db_session.flush()
+
+    service = InventoryService(db_session)
+    (member,) = await service.get_members_inventory_summary(org)
+    assert (
+        member["overdue_count"]
+        == sum(
+            service.checkout_is_overdue(record)
+            for record in records
+            if not record.is_returned
+        )
+        == 3
+    )
 
 
 class TestRoster:
