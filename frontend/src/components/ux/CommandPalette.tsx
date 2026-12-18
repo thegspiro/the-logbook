@@ -177,7 +177,13 @@ const COMMANDS: CommandItem[] = [
     keywords: ['qr', 'kiosk', 'display', 'check-in', 'checkin', 'print', 'rooms', 'apparatus', 'shift'],
     // Mirror the route gate — offering the page to anyone else just
     // navigates them into an Access Denied screen.
-    anyPermission: ['locations.manage', 'facilities.manage', 'apparatus.view'],
+    anyPermission: [
+      'locations.manage',
+      'facilities.manage',
+      'apparatus.view',
+      'locations.manage_nfc_tags',
+      'apparatus.manage_nfc_tags',
+    ],
   },
   {
     id: 'card-readers',

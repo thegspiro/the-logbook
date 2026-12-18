@@ -393,6 +393,7 @@ export const EventDetailPage: React.FC = () => {
   // failed on every load of every event for most departments, so it waits for
   // both answers.
   const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
+  const trainingOn = !modulesLoading && isModuleOn('training');
   const canListElections = !modulesLoading && isModuleOn('elections') && checkPermission('elections.view');
   useEffect(() => {
     if (!eventId || !canListElections) return;
@@ -2012,7 +2013,7 @@ export const EventDetailPage: React.FC = () => {
                   {/* The training details the credit is filed under, and the approval
                       it waits on. With no session it says what the credit falls back
                       to, to those who can change that or approve it. */}
-                  {isTrainingEvent && (
+                  {isTrainingEvent && trainingOn && (
                     <TrainingSessionLinkageCard
                       eventId={event.id}
                       eventTitle={event.title}
@@ -2578,7 +2579,7 @@ export const EventDetailPage: React.FC = () => {
                   // save rather than dropping them behind "Template saved".
                   // fromSession reads a library session's hours as typed, so
                   // the template keeps the exact figure.
-                  if (event.event_type === EventTypeEnum.TRAINING) {
+                  if (trainingOn && event.event_type === EventTypeEnum.TRAINING) {
                     let session = trainingSession;
                     if (!session) {
                       try {

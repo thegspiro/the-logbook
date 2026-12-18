@@ -30,6 +30,7 @@ vi.mock('../hooks/useFacilitiesAccess', () => ({
   useFacilitiesAccess: () => ({
     canManage: true,
     canCreate: true,
+    canCreateSubresources: true,
     canEdit: true,
     canDelete: true,
     canMaintenance: true,

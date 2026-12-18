@@ -365,7 +365,7 @@ function apparatusCardProps(apparatus: ApparatusListItem): {
 export default function RoomQRCodesPage() {
   const { confirm } = useConfirm();
   const checkPermission = useAuthStore((s) => s.checkPermission);
-  const { isModuleOn } = useEnabledModules();
+  const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
   const [locations, setLocations] = useState<Location[]>([]);
   const [apparatus, setApparatus] = useState<ApparatusListItem[]>([]);
   const [isLocationsLoading, setIsLocationsLoading] = useState(true);
@@ -418,7 +418,11 @@ export default function RoomQRCodesPage() {
   const roomTagUrl = (location: Location) => (canWriteRoomTags ? buildRoomCheckInUrl(location.id) : undefined);
   const apparatusTagUrl = (a: ApparatusListItem) =>
     canWriteApparatusTags ? buildShiftCheckInUrl({ apparatusId: a.id }) : undefined;
-  const schedulingOn = isModuleOn('scheduling');
+  const canLoadApparatus =
+    !modulesLoading &&
+    isModuleOn('apparatus') &&
+    isModuleOn('scheduling') &&
+    (checkPermission('apparatus.view') || checkPermission('apparatus.manage'));
 
   // Both loads gate the page: rendering (and Print All) on locations alone
   // would let an admin print a directory missing every apparatus code.
@@ -449,11 +453,8 @@ export default function RoomQRCodesPage() {
   }, []);
 
   useEffect(() => {
-    // The modules hook is permissive while loading, so this effect can start a
-    // fetch that must not land after the module resolves to off — the cancel
-    // flag keeps a slow response from repopulating a cleared section.
     let cancelled = false;
-    if (!schedulingOn) {
+    if (!canLoadApparatus) {
       setApparatus([]);
       setIsApparatusLoading(false);
       return undefined;
@@ -472,7 +473,6 @@ export default function RoomQRCodesPage() {
         } while (page <= totalPages && !cancelled);
         if (!cancelled) setApparatus(items);
       } catch {
-        // No apparatus.view permission (or module data unavailable) — hide the section
         if (!cancelled) setApparatus([]);
       } finally {
         if (!cancelled) setIsApparatusLoading(false);
@@ -482,7 +482,7 @@ export default function RoomQRCodesPage() {
     return () => {
       cancelled = true;
     };
-  }, [schedulingOn]);
+  }, [canLoadApparatus]);
 
   const handleRegenerate = async (location: Location) => {
     if (

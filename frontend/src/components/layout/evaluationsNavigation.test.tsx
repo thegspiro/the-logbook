@@ -112,7 +112,7 @@ describe('the Evaluations navigation entry', () => {
     });
     for (const button of screen.queryAllByRole('button', { expanded: false })) fireEvent.click(button);
 
-    const links = screen.getAllByRole('link', { name: 'Evaluations' });
+    const links = screen.getAllByRole('link', { name: 'Evaluations' }).filter((link) => !link.hasAttribute('title'));
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute('href', '/reports/evaluations/mine');
     expect(links[0]).toHaveAttribute('aria-current', 'page');
@@ -122,5 +122,13 @@ describe('the Evaluations navigation entry', () => {
     for (const reports of screen.getAllByRole('link', { name: 'Reports' })) {
       expect(reports).not.toHaveAttribute('aria-current');
     }
+  });
+
+  it('offers Evaluations and My ID Card before opening the mobile menu', () => {
+    renderWithRouter(<TopNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
+
+    expect(screen.getByRole('link', { name: 'Evaluations' })).toHaveAttribute('href', '/reports/evaluations/mine');
+    expect(screen.getByRole('link', { name: 'Evaluations' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'My ID Card' })).toHaveAttribute('href', '/members/member-1/id-card');
   });
 });

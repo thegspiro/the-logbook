@@ -30,6 +30,12 @@ describe('hasAdministrationAccess', () => {
 });
 
 describe('canOpenAdministrationSection', () => {
+  it.each(['integrations.manage', 'integrations.mcp_keys'])('opens for %s only when Integrations is on', (grant) => {
+    const checkPermission = checkerFor(grant);
+    expect(canOpenAdministrationSection(checkPermission, { integrationsOn: true })).toBe(true);
+    expect(canOpenAdministrationSection(checkPermission, { integrationsOn: false })).toBe(false);
+  });
+
   it('opens for users.view alone (the member ID scanner lives in the section)', () => {
     expect(hasAdministrationAccess(checkerFor('users.view'))).toBe(false);
     expect(canOpenAdministrationSection(checkerFor('users.view'))).toBe(true);

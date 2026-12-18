@@ -6,11 +6,13 @@ export function useFacilitiesAccess() {
   const canManage = checkPermission('facilities.manage');
   const canEdit = canManage || checkPermission('facilities.edit');
   const canDelete = canManage || checkPermission('facilities.delete');
-  const canCreate = canEdit || checkPermission('facilities.create');
+  const canCreate = canManage || checkPermission('facilities.create');
+  const canCreateSubresources = canCreate || canEdit;
 
   return {
     canManage,
     canCreate,
+    canCreateSubresources,
     // Granular delete grants destructive controls only; it must not imply
     // create, edit, maintenance, sensitive-read, or general management.
     canDelete,

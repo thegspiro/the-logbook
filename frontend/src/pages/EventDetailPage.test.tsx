@@ -1541,6 +1541,15 @@ describe('EventDetailPage', () => {
       expect(trainingSessionService.getSessionByEvent).not.toHaveBeenCalled();
     });
 
+    it('does not mount the linkage card or request training details when Training is disabled', async () => {
+      mockModules.on = false;
+      await saveAsTemplate();
+
+      await waitFor(() => expect(eventService.createTemplate).toHaveBeenCalledTimes(1));
+      expect(mockCardProps).not.toHaveBeenCalled();
+      expect(trainingSessionService.getSessionByEvent).not.toHaveBeenCalled();
+    });
+
     it('reads the session itself when the card has not reported one', async () => {
       vi.mocked(trainingSessionService.getSessionByEvent).mockResolvedValue(session);
       await saveAsTemplate();
