@@ -6,8 +6,8 @@
  * one on to let a suspended member keep that part of their membership.
  *
  * Signing in does not restore an officer's powers. While suspended, a member
- * who may sign in sees their own profile, training, schedule and documents,
- * and nothing their positions or rank would otherwise grant — the description
+ * who may sign in sees their own profile, training, schedule, documents and
+ * finance requests, and nothing their positions or rank would otherwise grant — the description
  * below says so, because an officer turning the switch on is deciding exactly
  * that.
  *
@@ -33,7 +33,7 @@ const SWITCHES: { key: keyof SuspensionSettings; label: string; description: str
     key: 'may_sign_in',
     label: 'Suspended members may sign in',
     description:
-      'They can see their own profile, training, schedule and documents. Permissions from their positions and rank do not apply until the suspension ends.',
+      'They can see their own profile, training, schedule, documents and finance requests. Permissions from their positions and rank do not apply until the suspension ends.',
   },
   {
     key: 'may_attend_events',

@@ -162,10 +162,35 @@ class TestPermissionsWhileSuspended:
 
         ``scheduling.swap`` is the exception: the shifts switch, enforced where
         a seat is taken, decides whether a trade can seat them.
+        ``finance.request`` is the grant the member's own finance requests are
+        read through (owner decision 2026-12-18); it files nothing, because no
+        finance write is a suspended write endpoint (the next test).
         """
         writes = {p for p in SUSPENDED_MEMBER_PERMISSIONS if not p.endswith(".view")}
-        assert writes == {"scheduling.swap"}
+        assert writes == {"scheduling.swap", "finance.request"}
         assert "members.view" not in SUSPENDED_MEMBER_PERMISSIONS
+
+    def test_no_finance_change_is_open_to_a_suspended_member(self):
+        """Seeing their own requests, never filing, editing or cancelling one."""
+        from fastapi.routing import APIRoute
+
+        from app.api.v1.endpoints import finance, reimbursement_requests
+
+        writes = [
+            (method, route)
+            for module in (finance, reimbursement_requests)
+            for route in module.router.routes
+            if isinstance(route, APIRoute)
+            for method in route.methods
+            if method not in {"GET", "HEAD", "OPTIONS"}
+        ]
+        assert writes
+        opened = [
+            f"{method} {route.path}"
+            for method, route in writes
+            if suspended_write_allowed(method, route.endpoint)
+        ]
+        assert opened == []
 
     def test_an_active_member_keeps_their_positions_grants(self):
         position = SimpleNamespace(permissions=["members.manage"])

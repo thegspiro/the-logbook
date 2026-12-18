@@ -34,6 +34,13 @@ SETTINGS_KEY = "suspension"
 #: requests, orders and sign-ups are participation, which a suspension exists
 #: to pause.
 #:
+#: ``finance.request`` is here so the member can still see the finance
+#: requests they submitted (owner decision 2026-12-18): it is the grant every
+#: finance request page reads, and those pages show a holder only their own
+#: requests. Filing a new one stays impossible, because every change a
+#: suspended member makes is refused in ``get_current_user`` unless its
+#: endpoint is in ``SUSPENDED_WRITE_ENDPOINTS``, and no finance endpoint is.
+#:
 #: ``scheduling.swap`` is the one non-view grant, because trading is governed
 #: by the shifts switch rather than by a permission: the swap endpoints check
 #: the grant first, and taking a seat then goes through the eligibility and
@@ -48,6 +55,7 @@ SUSPENDED_MEMBER_PERMISSIONS = frozenset(
         "training.view",
         "scheduling.view",
         "scheduling.swap",
+        "finance.request",
     }
 )
 
