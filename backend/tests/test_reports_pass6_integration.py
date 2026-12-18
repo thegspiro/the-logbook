@@ -456,6 +456,37 @@ class TestInventoryStatus:
         assert [row["is_low_stock"] for row in report["entries"]] == [False, True]
         assert [row["minimum_stock"] for row in report["entries"]] == [None, 5]
 
+    async def test_medical_low_stock_matches_supply_alerts(self, db_session):
+        org = await _org(db_session)
+        category = InventoryCategory(
+            organization_id=org,
+            name="Gauze",
+            item_type=ItemType.MEDICAL,
+        )
+        db_session.add(category)
+        await db_session.flush()
+        item = InventoryItem(
+            organization_id=org,
+            category_id=category.id,
+            name="Gauze",
+            tracking_type=TrackingType.POOL,
+            quantity=5,
+            reorder_point=5,
+        )
+        db_session.add(item)
+        await db_session.flush()
+
+        alerts = await InventoryService(db_session).get_low_stock_items_for_alerts(
+            org, item_types=[ItemType.MEDICAL]
+        )
+        report = await ReportsService(db_session).generate_report(
+            org, "inventory_status", filters={"item_type": "medical"}
+        )
+
+        assert [entry.id for entry, _, _ in alerts] == [item.id]
+        assert report["low_stock_count"] == 1
+        assert report["entries"][0]["is_low_stock"] is True
+
 
 async def test_member_summary_uses_live_overdue_state(db_session):
     org = await _org(db_session)

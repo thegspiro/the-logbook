@@ -1270,12 +1270,7 @@ class ReportsService:
         filters: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Generate an inventory status report with stock levels and assignments."""
-        from app.models.inventory import (
-            MEDICAL_ITEM_TYPES,
-            InventoryCategory,
-            InventoryItem,
-            TrackingType,
-        )
+        from app.models.inventory import InventoryCategory, InventoryItem, TrackingType
         from app.services.inventory_service import InventoryService
 
         items_query = (
@@ -1303,9 +1298,7 @@ class ReportsService:
             item.id
             for item, _, _ in await InventoryService(
                 self.db
-            ).get_low_stock_items_for_alerts(
-                organization_id, exclude_item_types=MEDICAL_ITEM_TYPES
-            )
+            ).get_low_stock_items_for_alerts(organization_id)
         }
 
         report_entries = []
