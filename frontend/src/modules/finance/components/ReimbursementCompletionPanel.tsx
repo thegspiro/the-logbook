@@ -43,8 +43,17 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
   const uid = useId();
   const tz = useTimezone();
   const { busy, run } = useSubmitGuard();
+  // Seeded only from an answer to the same question as it stands now: an
+  // answer kept from before the type changed a question's kind would sit
+  // hidden behind a blank field and fail the server's check.
   const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(r.completionAnswers.map((a) => [a.label, a.value ?? '']))
+    Object.fromEntries(
+      r.completionQuestions.map((question) => [
+        question.label,
+        r.completionAnswers.find((answer) => answer.label === question.label && answer.kind === question.kind)?.value ??
+          '',
+      ])
+    )
   );
   const [returning, setReturning] = useState(false);
   const [returnError, setReturnError] = useState<string | null>(null);
@@ -52,7 +61,8 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
   if (r.status !== ReimbursementRequestStatus.APPROVED) return null;
   const claimed = r.completionState === ReimbursementCompletionState.CLAIMED;
   const verified = r.completionState === ReimbursementCompletionState.VERIFIED;
-  if (!r.canClaim && !claimed && !verified) return null;
+  const sentBack = r.completionState == null && Boolean(r.completionReturnReason);
+  if (!r.canClaim && !claimed && !verified && !sentBack) return null;
 
   const blankRequired = r.completionQuestions.filter((q) => q.required !== false && !(values[q.label] ?? '').trim());
   const claimBlocked = r.missingProof.length > 0 || blankRequired.length > 0;
@@ -74,7 +84,7 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
   const handleVerify = () =>
     run(async () => {
       try {
-        onChanged(await reimbursementRequestService.verifyCompletion(r.id));
+        onChanged(await reimbursementRequestService.verifyCompletion(r.id, r.completionClaimNumber));
         toast.success('Completion verified');
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Could not verify the claim'));
@@ -85,7 +95,7 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
     run(async () => {
       setReturnError(null);
       try {
-        onChanged(await reimbursementRequestService.returnCompletion(r.id, reason));
+        onChanged(await reimbursementRequestService.returnCompletion(r.id, reason, r.completionClaimNumber));
         setReturning(false);
         toast.success('Claim sent back to the member');
       } catch (err: unknown) {
@@ -121,6 +131,13 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
             </div>
           ))}
         </dl>
+      )}
+
+      {sentBack && !r.canClaim && (
+        <div className="alert-warning mt-3 text-sm" role="note">
+          <p className="font-medium">The last claim was sent back:</p>
+          <p className="mt-0.5 whitespace-pre-line">{r.completionReturnReason}</p>
+        </div>
       )}
 
       {r.canVerify && (

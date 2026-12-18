@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**465 tables · 7045 columns · 1536 foreign keys**
+**465 tables · 7047 columns · 1537 foreign keys**
 
 ---
 
@@ -784,7 +784,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`reimbursement_request_documents`](#reimbursement_request_documents) | `ReimbursementRequestDocument` | 7 | A file attached to a reimbursement request, under one of its type's |
 | [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 15 | A kind of reimbursement a department pre-approves, and its rules. |
-| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 33 | A member's request to be paid back for something they have yet to buy. |
+| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 35 | A member's request to be paid back for something they have yet to buy. |
 
 ### Scheduling_Module_Config
 
@@ -11666,6 +11666,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `completion_state` | ENUM(`claimed`, `verified`) | yes |  |  |  |
 | `completion_answers` | JSON | yes |  |  |  |
 | `completion_claimed_at` | DATETIME | yes |  |  |  |
+| `completion_claimed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `completion_claim_number` | INTEGER | no |  | `0` |  |
 | `completion_verified_at` | DATETIME | yes |  |  |  |
 | `completion_verified_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `completion_return_reason` | TEXT | yes |  |  |  |
@@ -15496,7 +15498,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (539 references)
+### → `users` (540 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15906,6 +15908,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `reimbursement_request_documents` | `uploaded_by` | SET NULL | yes |
 | `reimbursement_request_types` | `created_by` | SET NULL | yes |
 | `reimbursement_requests` | `approved_by` | SET NULL | yes |
+| `reimbursement_requests` | `completion_claimed_by` | SET NULL | yes |
 | `reimbursement_requests` | `completion_verified_by` | SET NULL | yes |
 | `reimbursement_requests` | `first_approved_by` | SET NULL | yes |
 | `reimbursement_requests` | `requested_by` | RESTRICT | no |

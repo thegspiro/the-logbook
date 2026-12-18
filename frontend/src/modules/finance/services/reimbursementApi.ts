@@ -104,17 +104,18 @@ export const reimbursementRequestService = {
     return response.data;
   },
 
-  async verifyCompletion(id: string): Promise<ReimbursementRequestRecord> {
+  async verifyCompletion(id: string, claimNumber: number): Promise<ReimbursementRequestRecord> {
     const response = await api.post<ReimbursementRequestRecord>(
-      `/finance/reimbursement-requests/${id}/completion/verify`
+      `/finance/reimbursement-requests/${id}/completion/verify`,
+      { claimNumber }
     );
     return response.data;
   },
 
-  async returnCompletion(id: string, reason: string): Promise<ReimbursementRequestRecord> {
+  async returnCompletion(id: string, reason: string, claimNumber: number): Promise<ReimbursementRequestRecord> {
     const response = await api.post<ReimbursementRequestRecord>(
       `/finance/reimbursement-requests/${id}/completion/return`,
-      { reason }
+      { reason, claimNumber }
     );
     return response.data;
   },

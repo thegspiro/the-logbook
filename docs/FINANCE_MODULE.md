@@ -1099,8 +1099,12 @@ required, proof_required}]`. Once approved, the member answers them
   `approved`; `completion_state` is `claimed`, then `verified` by anyone with
   `finance.manage` (`…/completion/verify`), or back to null with
   `completion_return_reason` (`…/completion/return`), after which the member
-  may fix it and claim again. Nobody verifies or returns their own claim. A
-  claim emails `finance.manage` holders (`FINANCE_DUTIES`); a verification or
+  may fix it and claim again. Neither the member nor whoever sent the claim
+  (`completion_claimed_by`, which may be a finance manager claiming for the
+  member) verifies or returns it, and a decision carries the
+  `completion_claim_number` the reviewer read, so a page left open on an
+  earlier claim is refused rather than deciding the new one. A
+  claim emails the other `finance.manage` holders (`FINANCE_DUTIES`); a verification or
   return emails the member (`FINANCE_REQUESTS`). The detail response carries
   `can_claim`, `can_verify`, `can_attach`, `missing_proof` and each file's
   `can_remove`, which the page shows rather than works out. The type's own

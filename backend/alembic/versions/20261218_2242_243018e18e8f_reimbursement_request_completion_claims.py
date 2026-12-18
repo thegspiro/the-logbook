@@ -15,9 +15,11 @@ claim or sends it back (owner decisions, 2026-12-16).
   a JSON column (CLAUDE.md pitfall #35).
 * ``reimbursement_requests`` gains ``completion_state`` (null, ``claimed`` or
   ``verified``), ``completion_answers`` (JSON), ``completion_claimed_at``,
-  ``completion_verified_at``, ``completion_verified_by`` (a user, ``SET
-  NULL``) and ``completion_return_reason``, all nullable: an existing request
-  has no claim.
+  ``completion_claimed_by`` and ``completion_verified_by`` (users, ``SET
+  NULL``), ``completion_verified_at`` and ``completion_return_reason``, all
+  nullable: an existing request has no claim. Also
+  ``completion_claim_number``, the claims sent, ``NOT NULL`` with
+  ``server_default`` 0, which is right for every existing request.
 * ``reimbursement_request_documents.for_completion`` -- whether a file is
   proof for the claim; ``NOT NULL`` with ``server_default`` 0, which is right
   for every existing file (all were added at filing).
@@ -29,7 +31,7 @@ database a table may not exist yet; ``create_all`` then builds it from the
 models, which already declare these columns. Each step is also guarded on
 its result, so a re-run changes nothing. Names match the models'.
 
-**Downgrade** drops the key and the columns. That loses any claims and
+**Downgrade** drops the keys and the columns. That loses any claims and
 their answers, and which files were proof; the files themselves stay, as
 ordinary attachments.
 """
@@ -49,6 +51,11 @@ TYPES = "reimbursement_request_types"
 REQUESTS = "reimbursement_requests"
 DOCUMENTS = "reimbursement_request_documents"
 VERIFIER_FK = "fk_reimbursement_requests_completion_verifier"
+CLAIMER_FK = "fk_reimbursement_requests_completion_claimer"
+USER_FKS = (
+    (VERIFIER_FK, "completion_verified_by"),
+    (CLAIMER_FK, "completion_claimed_by"),
+)
 
 STATE = sa.Enum("claimed", "verified", name="completionstate")
 
@@ -56,6 +63,7 @@ REQUEST_COLUMNS = (
     ("completion_state", STATE),
     ("completion_answers", sa.JSON()),
     ("completion_claimed_at", sa.DateTime(timezone=True)),
+    ("completion_claimed_by", sa.String(36)),
     ("completion_verified_at", sa.DateTime(timezone=True)),
     ("completion_verified_by", sa.String(36)),
     ("completion_return_reason", sa.Text()),
@@ -108,15 +116,28 @@ def _upgrade_requests() -> None:
     for name, column_type in REQUEST_COLUMNS:
         if name not in columns:
             op.add_column(REQUESTS, sa.Column(name, column_type, nullable=True))
-    if VERIFIER_FK not in _foreign_keys(REQUESTS):
-        op.create_foreign_key(
-            VERIFIER_FK,
+    if "completion_claim_number" not in columns:
+        # Every existing request has made no claim, which the default says.
+        op.add_column(
             REQUESTS,
-            "users",
-            ["completion_verified_by"],
-            ["id"],
-            ondelete="SET NULL",
+            sa.Column(
+                "completion_claim_number",
+                sa.Integer(),
+                nullable=False,
+                server_default=sa.text("0"),
+            ),
         )
+    existing_fks = _foreign_keys(REQUESTS)
+    for fk_name, column in USER_FKS:
+        if fk_name not in existing_fks:
+            op.create_foreign_key(
+                fk_name,
+                REQUESTS,
+                "users",
+                [column],
+                ["id"],
+                ondelete="SET NULL",
+            )
 
 
 def _upgrade_documents() -> None:
@@ -144,9 +165,13 @@ def downgrade() -> None:
     if _has_table(DOCUMENTS) and "for_completion" in _columns(DOCUMENTS):
         op.drop_column(DOCUMENTS, "for_completion")
     if _has_table(REQUESTS):
-        if VERIFIER_FK in _foreign_keys(REQUESTS):
-            op.drop_constraint(VERIFIER_FK, REQUESTS, type_="foreignkey")
+        existing_fks = _foreign_keys(REQUESTS)
+        for fk_name, _column in USER_FKS:
+            if fk_name in existing_fks:
+                op.drop_constraint(fk_name, REQUESTS, type_="foreignkey")
         columns = _columns(REQUESTS)
+        if "completion_claim_number" in columns:
+            op.drop_column(REQUESTS, "completion_claim_number")
         for name, _column_type in reversed(REQUEST_COLUMNS):
             if name in columns:
                 op.drop_column(REQUESTS, name)

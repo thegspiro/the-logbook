@@ -46,7 +46,16 @@ from sqlalchemy import (
     DateTime,
 )
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import ForeignKey, Index, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -263,6 +272,23 @@ class ReimbursementRequest(Base):
     completion_answers: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     completion_claimed_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # Who sent the claim: the member, or a finance manager on their behalf.
+    # Neither may then decide it, so the check is always someone else's.
+    completion_claimed_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_requests_completion_claimer",
+        ),
+        nullable=True,
+    )
+    # Counts the claims sent. A reviewer's decision names the claim they
+    # read, so one left open on an earlier claim cannot verify or send back
+    # the member's corrected one.
+    completion_claim_number: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
     )
     completion_verified_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True

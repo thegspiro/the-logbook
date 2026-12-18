@@ -155,6 +155,7 @@ const request = (over: Partial<ReimbursementRequestRecord> = {}): ReimbursementR
   approvalSteps: [],
   awaitingSecondApproval: false,
   completionAnswers: [],
+  completionClaimNumber: 0,
   completionQuestions: [],
   missingProof: [],
   canClaim: false,
@@ -594,6 +595,7 @@ describe('the completion claim', () => {
       canClaim: false,
       canVerify: true,
       completionState: 'claimed',
+      completionClaimNumber: 2,
       completionAnswers: [{ label: 'Passed the course', kind: 'yes_no', value: 'yes' }],
     });
     api.getRequest.mockResolvedValue(claimed);
@@ -608,11 +610,13 @@ describe('the completion claim', () => {
     await user.type(screen.getByLabelText(/What needs fixing/), 'Unreadable');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Send back' }));
 
-    await waitFor(() => expect(api.returnCompletion).toHaveBeenCalledWith('rr-1', 'Unreadable'));
+    await waitFor(() => expect(api.returnCompletion).toHaveBeenCalledWith('rr-1', 'Unreadable', 2));
   });
 
   it('verifies a claim', async () => {
-    api.getRequest.mockResolvedValue(approved({ canClaim: false, canVerify: true, completionState: 'claimed' }));
+    api.getRequest.mockResolvedValue(
+      approved({ canClaim: false, canVerify: true, completionState: 'claimed', completionClaimNumber: 3 })
+    );
     api.verifyCompletion.mockResolvedValue(
       approved({ canClaim: false, completionState: 'verified', completionVerifiedAt: '2026-06-01T12:00:00Z' })
     );
@@ -621,8 +625,48 @@ describe('the completion claim', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Verify claim' }));
 
-    await waitFor(() => expect(api.verifyCompletion).toHaveBeenCalledWith('rr-1'));
+    await waitFor(() => expect(api.verifyCompletion).toHaveBeenCalledWith('rr-1', 3));
     expect(await screen.findByText(/^Verified/)).toBeInTheDocument();
+  });
+
+  it('leaves a changed question blank rather than seeding it with an answer of another kind', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({
+        completionReturnReason: 'Give the date you certified',
+        completionAnswers: [
+          { label: 'Passed the course', kind: 'yes_no', value: 'yes' },
+          { label: 'NREMT certified', kind: 'number', value: '12' },
+        ],
+      })
+    );
+    api.claimCompletion.mockResolvedValue(approved({ canClaim: false, completionState: 'claimed' }));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByLabelText(/NREMT certified/)).toHaveValue('');
+    expect(screen.getByText('Answer NREMT certified.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/NREMT certified/), '2026-05-14');
+    await user.click(screen.getByRole('button', { name: 'Send completion claim' }));
+
+    await waitFor(() =>
+      expect(api.claimCompletion).toHaveBeenCalledWith('rr-1', [
+        { label: 'Passed the course', value: 'yes' },
+        { label: 'NREMT certified', value: '2026-05-14' },
+        { label: 'Attendance %', value: null },
+      ])
+    );
+  });
+
+  it('shows a read-only viewer why the last claim was sent back', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({ canClaim: false, completionReturnReason: 'The certificate is unreadable' })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByRole('heading', { name: 'Completion' })).toBeInTheDocument();
+    expect(screen.getByText('The last claim was sent back:')).toBeInTheDocument();
+    expect(screen.getByText('The certificate is unreadable')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send completion claim' })).not.toBeInTheDocument();
   });
 
   it('offers nothing to a viewer the server gives no action', async () => {

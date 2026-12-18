@@ -121,8 +121,19 @@ def awaiting_verification(request: ReimbursementRequest) -> bool:
     )
 
 
+def may_review_claim(request: ReimbursementRequest, reviewer_id: str) -> bool:
+    """Whether this person may verify or send back the claim: not the
+    member it pays, and not whoever sent it, who may be a finance manager
+    claiming for the member. The detail's ``can_verify`` reads this too."""
+    reviewer = str(reviewer_id)
+    return reviewer != str(request.requested_by) and reviewer != str(
+        request.completion_claimed_by
+    )
+
+
 __all__ = [
     "awaiting_verification",
+    "may_review_claim",
     "missing_proof",
     "open_to_claim",
     "read_answers",

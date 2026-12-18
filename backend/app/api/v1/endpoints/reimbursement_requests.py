@@ -43,6 +43,7 @@ from app.models.user import User
 from app.schemas.finance import ApprovalRoutePreviewResponse, ApprovalStepRecordResponse
 from app.schemas.reimbursement_request import (
     CompletionClaim,
+    CompletionDecision,
     CompletionReturn,
     GateResultResponse,
     MemberYearRequestResponse,
@@ -69,6 +70,7 @@ from app.services.reimbursement_completion_notifications import (
 )
 from app.services.reimbursement_request_completion import (
     awaiting_verification,
+    may_review_claim,
     missing_proof,
     open_to_claim,
 )
@@ -220,6 +222,8 @@ def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
         ),
         completion_answers=list(request.completion_answers or []),
         completion_claimed_at=request.completion_claimed_at,
+        completion_claimed_by=request.completion_claimed_by,
+        completion_claim_number=request.completion_claim_number or 0,
         completion_verified_at=request.completion_verified_at,
         completion_verified_by=request.completion_verified_by,
         completion_return_reason=request.completion_return_reason,
@@ -323,7 +327,7 @@ async def _detail(
         awaiting_verification(request)
         and _manages(viewer)
         and not is_suspended(viewer)
-        and str(request.requested_by) != str(viewer.id)
+        and may_review_claim(request, str(viewer.id))
     )
     # A held request in a locked year cannot be cancelled: releasing its
     # hold would change a figure the year's sign-off made final.
@@ -762,6 +766,7 @@ async def claim_reimbursement_completion(
             request_id,
             str(current_user.organization_id),
             payload,
+            str(current_user.id),
             requester_scope=_requester_scope(current_user),
         )
         await log_audit_event(
@@ -792,6 +797,7 @@ async def claim_reimbursement_completion(
 )
 async def verify_reimbursement_completion(
     request_id: str,
+    payload: CompletionDecision,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("finance.manage")),
 ):
@@ -799,12 +805,17 @@ async def verify_reimbursement_completion(
 
     **Requires permission: finance.manage**
 
-    Not on your own claim. The member is emailed.
+    Not on a claim you made or one that pays you. Names the claim read
+    (``claim_number``); refused if the member has claimed again since. The
+    member is emailed.
     """
     service = ReimbursementRequestService(db)
     try:
         verified = await service.verify_completion(
-            request_id, str(current_user.organization_id), str(current_user.id)
+            request_id,
+            str(current_user.organization_id),
+            str(current_user.id),
+            payload.claim_number,
         )
         await log_audit_event(
             db=db,
@@ -837,8 +848,10 @@ async def return_reimbursement_completion(
 
     **Requires permission: finance.manage**
 
-    Not on your own claim. The member is emailed the reason, and may fix
-    their answers or proof and claim again.
+    Not on a claim you made or one that pays you. Names the claim read
+    (``claim_number``); refused if the member has claimed again since. The
+    member is emailed the reason, and may fix their answers or proof and
+    claim again.
     """
     service = ReimbursementRequestService(db)
     try:
@@ -847,6 +860,7 @@ async def return_reimbursement_completion(
             str(current_user.organization_id),
             str(current_user.id),
             payload.reason,
+            payload.claim_number,
         )
         await log_audit_event(
             db=db,

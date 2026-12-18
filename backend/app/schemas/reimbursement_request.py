@@ -350,10 +350,18 @@ class CompletionClaim(BaseModel):
     )
 
 
-class CompletionReturn(BaseModel):
-    """Why a claim goes back to the member, which they are emailed."""
+class CompletionDecision(BaseModel):
+    """A reviewer's decision on a claim names the claim they read
+    (``completion_claim_number`` on the request), so a page left open on an
+    earlier claim cannot decide the member's corrected one."""
 
     model_config = _REQUEST_CONFIG
+
+    claim_number: int = Field(..., ge=1)
+
+
+class CompletionReturn(CompletionDecision):
+    """Why a claim goes back to the member, which they are emailed."""
 
     reason: str = Field(..., min_length=1, max_length=2000)
 
@@ -439,6 +447,9 @@ class ReimbursementRequestResponse(UTCResponseBase):
     completion_state: Optional[str] = None
     completion_answers: list[dict] = []
     completion_claimed_at: Optional[datetime] = None
+    completion_claimed_by: Optional[str] = None
+    # Which claim this is; a verify or send-back names it.
+    completion_claim_number: int = 0
     completion_verified_at: Optional[datetime] = None
     completion_verified_by: Optional[str] = None
     completion_return_reason: Optional[str] = None

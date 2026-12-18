@@ -63,6 +63,7 @@ from app.services.reimbursement_request_budget import (
 )
 from app.services.reimbursement_request_completion import (
     awaiting_verification,
+    may_review_claim,
     missing_proof,
     open_to_claim,
     read_answers,
@@ -832,11 +833,13 @@ class ReimbursementRequestService:
         request_id: str,
         org_id: str,
         payload: CompletionClaim,
+        claimer_id: str,
         *,
         requester_scope: Optional[str],
     ) -> ReimbursementRequest:
         """The member says the course is done, with the type's answers and
-        proof. A claim sent back may be made again."""
+        proof. A claim sent back may be made again. A finance manager may
+        claim for the member, and is then recorded as the claim's author."""
         request = await self.get_request(
             request_id, org_id, for_update=True, restrict_to_user=requester_scope
         )
@@ -857,27 +860,41 @@ class ReimbursementRequestService:
         request.completion_answers = answers
         request.completion_state = CompletionState.CLAIMED
         request.completion_claimed_at = datetime.now(timezone.utc)
+        request.completion_claimed_by = claimer_id
+        request.completion_claim_number = (request.completion_claim_number or 0) + 1
         request.completion_return_reason = None
         await self.db.flush()
         logger.info("Completion claimed on reimbursement request {}", request.id)
         return await self._reloaded(request_id, org_id)
 
-    async def _claimed(self, request_id: str, org_id: str) -> ReimbursementRequest:
+    async def _claimed(
+        self, request_id: str, org_id: str, reviewer_id: str, claim_number: int
+    ) -> ReimbursementRequest:
+        """The waiting claim, locked, for a reviewer who is neither the
+        member nor the claim's author, and who read this claim rather than
+        an earlier one: both checks run under the row lock, so a claim sent
+        again while the reviewer looked is refused, not decided unread."""
         request = await self.get_request(request_id, org_id, for_update=True)
         if request is None:
             raise FinanceEntityNotFoundError("Reimbursement request not found")
         if not awaiting_verification(request):
             raise ValueError("This request has no completion claim waiting")
+        if request.completion_claim_number != claim_number:
+            raise ValueError(
+                "This claim was sent again after you opened it. Reload the "
+                "request and review the new claim"
+            )
+        if not may_review_claim(request, reviewer_id):
+            raise ValueError("Someone else must review a completion claim you made")
         return request
 
     async def verify_completion(
-        self, request_id: str, org_id: str, verifier_id: str
+        self, request_id: str, org_id: str, verifier_id: str, claim_number: int
     ) -> ReimbursementRequest:
-        """Accept the claim. The member who made it cannot verify it, even
-        with the manage grant: the check is someone else's."""
-        request = await self._claimed(request_id, org_id)
-        if str(request.requested_by) == str(verifier_id):
-            raise ValueError("Someone else must verify your own completion claim")
+        """Accept the claim. Neither the member nor whoever sent the claim
+        can verify it, even with the manage grant: the check is someone
+        else's."""
+        request = await self._claimed(request_id, org_id, verifier_id, claim_number)
         request.completion_state = CompletionState.VERIFIED
         request.completion_verified_at = datetime.now(timezone.utc)
         request.completion_verified_by = verifier_id
@@ -886,13 +903,16 @@ class ReimbursementRequestService:
         return await self._reloaded(request_id, org_id)
 
     async def return_completion(
-        self, request_id: str, org_id: str, reviewer_id: str, reason: str
+        self,
+        request_id: str,
+        org_id: str,
+        reviewer_id: str,
+        reason: str,
+        claim_number: int,
     ) -> ReimbursementRequest:
         """Send the claim back to the member with a reason. Their answers
         stay on the request to start the next claim from."""
-        request = await self._claimed(request_id, org_id)
-        if str(request.requested_by) == str(reviewer_id):
-            raise ValueError("Someone else must review your own completion claim")
+        request = await self._claimed(request_id, org_id, reviewer_id, claim_number)
         request.completion_state = None
         request.completion_return_reason = reason
         await self.db.flush()

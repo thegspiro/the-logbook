@@ -46,6 +46,7 @@ from app.services.finance_approval_notifications import (
     who_receive,
 )
 from app.services.finance_approver_matching import ApproverDirectory
+from app.services.reimbursement_request_completion import may_review_claim
 
 CLAIMED = "claimed"
 VERIFIED = "verified"
@@ -69,10 +70,11 @@ async def _notify_claimed(
     requester_name: Optional[str],
 ) -> int:
     members = await ApproverDirectory(db, str(request.organization_id)).active_members()
+    # Only people who may decide the claim are asked to check it.
     managers = [
         m
         for m in members
-        if str(m.id) != str(request.requested_by)
+        if may_review_claim(request, str(m.id))
         and user_has_permission(m, "finance.manage")
     ]
     recipients = who_receive(managers, EmailKind.FINANCE_DUTIES, org)

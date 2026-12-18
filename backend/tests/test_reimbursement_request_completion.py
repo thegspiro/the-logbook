@@ -115,18 +115,34 @@ async def _claim(db, user, request_id, answers=None):
         )
 
 
-async def _verify(db, user, request_id):
+async def _current_claim(db, request_id) -> int:
+    """The claim number a reviewer's page shows after loading the request."""
+    return (await _row(db, request_id)).completion_claim_number
+
+
+async def _verify(db, user, request_id, claim_number=None):
+    if claim_number is None:
+        claim_number = await _current_claim(db, request_id)
     async with _client(db, user) as client:
         return await client.post(
-            f"/finance/reimbursement-requests/{request_id}/completion/verify"
+            f"/finance/reimbursement-requests/{request_id}/completion/verify",
+            json={"claimNumber": claim_number},
         )
 
 
-async def _return(db, user, request_id, reason="The certificate is unreadable"):
+async def _return(
+    db,
+    user,
+    request_id,
+    reason="The certificate is unreadable",
+    claim_number=None,
+):
+    if claim_number is None:
+        claim_number = await _current_claim(db, request_id)
     async with _client(db, user) as client:
         return await client.post(
             f"/finance/reimbursement-requests/{request_id}/completion/return",
-            json={"reason": reason},
+            json={"reason": reason, "claimNumber": claim_number},
         )
 
 
@@ -319,8 +335,58 @@ class TestVerifying:
 
     async def test_there_must_be_a_claim_to_verify(self, db_session, dept):
         filed = await _approved(db_session, dept, questions=[])
-        resp = await _verify(db_session, dept["treasurer"], filed["id"])
+        resp = await _verify(db_session, dept["treasurer"], filed["id"], 1)
         assert resp.status_code == 400, resp.text
+
+    async def test_a_claim_made_for_the_member_is_checked_by_someone_else(
+        self, db_session, dept
+    ):
+        filed = await _approved(db_session, dept, questions=[])
+        send = AsyncMock(return_value=1)
+        with patch(NOTICES, send):
+            claimed = await _claim(db_session, dept["treasurer"], filed["id"], [])
+            assert claimed.status_code == 200, claimed.text
+            assert claimed.json()["completionClaimedBy"] == dept["treasurer"].id
+            assert {u.id for u in send.await_args.args[1]} == {dept["deputy"].id}
+
+            own = (await _get(db_session, dept["treasurer"], filed["id"])).json()
+            assert own["canVerify"] is False
+            refused = await _verify(db_session, dept["treasurer"], filed["id"])
+            assert refused.status_code == 400, refused.text
+            assert "Someone else" in refused.json()["detail"]
+            refused = await _return(db_session, dept["treasurer"], filed["id"])
+            assert refused.status_code == 400, refused.text
+
+            seen = (await _get(db_session, dept["deputy"], filed["id"])).json()
+            assert seen["canVerify"] is True
+            resp = await _verify(db_session, dept["deputy"], filed["id"])
+        assert resp.status_code == 200, resp.text
+        assert (await _row(db_session, filed["id"])).completion_claimed_by == (
+            dept["treasurer"].id
+        )
+
+    async def test_a_decision_on_an_earlier_claim_is_refused(self, db_session, dept):
+        filed = await _approved(db_session, dept, questions=[])
+        with patch(NOTICES, AsyncMock(return_value=1)):
+            first = await _claim(db_session, dept["alice"], filed["id"], [])
+            assert first.json()["completionClaimNumber"] == 1
+            await _return(db_session, dept["deputy"], filed["id"])
+            again = await _claim(db_session, dept["alice"], filed["id"], [])
+            assert again.json()["completionClaimNumber"] == 2
+
+            stale = await _verify(db_session, dept["treasurer"], filed["id"], 1)
+            assert stale.status_code == 400, stale.text
+            assert "sent again" in stale.json()["detail"]
+            stale = await _return(
+                db_session, dept["treasurer"], filed["id"], claim_number=1
+            )
+            assert stale.status_code == 400, stale.text
+            assert (await _row(db_session, filed["id"])).completion_state == (
+                CompletionState.CLAIMED
+            )
+
+            resp = await _verify(db_session, dept["treasurer"], filed["id"], 2)
+        assert resp.status_code == 200, resp.text
 
 
 class TestSendingBack:

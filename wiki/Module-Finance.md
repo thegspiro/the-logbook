@@ -317,7 +317,7 @@ school tuition, say. Numbered `RR-2026-0001`.
   the request is approved and the course is done, the member answers them on
   the request's page, attaches the proof under **Files** and selects **Send
   completion claim**. Finance managers are emailed; one other than the member
-  selects **Verify claim**, or **Send back** with a reason the member is
+  and whoever sent the claim selects **Verify claim**, or **Send back** with a reason the member is
   emailed, after which the member can fix it and claim again.
 - **Not built yet:** paying the member. Payout, expiry and service
   commitments are planned.

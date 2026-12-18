@@ -1715,8 +1715,10 @@ send. Nothing is paid yet: payouts are a later change.
 The email _"Completion claim to check"_ links to the request. Check the
 answers and the files marked **Completion proof**, then select **Verify
 claim**, or **Send back** and say **What needs fixing**, which the member is
-emailed. You cannot verify or send back your own claim; another finance
-manager must.
+emailed. You cannot verify or send back your own claim, or a claim you sent
+for a member; another finance manager must. If the member claims again while
+you have the page open, your decision is refused: reload the request and
+review the new claim.
 
 ### Deciding a Reimbursement Request (approvers)
 

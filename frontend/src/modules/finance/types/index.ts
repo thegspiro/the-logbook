@@ -2490,6 +2490,10 @@ export interface ReimbursementRequestRecord {
   completionState?: ReimbursementCompletionState | null;
   completionAnswers: ReimbursementCompletionAnswer[];
   completionClaimedAt?: string | null;
+  /** Who sent the claim: the member, or a finance manager for them. */
+  completionClaimedBy?: string | null;
+  /** Which claim this is; a verify or send-back names the one read. */
+  completionClaimNumber: number;
   completionVerifiedAt?: string | null;
   completionVerifiedBy?: string | null;
   /** Why the last claim was sent back. */
