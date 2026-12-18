@@ -230,7 +230,7 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
     }
     const period =
       goalsUnderReview?.period_name ??
-      `${goalsUnderReview?.period_start ?? ''} – ${goalsUnderReview?.period_end ?? ''}`;
+      `${formatCalendarDate(goalsUnderReview?.period_start)} – ${formatCalendarDate(goalsUnderReview?.period_end)}`;
     return (
       <div className="mt-2 space-y-3">
         <p className="text-theme-text-secondary text-sm">Goals set in the review for {period}.</p>

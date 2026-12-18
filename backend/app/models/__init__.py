@@ -140,7 +140,6 @@ from app.models.evaluation import (
     EvaluationTemplate,
     EvaluationTemplateKind,
     EvaluationTemplateVersion,
-    SignatureDisposition,
 )
 from app.models.event import (
     AttendancePetitionStatus,
@@ -859,7 +858,6 @@ __all__ = [
     "EvaluationTemplate",
     "EvaluationTemplateKind",
     "EvaluationTemplateVersion",
-    "SignatureDisposition",
     # Event models
     "Event",
     "EventRSVP",

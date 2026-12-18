@@ -965,7 +965,16 @@ class EvaluationDocumentService:
                 }
                 for a in await self.evaluations._amendments(evaluation)
             ],
-            "content_hash": content_hash(evaluation, parts),
+            # The fingerprint the signatures attested to, not one worked out
+            # at build time: a PDF may be built long after signing (the
+            # response's always is), and ``evaluator_id``, which the
+            # fingerprint covers, is set to NULL if that account is deleted.
+            # Only an interim check-in, which nobody signs, has none to copy.
+            "content_hash": (
+                signatures[-1].content_hash
+                if signatures
+                else content_hash(evaluation, parts)
+            ),
             "response": (
                 {
                     "text": PartContent.model_validate(

@@ -213,7 +213,8 @@ DATA_SOURCES: tuple[DataSource, ...] = (
         "training",
         "Requests to be excused from a training session held in the period: "
         "how many were made, and how many were approved (including denials "
-        "the Chief overrode), denied, withdrawn, still pending or voided. "
+        "the Chief overrode), denied, withdrawn, still pending, voided or "
+        "closed undecided after the session. "
         "Never scored, and never shows the member's reason.",
         scored=False,
     ),
@@ -234,7 +235,8 @@ DATA_SOURCES: tuple[DataSource, ...] = (
         "meetings",
         "Requests to be excused from a business meeting held in the period: "
         "how many were made, and how many were approved (including denials "
-        "the Chief overrode), denied, withdrawn, still pending or voided. "
+        "the Chief overrode), denied, withdrawn, still pending, voided or "
+        "closed undecided after the session. "
         "Never scored, and never shows the member's reason.",
         scored=False,
     ),
