@@ -25,7 +25,8 @@ Safety:
 - Idempotent: values already readable with the current key are skipped.
 - Safe beside a running application: a value edited after this run read it
   (a column, a member's backup codes, the organization settings) is left as
-  edited, and the next run rotates it.
+  edited, and the next run rotates it. An email changed after it was read
+  keeps the fingerprint the application gave it.
 - Dry-run by DEFAULT — pass --commit to persist.
 - A value that decrypts with NO configured key is reported and left
   untouched (never destroy data the ring can't read).
@@ -330,11 +331,20 @@ async def _rotate_fingerprints(session, stats, commit: bool) -> None:
                 stats["current"] += 1
                 continue
             stats["rotated"] += 1
-            if commit:
-                await session.execute(
-                    text(f"UPDATE {table} SET {fingerprint} = :fp WHERE id = :pk"),
-                    {"fp": expected, "pk": row_id},
-                )
+            if not commit:
+                continue
+            # The fingerprint is computed from the address read above, so it
+            # is written only if that address is still the one stored: an
+            # email changed meanwhile already carries its own fingerprint.
+            result = await session.execute(
+                text(
+                    f"UPDATE {table} SET {fingerprint} = :fp "
+                    f"WHERE id = :pk AND {address} = :read"
+                ),
+                {"fp": expected, "pk": row_id, "read": stored},
+            )
+            if result.rowcount == 0:
+                stats["changed_during_run"] += 1
 
     # Message history keeps one fingerprint per To address, but only the
     # addresses in the to_email summary can be recovered, so a rotated batch
@@ -362,17 +372,21 @@ async def _rotate_fingerprints(session, stats, commit: bool) -> None:
             stats["current"] += 1
             continue
         stats["rotated"] += 1
-        if commit:
-            await session.execute(
-                text(
-                    "UPDATE message_history SET recipient_fingerprints = :fps "
-                    "WHERE id = :pk"
-                ),
-                {
-                    "fps": json.dumps(list(dict.fromkeys(expected_prints))),
-                    "pk": row_id,
-                },
-            )
+        if not commit:
+            continue
+        result = await session.execute(
+            text(
+                "UPDATE message_history SET recipient_fingerprints = :fps "
+                "WHERE id = :pk AND to_email = :read"
+            ),
+            {
+                "fps": json.dumps(list(dict.fromkeys(expected_prints))),
+                "pk": row_id,
+                "read": stored,
+            },
+        )
+        if result.rowcount == 0:
+            stats["changed_during_run"] += 1
 
 
 async def _json_unchanged(session, table: str, column: str, pk, read) -> bool:
