@@ -72,7 +72,7 @@ def _tables(engine):
 
 
 class TestTheChargesTable:
-    def test_a_charge_defaults_to_the_department_paying(self, scratch_engine):
+    def test_a_charge_defaults_to_the_department_paying_per_visit(self, scratch_engine):
         _run(scratch_engine, "upgrade")
 
         with scratch_engine.begin() as conn:
@@ -83,10 +83,10 @@ class TestTheChargesTable:
                     "VALUES ('c1', 'row-1', 'row-1', '2027-03-01')"
                 )
             )
-            paid_by = conn.execute(
-                text(f"SELECT paid_by FROM {_PREFIX}screening_charges")
-            ).scalar_one()
-        assert paid_by == "department"
+            row = conn.execute(
+                text(f"SELECT paid_by, billing_cadence FROM {_PREFIX}screening_charges")
+            ).one()
+        assert tuple(row) == ("department", "per_visit")
 
     def test_a_visit_cannot_be_charged_twice(self, scratch_engine):
         _run(scratch_engine, "upgrade")

@@ -193,6 +193,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
   // The visit cost saves on its own, so an unsaved change to it is unsaved
   // work the record's Save Changes would not write.
   const [chargeDirty, setChargeDirty] = useState(false);
+  const [costPending, setCostPending] = useState(false);
   const requestClose = useDiscardGuard({ isDirty: snapshot !== initialSnapshot || chargeDirty, onClose });
   const dialogRef = useDialog<HTMLDivElement>({ onClose: requestClose });
 
@@ -212,8 +213,17 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
   const save = async (data: ScreeningRecordCreate | ScreeningRecordUpdate) => {
     setFormError(null);
     setSavedExcept(false);
+    setCostPending(false);
     try {
-      await onSave(data);
+      // The visit cost saves on its own, so an unsaved change to it keeps the
+      // dialog open after the record is written (owner rule of 2026-11-05:
+      // the rest of an edit saves, and what did not stays in front of them).
+      if (chargeDirty) {
+        await onSave(data, { keepOpen: true });
+        setCostPending(true);
+      } else {
+        await onSave(data);
+      }
       return;
     } catch (err: unknown) {
       const mapped = mapServerFieldErrors(err, RECORD_FIELDS);
@@ -259,10 +269,6 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (chargeDirty) {
-      setFormError("Save the visit's cost, or undo the change to it, before saving the record.");
-      return;
-    }
     if (!record && !subjectId) {
       showErrors({
         subject: `Choose the ${subjectKind === 'member' ? 'member' : 'prospect'} this record is for.`,
@@ -341,6 +347,11 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
           </button>
         </div>
         <form onSubmit={(e) => void handleSubmit(e)} noValidate className="max-h-[70dvh] space-y-4 overflow-y-auto p-6">
+          {costPending && (
+            <p role="status" className="alert-warning text-theme-text-primary text-sm">
+              Record saved. The visit cost below is not saved yet: save it, or undo the change to it.
+            </p>
+          )}
           {savedExcept && (
             <p role="status" className="alert-warning text-theme-text-primary text-sm">
               Saved, except the field flagged below, which keeps its stored value. Fix it and save again.

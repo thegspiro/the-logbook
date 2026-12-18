@@ -6,7 +6,8 @@ the screening officer able to set this one visit's cost and say whether the
 department or the member paid the clinic. No type, status, result or
 requirement is stored: the record keeps those, encrypted (MS-18).
 
-* ``screening_charges`` -- one row per visit, unique on
+* ``screening_charges`` -- one row per visit, with the price and billing
+  terms it was recorded under, unique on
   ``screening_record_id`` so a second save of the same visit updates the row
   rather than charging twice (pitfall #36).
 
@@ -45,6 +46,7 @@ USERS = "users"
 UQ_RECORD = "uq_screening_charge_record"
 IX_ORG_VISIT = "idx_screening_charge_org_visit"
 PAYERS = ("department", "member")
+CADENCES = ("per_visit", "monthly", "quarterly")
 
 
 def upgrade() -> None:
@@ -69,6 +71,12 @@ def upgrade() -> None:
         sa.Column("visit_date", sa.Date(), nullable=False),
         sa.Column("standard_cost", sa.Numeric(10, 2), nullable=True),
         sa.Column("cost_override", sa.Numeric(10, 2), nullable=True),
+        sa.Column(
+            "billing_cadence",
+            sa.Enum(*CADENCES, name="screening_charge_billing_cadence_enum"),
+            nullable=False,
+            server_default="per_visit",
+        ),
         sa.Column(
             "paid_by",
             sa.Enum(*PAYERS, name="screening_charge_payer_enum"),

@@ -148,7 +148,7 @@ describe('ScreeningRecordForm — visit cost', () => {
     expect(await screen.findByRole('group', { name: 'Visit cost' })).toBeInTheDocument();
   });
 
-  it('will not save the record over an unsaved cost change', async () => {
+  it('saves the record but stays open over an unsaved cost change', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
     renderWithRouter(<ScreeningRecordForm record={record({})} requirements={[]} onSave={onSave} onClose={vi.fn()} />);
@@ -156,8 +156,9 @@ describe('ScreeningRecordForm — visit cost', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
-    expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByText(/Save the visit's cost, or undo the change to it/)).toBeInTheDocument();
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: 'passed' }), { keepOpen: true });
+    expect(await screen.findByText(/The visit cost below is not saved yet/)).toBeInTheDocument();
+    expect(updateRecordCharge).not.toHaveBeenCalled();
   });
 
   it('asks before closing over an unsaved cost change', async () => {
@@ -183,7 +184,7 @@ describe('ScreeningRecordForm — visit cost', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
-    expect(onSave).toHaveBeenCalled();
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: 'passed' }));
   });
 
   it.each([

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_uuid
 from app.models.medical_screening import (
+    ScreeningBillingCadence,
     ScreeningCharge,
     ScreeningChargePayer,
     ScreeningRecord,
@@ -502,6 +503,9 @@ class ExpectedVisit(NamedTuple):
     cost: Optional[Decimal]
     visit_on: date
     booked: bool
+    #: How a held visit is billed, from its charge; None to bill as its
+    #: requirement does.
+    billing_cadence: Optional[str] = None
 
 
 class MedicalScreeningService:
@@ -1147,21 +1151,31 @@ class MedicalScreeningService:
 
     # --- Charges ---
 
-    async def _visit_price(self, record: ScreeningRecord) -> Optional[Decimal]:
-        """What the record's visit costs at its requirement's prices today."""
-        if record.requirement_id is None:
-            return None
-        requirement = await self.get_requirement(
-            str(record.requirement_id), record.organization_id
+    async def _visit_terms(
+        self, record: ScreeningRecord
+    ) -> Tuple[Optional[Decimal], ScreeningBillingCadence]:
+        """The record's visit price and billing terms at its requirement today.
+
+        A visit linked to no requirement is unpriced and billed per visit, as
+        the forecast bills one.
+        """
+        requirement = (
+            await self.get_requirement(
+                str(record.requirement_id), record.organization_id
+            )
+            if record.requirement_id is not None
+            else None
         )
         if requirement is None:
-            return None
+            return None, ScreeningBillingCadence.PER_VISIT
         positions: Optional[Set[str]] = None
         if record.user_id:
             positions = (
                 await self._position_ids(record.organization_id, str(record.user_id))
             ).get(str(record.user_id), set())
-        return visit_cost(requirement, positions)
+        return visit_cost(requirement, positions), ScreeningBillingCadence(
+            getattr(requirement.billing_cadence, "value", requirement.billing_cadence)
+        )
 
     async def _locked_charge(
         self, record: ScreeningRecord
@@ -1214,19 +1228,23 @@ class MedicalScreeningService:
                 await self.db.flush()
             return None
         if charge is None:
+            cost, cadence = await self._visit_terms(record)
             charge = ScreeningCharge(
                 id=generate_uuid(),
                 organization_id=record.organization_id,
                 screening_record_id=record.id,
                 visit_date=held_on,
-                standard_cost=await self._visit_price(record),
+                standard_cost=cost,
+                billing_cadence=cadence,
                 paid_by=ScreeningChargePayer.DEPARTMENT,
             )
             self.db.add(charge)
         else:
             charge.visit_date = held_on
             if reprice:
-                charge.standard_cost = await self._visit_price(record)
+                charge.standard_cost, charge.billing_cadence = await self._visit_terms(
+                    record
+                )
         await self.db.flush()
         await self.db.refresh(charge)
         return charge
@@ -1855,7 +1873,7 @@ class MedicalScreeningService:
         # A visit already held costs what its charge says, the screening
         # officer's figure included; one recorded before charges existed is
         # priced from its requirement, as a booking is.
-        charged: Dict[str, Optional[Decimal]] = {}
+        charged: Dict[str, ScreeningCharge] = {}
         if held_since is not None:
             charge_rows = await self.db.execute(
                 select(ScreeningCharge).where(
@@ -1864,7 +1882,7 @@ class MedicalScreeningService:
                 )
             )
             charged = {
-                str(charge.screening_record_id): charge.cost
+                str(charge.screening_record_id): charge
                 for charge in charge_rows.scalars()
             }
 
@@ -1893,11 +1911,22 @@ class MedicalScreeningService:
                 else None
             )
             if visit_on <= end:
-                if not booking and str(record.id) in charged:
-                    cost = charged[str(record.id)]
+                charge = None if booking else charged.get(str(record.id))
+                if charge is not None:
+                    visits.append(
+                        ExpectedVisit(
+                            requirement,
+                            charge.cost,
+                            visit_on,
+                            True,
+                            getattr(
+                                charge.billing_cadence, "value", charge.billing_cadence
+                            ),
+                        )
+                    )
                 else:
                     cost = visit_cost(requirement, positions) if requirement else None
-                visits.append(ExpectedVisit(requirement, cost, visit_on, True))
+                    visits.append(ExpectedVisit(requirement, cost, visit_on, True))
             if requirement is not None and record.user_id and booking:
                 key = (str(record.user_id), str(requirement.id))
                 booked_on.setdefault(key, []).append(visit_on)

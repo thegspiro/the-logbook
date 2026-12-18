@@ -551,8 +551,8 @@ class ScreeningCharge(Base):
 
     One charge per visit, by the unique ``screening_record_id``: a visit
     rescheduled because a device failed is the same visit carried on, not a
-    second one (owner, 2026-12-18). ``standard_cost`` is the price when the
-    visit was recorded, kept so that next year's price change does not
+    second one (owner, 2026-12-18). ``standard_cost`` and ``billing_cadence`` are the price and billing
+    terms when the visit was recorded, kept so that next year's price change does not
     rewrite what last year's visit cost. ``cost_override`` is the screening
     officer's figure for this one visit, and wins when set.
     """
@@ -576,6 +576,19 @@ class ScreeningCharge(Base):
     )
     cost_override: Mapped[Optional[Decimal]] = mapped_column(
         Numeric(10, 2), nullable=True
+    )
+    # How the clinic bills this visit, as its requirement said when the visit
+    # was recorded: deleting the requirement clears the record's link, and
+    # the visit is still billed on the terms it was seen under.
+    billing_cadence: Mapped[ScreeningBillingCadence] = mapped_column(
+        Enum(
+            ScreeningBillingCadence,
+            name="screening_charge_billing_cadence_enum",
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        default=ScreeningBillingCadence.PER_VISIT,
+        server_default=ScreeningBillingCadence.PER_VISIT.value,
     )
     paid_by: Mapped[ScreeningChargePayer] = mapped_column(
         Enum(

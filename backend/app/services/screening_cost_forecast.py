@@ -196,9 +196,10 @@ async def screening_cost_forecast(
     unpriced = 0
     for visit in visits:
         requirement, cost = visit.requirement, visit.cost
-        billed = billing_date(
-            visit.visit_on, requirement.billing_cadence if requirement else None
+        cadence = visit.billing_cadence or (
+            requirement.billing_cadence if requirement else None
         )
+        billed = billing_date(visit.visit_on, cadence)
         if billed < year_start or billed < this_month:
             # From the year before, or from a month already past and paid.
             # This month's bills count in full: nothing yet records which
@@ -216,11 +217,13 @@ async def screening_cost_forecast(
             # Listed by month for planning; next year's money, so not in the
             # requirement totals that add up to this year's.
             continue
-        # A visit linked to no requirement has a cost only when the screening
-        # officer set one; it gets a row of its own, billed per visit as
-        # billing_date bills it, so the rows still add up to the year's total.
+        # A visit linked to no requirement has a cost only from its charge:
+        # the officer's figure, or a requirement deleted since. It goes in a
+        # row of its own per billing cadence, so the rows still add up to the
+        # year's total.
+        unlinked_cadence = str(getattr(cadence, "value", cadence) or "per_visit")
         row = by_requirement.setdefault(
-            str(requirement.id) if requirement else "",
+            str(requirement.id) if requirement else f"unlinked:{unlinked_cadence}",
             (
                 {
                     "requirement_id": str(requirement.id),
@@ -237,7 +240,7 @@ async def screening_cost_forecast(
                 else {
                     "requirement_id": "",
                     "name": UNLINKED_NAME,
-                    "billing_cadence": "per_visit",
+                    "billing_cadence": unlinked_cadence,
                     "visits": 0,
                     "amount": ZERO,
                 }

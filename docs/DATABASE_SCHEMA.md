@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**466 tables · 7046 columns · 1537 foreign keys**
+**466 tables · 7047 columns · 1537 foreign keys**
 
 ---
 
@@ -588,7 +588,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`medical_clearance_digest_sends`](#medical_clearance_digest_sends) | `MedicalClearanceDigestSend` | 5 | One daily clearance digest sent to one recipient (owner decision 2026-12-14). |
 | [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
-| [`screening_charges`](#screening_charges) | `ScreeningCharge` | 11 | What one screening visit cost, recorded once the visit has taken place. |
+| [`screening_charges`](#screening_charges) | `ScreeningCharge` | 12 | What one screening visit cost, recorded once the visit has taken place. |
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
@@ -9753,7 +9753,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **ScreeningCharge** · `app/models/medical_screening.py`
 
-> What one screening visit cost, recorded once the visit has taken place. Owner decisions of 2026-12-16 to 2026-12-18: finance learns that a visit happened, when, and what it cost -- never what kind of screening it was or how it came out. So this row carries no type, status, result or requirement: the record's own link to its requirement is ciphertext (MS-18), and a plaintext copy here would undo that. One charge per visit, by the unique ``screening_record_id``: a visit rescheduled because a device failed is the same visit carried on, not a second one (owner, 2026-12-18). ``standard_cost`` is the price when the visit was recorded, kept so that next year's price change does not rewrite what last year's visit cost. ``cost_override`` is the screening officer's figure for this one visit, and wins when set.
+> What one screening visit cost, recorded once the visit has taken place. Owner decisions of 2026-12-16 to 2026-12-18: finance learns that a visit happened, when, and what it cost -- never what kind of screening it was or how it came out. So this row carries no type, status, result or requirement: the record's own link to its requirement is ciphertext (MS-18), and a plaintext copy here would undo that. One charge per visit, by the unique ``screening_record_id``: a visit rescheduled because a device failed is the same visit carried on, not a second one (owner, 2026-12-18). ``standard_cost`` and ``billing_cadence`` are the price and billing terms when the visit was recorded, kept so that next year's price change does not rewrite what last year's visit cost. ``cost_override`` is the screening officer's figure for this one visit, and wins when set.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -9763,6 +9763,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `visit_date` | DATE | no |  |  |  |
 | `standard_cost` | NUMERIC(10, 2) | yes |  |  |  |
 | `cost_override` | NUMERIC(10, 2) | yes |  |  |  |
+| `billing_cadence` | ENUM(`per_visit`, `monthly`, `quarterly`) | no |  | `per_visit` |  |
 | `paid_by` | ENUM(`department`, `member`) | no |  | `department` |  |
 | `override_set_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `override_set_at` | DATETIME | yes |  |  |  |

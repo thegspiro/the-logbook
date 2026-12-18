@@ -664,6 +664,42 @@ class TestTheForecastReadsTheCharge:
             ("Not linked to a requirement", Decimal("85.00"))
         ]
 
+    async def test_a_visit_keeps_its_billing_terms_after_its_requirement_goes(
+        self, db_session
+    ):
+        # Seen today under monthly terms, the bill comes next month, whether
+        # or not the requirement is still there to say so.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(
+            db_session, org, billing_cadence=ScreeningBillingCadence.MONTHLY
+        )
+        service = MedicalScreeningService(db_session)
+        record = await service.create_record(
+            org,
+            _create(
+                member,
+                requirement,
+                status="passed",
+                completed_date=_today(),
+                expiration_date=_today() + timedelta(days=366),
+            ),
+        )
+        [charge] = await _charges(db_session, record.id)
+        assert charge.billing_cadence == ScreeningBillingCadence.MONTHLY
+        await service.delete_requirement(requirement.id, org)
+        year = await _year(db_session, org, _today(), days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        next_month = (_today().replace(day=1) + timedelta(days=32)).strftime("%Y-%m")
+        assert [(m["month"], m["total"]) for m in report["months"]] == [
+            (next_month, Decimal("150.00"))
+        ]
+        assert [(r["name"], r["billing_cadence"]) for r in report["requirements"]] == [
+            ("Not linked to a requirement", "monthly")
+        ]
+
     async def test_a_booking_is_still_priced_from_its_requirement(self, db_session):
         org = await _org(db_session)
         member = await _member(db_session, org)
