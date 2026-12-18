@@ -162,12 +162,16 @@ function pct(value: number): string {
   return `${Math.round(value * 100)}%`;
 }
 
-function monthLabel(yyyyMm: string): string {
+function monthParts(yyyyMm: string): { name: string; year: string } {
   const parts = yyyyMm.split('-');
   const year = parts[0] ?? '';
   const monthNum = parseInt(parts[1] ?? '0', 10);
   const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const name = names[monthNum - 1] ?? '';
+  return { name: names[monthNum - 1] ?? '', year };
+}
+
+function monthLabel(yyyyMm: string): string {
+  const { name, year } = monthParts(yyyyMm);
   return `${name} ${year}`;
 }
 
@@ -350,8 +354,11 @@ export const EventAnalyticsPage: React.FC = () => {
                           style={{ height: `${heightPct}%` }}
                           title={`${monthLabel(m.month)}: ${m.count} events`}
                         />
-                        <span className="text-theme-text-muted mt-1 w-full truncate text-center text-[10px]">
-                          {monthLabel(m.month)}
+                        {/* Month over year: "Jan 2026" on one line is wider
+                            than the 36px column and was cut to "Jan 2…". */}
+                        <span className="text-theme-text-muted mt-1 flex flex-col items-center text-[10px] leading-tight">
+                          <span>{monthParts(m.month).name}</span>
+                          <span>{monthParts(m.month).year}</span>
                         </span>
                       </div>
                     );
