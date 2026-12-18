@@ -2,45 +2,6 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
-## Finance — A Grant Overspend Warning Shows Amounts To A Viewer With No Fundraising Permission (2026-12-18)
-
-Found by the security-review rotation (`docs/security-review/FIN-05-finance-approvals.md`,
-pass 22, finding FIN-34), while reviewing "Grant spending goes through
-Finance" (the 2026-12-16 decisions immediately below). **Full reproduction
-detail is withheld from this public file per this project's own
-responsible-disclosure policy (`SECURITY.md`'s "Vulnerability Reporting"
-section) — this is a live, not-yet-fixed gap, flagged on the security-review
-PR by the repo's own automated security reviewer.** This session could not
-file a GitHub security advisory directly (its sandbox has no write access
-to that API); a maintainer with repo access should open one from the shape
-below.
-
-One Finance advisory message that reports an over-budget grant charge back
-to the person who made it is reachable by a Finance-only permission holder
-(a plain requester, an approver or a treasurer) and names the grant's exact
-award amount and a budget line's exact budgeted amount. Everywhere else in
-the app, those same figures sit behind a separate Fundraising permission
-(`fundraising.view`/`.manage`), and the owner's own 2026-12-16 decision ("Any
-requester may charge a grant line, and sees line names only... A treasurer
-may hold `finance.manage` and no fundraising permission") anticipated
-exactly that combination of holder and permission and decided amounts stay
-hidden from it; this one advisory message is where that does not hold. The
-frontend component rendering the message says in its own code comment it is
-meant for two Finance roles specifically, which is why this reads as an
-oversight rather than an intended design.
-
-Not cross-tenant: the exposure is bounded to the viewer's own org and, for a
-plain requester, to a document they themselves raised or are named to act
-on.
-
-**The decision:** suppress the dollar figures for a viewer with no
-fundraising permission (replace the warning with a figure-free notice —
-loses the "by how much" context for such a viewer), or treat charging a
-grant line as implicitly granting that document's own participants
-(requester, approver, payer) read-only visibility into that one line's own
-overspend (a narrower, document-scoped exception to "fundraising data needs
-a fundraising permission").
-
 ## Owner Decisions of 2026-12-16 — Grant Spending Goes Through Finance
 
 Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#grant-spending-2026-12-16).

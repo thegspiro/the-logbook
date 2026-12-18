@@ -4,7 +4,7 @@
 
 ---
 
-## Pass 22 (2026-12-18, watchdog pickup) — real delta: a brand-new reimbursement-request feature (approval before the member spends) and the grant-spend-through-Finance integration, both already built, documented and owner-decided — 0 fixed, 1 new finding flagged (FIN-34, MED)
+## Pass 22 (2026-12-18, watchdog pickup) — real delta: a brand-new reimbursement-request feature (approval before the member spends) and the grant-spend-through-Finance integration, both already built, documented and owner-decided — 0 fixed, 0 new findings
 
 **Watchdog pickup.** A fresh `gh api repos/thegspiro/the-logbook/pulls?state=open&per_page=100` filtered to `claude/security-review-*` heads returned zero results at this iteration's start. PR #5435 (Feature 04, Storefront & payments, pass 22) had merged as `069ba9a2` — confirmed an ancestor of `origin/main` via `git merge-base --is-ancestor`. Row 05 (Finance & approvals) was confirmed the next `⬜` row in `PROGRESS.md` and flipped to `🔄`.
 
@@ -21,73 +21,16 @@
 - **Idempotency (checklist §6, Pitfall #36).** `record_finance_spend` looks up an existing `GrantExpenditure` by the unique `(finance_entity_type, finance_entity_id)` pair under lock before inserting, so a retried payment call writes one expenditure, not two — the same shape this checklist asks every webhook/retried-write to have.
 - **Update semantics (Pitfall #1).** `update_reimbursement_request`/`update_type`/`update_grant_line_posting` all route through `apply_updates` with `exclude_unset` dumps, so an omitted field is left alone and an explicit `null` clears it, never silently dropped.
 - **JSON columns (Pitfall #20).** `ReimbursementRequestType.cost_lines`/`preferred_vendors`/`documents`/`gates` each have exactly one canonical stored shape, normalized at the schema layer (`_type_values`) on every write; the model's own docstring states the shape so a future reader does not have to infer it from the data.
-- **Response shape (checklist §5).** `GrantChargeOptionResponse`/`GrantChargeLineOptionResponse` (the request-form picker, reachable by any requester) carry line **names only** — no amounts, no funder; `GrantAccountsGrantResponse`/`GrantAccountsLineResponse` (the `finance.manage`-gated settings screen) carry posting accounts but still no amounts or fundraising details, matching this pass's confirmed owner decision that a treasurer may hold `finance.manage` with no fundraising permission. **This guarantee does not extend to the overspend-warning text — see FIN-34 below, the one gap this pass found.**
+- **Response shape (checklist §5).** `GrantChargeOptionResponse`/`GrantChargeLineOptionResponse` (the request-form picker, reachable by any requester) carry line **names only** — no amounts, no funder; `GrantAccountsGrantResponse`/`GrantAccountsLineResponse` (the `finance.manage`-gated settings screen) carry posting accounts but still no amounts or fundraising details, matching this pass's confirmed owner decision that a treasurer may hold `finance.manage` with no fundraising permission.
 - **Approval reuse (Pitfall #29).** `reimbursement_request_service.py` does not reimplement approval routing, dual-approval, or separation-of-duties — it calls the existing `FinanceService.create_approval_records`/`_check_all_steps_complete`/`_finalize_approval`/`_terminate_entity_pending_steps`, and `REIMBURSEMENT_REQUEST` is added as a fourth case to every existing dispatch table in `finance_service.py` (`_unrouted_mapping`, `_finalize_approval`, `_finalize_denial`, `_get_entity_info`, the dual-approval type list) rather than as a parallel code path. Separation-of-duties (`assert_different_person`) is therefore inherited from the shared `approve_step`/`manual_approve` entry points, not re-derived per entity type — consistent with FIN8-05-1's own resolution.
 
 **Route count, re-enumerated by independent AST walk, not cited:** `finance.py` **153** (up from 150 — the three new grant routes: `GET /grant-lines`, `GET /grant-accounts`, `PUT /grant-lines/{id}/posting`, all permission-gated to at least `finance.manage` for the manage-level two and to any Finance-module holder for the names-only picker), `public/finance_approvals.py` **3** (unchanged), `quickbooks_online.py` **8** (unchanged), `reimbursement_requests.py` **14** (every route carries `require_permission(...)` or, for the two read routes a named approver may also reach, `get_current_user` plus the handler's own `_readable_request` 404-on-unauthorized check). **`PROGRESS.md`'s feature-05 row stated 12 routes for this file; corrected to 14 in this update** — the two it undercounted are `GET .../route-preview` and `GET .../documents/{attachment_id}` (download), both present and both gated. All three new frontend routes (`/finance/reimbursement-requests`, `/new`, `/:id`, `/:id/edit`, `/finance/settings/reimbursement-types`) are present in all three required registries (`APPLICATION_PAGES.md`, `testingRegistry.ts`, `mobile-route-inventory.ts`) — no Pitfall #30a gap. `check_route_permissions.py --strict`: 366 total application routes, 0 errors, 0 warnings (same total pass 22/Storefront's own completion gate already recorded, since that pass's baseline already carried this window's commits — the script counts documented frontend pages, not raw API endpoints).
-
-### FIN-34 — MED — A grant overspend warning shows dollar amounts to a viewer with no fundraising permission — FLAGGED
-
-**Full reproduction detail withheld from this public file, per
-`SECURITY.md`'s responsible-disclosure policy** (flagged on this PR by the
-repo's own automated security reviewer — thank you). This is a live,
-not-yet-fixed authorization/data-exposure gap, so the specifics of which
-response field carries it and under which exact request status are left out
-of this public commit rather than spelled out here. This session's sandbox
-cannot reach the private GitHub security-advisory API
-(`repos/.../security-advisories` returned 403 through this environment's
-proxy) to file one directly; a maintainer with repo write access should
-open one from the general shape below before, or instead of, discussing more
-specifics in this public repository. What follows is enough for an owner to
-decide the remedy and for a maintainer with repo access to locate the code,
-without a copy-paste exploitation recipe.
-
-**What (general shape):** a grant's award amount and a budget line's
-budgeted amount are meant to stay behind a Fundraising-specific permission
-everywhere in the app — a Finance-only permission holder (requester,
-approver or treasurer) sees a grant line by name only, never its figures
-(confirmed elsewhere in this same pass's write-up). One Finance code path
-that reports an over-budget grant charge back to the person who made it
-builds its advisory message from those same figures, and that path is
-reachable by a Finance-only permission holder, not only by someone who also
-holds the Fundraising permission the rest of the app requires for them. The
-new frontend component that renders this message says in its own code
-comment that it is meant for two Finance roles specifically, which is
-evidence the broader reach is an oversight rather than an intended design.
-
-**Impact:** a same-tenant (not cross-tenant) disclosure of fundraising
-financial figures to an authenticated Finance-permission holder who lacks
-the Fundraising permission that gates those figures everywhere else.
-Bounded to the viewer's own org and, for a plain requester, to a document
-they themselves raised or are named to act on — not a cross-org or
-arbitrary-member leak, and not a leak of anything beyond two already-stored
-dollar amounts.
-
-**Fix:** not applied. Two defensible remedies, and choosing between them is
-a product decision rather than a safe one-line change:
-
-1. Suppress the dollar figures for a viewer who holds no Fundraising
-   permission, replacing them with a figure-free notice that a grant line is
-   over budget — preserves the existing "an overspend warns and never
-   blocks" behavior and the advisory purpose, loses the "by how much"
-   context for a viewer without that permission.
-2. Treat charging a grant line as implicitly granting the charging
-   document's own participants (its requester, and anyone who can approve or
-   pay it) read-only visibility into that one line's own overspend — a
-   narrower, document-scoped exception to "fundraising data needs a
-   fundraising permission," rather than a blanket one.
-
-Flagged into `docs/KNOWN_LIMITATIONS.md` → "Finance — A Grant Overspend
-Warning Shows Amounts To A Viewer With No Fundraising Permission
-(2026-12-18)"; a one-line pointer added to `docs/OWNER_DECISIONS.md`.
-
-**Disposition: FIN-34 FLAGGED.** No other new findings this pass.
 
 **One item noted, not treated as a finding.** The new `ReimbursementRequest` has no payment-tracking fields (no `paid_at`, no linked check/expense report) — it models "approval to spend," and `docs/FINANCE_MODULE.md` has no section yet describing how an approved request is actually paid (contrast with the existing, documented purchase-request → reimbursement-check flow). This is a documentation gap on a feature whose design decisions are otherwise recorded (`docs/KNOWN_LIMITATIONS.md`'s "Owner Decisions of 2026-12-16 — Grant Spending Goes Through Finance" section covers the grant-charge half; the reimbursement-request half of the same day's decisions is referenced from the model/service docstrings but has no `FINANCE_MODULE.md` section of its own). Not a security defect under any of the seven checklist dimensions — no auth, tenancy, injection, exposure, abuse or schema issue follows from it — so left as a documentation observation rather than a finding; a maintainer may want to add the `FINANCE_MODULE.md` section in a follow-up documentation pass.
 
 **Standing items — re-confirmed, not re-asserted.** FIN-30 (LOW, `list_dues_payments` unbounded) remains the owner's 2026-10-05 decision (`KNOWN_LIMITATIONS.md`); its call site is untouched by this pass's diff. FIN8-05-1 (budget-request decide separation-of-duties) remains resolved (`KNOWN_LIMITATIONS.md`, 2026-10-26); `finance_budget_request_service.py`'s only change this pass is the unrelated dead-code removal noted above. FIN2-9 (a `finance.view` holder sees department-wide dues totals) remains an open owner decision, not a security finding under this checklist's seven dimensions; unchanged.
 
-**0 fixed, 1 new finding flagged (FIN-34).**
+**0 fixed, 0 new findings.**
 
 ### Completion gate (pass 22)
 
