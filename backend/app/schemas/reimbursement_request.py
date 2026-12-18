@@ -250,6 +250,9 @@ class _RequestFields(BaseModel):
     vendor: Optional[str] = Field(None, max_length=300)
     start_date: Optional[date] = None
     end_date: Optional[date] = None
+    # The budget line it comes out of. Optional: at submission the year's
+    # one line in the type's category is used when none was chosen.
+    budget_id: Optional[str] = Field(None, min_length=1, max_length=36)
 
     @field_validator("description", "vendor")
     @classmethod
@@ -345,6 +348,13 @@ class ReimbursementRequestResponse(UTCResponseBase):
     end_date: Optional[date] = None
     cost_lines: list[dict] = []
     total_amount: Decimal
+    budget_id: Optional[str] = None
+    budget_name: Optional[str] = None
+    # "held" once approval (or the year's start) holds the total on the
+    # line; "planned" while an approved request waits for its draft year to
+    # start; None before approval, or with no line to hold on.
+    budget_hold: Optional[str] = None
+    budget_held_at: Optional[datetime] = None
     status: str
     gate_warnings: list[dict] = []
     submitted_at: Optional[datetime] = None

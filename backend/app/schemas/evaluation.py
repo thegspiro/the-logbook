@@ -1076,6 +1076,8 @@ class GradeResult(BaseModel):
     override_level: Optional[int] = None
     override_label: Optional[str] = None
     reason: Optional[str] = None
+    # The evaluator chose the calculated grade by name, so nothing changed.
+    confirmed: bool = False
     level: Optional[int] = None
     label: Optional[str] = None
 

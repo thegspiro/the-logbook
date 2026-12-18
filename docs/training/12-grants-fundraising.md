@@ -796,8 +796,9 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
 
 A new gift's name does not reach the website until someone approves it, so
 The Logbook now tells your fundraising managers when names are waiting. It
-counts names only on a campaign that is marked for the public website, set to
-**Show the names you have approved**, and not Completed or Cancelled.
+counts names only on a campaign that is Active, marked for the public website
+and set to **Show the names you have approved**. Names on a Draft or Paused
+campaign are counted once you make it Active.
 Anonymous gifts are never counted.
 
 - **On the Campaigns page.** A note at the top says how many donor names are

@@ -365,6 +365,13 @@ override and `override_reason_errors` requires its reason before submitting.
 Picking the calculated level by name clears any reason typed for another
 grade.
 
+_(2026-12-18)_ A stored level equal to the calculated one is still no
+override, but `_result` now reports it as `confirmed: true` (`GradeResult`).
+The finished record shows "Confirmed by the evaluator." under that grade, and
+the PDF prints "(confirmed by the evaluator)" beside the section grade, in the
+grade table and beside the overall. A grade nobody picked reports `false` and
+prints as before.
+
 **In the builder** _(2026-11-14)_:
 
 - **Data shown with this item** groups sources by their catalogue `module`
@@ -606,7 +613,9 @@ The builder's preview reads the same goals _(2026-12-05)_. `POST
 `_goals_to_review` uses when a draft is made, so the preview cannot show
 other goals than a draft would copy. A first review on the form shows the
 empty state, "There are no goals from an earlier review on this form", as the
-evaluation and its PDF do. Sample figures show one example goal. A form never
+evaluation and its PDF do. _(2026-12-18)_ On the form such an item is drawn in
+a dashed, shaded box with a "Not asked on this review" badge, so it does not
+read as an item left unanswered. Sample figures show one example goal. A form never
 saved has no `template_id` reviews to find, so every member shows the empty
 state.
 

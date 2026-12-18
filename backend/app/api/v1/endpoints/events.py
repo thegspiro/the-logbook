@@ -2096,6 +2096,7 @@ async def update_event(
     _refuse_type_change_off_training(access, update_fields)
     _refuse_training_details_from_training_manager(access, event_data)
     service = EventService(db)
+    service.may_move_requests = access != ACCESS_TRAINING_MANAGER
 
     try:
         changed_significant = set(CHANGES_MEMBERS_ARE_TOLD_OF) & set(
@@ -2219,6 +2220,10 @@ async def update_event(
                     logger.error(f"Failed to email update notifications: {email_err}")
 
         return _build_event_response(event)
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=safe_error_detail(e)
+        )
     except ValueError as e:
         # The lock is mapped on the raw error: sanitizing first capped a
         # refusal that names many fields and replaced it with a generic one.
@@ -2249,6 +2254,7 @@ async def update_future_events(
     _refuse_type_change_off_training(access, event_data.model_dump(exclude_unset=True))
     _refuse_training_details_from_training_manager(access, event_data)
     service = EventService(db)
+    service.may_move_requests = access != ACCESS_TRAINING_MANAGER
 
     try:
         updated_count = await service.update_future_events(
@@ -2547,8 +2553,11 @@ async def postpone_event(
     **Authentication required**
     **Allowed: events.manage, or training.manage on a Training event**
     """
-    await _authorize_event_admin(db, event_id, current_user, EVENT_MANAGER_PERMISSION)
+    access = await _authorize_event_admin(
+        db, event_id, current_user, EVENT_MANAGER_PERMISSION
+    )
     service = EventService(db)
+    service.may_move_requests = access != ACCESS_TRAINING_MANAGER
     try:
         event = await service.postpone_event(
             event_id=event_id,
@@ -2558,6 +2567,10 @@ async def postpone_event(
             reason=postpone_data.reason,
             send_notifications=postpone_data.send_notifications,
             postponed_by=current_user.id,
+        )
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=safe_error_detail(e)
         )
     except ValueError as e:
         raise attendance_lock_http_error(e) or HTTPException(

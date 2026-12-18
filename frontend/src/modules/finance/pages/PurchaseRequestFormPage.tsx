@@ -16,6 +16,7 @@ import { useFinanceStore } from '../store/financeStore';
 import { MAX_MONEY_AMOUNT, MAX_MONEY_MESSAGE, MIN_MONEY_AMOUNT, MIN_MONEY_MESSAGE } from '../utils/moneyLimits';
 import { purchaseRequestService } from '../services/api';
 import { budgetOptionLabel, selectableBudgetOptions, useRequestFormOptions } from '../hooks/useRequestFormOptions';
+import { fiscalYearOptionLabel } from '../utils/fiscalYearLabel';
 import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
@@ -514,7 +515,7 @@ const PurchaseRequestFormPage: React.FC = () => {
                 <option value="">Select fiscal year</option>
                 {fiscalYears.map((fy) => (
                   <option key={fy.id} value={fy.id}>
-                    {fy.name} {fy.status === 'active' ? '(Active)' : ''}
+                    {fiscalYearOptionLabel(fy)} {fy.status === 'active' ? '(Active)' : ''}
                   </option>
                 ))}
               </select>

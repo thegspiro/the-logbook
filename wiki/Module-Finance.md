@@ -305,9 +305,15 @@ school tuition, say. Numbered `RR-2026-0001`.
   **Applies To** Reimbursement Requests, the second-approver rule, emailed
   approval links, the **Approvals** queue. The page shows the member's other
   reimbursement requests in the same budget year.
-- **Not built yet:** approving a request does not hold budget or pay the
-  member. Budget holds, completion, payout, expiry and service commitments are
-  planned.
+- **Budget hold:** a request comes out of a line in its type's category
+  (**Budget line** on the form when the year has more than one; otherwise the
+  one line). Approval in an active or closing year holds the total on it, and
+  a line without room refuses the approval. In a draft year it is a planned
+  cost (_"$1,200 planned"_ on **Budgets**), held when the year starts; a line
+  too small for what was promised stops the year starting. Cancelling gives
+  the hold back.
+- **Not built yet:** paying the member. Completion, payout, expiry and service
+  commitments are planned.
 - A member withdraws a draft or cancels their own pending or approved request;
   a finance manager can cancel anyone's. A file on a submitted request cannot
   be deleted from Documents.
@@ -362,8 +368,9 @@ or closes anything.
 
 ## Closing the year
 
-1. **Begin year-end close** on the active year. It reads **Closing**: no new
-   requests, but the last bills can still be paid and checks issued. **Reopen**
+1. **Begin year-end close** on the active year. It reads **Closing**: members
+   can still file late requests against it, which draw on the budget only once
+   approved, and the last bills can still be paid and checks issued. **Reopen**
    returns it to active.
 2. **Lock** opens a dialog listing every **open item** — requests submitted,
    pending, approved, ordered or received, and pending amendments — each linked.

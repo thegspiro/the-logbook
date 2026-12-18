@@ -21,6 +21,7 @@ import { MAX_MONEY_AMOUNT, MIN_MONEY_AMOUNT } from '../utils/moneyLimits';
 import { EXPENSE_TYPE_OPTIONS, expenseLineSchema } from '../utils/expenseLines';
 import { useLateLineWarning } from '../hooks/useLateLineWarning';
 import { budgetOptionLabel, selectableBudgetOptions, useRequestFormOptions } from '../hooks/useRequestFormOptions';
+import { fiscalYearOptionLabel } from '../utils/fiscalYearLabel';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
@@ -540,7 +541,7 @@ const ExpenseReportFormPage: React.FC = () => {
                   <option value="">Select fiscal year</option>
                   {fiscalYears.map((fy) => (
                     <option key={fy.id} value={fy.id}>
-                      {fy.name} {fy.status === 'active' ? '(Active)' : ''}
+                      {fiscalYearOptionLabel(fy)} {fy.status === 'active' ? '(Active)' : ''}
                     </option>
                   ))}
                 </select>

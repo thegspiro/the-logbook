@@ -47,7 +47,12 @@ from app.core.utils import generate_uuid
 
 if TYPE_CHECKING:
     from app.models.document import Document
-    from app.models.finance import ApprovalChain, BudgetCategory, FiscalYear
+    from app.models.finance import (
+        ApprovalChain,
+        Budget,
+        BudgetCategory,
+        FiscalYear,
+    )
     from app.models.user import User
 
 
@@ -164,6 +169,24 @@ class ReimbursementRequest(Base):
     requested_by: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
+    # The budget line the request comes out of: chosen on the form, or the
+    # one line of its type's category in its year, settled at submission.
+    # Null when that year has no such line.
+    budget_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "budgets.id", ondelete="SET NULL", name="fk_reimbursement_requests_budget"
+        ),
+        nullable=True,
+        index=True,
+    )
+    # When approval held ``total_amount`` on ``budget_id``
+    # (``amount_encumbered``). An approved request with a line and no hold is
+    # in a draft year: a planned cost until the year starts and holds it
+    # (owner decision 2026-12-18).
+    budget_held_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     title: Mapped[str] = mapped_column(String(300), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     vendor: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
@@ -229,6 +252,9 @@ class ReimbursementRequest(Base):
         "FiscalYear", foreign_keys=[fiscal_year_id]
     )
     requester: Mapped["User"] = relationship("User", foreign_keys=[requested_by])
+    budget: Mapped[Optional["Budget"]] = relationship(
+        "Budget", foreign_keys=[budget_id]
+    )
     attachments: Mapped[list["ReimbursementRequestDocument"]] = relationship(
         "ReimbursementRequestDocument",
         back_populates="request",

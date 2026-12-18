@@ -1887,7 +1887,11 @@ event type is not on it.
   the edit with "The request this event came from is being changed right
   now. Try again in a moment." (`RequestBusyError`). The other direction,
   `sync_calendar_event_date`, sends the request's setup time with its dates.
-  The requester is not emailed.
+  The requester is not emailed. An editor admitted without `events.manage`
+  (a training manager on a Training event) is refused with 403 when the edit
+  would change the request's date or setup time
+  (`RequestMoveNotAllowedError`, owner decision 2026-12-18); an edit that
+  leaves them as they are goes through.
 - **Signing up to volunteer** _(2026-11-22; seat board 2026-11-23)_ — an
   outreach event with a live signup sheet shows a **Volunteer staffing** card
   listing one row per seat, as the shift crew board does: the holder, or

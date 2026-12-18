@@ -78,6 +78,16 @@ const Detail: React.FC<{ label: string; children: React.ReactNode }> = ({ label,
   </div>
 );
 
+/**
+ * Where an approved request stands on its line, as the server reports it
+ * (`budgetHold`, reimbursement_request_budget.py): held in an active or
+ * closing year, planned while its draft year has yet to start.
+ */
+const budgetHoldText = (r: ReimbursementRequestRecord): string =>
+  r.budgetHold === 'held'
+    ? `${formatCurrency(r.totalAmount)} is held on this line.`
+    : `Planned for ${r.fiscalYearName ?? 'its budget year'}: held on this line when that year starts.`;
+
 const ReimbursementRequestDetailPage: React.FC = () => {
   const tz = useTimezone();
   const { id } = useParams<{ id: string }>();
@@ -308,6 +318,12 @@ const ReimbursementRequestDetailPage: React.FC = () => {
             <span className="font-semibold">{formatCurrency(r.totalAmount)}</span>
           </Detail>
           <Detail label="Budget year">{r.fiscalYearName ?? '--'}</Detail>
+          {r.budgetName && (
+            <Detail label="Budget line">
+              {r.budgetName}
+              {r.budgetHold && <p className="text-theme-text-secondary text-xs">{budgetHoldText(r)}</p>}
+            </Detail>
+          )}
           <Detail label="Requested by">{r.requesterName ?? '--'}</Detail>
           {r.vendor && (
             <Detail label="Vendor or school">
@@ -535,7 +551,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
         onDecided={() => void load()}
       />
 
-      {isDraft && (
+      {isDraft && !access.readOnly && (
         <div className="card p-6">
           <ApprovalRoutePreview
             entityType={ApprovalEntityType.REIMBURSEMENT_REQUEST}

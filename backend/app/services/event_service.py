@@ -608,6 +608,10 @@ class EventService:
         # caller that reached it through end_event or record_actual_times,
         # whose return shapes predate the training report.
         self.last_finalize_outcome: Optional[FinalizeOutcome] = None
+        # Whether this caller may reschedule the public request an event came
+        # from. The endpoints clear it for an editor admitted without
+        # events.manage; see RequestMoveNotAllowedError.
+        self.may_move_requests = True
         # What the most recent edit's training details changed, session by
         # session, for the audit entry: the form restates every field on each
         # save, so what was sent says nothing about what changed.
@@ -3228,7 +3232,12 @@ class EventService:
             if isinstance(event, Event):
                 from app.services.event_request_service import follow_calendar_event
 
-                await follow_calendar_event(self.db, event, event.updated_by)
+                await follow_calendar_event(
+                    self.db,
+                    event,
+                    event.updated_by,
+                    may_move_request=getattr(self, "may_move_requests", True),
+                )
             return
         from app.services.event_staffing_service import move_event_staffing
 

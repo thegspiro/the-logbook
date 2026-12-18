@@ -198,6 +198,9 @@ const BudgetsPage: React.FC = () => {
   const getRemaining = (b: Budget): number =>
     Number(b.amountBudgeted) - Number(b.amountSpent) - Number(b.amountEncumbered);
   const totalRemaining = visibleBudgets.reduce((s, b) => s + getRemaining(b), 0);
+  // Approved reimbursement requests waiting for this draft year to start
+  // (the server's amountPlanned per line): promised, not yet held.
+  const totalPlanned = visibleBudgets.reduce((s, b) => s + Number(b.amountPlanned ?? 0), 0);
 
   if (isLoading && budgets.length === 0) {
     return (
@@ -289,6 +292,14 @@ const BudgetsPage: React.FC = () => {
       )}
 
       {/* Budget Table */}
+      {totalPlanned > 0 && (
+        <div role="note" className="alert-info text-sm">
+          Approved reimbursement requests are planned against this year&apos;s lines for{' '}
+          <span className="font-semibold">{formatCurrencyWhole(totalPlanned)}</span>. Each is held on its line when the
+          year starts, and the year cannot start while a line is too small for what it was promised.
+        </div>
+      )}
+
       {visibleBudgets.length === 0 ? (
         <EmptyState
           icon={BarChart3}
@@ -408,7 +419,12 @@ const BudgetsPage: React.FC = () => {
                           data-label="Encumbered"
                           className="text-theme-text-secondary px-4 py-3 text-right text-sm whitespace-nowrap"
                         >
-                          {formatCurrencyWhole(Number(budget.amountEncumbered))}
+                          <div className="min-w-0">
+                            {formatCurrencyWhole(Number(budget.amountEncumbered))}
+                            {Number(budget.amountPlanned ?? 0) > 0 && (
+                              <p className="text-xs">{formatCurrencyWhole(Number(budget.amountPlanned))} planned</p>
+                            )}
+                          </div>
                         </td>
                         <td
                           data-label="Remaining"

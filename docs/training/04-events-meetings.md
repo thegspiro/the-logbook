@@ -4978,6 +4978,12 @@ the same moment, the save is refused with "The request this event came from
 is being changed right now. Try again in a moment." and nothing is changed;
 save again once they are done.
 
+Moving a request takes an event manager. A training manager, who can edit a
+Training event without being one, is refused when the change would move the
+date, time or volunteer setup time of an event that came from a request: "This
+event came from a public request, so its date, time and volunteer setup time
+are changed by an event manager." Their other edits to that event still save.
+
 ### The Outreach Overview
 
 **Who can do this:** officers who can manage events — usually the Community

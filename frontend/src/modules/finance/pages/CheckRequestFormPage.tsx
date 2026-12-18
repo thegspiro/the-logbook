@@ -27,6 +27,7 @@ import { FormField } from '@/components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '@/utils/serverFieldErrors';
 import { getSaveFailureMessage } from '@/utils/errorHandling';
 import { budgetOptionLabel, selectableBudgetOptions, useRequestFormOptions } from '../hooks/useRequestFormOptions';
+import { fiscalYearOptionLabel } from '../utils/fiscalYearLabel';
 import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
@@ -359,7 +360,7 @@ const CheckRequestFormPage: React.FC = () => {
                 <option value="">Select fiscal year</option>
                 {fiscalYears.map((fy) => (
                   <option key={fy.id} value={fy.id}>
-                    {fy.name}
+                    {fiscalYearOptionLabel(fy)}
                   </option>
                 ))}
               </select>

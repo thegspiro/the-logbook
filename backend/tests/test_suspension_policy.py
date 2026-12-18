@@ -16,6 +16,7 @@ from app.api.dependencies import _collect_user_permissions
 from app.models.user import UserStatus
 from app.schemas.organization import OrganizationSettings
 from app.services.suspension_policy import (
+    SUSPENDED_FINANCE_READS,
     SUSPENDED_FROM_EVENTS,
     SUSPENDED_FROM_SHIFTS,
     SUSPENDED_MEMBER_PERMISSIONS,
@@ -27,6 +28,7 @@ from app.services.suspension_policy import (
     is_suspended,
     may_attend_events,
     may_sign_in,
+    suspended_request_allowed,
     suspended_write_allowed,
 )
 
@@ -162,10 +164,82 @@ class TestPermissionsWhileSuspended:
 
         ``scheduling.swap`` is the exception: the shifts switch, enforced where
         a seat is taken, decides whether a trade can seat them.
+        ``finance.request`` is the grant the member's own finance requests are
+        read through (owner decision 2026-12-18); it files nothing, because no
+        finance write is a suspended write endpoint (the next test).
         """
         writes = {p for p in SUSPENDED_MEMBER_PERMISSIONS if not p.endswith(".view")}
-        assert writes == {"scheduling.swap"}
+        assert writes == {"scheduling.swap", "finance.request"}
         assert "members.view" not in SUSPENDED_MEMBER_PERMISSIONS
+
+    def test_no_finance_change_is_open_to_a_suspended_member(self):
+        """Seeing their own requests, never filing, editing or cancelling one."""
+        from fastapi.routing import APIRoute
+
+        from app.api.v1.endpoints import finance, reimbursement_requests
+
+        writes = [
+            (method, route)
+            for module in (finance, reimbursement_requests)
+            for route in module.router.routes
+            if isinstance(route, APIRoute)
+            for method in route.methods
+            if method not in {"GET", "HEAD", "OPTIONS"}
+        ]
+        assert writes
+        opened = [
+            f"{method} {route.path}"
+            for method, route in writes
+            if suspended_write_allowed(method, route.endpoint)
+        ]
+        assert opened == []
+
+    def test_finance_reads_open_only_the_members_own_requests(self):
+        """finance.request also opens funds, settings and approvers."""
+        from fastapi.routing import APIRoute
+
+        from app.api.v1.endpoints import finance, reimbursement_requests
+
+        reads = [
+            route
+            for module in (finance, reimbursement_requests)
+            for route in module.router.routes
+            if isinstance(route, APIRoute) and "GET" in route.methods
+        ]
+        paths = {endpoint_name(route.endpoint): route.path for route in reads}
+        assert SUSPENDED_FINANCE_READS <= set(paths)
+        opened = sorted(
+            route.path
+            for route in reads
+            if suspended_request_allowed("GET", route.endpoint)
+        )
+        assert opened == sorted(paths[name] for name in SUSPENDED_FINANCE_READS)
+        for path in (
+            "/funds",
+            "/settings",
+            "/approval-chains/route-preview",
+            "/budgets/options",
+            "/reimbursement-types",
+            "/reimbursement-requests/{request_id}/route-preview",
+        ):
+            assert path in paths.values()
+            assert path not in opened
+
+    def test_a_suspended_member_still_reads_their_own_dues(self):
+        """/my-dues needs only a sign-in and shows the caller's own dues."""
+        from app.api.v1.endpoints import finance
+
+        assert suspended_request_allowed("GET", finance.list_my_dues_endpoint)
+
+    def test_reads_elsewhere_are_unaffected(self):
+        from app.api.v1.endpoints import documents
+
+        assert suspended_request_allowed("GET", documents.list_folders)
+
+    def test_a_refused_change_stays_refused(self):
+        from app.api.v1.endpoints import finance
+
+        assert not suspended_request_allowed("POST", finance.create_purchase_request)
 
     def test_an_active_member_keeps_their_positions_grants(self):
         position = SimpleNamespace(permissions=["members.manage"])
@@ -314,7 +388,9 @@ class TestDocumentFolders:
             status="suspended", deleted_at=None, roles=[position], rank="chief"
         )
         assert _get_user_position_ids(member) == set()
-        assert _get_user_permissions(member) == set(SUSPENDED_MEMBER_PERMISSIONS)
+        assert _get_user_permissions(member) == SUSPENDED_MEMBER_PERMISSIONS - {
+            "finance.request"
+        }
 
         member.status = "active"
         assert _get_user_position_ids(member) == {"pos-chief"}
@@ -443,6 +519,8 @@ def _endpoint(name: str):
 
 INVENTORY_REQUEST = "app.api.v1.endpoints.inventory.create_equipment_request"
 EVENT_RSVP = "app.api.v1.endpoints.events.create_or_update_rsvp"
+FINANCE_FUNDS = "app.api.v1.endpoints.finance.list_restricted_funds"
+FINANCE_OWN_PURCHASES = "app.api.v1.endpoints.finance.list_purchase_requests"
 
 
 class TestReadOnlyByDefault:
@@ -534,6 +612,18 @@ class TestGetCurrentUserGate:
             methods=["POST"],
             dependencies=signed_in,
         )
+        app.add_api_route(
+            "/api/v1/finance/funds",
+            _endpoint(FINANCE_FUNDS),
+            methods=["GET"],
+            dependencies=signed_in,
+        )
+        app.add_api_route(
+            "/api/v1/finance/purchase-requests",
+            _endpoint(FINANCE_OWN_PURCHASES),
+            methods=["GET"],
+            dependencies=signed_in,
+        )
         return TestClient(app, cookies={"access_token": "t"})
 
     @staticmethod
@@ -560,6 +650,17 @@ class TestGetCurrentUserGate:
     def test_a_current_member_is_not_affected(self, monkeypatch):
         client = self._client(monkeypatch, self._user("active"))
         assert client.post("/api/v1/inventory/requests").status_code == 200
+
+    def test_a_suspended_member_reads_only_their_own_finance_records(self, monkeypatch):
+        client = self._client(monkeypatch, self._user("suspended"))
+        assert client.get("/api/v1/finance/purchase-requests").status_code == 200
+        response = client.get("/api/v1/finance/funds")
+        assert response.status_code == 403
+        assert response.json()["detail"] == SUSPENDED_READ_ONLY
+
+    def test_a_current_member_reads_the_funds(self, monkeypatch):
+        client = self._client(monkeypatch, self._user("active"))
+        assert client.get("/api/v1/finance/funds").status_code == 200
 
 
 class TestAuthorityByPosition:

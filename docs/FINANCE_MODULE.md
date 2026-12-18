@@ -774,20 +774,26 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
 - **No automatic close.** Starting a year never closes the current one; it is
   refused (400, naming the active year) until that year's close is begun. The
   start date is compared with the department's today (`resolve_org_today`).
-- **What each status admits** (`FinanceService._require_year_accepts`, read
+- **What each status admits** (`FinanceService.require_year_accepts`, read
   under a share lock on the year's row so it waits out a lock that is
-  landing). _New_ — create, edit, add a line item to, or submit a purchase
-  request, expense report or check request — needs a draft or active year.
-  _Finish_ — mark ordered/received/paid, cancel, pay an expense report, issue
-  or void a check — needs only a year that is not locked, so a closing year
-  settles its last bills. Approvals are not gated: a locked year has nothing
+  landing). Every request action — create, edit, add a line item to, submit,
+  mark ordered/received/paid, cancel, pay, issue or void — needs only a year
+  that is not locked. A closing year takes late requests _(owner decision
+  2026-12-18)_: last purchases arrive while the books close, a request draws
+  on the budget only once approved, and every submitted one holds the lock
+  back until it is settled. `GET /fiscal-years/options` offers a closing year
+  until it is locked, and the request forms label it **(Closing)**. Approvals are not gated: a locked year has nothing
   left to approve, which the lock's open-items rule guarantees. Budget
   amendments keep their own rule (refused only when locked).
 - **Open items** (`GET /fiscal-years/{id}/open-items`): purchase requests
   `submitted`, `pending_approval`, `approved`, `ordered` or `received`;
   expense reports and check requests `submitted`, `pending_approval` or
-  `approved`. Drafts are not open items — they moved no money and can no
-  longer be submitted. Each item carries `blocksLock`. The lock re-reads the
+  `approved`; reimbursement requests `pending_approval` (an approved one is a
+  promise to pay later, not money in flight). Drafts are not open items — they
+  moved no money, and once the year is locked they can no longer be submitted.
+  The lock reads them with NOWAIT locking reads, so a submission that
+  committed while it waited for the year is seen, and a request being changed
+  at that moment refuses the lock with "try again" rather than waiting. Each item carries `blocksLock`. The lock re-reads the
   list under the year's row lock and refuses while any blocking item is
   left, naming the count and the first five numbers.
 - **Outstanding cash advances** _(owner decision 2026-11-01, built
@@ -829,9 +835,8 @@ Receipts**, linked by `receipt_document_id`, migration `c0bf0b155719`).
   A draft has no approvers. Everyone else gets 404. Before this, the approvals
   queue linked an approver without `finance.manage` to a report that answered 404.
 - **The year's close.** Attaching a receipt also passes
-  `require_year_accepts`: a member's (`new`) is refused in a closing or locked
-  year; a finance manager's (`finish`) only in a locked one, so the office can
-  file evidence for what it is settling.
+  `require_year_accepts`, which refuses it only in a locked year: a closing
+  year still takes late reports, so it takes their receipts too.
 - **Screen.** _Expense report_ disables **Submit for Approval** while any line
   has no receipt, with the count of lines still missing one beside it.
 
@@ -1018,10 +1023,10 @@ lifecycle change.
 ## Reimbursement requests _(2026-12-16)_
 
 Approval asked for **before** a member spends, to be paid back later (EMT
-school, say). This is the first of five planned changes; it covers request
-types, filing and approval. Budget holds, next-year obligations, completion,
-payout, expiry and service commitments are not built, so an approved request
-holds no budget and pays nothing.
+school, say). Five planned changes: the first covered request types, filing
+and approval; the second (2026-12-18) the budget hold. Completion, payout,
+expiry and service commitments are not built, so an approved request pays
+nothing yet.
 
 - **Models** (`app/models/reimbursement_request.py`, migration
   `5999bec5c672`, three new tables): `ReimbursementRequestType` (name unique
@@ -1049,8 +1054,38 @@ holds no budget and pays nothing.
   category and the amount; with none, a finance approver decides it by hand.
 - **Shared approval engine**: `ApprovalEntityType.REIMBURSEMENT_REQUEST` in
   the queue, route preview, notifications, second approval and
-  `DUAL_APPROVAL_TYPES`. Approval sets `approved` only; it charges no fund
-  and encumbers no budget.
+  `DUAL_APPROVAL_TYPES`. Approval charges no restricted fund; what it holds
+  on a budget line is below.
+- **Budget hold** (`app/services/reimbursement_request_budget.py`, migration
+  `0a59b9714001`; owner decisions 2026-12-16 and 2026-12-18). A request
+  carries `budget_id`, the line it comes out of: chosen on the form from
+  `GET /finance/budgets/options?reimbursement_type_id=…` (the year's lines in
+  the type's category and the categories below it), or, when none was chosen,
+  the year's one such line, settled at submit. Several lines and no choice
+  refuse the submit ("Choose which budget line this request comes out of");
+  none leaves the request with no line, holding nothing. A chosen line is
+  checked for year, category, the charge rules and an active category.
+  - **Active or closing year**: approval (`_finalize_approval`) encumbers
+    `total_amount` and stamps `budget_held_at`, under the line's hard ceiling,
+    so a line without room refuses the approval (409).
+  - **Draft year**: approval holds nothing. The request is a planned cost:
+    `BudgetResponse.amount_planned` per line, a note on **Budgets**, and
+    `budget_hold: "planned"` on the request. `activate_fiscal_year` holds
+    every planned request as the year starts (a request filed before its line
+    existed takes the year's one matching line then), and refuses to start
+    the year, naming each short line and its requests, when a line cannot
+    hold what was promised.
+  - **Cancelled after approval**: the hold is released, except in a locked
+    year, whose figures are final: there the cancel is refused and not
+    offered.
+  - The line candidates (picker, automatic choice, year start) are the same
+    set: in the type's category or below, under an active category, and open
+    to the member under the charge rules (`finance.manage` is exempt).
+  - The migration's downgrade releases every approved request's hold before
+    dropping the columns, leaving other holds on the line alone.
+  - The line's activity lists a held request as `reimbursement_request`,
+    encumbered. An approved request does not yet hold the year's lock back:
+    nothing pays it until the payout change.
 - **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
   `GET /finance/reimbursement-types` (`finance.request`, `.view` or
   `.manage`), `POST`/`PUT`/`DELETE` (`finance.manage`; delete is 409 while

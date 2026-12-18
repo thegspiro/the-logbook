@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**465 tables · 7035 columns · 1534 foreign keys**
+**465 tables · 7037 columns · 1535 foreign keys**
 
 ---
 
@@ -784,7 +784,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`reimbursement_request_documents`](#reimbursement_request_documents) | `ReimbursementRequestDocument` | 6 | A file attached to a reimbursement request, under one of its type's |
 | [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 14 | A kind of reimbursement a department pre-approves, and its rules. |
-| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 25 | A member's request to be paid back for something they have yet to buy. |
+| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 27 | A member's request to be paid back for something they have yet to buy. |
 
 ### Scheduling_Module_Config
 
@@ -11642,6 +11642,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `request_type_id` | VARCHAR(36) | no | FK, IDX |  | → `reimbursement_request_types.id` ON DELETE RESTRICT |
 | `fiscal_year_id` | VARCHAR(36) | no | FK |  | → `fiscal_years.id` ON DELETE CASCADE |
 | `requested_by` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE RESTRICT |
+| `budget_id` | VARCHAR(36) | yes | FK, IDX |  | → `budgets.id` ON DELETE SET NULL |
+| `budget_held_at` | DATETIME | yes |  |  |  |
 | `title` | VARCHAR(300) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
 | `vendor` | VARCHAR(300) | yes |  |  |  |
@@ -11664,6 +11666,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Indexes**
 
+- `ix_reimbursement_requests_budget_id` (`budget_id`)
 - `ix_reimbursement_requests_org_requester_fy` (`organization_id`, `requested_by`, `fiscal_year_id`)
 - `ix_reimbursement_requests_org_status` (`organization_id`, `status`)
 - `ix_reimbursement_requests_request_type_id` (`request_type_id`)
@@ -16853,6 +16856,17 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `budgets` | `category_id` | CASCADE | no |
 | `reimbursement_request_types` | `budget_category_id` | SET NULL | yes |
 
+### → `budgets` (6 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `budget_amendments` | `budget_id` | CASCADE | no |
+| `budget_requests` | `budget_id` | SET NULL | yes |
+| `check_requests` | `budget_id` | SET NULL | yes |
+| `expense_line_items` | `budget_id` | SET NULL | yes |
+| `purchase_requests` | `budget_id` | SET NULL | yes |
+| `reimbursement_requests` | `budget_id` | SET NULL | yes |
+
 ### → `check_template_compartments` (6 references)
 
 | From table | Column | On delete | Nullable |
@@ -16939,16 +16953,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `attendance_waiver_email_sends` | `request_id` | CASCADE | no |
 | `attendance_waiver_request_actions` | `request_id` | CASCADE | no |
 | `meeting_attendees` | `waiver_request_id` | SET NULL | yes |
-
-### → `budgets` (5 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `budget_amendments` | `budget_id` | CASCADE | no |
-| `budget_requests` | `budget_id` | SET NULL | yes |
-| `check_requests` | `budget_id` | SET NULL | yes |
-| `expense_line_items` | `budget_id` | SET NULL | yes |
-| `purchase_requests` | `budget_id` | SET NULL | yes |
 
 ### → `email_templates` (5 references)
 

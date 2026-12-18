@@ -305,12 +305,27 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
     const exampleNeeded = rating !== null && item.require_example_for.includes(rating);
     const justify = evaluator && needsJustification(answer, suggestion);
     const ratingLabel = levels.find((l) => l.value === rating)?.label;
+    // A goal review with no earlier goals asks nothing of this member, so it
+    // is set apart from the items that do rather than left looking unanswered.
+    const notAsked = item.tool === 'goal_review' && goals.length === 0;
 
     return (
       <li key={item.key} className="border-theme-surface-border border-t pt-4 first:border-t-0 first:pt-0">
-        <fieldset disabled={readOnly}>
-          <legend className="text-theme-text-primary font-medium">
+        <fieldset
+          disabled={readOnly}
+          className={
+            notAsked
+              ? 'border-theme-surface-border bg-theme-surface-secondary rounded-lg border border-dashed p-3'
+              : undefined
+          }
+        >
+          <legend className={`font-medium ${notAsked ? 'text-theme-text-secondary px-1' : 'text-theme-text-primary'}`}>
             {item.label}
+            {notAsked && (
+              <span className="badge bg-theme-surface text-theme-text-secondary ml-2 align-middle">
+                Not asked on this review
+              </span>
+            )}
             {flaggedKeys.has(item.key) && (
               <span className="badge ml-2 bg-amber-500/15 align-middle text-amber-900 dark:text-amber-200">
                 Flagged at calibration

@@ -278,6 +278,13 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
                     styles["body"],
                 )
             )
+            if grade.get("confirmed"):
+                body.append(
+                    Paragraph(
+                        f"<i>{esc(grade.get('confirmed')).capitalize()}.</i>",
+                        styles["body"],
+                    )
+                )
             if grade.get("override"):
                 body.append(
                     Paragraph(

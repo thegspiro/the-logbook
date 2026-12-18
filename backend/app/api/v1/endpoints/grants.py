@@ -1252,8 +1252,8 @@ async def list_public_names_waiting(
     current_user: User = Depends(require_permission("fundraising.manage")),
 ):
     """
-    How many donor names are waiting for review, for each campaign that is
-    marked for the public website and set to show names. A campaign with
+    How many donor names are waiting for review, for each Active campaign
+    that is marked for the public website and set to show names. A campaign with
     none waiting is left out. Counts only: no name is returned.
 
     **Authentication required**

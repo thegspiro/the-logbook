@@ -1796,30 +1796,72 @@ class TestYearEndClose:
         closing = await _call(db_session, dept["treasurer"], "GET", path)
         assert closing.json()["closeDue"] is False
 
-    async def test_a_closing_year_takes_nothing_new(self, db_session, dept):
+    async def test_a_closing_year_still_takes_late_requests(self, db_session, dept):
+        """Owner decision 2026-12-18: last-minute purchases are filed while the
+        books close; each draws on the budget only when it is approved."""
         service = FinanceService(db_session)
         draft = _purchase(dept, "PR-CLOSE-1", PurchaseRequestStatus.DRAFT)
         db_session.add(draft)
         await db_session.flush()
         await _year_action(db_session, dept, "begin-close", year="active")
 
-        with pytest.raises(ValueError, match="closing for year-end"):
+        raised = await service.create_purchase_request(
+            dept["org_id"],
+            dept["treasurer"].id,
+            fiscal_year_id=dept["active"],
+            title="Hose",
+            estimated_amount=Decimal("90.00"),
+        )
+        submitted = await service.submit_purchase_request(draft.id, dept["org_id"])
+        check = await service.create_check_request(
+            dept["org_id"],
+            dept["treasurer"].id,
+            fiscal_year_id=dept["active"],
+            payee_name="Hose Co",
+            amount=Decimal("90.00"),
+        )
+
+        assert raised.status == PurchaseRequestStatus.DRAFT
+        assert submitted.status != PurchaseRequestStatus.DRAFT
+        assert check.fiscal_year_id == dept["active"]
+
+    async def test_a_late_request_holds_the_lock_back(self, db_session, dept):
+        service = FinanceService(db_session)
+        await _year_action(db_session, dept, "begin-close", year="active")
+        late = await service.create_purchase_request(
+            dept["org_id"],
+            dept["treasurer"].id,
+            fiscal_year_id=dept["active"],
+            title="Hose",
+            estimated_amount=Decimal("90.00"),
+        )
+        await service.submit_purchase_request(late.id, dept["org_id"])
+
+        with pytest.raises(ValueError, match="open item"):
+            await service.lock_fiscal_year(
+                dept["active"],
+                dept["org_id"],
+                locked_by=dept["treasurer"].id,
+                notes="Reconciled",
+            )
+
+    async def test_a_locked_year_takes_nothing_new(self, db_session, dept):
+        service = FinanceService(db_session)
+        await _year_action(db_session, dept, "begin-close", year="active")
+        await service.lock_fiscal_year(
+            dept["active"],
+            dept["org_id"],
+            locked_by=dept["treasurer"].id,
+            notes="Reconciled",
+        )
+
+        with pytest.raises(ValueError, match="is locked"):
             await service.create_purchase_request(
                 dept["org_id"],
                 dept["treasurer"].id,
                 fiscal_year_id=dept["active"],
                 title="Hose",
                 estimated_amount=Decimal("90.00"),
-            )
-        with pytest.raises(ValueError, match="closing for year-end"):
-            await service.submit_purchase_request(draft.id, dept["org_id"])
-        with pytest.raises(ValueError, match="closing for year-end"):
-            await service.create_check_request(
-                dept["org_id"],
-                dept["treasurer"].id,
-                fiscal_year_id=dept["active"],
-                payee_name="Hose Co",
-                amount=Decimal("90.00"),
             )
 
     async def test_a_closing_year_finishes_what_was_submitted(self, db_session, dept):
