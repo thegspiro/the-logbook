@@ -7618,14 +7618,15 @@ result. If the item is in the self-evaluation, the member rates them too.
   signatures, but **do not count toward any grade**.
 - When the previous review set no goals, or there is no previous review, the
   item reads "There are no goals from an earlier review on this form, so there
-  is nothing to rate here." and asks for nothing.
+  is nothing to rate here." and asks for nothing. It is set apart in a
+  dashed, shaded box marked **Not asked on this review**.
 - The builder's preview follows the member picked under **Figures from**: it
   shows the goals that member's last finalized review on this form set, or the
   sentence above when there is none, as on a first review. With sample
   figures it shows one example goal. A form that has not been saved yet has no
   earlier reviews, so every member shows the sentence.
 
-![Preview with Delia Okonkwo chosen under Figures from; Last year's goals explains that there is nothing to rate on a first review](./images/02-197-evaluation-preview-goal-review-member.png)
+![Preview with Delia Okonkwo chosen under Figures from; Last year's goals sits in a dashed box marked Not asked on this review and explains that there is nothing to rate on a first review](./images/02-197-evaluation-preview-goal-review-member.png)
 
 ### Period results and export _(2026-11-20)_
 
