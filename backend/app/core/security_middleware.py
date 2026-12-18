@@ -990,6 +990,8 @@ async def check_rate_limit(
     lockout_seconds: int = 1800,
     scope: str = "auth",
     account: str | None = None,
+    *,
+    across_addresses: bool = False,
 ) -> None:
     """
     Dependency to check rate limits.
@@ -1010,6 +1012,13 @@ async def check_rate_limit(
     allowance. It is appended after a ``#`` (which neither an IPv4 nor an IPv6
     address contains), leaving the scope prefix ``_scope_of`` reads unchanged.
 
+    ``across_addresses=True`` counts ``account`` once wherever it comes from,
+    in place of once per address: for an action a signed-in member takes that
+    sends something, where a member on several networks at once must not get
+    the allowance on each. Sign-in keeps the per-address bucket, since before
+    sign-in the account is only what the request claims. The address is left
+    out of the key entirely, and ``*`` stands in for it, which no address is.
+
     ``lockout_seconds=0`` on the in-memory fallback means the plain sliding
     window, the same behaviour Redis gives — no lockout beyond it.
 
@@ -1025,14 +1034,19 @@ async def check_rate_limit(
     if not settings.RATE_LIMIT_ENABLED:
         return
 
-    # Use the proxy-aware client IP so that, behind a reverse proxy (nginx,
-    # Docker, load balancer), each real client gets its own bucket. Keying on
-    # request.client.host would collapse every client to the proxy's IP —
-    # letting 5 failed logins from any one client trip the shared bucket and
-    # lock out everyone (global DoS). get_client_ip() only trusts forwarded
-    # headers from configured TRUSTED_PROXY_IPS, so it is not spoofable.
-    client_ip = get_client_ip(request)
-    identifier = f"{client_ip}#{account}" if account else client_ip
+    if across_addresses:
+        if not account:
+            raise ValueError("across_addresses needs an account to count")
+        identifier = f"*#{account}"
+    else:
+        # Use the proxy-aware client IP so that, behind a reverse proxy (nginx,
+        # Docker, load balancer), each real client gets its own bucket. Keying on
+        # request.client.host would collapse every client to the proxy's IP —
+        # letting 5 failed logins from any one client trip the shared bucket and
+        # lock out everyone (global DoS). get_client_ip() only trusts forwarded
+        # headers from configured TRUSTED_PROXY_IPS, so it is not spoofable.
+        client_ip = get_client_ip(request)
+        identifier = f"{client_ip}#{account}" if account else client_ip
 
     # Try Redis-backed sliding-window rate limiting first
     try:
@@ -1844,6 +1858,7 @@ class SecurityMonitoringMiddleware:
         "/api/v1/inventory/not-seen/export",
         "/api/v1/medical-supplies/items/export",
         "/api/v1/medical-supplies/lots/export",
+        "/api/v1/meetings/waiver-requests/report/export",
         "/api/v1/nfc-tags/taps/export",
         "/api/v1/organization/template/export",
         "/api/v1/reports/export",
@@ -1854,6 +1869,7 @@ class SecurityMonitoringMiddleware:
         "/api/v1/training/module-config/my-training/export",
         "/api/v1/training/reports/export",
         "/api/v1/training/skills-testing/tests/export/csv",
+        "/api/v1/training/waivers/requests/report/export",
         "/api/v1/users/leave-requests/export",
         "/api/v1/users/me/data-export",
     }

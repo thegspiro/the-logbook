@@ -16,6 +16,7 @@ waiting on an owner decision are collected at the end under
 - [Meeting quorum](#meeting-quorum)
 - [Elections](#elections)
 - [Voting eligibility by meeting attendance](#voting-eligibility-by-meeting-attendance)
+- [Length of service](#length-of-service)
 - [Training compliance](#training-compliance)
 - [Leave and waiver proration](#leave-and-waiver-proration)
 - [Training program progress](#training-program-progress)
@@ -23,8 +24,10 @@ waiting on an owner decision are collected at the end under
 - [Evaluation grades](#evaluation-grades)
 - [Knowledge tests and skills tests](#knowledge-tests-and-skills-tests)
 - [Finance](#finance)
+- [Apparatus](#apparatus)
 - [Inventory stock levels](#inventory-stock-levels)
 - [Event capacity](#event-capacity)
+- [Event attendance rate](#event-attendance-rate)
 - [Open questions](#open-questions)
 
 ---
@@ -122,12 +125,18 @@ deleted.
   is reported as met with 0 required.
 - 67% of 9 members is 6.03, so 7 are required; 6 of 9 (66.7%) is not
   quorum.
-- **Approved minutes are frozen.** Once minutes are approved, the stored
-  `quorum_met` and present count are reported as recorded rather than
-  recalculated against today's roster. The _required_ figure and the
-  description are still recomputed from today's active-member count, so on an
-  old meeting they can disagree with the stored result (see
-  [Open questions](#open-questions)).
+- **Approved minutes are frozen.** Every calculation records the result
+  (`quorum_met`, `quorum_count`) together with the bar it was graded against
+  (`quorum_required`) and its description (`quorum_basis`). Once minutes are
+  approved those four are reported as recorded, so a department that has
+  grown since still sees the bar the meeting had. Minutes approved before the
+  bar was recorded show their stored result beside a bar rebuilt from today's
+  roster, the only figure left for them. A calculation made while quorum
+  checking is off clears any earlier result and records "Quorum checking not
+  enabled" as the basis, so the minutes show no quorum line rather than a
+  pass no rule decided; approved minutes keep that, whatever the setting is
+  later. The four fields are part of the sealed approval snapshot that
+  verification compares.
 - Concurrent check-ins lock the minutes row, so two arrivals at once cannot
   undercount.
 
@@ -178,6 +187,7 @@ _qualifies_; the seats then go to the highest qualifiers.
 | `most_votes`    | has at least one vote; the top count wins                           |
 | `majority`      | `votes ≥ floor(total / 2) + 1` — strictly more than half            |
 | `supermajority` | `percentage ≥ victory_percentage` (default 67)                      |
+| `two_thirds`    | `votes × 3 ≥ total × 2` — exactly two-thirds, no percentage         |
 | `threshold`     | `votes ≥ victory_threshold`, else `percentage ≥ victory_percentage` |
 
 A ballot item (a motion, a bylaw amendment) may override the election's
@@ -189,12 +199,18 @@ method, condition and percentage; the item's rule is the one applied.
   `threshold`, two candidates clearing the bar (possible in approval voting)
   do not both win; the seat goes to the higher count, and a tie for it
   follows the tie policy.
-- **Supermajority and threshold percentages are compared after rounding to
-  two decimals.** 66.995% displays as 67.00% and passes a 67% bar, by the
-  owner's rule that bars compare the figure shown.
-- **`victory_percentage` is a whole number.** An exact two-thirds cannot be
-  expressed: at 67, 6 of 9 (66.67%) fails; at 66, 66.0% passes. Owner
-  decision pending.
+- **A candidate's share is cut, not rounded, to two decimals.** 136 of 203
+  (66.995%) shows as 66.99% and fails a 67% bar; it used to show 67.00% and
+  pass. The bar is checked on the counts (`votes x 100 >= bar x total`), and
+  cutting the share keeps the figure shown in agreement with it, as the
+  owner's rule that bars compare the figure shown requires. 2 of 3 shows as
+  66.66%.
+- **`victory_percentage` is a whole number**, so it cannot express an exact
+  two-thirds: at 67, 6 of 9 (66.67%) fails; at 66, 65 of 99 passes. The
+  `two_thirds` victory condition (owner decision 2026-12-14) compares the
+  fraction itself, `votes x 3 >= total x 2`, for an election or a single
+  ballot item. Its bar is the fraction, not a percentage, so 2 of 3 carries
+  while its share still shows as 66.66%.
 - **Approve/Deny items are never ranked.** On a ranked-choice ballot, a
   motion is still counted by plurality with one seat and its own condition.
 
@@ -237,8 +253,17 @@ repeat until a winner, a tie, or one candidate remains
 - Ranked choice ignores the victory condition: it always elects by the
   runoff above. A supermajority cannot be required of a ranked race.
 - Ranked choice is refused for multi-seat races.
-- **A tie for last place in an earlier round is broken by candidate id**,
-  which is effectively arbitrary. Owner decision pending.
+- **A tie for last place follows the department's rule** _(2026-12-15)_,
+  set under Election Settings and copied to each election as
+  `rcv_last_place_tie`. `eliminate_all` drops every tied candidate together;
+  `runoff` stops the count for a runoff of the remaining field. The default,
+  `earlier_rounds`, goes to the earlier rounds: of the
+  candidates level at the bottom, the one with fewer votes in the most recent
+  earlier round that separated them is eliminated. A tie no earlier round
+  separates, below other candidates, is settled by a fixed draw (the lowest
+  candidate id; ids are random, and a recount repeats the draw).
+- **A round in which every remaining candidate is level is a tie** for the
+  seat and follows the tie policy, however many candidates remain.
 - A level final round between the last two is a tie and follows the tie
   policy, and a ranked race with no ballots elects nobody (fixed
   2026-12-12; until then the count eliminated one of the pair by id).
@@ -255,8 +280,11 @@ resolve it. A race left without a
 winner by a tie re-runs between the tied candidates and
 everyone who finished above them. Otherwise
 `top_two` advances the top two (a multi-seat race keeps one more than its
-seats) and `eliminate_lowest` drops only the last; a tie at that cut line is
-broken by ballot order. A race with no more candidates than seats has no
+seats) and `eliminate_lowest` drops only the last, and only while more
+candidates than seats remain after it (otherwise it keeps the top-two field,
+so a 3-3 race under `majority` runs off between both; before 2026-12-15 it
+drafted a runoff with one candidate); a tie at that cut line is broken by
+ballot order. A race with no more candidates than seats has no
 runoff. Motions never run off.
 
 ---
@@ -283,6 +311,45 @@ election eligibility check.
 100%, not as a failing record. The comparison uses the rounded figure. A
 "last N meetings" mode counts meetings attended out of the last N instead of
 a percentage.
+
+---
+
+## Length of service
+
+**Plain words.** A member's years of service, which tier advancement grades
+and the profile and ID card show as "Member since", add up the stints they
+served. Time away between stints is not counted.
+
+```
+closed stint      = end date − start date + 1 day   (the end date is a day served)
+open stint        = today − start date              (today is not yet counted)
+credited days     = sum of stints that count toward service
+member since      = today − credited days
+                    (a separated member: the day after their last day − credited days)
+years of service  = completed anniversaries from member since to today
+```
+
+**Code.** `_days`, `summarize` and `service_since` in
+[`member_service_history_service.py`](../backend/app/services/member_service_history_service.py).
+The rejoin dialog's "Earlier service" preview
+([`RejoinServiceFields.tsx`](../frontend/src/components/RejoinServiceFields.tsx))
+counts the typed last day the same way.
+
+**Exceptions.**
+
+- The end date is the member's last day of service, so a stint from
+  1 January 2000 to 31 December 2019 is twenty years, and a stint that starts
+  and ends on the same day is one day (owner decision 2026-12-15).
+- An open stint does not count today, so a member who never left reaches each
+  year on their hire-date anniversary, exactly as the hire-date rule always
+  gave them.
+- Stints cannot overlap, and the next stint must start after the previous
+  one's last day, so no day is counted twice.
+- A separated member with no recorded stints is counted from hire date to the
+  day their status last changed, which is an estimate; the rejoin dialog asks
+  for the real last day.
+- Earlier stints a department chose to restart from are shown as prior
+  service and are not counted.
 
 ---
 
@@ -314,7 +381,18 @@ total.
 
 **Grading date (`as_of`).** Today, or the last day of last month when the
 department (or the requirement) excludes the current month. Every window is
-measured from `as_of`, never from the viewer's clock.
+measured from `as_of`, never from the viewer's clock. A record dated after
+`as_of` is not counted, even where an annual, quarterly or biannual window
+runs past it, so the month rows add up to the total. The department can
+instead count credit dated in the excluded month through today
+(`compliance_configs.count_excluded_month`, **Counts now**, 2026-12-15): the
+cut-off is then today for every kind of credit, a rolling window's end moves
+to today, and only the deadline stays at `as_of`. Nothing dated after today
+counts either way. A certificate's expiry
+is the exception: it is read against the department's real date, so a card
+that lapsed earlier this month is expired while the month is excluded (owner
+decision D2, 2026-12-14). A compliance-officer report for a period that has
+ended is graded as of its last day with that last month counted.
 
 **Freshness (`recency_days`).** Narrows the window further: a completion
 older than `as_of − recency_days` does not count. A record with no completion
@@ -322,15 +400,15 @@ date never counts when a freshness window is set.
 
 ### Whether one requirement is met
 
-| Type                                         | Met when                                                           |
-| -------------------------------------------- | ------------------------------------------------------------------ |
-| Hours                                        | raw hours in the window ≥ prorated target (`meets_required_hours`) |
-| Shifts, calls                                | count in the window ≥ prorated target (whole units, rounded down)  |
-| Courses                                      | every listed course completed in the window                        |
-| Certification                                | a current, unexpired certificate                                   |
-| Session attendance                           | sessions attended ≥ `ceil(required_pct × sessions_charged / 100)`  |
-| Evaluated shifts/calls, transports, refusals | credited units in the window ≥ prorated target                     |
-| Skills evaluation, knowledge test            | a credited result in the window                                    |
+| Type                                         | Met when                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Hours                                        | hours in the window, to the quarter hour, ≥ prorated target (`meets_required_hours`; see [Reporting hours](#reporting-hours)) |
+| Shifts, calls                                | count in the window ≥ prorated target (whole units, rounded down)                                                             |
+| Courses                                      | every listed course completed in the window                                                                                   |
+| Certification                                | a certificate not expired as of the real date (not `as_of`)                                                                   |
+| Session attendance                           | sessions attended ≥ `ceil(required_pct × sessions_charged / 100)`                                                             |
+| Evaluated shifts/calls, transports, refusals | credited units in the window ≥ prorated target                                                                                |
+| Skills evaluation, knowledge test            | a credited result in the window                                                                                               |
 
 **Exceptions.**
 
@@ -398,6 +476,11 @@ needed  = base target / months in the window     (72 hours over 12 months = 6)
 The needed pace uses the unprorated target: leave lowers what a member owes,
 not the pace the department set.
 
+**Year-crossing window.** For an annual window such as November to January,
+"months in the window" is the configured cycle (three), not the window kept
+open afterwards for late completions (`proration_window`). A month row after
+the cycle adds its hours to the average but not a month.
+
 ---
 
 ## Leave and waiver proration
@@ -434,6 +517,10 @@ adjusted target = base target × active months / total months
   has already met.
 - Course-count targets are not prorated: two of four required courses is 50%
   however much of the period was excused.
+- **Year-crossing window.** The window prorated over is the configured cycle
+  (`proration_window` in `training_compliance.py`), not the window stretched
+  to keep late completions counting: 12 hours over November to January with
+  December on leave owes 8 on 1 February as on 31 January.
 
 ---
 
@@ -467,10 +554,20 @@ by `frontend/src/utils/hoursFormatting.ts`.
   before it is compared with the target (`meets_required_hours`), in
   training and admin hours alike. A consequence the owner accepted: a member
   can be graded as meeting a target while up to 7.5 minutes short (7 h 53 m
-  shows as 8 and meets 8). The target is compared as entered, since a
+  shows as 8 and meets 8). The percentage beside it is of the figure shown
+  too, so the shift compliance report reads 100% for that member rather than
+  98.5%. The target is compared as entered, since a
   prorated target is not on the quarter, and a total that meets it as
   recorded meets it too: rounding only ever helps (1.83 recorded against a
-  1.83 target is met although it shows as 1.75).
+  1.83 target is met although it rounds to 1.75). A member graded as meeting
+  it reads 100% on the shift compliance report in that case too.
+- **Screens print the graded figure.** My Training's card, monthly panel and
+  upcoming list, the Compliance Matrix, the profile's admin hours and the
+  department overview print the quarter-hour total, except that a total
+  rounding would drop below an off-quarter target it meets is printed as
+  recorded (`formatHoursTowardTarget`), so the printed figure reaches the
+  target exactly when the requirement is met. A met matrix cell draws a full
+  bar.
 - **Programs are the exception.** A training program's hours requirement is
   complete only once the recorded total reaches the target
   (`compliance_projection`, `meets_recorded_hours`), because completing a
@@ -567,17 +664,105 @@ budget-vs-actual report in
 A report run for a past date has no commitment figure, since past
 commitments are not recorded.
 
-**Exception.** The fiscal-year summary (`GET /finance/budgets/summary`)
-reports `percent_used` as **spent only**, excluding commitments, while every
-line reports spent plus committed. No screen shows the summary figure today
-(the dashboard draws its gauges from the amounts), but anything reading the
-API sees two different meanings.
+The fiscal-year summary (`GET /finance/budgets/summary`) uses the same
+rule: spent plus committed over the total budgeted, so its share used matches
+the remaining figure beside it (decided 2026-12-15).
+
+### Grant report
+
+Code: `get_grant_report` in
+[`grant_service.py`](../backend/app/services/grant_service.py).
+
+- **Awarded** totals the applications in the funded statuses (awarded,
+  active, reporting, closed); **requested** totals every application in range.
+  Both are summed as `Decimal` and converted once.
+- **Success rate** = awarded ÷ (awarded + denied) × 100, to 1 decimal.
+  Applications still being prepared or under review are left out of
+  both sides; with none decided it reads 0.
+- **Compliance tasks.** Overdue counts the tasks marked Overdue and every
+  pending or in-progress task whose due date is before the department's
+  today; Pending counts the open tasks not yet past due. A task due today is
+  not overdue.
+- **Spending by category** sums each budget line's `amount_spent`, so an
+  expenditure recorded without a budget line counts in total spent but in no
+  category.
+
+### Store sales-tax rate
+
+Entered as a percentage to at most three decimal places and stored as a
+fraction to five (`store_settings.tax_rate`, `NUMERIC(7, 5)`), so New York
+City's 8.875% is kept as 0.08875. The settings form rounds both ways (a stored
+0.0725 shows as 7.25, not 7.249999999999999) and the server settles any
+floating-point remainder to five places.
 
 ### Fundraising progress
 
 `percent = floor(raised × 100 / goal)` — rounded down, so a campaign reads
 100% only once the goal is actually met. Code:
 [`public_site_fundraising.py`](../backend/app/services/public_site_fundraising.py).
+
+### Store order totals
+
+Code: `create_order` and `_price_lines` in
+[`storefront_service.py`](../backend/app/services/storefront_service.py);
+the checkout preview is `computeCartTotals` in
+`frontend/src/modules/storefront/store/storefrontStore.ts`.
+
+```
+unit price  = product price + variant price change + personalization charge
+line total  = unit price × quantity
+subtotal    = Σ line totals
+tax         = (Σ taxable line totals) × tax rate     rounded to the cent
+total       = subtotal + tax + flat shipping (shipped orders only)
+```
+
+- Every step rounds to the cent, a half cent up, matching the preview: 7% of
+  1.50 is 0.105 and is charged as 0.11.
+- Tax is figured once on the taxable subtotal, not per line, so it is never
+  more than half a cent away from the exact figure.
+- A variant can lower the price but not below zero; such a product is refused
+  when it is saved.
+- An order whose total is 0 is recorded as paid.
+
+---
+
+## Apparatus
+
+Code: [`apparatus_service.py`](../backend/app/services/apparatus_service.py).
+
+**Next NFPA test due.** Taken from, in order: the date the last completed
+test recorded as its next due date; the earliest open scheduled test; the
+maintenance type's calendar interval counted from the last test
+(`relativedelta`, so a monthly test from 31 January falls due on 28 or 29
+February). A distance or engine-hours interval gives no date.
+
+**NFPA standing.**
+
+```
+overdue          next due < today
+never_performed  no test recorded and nothing scheduled (reported, not alarmed)
+scheduled        no test recorded but one is scheduled
+due_soon         next due ≤ today + 30 days (NFPA_DUE_SOON_DAYS)
+current          otherwise
+```
+
+**Maintenance overdue.** An open record is overdue once its due date is
+before the department's today. The stored `is_overdue` flag is set when a
+record is saved and swept forward daily by `run_mark_overdue_maintenance`, so
+a record nobody touched still turns overdue the day after it is due. The
+fleet summary's "due soon" count (due within 30 days) includes the overdue
+records; the overdue count is a subset of it.
+
+**Odometer and engine hours.** A fuel log moves `current_mileage` and
+`current_hours` forward only: a fill logged late with a lower reading is kept
+on the log but does not roll the apparatus back. Editing the apparatus, or a
+status change that states a reading, sets the figure as entered, which is how
+a wrong reading is corrected.
+
+**Exceptions.**
+
+- A fuel log's `total_cost` is stored as entered; it is not checked against
+  gallons × price per gallon.
 
 ---
 
@@ -604,6 +789,27 @@ Measured in seats, so guests a member brings count and volunteers do not.
 No `max_attendees` means no percentage. Code:
 [`event_service.py`](../backend/app/services/event_service.py).
 
+## Event attendance rate
+
+```
+event rate   = checked in / Going × 100        (1 decimal in the report)
+average rate = mean of the event rates
+```
+
+An event has a rate only once it has ended and if anyone answered Going. A
+Not going, Maybe or waitlisted answer is not a no-show, and an event still to
+come cannot have been missed, so neither lowers the average. Cancelled and
+draft events are left out. A walk-in who checked in without answering Going
+counts in the numerator, so an event can read above 100%.
+
+The events dashboard (`get_analytics_summary`, owner decision W21-6) and the
+Reports page's Event Attendance report (`_generate_event_attendance` in
+[`reports_service.py`](../backend/app/services/reports_service.py)) both read
+this rule from
+[`event_attendance_rate.py`](../backend/app/services/event_attendance_rate.py),
+its one definition. The administration hub's 90-day tile pools its events instead and
+counts only checked-in members who answered Going.
+
 ---
 
 ## Open questions
@@ -611,11 +817,7 @@ No `max_attendees` means no percentage. Code:
 Items found in the 2026-12-12 review that are choices rather than plain bugs,
 awaiting the owner:
 
-1. **Two-thirds.** `victory_percentage` cannot express an exact two-thirds.
-2. **Ranked-choice elimination ties** are broken by candidate id.
-3. **Quorum on approved minutes** recomputes the required count from today's
-   roster beside the stored result.
-4. **Budget summary `percent_used`** excludes commitments; every line
-   includes them.
-5. **Empty sets** return different values in different modules (table
+1. **Two-thirds.** Resolved 2026-12-14: the `two_thirds` victory condition
+   (see Elections above).
+2. **Empty sets** return different values in different modules (table
    above).

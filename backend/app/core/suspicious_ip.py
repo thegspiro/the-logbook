@@ -4,9 +4,10 @@ Suspicious-IP throttling for authentication routes.
 Complements, rather than duplicates, the two brute-force controls that already
 exist:
 
-* ``check_rate_limit`` caps how *fast* one IP may call an auth endpoint
-  (5 logins/minute). It counts every attempt, successful or not, over a short
-  window.
+* ``check_rate_limit`` caps how *fast* sign-in may be attempted: 5 a minute
+  for one account from one address, 30 a minute for the address as a whole
+  (``rate_limit_login`` in ``security_middleware``). It counts every attempt,
+  successful or not, over a short window.
 * The account lockout in ``auth_service`` caps how many consecutive failures one
   *account* tolerates before it is locked.
 

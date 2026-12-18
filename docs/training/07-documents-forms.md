@@ -177,9 +177,7 @@ the positions chosen for it.
   has no positions yet." Before, both read "No positions could be loaded."
   with no way to retry.
 
-> **Screenshot needed** (`07-57-folder-positions-load-failed.png`): **Create
-> Folder** with **Specific positions** chosen and the positions list failed:
-> "Could not load the positions. …" with **Try again**.
+![The Create Folder dialog with Specific positions selected and a Try again button after the positions failed to load](./images/07-57-folder-positions-load-failed.png)
 
 ### Managing a Folder
 
@@ -201,9 +199,7 @@ settings:
   deleted too, and it cannot be undone. **Delete folder and contents**
   confirms; **Keep it** backs out.
 
-> **Screenshot needed** (`07-53-move-folder-load-failed.png`): **Manage
-> folder → Move** with a level that failed to load: "The folders here could
-> not be loaded." and **Try again**.
+![Manage folder shows the Move list's load failure and a Try again button](./images/07-53-move-folder-load-failed.png)
 
 **A folder only administrators could open is confirmed first.** Creating a
 folder, changing who can open it, or moving it could leave a folder no active
@@ -277,9 +273,7 @@ retry." See [Location in the Photos You Upload](./17-privacy-data-rights.md#loca
   a tablet the table ran past the edge of its card and its last columns had
   to be scrolled to sideways.
 
-> **Screenshot needed** (`07-58-documents-list-cards-tablet.png`):
-> **Documents & Files** in **List view** on a tablet (about 820px wide),
-> showing documents as cards with a long name wrapping onto two lines.
+![At tablet width, Documents and Files in List view shows cards with labeled fields and a long document name on two lines](./images/07-58-documents-list-cards-tablet.png)
 
 - **Published minutes and property return reports open in place**
   _(2026-12-06)_. These documents are made by The Logbook rather than
@@ -290,11 +284,7 @@ retry." See [Location in the Photos You Upload](./17-privacy-data-rights.md#loca
   at the top of the page. _(Before, they had no **Download**, could not be
   opened from Documents, and showed as 0 B.)_
 
-<!-- Screenshot needed (07-55-document-preview.png):
-The Meeting Minutes folder in Documents with a published set of minutes opened
-from its underlined name: the window titled with the minutes' name, the
-minutes read in place, and Close at the foot.
--->
+![Published business meeting minutes open in a Documents preview with a Close button](./images/07-55-document-preview.png)
 
 - **Delete** — permanently deletes the document and its file, after a
   **Delete Document** confirmation that names the document and says it cannot
@@ -348,8 +338,15 @@ The page has three tabs:
 | **Starter Templates** | Ready-made forms to copy                             |
 | **Submissions**       | Pick a form to see its **Responses** and **Results** |
 
-Each form card shows its status (for example **Published**), its category, and
-whether it is **Public** or **Accepting submissions**.
+Each form card shows its status (**Draft**, **Published** or **Archived**), its
+category, and whether it is **Public** or **Accepting submissions**.
+
+Use the search box and the category filter above the list to narrow it. When
+nothing matches, the list says **No forms match**, with the search term (and
+the category, if you chose one), for example _"No forms match "ladder" in
+Safety."_ A category with no forms reads _"There are no forms in Safety.
+Choose another category to see more."_ Spaces before or after the search term
+are ignored.
 
 ![Forms listing page with status, submission counts, and actions, including Unpublish on a published form](./images/07-04-forms-list.png)
 
@@ -438,8 +435,9 @@ are:
   characters, so most drawn signatures and any file over about 3.5 KB are
   refused with _"Value for '…' exceeds maximum length of 5000 characters"_,
   though the file box says "Max file size: 10 MB". Do not make either one
-  required. This is open for an owner decision (FORM2-4 in
-  `docs/KNOWN_LIMITATIONS.md`). _(2026-12-05)_ A file over 10 MB is no longer
+  required. The owner decided on 2026-12-16 that uploads and signatures will
+  be stored as documents with a link in the answer; that is not built yet
+  (FORM2-4 in `docs/KNOWN_LIMITATIONS.md`). _(2026-12-05)_ A file over 10 MB is no longer
   dropped without a word: the field says, for example, "scan.pdf is 12.4 MB.
   Files can be up to 10.0 MB."
 
@@ -481,9 +479,10 @@ For each field you can set:
   > long time to check against a long answer, and anyone with the form's link
   > can send one. While it is checked, the server slows for everyone using The
   > Logbook. Nothing yet stops such a pattern being saved or limits how long
-  > the check runs; that is an open owner decision (FORM2-37 in Known
-  > Limitations, raised to medium on 2026-12-04). Keep to the simple syntax
-  > above.
+  > the check runs. The owner decided on 2026-12-16 that each check will get a
+  > time limit, after which the answer is refused with "we couldn't check this
+  > answer"; that is not built yet (FORM2-37 in Known Limitations). Keep to the
+  > simple syntax above.
 
 - the options, for dropdowns, multi-selects, checkboxes and radio buttons.
   Each option has a label, which people see, and a value, which is what is
@@ -654,7 +653,8 @@ Some templates are marked **Public**, and some say where they send responses
 > reference from those steps first." **Known problem:** archiving such a form
 > is not stopped, and an archived form takes no submissions, so the stage
 > stops working. Change the stage first. (FORM2-38 in
-> `docs/KNOWN_LIMITATIONS.md`.)
+> `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that archiving
+> will be refused as deleting is, not built yet.)
 
 ## Publishing and Sharing Forms
 
@@ -671,12 +671,7 @@ the public link stops working until you publish it again. Select
 **Unpublish** to go ahead, then **Publish Form** when the form is ready.
 Before this, the only way to stop a form taking answers was **Archive**.
 
-<!-- Screenshot needed (07-56-form-unpublish-confirm.png):
-The Forms tab with the Unpublish this form? dialog open over a published
-public form's card: the form's name, the note that existing submissions are
-kept and the public link stops working until it is published again, and
-Cancel beside Unpublish.
--->
+![The Unpublish this form confirmation for a public form explains that submissions are kept but the public link stops working, with Cancel and Unpublish buttons](./images/07-56-form-unpublish-confirm.png)
 
 ### Internal Forms
 
@@ -711,6 +706,13 @@ member until you change it**.
    window says "Publish this form to turn on its public link."
 5. Share the link or QR code, then select **Done**. Answers sent through the
    public link show a **globe icon** in your submissions list.
+
+**A response sent twice is kept once** _(2026-12-13)_. If a visitor taps
+**Submit** twice, or their connection drops and they send the same answers
+again, the second copy gets the same thank-you page and is not stored: no
+second submission in your list, no second event request, no second email.
+If they change an answer before sending again, or choose **Submit Another
+Response**, it counts as a new response.
 
 **If the link will not open**, the page says **Form Not Available**. "It may
 have been removed, or it hasn't been published yet." means the form is not
@@ -800,10 +802,13 @@ whoever runs your server changes it.
 > challenge from appearing on public form pages, and every public submission
 > would then be refused. This has not been confirmed in a browser. If you turn
 > CAPTCHA on, open a public form and send a test answer straight away.
-> (FORM2-36 in `docs/KNOWN_LIMITATIONS.md`.)
+> (FORM2-36 in `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16
+> that the public form pages will allow the configured CAPTCHA provider, not
+> built yet.)
 
-**Event officers do not need the Forms page.** **Manage Events → Settings →
-Public Form** lists only the forms connected to event requests, for officers
+**Event officers do not need the Forms page.** **Events Administration →
+Settings → Public Form** lists only the forms connected to event requests,
+with the same **Draft**, **Published** and **Archived** labels, for officers
 who can manage events. See
 [Events & Meetings → Public Request Form](./04-events-meetings.md#public-request-form).
 
@@ -895,7 +900,9 @@ failed one again.
   member of this organization".
 - **Known problem: do not reprocess a successful Equipment Assignment.** If
   the item has since been returned, **Reprocess** assigns it again and sends
-  another notice. (FORM2-39 in `docs/KNOWN_LIMITATIONS.md`.)
+  another notice. (FORM2-39 in `docs/KNOWN_LIMITATIONS.md`; the owner decided
+  on 2026-12-16 that reprocessing a successful assignment will be refused, not
+  built yet.)
 
 > **Known problem: an Event Registration form skips the RSVP rules.** It marks
 > the signed-in member as going whenever attendance has not been finalized. It
@@ -903,7 +910,8 @@ failed one again.
 > RSVP deadline, the attendee limit or the waitlist. Until this is fixed, do
 > not use a registration form for an event with limited places or a deadline;
 > have members RSVP on the event page. (FORM2-3 in
-> `docs/KNOWN_LIMITATIONS.md`.)
+> `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that a
+> registration will go through the RSVP rules, not built yet.)
 
 ---
 
@@ -938,9 +946,7 @@ loaded." with **Try again**, rather than showing an empty inbox
 _(2026-11-30)_. Changing **Show read** quickly shows only the answer for the
 setting you ended on.
 
-> **Screenshot needed** (`07-54-my-notifications-load-failed.png`): **My
-> Notifications** after a failed load: "Your notifications could not be
-> loaded." with **Try again**.
+![My Notifications shows that the inbox could not be loaded and offers Try again](./images/07-54-my-notifications-load-failed.png)
 
 ![Notifications → My Notifications: a collapsed stack of attendance validations with its Latest line, unread badge and Mark all read, among single notifications and other stacks](./images/07-28-notification-stack.png)
 
@@ -967,6 +973,8 @@ The trigger list offers only the notifications a rule can actually switch off:
 | **Training Expiry**          | Certification expiration alerts, when the training module has them switched on                                                                |
 | **Suggestion Submitted**     | Notices telling a suggestion box's reviewers, and anyone the box notifies, that a submission arrived. Replies and status updates still go out |
 | **Equipment Request Update** | The notice telling a member the quartermaster approved, declined or issued their equipment request. Its status still shows on My Equipment    |
+| **Medical Screening Expiry** | The emails reminding members that a medical screening falls due                                                                               |
+| **Medical Clearance Digest** | _(2026-12-15)_ The morning email to medical screening viewers listing members in seats that need medical clearance who will not be cleared    |
 
 A rule made earlier for another trigger, such as Schedule Change or Form
 Submitted, is still listed, badged **Not enforced**: switching it does
@@ -1079,7 +1087,8 @@ or a chosen group.
      that can sign in, so **Leave** and **Inactive** reach nobody and
      **Retired** reaches only a retired member whose account is still active.
      The message posts with no warning _(checked 2026-11-28; MSG2-13 in
-     `docs/KNOWN_LIMITATIONS.md`)_.
+     `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to remove
+     those statuses from the list, not built yet)_.
    - **Specific members** — people you pick from a searchable list. The list
      offers current members only _(2026-11-20)_. When you edit a saved message
      whose audience already names someone who has since left, they stay
@@ -1861,8 +1870,9 @@ renamed or work differently.
   that may still hold them; your administrator has a one-off clean-up (see the
   [upgrade notes](../UPGRADING.md)). Records other features already built from
   those submissions keep what they copied.
-- **Notification rules list four triggers.** Rules made earlier for other
-  triggers show **Not enforced**.
+- **Notification rules list only the triggers a rule can switch off** (six
+  since 2026-12-15). Rules made earlier for other triggers show **Not
+  enforced**.
 - **The dashboard has no Clear All button** and no ✕ on each notification.
   Mark them read on **My Notifications**.
 - **"Persistent" is now "Keep in inbox after it is read"** on the message form.

@@ -1,0 +1,292 @@
+"""
+Reimbursement requests: approval before a member spends, payment after.
+
+A member asks the department, before they enrol in EMT school or book a
+conference, whether it will pay them back. Each department sets up its own
+request types (``ReimbursementRequestType``): which approval chain decides
+them, which budget category they come out of, the cost lines a member breaks
+the total into, the schools or vendors it prefers, the documents it wants at
+filing, and the eligibility gates a request is checked against. A request is
+filed against one type and decided through the shared finance approval engine
+(``ApprovalEntityType.REIMBURSEMENT_REQUEST``), exactly as a purchase request
+is.
+
+What a type's JSON columns hold is validated by
+``app/schemas/reimbursement_request.py`` on every write, so each column has
+one stored shape (CLAUDE.md pitfall #20):
+
+* ``cost_lines`` -- ``[{"label": str, "required": bool}]``
+* ``preferred_vendors`` -- ``[str]``
+* ``documents`` -- ``[{"label": str, "required": bool,
+  "non_preferred_only": bool}]``; a ``non_preferred_only`` document is asked
+  for only when the member picks a vendor off the preferred list.
+* ``gates`` -- ``{name: {"value": ..., "mode": "block" | "warn"}}`` for the
+  names in ``app/services/reimbursement_request_gates.py``.
+
+A request's ``cost_lines`` are ``[{"label": str, "amount": "12.34"}]`` and
+its ``total_amount`` is their sum, worked out by the service.
+"""
+
+import enum
+from datetime import date, datetime
+from decimal import Decimal
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+)
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy import ForeignKey, Index, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.database import Base
+from app.core.utils import generate_uuid
+
+if TYPE_CHECKING:
+    from app.models.document import Document
+    from app.models.finance import ApprovalChain, BudgetCategory, FiscalYear
+    from app.models.user import User
+
+
+class ReimbursementRequestStatus(str, enum.Enum):
+    """Where a reimbursement request is in its approval."""
+
+    DRAFT = "draft"
+    PENDING_APPROVAL = "pending_approval"
+    APPROVED = "approved"
+    DENIED = "denied"
+    CANCELLED = "cancelled"
+
+
+class ReimbursementRequestType(Base):
+    """A kind of reimbursement a department pre-approves, and its rules."""
+
+    __tablename__ = "reimbursement_request_types"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Inactive types are kept for the requests already filed against them and
+    # are no longer offered on the form.
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="1"
+    )
+    # Where the money is planned to come from. The approval chain is matched
+    # on it too when the type names no chain of its own.
+    budget_category_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        # Named: the convention's name runs past MySQL's 64 characters.
+        ForeignKey(
+            "budget_categories.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_types_budget_category",
+        ),
+        nullable=True,
+    )
+    # A chain for reimbursement requests this type always uses; null leaves
+    # the choice to the department's reimbursement chains (amount, category).
+    approval_chain_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("approval_chains.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    cost_lines: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    preferred_vendors: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    documents: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    gates: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    budget_category: Mapped[Optional["BudgetCategory"]] = relationship(
+        "BudgetCategory", foreign_keys=[budget_category_id]
+    )
+    approval_chain: Mapped[Optional["ApprovalChain"]] = relationship(
+        "ApprovalChain", foreign_keys=[approval_chain_id]
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "name", name="uq_reimbursement_request_types_org_name"
+        ),
+    )
+
+
+class ReimbursementRequest(Base):
+    """A member's request to be paid back for something they have yet to buy."""
+
+    __tablename__ = "reimbursement_requests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    request_number: Mapped[str] = mapped_column(String(20), nullable=False)
+    # RESTRICT: a type with requests is deactivated, never deleted, so a
+    # request always knows the rules it was filed under.
+    request_type_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey(
+            "reimbursement_request_types.id",
+            ondelete="RESTRICT",
+            name="fk_reimbursement_requests_request_type",
+        ),
+        nullable=False,
+        index=True,
+    )
+    # The budget year the request is for: its number, and the year its
+    # limits ("per member per year") count in.
+    fiscal_year_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("fiscal_years.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    requested_by: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    vendor: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    # Whether ``vendor`` is on the type's preferred list, decided by the
+    # service when the vendor is saved and again at submission; it decides
+    # which documents are asked for. A draft is judged by the list as it
+    # stands (``vendor_is_preferred_now``), since finance can edit the list.
+    vendor_is_preferred: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    start_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    cost_lines: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    total_amount: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=Decimal("0.00")
+    )
+    status: Mapped[ReimbursementRequestStatus] = mapped_column(
+        SQLEnum(
+            ReimbursementRequestStatus,
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        default=ReimbursementRequestStatus.DRAFT,
+    )
+    # The warning gates the request failed when it was submitted, kept so the
+    # approvers see what the member saw: [{"gate": str, "message": str}].
+    gate_warnings: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    submitted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # The columns the shared approval engine reads and writes on every kind
+    # of request it decides (FinanceService._finalize_approval and friends).
+    approved_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    approved_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    first_approved_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    first_approved_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    second_approval_requested_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    denial_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    request_type: Mapped["ReimbursementRequestType"] = relationship(
+        "ReimbursementRequestType", foreign_keys=[request_type_id]
+    )
+    fiscal_year: Mapped["FiscalYear"] = relationship(
+        "FiscalYear", foreign_keys=[fiscal_year_id]
+    )
+    requester: Mapped["User"] = relationship("User", foreign_keys=[requested_by])
+    attachments: Mapped[list["ReimbursementRequestDocument"]] = relationship(
+        "ReimbursementRequestDocument",
+        back_populates="request",
+        cascade="all, delete-orphan",
+        order_by="ReimbursementRequestDocument.created_at",
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "request_number",
+            name="uq_reimbursement_requests_org_number",
+        ),
+        Index("ix_reimbursement_requests_org_status", "organization_id", "status"),
+        Index(
+            "ix_reimbursement_requests_org_requester_fy",
+            "organization_id",
+            "requested_by",
+            "fiscal_year_id",
+        ),
+    )
+
+
+class ReimbursementRequestDocument(Base):
+    """A file attached to a reimbursement request, under one of its type's
+    document labels (or none, for something extra the member added)."""
+
+    __tablename__ = "reimbursement_request_documents"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    request_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey(
+            "reimbursement_requests.id",
+            ondelete="CASCADE",
+            name="fk_reimbursement_documents_request",
+        ),
+        nullable=False,
+        index=True,
+    )
+    label: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    # CASCADE: Documents refuses to delete a file a submitted request holds
+    # (DocumentsService._release_document_references), so the only row this
+    # takes with it is a draft's.
+    document_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    uploaded_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    request: Mapped["ReimbursementRequest"] = relationship(
+        "ReimbursementRequest", back_populates="attachments"
+    )
+    document: Mapped["Document"] = relationship("Document", foreign_keys=[document_id])

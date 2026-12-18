@@ -88,6 +88,8 @@ import type {
   UnroutedApproval,
   FinanceSettings,
   BudgetRequestReminderSettings,
+  ScreeningCostSettings,
+  ScreeningCostForecastReport,
   AmendmentLogReport,
   BudgetVsActualReport,
   PaymentsRegisterReport,
@@ -99,6 +101,10 @@ import type {
   FunctionalExpensesReport,
   FundBalancesReport,
   FundOption,
+  GrantAccountsGrant,
+  GrantAccountsLine,
+  GrantChargeOption,
+  GrantLinePostingPayload,
   ExportRunPayload,
   DuesDefaultAccountsPayload,
   DuesExportReadiness,
@@ -562,6 +568,28 @@ export const fundService = {
   },
 };
 
+/** Grant budget lines: open grants' lines a payment may be charged to. */
+export const grantLinesService = {
+  /** The open grants and their lines, by name only, for the "Paid from grant" picker. */
+  async list(): Promise<GrantChargeOption[]> {
+    const response = await api.get<GrantChargeOption[]>('/finance/grant-lines');
+    return asArray(response.data);
+  },
+};
+
+/** The QuickBooks accounts and class each grant line's payments post with (finance.manage). */
+export const grantAccountsService = {
+  async list(): Promise<GrantAccountsGrant[]> {
+    const response = await api.get<GrantAccountsGrant[]>('/finance/grant-accounts');
+    return asArray(response.data);
+  },
+
+  async updatePosting(lineId: string, data: GrantLinePostingPayload): Promise<GrantAccountsLine> {
+    const response = await api.put<GrantAccountsLine>(`/finance/grant-lines/${lineId}/posting`, data);
+    return response.data;
+  },
+};
+
 export const financeSettingsService = {
   /** The finance rules as the approval path reads them. */
   async get(): Promise<FinanceSettings> {
@@ -625,6 +653,19 @@ export const financeReportService = {
   async functionalExpensesCsv(start: string, end: string): Promise<DownloadedFile> {
     const query = new URLSearchParams({ start, end, format: 'csv' });
     return fetchFile(api, `/finance/reports/functional-expenses?${query.toString()}`, 'functional-expenses.csv');
+  },
+
+  /** Medical screening costs expected from today to the year's end; totals only. */
+  async screeningCosts(fiscalYearId: string): Promise<ScreeningCostForecastReport> {
+    const response = await api.get<ScreeningCostForecastReport>('/finance/reports/screening-costs', {
+      params: { fiscal_year_id: fiscalYearId },
+    });
+    return response.data;
+  },
+
+  async screeningCostsCsv(fiscalYearId: string): Promise<DownloadedFile> {
+    const query = new URLSearchParams({ fiscal_year_id: fiscalYearId, format: 'csv' });
+    return fetchFile(api, `/finance/reports/screening-costs?${query.toString()}`, 'screening-costs.csv');
   },
 
   async fundBalances(): Promise<FundBalancesReport> {
@@ -1280,6 +1321,18 @@ export const quickBooksOnlineService = {
 
   async retry(postingId: string): Promise<void> {
     await api.post(`/finance/quickbooks/postings/${encodeURIComponent(postingId)}/retry`);
+  },
+};
+
+/** The budget category screening costs are charged to (`finance.manage` to change it). */
+export const screeningCostSettingsService = {
+  async get(): Promise<ScreeningCostSettings> {
+    const response = await api.get<ScreeningCostSettings>('/finance/settings/screening-costs');
+    return response.data;
+  },
+  async update(budgetCategoryId: string | null): Promise<ScreeningCostSettings> {
+    const response = await api.put<ScreeningCostSettings>('/finance/settings/screening-costs', { budgetCategoryId });
+    return response.data;
   },
 };
 

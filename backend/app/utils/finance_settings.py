@@ -110,6 +110,7 @@ DUAL_APPROVAL_TYPES = (
     ApprovalEntityType.PURCHASE_REQUEST.value,
     ApprovalEntityType.CHECK_REQUEST.value,
     ApprovalEntityType.EXPENSE_REPORT.value,
+    ApprovalEntityType.REIMBURSEMENT_REQUEST.value,
 )
 SUBSTANTIATION_MODE_KEY = "substantiation_mode"
 SUBSTANTIATION_DAYS_KEY = "substantiation_days"
@@ -330,3 +331,24 @@ def budget_request_reminders_in(settings: Any) -> BudgetRequestReminderSettings:
             is_default=False,
         )
     return BudgetRequestReminderSettings(bell_notices=bell)
+
+
+# ============================================
+# Medical screening costs
+# ============================================
+#
+# The budget category screening visits are charged to (owner decision
+# 2026-12-16: chosen in settings). Bookkeeping, set by the finance office
+# (``PUT /finance/settings/screening-costs``, ``finance.manage``); read by
+# the screening-cost forecast (app/services/screening_cost_forecast.py).
+
+SCREENING_COST_CATEGORY_KEY = "screening_cost_budget_category_id"
+
+
+def screening_cost_category_in(settings: Any) -> Optional[str]:
+    """The chosen category's id as stored, or None when none is chosen."""
+    section = settings.get(FINANCE_SETTINGS_KEY) if isinstance(settings, dict) else None
+    if not isinstance(section, dict):
+        return None
+    raw = section.get(SCREENING_COST_CATEGORY_KEY)
+    return raw.strip() if isinstance(raw, str) and raw.strip() else None

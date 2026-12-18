@@ -7,7 +7,7 @@ pledges, fundraising events, and reporting.
 """
 
 from datetime import date
-from typing import Optional
+from typing import Optional, Sequence
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -23,6 +23,7 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, safe_error_detail
+from app.models.grant import GrantExpenditure
 from app.models.user import User
 from app.schemas.grant import (
     CampaignCreate,
@@ -79,6 +80,11 @@ from app.services.donor_privacy import (
     present_donor,
 )
 from app.services.fundraising_service import FundraisingService
+from app.services.grant_charges import (
+    FinanceExpenditureReadOnlyError,
+    GrantLineChargedError,
+    finance_document_refs,
+)
 from app.services.grant_service import GrantService
 
 router = APIRouter()
@@ -353,6 +359,9 @@ async def get_application(
         payload.grant_notes = await _notes_with_authors(
             db, application.grant_notes, str(current_user.organization_id)
         )
+        payload.expenditures = await _expenditure_responses(
+            db, str(current_user.organization_id), application.expenditures
+        )
         return payload
     except HTTPException:
         raise
@@ -551,6 +560,8 @@ async def delete_budget_item(
 
     **Authentication required**
     **Requires permission: fundraising.manage**
+
+    A line that Finance documents are charged to is refused with a 409.
     """
     try:
         service = GrantService(db)
@@ -566,6 +577,8 @@ async def delete_budget_item(
         return {"detail": "Budget item deleted"}
     except HTTPException:
         raise
+    except GrantLineChargedError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except Exception as e:
         logger.error(f"Error deleting budget item: {e}")
         raise HTTPException(
@@ -577,6 +590,26 @@ async def delete_budget_item(
 # ============================================
 # Grant Expenditure Endpoints
 # ============================================
+
+
+async def _expenditure_responses(
+    db: AsyncSession, organization_id: str, rows: Sequence[GrantExpenditure]
+) -> list[GrantExpenditureResponse]:
+    """Responses with each Finance row's document number and id, in one batch."""
+    refs = await finance_document_refs(db, organization_id, rows)
+    responses = []
+    for row in rows:
+        response = GrantExpenditureResponse.model_validate(row)
+        ref = refs.get(row.id)
+        if ref:
+            response = response.model_copy(
+                update={
+                    "finance_document_number": ref.number,
+                    "finance_document_id": ref.id,
+                }
+            )
+        responses.append(response)
+    return responses
 
 
 @router.get(
@@ -597,12 +630,13 @@ async def list_expenditures(
     """
     try:
         service = GrantService(db)
-        return await service.list_expenditures(
+        rows = await service.list_expenditures(
             application_id=str(app_id),
             organization_id=str(current_user.organization_id),
             skip=pagination.skip,
             limit=pagination.limit,
         )
+        return await _expenditure_responses(db, str(current_user.organization_id), rows)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -625,13 +659,15 @@ async def create_expenditure(
     app_id: UUID,
     data: GrantExpenditureCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("fundraising.manage")),
+    current_user: User = Depends(require_permission("finance.manage")),
 ):
     """
     Create an expenditure for a grant application
 
     **Authentication required**
-    **Requires permission: fundraising.manage**
+    **Requires permission: finance.manage** (grant spending is booked through
+    Finance; a purchase request, check request or expense report charged to a
+    grant line records its own read-only row)
     """
     try:
         service = GrantService(db)
@@ -649,9 +685,10 @@ async def create_expenditure(
             user_id=str(current_user.id),
             budget_item_id=expenditure.budget_item_id,
         )
-        return GrantExpenditureResponse.model_validate(expenditure).model_copy(
-            update={"warnings": warnings}
+        (response,) = await _expenditure_responses(
+            db, str(current_user.organization_id), [expenditure]
         )
+        return response.model_copy(update={"warnings": warnings})
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -670,13 +707,15 @@ async def update_expenditure(
     expenditure_id: UUID,
     data: GrantExpenditureUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("fundraising.manage")),
+    current_user: User = Depends(require_permission("finance.manage")),
 ):
     """
     Update a grant expenditure
 
     **Authentication required**
-    **Requires permission: fundraising.manage**
+    **Requires permission: finance.manage** (grant spending is booked through
+    Finance; a purchase request, check request or expense report charged to a
+    grant line records its own read-only row)
     """
     try:
         service = GrantService(db)
@@ -697,11 +736,14 @@ async def update_expenditure(
             user_id=str(current_user.id),
             budget_item_id=expenditure.budget_item_id,
         )
-        return GrantExpenditureResponse.model_validate(expenditure).model_copy(
-            update={"warnings": warnings}
+        (response,) = await _expenditure_responses(
+            db, str(current_user.organization_id), [expenditure]
         )
+        return response.model_copy(update={"warnings": warnings})
     except HTTPException:
         raise
+    except FinanceExpenditureReadOnlyError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -719,13 +761,15 @@ async def update_expenditure(
 async def delete_expenditure(
     expenditure_id: UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("fundraising.manage")),
+    current_user: User = Depends(require_permission("finance.manage")),
 ):
     """
     Delete a grant expenditure
 
     **Authentication required**
-    **Requires permission: fundraising.manage**
+    **Requires permission: finance.manage** (grant spending is booked through
+    Finance; a purchase request, check request or expense report charged to a
+    grant line records its own read-only row)
     """
     try:
         service = GrantService(db)
@@ -741,6 +785,8 @@ async def delete_expenditure(
         return {"detail": "Expenditure deleted"}
     except HTTPException:
         raise
+    except FinanceExpenditureReadOnlyError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except Exception as e:
         logger.error(f"Error deleting expenditure: {e}")
         raise HTTPException(

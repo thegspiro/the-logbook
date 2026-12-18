@@ -736,6 +736,7 @@ const SkillTemplateReadOnlyView: React.FC<{
     <div className="min-h-screen">
       <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <TrainingPageHeader
+          adminHeader
           icon={ClipboardCheck}
           title={template.name}
           subtitle={template.description ?? undefined}
@@ -1476,6 +1477,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
       <div className="min-h-screen">
         <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
           <TrainingPageHeader
+            adminHeader
             icon={ClipboardCheck}
             title={readOnly ? 'View Template' : 'Edit Template'}
             underHub="/training/admin"
@@ -1512,6 +1514,7 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
         {/* Templates are kept on the hub's Skills Testing page, which is where
             the old back link went; the crumb keeps that destination. */}
         <TrainingPageHeader
+          adminHeader
           icon={ClipboardCheck}
           title={isEditing ? 'Edit Template' : 'New Template'}
           underHub="/training/admin"

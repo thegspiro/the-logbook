@@ -31,6 +31,7 @@ compose` from the repository root.
 | `docker-compose.external-services.yml` | Use a MySQL and Redis outside the stack                                                                                            |
 | `docker-compose.minimal.yml`           | Lower memory limits for small hosts                                                                                                |
 | `docker-compose.arm.yml`               | ARM64 platform; MariaDB 10.11 in place of MySQL                                                                                    |
+| `docker-compose.department.yml`        | One install per department: publishes the frontend and public website on `127.0.0.1` only, for the host's nginx                    |
 
 Pin the files a deployment uses in `.env` so every bare `docker compose ...`
 command applies them:
@@ -84,7 +85,9 @@ What it does:
    alone.
 4. Builds and starts the base and production files (plus
    `docker-compose.proxy.yml` when `.env` pins it — and stops first if the
-   certificate it needs is missing), then runs `alembic upgrade head`.
+   certificate it needs is missing), then waits for the backend's health
+   check. It does not run Alembic itself: the backend applies migrations as it
+   starts _(2026-12-16)_.
 
 Profiles:
 
@@ -132,12 +135,24 @@ It installs Docker, copies `.env.example` to `.env` with generated secrets,
 stack. Without `--public-url` (or `LOGBOOK_PUBLIC_URL`) it asks when run from a
 terminal. Run with no arguments for an interactive menu.
 
-Unlike the universal installer, `install.sh` leaves `ALLOWED_ORIGINS` at the
-`localhost` values from `.env.example`. Set it in `.env` to the same public
-origin as `FRONTEND_URL` and run `docker compose up -d`: the backend derives
-both its CORS list and its Host-header allowlist from this value, so requests
-addressed to your public hostname are rejected until it is set. Then add the
-HTTPS reverse proxy as above.
+When it writes a new `.env`, `install.sh` appends the `--public-url` origin
+(scheme, hostname and optional port) to `ALLOWED_ORIGINS` _(2026-12-16)_; the
+backend derives both its CORS list and its Host-header allowlist from this
+value, so requests addressed to any other hostname are refused. An existing
+`.env` is kept as it is (only a `--department` re-run adds the origin, and only
+when the list names no public address). If members reach the site at more than
+one address, add each origin and run `docker compose up -d`. Then add the HTTPS
+reverse proxy as above.
+
+**Several departments on one host** _(2026-12-16)_: give each its own clone and
+run `./install.sh --docker --department <name> --port <port> --public-url <url>`
+there, then `sudo ./scripts/setup-ssl.sh <hostname> <admin-email> --docker --port <port>`
+for the host's nginx and certificate. The install's containers, volumes and
+network are named `logbook-<name>`, and its frontend and public website listen
+on `127.0.0.1:<port>` and `<port>+1` only. The full procedure is
+[DEPARTMENT_INSTALLS.md](https://github.com/thegspiro/the-logbook/blob/main/docs/DEPARTMENT_INSTALLS.md);
+the variables it writes are in
+[Environment → One install per department](Configuration-Environment#one-install-per-department).
 
 `./install.sh --traditional` installs MySQL, Redis, nginx and the backend
 directly on the host under systemd instead of Docker. It needs Python 3.13 or
@@ -267,6 +282,9 @@ docker compose config | grep SMTP_HOST
 | `clamav`   | `intranet-clamav`   | internal (3310)                         | Malware scanner, always started                                            |
 | `backup`   | (Compose default)   | —                                       | Production override only; nightly backups                                  |
 
+Container names take the prefix `LOGBOOK_CONTAINER_PREFIX` (default
+`intranet`), which a department install sets to `logbook-<name>`.
+
 Optional services, started by profile (`docker compose --profile <name> up -d`):
 
 | Service         | Profile       | Notes                                                                                                                                                                                               |
@@ -282,8 +300,8 @@ healthy on first start; until then uploads get a retryable 503. Configuration
 and the consequences of `CLAMAV_ENABLED=false`:
 [Security Configuration → Malware scanning](Configuration-Security#malware-scanning-of-uploads).
 
-Named volumes (prefixed with the Compose project name, by default the
-directory name, e.g. `the-logbook_uploads`): `mysql_data`, `redis_data`,
+Named volumes (prefixed with the Compose project name — `COMPOSE_PROJECT_NAME`,
+by default the directory name, e.g. `the-logbook_uploads`): `mysql_data`, `redis_data`,
 `uploads`, `clamav_data`; with the production override also `backups` and
 `audit_archives`.
 
@@ -334,7 +352,10 @@ docker compose up -d --build
 docker compose ps
 ```
 
-The backend runs pending migrations when it starts. For a production
+The backend runs pending migrations when it starts, holding a MySQL lock
+(`the_logbook_migrations`) while it does; a hand-run `alembic upgrade head`
+waits for that lock, up to 300 seconds, rather than migrating alongside it
+_(2026-12-16)_. For a production
 deployment, also run the preflight check before the restart —
 [Production → Updating in Production](Deployment-Production#updating-in-production).
 If it then fails with a schema error, keep the volumes (`down -v` deletes all
@@ -442,7 +463,7 @@ Full walkthroughs:
 ## Docker Image Publishing
 
 **Published release images** _(2026-12-06)_. Pushing an approved release tag
-(`v1.0.0-rc.1`, …) runs the `Release Image` workflow, which publishes three
+(`v1.0.0-rc.2`, …) runs the `Release Image` workflow, which publishes three
 images for amd64 and arm64: `ghcr.io/thegspiro/the-logbook-backend`,
 `ghcr.io/thegspiro/the-logbook-frontend` and the combined
 `ghcr.io/thegspiro/the-logbook` below. Each gets its exact version, its Git tag
@@ -455,7 +476,7 @@ release and add the shipped overlay in `.env`:
 
 ```dotenv
 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.release.yml
-LOGBOOK_VERSION=1.0.0-rc.1
+LOGBOOK_VERSION=1.0.0-rc.2
 ```
 
 ```bash

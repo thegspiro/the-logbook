@@ -90,12 +90,14 @@ DETAIL_PATHS = {
     ApprovalEntityType.PURCHASE_REQUEST: "/finance/purchase-requests/{}",
     ApprovalEntityType.EXPENSE_REPORT: "/finance/expenses/{}",
     ApprovalEntityType.CHECK_REQUEST: "/finance/check-requests/{}",
+    ApprovalEntityType.REIMBURSEMENT_REQUEST: "/finance/reimbursement-requests/{}",
 }
 
 _NOUNS = {
     ApprovalEntityType.PURCHASE_REQUEST: "purchase request",
     ApprovalEntityType.EXPENSE_REPORT: "expense report",
     ApprovalEntityType.CHECK_REQUEST: "check request",
+    ApprovalEntityType.REIMBURSEMENT_REQUEST: "reimbursement request",
 }
 
 

@@ -825,15 +825,6 @@ wait_for_services() {
     fi
 }
 
-run_migrations() {
-    log_info "Running database migrations..."
-
-    docker compose "${COMPOSE_FILE_ARGS[@]}" exec -T backend alembic upgrade head || {
-        log_warning "Migrations may have already run or database is still starting"
-        log_info "You can run manually: docker compose ${COMPOSE_FILE_ARGS[*]} exec backend alembic upgrade head"
-    }
-}
-
 print_success_message() {
     echo
     echo -e "${GREEN}╔════════════════════════════════════════════════════════════╗${NC}"
@@ -1001,7 +992,6 @@ main() {
     # Start
     start_services
     wait_for_services
-    run_migrations
 
     print_success_message
 }

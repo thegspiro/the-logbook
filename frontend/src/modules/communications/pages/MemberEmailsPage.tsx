@@ -109,7 +109,7 @@ const MemberEmailsPage: React.FC = () => {
   const optional = policy?.emails.filter((k) => !k.required) ?? [];
 
   return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-6">
+    <div className="max-w-5xl p-4 sm:p-6">
       <AdminPageHeader
         title="Member Emails & Texts"
         description={

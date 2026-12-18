@@ -29,6 +29,9 @@ vi.mock('../services/api', () => ({
     // categories cannot leave them behind for the next one (pitfall #28).
     getVisibleEventTypesWithCategories: vi.fn(),
   },
+  // Which event types can have a signup sheet, and so a volunteer setup
+  // time. Unset (the form then offers none) except in the block that reads it.
+  eventRequestService: { getStaffingVocabulary: vi.fn() },
   roleService: {
     getRoles: vi.fn().mockResolvedValue([]),
   },
@@ -738,6 +741,65 @@ describe('EventEditPage', () => {
       expect(
         screen.getByText('No longer an event category. It stays on this event until someone picks another.')
       ).toBeInTheDocument();
+    });
+  });
+
+  // Owner decision, 2026-12-17: the public is told the start, the event's
+  // volunteers an earlier arrival time, and an edit can change it.
+  describe('Volunteer setup time', () => {
+    const outreach: Event = { ...mockEvent, event_type: 'public_education', volunteer_setup_minutes: 30 };
+    const savedPayload = async () => {
+      await userEvent.setup().click(screen.getByRole('button', { name: /save changes/i }));
+      await waitFor(() => expect(eventService.updateEvent).toHaveBeenCalledTimes(1));
+      return vi.mocked(eventService.updateEvent).mock.calls[0]?.[1] as Record<string, unknown>;
+    };
+
+    beforeEach(() => {
+      vi.mocked(eventService.updateEvent).mockReset();
+      vi.mocked(eventService.updateEvent).mockResolvedValue({} as unknown as Event);
+      vi.mocked(apiModule.eventRequestService.getStaffingVocabulary).mockReset();
+      vi.mocked(apiModule.eventRequestService.getStaffingVocabulary).mockResolvedValue({
+        roles: [{ value: 'tour_guide', label: 'Tour Guide' }],
+        staffableEventTypes: ['public_education'],
+      });
+    });
+
+    it('loads the stored setup time and sends it back unchanged', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(outreach);
+      renderWithRouter(<EventEditPage />);
+
+      expect(await screen.findByLabelText('Volunteer Setup')).toHaveValue('30');
+
+      expect((await savedPayload()).volunteer_setup_minutes).toBe(30);
+    });
+
+    it('clears it with null when set back to none', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(outreach);
+      renderWithRouter(<EventEditPage />);
+
+      await userEvent.setup().selectOptions(await screen.findByLabelText('Volunteer Setup'), '0');
+
+      expect((await savedPayload()).volunteer_setup_minutes).toBeNull();
+    });
+
+    it('is not offered, and not sent, for a type with no signup sheet', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      renderWithRouter(<EventEditPage />);
+      await waitFor(() => expect(screen.getByLabelText(/title/i)).toHaveValue('Existing Event'));
+      await waitFor(() => expect(apiModule.eventRequestService.getStaffingVocabulary).toHaveBeenCalled());
+
+      expect(screen.queryByLabelText('Volunteer Setup')).not.toBeInTheDocument();
+      expect(await savedPayload()).not.toHaveProperty('volunteer_setup_minutes');
+    });
+
+    it('leaves the stored setup time alone when the types cannot be read', async () => {
+      vi.mocked(apiModule.eventRequestService.getStaffingVocabulary).mockRejectedValue(new Error('offline'));
+      vi.mocked(eventService.getEvent).mockResolvedValue(outreach);
+      renderWithRouter(<EventEditPage />);
+      await waitFor(() => expect(screen.getByLabelText(/title/i)).toHaveValue('Existing Event'));
+
+      expect(screen.queryByLabelText('Volunteer Setup')).not.toBeInTheDocument();
+      expect(await savedPayload()).not.toHaveProperty('volunteer_setup_minutes');
     });
   });
 

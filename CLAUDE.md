@@ -198,16 +198,16 @@ Remove it then, in the same change that first treats existing data as real.
 - **Language:** TypeScript 5.9 (strict mode — see below)
 - **Routing:** react-router 8.5 (core package; react-router-dom was retired with v7)
 - **State management:** Zustand 5.1
-- **Forms:** react-hook-form 7.92 + Zod 4.6 validation
+- **Forms:** react-hook-form 7.93 + Zod 4.6 validation
 - **Styling:** Tailwind CSS 4.3 (dark mode via `class` strategy)
-- **HTTP client:** Axios 1.21
+- **HTTP client:** Axios 1.22
 - **Auth (client):** httpOnly cookies (managed by backend); no client-side JWT handling
 - **Icons:** lucide-react
 - **PWA:** vite-plugin-pwa
 
 ### Backend (`/backend`)
 
-- **Framework:** FastAPI 0.165 (starlette 1.x) + Uvicorn
+- **Framework:** FastAPI 0.167 (starlette 1.x) + Uvicorn
 - **Language:** Python 3.13
 - **ORM:** SQLAlchemy 2.1 (async via aiomysql)
 - **Database:** MySQL 8.0
@@ -496,7 +496,7 @@ beforeEach(() => {
 ### Frontend
 
 - ESLint 10 with @typescript-eslint (max-warnings 10)
-- Prettier 3.9 with prettier-plugin-tailwindcss
+- Prettier 3.10 with prettier-plugin-tailwindcss
 
 ### Backend
 

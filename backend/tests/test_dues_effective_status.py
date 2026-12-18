@@ -138,6 +138,23 @@ class TestDuesSummary:
 
         assert summary["members_overdue"] == 2
 
+    async def test_multiple_overdue_obligations_count_as_one_member(self):
+        first = _dues(amount_due=Decimal("40.00"))
+        second = _dues(
+            user_id=first.user_id,
+            status=DuesStatus.OVERDUE,
+            amount_due=Decimal("40.00"),
+        )
+        db = MagicMock()
+        result = MagicMock()
+        result.scalars.return_value.all.return_value = [first, second]
+        db.execute = AsyncMock(return_value=result)
+
+        summary = await FinanceService(db).get_dues_summary(ORG_ID)
+
+        assert summary["members_overdue"] == 1
+        assert summary["total_outstanding"] == Decimal("80.00")
+
 
 class TestLedgerRecalculation:
     def test_nothing_paid_past_due_is_overdue_not_pending(self):

@@ -2198,6 +2198,7 @@ TEST_SAMPLE_PROSE_DATES: Dict[str, Dict[str, int]] = {
     "training_record_voided": {"details_html": -30, "details_text": -30},
     **_leave_workflow_templates.SAMPLE_PROSE_DAYS,
     **_pause_templates.SAMPLE_PROSE_DAYS,
+    **_screening_templates.SAMPLE_PROSE_DAYS,
     # The waiver notices' summary quotes the session's date.
     **{
         key: {"summary": days}
@@ -4089,6 +4090,43 @@ DEFAULT_SHIFT_REMINDER_SUBJECT = (
     "{{shift_noun_title}} Reminder — {{shift_date}} at {{shift_start}}"
 )
 
+# The one roster sent to the addresses a department copies on shift
+# reminders (Scheduling Settings > Shift Reminders). It is not a stored
+# template: the copy used to be a CC on every member's own reminder, so a
+# copied chief received one email per crew member for each shift (owner
+# decision 2026-12-16, SCH2-99).
+DEFAULT_SHIFT_REMINDER_COPY_HTML = build_shell(
+    "{{shift_noun_title}} Roster",
+    """        <p>The crew for the upcoming {{shift_noun}} is below.</p>
+        {{event_html}}
+"""
+    + facts([[fact("Date", "{{shift_date}}"), fact("Time", "{{time_range}}")]])
+    + """        {{apparatus_html}}
+        {{roster_html}}
+        {{checklist_html}}
+""",
+    accent=ACCENT_GREEN,
+    chip="Shift briefing",
+    subtitle="{{shift_date}} at {{shift_start}}",
+)
+
+DEFAULT_SHIFT_REMINDER_COPY_TEXT = """{{shift_noun_title}} Roster
+
+The crew for the upcoming {{shift_noun}} is below.
+
+{{event_text}}
+Date: {{shift_date}}
+Time: {{time_range}}
+{{apparatus_text}}
+{{roster_text}}
+{{checklist_text}}
+
+{{footer_text}}"""
+
+DEFAULT_SHIFT_REMINDER_COPY_SUBJECT = (
+    "{{shift_noun_title}} Roster — {{shift_date}} at {{shift_start}}"
+)
+
 
 def build_items_list_html(
     items: List[Dict[str, Any]],
@@ -4269,15 +4307,22 @@ ALWAYS_SENT_TYPES: frozenset = frozenset(
 
 
 # Emails that carry a link built for one record at send time — an applicant's
-# or a requester's private status page. Scheduled by hand there is no record,
-# so the email would go out with an empty link; they are sent only by the
-# action that has the record, and refused by the scheduler.
-NEVER_SCHEDULED_TYPES: frozenset = frozenset(
+# or a requester's private status page. Their saved text must keep that link
+# (status_link_template_problems).
+STATUS_LINK_TYPES: frozenset = frozenset(
     {
         EmailTemplateType.APPLICATION_STATUS_LINK,
         EmailTemplateType.EVENT_REQUEST_STATUS_LINK,
     }
 )
+
+# Emails whose content is built by the sender that owns them. Scheduled by
+# hand there is nothing to build it from, so the email would go out with an
+# empty link or an empty list; the scheduler refuses them.
+NEVER_SCHEDULED_TYPES: frozenset = STATUS_LINK_TYPES | {
+    # The daily digest's member list is built by its own scheduled task.
+    EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
+}
 
 
 _STATUS_URL_VARIABLE = re.compile(r"\{\{\s*status_url\s*\}\}")
@@ -4294,6 +4339,25 @@ class TemplateFieldsRefusedError(ValueError):
     def __init__(self, fields: dict[str, str]):
         super().__init__(" ".join(fields.values()))
         self.fields = fields
+
+
+_DIGEST_LIST_VARIABLE = re.compile(r"\{\{\s*members_(?:html|text)\s*\}\}")
+
+
+def digest_subject_problems(subject: Optional[str]) -> dict[str, str]:
+    """Why a medical clearance digest subject cannot be saved, by field.
+
+    The member list names members who are not medically cleared. The subject
+    is written to the application log on every send, outside the medical
+    screening permission, so the list belongs in the message only.
+    """
+    if subject and _DIGEST_LIST_VARIABLE.search(subject):
+        return {
+            "subject": (
+                "Keep the member list out of the subject; put it in the message."
+            )
+        }
+    return {}
 
 
 def status_link_template_problems(
@@ -4340,9 +4404,10 @@ def is_always_sent(template_type: Any) -> bool:
         return False
 
 
-# Templates that name a member's medical screening. A department's default CC
-# would hand that to whoever holds the post it names, so these are mailed to
-# the member alone, and the editor refuses copies on them rather than storing
+# Templates that name a member's medical screening, or (the clearance digest)
+# which members are not medically cleared. A department's default CC would
+# hand that to whoever holds the post it names, so these are mailed to the
+# addressee alone, and the editor refuses copies on them rather than storing
 # addresses nothing would read (pitfall #19).
 RECIPIENT_ONLY_TYPES: frozenset = frozenset(
     {
@@ -4350,8 +4415,23 @@ RECIPIENT_ONLY_TYPES: frozenset = frozenset(
         EmailTemplateType.SCREENING_APPOINTMENT_REMINDER,
         EmailTemplateType.SCREENING_APPOINTMENT_DAY_OF,
         EmailTemplateType.SCREENING_EXPIRY_REMINDER,
+        EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
     }
 )
+
+
+def is_medical_template(template_type: Any) -> bool:
+    """Whether ``template_type`` names a member's medical screening.
+
+    The same set as ``RECIPIENT_ONLY_TYPES``. Editing one needs
+    ``medical_screening.view``, and its HTML may link only where the
+    credential templates may (owner decision, 2026-12-15).
+    """
+    try:
+        resolved = EmailTemplateType(getattr(template_type, "value", template_type))
+    except ValueError:
+        return False
+    return resolved in RECIPIENT_ONLY_TYPES
 
 
 def is_never_copied(template_type: Any) -> bool:
@@ -4483,18 +4563,41 @@ def _link_is_allowed(value: str, own_hosts: frozenset) -> bool:
     return False
 
 
+# Raw (unescaped) variables that may sit inside a tag: a colour hex or a class
+# name, which carry no quote or angle bracket. Every other raw variable is
+# markup with quotes in it, and inside a tag it would close the attribute it
+# sits in once rendered, turning text the editor wrote after it into live
+# markup that no check of the saved template saw.
+_RAW_VARIABLES_SAFE_IN_A_TAG = frozenset(
+    {"header_accent", "chip_tint", "content_class"}
+)
+_PLACEHOLDER_NAME = re.compile(r"\{\{\s*(\w+)\s*\}\}")
+
+
+def _raw_markup_variables(text: str) -> List[str]:
+    return [
+        name
+        for name in _PLACEHOLDER_NAME.findall(text)
+        if name in EmailTemplateService._RAW_HTML_VARIABLES
+        and name not in _RAW_VARIABLES_SAFE_IN_A_TAG
+    ]
+
+
 class _LinkCollector(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.links: List[str] = []
         self.css: List[str] = []
+        self.raw_in_tag: List[str] = []
         self._in_style = False
 
     def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]):
         self._in_style = tag == "style"
         for name, value in attrs:
+            self.raw_in_tag.extend(_raw_markup_variables(name))
             if value is None:
                 continue
+            self.raw_in_tag.extend(_raw_markup_variables(value))
             if name in _URL_ATTRIBUTES:
                 if name == "srcset":
                     # "url 2x, url 3x": every candidate's URL is a fetch.
@@ -4523,6 +4626,7 @@ class _LinkCollector(HTMLParser):
         nested.close()
         self.links.extend(nested.links)
         self.css.extend(nested.css)
+        self.raw_in_tag.extend(nested.raw_in_tag)
 
     def handle_data(self, data: str) -> None:
         if self._in_style:
@@ -4530,16 +4634,18 @@ class _LinkCollector(HTMLParser):
 
 
 def protected_template_link_problems(html_body: Optional[str]) -> List[str]:
-    """Links and fetches in a credential template's HTML that are refused.
+    """Links and fetches in a credential or medical template's HTML that are
+    refused.
 
-    Applies to ``ALWAYS_SENT_TYPES`` only: those carry a temporary password, a
-    reset or ballot token, or an applicant's private link. Allowed: a lone
+    Applies to ``ALWAYS_SENT_TYPES``, which carry a temporary password, a
+    reset or ballot token, or an applicant's private link, and to the medical
+    templates (``is_medical_template``), which name members' screening. Allowed: a lone
     placeholder (``{{reset_url}}``), a link to the app's own host
     (``FRONTEND_URL``), ``mailto:``/``tel:`` and in-page anchors. Everything
     else — a remote image, a stylesheet, a link to another site, a placeholder
-    inside a larger URL — is returned so the save can be refused with the
-    reason, rather than silently stripped and saved as something the editor
-    did not write.
+    inside a larger URL, a markup-carrying raw variable inside a tag — is
+    returned so the save can be refused with the reason, rather than silently
+    stripped and saved as something the editor did not write.
     """
     if not html_body:
         return []
@@ -4566,6 +4672,9 @@ def protected_template_link_problems(html_body: Optional[str]) -> List[str]:
         problems.extend(
             url for url in _CSS_URL.findall(css) if not _link_is_allowed(url, own_hosts)
         )
+    problems.extend(
+        f"{{{{{name}}}}} inside a tag" for name in sorted(set(collector.raw_in_tag))
+    )
     return problems
 
 
@@ -4908,7 +5017,7 @@ class EmailTemplateService:
                 "This email names a member's medical screening, so it is sent "
                 "to the member alone and cannot be copied to anyone"
             )
-        if is_never_scheduled(template.template_type) and (
+        if template.template_type in STATUS_LINK_TYPES and (
             {"subject", "html_body", "text_body"} & set(fields)
         ):
             problems = status_link_template_problems(
@@ -4918,6 +5027,25 @@ class EmailTemplateService:
             )
             if problems:
                 raise TemplateFieldsRefusedError(problems)
+        # Field by field, and every field at once: the editor resends a refused
+        # save once without the fields named, so the rest of the edit saves.
+        medical_problems: dict[str, str] = {}
+        if (
+            template.template_type == EmailTemplateType.MEDICAL_CLEARANCE_DIGEST
+            and "subject" in fields
+        ):
+            medical_problems.update(digest_subject_problems(fields["subject"]))
+        if "html_body" in fields and is_medical_template(template.template_type):
+            refused = protected_template_link_problems(fields["html_body"])
+            if refused:
+                medical_problems["html_body"] = (
+                    "This email names members' medical screening, so it may only "
+                    "link to this system's own address, a placeholder on its "
+                    "own, mailto: or tel:. Remove: "
+                    + ", ".join(sorted(set(refused))[:5])
+                )
+        if medical_problems:
+            raise TemplateFieldsRefusedError(medical_problems)
         if "html_body" in fields and is_always_sent(template.template_type):
             refused = protected_template_link_problems(fields["html_body"])
             if refused:

@@ -289,9 +289,16 @@ from early October the 90-day column, and from early November the 60-day
 column, fall in next year's period, where every annual requirement reads unmet.
 That is correct but needs explaining on camera.]**
 
+**[PRODUCTION NOTE — 2026-12-14. A fifth card sits beside the four averages
+(#5151, 2026-12-13): **Certs Expiring in 90 Days**, counting certificates. It
+used to read "At Risk" while counting members with an expiring certificate.
+Footage showing an "At Risk" card is out of date. The narration can stay; if
+the card is in shot, add: "and the last card counts certificates expiring in
+the next ninety days — certificates, not people."]**
+
 ### COMPLIANCE REQUIREMENTS CONFIGURATION (6:15 – 7:15)
 
-**[SCREEN: Training Admin → Settings & Data → Compliance, then the
+**[SCREEN: Training Administration → Settings & Data → Compliance, then the
 Configure page it opens (ComplianceRequirementsConfigPage)]**
 
 > "This is where you define what 'compliance' means for your department. Which
@@ -314,6 +321,24 @@ Configure page it opens (ComplianceRequirementsConfigPage)]**
 > the end of last month, so members are measured against where they stood when
 > the month began. It's a department-wide default, and any single requirement
 > can override it from its own Evaluation Period dropdown."
+
+**[PRODUCTION NOTE — 2026-12-15. Two changes behind this beat; optional
+narration add, about 10 seconds: _"Training logged this month waits until the
+month closes. Certificates are the exception — an expiry is always checked
+against today's date."_ Since #5268 hours dated this month no longer reach an
+annual, quarterly or two-year total while the month is excluded (before, they
+counted anyway). Since #5270 (owner decision D2) a certificate that lapsed
+this month reads expired straight away instead of at month end. No footage
+change.]**
+
+**[PRODUCTION NOTE — 2026-12-16. Since #5335 a choice sits under the
+checkbox, **Training done in an excluded month**: **Waits until the month
+closes (default)** or **Counts now**. Footage of the Thresholds tab without it
+is dated (re-shoot with `02-250`). The optional add above now needs a clause:
+_"Training logged this month waits until the month closes — unless you pick
+**Counts now**, which counts it straight away and only moves the deadline
+back."_ Under the default, shifts, sessions and tests dated this month now
+wait too, as training records already did.]**
 
 ![Compliance thresholds with the Evaluation Period checkbox and its explanation](../training/images/02-66-compliance-thresholds.png)
 
@@ -396,7 +421,11 @@ Chapter 3 and the clip table. They go out in the first week of the month,
 graded as of the month before's last day. Switching the chief's escalation on
 ticks Required for it. Previewing the officer report or the chief's
 escalation needs training management access, because they name members.
-Details: docs/training/02-training.md, "Monthly Training Emails".]**
+Details: docs/training/02-training.md, "Monthly Training Emails".
+Since 2026-12-12 (#5194) the **Required** box, like the rest of the card, takes
+effect only on **Save Configuration**: if the beat shows ticking it, show the
+save too. A card whose positions nobody holds now carries a warning; film with
+a position someone holds.]**
 
 ### GENERATING COMPLIANCE REPORTS (7:15 – 8:15)
 
@@ -637,7 +666,7 @@ Shift remaining control]**
 
 ### EXTERNAL TRAINING (11:15 – 11:45)
 
-**[SCREEN: Training Admin → Records → Submissions to Review]**
+**[SCREEN: Training Administration → Records → Submissions to Review]**
 
 > "Training taken outside the department — courses at the fire academy,
 > conferences, mutual aid training — reaches you two ways. Members submit it
@@ -645,7 +674,7 @@ Shift remaining control]**
 > to Review**. Once approved, it counts toward any requirements it matches,
 > just like internal training."
 
-**[SCREEN: Training Admin → Settings & Data → Integrations (External Training
+**[SCREEN: Training Administration → Settings & Data → Integrations (External Training
 Integrations): a provider card with Sync Now and Mappings, then the Import
 Queue]**
 
@@ -695,7 +724,7 @@ progress, Submitted — linking to their evaluation page.]**
 > trainee is in a program that uses it, they get that form instead of a single
 > rating box. Each trainee who needs one has a status line under their name —
 > not started, in progress, submitted — that opens their evaluation. You build the
-> forms under **Training Admin, Settings and Data, Shift Evaluations**, link one to a
+> forms under **Training Administration, Settings and Data, Shift Evaluations**, link one to a
 > program, and you can never fill one out for yourself. A trainee with no form
 > still gets the 1-to-5 performance rating."
 
@@ -707,7 +736,7 @@ program requirements are credited from submitted evaluations.]**
 
 **[PRODUCTION NOTE — 2026-10-04. Re-record this cue. The previous take filmed
 "Training Admin > Shift Reports > Create"; there is no Create there. Training
-Admin's **New Report** tab only points to Scheduling (**Go to Shift Reports**),
+Administration's **New Report** tab only points to Scheduling (**Go to Shift Reports**),
 or, for a department without the Scheduling module, to **Log Shift Report**.
 Wrong before this window; found, not caused, by it.]**
 
@@ -725,8 +754,7 @@ the demonstrated checkbox, and comment field._
 > scores feed competency tracking and pipeline progress. **Amber** skills are
 > observed on reports but aren't formally tracked."
 
-**[SCREENSHOT NEEDED]:** _The apparatus skills settings panel showing
-green and amber linkage tags on skills._
+![Apparatus Skills settings for Engine showing a green linked skill, amber unlinked skills, and their legend](../training/images/video-16-apparatus-skill-linkage.png)
 
 ### BATCH REVIEW (13:15 – 14:15)
 
@@ -835,15 +863,25 @@ green and amber linkage tags on skills._
 **[SCREEN: session editor with Requirement, Course, and Program.]**
 
 > "Link a session to the requirement, course, and program it should advance.
-> Cross-organization or mismatched links are rejected. Finalized attendance feeds
-> only the owned requirement, and deleting a program cannot take a requirement it
-> does not own with it."
+> Before attendance is finalized, **Edit training details** on the event page
+> opens the whole Training Info step. The server checks every link when it
+> saves: a category, program, phase or requirement from outside this
+> department is refused. A Session Attendance requirement is not linked here
+> at all — it goes under **Counts toward attendance**."
+
+**[PRODUCTION NOTE — 2026-12-18. Narration brought into line with the filmed
+`16-training-03-links` (#5410). Two lines of the earlier wording are cut, not
+re-recorded: "mismatched links are rejected" is wrong — the service
+deliberately does not require the phase to belong to the program — and the
+claim that deleting a program cannot take a requirement it does not own was
+not verified against the code. Shoot the session editor with
+`16-training-03-links`.]**
 
 ## DECEMBER 2026 INSERT — DEPARTMENT QUALIFICATIONS
 
 ### Add after Compliance Requirements Configuration — about 0:40 (optional)
 
-**[SCREEN: Training Admin → Curriculum → Qualifications. Add "Rescue Swimmer",
+**[SCREEN: Training Administration → Curriculum → Qualifications. Add "Rescue Swimmer",
 then the Course Library with a course's Certifies set to it.]**
 
 > "Not every speciality is on the built-in list. Under Curriculum,
@@ -860,4 +898,61 @@ with **Also supported by completed training until …** is the clearest
 example. Details: docs/training/02-training.md, "Department
 Qualifications".]**
 
+**[PRODUCTION NOTE — 2026-12-12 (#5186). If a **From a training record** card
+is shown, its remove button is now **Withdraw**: the card stays on the profile
+marked **Withdrawn**, and only an officer's **Restore** brings it back. Do not
+narrate "remove it" over that button.]**
+
 **EDITOR:** Add 1:45 and re-time Chapters 2–4 and the clip table. Keep Script 15 as the canonical detailed skills-testing demonstration.
+
+## DECEMBER 2026 INSERT — ONLINE KNOWLEDGE TESTS
+
+### Add after Skills Testing (Chapter 2) — about 1:00
+
+**[SCREEN: Training Administration → Evaluations → **Knowledge Tests**. The
+section buttons **Tests**, **Question Banks & Topics** and **Grading Queue**;
+select **New test**.]**
+
+> "Skills testing is hands-on. For the written side there are **Knowledge
+> Tests**, under Evaluations. Select **New test**, give it a name and a passing
+> score, and choose **All or nothing** or **Partial credit** — partial credit
+> means three right matches out of four earns three points, not zero."
+
+**[SCREEN: Adding a question: the question-type list open; then a scenario
+block with **Locked progression** on.]**
+
+> "There are nineteen question types — multiple choice, matching, ordering,
+> numeric with a tolerance, a hotspot on a photo, even a file or video upload.
+> Group questions into a scenario, like a dispatch report followed by the
+> questions it raises, and turn on **Locked progression** so members answer
+> one at a time and can't go back."
+
+**[SCREEN: Test **Settings**: **Counts toward requirements** with two
+requirements ticked; **Reusable question banks**; **Draw and shuffle** with a
+draw quota row; **Retake rules**.]**
+
+> "Under **Settings**, tick the requirements it **Counts toward** — one test
+> can credit up to twenty-five, each with its own passing score. Link a
+> reusable question bank, so radio terminology lives in one place and every
+> test can draw from it. **Draw and shuffle** gives each member a different
+> paper, with quotas by topic or question type. And **Retake rules** decide
+> whether a retake draws a fresh paper, waits a cooldown, or needs an officer
+> to unlock it."
+
+**[SCREEN: **Publish**; then **Grading Queue** with an attempt under **Pending
+review** → **Grade questions** → **Finalize attempt**.]**
+
+> "Publish it. If the banks and quotas can't make a complete paper, publishing
+> is refused rather than handing someone a short test. Open-ended answers and
+> uploads wait in the **Grading Queue**: grade them against your rubric, then
+> **Finalize attempt**. Until you do, the member sees **Awaiting officer
+> review**, and no pass and no credit are recorded."
+
+**[PRODUCTION NOTE — 2026-12-18. New, about 1:00 (#5347, #5352). Use a seeded
+test like the one behind the user guide's screenshots
+(`scripts/screenshots/seed_knowledge_tests.py`): a bank, a scenario block and
+one attempt awaiting review. Details, including how each type is scored:
+docs/training/02-knowledge-tests.md. The member's side is in Script 06's
+December insert and short 8BX; do not repeat it here.]**
+
+**EDITOR:** Add 1:00 and re-time Chapters 2–4 and the clip table.

@@ -332,6 +332,12 @@ export const FormStatus = {
 } as const;
 export type FormStatus = (typeof FormStatus)[keyof typeof FormStatus];
 
+export const FORM_STATUS_LABELS: Readonly<Record<string, string>> = {
+  [FormStatus.DRAFT]: 'Draft',
+  [FormStatus.PUBLISHED]: 'Published',
+  [FormStatus.ARCHIVED]: 'Archived',
+};
+
 // ============================================
 // Field Types
 // ============================================
@@ -392,6 +398,7 @@ export const VictoryCondition = {
   MOST_VOTES: 'most_votes',
   MAJORITY: 'majority',
   SUPERMAJORITY: 'supermajority',
+  TWO_THIRDS: 'two_thirds',
   THRESHOLD: 'threshold',
 } as const;
 export type VictoryCondition = (typeof VictoryCondition)[keyof typeof VictoryCondition];
@@ -722,6 +729,24 @@ export const EXCHANGE_NOT_QUALIFIED_CODE = 'LB-SCHED-002';
  * scheduling manager's assign flow keys its officer-override offer off this.
  */
 export const SEAT_NOT_GRANTED_CODE = 'LB-SCHED-004';
+
+/**
+ * Support code for an officer assignment to a seat the department requires
+ * medical clearance for, under block enforcement, of a member who is not
+ * cleared on the shift's date. A scheduling manager's assign flow keys its
+ * override offer off this. The refusal deliberately does not say "medical":
+ * it reaches schedulers who may not see members' medical status.
+ */
+export const SEAT_REQUIREMENT_NOT_MET_CODE = 'LB-SCHED-005';
+
+/** How a department enforces medical clearance on the seats it marks. */
+export const MedicalClearanceEnforcement = {
+  OFF: 'off',
+  WARN: 'warn',
+  BLOCK: 'block',
+} as const;
+export type MedicalClearanceEnforcement =
+  (typeof MedicalClearanceEnforcement)[keyof typeof MedicalClearanceEnforcement];
 
 // The qualification a course certifies its holder in. Values must match
 // QUALIFICATIONS in backend/app/services/qualification_service.py — a course
@@ -1186,6 +1211,12 @@ export const Standing = {
    * every compliance percentage and shown muted, with no percentage of their own.
    */
   NOT_APPLICABLE: 'not_applicable',
+  /**
+   * The department exempts this member. They are graded and shown with their
+   * real progress, so the figures are there when the exemption ends, and
+   * counted in no department figure (owner decision 2026-12-15).
+   */
+  EXEMPT: 'exempt',
 } as const;
 export type Standing = (typeof Standing)[keyof typeof Standing];
 
@@ -1200,6 +1231,7 @@ export const STANDING_TEXT_COLORS: Record<Standing, string> = {
   [Standing.AT_RISK]: 'text-orange-700 dark:text-orange-300',
   [Standing.COMPLIANT]: 'text-green-700 dark:text-green-300',
   [Standing.NOT_APPLICABLE]: 'text-theme-text-muted',
+  [Standing.EXEMPT]: 'text-theme-text-muted',
 };
 
 // ============================================

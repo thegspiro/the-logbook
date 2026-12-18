@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13f (Chapter 6, The Two-Status Model)",
+  "title": "Paid But Not Ordered — Why Two Statuses",
+  "callout": "Paid but not ordered. Ready but not paid. Both normal.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "This shirt is paid for, but it hasn't been ordered yet. That's not a mistake.",
+      "caption": "Paid, not ordered"
+    },
+    {
+      "id": "two",
+      "say": "Every store order carries two badges, and they move on their own. One says where the item is. The other says where the money is.",
+      "caption": "Two badges"
+    },
+    {
+      "id": "ready",
+      "say": "This hoodie is on the shelf, ready for pickup, and still unpaid. Also normal.",
+      "caption": "Ready, not paid"
+    },
+    {
+      "id": "why",
+      "say": "Both happen all the time, which is exactly why they're kept apart, and not squeezed into one status.",
+      "caption": "Kept apart on purpose"
+    },
+    {
+      "id": "rule",
+      "say": "Whether an unpaid order still gets ordered, or picked up, is a rule your department sets in store settings.",
+      "caption": "Your rule, in settings"
+    }
+  ]
+}

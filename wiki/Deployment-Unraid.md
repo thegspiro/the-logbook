@@ -13,11 +13,16 @@ template
 ([`unraid/the-logbook.xml`](https://github.com/thegspiro/the-logbook/blob/main/unraid/the-logbook.xml))
 runs one combined container, `ghcr.io/thegspiro/the-logbook`, holding the web
 interface (port 3000 in the container) and the API, with MySQL and Redis as
-separate containers. The `Release Image` workflow publishes that image when a
+separate containers. _(2026-12-12)_ The template has a required **Audit
+Archives** path (`/mnt/user/appdata/the-logbook/audit_archives` →
+`/app/audit_archives`) beside uploads and logs, and the container refuses to
+start, naming the folder, when uid 1000 cannot write to it; see
+[UPGRADING](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md#unraid-audit-archives-move-onto-a-host-folder-2026-12-12).
+The `Release Image` workflow publishes that image when a
 release tag is pushed. The template pulls `latest`, which only a stable release
-moves, so the first release candidate (**1.0.0-rc.1**, 2026-12-06) does not
-reach it: to try a candidate, set the container's repository to the exact tag,
-for example `ghcr.io/thegspiro/the-logbook:1.0.0-rc.1`. See
+moves, so a release candidate (the first published one is **1.0.0-rc.2**) does
+not reach it: to try a candidate, set the container's repository to the exact tag,
+for example `ghcr.io/thegspiro/the-logbook:1.0.0-rc.2`. See
 [UNRAID-INSTALLATION.md](https://github.com/thegspiro/the-logbook/blob/main/unraid/UNRAID-INSTALLATION.md).
 
 ---
@@ -86,6 +91,10 @@ A fresh install:
 3. Creates `mysql/`, `redis/`, `data/`, `uploads/`, `logs/` and
    `/mnt/user/backups/the-logbook`. `data/`, `uploads/` and `logs/` go to uid
    1000, which the backend runs as; the rest to `nobody:users` (99:100).
+   _(2026-12-12)_ It also creates `data/audit_archives` (uid 1000, mode
+   `700`), where the weekly audit purge writes the archive files that become
+   the only copy of the rows it deletes. Before, the default archive folder
+   was inside the container and a rebuild lost it.
 4. Writes `.env` (mode `600`) with generated secrets and passwords, the HTTPS
    URL as `ALLOWED_ORIGINS` and `FRONTEND_URL`, `ENVIRONMENT=production`,
    `SECURITY_ENFORCE_HTTPS=true`, `SECURITY_REQUIRE_TLS=false` (the bundled
@@ -125,9 +134,10 @@ FRONTEND_URL=https://logbook.example.org
 Then create the data directories and start:
 
 ```bash
-mkdir -p mysql redis data uploads logs /mnt/user/backups/the-logbook
+mkdir -p mysql redis data/audit_archives uploads logs /mnt/user/backups/the-logbook
 chown -R 99:100 mysql redis /mnt/user/backups/the-logbook
 chown -hR 1000:1000 data/ uploads/ logs/
+chmod 700 data/audit_archives
 docker compose build
 docker compose up -d
 ```
@@ -259,8 +269,11 @@ ClamAV's signatures live in the Docker volume `clamav_data`, not under
 The `backup` container archives the database and uploads nightly at
 `BACKUP_TIME` (container `TZ`) into `/mnt/user/backups/the-logbook/`. Settings,
 the restore drill and off-host copies work as described in
-[Production → Backup and Recovery](Deployment-Production#backup-and-recovery);
-sync the backups share off the array.
+[Production → Backup and Recovery](Deployment-Production#backup-and-recovery),
+with one difference: the Unraid sidecar's drill still loads the dump into a
+throwaway schema on the live `db` container as root, rather than into a private
+MySQL server inside the backup container _(2026-12-16)_. Sync the backups share
+off the array.
 
 ```bash
 cd /mnt/user/appdata/the-logbook
@@ -316,10 +329,23 @@ docker compose up -d
 
 Migrations run when the backend starts. Then [verify](#verify).
 
+_(2026-12-16)_ Both Unraid templates now mount `database/healthcheck.sh` and
+mark `logbook-db` healthy only once a TCP `SELECT 1` succeeds as `DB_USER`
+with `DB_PASSWORD` in `DB_NAME`. Before, a socket ping as root passed while a
+fresh volume was still being set up, and the backend could start early and fail
+with `ERROR 1045` or `ERROR 2003`. The re-copied compose file picks this up. If
+`logbook-db` now stays `unhealthy` after an update, the `DB_PASSWORD` in `.env`
+no longer matches the password the existing MySQL volume holds for `DB_USER`;
+the old root probe did not notice that.
+
 **`unraid/update.sh`** is the safe updater for the build-from-source layout
 (`unraid/docker-compose-build-from-source.yml` copied to `docker-compose.yml`):
 it takes a verified `mysqldump`, fast-forwards the checkout, repairs build
-contexts, rebuilds and prints rollback steps on failure. It refuses to run when
+contexts, rebuilds and prints rollback steps on failure. _(2026-12-12)_ Run
+as root, it also gives `data/`, `uploads/` and `logs/` to uid 1000 before it
+rebuilds, and creates `data/audit_archives` unless `.env` sets
+`AUDIT_ARCHIVE_DIR`; run as another user it changes no ownership and prints the
+`chown` to run. It refuses to run when
 `docker-compose.yml` is anything other than that template, so it does not
 apply to an install made by `unraid-setup.sh`. Options: `--no-cache`, `-y`,
 `--branch <name>`, `--skip-backup`. See

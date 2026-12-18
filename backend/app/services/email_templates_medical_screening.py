@@ -15,6 +15,11 @@ Default Email Templates — Medical Screening
   screening falls due. Built in code until 2026-12-05; the default keeps that
   wording and subject, and now points at the information page rather than
   the dashboard. Sent by ``ScreeningReminderService``.
+- **Medical Clearance Digest** — each morning, to everyone who holds
+  ``medical_screening.view``: the members seated in medical-gated seats over
+  the next 14 days who will not be cleared on the day of their shift. Names
+  the member, the date and the seat; never the requirement. Sent by
+  ``MedicalClearanceDigestService``.
 
 What it may say is narrower than most notices, because a screening is PHI:
 the requirement's name and the date, never a result, status or note. The
@@ -40,8 +45,10 @@ from app.services.email_theme import (
 _CHIP = "Medical screening"
 
 # ``office_details_html`` is built here, from escaped values, by
-# ``office_details`` below; it never carries a value unescaped.
-RAW_HTML_VARIABLES: set[str] = {"office_details_html"}
+# ``office_details`` below; ``members_html`` by
+# ``medical_clearance_digest_service`` the same way. Neither carries a value
+# unescaped.
+RAW_HTML_VARIABLES: set[str] = {"office_details_html", "members_html"}
 
 SCHEDULED_SUBJECT = "Your appointment is scheduled for {{scheduled_date}}"
 
@@ -256,6 +263,41 @@ Information page: {{info_url}}
 
 {{footer_text}}"""
 
+# The digest's subject names no member: subjects reach mail previews and logs.
+DIGEST_SUBJECT = "Scheduled members who need medical clearance ({{member_count}})"
+
+DIGEST_HTML = build_shell(
+    "Medical Clearance for Upcoming Shifts",
+    """        <p>Hello {{recipient_name}},</p>
+        <p>These members are scheduled in seats the department requires
+        medical clearance for, over the next {{window_days}} days, and will not
+        be cleared on the day of their shift.</p>
+        {{members_html}}
+        <p>Bring their screenings up to date before then, or ask the scheduler
+        to move them. This list goes only to members who can view medical
+        screening.</p>
+""" + action("{{screening_url}}", "Open Medical Screening"),
+    accent=ACCENT_AMBER,
+    chip=_CHIP,
+)
+
+DIGEST_TEXT = """Medical Clearance for Upcoming Shifts
+
+Hello {{recipient_name}},
+
+These members are scheduled in seats the department requires medical clearance
+for, over the next {{window_days}} days, and will not be cleared on the day of
+their shift.
+
+{{members_text}}
+
+Bring their screenings up to date before then, or ask the scheduler to move
+them. This list goes only to members who can view medical screening.
+
+Medical screening: {{screening_url}}
+
+{{footer_text}}"""
+
 # ----------------------------------------------------------------------
 # Editor catalogue and samples
 # ----------------------------------------------------------------------
@@ -316,6 +358,18 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
 }
 
 # Same variables as the confirmation: both describe one appointment.
+TEMPLATE_VARIABLES[_T.MEDICAL_CLEARANCE_DIGEST.value] = [
+    {"name": "recipient_name", "description": "The member receiving the digest"},
+    {"name": "member_count", "description": "How many members are listed"},
+    {"name": "window_days", "description": "How many days ahead the list looks"},
+    {
+        "name": "members_html",
+        "description": "Each member listed with the date and seat of their shift",
+    },
+    {"name": "members_text", "description": "Plain-text version of the list"},
+    {"name": "screening_url", "description": "Link to the medical screening page"},
+]
+
 TEMPLATE_VARIABLES[_T.SCREENING_APPOINTMENT_REMINDER.value] = TEMPLATE_VARIABLES[
     _T.SCREENING_SCHEDULED.value
 ]
@@ -356,6 +410,14 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
         "info_url": "https://example.org/medical-screening/info",
     },
 }
+SAMPLE_CONTEXT[_T.MEDICAL_CLEARANCE_DIGEST.value] = {
+    "recipient_name": "Captain Maria Lopez",
+    "member_count": "1",
+    "window_days": "14",
+    "members_html": facts([[fact("Alex Johnson", "January 12, 2027 &middot; Driver")]]),
+    "members_text": "- Alex Johnson, January 12, 2027, Driver",
+    "screening_url": "https://example.org/medical-screening?tab=compliance",
+}
 SAMPLE_CONTEXT[_T.SCREENING_APPOINTMENT_REMINDER.value] = dict(
     SAMPLE_CONTEXT[_T.SCREENING_SCHEDULED.value]
 )
@@ -369,6 +431,7 @@ TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
     _T.SCREENING_APPOINTMENT_REMINDER.value: {"recipient_name": "first"},
     _T.SCREENING_APPOINTMENT_DAY_OF.value: {"recipient_name": "first"},
     _T.SCREENING_EXPIRY_REMINDER.value: {"recipient_name": "first"},
+    _T.MEDICAL_CLEARANCE_DIGEST.value: {"recipient_name": "full"},
 }
 
 # Days from today a test send places the appointment at: two weeks out.
@@ -380,6 +443,12 @@ SAMPLE_DAYS: Dict[str, Dict[str, int]] = {
     _T.SCREENING_APPOINTMENT_DAY_OF.value: {"scheduled_date": 0},
     # Thirty days out, one of the real reminder's tiers.
     _T.SCREENING_EXPIRY_REMINDER.value: {"due_date": 30},
+}
+
+# Dates quoted inside the digest's list: the sample shift is a week after the
+# test send, inside the digest's 14-day window.
+SAMPLE_PROSE_DAYS: Dict[str, Dict[str, int]] = {
+    _T.MEDICAL_CLEARANCE_DIGEST.value: {"members_html": 7, "members_text": 7},
 }
 
 DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
@@ -435,6 +504,20 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
             "falls due (only the most urgent tier reached). Links to the "
             "physicals information page. Names the screening and the date "
             "only, and is never copied to anyone."
+        ),
+    },
+    {
+        "type": _T.MEDICAL_CLEARANCE_DIGEST,
+        "name": "Medical Clearance Digest",
+        "subject": DIGEST_SUBJECT,
+        "html": DIGEST_HTML,
+        "text": DIGEST_TEXT,
+        "description": (
+            "Sent each morning to everyone who can view medical screening, "
+            "when members seated in seats that need medical clearance over "
+            "the next 14 days will not be cleared on the day of their shift. "
+            "Names the member, the date and the seat, never the requirement, "
+            "and is never copied to anyone."
         ),
     },
 ]

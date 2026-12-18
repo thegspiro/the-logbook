@@ -8,6 +8,7 @@
  *   /members - Member directory
  *   /members/scan - Scan a member ID (QR or barcode)
  *   /members/check-in-station - Tap ID cards to check members into a shift, event or admin hours
+ *   /members/hours-board - Each member's hours and calls for the period, when the department turns it on
  *   /members/:userId - Member profile
  *   /members/:userId/training - Member training history
  *   /members/:userId/id-card - Digital member ID card with QR code
@@ -18,10 +19,10 @@
  *   /members/admin/edit/:userId - Admin member edit page
  *   /members/admin/history/:userId - Member audit history
  *   /members/admin/id-cards - Every NFC ID card, coverage, tap log (members.manage_id_cards)
+ *   /members/admin/reporting-lines - Org chart drawn from each member's Reports To
  *
  * Legacy redirects:
  *   /admin/members → /members/admin
- *   /members/add → /members/admin?tab=add
  *   /members/import → /members/admin?tab=import
  */
 
@@ -32,6 +33,7 @@ import { lazyWithRetry } from '../../utils/lazyWithRetry';
 
 // Lazy-loaded pages
 const Members = lazyWithRetry(() => import('../../pages/Members'));
+const AddMember = lazyWithRetry(() => import('../../pages/AddMember'));
 const MemberProfilePage = lazyWithRetry(() => import('../../pages/MemberProfilePage'));
 const MemberTrainingHistoryPage = lazyWithRetry(() => import('../../pages/MemberTrainingHistoryPage'));
 const MembersAdminHub = lazyWithRetry(() => import('../../pages/MembersAdminHub'));
@@ -76,6 +78,8 @@ export const MEMBERS_SETTINGS_IDS_GATE = ['settings.edit', 'organization.update_
 export const MEMBERS_SETTINGS_RANKS_GATE = ['settings.manage', 'members.manage'];
 export const MEMBERS_SETTINGS_TIERS_GATE = ['members.manage'];
 export const MEMBERS_SETTINGS_LEAVE_GATE = ['members.manage'];
+export const MEMBERS_SETTINGS_SUSPENSION_GATE = ['settings.manage', 'organization.update_settings', 'members.manage'];
+export const MEMBERS_SETTINGS_HOURS_BOARD_GATE = ['settings.manage', 'members.manage'];
 export const MEMBERS_SETTINGS_EVOC_GATE = ['apparatus.manage', 'members.manage'];
 
 /**
@@ -106,6 +110,8 @@ const WaiverManagementPage = lazyWithRetry(() => import('../../pages/WaiverManag
 const MemberLabelPrintPage = lazyWithRetry(() => import('../../pages/MemberLabelPrintPage'));
 const MemberIdCardPrintPage = lazyWithRetry(() => import('../../pages/MemberIdCardPrintPage'));
 const MyCrewPage = lazyWithRetry(() => import('../../pages/MyCrewPage'));
+const ReportingLinesPage = lazyWithRetry(() => import('./pages/ReportingLinesPage'));
+const HoursBoardPage = lazyWithRetry(() => import('../../pages/members/HoursBoardPage'));
 
 export const getMembershipRoutes = () => {
   return (
@@ -189,6 +195,17 @@ export const getMembershipRoutes = () => {
         element={
           <Suspense fallback={null}>
             <LeaveRequestsPage />
+          </Suspense>
+        }
+      />
+      {/* No permission: the department switches the board on for every
+          member, and the server leaves out a list kept to leadership for a
+          member who holds none of its grants (GET /hours-board). */}
+      <Route
+        path="/members/hours-board"
+        element={
+          <Suspense fallback={null}>
+            <HoursBoardPage />
           </Suspense>
         }
       />
@@ -308,6 +325,26 @@ export const getMembershipRoutes = () => {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/members/admin/settings/suspension"
+        element={
+          <ProtectedRoute requiredAnyPermission={MEMBERS_SETTINGS_SUSPENSION_GATE}>
+            <Suspense fallback={null}>
+              <MembersSettingsPage section="suspension" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/members/admin/settings/hours-board"
+        element={
+          <ProtectedRoute requiredAnyPermission={MEMBERS_SETTINGS_HOURS_BOARD_GATE}>
+            <Suspense fallback={null}>
+              <MembersSettingsPage section="hours-board" />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
       {/* EVOC's route admits `apparatus.manage` (what its endpoints want) and
           `members.manage` (so a roster officer reaches the screen and is told
           which sections their grants open). The page still filters the section
@@ -357,6 +394,19 @@ export const getMembershipRoutes = () => {
         }
       />
 
+      {/* The org chart drawn from the supervisor assignments. members.manage,
+          the grant that reads anyone else's Reports To. */}
+      <Route
+        path="/members/admin/reporting-lines"
+        element={
+          <ProtectedRoute requiredPermission="members.manage">
+            <Suspense fallback={null}>
+              <ReportingLinesPage />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+
       {/* ID cards across the department. The card grant alone, not
           members.manage: a clerk who issues cards need not edit the roster,
           and every /nfc-tags endpoint behind the page asks for this one grant. */}
@@ -371,9 +421,19 @@ export const getMembershipRoutes = () => {
         }
       />
 
+      <Route
+        path="/members/add"
+        element={
+          <ProtectedRoute requiredPermission="users.create">
+            <Suspense fallback={null}>
+              <AddMember />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+
       {/* Legacy redirects to admin hub */}
       <Route path="/admin/members" element={<Navigate to="/members/admin" replace />} />
-      <Route path="/members/add" element={<Navigate to="/members/admin?tab=add" replace />} />
       <Route path="/members/import" element={<Navigate to="/members/admin?tab=import" replace />} />
     </React.Fragment>
   );

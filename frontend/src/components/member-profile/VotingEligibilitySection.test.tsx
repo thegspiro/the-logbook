@@ -93,6 +93,31 @@ describe('VotingEligibilitySection', () => {
     expect(await screen.findByTestId('wait-outcome-regular')).toHaveTextContent('Waiting period waived');
   });
 
+  // A secretary on their own profile has the member's eligibility card beside
+  // this one; the page uses this to re-read it, so a waiver just saved is not
+  // contradicted by a stale "Not eligible" next to it.
+  it('tells the page when an override was saved, and not when the save fails', async () => {
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" onSaved={onSaved} />);
+
+    await user.click(await screen.findByLabelText('Waive the waiting period'));
+    await user.type(screen.getByLabelText('Reason'), 'Board approved');
+    updateMemberVotingEligibility.mockRejectedValueOnce(new Error('nope'));
+    await user.click(screen.getByRole('button', { name: 'Save override' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
+
+    updateMemberVotingEligibility.mockResolvedValue({
+      ...waiting,
+      voting_wait_waived: true,
+      voting_wait_override_reason: 'Board approved',
+      outcomes: [{ meeting_kind: 'regular', state: 'waived', months: 12 }],
+    });
+    await user.click(screen.getByRole('button', { name: 'Save override' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+  });
+
   it('refuses a start date after today, which would bar the member until it passed', async () => {
     const user = userEvent.setup();
     renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);

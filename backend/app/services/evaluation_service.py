@@ -85,6 +85,7 @@ from app.services.evaluation_grading import (
 )
 from app.services.evaluation_notice_service import EvaluationNoticeService
 from app.services.member_supervisor_service import MemberSupervisorService
+from app.services.suspension_policy import authority_positions, is_suspended
 from app.utils.csv_export import SafeCsvWriter
 from app.utils.membership import canonical_member_status, effective_member_class
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
@@ -639,8 +640,19 @@ class EvaluationService:
         """``crew_supervisor`` is passed only by the reads; the write paths
         leave it False, so supervising a member never lets anyone change, sign
         or calibrate their evaluation."""
+        # A suspended viewer reads only their own evaluation, as its subject:
+        # being named evaluator, approver or calibrator lapses with the
+        # suspension, as positions and permissions do.
+        if is_suspended(viewer):
+            return Roles(
+                is_member=evaluation.member_id == viewer.id,
+                is_evaluator=False,
+                view_all=False,
+                manage=False,
+                approver=False,
+            )
         workflow = self._workflow(evaluation)
-        position_ids = {p.id for p in viewer.positions}
+        position_ids = {p.id for p in authority_positions(viewer)}
         live = {
             s.step_key: s
             for s in steps
@@ -747,7 +759,7 @@ class EvaluationService:
             people,
             today_in(await resolve_scheduling_timezone(self.db, organization_id)),
             viewer_id=viewer.id,
-            viewer_positions={p.id for p in viewer.positions},
+            viewer_positions={p.id for p in authority_positions(viewer)},
             signatures=signatures,
             # A finalized evaluation always has its PDF: it is made on
             # finalization, or on first download if that failed.
@@ -1146,6 +1158,9 @@ class EvaluationService:
                 ),
                 "suggested_ranges": (
                     (snapshot.get("suggested_ranges") or {}) if show_data else {}
+                ),
+                "scoring_bands": (
+                    (snapshot.get("scoring_bands") or {}) if show_data else {}
                 ),
                 "data_taken_at": evaluation.snapshot_taken_at if show_data else None,
                 "parts": visible_parts,
@@ -1841,6 +1856,7 @@ class EvaluationService:
                 "data": values,
                 "suggested_scores": snapshot["suggested_scores"],
                 "suggested_ranges": snapshot["suggested_ranges"],
+                "scoring_bands": snapshot["scoring_bands"],
                 "note": "Sample figures. Choose a member to see real ones.",
             }
 
@@ -1878,6 +1894,7 @@ class EvaluationService:
                 "data": {},
                 "suggested_scores": {},
                 "suggested_ranges": {},
+                "scoring_bands": {},
                 "note": "This review period has not started yet.",
             }
         data_service = EvaluationDataService(self.db)
@@ -1892,6 +1909,7 @@ class EvaluationService:
                 "data": {},
                 "suggested_scores": {},
                 "suggested_ranges": {},
+                "scoring_bands": {},
                 "note": f"{member.full_name} has no full month of service in "
                 "this period.",
             }
@@ -1904,6 +1922,7 @@ class EvaluationService:
             "data": values,
             "suggested_scores": snapshot["suggested_scores"],
             "suggested_ranges": snapshot["suggested_ranges"],
+            "scoring_bands": snapshot["scoring_bands"],
             "note": None,
         }
 
@@ -2638,7 +2657,11 @@ class EvaluationService:
         if not roles.any:
             return None
         signable = self._signable(
-            evaluation, steps, actor.id, {p.id for p in actor.positions}, roles
+            evaluation,
+            steps,
+            actor.id,
+            {p.id for p in authority_positions(actor)},
+            roles,
         )
         if signable is None:
             raise PermissionError(

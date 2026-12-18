@@ -4,9 +4,7 @@ Service-key management for the Claude MCP integration.
 Mounted under ``/integrations/claude-mcp``. Reading the status and the key
 list needs ``integrations.manage`` or ``integrations.mcp_keys``; issuing and
 revoking needs ``integrations.mcp_keys``, which only the IT administrator
-position carries by default (see ``core/permissions.py``). The Integrations
-screen itself is behind ``settings.manage``, so a delegated key manager
-holds that too — the panel text and the wiki say so.
+position carries by default (see ``core/permissions.py``).
 """
 
 from datetime import datetime, timezone

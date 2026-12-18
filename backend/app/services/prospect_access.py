@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.membership_pipeline import AssignmentRole, ProspectAssignment
 from app.models.user import User
+from app.services.suspension_policy import is_suspended
 
 VIEW_ALL = "prospective_members.view_all"
 PIPELINE_MANAGE = "prospective_members.manage"
@@ -118,7 +119,10 @@ class ProspectAccess:
 async def assigned_roles(
     db: AsyncSession, user: User, prospect_id: str
 ) -> FrozenSet[str]:
-    if not user.organization_id:
+    # Being assigned to an applicant lapses with a suspension, as positions
+    # do: a suspended sign-in reads every GET it reaches, and the assignment
+    # row would otherwise still open the applicant's record and documents.
+    if not user.organization_id or is_suspended(user):
         return frozenset()
     result = await db.execute(
         select(ProspectAssignment.role).where(
@@ -144,7 +148,7 @@ async def load_access(
 
 
 async def assigned_prospect_ids(db: AsyncSession, user: User) -> Set[str]:
-    if not user.organization_id:
+    if not user.organization_id or is_suspended(user):
         return set()
     result = await db.execute(
         select(ProspectAssignment.prospect_id)

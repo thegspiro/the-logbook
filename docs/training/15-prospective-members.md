@@ -208,16 +208,9 @@ will be released; select **Re-open recruitment** (or **Stay paused**).
 Applications kept on file are not deleted after any period, and Auto-Purge
 does not touch them (it deletes only **Inactive** applications).
 
-> **Screenshot needed** (`15-48-pause-recruitment-card.png`): the **Pause
-> Recruitment** card on **Pipeline Settings** while a pause is on, showing
-> **Recruitment is paused** with a re-opening date, **Keep new applications on
-> file** chosen, a message, and the **Re-open Recruitment** and **Save Pause
-> Settings** buttons.
+![The Pause Recruitment card shows a paused pipeline, Keep new applications on file selected, a reopening date and a message](./images/15-48-pause-recruitment-card.png)
 
-> **Screenshot needed** (`15-49-public-form-recruitment-closed.png`): the
-> public membership application form for a pipeline paused with **Close the
-> application form**, showing **Applications are closed for now**, the
-> department's message and the expected re-opening date, on a phone.
+![The public membership application on a phone shows the department's closure message and expected reopening date](./images/15-49-public-form-recruitment-closed.png)
 
 ## Stage Types
 
@@ -367,10 +360,7 @@ stays open with everything you entered, so you can correct it and save again.
 It closes only once the stage is saved. Before, a refused save closed the
 dialog and lost what you had typed, a long email stage included.
 
-> **Screenshot needed** (`15-47-stage-save-refused.png`): the **Edit Stage**
-> dialog for an automated email stage still open after a refused **Update
-> Stage**, the error message showing and the typed subject and sections still
-> filled in. See [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
+![The automated email stage editor stays open after a refused update, with its typed subject and welcome message intact](./images/15-47-stage-save-refused.png)
 
 **The email's Next Meeting stays current.** On an Automated Email stage, **Next
 Meeting Details** with **Pull from upcoming event** saves the event that is next
@@ -733,10 +723,7 @@ that pipeline it leaves those three buttons out and says "This applicant’s
 stages have not loaded yet. Advance, Back and Skip appear once they have;
 reopen the applicant if they do not."
 
-> **Screenshot needed** (`15-50-drawer-stages-not-loaded.png`): the applicant
-> drawer's action bar for an applicant from another pipeline while their
-> stages load, with the note "This applicant’s stages have not loaded yet…"
-> and no **Back**, **Skip** or **Advance** button.
+![The applicant drawer explains that stages are not loaded, and does not offer Advance, Back or Skip](./images/15-50-drawer-stages-not-loaded.png)
 
 ![Applicant detail drawer with contact details, current stage, progress, stage history and the action bar](./images/15-14-applicant-drawer-overview.png)
 
@@ -771,6 +758,14 @@ Before, the tick showed green for it and **Advance** then refused with
 
 To remove a document, select its delete button and confirm with **Remove
 document**.
+
+_(2026-12-15)_ The document leaves the list as soon as the removal is saved.
+The stored file is removed straight after; if the file store cannot be
+reached at that moment, The Logbook tries again every hour until the file is
+gone, and the removal still succeeds. Before, a file that could not be
+removed stopped the whole removal with "Could not delete the document file;
+please try again", and a failure while saving could leave the document listed
+with its file already gone, so it no longer downloaded.
 
 ### Downloading Documents
 
@@ -847,6 +842,33 @@ containing:
 
 Coming back onto the vote stage reuses the package that exists. It never adds a
 second one.
+
+**The stage's vote settings.** When you add or edit the stage, choose the
+**Voting Method**, the **Victory Condition** and whether it is **Anonymous
+voting**. **Victory Condition** offers **Most Votes**, **Majority (>50%)**,
+**Supermajority** (with a **Required Percentage**, 67 unless you change it)
+and, since 2026-12-15, **Two-thirds (exactly 2/3)**. Choose two-thirds when
+your bylaws say "two-thirds": no whole percentage is exactly two-thirds, so a
+67% bar refuses a 2-to-1 vote. See
+[Elections → How is the Winner Determined?](./14-elections.md#how-is-the-winner-determined).
+
+**The ballot uses the stage's rule** _(2026-12-16)_. When the secretary adds
+an applicant's package to an election, the applicant's Approve / Deny item
+takes this stage's **Victory Condition**, and its **Required Percentage** for
+**Supermajority** (67 if none was typed). Only a stage with no rule set leaves
+the item on the election's rule. Before, every membership item used the
+election's rule, so a stage set to two-thirds could pass an applicant on a
+plurality. The **Voting Method** is not copied: a membership item is always
+one Approve or Deny per voter. Under the default tie rule, **Declare all
+tied candidates winners**, a tied vote fails and the package reads **Not
+Elected**; before, it read **Elected**.
+
+**The Required Percentage is a whole number from 1 to 100.** The editor says
+"Victory percentage must be a whole number" for a value such as 66.7, and
+saving is refused with "A vote stage's required percentage must be a whole
+number from 1 to 100". For an exact two-thirds bar, choose **Two-thirds
+(exactly 2/3)**. A percentage left in the box after switching away from
+**Supermajority** is ignored and does not block the save.
 
 **No package, no advance.** An applicant on a vote stage with no election
 package cannot be advanced or converted past it: "This applicant has no

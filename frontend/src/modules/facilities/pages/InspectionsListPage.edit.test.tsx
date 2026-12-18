@@ -29,7 +29,7 @@ vi.mock('../store/facilitiesStore', () => ({
   }),
 }));
 vi.mock('../hooks/useFacilitiesAccess', () => ({
-  useFacilitiesAccess: () => ({ canCreate: true, canEdit: true, canDelete: true }),
+  useFacilitiesAccess: () => ({ canCreateSubresources: true, canEdit: true, canDelete: true }),
 }));
 vi.mock('../../../services/api', () => ({
   organizationService: {

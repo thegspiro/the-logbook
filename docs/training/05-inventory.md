@@ -60,7 +60,7 @@ thing.
 27. [Departure Clearance](#departure-clearance)
 28. [NFPA 1851/1852 Compliance Tracking](#nfpa-18511852-compliance-tracking)
 29. [Impact Planner](#impact-planner)
-30. [Inventory Admin Hub](#inventory-admin-hub)
+30. [Inventory Administration Hub](#inventory-administration-hub)
 31. [Equipment Checklists](#equipment-checklists)
 32. [Medical Supplies](#medical-supplies)
 33. [Realistic Example: Departure Clearance for a Departing Member](#realistic-example-departure-clearance-for-a-departing-member)
@@ -75,13 +75,13 @@ thing.
 
 Members and quartermasters use different screens:
 
-| Screen                        | Who uses it                              | What it is for                                                                              |
-| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **My Issued Gear**            | Every member                             | Your own gear, your temporary loans, your requests and your sizes                           |
-| **Inventory** (the item list) | Officers who can manage inventory        | Every item in the department, with search, filters and sorting                              |
-| **Item detail**               | Officers, and members opening their gear | One item's full record: barcode, history, inspections, NFPA data                            |
-| **Storage Areas**             | Officers who can manage inventory        | Racks, shelves and bins inside each room                                                    |
-| **Inventory Administration**  | Quartermasters and some other officers   | The hub that links to every inventory tool. See [Inventory Admin Hub](#inventory-admin-hub) |
+| Screen                        | Who uses it                              | What it is for                                                                                                |
+| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **My Issued Gear**            | Every member                             | Your own gear, your temporary loans, your requests and your sizes                                             |
+| **Inventory** (the item list) | Officers who can manage inventory        | Every item in the department, with search, filters and sorting                                                |
+| **Item detail**               | Officers, and members opening their gear | One item's full record: barcode, history, inspections, NFPA data                                              |
+| **Storage Areas**             | Officers who can manage inventory        | Racks, shelves and bins inside each room                                                                      |
+| **Inventory Administration**  | Quartermasters and some other officers   | The hub that links to every inventory tool. See [Inventory Administration Hub](#inventory-administration-hub) |
 
 The item list needs the **Manage gear, uniforms and equipment** permission.
 Members do not browse the whole list. They see their own gear and ask for more
@@ -637,11 +637,14 @@ were issued.
 > restocking handed them out a second time. If your kit records from before
 > then show a member holding two of a kit part, that is the likely cause.
 >
-> **Check it yourself (INV2-61, open):** a kit line that names only a category
+> **Check it yourself (INV2-61):** a kit line that names only a category
 > (no specific item), or whose item has since been deleted, is skipped without
 > a word, even when it is marked required, and the kit still reports "Kit
 > issued successfully". Open the kit before issuing it and give every required
-> line an item, or hand that part out separately.
+> line an item, or hand that part out separately. The owner decided on
+> 2026-12-16 that you will be asked to pick an item for such a line when you
+> issue the kit, and that the kit will not finish until every required line
+> has one. That is not built yet.
 
 > **Tip.** Each part is returned on its own. There is no "return the whole kit"
 > action, because parts often come back at different times and in different
@@ -983,7 +986,11 @@ item and would end every other member's issuance.
 ### Charges
 
 **Inventory Administration → Charges** recovers the cost of lost or damaged
-gear. **Apply Charge** needs an amount greater than $0. A charge is final.
+gear. **Apply Charge** needs an amount greater than $0. The screen calls a
+charge final, but today an applied charge can still be set back by the API
+(INV2-63). The owner decided on 2026-12-16 that someone with **Manage gear,
+uniforms and equipment** may reverse an applied charge with a reason, recorded
+in the audit log, and that the screen will say so. That is not built yet.
 
 For a pool item, the cost is based on the item's replacement cost (or its
 purchase price if no replacement cost is set) on the day it was issued. Later
@@ -1060,7 +1067,7 @@ Below them:
   waiting to be received.
 - **Active Temporary Loans** is its own list, because a due date is something
   you must act on. Overdue loans are marked.
-- **My Requests** shows your gear requests with their status: Awaiting review,
+- **My Requests** shows your gear requests with their status: Pending,
   Approved, Declined or Issued. The quartermaster's note appears under a
   request ("Quartermaster: …").
 - **Request Equipment** and **My Sizes** are at the top.
@@ -1078,10 +1085,7 @@ reason and **Try again**, in place of the tiles and lists. Before, a failed
 load showed three tiles at 0 and "Nothing has been issued to you yet.", which
 told you that you held nothing when the page simply had not loaded.
 
-> **Screenshot needed** (`05-162-my-equipment-load-failed.png`): **My Issued
-> Gear** after its load failed: the red alert with the reason ("Failed to load
-> your equipment" or the server's message) and **Try again** where the three
-> tiles and the lists would be, and no "Nothing has been issued to you yet."
+![My Issued Gear shows that the equipment could not be loaded and offers Try again](./images/05-162-my-equipment-load-failed.png)
 
 The gear widget on your dashboard uses the same counts and words as this page.
 
@@ -1145,8 +1149,9 @@ the size you asked for, so the quartermaster knows exactly what you wanted.
 Needs the **Manage gear, uniforms and equipment** permission.
 
 1. Go to **Inventory Administration → Gear Requests**. The page opens on
-   **Awaiting review**. Switch **Filter by status** to **All** to see every
-   request.
+   **Pending**. Switch **Filter by status** to **All Statuses** to see every
+   request. An empty list says what it is filtered to, for example "No pending
+   requests."
 2. Select **Review** on a request. The window shows **Member asked for:**, the
    size (and says so if it is not a size you stock), how the item is tracked
    ("Tracked individually" or "Issued from bulk stock") and how many are on
@@ -1154,7 +1159,7 @@ Needs the **Manage gear, uniforms and equipment** permission.
 3. Optionally type **Review Notes**. They are shown to the member on their
    request, for example why it was declined or when to expect it.
 4. Choose one:
-   - **Decline**
+   - **Deny**
    - **Approve for later fulfillment**
    - **Approve & fulfill now**. When it is greyed out, hovering it explains:
      _"Nothing matching is on hand to issue right now — approve it and fulfil
@@ -1162,14 +1167,14 @@ Needs the **Manage gear, uniforms and equipment** permission.
 
 Members and quartermasters see the same status words:
 
-| Status              | Meaning                            |
-| ------------------- | ---------------------------------- |
-| **Awaiting review** | Not yet decided                    |
-| **Approved**        | Approved, waiting to be handed out |
-| **Declined**        | Turned down                        |
-| **Issued**          | Handed out. This is final          |
+| Status       | Meaning                            |
+| ------------ | ---------------------------------- |
+| **Pending**  | Not yet decided                    |
+| **Approved** | Approved, waiting to be handed out |
+| **Declined** | Turned down                        |
+| **Issued**   | Handed out. This is final          |
 
-![Review: Department Polo, for Nadia Belhaj's request in XXL: Size requested XXL, not a size the department stocks for this item, so Tracking reads Determined when fulfilled and Availability has no catalog item to count; the Review Notes box, and Decline, Approve for later fulfillment and Approve & fulfill now](./images/05-100-request-review-unstocked.png)
+![Review: Department Polo, for Nadia Belhaj's request in XXL: Size requested XXL, not a size the department stocks for this item, so Tracking reads Determined when fulfilled and Availability has no catalog item to count; the Review Notes box, and Deny, Approve for later fulfillment and Approve & fulfill now](./images/05-100-request-review-unstocked.png)
 
 ### Equipment Request Fulfillment
 
@@ -1186,20 +1191,46 @@ the request into an actual issuance, loan or assignment in one step.
 
    For a pool item the window opens on **Issuance**.
 
-3. Choose the item to issue from. The list offers every item of the variant the
-   member asked for (same product, size, colour and style), so what you can
-   fulfil from matches what the member was shown. The list is worked out across
-   your whole catalog. When it is shortened for display, it says so.
+3. Choose the item in **Item to fulfill with**. The list offers every item of
+   the variant the member asked for (same product, size, colour and style), so
+   what you can fulfil from matches what the member was shown. Any of them can
+   be issued without an override, not only the one the member picked. The list
+   is worked out across your whole catalog. When it is shortened for display,
+   it says so. Choosing an individual item while the method is **Issuance**
+   switches the method to **Assignment** for an ongoing request, or to
+   **Temporary loan** otherwise.
 4. Check **Quantity**. It starts at the quantity the member asked for. It must
    be a whole number of at least 1: a blank box or 0 is refused with "Enter a
    whole quantity of at least 1". (Before 2026-11-21 a blank box quietly issued
-   the full requested quantity.)
+   the full requested quantity.) Changing the quantity reloads the list: one
+   individual item cannot cover more than one unit, so above 1 only pool items
+   are offered, and an item you had chosen that no longer fits is cleared.
+   **Fulfill Request** stays greyed out while the list reloads.
 5. For a **Temporary loan**, set **Expected Return**, the day the item is due back.
    It must be in the future _(2026-12-10)_: a date today or earlier is
    refused, because the loan would be overdue the moment it was made. The field
    appears for a temporary loan only. A date typed before you switch the method to
    **Issuance** or **Assignment** is not sent.
-6. Confirm.
+6. Select **Fulfill Request**.
+
+**Issuing something other than what was asked for.** Tick **Override requested
+item/category compatibility** to list other active inventory, such as a
+different size, colour, style or product. **Substitution justification
+(required)** then appears; without a reason the save is refused with "Document
+a reason for the substitution override". The reason is kept in the audit log
+with the issue. Without the override, an item outside the request is refused
+with "Selected substitute is incompatible with the requested item/category".
+
+> **Screenshot needed** — The fulfil dialog for an approved request with
+> **Override requested item/category compatibility** ticked: the **Item to
+> fulfill with** list showing other inventory, the **Substitution
+> justification (required)** box filled in, and **Fulfill Request**. Save as
+> `images/05-166-fulfill-substitution-override.png`.
+
+**If the fulfilment fails.** The issue, the notice to the member and the
+request's change to **Issued** are saved together. If any part fails, none of
+it is saved: the request stays **Approved** with nothing issued, and you can
+try again.
 
 The request then shows **Issued** and a line saying how and when, for example
 "Fulfilled via issuance on 8/11/2026"; a loan reads "Fulfilled via temporary
@@ -1291,11 +1322,13 @@ allowance for that category. Only pool items in the category count.
 | The allowance is 0                 | The member cannot receive that category without an override |
 | You tick **Override allowance**    | The limit is skipped; the issuance is recorded normally     |
 
-> **Check it yourself (INV2-62, open):** two issues to the same member at the
+> **Check it yourself (INV2-62):** two issues to the same member at the
 > same moment, from different items in one category (two sizes of the same
 > polo, say), can both pass the allowance, so the member ends up over the
 > limit. It needs two quartermasters working on one member at once. If an
 > allowance matters, check the member's issued total after a busy issue day.
+> The owner accepted this on 2026-12-16: the allowance stays a soft limit,
+> which a quartermaster can already override, and it will not be changed.
 
 ---
 
@@ -1397,6 +1430,14 @@ says the items are **at or below** the reorder point. Each row shows the item
 with its category under it, the current quantity and the reorder point. For an
 item kept in dated lots, the quantity counts in-date lots only, and says so.
 
+- _(2026-12-15)_ The alerts go to the **Quartermaster** and the **EMS Supply
+  Officer**, whichever of them can manage that kind of stock. Before, everyone
+  who could manage inventory got them, including the Chief, Deputy and
+  Assistant Chiefs, the President, the Apparatus Officer, the Facilities
+  Manager and the IT Manager. If neither position can manage that kind of
+  stock, the alert goes to the members who can, so it always reaches someone.
+  The same goes for the shelf-audit, expiring-lot and automatic reorder
+  notices.
 - Each person gets only the rows they may see. Gear rows go to officers who
   manage gear; medical rows to those who manage medical supplies. Someone with
   both gets one complete email.
@@ -1473,7 +1514,8 @@ the two numbers can disagree. The lot figure is the one that counts.
 Needs the **Manage gear, uniforms and equipment** permission.
 
 1. Go to the item list.
-2. Select **Receive Stock**.
+2. Select **Receive Stock**. On a phone it is in the round quick-actions button
+   at the bottom right _(2026-12-13)_.
 3. Add one line per item in the delivery: **item**, **lot number**,
    **expiration** and **quantity**.
 4. Set the **received date** once, for the whole delivery.
@@ -2032,8 +2074,9 @@ then keep tapping.
 - **Shelf audit:** select **Finish audit** as usual. Without signal it is kept
   on the phone and saved later. If the signal drops just as you finish, the
   audit can be filed twice, with its missing and unexpected items repeated.
-  Check **Recent audits** and ignore the copy (open item INV2-32 in
-  `docs/KNOWN_LIMITATIONS.md`). Finish an audit before closing the screen; an
+  Check **Recent audits** and ignore the copy (INV2-32 in
+  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that a repeat
+  will be recognised and filed once, which is not built yet). Finish an audit before closing the screen; an
   unfinished one is not kept.
 
 ![Put Away by NFC with the browser offline: the amber "No signal: keep tapping" banner saying taps are saved on this phone and applied when signal returns](./images/05-116-put-away-offline.png)
@@ -2487,8 +2530,10 @@ why a printer running a ZPL mode is registered as ZPL.
 > make the server connect anywhere it likes. A printer outside the allowed list
 > is refused before any connection, with _"… does not resolve to an
 > operator-approved label-printer network."_ If every printer you register
-> reports that, talk to your server operator. The port must be one of the
-> direct-printing ports: 9100 to 9109, or 6101.
+> reports that, talk to your server operator: the setting is
+> `LABEL_PRINTER_ALLOWED_NETWORKS`, and it starts empty. The **Label Printers**
+> screen names it too. The port must be one of the direct-printing ports: 9100
+> to 9109, or 6101.
 
 **Setting one up.** Go to **Organization Settings → Label Printers**. This
 needs the **Full settings and admin management** permission.
@@ -2631,10 +2676,7 @@ be loaded, the tab reads "Could not load the items never inspected, so this
 list may be incomplete." with a **Try again** button. Before, a loading or
 failed list read as though every item had been inspected.
 
-> **Screenshot needed** (`05-159-maintenance-never-inspected.png`): the
-> **Maintenance** page on the **Never Inspected** tab, with the explanation line
-> and two items, one listed for its own interval and one because its category
-> requires maintenance, each with **Log Maintenance**.
+![The Never Inspected tab explains why a gas meter and a turnout coat need their first inspections](./images/05-159-maintenance-never-inspected.png)
 
 ### Creating a Maintenance Record
 
@@ -2777,8 +2819,10 @@ What approval does to the item:
   totals and active lists, as **Retire** does; before, a "damaged beyond
   repair" item still counted.
 
-Things to check yourself, because nothing stops them yet (open items INV2-31 in
-`docs/KNOWN_LIMITATIONS.md`):
+Things to check yourself, because nothing stops them yet (INV2-31 in
+`docs/KNOWN_LIMITATIONS.md`). The owner decided on 2026-12-16 that a second
+pending request and approving your own will be refused, and that Lost and
+Stolen items will leave the totals; none of that is built yet:
 
 - Two pending write-off requests can exist for the same item. Deny the
   duplicate.
@@ -2809,9 +2853,12 @@ button to start a clearance by hand.
    they hold.
 2. On **Inventory Administration**, **Waiting for action** shows "Unresolved
    departure clearance · _member_ · _n_ outstanding". Select **Review**.
-3. The clearance shows the totals (items, resolved, **Outstanding**, **Value
-   outstanding**) and every line, with how it was held and what has happened to
-   it.
+3. The clearance opens titled **Departure clearance — _member_**, with its
+   status, the date it opened and the gear due date beneath. The trail above
+   the title leads back to **Inventory Administration** _(2026-12-14; it used to
+   have a **Back to Admin** link)_. The clearance shows the totals (items,
+   resolved, **Outstanding**, **Value outstanding**) and every line, with how it
+   was held and what has happened to it.
 4. Select **Resolve** on a line and choose what happened:
    - **Returned**: handed back in usable condition. Choose the **Condition**.
    - **Returned damaged**: handed back damaged. The condition starts at
@@ -3082,7 +3129,7 @@ members are over their issuance allowance**. Then:
 
 ---
 
-## Inventory Admin Hub
+## Inventory Administration Hub
 
 The **Inventory Administration** page links to every inventory tool. It is
 described as "Gear, uniforms and EMS supplies — stock, issuance, and what needs
@@ -3105,6 +3152,19 @@ The page is laid out like **Training Administration**. From top to bottom:
    **Items tracked**, **Issued to members** and **Out for repair**). The fourth
    is always the number of items needing attention. Choosing the figures is
    covered in [Administration & Reports](./08-admin-reports.md).
+
+   **Below par counts what the low-stock list counts** _(2026-12-15)_. The
+   **Below par** figure, and the "below par level" item in the attention
+   count, count each item at or under its reorder point using its ready
+   stock: the in-date lots for an item kept in lots (see
+   [Low Stock Alerts](#low-stock-alerts)), and its quantity otherwise.
+   Medical supplies are left out, as the items list's low-stock filter leaves
+   them out; they have their own figures on **Medical Supplies**. "Out of
+   stock" means no ready stock at all. Before, the hub compared each item's
+   own quantity with its reorder point, so an item whose lots had all
+   expired read fine here and empty on the low-stock list its **Review
+   items** link opens.
+
 3. **Seven area cards.** Select one to see its pages in the strip below it. A
    red number on a card or a page is work waiting there.
 4. **The page strip**, and a line naming the page you are on and what it is
@@ -3114,6 +3174,19 @@ The page is laid out like **Training Administration**. From top to bottom:
 
 The header stays at the top of every administration page, so you move between
 pages with the area cards and the strip rather than going back to the hub.
+
+**The pages that open on their own use the administration header too**
+_(2026-12-14)_. **Inventory Items** when it opens outside Inventory
+Administration, **Storage Areas**, **Import**, **Temporary Loans**, **Put
+Away by NFC** and **Shelf Audit** are open only to officers. Each now opens,
+top to bottom, with a trail that starts **⌂ › Administration › Inventory**
+(Storage Areas, Import and Temporary Loans continue **› Inventory
+Administration**, and Put Away and Shelf Audit add **› Storage Areas**), the
+Inventory sections row, the small
+**ADMINISTRATION** label, and the title with its buttons. The title no longer
+has an icon beside it. Member pages such as **My Issued Gear** keep the
+Inventory header. See
+[Every administration page has the same header](./08-admin-reports.md#breadcrumbs).
 
 | Area                       | Pages                                                                                              |
 | -------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -3271,15 +3344,16 @@ the three can no longer offer different sections.
 
 The checklist console links to **Fleet readiness** and **Check log** too.
 
-> **Check it yourself (EC2-36, open).** **Fleet Readiness**, **One apparatus**
+> **Check it yourself (EC2-36, decided, not yet built).** **Fleet Readiness**, **One apparatus**
 > and the **Fleet readiness** card on the dashboard open for anyone who manages
 > schedules, but the readiness data behind them needs **View equipment check
 > templates and results**. A position with only the scheduling permission (the
 > standard President, for example) sees the card, opens the board and gets
 > "Fleet readiness could not be loaded, so no apparatus is shown." Give that
 > position **View equipment check templates and results** if it should see the
-> board. Whether the scheduling permission should be dropped from these screens
-> or accepted by the data is an open owner decision.
+> board. The owner decided on 2026-12-15 to drop the scheduling permission
+> from these screens and the card, so **View equipment check templates and
+> results** alone will open them.
 
 Checklists need the Inventory module. If an administrator switches Inventory
 off, the checklist entries disappear rather than showing errors.
@@ -3367,10 +3441,12 @@ Build checklists in the **Template builder**, from the checklist console.
   **Leave this checklist unpublished?**, with **Stay here** and **Leave
   unpublished**.
 
-  > **Check it yourself (EC2-41, open).** While a checklist is unpublished,
-  > that truck's stock also drops out of **Expiring on Apparatus**, the supply
-  > overview and the weekly supply email, so an expiring or short item on it is
-  > not reported. Publish again as soon as the edit is done.
+  > **Check it yourself (EC2-41, decided, not yet built).** While a checklist
+  > is unpublished, that truck's stock also drops out of **Expiring on
+  > Apparatus**, the supply overview and the weekly supply email, so an
+  > expiring or short item on it is not reported. Publish again as soon as the
+  > edit is done. The owner decided on 2026-12-15 that these views will read
+  > the last published version instead.
 
 - **It says which vehicles a checklist reaches**: "Used on …". When it reaches
   none, it warns: "Not tied to a vehicle — crews will only see it on shifts
@@ -3408,13 +3484,15 @@ Build checklists in the **Template builder**, from the checklist console.
   units are offered. The copy is named "_apparatus_ - _template_" and starts
   switched off, which the window says.
 
-  > **Check it yourself (EC2-37, open).** A clone also copies each item's
+  > **Check it yourself (EC2-37, decided, not yet built).** A clone also copies each item's
   > serial number, lot number and expiry date from the source truck. Until
   > lots are recorded on the new truck, its positions show the old truck's
   > expiry dates in the supply views and the weekly email, its checks record
   > the old truck's serial numbers, and an item can fail on the old truck's
   > date. Before publishing a clone, clear or correct those fields on every
-  > item that has them.
+  > item that has them. The owner decided on 2026-12-15 that a clone, a
+  > compartment clone included, will clear the serial, lot and expiry and keep
+  > only the configuration.
 
 ![Linked Inventory Item in the checklist builder, searched for tourniquet: Tourniquet, CAT with its Medical badge, then Create in Medical Supplies and Create as equipment or gear](./images/05-123-builder-medical-picker.png)
 
@@ -3483,7 +3561,9 @@ item picker and **Catalog Links** allow for this:
   a suggestion came from one. A match through another name is never ticked for
   you, because two items can share a nickname.
 
-<!-- Screenshots needed: the item form with the Also called field; the picker showing a "matched through" suggestion (queued in SCREENSHOT_CURRENCY.md). -->
+![The inventory item form records BVM and Ambu bag as alternate names for a bag valve mask](./images/05-164-item-also-called.png)
+
+![The checklist inventory picker offers Bag Valve Mask through its BVM alias without selecting it](./images/05-165-checklist-alias-match.png)
 
 ### Doing a check
 
@@ -3514,9 +3594,7 @@ item picker and **Catalog Links** allow for this:
   history could not be loaded." with **Try again**, instead of "No check
   history found.", which read as though your checks had never been filed.
 
-  > **Screenshot needed** (`05-163-my-checklists-history-load-failed.png`):
-  > **My Checklists** with **Completed checklists** expanded, showing the red
-  > "Your check history could not be loaded." notice and **Try again**.
+  ![My Checklists shows the expanded Completed checklists section with a history load failure and Try again](./images/05-163-my-checklists-history-load-failed.png)
 
 - **Retrying an unscheduled check does not file it twice** _(2026-11-30)_. If
   **Submit** on a check started from **Unscheduled checklist** times out after
@@ -3548,9 +3626,7 @@ item picker and **Catalog Links** allow for this:
 
   ![Fleet Readiness reports that no apparatus can be shown after its load failed, with a Try again button](./images/05-160-fleet-board-load-failed.png)
 
-  > **Screenshot needed** (`05-161-apparatus-findings-supply-failed.png`): one
-  > apparatus opened from Fleet Readiness, **Findings** tab, with the red "The
-  > supply list could not be loaded…" notice.
+  ![The apparatus Findings tab says the supply list could not be loaded](./images/05-161-apparatus-findings-supply-failed.png)
 
 - A rig a published checklist applies to shows **No checks yet** until one is
   filed.
@@ -3682,12 +3758,13 @@ total. Gear is unchanged: it is still judged on the shelf alone.
   compartment and links to that apparatus's inventory, where the swap and
   restock are done.
 
-> **Check it yourself (EC2-38, open).** Using a lot up, or correcting a
+> **Check it yourself (EC2-38, decided, not yet built).** Using a lot up, or correcting a
 > mistyped lot date, does not change the item's own expiry date on the
 > checklist, and the supply views fall back to it. A position with nothing
 > left can then still show as expiring, and the weekly email can count a
 > corrected lot as one to restock. Correct the item's own expiry date on the
-> checklist as well.
+> checklist as well. The owner decided on 2026-12-15 that once an item has had
+> any lot, its own date will no longer be used.
 
 ![The Expiring tab of Medical Supplies with Look ahead set to 90 days: the recalled Nasal Cannula lot listed first and marked Recalled, then shelf lots and the stock on trucks, each truck row naming its apparatus and compartment with a Swap or restock link](./images/05-154-medical-expiring-lookahead.png)
 
@@ -3821,11 +3898,13 @@ at once.
 
 A lot with no lot number cannot be recalled.
 
-> **Check it yourself (EC2-39, open).** A recall follows the checklist item's
+> **Check it yourself (EC2-39, decided, not yet built).** A recall follows the checklist item's
 > catalog link. Re-linking a truck position to a different catalog item while
 > lots are aboard drops a recall on the old item's lot from the recalled list,
 > and unlinking it drops the position from the medical expiring and recall
 > views altogether. Pull recalled units before changing a position's link.
+> The owner decided on 2026-12-15 that a recall will follow the lot's own
+> catalog item instead.
 
 ![The Recalled lots panel on the Medical Supplies Expiring tab: Nasal Cannula lot NC-2519, the date it was recalled, how many are still to pull and Lift recall](./images/05-144-recalled-lots-panel.png)
 
@@ -3936,7 +4015,7 @@ and the completion is recorded in the audit log.
 Because no assigned or loaned item is left on FF Garcia's record, he drops off
 the **Former
 members still holding property** panel at the top of **Member Equipment** (and
-on **Members Admin → Member Management**), and no more return reminders go to
+on **Members Administration → Member Management**), and no more return reminders go to
 him.
 
 > **Tip.** If FF Garcia could not be reached and some items would never come
@@ -4212,9 +4291,9 @@ have moved, been renamed or work differently.
   are now one **Issued to Me** section, and the tiles read **Issued to me**,
   **Temporary loans** and **Pending requests**. The dashboard widget uses the
   same words.
-- **Gear request statuses** read **Awaiting review**, **Approved**,
-  **Declined** and **Issued** (they were Pending, Approved, Denied and
-  Fulfilled). The review button is **Decline**, not "Deny".
+- **Gear request statuses** read **Pending**, **Approved**, **Declined** and
+  **Issued** (they were Pending, Approved, Denied and Fulfilled). The review
+  button is **Deny**.
 - **The members page** is headed **Member Equipment**.
 - **The browser-print button on shared label pages** reads **Print in
   browser**, and the test button reads **Download test label**.

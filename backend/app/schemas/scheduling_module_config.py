@@ -6,7 +6,7 @@ The wire shape mirrors the frontend's ``ShiftSettings`` interface exactly
 through localStorage round-trip through the API unchanged.
 """
 
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
@@ -117,6 +117,34 @@ class ShiftSettingsSchema(BaseModel):
     # decision, 2026-12-11). A seat left out has no trainer rule. Keys are
     # seat names, not field names, so they are not camel-cased.
     trainer_qualifications: Dict[str, str] = Field(..., max_length=200)
+    # The seats a member must be medically cleared for duty to take, and how
+    # strictly (owner decisions, 2026-12-14). Off by default.
+    medical_clearance_positions: List[str] = Field(..., max_length=200)
+    medical_clearance_enforcement: Literal["off", "warn", "block"]
+
+    @field_validator("medical_clearance_positions")
+    @classmethod
+    def _clearance_seats(cls, seats: List[str]) -> List[str]:
+        """Trim, drop repeats, and refuse a training seat.
+
+        A training seat is a trainee's place beside the crew and is never
+        gated, so listing one would read as a rule that does nothing.
+        """
+        cleaned: List[str] = []
+        seen: set[str] = set()
+        for seat in seats:
+            name = seat.strip()
+            if not name or len(name) > SEAT_NAME_MAX_LENGTH:
+                raise ValueError("A seat's name is 1 to 100 characters.")
+            if training_seat_base(name) is not None:
+                raise ValueError(
+                    f"'{name}' is a training seat, which never needs medical "
+                    "clearance. Mark the seat it trains for instead."
+                )
+            if name.casefold() not in seen:
+                seen.add(name.casefold())
+                cleaned.append(name)
+        return cleaned
 
     @field_validator("trainer_qualifications")
     @classmethod

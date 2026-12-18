@@ -92,6 +92,22 @@ class TestTheLapseDate:
         )
         assert since is None
 
+    def test_a_stamp_from_an_excluded_month_is_read_as_last_month_end(self):
+        req = _req(rolling=True)
+        req.include_current_month = None
+        assert report._graded_last_met(
+            req, date(2026, 12, 31), org_flag=False, count_flag=False
+        ) == date(2026, 11, 30)
+
+    def test_a_stamp_stands_when_the_department_counts_that_month(self):
+        # Met on Dec 31 with December's own hours (Devin review on #5335):
+        # met through the 31st, so a lapse can start no earlier than Jan 1.
+        req = _req(rolling=True)
+        req.include_current_month = None
+        assert report._graded_last_met(
+            req, date(2026, 12, 31), org_flag=False, count_flag=True
+        ) == date(2026, 12, 31)
+
     def test_passed_catch_up_since_deadline(self):
         req = _req(cutoff=date(2026, 1, 1), deadline=date(2026, 7, 1))
         since = report.lapse_since(
@@ -312,6 +328,55 @@ class TestTheReport:
         )
         (month,) = built.members
         assert _status(month, req) != "completed"
+
+    async def test_certificate_in_force_on_the_report_date_is_not_a_lapse(
+        self, db_session
+    ):
+        # The flag-off grading runs with the next day (Dec 1) so the cut-off
+        # lands on Nov 30. Expiry is read against the real day (owner decision
+        # 2026-12-14), and in a month-end report the real day is the report's
+        # own date: a card valid through Nov 30 was in force for all of
+        # November and must not read as lapsed in the November email.
+        from app.models.training import (
+            RequirementFrequency,
+            RequirementType,
+            TrainingRecord,
+            TrainingStatus,
+            TrainingType,
+        )
+
+        org, member = await _department(db_session)
+        req = await _requirement(
+            db_session,
+            org,
+            name="CPR",
+            requirement_type=RequirementType.CERTIFICATION,
+            required_hours=None,
+            training_type=TrainingType.CERTIFICATION,
+            frequency=RequirementFrequency.ONE_TIME,
+            include_current_month=False,
+        )
+        db_session.add(
+            TrainingRecord(
+                id=str(uuid.uuid4()),
+                organization_id=org.id,
+                user_id=member.id,
+                course_name="CPR",
+                training_type=TrainingType.CERTIFICATION,
+                status=TrainingStatus.COMPLETED,
+                completion_date=date(2024, 11, 30),
+                expiration_date=AS_OF,
+                hours_completed=4.0,
+            )
+        )
+        await db_session.flush()
+
+        built = await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        (month,) = built.members
+        assert _status(month, req) == "completed"
+        assert month.lapses == ()
 
     async def test_unmet_since_written_once_and_cleared_when_met(self, db_session):
         from app.models.training import DueDateType, TrainingUnmetSince
@@ -550,6 +615,19 @@ class TestTheReport:
         (month,) = built.members
         assert month.hours_logged == 7.0
         assert month.sessions_logged == ("Pump ops", "Ladders")
+
+    async def test_hours_logged_are_on_the_quarter(self, db_session):
+        """Owner decision 2026-12-15: the email shows recorded time on the
+        quarter hour, as every screen does."""
+        org, member = await _department(db_session)
+        await _requirement(db_session, org)
+        await _record(db_session, org, member, date(2026, 11, 3), 1.1, "Pump ops")
+        await _record(db_session, org, member, date(2026, 11, 4), 1.1, "Ladders")
+
+        built = await report.build_monthly_report(
+            db_session, org, date(2026, 12, 1), expiring_within_days=90
+        )
+        assert built.members[0].hours_logged == 2.25
 
     async def test_a_custom_window_ending_mid_month_is_missed_once(self, db_session):
         org, member = await _department(db_session)

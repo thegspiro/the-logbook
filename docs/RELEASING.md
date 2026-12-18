@@ -1,6 +1,8 @@
 # Releasing The Logbook
 
-Release candidates use SemVer: `1.0.0-rc.1`, `1.0.0-rc.2`, then `1.0.0`.
+Release candidates use SemVer: `1.0.0-rc.2`, `1.0.0-rc.3`, then `1.0.0`.
+`1.0.0-rc.1` was named but never tagged or published, so the first
+candidate tag is `v1.0.0-rc.2` and no `v1.0.0-rc.1` tag is ever pushed.
 The root `package.json` is the source of truth. Keep the frontend workspace
 manifest and the version fields in the root lockfile in sync; the workflow
 rejects a tag or manifest that disagrees. The release version is built into
@@ -31,9 +33,11 @@ its build ID and timestamp.
    candidate there requires explicitly selecting the exact combined image tag.
 
 3. Check that each exact version tag is pullable and has both architectures
-   (for example, `docker buildx imagetools inspect ghcr.io/thegspiro/the-logbook-backend:1.0.0-rc.1`).
+   (for example, `docker buildx imagetools inspect ghcr.io/thegspiro/the-logbook-backend:1.0.0-rc.2`).
    When the images are verified, create a GitHub Release marked **pre-release**
-   against that tag using the [candidate notes](release-notes/1.0.0-rc.1.md).
+   against that tag using that candidate's notes, `release-notes/<version>.md`. The
+   tag is read from `package.json`, so the version bump and that notes file
+   land on `main` before the tag is pushed.
 
 ## Host one install per department
 
@@ -45,7 +49,7 @@ file list. For example, in the department's `.env`:
 
 ```dotenv
 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.release.yml
-LOGBOOK_VERSION=1.0.0-rc.1
+LOGBOOK_VERSION=1.0.0-rc.2
 ```
 
 Keep any existing proxy overlay/profile and HTTPS entrance. The release
@@ -80,11 +84,9 @@ preflight there uses `--build` for source deployments; use the pull and
    docker compose run --rm -e RUN_ONCE=1 -e VERIFY_EVERY_N_BACKUPS=1 backup
    ```
 
-   Look for `RESTORE VERIFICATION PASSED`; a successful sidecar exit alone
-   does not confirm the drill. It loads the dump into a scratch schema on
-   the same MySQL server. In the candidate rehearsal the drill hit MySQL's
-   1 GiB container limit and passed with 2 GiB; allow headroom and test
-   with a department-sized backup.
+   Look for `RESTORE VERIFICATION PASSED`. The sidecar restores the dump
+   into a private MySQL instance, not into the live database container,
+   and exits nonzero if the drill fails. Test with a department-sized backup.
 
    Save the previous checkout, image references, Compose configuration and
    encryption keys. Copy the archive and key material off the host separately

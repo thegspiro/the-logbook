@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/01-installing-the-logbook.md — AUGUST 14 RELEASE INSERT, TLS AND SAFE UPGRADES",
+  "series": "Installing The Logbook",
+  "chapter": "After Start the Services",
+  "title": "TLS and Safe Upgrades",
+  "callout": "Existing audit archive files keep their mode: check them after upgrading.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Transport security",
+      "say": "Two things to know before you run The Logbook in production: how it treats unencrypted database connections, and how to upgrade safely."
+    },
+    {
+      "id": "tls",
+      "say": "With the production override, the server refuses plain database and cache connections. Set DB SSL and Redis SSL to true, each with its certificate authority. Without them, it logs a critical security finding and does not start."
+    },
+    {
+      "id": "opt-out",
+      "say": "The bundled MySQL and Redis have no TLS, so on them, set Security Require TLS to false. That is a risk decision, for a network that already protects this traffic, not a troubleshooting shortcut. The server still logs a warning on every start."
+    },
+    {
+      "id": "backup",
+      "section": "Before every upgrade",
+      "say": "Before every upgrade, back up the database, and separately back up the encryption key and salt. The backend applies migrations when it starts. If you run them by hand, run alembic heads first. It must print exactly one revision."
+    },
+    {
+      "id": "preflight",
+      "say": "Upgrading an installation from before the August twelfth release? Run this query first. Any row it returns is a hard stop."
+    },
+    {
+      "id": "remedy",
+      "say": "For each group, keep the record created first, review the applications linked to the others, and set the others to inactive. Do not delete them. Run the query again until it returns nothing, then upgrade."
+    },
+    {
+      "id": "fork",
+      "say": "And never downgrade to repair a migration fork. Several migrations do not reverse. Two heads means the release has a fork, so report it."
+    },
+    {
+      "id": "archives",
+      "section": "Audit archives",
+      "say": "One more upgrade check. New audit archive files are created readable by their owner only, and the archive directory is set to owner only on every purge. Archive files written before this release keep their mode, so check them by hand."
+    }
+  ]
+}

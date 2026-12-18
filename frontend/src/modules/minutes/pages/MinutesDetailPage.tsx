@@ -5,6 +5,7 @@
  * section reordering, and publish-to-documents workflow.
  */
 
+import { MOTION_STATUS_LABELS } from '../utils/motionStatus';
 import React, { useCallback, useEffect, useState } from 'react';
 import { DialogPanel } from '../../../components/ux/DialogPanel';
 import { PromptDialog } from '../../../components/ux/PromptDialog';
@@ -1527,10 +1528,10 @@ const MinutesDetail: React.FC = () => {
                     aria-label="Motion status"
                     className="form-input"
                   >
-                    <option value="passed">Passed</option>
-                    <option value="failed">Failed</option>
-                    <option value="tabled">Tabled</option>
-                    <option value="withdrawn">Withdrawn</option>
+                    <option value="passed">{MOTION_STATUS_LABELS.passed}</option>
+                    <option value="failed">{MOTION_STATUS_LABELS.failed}</option>
+                    <option value="tabled">{MOTION_STATUS_LABELS.tabled}</option>
+                    <option value="withdrawn">{MOTION_STATUS_LABELS.withdrawn}</option>
                   </select>
                 </div>
               </div>
@@ -1616,7 +1617,7 @@ const MinutesDetail: React.FC = () => {
                         <span
                           className={`rounded-sm px-2 py-0.5 text-xs font-medium ${MOTION_STATUS_BADGES[motion.status]}`}
                         >
-                          {motion.status}
+                          {MOTION_STATUS_LABELS[motion.status]}
                         </span>
                       </div>
                       <p className="text-theme-text-primary text-sm">{motion.motion_text}</p>

@@ -325,3 +325,75 @@ class TestNginxAcceptsTheConfigs:
         frontend = _render("render_frontend_config", str(REPO))
         result = self._nginx_t(tmp_path, certs, site, frontend)
         assert result.returncode == 0, result.stderr
+
+    def test_department_sites_load_together(self, tmp_path, certs):
+        # Two departments behind one host nginx: the http-level definitions
+        # once, and each site with its own upstreams. These two hostnames
+        # would flatten to the same name if upstreams were named after them.
+        shared = _render("render_shared_config", str(REPO))
+        sites = []
+        for domain, port in (
+            ("north-east.example.org", "3100"),
+            ("north.east.example.org", "3110"),
+        ):
+            site = _render("render_department_site_config", domain, port, str(REPO))
+            sites.append(site.replace(f"/live/{domain}/", "/live/logbook.example.org/"))
+        result = self._nginx_t(tmp_path, certs, shared, *sites)
+        assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.unit
+class TestDepartmentSite:
+    """setup-ssl.sh --port: one host nginx in front of several department installs."""
+
+    def test_upstreams_are_the_departments_own(self):
+        site = _render(
+            "render_department_site_config", "alpha.example.org", "3100", str(REPO)
+        )
+        assert _upstream(site, "backend_api_3100") == "127.0.0.1:3100"
+        assert _upstream(site, "frontend_app_3100") == "127.0.0.1:3100"
+        assert "http://backend_api;" not in site
+        assert "http://frontend_app;" not in site
+
+    def test_no_www_and_no_http_level_definitions(self):
+        site = _render(
+            "render_department_site_config", "alpha.example.org", "3100", str(REPO)
+        )
+        assert "www." not in "\n".join(
+            line for line in site.splitlines() if "server_name" in line
+        )
+        assert "/etc/letsencrypt/live/alpha.example.org/fullchain.pem" in site
+        directives = [
+            line for line in site.splitlines() if not line.lstrip().startswith("#")
+        ]
+        for directive in ("limit_req_zone", "limit_conn_zone", "map $request_uri"):
+            assert not any(line.startswith(directive) for line in directives)
+
+    def test_shared_config_holds_only_the_http_level_definitions(self):
+        shared = _render("render_shared_config", str(REPO))
+        for directive in ("limit_req_zone", "limit_conn_zone", "map $request_uri"):
+            assert directive in shared
+        assert "upstream " not in shared
+        assert "server {" not in shared
+
+    def test_acme_config_without_www(self):
+        acme = _render("render_acme_config", "alpha.example.org", "3100")
+        assert "server_name alpha.example.org;" in acme
+        assert "www." not in acme
+
+    def test_port_must_be_a_port(self):
+        result = subprocess.run(
+            [
+                "/bin/bash",
+                str(SETUP_SSL),
+                "alpha.example.org",
+                "a@example.org",
+                "--docker",
+                "--port",
+                "http",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode != 0
+        assert "--port" in result.stdout + result.stderr

@@ -107,6 +107,7 @@ from app.core.constants import (
     PRESIDENT_POSITION_SLUGS,
     SECRETARY_POSITION_SLUGS,
 )
+from app.core.database import async_session_factory
 from app.core.utils import generate_uuid
 from app.models.attendance_waiver import (
     AttendanceWaiverAction,
@@ -1413,6 +1414,7 @@ class AttendanceWaiverService:
         await self.db.refresh(request)
         await self._prompt_deciders(org_id, request, member, policy)
         await self._email(org_id, request, submitted_id)
+        await self._escalate_if_closing(org_id, [request])
         return request
 
     async def check_series(
@@ -1585,16 +1587,61 @@ class AttendanceWaiverService:
         if batch_id is None:
             await self._prompt_deciders(org_id, requests[0], member, policy)
             await self._email(org_id, requests[0], action_ids[0])
+            await self._escalate_if_closing(org_id, requests)
             return requests
         await self._prompt_deciders_for_series(org_id, requests, member, policy)
         sent = await AttendanceWaiverEmails(self.db).send_for_series(org_id, action_ids)
         logger.info("Waiver series {}: {} email(s) sent", batch_id, sent)
+        await self._escalate_if_closing(org_id, requests)
         for request in requests:
             try:
                 await self.db.refresh(request)
             except Exception:
                 logger.exception("Failed to reload waiver request {}", request.id)
         return requests
+
+    async def _escalate_if_closing(
+        self, org_id: str, requests: Sequence[AttendanceWaiverRequest]
+    ) -> None:
+        """Tell the Chief (and President) now about any request just filed on
+        its last day (owner decision 2026-12-16); see
+        ``AttendanceWaiverClosingReminders.escalate_new``.
+
+        After the request is committed and its deciders are told, and never
+        allowed to fail the filing: on an error the request stands and the
+        sweep still escalates it if it runs before the request closes. Nothing
+        here touches ``self.db``.
+        """
+        # Imported here: the sweep module imports this one.
+        from app.services.attendance_waiver_closing_reminders import (
+            AttendanceWaiverClosingReminders,
+        )
+
+        ids = [str(r.id) for r in requests]
+        # A session of its own (review of #5392): the escalation commits its
+        # claim and rolls back when the sweep claimed it first, and on the
+        # caller's session either would expire the request and the signed-in
+        # member the endpoint still has to serialize. The requests are
+        # committed, so this session sees them.
+        #
+        # Its connection comes from the request's own pool, so the request
+        # gives its connection back first (review of #5392): every filing
+        # holding one while it waits for a second stalls them all once the
+        # pool is full. What is open here is the reads after the notices
+        # (``_email`` refreshes the request); ``get_db`` commits at teardown
+        # anyway, and ``expire_on_commit=False`` keeps the loaded rows.
+        try:
+            await self.db.commit()
+        except Exception:
+            logger.exception("Failed to end the filing of {} before escalating", ids)
+            return
+        try:
+            async with async_session_factory() as session:
+                await AttendanceWaiverClosingReminders(session).escalate_new(
+                    org_id, self.workflow, ids
+                )
+        except Exception:
+            logger.exception("Failed to escalate waiver requests {} at filing", ids)
 
     def _new_request(
         self,
@@ -1701,6 +1748,105 @@ class AttendanceWaiverService:
         await self._archive_prompts(org_id, request)
         await self._email(org_id, request, withdrawn_id)
         return request
+
+    async def withdraw_series(
+        self,
+        organization_id: str,
+        member: User,
+        batch_id: str,
+        *,
+        request_ids: Sequence[str],
+    ) -> List[AttendanceWaiverRequest]:
+        """Take back the member's own pending requests of one series
+        submission (owner decision 2026-12-15); the requests withdrawn,
+        earliest session first.
+
+        Each is withdrawn, logged and audited as ``withdraw`` does one. Only
+        ``request_ids`` are withdrawn, the requests the member was shown when
+        they confirmed; one decided meanwhile is left as it is. The officers
+        the series request reached get one email for the batch, naming every
+        session withdrawn, instead of one per request.
+
+        A second call finds nothing pending and is refused, so it sends
+        nothing more (#36): the email is also claimed against the earliest
+        withdrawal's log row.
+        """
+        org_id = str(organization_id)
+        rows = (
+            await self.db.execute(
+                select(
+                    AttendanceWaiverRequest.id,
+                    AttendanceWaiverRequest.status,
+                    AttendanceWaiverRequest.user_id,
+                )
+                .where(
+                    AttendanceWaiverRequest.organization_id == org_id,
+                    AttendanceWaiverRequest.workflow == self.workflow,
+                    AttendanceWaiverRequest.series_batch_id == str(batch_id),
+                )
+                .order_by(
+                    AttendanceWaiverRequest.session_date,
+                    AttendanceWaiverRequest.event_start_snapshot,
+                    AttendanceWaiverRequest.id,
+                )
+            )
+        ).all()
+        if not rows:
+            raise AttendanceWaiverNotFound("Series not found")
+        # A series is one member's: whoever is not that member is told what
+        # ``withdraw`` would tell them about any one of its requests.
+        if str(rows[0].user_id) != str(member.id):
+            first = await self._find(org_id, str(rows[0].id))
+            if first is not None and await self._may_view(org_id, member, first):
+                raise PermissionError("Only the member who asked can withdraw it.")
+            raise AttendanceWaiverNotFound("Series not found")
+        reviewed = {str(i) for i in request_ids}
+        pending = [
+            str(row.id)
+            for row in rows
+            if row.status == AttendanceWaiverStatus.PENDING and str(row.id) in reviewed
+        ]
+        if not pending:
+            raise ValueError("Nothing in this series is waiting to be withdrawn.")
+
+        withdrawn: List[AttendanceWaiverRequest] = []
+        actions: List[str] = []
+        try:
+            for request_id in pending:
+                request = await self._locked_request(org_id, request_id)
+                if request.status != AttendanceWaiverStatus.PENDING:
+                    # Decided since the list was read.
+                    await self._release()
+                    continue
+                # As ``withdraw``: declining a moved session is withdrawing it.
+                request.reconfirm_requested_at = None
+                request.status = AttendanceWaiverStatus.WITHDRAWN
+                request.live_key = None
+                request.info_requested_at = None
+                action = self._action(request, AttendanceWaiverAction.WITHDRAWN, member)
+                actions.append(str(action.id))
+                self.db.add(action)
+                await self._audit(
+                    "attendance_waiver_request_withdrawn", member, self._ids(request)
+                )
+                await self.db.commit()
+                await self.db.refresh(request)
+                await self._archive_prompts(org_id, request)
+                withdrawn.append(request)
+        finally:
+            # Whatever stopped the loop, the officers hear about what was
+            # withdrawn.
+            if actions:
+                sent = await AttendanceWaiverEmails(self.db).send_for_series_withdrawal(
+                    org_id, actions
+                )
+                logger.info(
+                    "Waiver series {}: {} withdrawal email(s) sent", batch_id, sent
+                )
+                # A failed send rolls the session back, expiring the requests
+                # and the member the caller still describes.
+                await self._reload(member, *withdrawn)
+        return withdrawn
 
     # ------------------------------------------------------------------
     # Decisions
@@ -2471,6 +2617,25 @@ class AttendanceWaiverService:
             .all()
         )
 
+    async def closing_escalation(
+        self, organization_id: str, policy: AttendanceWaiverPolicy
+    ) -> Tuple[Set[str], Set[str]]:
+        """Who is told on a request's last day while nobody has decided it,
+        and whose requests are never escalated.
+
+        Owner decision 2026-12-15: the Chief for training sessions, the
+        Chief and the President for business meetings. Either may decide any
+        request but their own (``_decidable_requesters``), so the notice
+        asks of them something they can do. The Chief's and the President's
+        own requests are not escalated: each is already routed to the other
+        office (``_officer_route``).
+        """
+        pool = await self._pool(str(organization_id), policy)
+        told = set(pool.chiefs)
+        if self.workflow == MEETING_WORKFLOW:
+            told |= pool.presidents
+        return told, pool.chiefs | pool.presidents
+
     async def _decidable_requesters(
         self, org_id: str, pool: _DeciderPool, actor: User
     ) -> Optional[Set[str]]:
@@ -2618,12 +2783,17 @@ class AttendanceWaiverService:
         skip: int = 0,
         limit: int = 50,
         state: Optional[QueueState] = None,
+        series_batch_id: Optional[str] = None,
     ) -> Tuple[List[AttendanceWaiverRequest], int]:
         """The requests ``actor`` may decide or has decided, newest first.
 
         ``state`` "pending" or "decided" (every other status) splits the queue
         here, so each list's ``total`` and pages count only its own rows; a
         client dropping pending rows from an unfiltered page came up short.
+
+        ``series_batch_id`` narrows the list to one series submission, so the
+        queue can load a series that runs past its page before "Approve all",
+        which approves only the requests the decider was shown.
         """
         org_id = str(organization_id)
         policy = await self.get_policy(org_id)
@@ -2636,6 +2806,10 @@ class AttendanceWaiverService:
         ]
         if status is not None:
             conditions.append(AttendanceWaiverRequest.status == status)
+        if series_batch_id is not None:
+            conditions.append(
+                AttendanceWaiverRequest.series_batch_id == series_batch_id
+            )
         if state == "pending":
             conditions.append(
                 AttendanceWaiverRequest.status == AttendanceWaiverStatus.PENDING
@@ -3821,6 +3995,8 @@ async def send_waiver_email(
             subject=subject,
             html_body=html_body,
             text_body=text_body,
+            db=db,
+            template_type="attendance_waiver_notice",
         )
     )
 

@@ -55,7 +55,7 @@ def _quartermaster():
         id="qm1",
         email="qm@fd.example",
         phone="+15551234567",
-        roles=[SimpleNamespace(permissions=["inventory.manage"])],
+        roles=[SimpleNamespace(slug="quartermaster", permissions=["inventory.manage"])],
         notification_preferences=None,
     )
 

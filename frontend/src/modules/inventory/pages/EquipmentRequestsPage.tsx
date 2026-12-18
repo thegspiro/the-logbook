@@ -30,6 +30,13 @@ import { Modal } from '../../../components/Modal';
 import toast from 'react-hot-toast';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
+const MAX_FULFILL_QUANTITY = 2_147_483_647;
+
+const parseFulfillQuantity = (value: string): number | undefined => {
+  const quantity = Number(value);
+  return Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_FULFILL_QUANTITY ? quantity : undefined;
+};
+
 /**
  * The status, but only when it is worth the reader's attention.
  *
@@ -55,7 +62,7 @@ const trackingLabel = (trackingType?: string | null): string => {
 const emptyListMessage = (statusFilter: string): string => {
   switch (statusFilter) {
     case 'pending':
-      return 'Nothing awaiting review.';
+      return 'No pending requests.';
     case 'approved':
       return 'No approved requests waiting to be issued.';
     case 'fulfilled':
@@ -278,15 +285,27 @@ const EquipmentRequestsPage: React.FC = () => {
    */
   const loadFulfillOptions = (
     request: EquipmentRequestItem,
-    { includeIncompatible = false, preselect = false }: { includeIncompatible?: boolean; preselect?: boolean } = {}
+    {
+      includeIncompatible = false,
+      preselect = false,
+      quantity,
+    }: { includeIncompatible?: boolean; preselect?: boolean; quantity?: number | undefined } = {}
   ) => {
     const load = ++optionsLoadSeq.current;
     setOptionsLoading(true);
     void inventoryService
-      .getFulfillmentOptions(request.id, { include_incompatible: includeIncompatible })
+      .getFulfillmentOptions(request.id, {
+        include_incompatible: includeIncompatible,
+        ...(quantity !== undefined ? { quantity } : {}),
+      })
       .then((response) => {
         if (load !== optionsLoadSeq.current) return;
         setFulfillOptions(response);
+        if (quantity !== undefined) {
+          setFulfillItemId((selected) =>
+            response.options.some((option) => option.item_id === selected) ? selected : ''
+          );
+        }
         if (!preselect) return;
         /* A request filed against a size the catalog did not stock carries no
            item_id, so the picker would open on "Select an item…" and leave the
@@ -305,7 +324,14 @@ const EquipmentRequestsPage: React.FC = () => {
         const chosen = response.options.find((option) => option.item_id === suggested);
         if (chosen?.tracking_type === 'pool') setFulfillmentType('issuance');
       })
-      .catch((err: unknown) => toast.error(getErrorMessage(err, 'Failed to load items')))
+      .catch((err: unknown) => {
+        if (load !== optionsLoadSeq.current) return;
+        if (quantity !== undefined) {
+          setFulfillOptions(null);
+          setFulfillItemId('');
+        }
+        toast.error(getErrorMessage(err, 'Failed to load items'));
+      })
       .finally(() => {
         if (load === optionsLoadSeq.current) setOptionsLoading(false);
       });
@@ -371,9 +397,13 @@ const EquipmentRequestsPage: React.FC = () => {
     }
     // A blank or 0 used to be sent as no quantity, which the server reads as
     // "the full requested quantity" (INV2-9).
-    const quantity = Number(fulfillQuantity);
-    if (!fulfillQuantity.trim() || !Number.isInteger(quantity) || quantity < 1) {
-      toast.error('Enter a whole quantity of at least 1');
+    const quantity = parseFulfillQuantity(fulfillQuantity);
+    if (quantity === undefined) {
+      toast.error(
+        Number(fulfillQuantity) > MAX_FULFILL_QUANTITY
+          ? 'Quantity must be 2147483647 or less'
+          : 'Enter a whole quantity of at least 1'
+      );
       return;
     }
     setSubmitting(true);
@@ -451,7 +481,7 @@ const EquipmentRequestsPage: React.FC = () => {
             <option value="approved">{EQUIPMENT_REQUEST_STATUS_LABELS.approved}</option>
             <option value="fulfilled">{EQUIPMENT_REQUEST_STATUS_LABELS.fulfilled}</option>
             <option value="denied">{EQUIPMENT_REQUEST_STATUS_LABELS.denied}</option>
-            <option value="">All</option>
+            <option value="">All Statuses</option>
           </select>
         </div>
 
@@ -577,7 +607,7 @@ const EquipmentRequestsPage: React.FC = () => {
                     ? 'Show Declined'
                     : statusFilter === 'denied'
                       ? 'Show All'
-                      : 'Show Awaiting review',
+                      : `Show ${EQUIPMENT_REQUEST_STATUS_LABELS.pending}`,
               icon: <Filter className="h-5 w-5" />,
               onClick: () => {
                 setPage(0);
@@ -697,7 +727,7 @@ const EquipmentRequestsPage: React.FC = () => {
                   className="btn-primary btn-md flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <XCircle className="h-4 w-4" />
-                  Decline
+                  Deny
                 </button>
                 <button
                   onClick={() => {
@@ -788,6 +818,11 @@ const EquipmentRequestsPage: React.FC = () => {
                     setFulfillItemId(itemId);
                     const option = fulfillOptions?.options.find((o) => o.item_id === itemId);
                     if (option?.tracking_type === 'pool') setFulfillmentType('issuance');
+                    else if (option?.tracking_type === 'individual' && fulfillmentType === 'issuance') {
+                      setFulfillmentType(
+                        fulfillModal.request?.requested_duration === 'ongoing' ? 'assignment' : 'checkout'
+                      );
+                    }
                   }}
                   className="form-input w-full"
                 >
@@ -827,8 +862,19 @@ const EquipmentRequestsPage: React.FC = () => {
                     id="fulfill-qty"
                     type="number"
                     min={1}
+                    max={MAX_FULFILL_QUANTITY}
                     value={fulfillQuantity}
-                    onChange={(e) => setFulfillQuantity(e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setFulfillQuantity(value);
+                      const quantity = parseFulfillQuantity(value);
+                      if (fulfillModal.request && quantity !== undefined) {
+                        loadFulfillOptions(fulfillModal.request, {
+                          includeIncompatible: substitutionOverride,
+                          quantity,
+                        });
+                      }
+                    }}
                     className="form-input w-full"
                   />
                 </div>
@@ -867,7 +913,11 @@ const EquipmentRequestsPage: React.FC = () => {
                       setSubstitutionOverride(e.target.checked);
                       setFulfillItemId('');
                       if (fulfillModal.request) {
-                        loadFulfillOptions(fulfillModal.request, { includeIncompatible: e.target.checked });
+                        const quantity = parseFulfillQuantity(fulfillQuantity);
+                        loadFulfillOptions(fulfillModal.request, {
+                          includeIncompatible: e.target.checked,
+                          quantity: quantity !== (fulfillModal.request.quantity || 1) ? quantity : undefined,
+                        });
                       }
                     }}
                     className="form-checkbox"
@@ -908,7 +958,7 @@ const EquipmentRequestsPage: React.FC = () => {
                   onClick={() => {
                     void handleFulfill();
                   }}
-                  disabled={submitting || !fulfillItemId.trim()}
+                  disabled={submitting || optionsLoading || !fulfillItemId.trim()}
                   className="btn-success btn-md flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <PackageCheck className="h-4 w-4" />}

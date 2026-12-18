@@ -68,6 +68,8 @@ const mockDeleteReturn = vi.fn();
 const mockHolders = vi.fn();
 const mockFinanceSettings = vi.fn();
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   advanceService: {
     list: (...args: unknown[]) => mockListAdvances(...args) as unknown,
     get: (...args: unknown[]) => mockGetAdvance(...args) as unknown,
@@ -158,7 +160,7 @@ describe('asking for an advance', () => {
     expect(screen.getByLabelText('Payee Name *')).toHaveValue('Alice Member');
     fireEvent.change(screen.getByLabelText('Amount *'), { target: { value: '250' } });
     await user.selectOptions(screen.getByLabelText('Fiscal Year *'), 'fy-1');
-    await user.click(screen.getByRole('button', { name: /Create Check Request/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     const create = storeState.createCheckRequest as ReturnType<typeof vi.fn>;
     await vi.waitFor(() => expect(create).toHaveBeenCalled());
@@ -221,7 +223,7 @@ describe('the finance office raising an advance for a member', () => {
     expect(screen.getByLabelText('Payee Name *')).toHaveValue('Robert Firefighter');
     fireEvent.change(screen.getByLabelText('Amount *'), { target: { value: '400' } });
     await user.selectOptions(screen.getByLabelText('Fiscal Year *'), 'fy-1');
-    await user.click(screen.getByRole('button', { name: /Create Check Request/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     const create = storeState.createCheckRequest as ReturnType<typeof vi.fn>;
     await vi.waitFor(() => expect(create).toHaveBeenCalled());
@@ -240,7 +242,7 @@ describe('the finance office raising an advance for a member', () => {
     await user.click(screen.getByLabelText('This is a cash advance'));
     fireEvent.change(screen.getByLabelText('Amount *'), { target: { value: '50' } });
     await user.selectOptions(screen.getByLabelText('Fiscal Year *'), 'fy-1');
-    await user.click(screen.getByRole('button', { name: /Create Check Request/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     const create = storeState.createCheckRequest as ReturnType<typeof vi.fn>;
     await vi.waitFor(() => expect(create).toHaveBeenCalled());
@@ -275,7 +277,7 @@ describe('an expense report accounting for an advance', () => {
     await user.type(screen.getByPlaceholderText('What was purchased'), 'Hotel');
     fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '120' } });
     fireEvent.change(screen.getByLabelText('Date *'), { target: { value: '2026-10-01' } });
-    await user.click(screen.getByRole('button', { name: 'Create Report' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     const create = storeState.createExpenseReport as ReturnType<typeof vi.fn>;
     await vi.waitFor(() => expect(create).toHaveBeenCalled());

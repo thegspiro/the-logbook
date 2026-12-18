@@ -2603,7 +2603,7 @@ A calendar month is "waived" if the leave covers **15 or more days** of that mon
 
 #### Equipment Request: The Member Was Not Told It Was Decided
 
-**Symptoms**: A quartermaster approved, declined or issued a member's request on **Inventory Admin → Gear Requests**, but the member says nothing arrived.
+**Symptoms**: A quartermaster approved, declined or issued a member's request on **Inventory Administration → Gear Requests**, but the member says nothing arrived.
 
 Since 2026-09-28 each decision sends the member a bell entry linking to **My Issued Gear**, a web push if push is configured, and an email (never a text). The request's status and the quartermaster's note are always visible on **My Issued Gear → My Requests**, whatever else fails.
 
@@ -3206,8 +3206,9 @@ The Expiring Soon figures (expiring and expired certificates) are
 informational and do not set the colour. An expired certificate lowers the
 standing only through a requirement that grades it, so a card can read green
 or yellow while it shows "(1 expired)" — for a certificate a renewal has
-replaced, one no requirement grades, or, with the current month left out of
-compliance, one that lapsed this month and is graded as of last month's end.
+replaced, or one no requirement grades. Since 2026-12-15 (#5270) a
+certificate's expiry is checked against today, so one that lapsed this month
+no longer counts as met until the month ends.
 
 **Solutions**:
 
@@ -3215,7 +3216,7 @@ compliance, one that lapsed this month and is graded as of last month's end.
   use one rule, so they should agree
 - Refresh the page to trigger a recalculation
 - Check individual requirement progress to identify which requirements are not met
-- Verify waiver adjustments are correctly applied (see Training Admin > Training Waivers tab)
+- Verify waiver adjustments are correctly applied (see **Training Administration > Overview > Training Waivers**)
 
 #### Certification Expiration Alerts Not Sent (Added 2026-02-23)
 
@@ -3415,9 +3416,9 @@ a record** until a training officer validates it. Until `validated_at` is set it
 credits no pipeline requirement, spends no attempt against `max_attempts`, and
 is excluded from `GET /summary` (pass rate, average score).
 
-**Fix**: An officer opens **Training Admin > Skills Testing > Tests**, filters
+**Fix**: An officer opens **Training Administration > Evaluations > Skills Test Records**, filters
 `pending_validation=true`, reads the scorecard, and clicks **Validate**. The
-count waiting is the **Needs Validation** card on the **Templates** tab (officers
+count waiting is the **Needs Validation** card on **Skills Test Templates** (officers
 only, shown even at 0); clicking it opens Test Records filtered to them.
 
 #### "You cannot validate a test you are the candidate in"
@@ -3609,8 +3610,8 @@ percentage = (total points earned across all sections / total possible points ac
 
 ### Summary Cards Issues
 
-The summary is the row of cards on **Training Admin > Skills Testing >
-Templates** _(corrected 2026-10-06 — there is no separate summary dashboard)_.
+The summary is the row of cards on **Training Administration > Evaluations >
+Skills Test Templates** _(corrected 2026-10-06 — there is no separate summary dashboard)_.
 
 #### Pass Rate or Avg Score Shows "—"
 
@@ -3822,7 +3823,7 @@ The Public Outreach Request Pipeline allows community members to submit event re
 
 2. **Incorrect URL**
    - The status link must include the full token — partial tokens won't match
-   - Use the "Copy Status Link" button in the admin tab to get the correct URL
+   - Use **Copy status link** on the request page to get the correct URL, or **Email status link** to send it to the requester (2026-12-13)
 
 3. **Request was hard-deleted**
    - Soft-deleted or cancelled requests should still be viewable on the status page
@@ -4322,7 +4323,7 @@ Members → select → **Print ID Cards** produces a PDF with one page per card 
 
 **Fix**: Wait for the countdown timer to reach zero. The default cooldown is 30 seconds after 5 rapid attempts. The timer is displayed on the login form.
 
-**If the issue persists**: The backend also enforces IP-based and per-user rate limiting. If your IP has been temporarily locked out (30-minute lockout after exceeding the threshold), wait for the lockout period to expire or contact your administrator.
+**If the issue persists**: The backend also enforces IP-based and per-user rate limiting. A suspicious IP address is blocked for 15 minutes by default (`SUSPICIOUS_IP_BLOCK_SECONDS`). This is separate from the account lockout below.
 
 ---
 
@@ -4332,13 +4333,15 @@ The bundled proxies bound each address at `limit_conn 400` and the API zone at 5
 
 ---
 
-### Problem: "Account temporarily locked" error on login
+### Problem: Sign-in fails after repeated incorrect passwords
 
-**Cause**: Progressive rate limiting on the backend detected too many failed login attempts for this account.
+**Cause**: The backend can temporarily lock the account after repeated failed
+attempts. It returns the generic incorrect-credentials message by default;
+the explicit lockout message only appears with `ACCOUNT_LOCKOUT_REVEAL=true`.
 
 **Fix**:
 
-1. Wait 30 minutes for the automatic lockout to expire
+1. Wait for the account lockout to expire (15 minutes by default, configured by `ACCOUNT_LOCKOUT_DURATION_MINUTES`)
 2. Ensure you are using the correct credentials
 3. If you've forgotten your password, use the "Forgot Password" flow (also rate-limited, but separate from login)
 4. Contact your administrator if the lockout persists — they can review security alerts in the Security Monitoring dashboard
@@ -5575,7 +5578,7 @@ Expected: 10 system folders (SOPs, Policies, Forms & Templates, Reports, Trainin
 
 ### Nobody is acting on attendance requests
 
-**Cause**: A request notifies the event's **organizer** and **alternate** in-app and by email. When neither can take it (both have left, or the only one set is the member asking), it goes to the position chosen for that event type under **Manage Events → Event settings → Attendance → Attendance requests** (default **Secretary**), then the `secretary` position, then every `events.manage` holder. Email follows each recipient's **Event officer duties** preference, so someone who switched that off sees the request only in the notification bell and on the event page.
+**Cause**: A request notifies the event's **organizer** and **alternate** in-app and by email. When neither can take it (both have left, or the only one set is the member asking), it goes to the position chosen for that event type under **Events Administration → Event settings → Attendance → Attendance requests** (default **Secretary**), then the `secretary` position, then every `events.manage` holder. Email follows each recipient's **Event officer duties** preference, so someone who switched that off sees the request only in the notification bell and on the event page.
 
 **Solution**: Check the event's **Organized by** row, and **Transfer event** to someone active if the organizer has moved on — open requests move with it. A fallback recipient (the configured position or the Secretary) can decide the request they were sent from the event page without holding `events.manage`. Anyone holding `events.manage` can also decide a request from the event page, or see every waiting request at once on **Attendance Requests** (`/events/attendance-requests`) with **All events**.
 
@@ -5595,7 +5598,7 @@ The Locations system serves as the universal "place picker" across all modules (
 1. **Create locations** via the Locations page or the Setup Wizard (Settings > Locations).
 2. **Find the display code** — each room card shows its kiosk URL (e.g., `/display/x7k9m2p3`). Click it to copy.
 3. **Bookmark on the tablet** — open the URL in the tablet's browser and add to home screen. No login required.
-4. **Create events at that location** — when events are scheduled in that room, the QR code appears automatically within the check-in window (1 hour before start until event end).
+4. **Create events at that location** — a room event's QR code appears only while its configured check-in window is open. With the default Flexible setting, this is 60 minutes before the event until it ends. With Strict, it does not appear before the event starts.
 
 ### Common Issues
 
@@ -5649,15 +5652,22 @@ two apart, or give one a building.
 **Causes**:
 
 1. The event is not assigned to this location (different `location_id` or uses free-text location)
-2. The event's check-in window hasn't opened yet (opens 1 hour before start)
-3. The event has been cancelled
-4. The event has ended (or was ended early by an admin)
+2. The event's check-in window hasn't opened yet. A **Flexible** or **Window**
+   event opens its **Minutes before start** ahead of the start (60 unless
+   changed); a **Strict** event opens when it starts
+3. The event has been cancelled, or is still a draft
+4. The event's check-in window has closed: a **Flexible** or **Strict** event
+   closes at its end (or when an admin ends it early); a **Window** event
+   closes its **Minutes after end** past the scheduled end (15 unless changed),
+   even if it was ended early
+5. The event's attendance has been finalized
 
 **Solutions**:
 
 - Verify the event's location is set to this room (not "Other Location" free-text)
-- Wait until 1 hour before the event start time
-- Check that the event is not cancelled in the Events list
+- Wait until the event's check-in window opens; check its **Check-In Window**
+  type and minutes on the event's edit page
+- Check that the event is not cancelled or a draft in the Events list
 
 ---
 
@@ -6645,8 +6655,8 @@ docker exec -it intranet-backend alembic downgrade <revision_id>
 # Check MySQL logs
 docker logs intranet-mysql
 
-# Check if MySQL is ready (use TCP, not Unix socket)
-docker exec intranet-mysql mysqladmin ping -h 127.0.0.1 --port=3306
+# Check if MySQL is ready (run the application's TCP readiness probe)
+docker exec intranet-mysql sh /healthcheck.sh
 
 # Check backend logs for specific errors
 docker logs intranet-backend | grep ERROR
@@ -9375,7 +9385,7 @@ docker inspect --format='{{json .State.Health}}' logbook-backend | jq
 | ------------------ | -------- | ------------------------------------------------------------------------------------- |
 | `logbook-backend`  | healthy  | HTTP GET /health                                                                      |
 | `logbook-frontend` | healthy  | `wget http://127.0.0.1:80/` — the literal address, **not** `localhost` _(2026-08-07)_ |
-| `logbook-db`       | healthy  | mysqladmin ping                                                                       |
+| `logbook-db`       | healthy  | TCP `SELECT 1` as the application user in the configured database                     |
 | `logbook-redis`    | healthy  | redis-cli ping                                                                        |
 
 ---
@@ -9405,14 +9415,15 @@ redis:
 ### Port Conflicts
 
 ```bash
-# Check what's using a port
+# Check what's using a port The Logbook publishes: 3000 (FRONTEND_PORT),
+# 3002 (PUBLIC_SITE_PORT), and 3001 (BACKEND_PORT) only when
+# docker-compose.prod.yml is not in use
 lsof -i :3000
-lsof -i :3001
-lsof -i :3306
+lsof -i :3002
 
-# Change ports in .env
+# Change ports in .env, then run: docker compose up -d
 FRONTEND_PORT=3100
-BACKEND_PORT=3101
+PUBLIC_SITE_PORT=3102
 ```
 
 ---
@@ -10285,9 +10296,16 @@ post-event and post-shift validation, end-of-shift summary, trainee escalation,
 compliance auto-report, event request reminders, officer directory sync,
 prospect attendance advance, Salesforce sync, and the others run through the
 per-organization loop) are written to **Admin → Error Monitoring**, labelled
-**Scheduled task**, with the task name and traceback. Before this they reached
+**Scheduled task**, with the task name. Before this they reached
 only the backend log and Sentry. A task that fails for one organization does not
 stop the others.
+
+_(2026-12-13)_ A production server (`ENVIRONMENT=production`) leaves the
+traceback off the entry. The backend log keeps it: look for
+`Scheduled task '<name>' failed for organization <id>` at the entry's time
+(`docker compose logs backend`). The entry's **Page & Action** reads
+"Scheduled task: <name>"; an entry that ran no request at all reads "Not
+recorded".
 
 ### Problem: Skills-testing CSV export is refused with 400 _(2026-10-05)_
 

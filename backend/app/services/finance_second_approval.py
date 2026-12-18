@@ -52,7 +52,7 @@ from loguru import logger
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import user_has_permission
+from app.api.dependencies import duty_holders, user_has_permission
 from app.core.config import settings
 from app.core.security import email_fingerprints
 from app.models.finance import ApprovalEntityType
@@ -74,6 +74,7 @@ _TYPE_LABELS = {
     ApprovalEntityType.PURCHASE_REQUEST: "Purchase request",
     ApprovalEntityType.EXPENSE_REPORT: "Expense report",
     ApprovalEntityType.CHECK_REQUEST: "Check request",
+    ApprovalEntityType.REIMBURSEMENT_REQUEST: "Reimbursement request",
 }
 
 
@@ -178,7 +179,9 @@ async def eligible_second_approvers(
             db, org_id, office_slug or "", [str(m.id) for m in candidates]
         )
         candidates = [m for m in candidates if str(m.id) in holders]
-    return candidates
+    # Who is asked, not who may act: the wildcard holders only when no one
+    # else could give the approval.
+    return duty_holders(candidates, FINANCE_APPROVE)
 
 
 async def _names(db: AsyncSession, org_id: str, people: set[str]) -> list[str]:

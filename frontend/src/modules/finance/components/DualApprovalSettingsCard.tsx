@@ -41,6 +41,7 @@ const TYPE_LABELS: ReadonlyArray<[ApprovalEntityType, string]> = [
   [ApprovalEntityType.PURCHASE_REQUEST, 'Purchase requests'],
   [ApprovalEntityType.CHECK_REQUEST, 'Check requests'],
   [ApprovalEntityType.EXPENSE_REPORT, 'Expense reports'],
+  [ApprovalEntityType.REIMBURSEMENT_REQUEST, 'Reimbursement requests'],
 ];
 
 type TypeMode = 'default' | 'own' | 'off';
@@ -74,6 +75,10 @@ const DUAL_FIELDS: Record<DualField, ServerFieldSpec> = {
   [ApprovalEntityType.EXPENSE_REPORT]: {
     label: 'Expense reports threshold',
     api: `finance.dual_approval_thresholds.${ApprovalEntityType.EXPENSE_REPORT}`,
+  },
+  [ApprovalEntityType.REIMBURSEMENT_REQUEST]: {
+    label: 'Reimbursement requests threshold',
+    api: `finance.dual_approval_thresholds.${ApprovalEntityType.REIMBURSEMENT_REQUEST}`,
   },
   office: { label: 'Second approval from', maxLength: MAX_OFFICE, api: 'finance.second_approver_position' },
 };

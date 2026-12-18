@@ -87,6 +87,7 @@ members will use, follow the [production setup](Deployment-Production).
 - **[Communications](Module-Communications)** - Department messages with acknowledgment tracking, email/SMS escalation, and scheduled send
 - **[Scheduling](Module-Scheduling)** - Shift scheduling, signup, swaps, templates, pattern presets & reports
 - **[Admin Hours](Module-Admin-Hours)** - Administrative hours tracking with QR code clock-in/clock-out, bulk approve, CSV export
+- **[Hours Board](Module-Hours-Board)** - Each member's yearly hours and calls in department-defined lists, for year-end awards _(2026-12-16)_
 - **[Member ID Card](Member-ID-Cards)** - Digital member identification with QR code, barcode, and print support
 - **[Apparatus](Module-Apparatus)** - Vehicle management (full module or lightweight basic)
 - **[Inventory](Module-Inventory)** - Gear, uniforms and EMS supplies: tracking, assignments, pool items, thermal labels
@@ -94,6 +95,7 @@ members will use, follow the [production setup](Deployment-Production).
 - **[Compliance](Module-Compliance)** - Compliance tracking
 - **[Compliance Configuration](Compliance-Configuration)** - Thresholds, profiles and report settings
 - **[Training Compliance Calculations](Training-Compliance-Calculations)** - How a member's compliance figure is worked out
+- **[Calculations Reference](https://github.com/thegspiro/the-logbook/blob/main/docs/CALCULATIONS.md)** - Every calculation across the app in one place (quorum, elections, compliance, hours, grades, tests, finance, inventory), with its formula and exceptions
 - **[Skills Testing](Module-Skills-Testing)** - Skill evaluations, scorecards and officer sign-off
 - **[Medical Screening](Module-Medical-Screening)** - Physicals, fit tests and other screenings (PHI)
 - **[Performance Evaluations](Module-Evaluations)** - Yearly evaluations and check-ins: forms, figures, signing, PDFs, responses

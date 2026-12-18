@@ -20,7 +20,7 @@ import type { ServiceHistory, ServicePeriod, ServicePeriodInput } from '../../ty
 import { formatDate, getTodayLocalDate } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { blankToNull } from '../../utils/formValues';
-import { formatServiceSpan, spanBetween, spanFromDays } from '../../utils/serviceLength';
+import { formatServiceSpan, spanBetween, spanFromDays, spanServed } from '../../utils/serviceLength';
 
 const SEPARATION_LABELS: Record<SeparationStatus, string> = {
   [SeparationStatus.DROPPED_VOLUNTARY]: 'Dropped (voluntary)',
@@ -355,7 +355,7 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({ us
                       {p.end_date ? formatDate(p.end_date, tz) : 'present'}
                     </span>
                     <span className="text-theme-text-secondary">
-                      {formatServiceSpan(spanFromDays(p.days, p.end_date ?? today))}
+                      {formatServiceSpan(spanServed(p.days, p.end_date, today))}
                     </span>
                   </div>
                   <div className="text-theme-text-muted mt-0.5 flex flex-wrap gap-x-3 text-xs">

@@ -8,6 +8,7 @@ report exports, and xAPI ingestion.
 
 import asyncio
 import io
+import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import (
@@ -107,6 +108,18 @@ def _stringify_uuids(data: dict) -> dict:
 
 # Days ahead the compliance forecast projects each member's standing.
 FORECAST_HORIZONS = (30, 60, 90)
+
+# The most an xAPI completion is credited (owner decision 2026-12-15).
+XAPI_MAX_CREDITED_HOURS = 48.0
+
+# An xAPI duration is a short string ("PT1H30M"); one far longer than any real
+# duration is unreadable rather than parsed.
+_ISO_DURATION_MAX_LENGTH = 64
+_NUMBER = r"(\d+(?:\.\d+)?)"
+_ISO_DURATION = re.compile(
+    rf"P(?:{_NUMBER}Y)?(?:{_NUMBER}M)?(?:{_NUMBER}W)?(?:{_NUMBER}D)?"
+    rf"(?:T(?:{_NUMBER}H)?(?:{_NUMBER}M)?(?:{_NUMBER}S)?)?"
+)
 
 
 def _member_batches(members: Sequence[User]) -> List[Sequence[User]]:
@@ -1172,6 +1185,19 @@ class XAPIService:
         tz = await resolve_scheduling_timezone(self.db, organization_id)
 
         for stmt in statements:
+            reported_hours = (stmt.duration_seconds or 0) / 3600
+            notes = (
+                f"Imported from xAPI ({stmt.context_platform or 'unknown platform'})"
+            )
+            # A learning system's duration over two days is how long the
+            # course sat open, not time spent on it (owner decision
+            # 2026-12-15). Credit the cap and say so, so an officer can enter
+            # the real figure.
+            if reported_hours > XAPI_MAX_CREDITED_HOURS:
+                notes += (
+                    f". Reported duration of {reported_hours:g} hours was capped"
+                    f" at {XAPI_MAX_CREDITED_HOURS:g} hours; check the real figure."
+                )
             # Create training record from completed xAPI statement
             record = TrainingRecord(
                 organization_id=organization_id,
@@ -1179,7 +1205,7 @@ class XAPIService:
                 course_name=stmt.object_name or "External Course",
                 training_type="continuing_education",
                 status="completed",
-                hours_completed=(stmt.duration_seconds or 0) / 3600,
+                hours_completed=min(reported_hours, XAPI_MAX_CREDITED_HOURS),
                 completion_date=(
                     local_date(stmt.statement_timestamp, tz)
                     if stmt.statement_timestamp
@@ -1187,7 +1213,7 @@ class XAPIService:
                 ),
                 score=stmt.score_raw,
                 passed=stmt.success,
-                notes=f"Imported from xAPI ({stmt.context_platform or 'unknown platform'})",
+                notes=notes,
             )
             self.db.add(record)
             await self.db.flush()
@@ -1201,27 +1227,34 @@ class XAPIService:
 
     @staticmethod
     def _parse_iso_duration(duration_str: str) -> Optional[int]:
-        """Parse ISO 8601 duration to seconds"""
-        if not duration_str or not duration_str.startswith("P"):
-            return None
-        try:
-            # Simple parser for common formats: PT1H30M, PT45M, PT3600S
-            seconds: float = 0
-            time_part = duration_str.split("T")[-1] if "T" in duration_str else ""
-            import re
+        """Parse ISO 8601 duration to seconds.
 
-            hours = re.search(r"(\d+(?:\.\d+)?)H", time_part)
-            minutes = re.search(r"(\d+(?:\.\d+)?)M", time_part)
-            secs = re.search(r"(\d+(?:\.\d+)?)S", time_part)
-            if hours:
-                seconds += float(hours.group(1)) * 3600
-            if minutes:
-                seconds += float(minutes.group(1)) * 60
-            if secs:
-                seconds += float(secs.group(1))
-            return int(seconds) if seconds > 0 else None
-        except Exception:
+        Reads weeks and days as well as the time part; a year or month has no
+        fixed length, and either one is far past the credit cap anyway, so it
+        is read as the cap's worth of days.
+        """
+        if (
+            not duration_str
+            or len(duration_str) > _ISO_DURATION_MAX_LENGTH
+            or not duration_str.startswith("P")
+        ):
             return None
+        # One anchored match. Unanchored searches for each unit re-scanned a
+        # run of digits from every position, quadratic in the length, which a
+        # crafted statement could use to hold the API worker for seconds.
+        match = _ISO_DURATION.fullmatch(duration_str)
+        if match is None:
+            return None
+        years, months, weeks, days, hours, minutes, secs = (
+            float(value) if value else 0.0 for value in match.groups()
+        )
+        seconds = weeks * 7 * 86400 + days * 86400
+        seconds += hours * 3600 + minutes * 60 + secs
+        # A year or month has no fixed length, and any that is not zero is far
+        # past the credit cap; P0Y0M0DT1H30M0S is the 90 minutes it says.
+        if years > 0 or months > 0:
+            seconds += XAPI_MAX_CREDITED_HOURS * 3600 + 1
+        return int(seconds) if seconds > 0 else None
 
 
 class ReportExportService:
@@ -1623,6 +1656,7 @@ class ReportExportService:
                         records_by_user.get(str(user.id), []),
                         today,
                         include_current,
+                        grading.count_excluded_month,
                         shifts_by_user.get(str(user.id), []),
                         evaluations_by_user.get(str(user.id), {}),
                         waivers_by_user.get(str(user.id), []),
@@ -1659,6 +1693,7 @@ class ReportExportService:
         records: Sequence[TrainingRecord],
         today: date,
         include_current: bool,
+        count_excluded_month: bool,
         shift_dates: Sequence[date],
         evaluation_credits: EvaluationCredits,
         waivers: Sequence[WaiverPeriod],
@@ -1688,6 +1723,7 @@ class ReportExportService:
                 today,
                 waivers=list(waivers),
                 org_include_current_month=include_current,
+                count_excluded_month=count_excluded_month,
                 join_date=join_date,
                 shift_dates=shift_dates,
                 held_sessions=held_sessions,

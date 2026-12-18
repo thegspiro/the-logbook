@@ -36,9 +36,9 @@ The system automatically detects if onboarding is needed by checking:
 
 ### 2. Onboarding Steps
 
-The wizard is **eleven steps**. Only two are required — the organization and
-the administrator account — and every other step can be skipped and set up
-later from Settings.
+The wizard has **12 steps**. The first three are required — the organization,
+the administrator account, and encryption key safekeeping. The remaining
+steps can be skipped and set up later from Settings.
 
 **The order was rebuilt on 2026-09-11** to follow what a department can
 actually answer. Identity comes **second**, so everything after it belongs to a
@@ -57,20 +57,21 @@ hardcoded next-step path in every page — and they drifted.
 | —   | Setup Prerequisites   | `/onboarding/prepare`           | Not a step — see below |
 | 1   | Organization Setup    | `/onboarding/start`             | **Required**           |
 | 2   | Administrator Account | `/onboarding/system-owner`      | **Required**           |
-| 3   | Modules               | `/onboarding/modules`           | Optional               |
-| 4   | Ranks & Positions     | `/onboarding/positions`         | Optional               |
-| 5   | Stations              | `/onboarding/stations`          | Optional               |
-| 6   | Apparatus             | `/onboarding/apparatus`         | Optional               |
-| 7   | IT & Backup Contacts  | `/onboarding/it-team`           | Optional               |
-| 8   | Email                 | `/onboarding/email-platform`    | Optional               |
-| 9   | File Storage          | `/onboarding/file-storage`      | Optional               |
-| 10  | Sign-In Method        | `/onboarding/authentication`    | Optional               |
-| 11  | Navigation Layout     | `/onboarding/navigation-choice` | Optional               |
+| 3   | Encryption Key        | `/onboarding/encryption-key`    | **Required**           |
+| 4   | Modules               | `/onboarding/modules`           | Optional               |
+| 5   | Ranks & Positions     | `/onboarding/positions`         | Optional               |
+| 6   | Stations              | `/onboarding/stations`          | Optional               |
+| 7   | Apparatus             | `/onboarding/apparatus`         | Optional               |
+| 8   | IT & Backup Contacts  | `/onboarding/it-team`           | Optional               |
+| 9   | Email                 | `/onboarding/email-platform`    | Optional               |
+| 10  | File Storage          | `/onboarding/file-storage`      | Optional               |
+| 11  | Sign-In Method        | `/onboarding/authentication`    | Optional               |
+| 12  | Navigation Layout     | `/onboarding/navigation-choice` | Optional               |
 
 **The provider-configuration screens are not steps of their own.**
 `/onboarding/email-config` and `/onboarding/file-storage-config` configure the
 provider the preceding step just chose. A department that picks SMTP has not
-reached a twelfth step — it is still on Email. They previously counted
+reached a new step — it is still on Email. They previously counted
 unevenly (email's config screen was a step, file storage's was not), which made
 the same kind of decision cost a different amount of visible progress depending
 on which one you were making.
@@ -100,13 +101,14 @@ that changes its flag changes this screen with it.
 - Mailing and physical address, department identifiers (FDID / State ID / Dept ID)
 - Whether members carry numbers, and where the sequence starts — asked here so
   the accounts this wizard creates are numbered too
-- Logo (optional)
+- Logo (optional): PNG or JPG, up to 5 MB. WebP is refused, as the server's
+  logo check takes PNG and JPEG only _(2026-12-13)_
 - Commits the organization, and creates the headquarters facility and location
   from the department address
 
 > **Member numbering has to be asked first.** The counter only numbers members
 > created _after_ it is switched on, and this wizard creates the administrator
-> account in step 2 and the IT team in step 7. A department that set this on a
+> account in step 2 and the IT team in step 8. A department that set this on a
 > members screen afterwards ended up with its first accounts holding no number
 > and the roster import starting at the number they should have had — an
 > off-by-a-few nobody notices until a badge is printed.
@@ -121,15 +123,23 @@ that changes its flag changes this screen with it.
 > **This is why identity comes second.** Every step after it — modules,
 > positions, the IT team — runs against a signed-in session.
 
-#### Step 3: Modules
+#### Step 3: Encryption Key
+
+The **Keep the Encryption Key Safe** page requires the administrator to confirm
+that a copy of the server's `ENCRYPTION_KEY` and `ENCRYPTION_SALT` is stored
+separately from the server and its backups. Check the confirmation and choose
+**Confirm and Continue**. There is no Skip.
+
+#### Step 4: Modules
 
 - Choose which modules to enable:
-  - **Core:** Member Management, Events & RSVP, Documents & Files, Custom Forms
-    (always on)
+  - **Core:** Member Management, Events & RSVP, and Documents & Files are
+    always on. Custom Forms can be skipped.
   - **Operations:** Training & Certifications, Inventory, Medical Supplies,
     Shift Scheduling, Apparatus & Fleet, Facilities Management, Department Store
   - **Governance:** Elections & Voting, Meeting Minutes, Reports & Analytics
-  - **Communication:** Email Notifications, Mobile App Access
+  - **Communication:** In-App Notifications and Public Information. Notices
+    are emailed whether or not In-App Notifications is enabled.
   - **Advanced:** External Integrations
   - **Membership:** Prospective Members Pipeline
 - A module shows a clear **Enabled** state once turned on — the button turns
@@ -138,15 +148,15 @@ that changes its flag changes this screen with it.
 - Where enabling one module confers another, the screen says so — Inventory
   confers Medical Supplies _(2026-09-10)_
 
-> **This step now comes before positions**, and that is what makes step 4's
-> permission rows meaningful: they are filtered to the modules chosen here.
+> Ranks & Positions comes next. Its permission rows are filtered to the
+> modules chosen here.
 
 > Modules the wizard does not ask about — Communications, Finance, Grants &
 > Fundraising, HR & Payroll, Incidents, Medical Screening and the Testing
 > Checklist — are turned on later under **Settings → Modules**. Public
 > Information is asked about in this step (since 2026-11-03).
 
-#### Step 4: Ranks & Positions
+#### Step 5: Ranks & Positions
 
 **Your membership ladder** comes first — the stages a member progresses
 through, and what each one lets them do:
@@ -201,7 +211,7 @@ Access) per module:
   EMS-only service has no Firefighter, and calls its Engineer a Driver /
   Operator. The Leadership, Officer, Support and Member groups cover corporate
   and administrative roles
-- **Permission rows are shown only for the modules enabled in step 3**
+- **Permission rows are shown only for the modules enabled in step 4**
   _(2026-09-11)_, and every checkbox grants a permission that exists
 - Each position starts ticked to exactly what the backend seeds it with, so
   pressing Continue without editing anything changes no grants
@@ -209,7 +219,7 @@ Access) per module:
 - Leave a position unselected and it is not created. Your own System Owner
   position and the baseline Member position are always kept
 
-#### Step 5: Stations
+#### Step 6: Stations
 
 - Add the stations beyond headquarters — skippable, and many departments have one
 - Creates a facility and location per station
@@ -218,7 +228,7 @@ Access) per module:
   twice _(2026-12-05)_. That now holds after the 30-minute setup session lapses
   too (see [Troubleshooting](#the-setup-session-lapsed-after-30-minutes)).
 
-#### Step 6: Apparatus
+#### Step 7: Apparatus
 
 - Unit number, type, minimum staffing and riding positions
 - Creates the lightweight apparatus records shift staffing needs
@@ -232,7 +242,7 @@ on Retry, and on Email and File Storage asked for the credentials you were
 skipping. The banner's **Retry**, **Dismiss** and close buttons are now full-size
 tap targets on a phone.
 
-#### Step 7: IT & Backup Contacts
+#### Step 8: IT & Backup Contacts
 
 - **Optional** _(2026-09-27)_ — **Skip for now** saves an empty step; until then
   there was no Skip and Continue demanded five fields. Titled IT Team & Backup
@@ -243,7 +253,13 @@ tap targets on a phone.
 - IT contacts become user accounts at completion, each required to change its
   password on first sign-in
 
-#### Step 8: Email
+> **No screen edits these contacts after setup** (ONB2-31, open; see
+> `docs/KNOWN_LIMITATIONS.md`). They are emailed whenever a member asks for a
+> password reset, but once setup is finished nothing in the app reads or edits
+> the saved list. A contact who leaves keeps receiving reset notices until the
+> organization's settings are edited by hand.
+
+#### Step 9: Email
 
 - Select email platform for notifications:
   - Gmail / Google Workspace
@@ -258,7 +274,7 @@ tap targets on a phone.
   server — _"No email is sent."_ (the screen used to promise a test email it
   never sent); credentials are encrypted server-side
 
-#### Step 9: File Storage
+#### Step 10: File Storage
 
 - Choose a file storage solution:
   - Google Drive
@@ -266,6 +282,10 @@ tap targets on a phone.
   - Amazon S3
   - Local storage
   - Configure Later
+- _(2026-12-13, #5151)_ **Recommended** follows the email step. Gmail
+  recommends Google Drive, with a banner saying so. Microsoft 365, SMTP and
+  other platforms recommend **Local storage**, because OneDrive is not
+  connected yet and every file stays on the server anyway.
 - Enter the platform's credentials on the following screen
   (`/onboarding/file-storage-config`, not a step of its own). Skipping stores
   the choice without credentials rather than discarding the step
@@ -276,13 +296,13 @@ tap targets on a phone.
 > Drive so its files sit somewhere the server is not should treat that as still
 > to do after setup, not done by it.
 
-#### Step 10: Sign-In Method
+#### Step 11: Sign-In Method
 
 - Choose how users will authenticate:
   - **Google OAuth** - Sign in with Google accounts (recommended for Google Workspace users)
   - **Microsoft Azure AD** - Sign in with Microsoft accounts (recommended for Microsoft 365 users)
-  - **Authentik SSO** - Self-hosted authentication platform (for complete control).
-    **Not usable yet — see the warning below**
+  - **Authentik SSO** - Self-hosted authentication platform, connected over
+    OpenID Connect
   - **Local Passwords** - Secure password-based authentication with Argon2id hashing (no external services required)
 
 > **OAuth sign-in (2026-05-29):** "Sign in with Google" and "Sign in with
@@ -292,15 +312,22 @@ tap targets on a phone.
 > `AZURE_AD_*` environment variables and optionally restrict by email domain.
 > See [Authentication > OAuth](Security-Authentication#oauth).
 
-> **Do not choose Authentik yet (2026-09-10):** unlike the two above, it has no
-> sign-in flow — there is no Authentik authorization or callback route, and the
-> login page renders Google and Microsoft only, so the SSO you selected is not
-> there. Passwords still work, but selecting it switches the organization off
-> self-service password resets: a member who forgets theirs needs an
-> administrator to reset it. Choose Local unless you are setting up Google or
-> Microsoft.
+> **Authentik (corrected 2026-12-14):** Authentik sign-in works; the old
+> "do not choose Authentik yet" warning here was out of date.
+> The Logbook connects to it over OpenID Connect, and since #5151 the card
+> says so instead of claiming "Support for LDAP, SAML, OAuth". Set the
+> `AUTHENTIK_*` settings on
+> the server and give the Authentik provider a signing key. See
+> [Authentication > OAuth](Security-Authentication#oauth). Until the server is
+> configured, members keep signing in with passwords and keep self-service
+> password reset.
+>
+> **Google and Microsoft need their redirect address too.** The cards now
+> list `GOOGLE_REDIRECT_URI` and `AZURE_AD_REDIRECT_URI` beside the other
+> settings. Without it the provider stays off and members sign in with
+> passwords.
 
-#### Step 11: Navigation Layout
+#### Step 12: Navigation Layout
 
 - Choose a top bar or a left sidebar
 
@@ -518,18 +545,19 @@ older links keep working.
 
 /onboarding/start                    step 1   Organization Setup
 /onboarding/system-owner             step 2   Administrator Account
-/onboarding/modules                  step 3   Modules
-/onboarding/positions                step 4   Ranks & Positions
-/onboarding/stations                 step 5   Stations
-/onboarding/apparatus                step 6   Apparatus
-/onboarding/it-team                  step 7   IT & Backup Contacts
-/onboarding/email-platform           step 8   Email
-/onboarding/file-storage             step 9   File Storage
-/onboarding/authentication           step 10  Sign-In Method
-/onboarding/navigation-choice        step 11  Navigation Layout
+/onboarding/encryption-key           step 3   Encryption Key
+/onboarding/modules                  step 4   Modules
+/onboarding/positions                step 5   Ranks & Positions
+/onboarding/stations                 step 6   Stations
+/onboarding/apparatus                step 7   Apparatus
+/onboarding/it-team                  step 8   IT & Backup Contacts
+/onboarding/email-platform           step 9   Email
+/onboarding/file-storage             step 10  File Storage
+/onboarding/authentication           step 11  Sign-In Method
+/onboarding/navigation-choice        step 12  Navigation Layout
 
-/onboarding/email-config             configures the platform step 8 chose
-/onboarding/file-storage-config      configures the platform step 9 chose
+/onboarding/email-config             configures the platform step 9 chose
+/onboarding/file-storage-config      configures the platform step 10 chose
 /onboarding/complete                 Setup Complete
 /onboarding/security-check           security preconditions
 
@@ -615,7 +643,7 @@ Stores post-onboarding tasks:
 
 **Cause**: Trying to create admin user before organization
 
-**Solution**: Complete Step 3 (Organization) before Step 4 (Admin User)
+**Solution**: Complete step 1 (Organization Setup) before step 2 (Administrator Account).
 
 ### Password Validation Failed
 

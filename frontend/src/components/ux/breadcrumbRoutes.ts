@@ -56,14 +56,19 @@ export interface BreadcrumbRoute {
   permissions?: string[];
 }
 
+import { APPARATUS_ENTRY_PERMISSIONS } from '../../modules/apparatus/routes';
+import { FACILITY_ENTRY_PERMISSIONS } from '../../modules/facilities/routes';
+import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/routes';
 import { MEDICAL_VIEW_PERMISSIONS } from '../../modules/medical-supplies/routes';
 import {
   MEMBERS_SETTINGS_ANY_PERMISSION,
   MEMBERS_SETTINGS_EVOC_GATE,
+  MEMBERS_SETTINGS_HOURS_BOARD_GATE,
   MEMBERS_SETTINGS_IDS_GATE,
   MEMBERS_SETTINGS_RANKS_GATE,
   MEMBERS_SETTINGS_TIERS_GATE,
   MEMBERS_SETTINGS_LEAVE_GATE,
+  MEMBERS_SETTINGS_SUSPENSION_GATE,
   MEMBERS_SETTINGS_VISIBILITY_GATE,
 } from '../../modules/membership/routes';
 
@@ -88,10 +93,10 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
 
   // ── Module landing pages ───────────────────────────────────────────────
   '/admin-hours': {},
-  '/apparatus': {},
+  '/apparatus': { permissions: [...APPARATUS_ENTRY_PERMISSIONS] },
   '/elections': {},
   '/events': {},
-  '/facilities': {},
+  '/facilities': { permissions: [...FACILITY_ENTRY_PERMISSIONS] },
   '/finance': { permissions: ['finance.view'] },
   '/grants': { permissions: ['fundraising.view'] },
   '/links': { label: 'Short Links', permissions: ['links.view', 'links.manage'] },
@@ -107,7 +112,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/history/articles': {},
   '/history/apparatus': {},
   '/history/stations': {},
-  '/integrations': { permissions: ['settings.manage'] },
+  '/integrations': { permissions: [...INTEGRATIONS_ENTRY_PERMISSIONS] },
   // Registered for its label: the segment is "historical-import".
   '/integrations/historical-import': {
     label: 'Historical Data Import',
@@ -154,6 +159,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
     permissions: ['finance.request', 'finance.view', 'finance.manage'],
   },
   '/finance/purchase-requests': { permissions: ['finance.request', 'finance.view', 'finance.manage'] },
+  '/finance/reimbursement-requests': { permissions: ['finance.request', 'finance.view', 'finance.manage'] },
   '/finance/settings': { permissions: ['finance.manage'] },
   // Label only: the segment reads "Quickbooks"; the page is the export's settings.
   '/finance/settings/quickbooks': { label: 'QuickBooks Export', permissions: ['finance.manage'] },
@@ -202,6 +208,8 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/members/admin/settings/ranks': { label: 'Operational Ranks', permissions: MEMBERS_SETTINGS_RANKS_GATE },
   '/members/admin/settings/tiers': { label: 'Membership Tiers', permissions: MEMBERS_SETTINGS_TIERS_GATE },
   '/members/admin/settings/leave': { label: 'Leave of Absence', permissions: MEMBERS_SETTINGS_LEAVE_GATE },
+  '/members/admin/settings/suspension': { label: 'Suspension', permissions: MEMBERS_SETTINGS_SUSPENSION_GATE },
+  '/members/admin/settings/hours-board': { label: 'Hours Board', permissions: MEMBERS_SETTINGS_HOURS_BOARD_GATE },
   '/members/admin/settings/evoc': { label: 'EVOC Levels', permissions: MEMBERS_SETTINGS_EVOC_GATE },
   '/scheduling/admin/positions': { label: 'Who Can Fill What', permissions: ['scheduling.manage'] },
   '/scheduling/admin/settings': { permissions: ['scheduling.manage'] },

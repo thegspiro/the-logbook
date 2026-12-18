@@ -13,13 +13,17 @@ import { MODULE_CONFIG, TRAUMA, TRAUMA_ITEM } from '../../guides/15-skills-01-sh
  * within its 30-second interval (asserted, on camera), the page is
  * then loaded afresh from what the server holds. It reopens on the section
  * still to score, Section 1 reads two of two, and back in it both marks are
- * still set (asserted). Every name is invented.
+ * still set (asserted). Then another examiner's save moves the stored test
+ * on a version: the next Save is refused with the endpoint's 409, the banner
+ * asks for a reload, and nothing retries meanwhile (asserted). Every name is
+ * invented.
  */
 
 const TEST_ID = 'test-js-autosave';
 
 const state = {
   saves: [] as Record<string, unknown>[],
+  refused: 0,
   current: {
     id: TEST_ID,
     organization_id: 'org-demo',
@@ -56,6 +60,12 @@ async function mock(page: Page) {
       if (path === '/templates/tpl-trauma') return json(route, TRAUMA);
       if (path === `/tests/${TEST_ID}` && request.method() === 'PUT') {
         const body = request.postDataJSON() as Record<string, unknown>;
+        // The optimistic lock the endpoint applies: a save written against a
+        // version someone else has since replaced is refused.
+        if (body.expected_version !== state.current.version) {
+          state.refused += 1;
+          return json(route, { detail: 'This test was changed by someone else. Reload it and try again.' }, 409);
+        }
         state.saves.push(body);
         const { expected_version: _ignored, ...rest } = body;
         state.current = { ...state.current, ...rest, version: Number(state.current.version) + 1 };
@@ -124,6 +134,18 @@ test('capture 15e-autosave', async ({ page }) => {
     });
     await shot('save', async () => {
       await centre(page, main.getByRole('button', { name: 'Save', exact: true }));
+    });
+    await shot('conflict', async () => {
+      // Another examiner's save, on another screen, moves the stored test on.
+      state.current = { ...state.current, version: Number(state.current.version) + 1 };
+      const banner = main.getByText('Someone else changed this test. Your scoring is not being saved.');
+      await tap(page, main.getByRole('button', { name: 'Save', exact: true }));
+      await banner.waitFor();
+      await centre(page, banner);
+      const refusals = state.refused;
+      await page.waitForTimeout(1500);
+      expect(state.refused).toBe(refusals);
+      await expect(main.getByRole('button', { name: 'Reload current results' })).toBeVisible();
     });
   });
 

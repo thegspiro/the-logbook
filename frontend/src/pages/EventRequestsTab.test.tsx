@@ -987,6 +987,29 @@ describe('EventRequestsTab scheduling a request', () => {
     );
   });
 
+  // Owner decision, 2026-12-17: the requester is told the start, the
+  // volunteers an earlier arrival time.
+  it('sends the volunteer setup time picked, and none when left at none', async () => {
+    const user = userEvent.setup();
+    const page = await openScheduleForm(user);
+    await user.type(within(page).getByLabelText('Start Date & Time *'), '2026-11-25');
+    expect(within(page).getByLabelText('Volunteer Setup')).toHaveValue('0');
+    await user.selectOptions(within(page).getByLabelText('Volunteer Setup'), '45');
+    await user.click(within(page).getByRole('button', { name: 'Confirm & Create Calendar Event' }));
+
+    await waitFor(() => expect(scheduleRequest).toHaveBeenCalled());
+    expect(scheduleRequest).toHaveBeenCalledWith('req-1', expect.objectContaining({ volunteer_setup_minutes: 45 }));
+  });
+
+  it('starts from the setup time a postponed request was scheduled with', async () => {
+    getRequest.mockResolvedValue({ ...request, status: 'postponed', volunteer_setup_minutes: 30, activity_log: [] });
+    listRequests.mockResolvedValue([{ ...request, status: 'postponed' }]);
+    const user = userEvent.setup();
+    const page = await openScheduleForm(user);
+
+    expect(within(page).getByLabelText('Volunteer Setup')).toHaveValue('30');
+  });
+
   it('crosses midnight when the duration runs past it', async () => {
     const user = userEvent.setup();
     const page = await openScheduleForm(user);

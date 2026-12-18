@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '../../stores/authStore';
 import { getReportsRoutes } from './routes';
 
+vi.mock('../../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({ isModuleOn: () => true, isLoading: false }),
+}));
+
 vi.mock('./pages/ReportsPage', () => ({
   default: () => <div>Reports content</div>,
 }));

@@ -134,6 +134,14 @@ describe('LeaveRequestsPage', () => {
     });
   });
 
+  it('calls an undecided leave request Pending', async () => {
+    listMine.mockResolvedValue([request({ status: 'pending' })]);
+    renderWithRouter(<LeaveRequestsPage />);
+
+    const mine = await screen.findByRole('region', { name: 'Your requests' });
+    expect(await within(mine).findByText('Pending', { selector: 'span' })).toBeInTheDocument();
+  });
+
   it('says who decided a request and when, and when one was withdrawn', async () => {
     listMine.mockResolvedValue([
       request({

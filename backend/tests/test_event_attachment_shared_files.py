@@ -55,10 +55,10 @@ def removed_paths(monkeypatch):
     removed = []
 
     async def record(ref):
-        if ref:
-            removed.append(ref)
+        removed.append(ref)
+        return True
 
-    monkeypatch.setattr(events_endpoint.file_storage, "delete_quietly", record)
+    monkeypatch.setattr(events_endpoint.file_storage, "delete", record)
     return removed
 
 

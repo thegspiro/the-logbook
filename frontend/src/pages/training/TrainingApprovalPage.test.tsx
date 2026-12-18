@@ -136,10 +136,8 @@ describe('TrainingApprovalPage', () => {
   it('renders the roster with the credited minutes prefilled', async () => {
     renderPage();
 
-    expect(await screen.findByRole('link', { name: 'Hose Advancement Drill' })).toHaveAttribute(
-      'href',
-      '/events/evt-1'
-    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'Hose Advancement Drill' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the event' })).toHaveAttribute('href', '/events/evt-1');
     expect(mockGetApprovalData).toHaveBeenCalledWith('tok-1');
     expect(screen.getByText('Fire Attack Basics')).toBeInTheDocument();
     expect(screen.getByText('Awaiting approval')).toBeInTheDocument();

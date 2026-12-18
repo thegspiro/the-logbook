@@ -101,6 +101,9 @@ DEFAULT_SHIFT_SETTINGS: Dict[str, Any] = {
     "resource_type_defaults": DEFAULT_RESOURCE_TYPE_DEFAULTS,
     # The two trainer rules every department had before the setting existed.
     "trainer_qualifications": dict(TRAINER_QUALIFICATIONS),
+    # No seat needs medical clearance until the department says so.
+    "medical_clearance_positions": [],
+    "medical_clearance_enforcement": "off",
 }
 
 # Columns that carry one settings field each; used to fold row values over the
@@ -241,6 +244,32 @@ def _settled_trainer_cards(
     return settled
 
 
+def _settled_clearance_seats(seats: Any, custom_positions: Any) -> List[str]:
+    """The seats needing medical clearance that still exist, in order.
+
+    A fresh list (Pitfall #12). As with trainer cards, a seat renamed or
+    removed in Position Names is dropped rather than stored under a name no
+    shift carries, where it would come back if the name were ever reused.
+    """
+    if not isinstance(seats, list):
+        return []
+    own = {
+        str(entry.get("value") or "").strip().casefold()
+        for entry in (custom_positions if isinstance(custom_positions, list) else [])
+        if isinstance(entry, dict)
+    }
+    settled: List[str] = []
+    for seat in seats:
+        name = canonical_position(seat) if isinstance(seat, str) else ""
+        if not name or training_seat_base(name) is not None:
+            continue
+        if not is_built_in_seat(name) and name.casefold() not in own:
+            continue
+        if name.casefold() not in {kept.casefold() for kept in settled}:
+            settled.append(name)
+    return settled
+
+
 async def _settle_trainer_cards(
     db: AsyncSession, organization_id: Any, stored: Any, custom_positions: Any
 ) -> Dict[str, str]:
@@ -273,6 +302,37 @@ async def load_trainer_cards(db: AsyncSession, organization_id: Any) -> Dict[str
     stored, custom_positions = row if row is not None else (None, None)
     cards = await _settle_trainer_cards(db, organization_id, stored, custom_positions)
     return {seat.casefold(): code for seat, code in cards.items()}
+
+
+#: How strictly a seat's medical clearance is enforced.
+MEDICAL_CLEARANCE_ENFORCEMENTS = ("off", "warn", "block")
+
+
+async def load_medical_clearance_rule(
+    db: AsyncSession, organization_id: Any
+) -> Tuple[str, frozenset[str]]:
+    """(enforcement, seats casefolded) for the department's medical clearance.
+
+    Read defensively (pitfall #19): the columns are plain JSON and string, and
+    a value nothing wrote through the schema reads as the built-in default —
+    enforcement off, no seat — never as an exception inside an assignment.
+    """
+    row = (
+        await db.execute(
+            select(
+                SchedulingModuleConfig.medical_clearance_enforcement,
+                SchedulingModuleConfig.medical_clearance_positions,
+            ).where(SchedulingModuleConfig.organization_id == str(organization_id))
+        )
+    ).first()
+    enforcement, seats = row if row is not None else (None, None)
+    if enforcement not in MEDICAL_CLEARANCE_ENFORCEMENTS:
+        enforcement = "off"
+    if not isinstance(seats, list):
+        seats = []
+    return enforcement, frozenset(
+        seat.strip().casefold() for seat in seats if isinstance(seat, str)
+    )
 
 
 async def load_custom_positions(
@@ -424,6 +484,9 @@ class SchedulingModuleConfigService:
         # same save removes or renames is dropped, not stored to come back.
         data_camel[to_camel("trainer_qualifications")] = _settled_trainer_cards(
             payload.trainer_qualifications, data["custom_positions"], defined
+        )
+        data_camel[to_camel("medical_clearance_positions")] = _settled_clearance_seats(
+            payload.medical_clearance_positions, data["custom_positions"]
         )
         for column in _SETTINGS_COLUMNS:
             if isinstance(DEFAULT_SHIFT_SETTINGS[column], (dict, list)):

@@ -115,6 +115,7 @@ from app.services.documents_service import DocumentsService
 from app.services.driver_exception_service import DriverExceptionService
 from app.services.evoc_level_service import EvocLevelService
 from app.services.file_storage_service import PreparedUpload
+from app.services.suspension_policy import is_suspended
 from app.utils import download_names
 from app.utils.apparatus_nfpa import apparatus_nfpa_state, require_apparatus_nfpa
 from app.utils.db_retry import (
@@ -532,7 +533,7 @@ async def list_apparatus(
     total_pages = (total + page_size - 1) // page_size
 
     return PaginatedApparatusList(
-        items=items,
+        items=await service.to_graded_list_items(items, current_user.organization_id),
         total=total,
         page=page,
         page_size=page_size,
@@ -632,7 +633,7 @@ async def list_archived_apparatus(
     total_pages = (total + page_size - 1) // page_size
 
     return PaginatedApparatusList(
-        items=items,
+        items=await service.to_graded_list_items(items, current_user.organization_id),
         total=total,
         page=page,
         page_size=page_size,
@@ -3443,6 +3444,13 @@ async def check_evoc_eligibility(
     **Authentication required**
     **Permissions required:** apparatus.view or scheduling.view
     """
+    if is_suspended(current_user) and str(user_id) != str(current_user.id):
+        # ``scheduling.view`` stays with a suspended member for their own
+        # shifts, not for another member's driving level (own records only).
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can check only your own driving eligibility.",
+        )
     service = EvocLevelService(db)
     result = await service.check_driver_evoc_eligibility(
         user_id=user_id,
@@ -3537,6 +3545,11 @@ async def list_driver_exceptions(
     **Permissions required:** apparatus.view, apparatus.manage,
     scheduling.view, or scheduling.manage
     """
+    if is_suspended(current_user):
+        # A suspended member keeps ``scheduling.view`` for their own shifts;
+        # the department's exceptions carry other members' justifications and
+        # review notes, so they see only their own (own records only).
+        user_id = str(current_user.id)
     service = DriverExceptionService(db)
     exceptions = await service.list_exceptions(
         organization_id=current_user.organization_id,

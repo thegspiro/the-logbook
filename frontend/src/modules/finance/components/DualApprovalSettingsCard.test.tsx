@@ -183,6 +183,7 @@ describe('DualApprovalSettingsCard', () => {
         { entityType: 'purchase_request', threshold: '1000.00', followsDefault: true },
         { entityType: 'check_request', threshold: '5000.00', followsDefault: false },
         { entityType: 'expense_report', threshold: null, followsDefault: false },
+        { entityType: 'reimbursement_request', threshold: '1000.00', followsDefault: true },
       ],
       secondApproverPosition: null,
       secondApproverPositionName: null,
@@ -213,7 +214,14 @@ describe('DualApprovalSettingsCard', () => {
 
       await waitFor(() =>
         expect(mockUpdateSettings).toHaveBeenCalledWith({
-          finance: { dual_approval_thresholds: { purchase_request: 2500, check_request: null, expense_report: 0 } },
+          finance: {
+            dual_approval_thresholds: {
+              purchase_request: 2500,
+              check_request: null,
+              expense_report: 0,
+              reimbursement_request: null,
+            },
+          },
         })
       );
       expect(mockToastSuccess).toHaveBeenCalledWith('Request-type thresholds saved');

@@ -49,6 +49,9 @@ export const GradePanel: React.FC<GradePanelProps> = ({
       <p className="text-theme-text-primary text-sm">
         <span className="font-semibold">{title}:</span> {describeCalculatedGrade(result)}
       </p>
+      {readOnly && result?.confirmed && (
+        <p className="text-theme-text-secondary mt-1 text-sm">Confirmed by the evaluator.</p>
+      )}
       {readOnly ? (
         result?.override_level != null && (
           <>

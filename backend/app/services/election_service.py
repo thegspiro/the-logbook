@@ -53,6 +53,7 @@ from app.models.membership_pipeline import ProspectElectionPackage
 from app.models.notification import NotificationChannel, NotificationLog
 from app.models.user import Organization, User
 from app.schemas.election import (
+    AWAITING_BALLOT_COUNT_LINE,
     CandidateResult,
     ElectionResults,
     ElectionStats,
@@ -173,6 +174,43 @@ def _stage_label(status: str) -> str:
 
 
 _RUNOFF_SUFFIX = re.compile(r"\s*-\s*Runoff Round\s+\d+\s*$", re.IGNORECASE)
+
+
+def _runoff_field(
+    ranked: List[Any],
+    tied: Optional[set],
+    seats: int,
+    runoff_type: Optional[str],
+) -> List[Any]:
+    """The candidates who advance to a runoff for one unresolved race.
+
+    ``ranked`` is the race's field in vote order; ``tied`` holds the ids the
+    tally flagged as tied.
+    """
+    # A race left without a winner by a tie re-runs between the tied
+    # candidates and everyone who finished above them, whatever the
+    # runoff type: eliminate_lowest on a two-way tie would put one of
+    # them on the ballot unopposed, and on a ranked race it would
+    # bring back candidates the instant runoff already eliminated.
+    # Those above the tie stay on: a failed quorum clears the winners
+    # but not a last-seat tie, and the leader must not drop off.
+    # ``ranked`` is in vote order, so the field is its head.
+    tied_at = [i for i, c in enumerate(ranked) if str(c.id) in (tied or set())]
+    if tied_at and tied_at[-1] + 1 > seats:
+        return ranked[: tied_at[-1] + 1]
+    # A runoff needs more candidates than seats, or every one of
+    # them would be elected unopposed.
+    if len(ranked) <= seats:
+        return []
+    # Eliminate Lowest drops the last candidate only while a contest is
+    # left. A race the tally did not flag as tied can still lack a winner
+    # (3-3 under a majority, 4-2 short of two thirds), and dropping one of
+    # two would put the other on the ballot unopposed.
+    if runoff_type == "eliminate_lowest" and len(ranked) - 1 > seats:
+        return ranked[:-1]
+    # top_two, and the default; a multi-seat race keeps one more
+    # candidate than it has seats, so the runoff is still a contest.
+    return ranked[: max(2, seats + 1)]
 
 
 def _runoff_base_title(election) -> str:
@@ -430,6 +468,16 @@ def _effective_voting_method(
     return text
 
 
+def _contest_victory_rule(
+    election: "Election", item: Optional[Dict]
+) -> Tuple[str, Optional[int]]:
+    """The victory condition and percentage a contest is graded on: the
+    ballot item's override when it sets one (W50 S04), else the election's."""
+    if item and item.get("victory_condition"):
+        return str(item["victory_condition"]), item.get("victory_percentage")
+    return election.victory_condition, election.victory_percentage
+
+
 def _vote_method_for_item(
     election: "Election", item: Optional[Dict], vote_rank: Optional[int]
 ) -> Tuple[Optional[str], bool, Optional[str]]:
@@ -631,6 +679,48 @@ def round_percentage(value: float) -> float:
     frontend renders as-is; a caller that wants fewer must not re-round.
     """
     return round(float(value), 2)
+
+
+def share_percentage(votes: int, total: int) -> float:
+    """A candidate's share of ``total``, cut (not rounded) to two decimals.
+
+    Owner rule (2026-12-12): a pass/fail bar is judged on the figure shown.
+    A share rounded to the nearest hundredth could show a bar it falls short
+    of (136 of 203 is 66.995%, which rounds to 67.00), so the share is cut:
+    it shows 66.99, and a whole-number bar is met by the figure shown exactly
+    when it is met by the count (:func:`_clears_bar`). Integer arithmetic, so
+    float drift cannot cut an exact share (2 of 3) a hundredth low.
+    """
+    if total <= 0:
+        return 0.0
+    return (votes * 10000 // total) / 100
+
+
+def _clears_bar(result: Any, bar_pct: float, total_votes: int) -> bool:
+    """Whether ``result``'s votes reach ``bar_pct`` percent of ``total_votes``.
+
+    Compared on the counts. The share shown beside it is cut to two decimals
+    (:func:`share_percentage`), so for any whole-number bar the figure shown
+    and the count agree. Meeting quorum draws the same line by rounding its
+    head-count up (``QuorumService``).
+    """
+    return total_votes > 0 and result.vote_count * 100 >= bar_pct * total_votes
+
+
+def _clears_two_thirds(result: Any, total_votes: int) -> bool:
+    """Whether ``result`` holds at least two-thirds of ``total_votes``.
+
+    The exact fraction, which no whole-number percentage expresses: a 67% bar
+    fails 2 of 3, and a 66% bar passes 65 of 99. The same comparison a
+    two-thirds motion uses in the minutes (``motion_votes``). A department
+    whose bylaws say "two-thirds" picks this condition rather than a
+    supermajority percentage (owner decision 2026-12-14).
+    """
+    return (
+        total_votes > 0
+        and result.vote_count > 0
+        and result.vote_count * 3 >= total_votes * 2
+    )
 
 
 def _member_tier(user: Any, org: Any) -> Optional[Dict[str, Any]]:
@@ -2169,8 +2259,12 @@ class ElectionService:
                 ),
             )
 
+        # A secretary override admits the member to every position and item,
+        # past their voter types and attendance rules, as the roster, the
+        # preview and the emailed ballot already treat it
+        # (annotate_ballot_items_for_user, _eligible_plain_positions).
         # Check position-specific eligibility (if checking for a specific position)
-        if position and election.position_eligibility:
+        if position and election.position_eligibility and not _has_override:
             position_rules = election.position_eligibility.get(position)
             if position_rules:
                 voter_types = position_rules.get("voter_types", ["all"])
@@ -2190,7 +2284,7 @@ class ElectionService:
                     )
 
         # Check ballot item eligibility (member class + attendance)
-        if position and election.ballot_items:
+        if position and election.ballot_items and not _has_override:
             matching_items = _items_for_position(election, position)
             for item in matching_items:
                 # Check member class / role eligibility
@@ -2939,6 +3033,107 @@ class ElectionService:
             ).hexdigest()
         )
 
+    def _walk_vote_chain(self, votes: Sequence[Any]) -> Tuple[str, bool, Optional[str]]:
+        """Rebuild the vote chain from GENESIS.
+
+        Returns the hash the walk ended on, whether it broke, and the vote it
+        broke at. The order is RECONSTRUCTED from the hashes themselves: from
+        a given hash, exactly one remaining vote can satisfy
+        chain_hash == H(prev, signature). A time-ordered walk can report a
+        false break when votes share a second or an hour.
+        """
+        remaining = {str(v.id): v for v in votes if v.chain_hash}
+        prev_chain: str = "GENESIS"
+        while remaining:
+            next_vote = next(
+                (
+                    v
+                    for v in remaining.values()
+                    if v.chain_hash
+                    == self._compute_chain_hash(prev_chain, v.vote_signature or "")
+                ),
+                None,
+            )
+            if next_vote is None:
+                # Earliest unlinked vote is the best available break marker.
+                return (
+                    prev_chain,
+                    True,
+                    str(
+                        min(
+                            remaining.values(),
+                            key=lambda v: self._ensure_utc(v.voted_at),
+                        ).id
+                    ),
+                )
+            prev_chain = next_vote.chain_hash or ""
+            del remaining[str(next_vote.id)]
+        return prev_chain, False, None
+
+    async def remove_candidate_test_votes(
+        self, election: Election, candidate_id: UUID | str
+    ) -> None:
+        """Delete a candidate's test ballots and re-seal the vote chain.
+
+        A candidate can be removed only while the election is a draft or
+        taking nominations and only with no real votes, so the candidate's
+        vote rows are test ballots. They were chained like real votes, so
+        deleting them leaves a gap, or a chain shorter than the election's
+        recorded tail, that the integrity check reads as CHAIN_BROKEN.
+
+        The chain is re-sealed only if it was intact before this removal:
+        every chained vote linked from GENESIS and the walk ended on the
+        recorded tail. A chain already missing votes is evidence, and
+        re-sealing it would make the shorter chain pass, so it is left for
+        the integrity check to report. When only test votes remain they are
+        chained again from GENESIS in the order they were cast; a
+        rehearsal's chain records nothing an auditor relies on. When real
+        votes remain (an election rolled back to draft), no real vote's hash
+        is rewritten: the tail moves to the end of the remaining chain only
+        if that chain still links cleanly.
+
+        The caller must hold the election row lock. The votes are read with
+        a lock as well: under REPEATABLE READ a plain SELECT answers from
+        the request's first snapshot, which can predate a test ballot that
+        committed before the election lock was taken, and re-sealing
+        without that ballot would move the tail backwards.
+        """
+        votes_result = await self.db.execute(
+            select(Vote).where(Vote.election_id == str(election.id)).with_for_update()
+        )
+        votes = list(votes_result.scalars().all())
+        removed = [v for v in votes if str(v.candidate_id) == str(candidate_id)]
+        if not removed:
+            return
+
+        chained = [v for v in votes if v.chain_hash]
+        end, broken, _ = self._walk_vote_chain(chained)
+        recorded_tail = election.last_chain_hash
+        intact = not broken and (not recorded_tail or end == recorded_tail)
+
+        removed_ids = {str(v.id) for v in removed}
+        for vote in removed:
+            await self.db.delete(vote)
+        await self.db.flush()
+        if not intact:
+            return
+
+        remaining = [v for v in chained if str(v.id) not in removed_ids]
+        if all(v.is_test for v in remaining):
+            prev: Optional[str] = None
+            for vote in sorted(
+                remaining, key=lambda v: (self._ensure_utc(v.voted_at), str(v.id))
+            ):
+                vote.chain_hash = self._compute_chain_hash(
+                    prev, vote.vote_signature or ""
+                )
+                prev = vote.chain_hash
+            election.last_chain_hash = prev
+            return
+        end, broken, _ = self._walk_vote_chain(remaining)
+        if not broken:
+            election.last_chain_hash = end
+
     async def verify_vote_integrity(
         self,
         election_id: UUID,
@@ -3054,36 +3249,21 @@ class ElectionService:
                 "rotating SECRET_KEY will make them unverifiable."
             )
 
-        # Verify the sequential vote chain by RECONSTRUCTING the order from
-        # the hashes themselves: from prev_chain, exactly one remaining vote
-        # can satisfy chain_hash == H(prev_chain, signature). A time-ordered
-        # walk can report a false break when votes share a second or an hour.
-        chain_broken = False
-        chain_break_at = None
-        remaining = {str(v.id): v for v in all_votes if v.chain_hash}
-        prev_chain: str = "GENESIS"
-        while remaining:
-            next_vote = next(
-                (
-                    v
-                    for v in remaining.values()
-                    if v.chain_hash
-                    == self._compute_chain_hash(prev_chain, v.vote_signature or "")
-                ),
-                None,
-            )
-            if next_vote is None:
-                chain_broken = True
-                # Earliest unlinked vote is the best available break marker.
-                chain_break_at = str(
-                    min(
-                        remaining.values(),
-                        key=lambda v: self._ensure_utc(v.voted_at),
-                    ).id
-                )
-                break
-            prev_chain = next_vote.chain_hash or ""
-            del remaining[str(next_vote.id)]
+        prev_chain, chain_broken, chain_break_at = self._walk_vote_chain(all_votes)
+
+        # A walk that links from GENESIS can still be short: removing the
+        # last vote, or the last several, leaves a chain that ends early
+        # and links cleanly. ``last_chain_hash`` is the hash of the last
+        # vote the election chained, so a walk ending anywhere else has lost
+        # votes. A void keeps its row, and removing a candidate re-seals the
+        # chain around the rehearsal votes it deletes
+        # (``remove_candidate_test_votes``), so the two differ only
+        # when rows were removed outside the application. Elections whose
+        # votes predate the chain have no recorded tail.
+        # No surviving vote is at fault, so ``chain_break_at`` stays empty.
+        recorded_tail = getattr(election, "last_chain_hash", None)
+        if not chain_broken and recorded_tail and prev_chain != recorded_tail:
+            chain_broken = True
 
         integrity_status = "PASS"
         if tampered:
@@ -3628,6 +3808,17 @@ class ElectionService:
         )
         manual_counts = manual_by_position if is_single_choice else manual_by_candidate
         paper_ballots = max(manual_counts.values()) if manual_counts else 0
+        # An Approve/Deny item takes one answer per sheet under any method, so
+        # its answers are distinct voters and their sum is a safe lower bound
+        # even in a multi-vote election. Not added across items: one sheet
+        # can answer several motions.
+        if not is_single_choice:
+            for position, answers in manual_by_position.items():
+                item = ballot_item_for_position(
+                    getattr(election, "ballot_items", None), position
+                )
+                if item is not None and item.get("vote_type") == "approval":
+                    paper_ballots = max(paper_ballots, answers)
         # Ranked paper ballots keep their grouping, so within one race their
         # number is exact rather than estimated: two distinct ballots for the
         # same race cannot be the same sheet of paper.
@@ -3694,6 +3885,64 @@ class ElectionService:
                 )
 
         return len(identified) + paper_ballots
+
+    @staticmethod
+    def _contest_grades_share_of_ballots(
+        election: Election, item: Optional[Dict]
+    ) -> bool:
+        """Whether a contest's bar is a share of ballots, which a paper batch
+        can only supply with the officer's count of sheets: a majority,
+        two-thirds, supermajority or percentage bar in an approval or
+        multi-seat contest. Read by the tally (_contest_awaits_ballot_count)
+        and by paper-ballot entry, which requires the count for such a
+        contest, so the two agree on which contests need it."""
+        condition, percentage = _contest_victory_rule(election, item)
+        if condition not in ("majority", "supermajority", "two_thirds", "threshold"):
+            return False
+        if condition == "threshold" and (
+            getattr(election, "victory_threshold", None) or not percentage
+        ):
+            return False
+        is_approval_item = item is not None and item.get("vote_type") == "approval"
+        seats = (
+            1 if is_approval_item else (getattr(election, "seats_per_position", 1) or 1)
+        )
+        multi_select = (
+            _effective_voting_method(election, item) == "approval"
+            and not is_approval_item
+        )
+        return multi_select or seats > 1
+
+    @staticmethod
+    def _contest_awaits_ballot_count(
+        election: Election,
+        item: Optional[Dict],
+        votes: List[Vote],
+        recorded_ballots: Optional[Dict[str, int]] = None,
+    ) -> bool:
+        """Whether a contest's share bar must wait for paper ballot counts.
+
+        An approval or multi-seat contest grades a candidate's share over
+        ballots (``_count_ballots_cast``), and a paper batch with no attested
+        ``ballots_cast`` contributes only an estimate: the largest candidate
+        tally, a lower bound that overstates every share. A majority,
+        two-thirds, supermajority or percentage-threshold bar graded over it
+        could be awarded that the box did not give, so it waits for every
+        paper batch in the contest to carry its count (owner decision
+        2026-12-14). most_votes and a vote-count threshold read no share, and
+        a single-choice single-seat race counts marks, which are its ballots.
+
+        One definition for the tally and the results it reports
+        (CLAUDE.md Pitfall #29).
+        """
+        if not ElectionService._contest_grades_share_of_ballots(election, item):
+            return False
+        counted = recorded_ballots or {}
+        return any(
+            getattr(v, "is_manual", False)
+            and getattr(v, "manual_batch_id", None) not in counted
+            for v in votes
+        )
 
     async def _recorded_paper_ballot_counts(self, election_id: UUID) -> Dict[str, int]:
         """ballots_cast by batch id, for batches where the officer recorded
@@ -4018,6 +4267,12 @@ class ElectionService:
                         total_votes=len(position_votes),
                         candidates=candidate_results,
                         is_tie=any(c.is_tied for c in candidate_results),
+                        is_last_place_tie=any(
+                            c.tied_for_last for c in candidate_results
+                        ),
+                        awaiting_ballot_count=self._contest_awaits_ballot_count(
+                            election, position_item, position_votes, recorded_ballots
+                        ),
                     )
                 )
 
@@ -4069,6 +4324,10 @@ class ElectionService:
                     total_votes=len(item_votes),
                     candidates=item_results,
                     is_tie=any(c.is_tied for c in item_results),
+                    is_last_place_tie=any(c.tied_for_last for c in item_results),
+                    awaiting_ballot_count=self._contest_awaits_ballot_count(
+                        election, item, item_votes, recorded_ballots
+                    ),
                 )
             )
 
@@ -4144,6 +4403,10 @@ class ElectionService:
             quorum_met=quorum_met,
             quorum_detail=quorum_detail,
             tie_policy=getattr(election, "tie_policy", None) or "co_winners",
+            runoff_allowed=self.runoff_allowed(election),
+            overall_runoff_allowed=self.overall_runoff_allowed(
+                election, results_by_position
+            ),
             voter_rule_exceptions=_voter_rule_exceptions(election),
         )
 
@@ -4184,12 +4447,7 @@ class ElectionService:
             List of CandidateResult objects with winner flags set
         """
         voting_method = _effective_voting_method(election, item)
-        if item and item.get("victory_condition"):
-            victory_condition = item["victory_condition"]
-            victory_percentage = item.get("victory_percentage")
-        else:
-            victory_condition = election.victory_condition
-            victory_percentage = election.victory_percentage
+        victory_condition, victory_percentage = _contest_victory_rule(election, item)
 
         # An Approve/Deny item decides one question and is never ranked,
         # whatever the election's method — the rule contest_is_ranked states
@@ -4225,7 +4483,11 @@ class ElectionService:
         # candidate per seat, so dividing by vote rows would cap a candidate
         # every voter chose at 1/seats of the total and no one could reach a
         # majority (W50-11).
-        if voting_method == "approval" or seats > 1:
+        # An Approve/Deny item takes one answer per voter whatever the
+        # election's method, so its answers are its votes cast: a sheet count
+        # would put the voters who left the question blank in the denominator.
+        multi_select = voting_method == "approval" and not is_approval_item
+        if multi_select or seats > 1:
             total_votes = self._count_ballots_cast(election, votes, recorded_ballots)
             # If no voter tracking is possible at all, fall back to total votes
             if total_votes == 0:
@@ -4237,20 +4499,24 @@ class ElectionService:
         results = []
         for candidate in candidates:
             vote_count = vote_counts.get(candidate.id, 0)
-            percentage = (vote_count / total_votes * 100) if total_votes > 0 else 0
-
             results.append(
                 CandidateResult(
                     candidate_id=candidate.id,
                     candidate_name=candidate.name,
                     position=candidate.position,
                     vote_count=vote_count,
-                    percentage=round_percentage(percentage),
+                    percentage=share_percentage(vote_count, total_votes),
                     is_winner=False,
                 )
             )
 
         results.sort(key=lambda x: x.vote_count, reverse=True)
+
+        # A share bar graded over an estimated ballot count could be awarded
+        # that the box did not give; nobody clears it until the officer
+        # enters each paper batch's count (owner decision 2026-12-14).
+        if self._contest_awaits_ballot_count(election, item, votes, recorded_ballots):
+            return results
 
         if seats > 1:
             self._declare_seat_winners(
@@ -4286,7 +4552,12 @@ class ElectionService:
                 else:
                     tied_top[0].is_winner = True
 
-        elif victory_condition in ("majority", "supermajority", "threshold"):
+        elif victory_condition in (
+            "majority",
+            "supermajority",
+            "two_thirds",
+            "threshold",
+        ):
             # One seat is a seat count of one. Marking every candidate over
             # the bar a winner elected two people to one office whenever two
             # cleared it — an approval majority, a vote threshold, a
@@ -4302,6 +4573,15 @@ class ElectionService:
                 total_votes,
             )
 
+        # Co-winners fill seats; a Yes/No item has none. Approve and Deny both
+        # "winning" — tied under most_votes, or both clearing a bar of 50% or
+        # less — is a question that did not carry, and seating both read as
+        # a passed motion and an elected applicant on close.
+        if is_approval_item and sum(r.is_winner for r in results) > 1:
+            for r in results:
+                if r.is_winner:
+                    r.is_winner = False
+                    r.is_tied = True
         return results
 
     @staticmethod
@@ -4330,14 +4610,20 @@ class ElectionService:
             qualifying = [r for r in results if r.vote_count >= required]
         elif victory_condition == "supermajority":
             bar = victory_percentage or 67
-            qualifying = [r for r in results if r.percentage >= bar]
+            qualifying = [r for r in results if _clears_bar(r, bar, total_votes)]
+        elif victory_condition == "two_thirds":
+            qualifying = [r for r in results if _clears_two_thirds(r, total_votes)]
         elif victory_condition == "threshold":
             if election.victory_threshold:
                 qualifying = [
                     r for r in results if r.vote_count >= election.victory_threshold
                 ]
             elif victory_percentage:
-                qualifying = [r for r in results if r.percentage >= victory_percentage]
+                qualifying = [
+                    r
+                    for r in results
+                    if _clears_bar(r, victory_percentage, total_votes)
+                ]
             else:
                 qualifying = []
         else:
@@ -4376,7 +4662,9 @@ class ElectionService:
         Algorithm:
         1. Count first-choice votes for each candidate
         2. If a candidate has >50% of votes, they win
-        3. Otherwise, eliminate the candidate with fewest first-choice votes
+        3. Otherwise, eliminate the candidate with fewest first-choice votes;
+           a tie for last place goes to the earlier rounds (fewest votes in
+           the most recent round that separated them), then to a fixed draw
         4. Redistribute their votes to next-ranked choices
         5. Repeat until a winner is found or only one candidate remains
 
@@ -4385,10 +4673,37 @@ class ElectionService:
         (``is_tied``) and the election's ``tie_policy`` decides it, as in a
         plurality race. Eliminating one of them instead handed the seat to
         whichever candidate id sorted last, and reported a 5-5 race as 10-0.
+        The same holds for any round in which every remaining candidate is
+        level, however many remain.
         A race with no ballots elects nobody.
+
+        A tie for last place in an earlier round follows the election's
+        ``rcv_last_place_tie``, which starts from the department's choice
+        (owner decisions 2026-12-14 and 2026-12-15). ``earlier_rounds`` (the
+        default) applies the backwards tie-break in step 3.
+        ``eliminate_all`` drops every tied candidate together. ``runoff``
+        stops the count with no winner and flags the tied candidates, never
+        as winners whatever the tie policy, so the remaining field goes to a
+        runoff. A round in which every remaining candidate is level is a tie
+        for the seat under every rule.
         """
-        candidate_map = {str(c.id): c for c in candidates}
-        active_candidates = set(candidate_map.keys())
+        # The field is who stood: a nomination still pending (or declined)
+        # when nominations closed stays in the candidate table but off the
+        # ballot, and cast_vote refuses to rank it. Left in the count it sat
+        # at zero, and two such nominees level at the bottom stopped a
+        # count under the runoff rule that should have elected somebody.
+        # It is still listed in the results, with no votes. A candidate
+        # holding ballots is in the field whatever its status: an officer
+        # can merge write-ins into a pending nomination, and the results
+        # pass has already moved those ballots onto it.
+        voted_for = {str(v.candidate_id) for v in votes}
+        active_candidates = {
+            str(c.id)
+            for c in candidates
+            if getattr(c, "accepted", True)
+            or getattr(c, "is_write_in", False)
+            or str(c.id) in voted_for
+        }
 
         # Group votes into ballots: an electronic ballot by its voter, a
         # ranked paper ballot by its paper_ballot_id, and any other paper
@@ -4417,6 +4732,13 @@ class ElectionService:
         total_voters = len(voter_ballots)
         winner_id = None
         tied_ids: set = set()
+        history: List[Dict[str, int]] = []
+        # Tied for last in a middle round under the runoff rule: flagged so
+        # the runoff names them, never declared winners.
+        bottom_tied_ids: set = set()
+        last_place_rule = (
+            getattr(election, "rcv_last_place_tie", None) or "earlier_rounds"
+        )
 
         # Run elimination rounds
         max_rounds = len(candidates)
@@ -4450,22 +4772,44 @@ class ElectionService:
                 winner_id = next(iter(active_candidates)) if active_candidates else None
                 break
 
+            history.append(round_counts)
             min_count = min(round_counts.values())
-            if len(active_candidates) == 2 and min_count == max(round_counts.values()):
+            if min_count == max(round_counts.values()):
+                # Every candidate still standing is level: a tie for the
+                # seat, decided by the tie policy as in a plurality race,
+                # not by an id or by an earlier round.
                 tied_ids = set(active_candidates)
                 break
+            bottom = [cid for cid, n in round_counts.items() if n == min_count]
+            if len(bottom) > 1 and last_place_rule == "runoff":
+                bottom_tied_ids = set(bottom)
+                break
+            if len(bottom) > 1 and last_place_rule == "eliminate_all":
+                active_candidates -= set(bottom)
+                continue
+            # Backwards tie-break (decided 2026-12-15): of the candidates
+            # level at the bottom, eliminate the one with fewest votes in the
+            # most recent earlier round that separated them.
+            for earlier in reversed(history[:-1]):
+                fewest = min(earlier[cid] for cid in bottom)
+                bottom = [cid for cid in bottom if earlier[cid] == fewest]
+                if len(bottom) == 1:
+                    break
 
-            # Eliminate candidate with fewest votes
-            # Get all candidates tied at the bottom
-            bottom_candidates = [
-                cid for cid, count in round_counts.items() if count == min_count
-            ]
-            # Eliminate the first one (stable tie-breaking by ID)
-            eliminated = sorted(bottom_candidates)[0]
+            # A tie no earlier round separates, below other candidates, is
+            # settled by a fixed draw: the lowest candidate id. Ids are
+            # random UUIDs, so this is a lot that every recount repeats.
+            eliminated = sorted(bottom)[0]
             active_candidates.discard(eliminated)
 
         # If no winner after all rounds, last standing candidate wins
-        if not winner_id and not tied_ids and total_voters and active_candidates:
+        if (
+            not winner_id
+            and not tied_ids
+            and not bottom_tied_ids
+            and total_voters
+            and active_candidates
+        ):
             winner_id = max(active_candidates, key=lambda cid: final_counts.get(cid, 0))
 
         # Build results
@@ -4475,20 +4819,19 @@ class ElectionService:
         for candidate in candidates:
             cid = str(candidate.id)
             vote_count = final_counts.get(cid, 0)
-            percentage = (vote_count / total_counted * 100) if total_counted > 0 else 0
-
             results.append(
                 CandidateResult(
                     candidate_id=candidate.id,
                     candidate_name=candidate.name,
                     position=candidate.position,
                     vote_count=vote_count,
-                    percentage=round_percentage(percentage),
+                    percentage=share_percentage(vote_count, total_counted),
                     is_winner=(
                         cid == winner_id
                         or (cid in tied_ids and tie_policy == "co_winners")
                     ),
-                    is_tied=cid in tied_ids,
+                    is_tied=cid in tied_ids or cid in bottom_tied_ids,
+                    tied_for_last=cid in bottom_tied_ids,
                 )
             )
 
@@ -5644,7 +5987,22 @@ class ElectionService:
             candidate.accepted_on_behalf_at = None
             event = "nomination_accepted"
         else:
+            # Deleting the candidate deletes its votes, so a decline is
+            # refused where the manager's removal is: real ballots, voided
+            # ones included, are never erased with it (an election rolled
+            # back to draft can hold them).
+            real_votes = await self.db.execute(
+                select(func.count(Vote.id))
+                .where(Vote.candidate_id == str(candidate.id))
+                .where(Vote.is_test.is_(False))
+            )
+            if (real_votes.scalar() or 0) > 0:
+                return False, (
+                    "This nomination has recorded votes and can no longer be "
+                    "declined. Ask an election officer."
+                )
             await self.release_merged_write_ins(election_id, candidate.id)
+            await self.remove_candidate_test_votes(election, candidate.id)
             await self.db.delete(candidate)
             event = "nomination_declined"
         await self.db.commit()
@@ -5831,6 +6189,50 @@ class ElectionService:
                     f"{position or 'This race'} is not a ranked-choice race: "
                     "enter its paper votes as totals per candidate",
                 )
+
+        # An Approve/Deny item takes one answer per sheet, so its answers
+        # together cannot exceed the sheets in the stack. Checked per item:
+        # one sheet can answer several motions.
+        if ballots_cast is not None:
+            answers_by_position: Dict[str, int] = {}
+            for entry in entries:
+                position = candidates[str(entry["candidate_id"])].position or ""
+                answers_by_position[position] = answers_by_position.get(
+                    position, 0
+                ) + int(entry.get("count", 0))
+            for position, answers in sorted(answers_by_position.items()):
+                item = ballot_item_for_position(election.ballot_items, position)
+                if (
+                    item is not None
+                    and item.get("vote_type") == "approval"
+                    and answers > ballots_cast
+                ):
+                    return (
+                        0,
+                        None,
+                        f"{item.get('title') or position or 'This question'} "
+                        f"has {answers} answers in this batch, which cannot "
+                        f"come from {ballots_cast} physical ballot(s). "
+                        "Double-check the tally.",
+                    )
+
+        # A contest graded on a share of ballots cannot be decided from marks
+        # alone, and a batch can only be recorded while voting is open: an
+        # anonymous election is never reopened once it holds votes, so a
+        # batch accepted without its count would leave the contest unable to
+        # finish after close. Require the count now (owner decision
+        # 2026-12-14: require the ballot count).
+        if ballots_cast is None:
+            for position in sorted({c.position or "" for c in candidates.values()}):
+                item = ballot_item_for_position(election.ballot_items, position)
+                if self._contest_grades_share_of_ballots(election, item):
+                    return (
+                        0,
+                        None,
+                        f"{position or 'This race'} is decided by a share of "
+                        "ballots cast: enter the number of physical ballots "
+                        "in this stack",
+                    )
 
         # ── Sanity guard: per-position plausibility ──────────────────
         # cap = eligible voters × votes each voter may legitimately cast
@@ -6365,7 +6767,7 @@ class ElectionService:
             election,
             "paper_batch_voided",
             deleted_by,
-            f"{len(votes)} paper ballot(s): {reason}",
+            f"{len(votes)} paper vote(s): {reason}",
         )
         await self.db.commit()
 
@@ -6463,6 +6865,8 @@ class ElectionService:
             victory_threshold=source.victory_threshold,
             victory_percentage=source.victory_percentage,
             tie_policy=getattr(source, "tie_policy", None) or "co_winners",
+            rcv_last_place_tie=getattr(source, "rcv_last_place_tie", None)
+            or "earlier_rounds",
             enable_runoffs=source.enable_runoffs,
             runoff_type=source.runoff_type,
             max_runoff_rounds=source.max_runoff_rounds,
@@ -6868,6 +7272,7 @@ class ElectionService:
                 {
                     "batch_id": b["batch_id"],
                     "status": b["status"],
+                    "ballots_cast": b["ballots_cast"],
                     "total_ballots": b["total_ballots"],
                     "recorded_by_name": b["recorded_by_name"],
                     "attester_names": [
@@ -7155,7 +7560,7 @@ class ElectionService:
         """Email every active member who can manage elections and takes
         election-admin mail. Best-effort; returns the number emailed."""
         try:
-            from app.api.dependencies import user_has_permission
+            from app.api.dependencies import duty_holders
             from app.services.email_service import wrap_email_body
 
             organization = (
@@ -7180,7 +7585,7 @@ class ElectionService:
             managers = [
                 u
                 for u in recipients_for(
-                    [u for u in users if user_has_permission(u, "elections.manage")],
+                    duty_holders(users, "elections.manage"),
                     EmailKind.ELECTION_ADMIN,
                     department_required_kinds(organization),
                 )
@@ -7422,13 +7827,8 @@ class ElectionService:
         # off. Only a ballot with no contests at all (legacy candidates
         # without a position) still reads the overall list.
         configured_positions = list(election.positions or [])
-        races = [
-            pr
-            for pr in results.results_by_position
-            if pr.position in configured_positions
-            or (pr.ballot_item_id and pr.vote_type == "candidate_selection")
-        ]
-        by_contests = bool(configured_positions) or bool(races)
+        races = self._runoff_races(election, results.results_by_position)
+        by_contests = not self._runs_off_overall(election, results.results_by_position)
         if by_contests:
             unresolved = [
                 pr for pr in races if not any(c.is_winner for c in pr.candidates)
@@ -7443,39 +7843,49 @@ class ElectionService:
         # Ballot order breaks a tie at the cut line: a stable sort by vote
         # count keeps it, where an unordered row scan would pick whichever
         # tied candidate MySQL happened to return first.
+        #
+        # The field is the tally's: accepted candidates, plus any candidate
+        # the results credit with votes. An officer can merge write-ins into
+        # a nomination that was never accepted, and the results pass counts
+        # those ballots for it, so a tie it is part of can be what sends the
+        # race to a runoff; loading accepted rows only dropped it from the
+        # slate its own tie created. A pending nomination nobody voted for
+        # stays off, as it is off the ballot.
+        # A ranked count can tie a candidate for last at zero first-round
+        # votes (its ballots rank it lower); the tie is the tally's field too.
+        counted_ids = {
+            str(c.candidate_id)
+            for pr in results.results_by_position
+            for c in pr.candidates
+            if c.vote_count > 0 or c.is_tied
+        } | {
+            str(c.candidate_id)
+            for c in results.overall_results
+            if c.vote_count > 0 or c.is_tied
+        }
+        # A merged variant is off the slate only while its merge is in
+        # effect: the tally ignores a merge whose target no longer exists and
+        # counts the variant as itself (get_election_results), so it does too.
         candidates_result = await self.db.execute(
             select(Candidate)
             .where(Candidate.election_id == election.id)
-            .where(Candidate.accepted.is_(True))
             .order_by(Candidate.position, Candidate.display_order, Candidate.name)
         )
-        all_candidates = list(candidates_result.scalars().all())
+        election_candidates = list(candidates_result.scalars().all())
+        present_ids = {c.id for c in election_candidates}
+        all_candidates = [
+            c
+            for c in election_candidates
+            if c.merged_into_candidate_id not in present_ids
+            and (c.accepted or str(c.id) in counted_ids)
+        ]
 
         seats = getattr(election, "seats_per_position", 1) or 1
 
         def _advancing(
             ranked: List[Candidate], tied: Optional[set] = None
         ) -> List[Candidate]:
-            # A race left without a winner by a tie re-runs between the tied
-            # candidates and everyone who finished above them, whatever the
-            # runoff type: eliminate_lowest on a two-way tie would put one of
-            # them on the ballot unopposed, and on a ranked race it would
-            # bring back candidates the instant runoff already eliminated.
-            # Those above the tie stay on: a failed quorum clears the winners
-            # but not a last-seat tie, and the leader must not drop off.
-            # ``ranked`` is in vote order, so the field is its head.
-            tied_at = [i for i, c in enumerate(ranked) if str(c.id) in (tied or set())]
-            if tied_at and tied_at[-1] + 1 > seats:
-                return ranked[: tied_at[-1] + 1]
-            # A runoff needs more candidates than seats, or every one of
-            # them would be elected unopposed.
-            if len(ranked) <= seats:
-                return []
-            if election.runoff_type == "eliminate_lowest":
-                return ranked[:-1]
-            # top_two, and the default; a multi-seat race keeps one more
-            # candidate than it has seats, so the runoff is still a contest.
-            return ranked[: max(2, seats + 1)]
+            return _runoff_field(ranked, tied, seats, election.runoff_type)
 
         advancing_candidates: List[Candidate] = []
         runoff_positions: List[str] = []
@@ -7552,7 +7962,13 @@ class ElectionService:
         # would name them in whatever order the rows were scanned.
         tied_names = [c.name for c in all_candidates if str(c.id) in tied_ids]
         base_title = _runoff_base_title(election)
-        if tied_names:
+        last_place = self._stopped_on_last_place(results, unresolved, by_contests)
+        if tied_names and last_place:
+            runoff_description = (
+                f"Runoff election for {base_title}. The previous count stopped "
+                f"on a tie for last place between {_join_names(tied_names)}."
+            )
+        elif tied_names:
             runoff_description = (
                 f"Runoff election for {base_title}. The previous round ended "
                 f"in a tie between {_join_names(tied_names)}."
@@ -7642,6 +8058,8 @@ class ElectionService:
             # elected and never reached round 2 — the opposite of what the
             # parent's "runoff" policy promised (W50-34).
             tie_policy=getattr(election, "tie_policy", None) or "co_winners",
+            rcv_last_place_tie=getattr(election, "rcv_last_place_tie", None)
+            or "earlier_rounds",
             runoff_type=election.runoff_type,
             max_runoff_rounds=election.max_runoff_rounds,
             is_runoff=True,
@@ -7826,10 +8244,7 @@ class ElectionService:
             )
 
         # Check if runoffs are enabled and if we should create one
-        if (
-            election.enable_runoffs
-            and election.runoff_round < election.max_runoff_rounds
-        ):
+        if self.runoff_allowed(election):
             runoff = await self._check_and_create_runoff(election, organization_id)
             if runoff:
                 logger.info(
@@ -9016,7 +9431,9 @@ class ElectionService:
                     # authorization that has already voted.
                     .with_for_update()
                 )
-                if vote_result.scalar_one_or_none():
+                # A proxy ballot records one vote per item, so any number of
+                # rows may match; scalar_one_or_none() raised on the second.
+                if vote_result.scalars().first() is not None:
                     return (
                         False,
                         "Cannot revoke — the proxy has already cast a vote using this authorization",
@@ -9786,7 +10203,48 @@ class ElectionService:
         # Send all rendered messages through a single SMTP connection
         if any(m is not None for m in mime_messages):
             batch_to_send = [m for m in mime_messages if m is not None]
-            send_results = await email_service.send_batch(batch_to_send)
+            # A test ballot goes only to the officer who asked for it. Naming
+            # them as sender is what lets the recipients report recognise the
+            # "[TEST]" row as a preview rather than a member delivery.
+            test_sender = (
+                str(recipient_user_ids[0])
+                if is_test and recipient_user_ids and len(recipient_user_ids) == 1
+                else None
+            )
+            try:
+                send_results = await email_service.send_batch(batch_to_send)
+            except Exception:
+                # The mail server refused the connection or the login before
+                # any ballot went out. The send still raises, as it did, but
+                # the history shows every ballot as failed rather than
+                # nothing at all. Committed here because every caller rolls
+                # back on the exception; the tokens were committed above, so
+                # the history rows are all this commit carries.
+                await email_service.record_batch_history(
+                    self.db,
+                    batch_to_send,
+                    [False] * len(batch_to_send),
+                    template_type=EmailTemplateType.BALLOT_NOTIFICATION.value,
+                    sent_by=test_sender,
+                )
+                try:
+                    await self.db.commit()
+                except Exception as commit_error:
+                    logger.warning(
+                        "Could not save the failed ballot history | election={} "
+                        "error={}",
+                        election_id,
+                        commit_error,
+                    )
+                    await self.db.rollback()
+                raise
+            await email_service.record_batch_history(
+                self.db,
+                batch_to_send,
+                send_results,
+                template_type=EmailTemplateType.BALLOT_NOTIFICATION.value,
+                sent_by=test_sender,
+            )
 
             # Map results back, counting None entries as failures and
             # recording which user IDs actually received their email.
@@ -10687,16 +11145,112 @@ class ElectionService:
             return False, "Failed to send eligibility summary email"
 
     @staticmethod
-    def _tie_outcome_line(tie_policy: Optional[str], runoff_created: bool) -> str:
+    def _stopped_on_last_place(
+        results: Any, unresolved: List[Any], by_contests: bool
+    ) -> bool:
+        """Whether the count a runoff follows stopped on a tie for last
+        place, read from the contests or, on a ballot with none, from the
+        overall list's ``tied_for_last``."""
+        if by_contests:
+            return any(pr.is_last_place_tie for pr in unresolved)
+        return any(c.tied_for_last for c in results.overall_results)
+
+    @staticmethod
+    def _runoff_races(
+        election: Election, results_by_position: List[PositionResults]
+    ) -> List[PositionResults]:
+        """The contests a runoff can re-run: configured positions and
+        candidate-selection ballot items. Motions are decided in one round."""
+        configured_positions = list(election.positions or [])
+        return [
+            pr
+            for pr in results_by_position
+            if pr.position in configured_positions
+            or (pr.ballot_item_id and pr.vote_type == "candidate_selection")
+        ]
+
+    @classmethod
+    def _runs_off_overall(
+        cls, election: Election, results_by_position: List[PositionResults]
+    ) -> bool:
+        """Whether a runoff re-runs ``overall_results``: only on a ballot
+        with no contests at all (legacy candidates without a position)."""
+        return not (election.positions or []) and not cls._runoff_races(
+            election, results_by_position
+        )
+
+    @classmethod
+    def overall_runoff_allowed(
+        cls, election: Election, results_by_position: List[PositionResults]
+    ) -> bool:
+        """Whether closing may run off the candidates outside every contest.
+
+        With contests on the ballot, _check_and_create_runoff never reads
+        ``overall_results``, so a stopped count there gets no runoff.
+        """
+        return cls.runoff_allowed(election) and cls._runs_off_overall(
+            election, results_by_position
+        )
+
+    @staticmethod
+    def runoff_allowed(election: Election) -> bool:
+        """Whether closing this election may create a runoff round.
+
+        The one gate close_election applies; the results carry it so the
+        results panel and certified PDF say the same thing about a runoff
+        the count called for.
+        """
+        return bool(election.enable_runoffs) and (
+            (election.runoff_round or 0) < (election.max_runoff_rounds or 0)
+        )
+
+    @staticmethod
+    def _tie_outcome_line(
+        tie_policy: Optional[str],
+        runoff_created: bool,
+        last_place: bool = False,
+        motion: bool = False,
+        quorum_failed: bool = False,
+    ) -> str:
         """The one line a tied race gets in the close report.
 
         Two 50% rows do not tell the secretary whether the seat is decided;
         the tie policy does, and for a runoff whether the round was in fact
         created (runoffs disabled, or the round cap reached, leave the seat
-        open with nothing scheduled).
+        open with nothing scheduled). A ranked-choice tie for last place is
+        not a tie for the seat: the tie policy does not apply to it, and the
+        count stopped for a runoff of the remaining field.
         """
+        if last_place:
+            if runoff_created:
+                return (
+                    "Tie for last place \u2014 count stopped, no winner "
+                    "declared; runoff round created"
+                )
+            return (
+                "Tie for last place \u2014 count stopped, no winner declared; "
+                "a runoff is called for, but none was created"
+            )
+        if quorum_failed:
+            # The tally cleared every winner; there is no outcome for the
+            # tie policy to settle (as the results screen says). Closing may
+            # still have drafted a runoff of the race, and the officers need
+            # to know it is there.
+            if runoff_created and not motion:
+                return (
+                    "Tie \u2014 quorum was not met, so no winner is declared; "
+                    "runoff round created"
+                )
+            return (
+                "Tie \u2014 quorum was not met, so no winner is declared and "
+                "the tie is not resolved"
+            )
         policy = tie_policy or "co_winners"
         if policy == "co_winners":
+            if motion:
+                # Co-winners fill seats; a tied question has none, and the
+                # tally declares no winner on it (see _calculate_candidate_results).
+                return "Tie \u2014 the motion fails; a tied question does not carry"
             return "Tie \u2014 co-winners per the election's tie policy"
         if policy == "runoff":
             if runoff_created:
@@ -10723,14 +11277,19 @@ class ElectionService:
         return "Quorum Met" if results.quorum_met else "Quorum NOT Met"
 
     @staticmethod
-    def _motion_verdict(pos_result: Any) -> Optional[str]:
+    def _motion_verdict(
+        pos_result: Any,
+        tie_policy: Optional[str] = None,
+        quorum_failed: bool = False,
+    ) -> Optional[str]:
         """The verdict line for an Approve/Deny item: passed or failed.
 
         It passed exactly when its Approve row won — the rule the package
         sync applies (``_sync_package_statuses``), so the report and the
         applicant's status cannot disagree (pitfall #29). A tie with no
         winner declared is left to the tie line, which names the revote,
-        runoff or chair that will decide it.
+        runoff or chair that will decide it. Under co_winners nothing is
+        left to decide it: a tied question has failed.
         """
         approve = next(
             (
@@ -10740,9 +11299,16 @@ class ElectionService:
             ),
             None,
         )
+        if getattr(pos_result, "awaiting_ballot_count", False):
+            # No outcome yet: the bar waits for the paper ballot count.
+            return None
         if approve is not None and approve.is_winner:
             return "Motion passed"
-        if pos_result.is_tie and not any(c.is_winner for c in pos_result.candidates):
+        if (
+            pos_result.is_tie
+            and not any(c.is_winner for c in pos_result.candidates)
+            and (quorum_failed or (tie_policy or "co_winners") != "co_winners")
+        ):
             return None
         return "Motion failed"
 
@@ -10786,7 +11352,9 @@ class ElectionService:
             won = "Winner" if is_motion else "Elected"
             for candidate in pos_result.candidates:
                 name = html.escape(candidate.candidate_name)
-                pct = f"{candidate.percentage:.1f}%"
+                # The two-decimal share as the results screen prints it (70,
+                # 57.9, 66.99): one decimal rounded 66.99 back onto a 67% bar.
+                pct = f"{candidate.percentage:.2f}".rstrip("0").rstrip(".") + "%"
                 if candidate.is_winner and candidate.is_tied:
                     result_label = f"\u2705 {won} (tie \u2014 co-winner)"
                     winner_text = f" \u2014 {won.upper()} (tie \u2014 co-winner)"
@@ -10812,14 +11380,33 @@ class ElectionService:
                 )
             if pos_result.is_tie:
                 outcome = self._tie_outcome_line(
-                    getattr(results, "tie_policy", None), runoff_created
+                    getattr(results, "tie_policy", None),
+                    runoff_created,
+                    last_place=getattr(pos_result, "is_last_place_tie", False),
+                    motion=is_motion,
+                    quorum_failed=getattr(results, "quorum_met", None) is False,
                 )
                 rows.append(
                     f'<tr><td style="{TD_STYLE}" colspan="3">'
                     f"<strong>{html.escape(outcome)}</strong></td></tr>"
                 )
                 text_parts.append(f"  {outcome}")
-            verdict = self._motion_verdict(pos_result) if is_motion else None
+            if getattr(pos_result, "awaiting_ballot_count", False):
+                rows.append(
+                    f'<tr><td style="{TD_STYLE}" colspan="3">'
+                    f"<strong>{html.escape(AWAITING_BALLOT_COUNT_LINE)}</strong>"
+                    "</td></tr>"
+                )
+                text_parts.append(f"  {AWAITING_BALLOT_COUNT_LINE}")
+            verdict = (
+                self._motion_verdict(
+                    pos_result,
+                    getattr(results, "tie_policy", None),
+                    quorum_failed=getattr(results, "quorum_met", None) is False,
+                )
+                if is_motion
+                else None
+            )
             if verdict:
                 rows.append(
                     f'<tr><td style="{TD_STYLE}" colspan="3">'

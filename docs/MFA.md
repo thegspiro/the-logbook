@@ -20,9 +20,10 @@ works on this site.
 
 ## How It Works
 
-### Enrollment (Settings → Security)
+### Enrollment (My Account → Security)
 
-1. The member opens **Settings → Security** and starts MFA setup.
+1. The member opens **My Account → Security → Authenticator app** and selects
+   **Enable two-factor authentication**.
 2. The backend generates a secret and an `otpauth://` provisioning URI
    (`POST /auth/mfa/setup` → `{ secret, qr_code_url }`). MFA is **not** enabled
    yet — the secret is stored but inactive.
@@ -83,13 +84,13 @@ session with the app-level TOTP never consulted.
 
 ### Disabling MFA
 
-A member disables MFA from Settings → Security by verifying a current
+A member disables authenticator app MFA from **My Account → Security** by verifying a current
 authenticator code (`POST /auth/mfa/disable`). This clears the secret, and the
 recovery codes too unless the member still has a passkey for them to back up.
 
 ## Passkeys (WebAuthn)
 
-A member adds up to **three** passkeys from **Settings → Security → Passkeys**
+A member adds up to **three** passkeys from **My Account → Security → Passkeys**
 and then confirms sign-in with one instead of typing a code. Passkeys that
 sync between devices (iCloud Keychain, Google Password Manager) are accepted.
 **User verification is required**: the device must check a biometric or PIN,
@@ -233,7 +234,7 @@ require MFA for the whole department from **Settings → Authentication**
 - Generated once at enrollment and shown a single time.
 - Each code is single-use — using one removes it from the stored set.
 - `GET /auth/mfa/status` reports `recovery_codes_remaining`.
-- **Regenerate:** members can mint a fresh set from **Settings → Security**
+- **Regenerate:** members can mint a fresh set from **My Account → Security**
   (`POST /auth/mfa/recovery-codes`, requires a current TOTP code). The new set
   replaces the old one (previous codes stop working) and is shown once. The
   Security card warns when codes are running low (≤3) or exhausted.
@@ -265,7 +266,7 @@ MFA for the lost-device case:
   `mfa_backup_codes`, deletes every passkey, and revokes the member's active
   sessions so the reset takes effect immediately.
 
-After a reset the member re-enrolls from their own **Settings → Security**; if
+After a reset the member re-enrolls from **My Account → Security**; if
 the org requires MFA, they are prompted to set it up again on next login. Admins
 cannot reset their own MFA via this endpoint (use your own Security settings).
 

@@ -174,6 +174,13 @@ class EventRequest(Base):
     event_end_date: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # How long before the confirmed start volunteers are asked to arrive and
+    # set up (owner decision, 2026-12-17). The requester is told
+    # ``event_date``; the signup sheet starts this many minutes earlier. Kept
+    # equal to the calendar entry's own value once the request has one.
+    volunteer_setup_minutes: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
     # RESTRICT, so deleting the location deactivates it instead (owner
     # decision 2026-11-01; LocationService._RESTRICTING_LOCATION_REFERENCES).
     event_location_id: Mapped[Optional[str]] = mapped_column(
@@ -294,6 +301,14 @@ class EventRequest(Base):
             "organization_id",
             "submission_key",
             name="uq_event_requests_submission_key",
+        ),
+        # A form submission files at most one request. The integrations of
+        # one submission can run twice at once (a keyed retry finishing them
+        # while the first attempt is still running), and this is what makes
+        # the second insert fail rather than file a duplicate (pitfall #36).
+        UniqueConstraint(
+            "form_submission_id",
+            name="uq_event_requests_form_submission_id",
         ),
     )
 

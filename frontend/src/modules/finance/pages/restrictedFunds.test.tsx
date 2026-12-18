@@ -27,6 +27,8 @@ vi.mock('@/stores/authStore', () => ({
 
 const listFunds = vi.fn();
 vi.mock('../services/api', () => ({
+  // The forms' "Paid from grant" picker; no open grant here.
+  grantLinesService: { list: () => Promise.resolve([]) },
   fiscalYearService: {
     options: () => Promise.resolve([{ id: 'fy-1', name: 'FY2026', status: 'active' }]),
   },
@@ -84,7 +86,7 @@ describe('the purchase request form', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('This is $20.00 more than the fund has left.');
 
-    await user.click(screen.getByRole('button', { name: /Save Draft/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     await waitFor(() =>
       expect(createPurchaseRequest).toHaveBeenCalledWith(
@@ -104,7 +106,7 @@ describe('the purchase request form', () => {
     await user.clear(amount);
     await user.type(amount, '40');
     await screen.findByLabelText('Restricted fund');
-    await user.click(screen.getByRole('button', { name: /Save Draft/ }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
 
     await waitFor(() => expect(createPurchaseRequest).toHaveBeenCalled());
     expect(createPurchaseRequest.mock.calls[0]?.[0]).not.toHaveProperty('fundCampaignId');

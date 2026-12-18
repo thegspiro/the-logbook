@@ -63,6 +63,7 @@ async def _insert_member(
     *,
     last_name: str,
     membership_type: str = "active",
+    exempt: bool = False,
 ) -> str:
     user_id = _uid()
     await db_session.execute(
@@ -71,7 +72,7 @@ async def _insert_member(
             "(id, organization_id, username, first_name, last_name, email, "
             "password_hash, status, membership_type, compliance_exempt) "
             "VALUES (:id, :org, :un, 'Test', :ln, :em, 'hashed', 'active', "
-            ":mt, 0)"
+            ":mt, :ex)"
         ),
         {
             "id": user_id,
@@ -80,6 +81,7 @@ async def _insert_member(
             "ln": last_name,
             "em": f"u-{user_id[:8]}@test.com",
             "mt": membership_type,
+            "ex": exempt,
         },
     )
     await db_session.flush()
@@ -169,6 +171,31 @@ async def _call(db_session: AsyncSession, org_id: str) -> dict:
 
     caller = User(id=_uid(), organization_id=org_id)
     return await get_compliance_matrix(db=db_session, current_user=caller)
+
+
+class TestExemptMembers:
+    async def test_an_exempt_member_is_listed_graded_and_labelled(
+        self, db_session: AsyncSession
+    ):
+        # Owner decision 2026-12-15: an exempt member appears with their real
+        # progress and the standing "exempt"; the screen leaves them out of
+        # every count.
+        org_id = await _insert_org(db_session)
+        user_id = await _insert_member(
+            db_session, org_id, last_name="Boyle", exempt=True
+        )
+        await _insert_hours_req(db_session, org_id, name="Company Hours")
+        await _insert_record(
+            db_session, org_id, user_id, hours=18.0, completion_date=_today()
+        )
+
+        payload = await _call(db_session, org_id)
+
+        (row,) = payload["members"]
+        assert row["user_id"] == user_id
+        assert row["standing"] == "exempt"
+        assert (row["requirements_met"], row["requirements_total"]) == (0, 1)
+        assert row["requirements"][0]["progress_current"] == 18.0
 
 
 class TestMatrixProgressFields:

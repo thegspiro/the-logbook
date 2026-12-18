@@ -6,11 +6,13 @@ Endpoints for training management including courses, records, requirements, and 
 
 import calendar
 import csv
-import io
+import math
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, TypedDict
+from typing import Any, Iterator, TypedDict
 from uuid import UUID
 
+from dateutil.relativedelta import relativedelta
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -39,7 +41,7 @@ from app.api.dependencies import (
 from app.api.draft_visibility import event_visible_clause
 from app.core.audit import log_audit_event
 from app.core.database import get_db
-from app.core.utils import safe_error_detail
+from app.core.utils import generate_uuid, safe_error_detail
 from app.models.event import Event, EventRSVP
 from app.models.training import (
     CourseClass,
@@ -73,12 +75,15 @@ from app.schemas.training import (
     CourseLinkResult,
     CourseLinkSpelling,
     CourseLinksView,
+    CourseMappingEntry,
     CourseUnlinkResult,
     DoubleCreditPair,
     DoubleCreditRecord,
     DoubleCreditView,
     DuplicateWarning,
     HistoricalImportConfirmRequest,
+    HistoricalImportParsedRow,
+    HistoricalImportRecheckResponse,
     RequirementChangeScope,
     RequirementOverrideCreate,
     RequirementOverrideResponse,
@@ -106,6 +111,7 @@ from app.services.integration_services.notification_dispatch import (
     notify_entity_created,
     notify_summary,
 )
+from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.qualification_service import (
     QUALIFICATIONS,
@@ -126,6 +132,7 @@ from app.services.training_compliance import (
     ComplianceGrading,
     OrgComplianceTally,
     _load_compliance_config,
+    credit_through,
     evaluate_member_requirement,
     get_requirement_date_window,
     grade_members,
@@ -152,6 +159,11 @@ from app.services.training_credit_duplicates import (
     keep_both,
     list_open_flags,
     submission_record_ids,
+)
+from app.services.training_import_rows import (
+    RepeatCheck,
+    hours_between,
+    parse_hours_text,
 )
 from app.services.training_record_notices import (
     CHANGED,
@@ -302,6 +314,7 @@ async def get_training_dashboard_summary(
                 today,
                 waivers=waivers.get(str(member.id), []),
                 org_include_current_month=grading.include_current_month,
+                count_excluded_month=grading.count_excluded_month,
                 join_date=join_date,
                 shift_dates=shifts_by_user.get(str(member.id), []),
                 held_sessions=held_sessions,
@@ -2864,6 +2877,11 @@ async def get_user_stats(
 # "not_applicable", not green: no screen may show a member as passing what
 # nobody measured (TR4-4). Both maps cover every classify_standing() output,
 # so a new standing raises KeyError rather than being shown under a wrong one.
+# A member the department exempts from compliance: graded, listed, and
+# counted in no department figure (owner decision 2026-12-15).
+STANDING_EXEMPT = "exempt"
+
+
 # A former member is never graded and reads "not_current_member" (pitfall 32).
 _STANDING_COLOR = {
     "compliant": "green",
@@ -2929,38 +2947,23 @@ async def get_compliance_summary(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
         )
-    # The matrix lists only current members, so a former member gets no
-    # grade here either; checked before the exemption, which a member who has
-    # left may still carry.
-    if not is_current_member(target_user):
-        return ComplianceSummary(
-            user_id=user_id,
-            requirements_met=0,
-            requirements_total=0,
-            certs_expiring_soon=stats.expiring_soon,
-            certs_expired=stats.expired,
-            compliance_status=_STANDING_COLOR[STANDING_NOT_CURRENT_MEMBER],
-            compliance_label=_STANDING_LABEL[STANDING_NOT_CURRENT_MEMBER],
-            hours_this_year=stats.hours_this_year,
-            active_certifications=stats.active_certifications,
+    # A former member is graded as of the last day they served and labelled
+    # "Not a Current Member", so a member who returns finds the figures they
+    # left with (owner decision 2026-12-15). The live matrix still lists
+    # current members only. The label is decided before the exemption, which a
+    # member who has left may still carry.
+    is_current = is_current_member(target_user)
+    graded_as_of: date | None = None
+    if not is_current:
+        today = await MemberServiceHistoryService(db).last_day_of_service_for(
+            target_user
         )
+        graded_as_of = today
 
-    # Check if member is exempt from compliance tracking
+    # An exempt member is graded like anyone else and labelled Exempt at the
+    # end, so the figures are there the day the exemption ends (owner decision
+    # 2026-12-15).
     is_exempt = bool(target_user.compliance_exempt)
-
-    if is_exempt:
-        return ComplianceSummary(
-            user_id=user_id,
-            requirements_met=0,
-            requirements_total=0,
-            certs_expiring_soon=0,
-            certs_expired=0,
-            compliance_status="exempt",
-            compliance_label="Exempt",
-            hours_this_year=stats.hours_this_year,
-            active_certifications=stats.active_certifications,
-            is_exempt=True,
-        )
 
     # Get all active requirements
     requirements_result = await db.execute(
@@ -3001,6 +3004,19 @@ async def get_compliance_summary(
             db, str(org_id), [str(user_id)], requirements
         )
     ).get(str(user_id), {})
+    if graded_as_of is not None:
+        # Nothing done after their last day counts toward it.
+        credit = credit_through(
+            graded_as_of,
+            records=member_records,
+            shift_dates=shift_dates,
+            evaluation_credits=evaluation_credits,
+            knowledge_test_attempts=knowledge_test_attempts,
+        )
+        member_records = credit.records
+        shift_dates = credit.shift_dates
+        evaluation_credits = credit.evaluation_credits
+        knowledge_test_attempts = credit.knowledge_test_attempts
 
     # Fetch waivers
     waivers = await fetch_user_waivers(db, str(org_id), str(user_id))
@@ -3015,6 +3031,7 @@ async def get_compliance_summary(
             today,
             waivers=waivers,
             org_include_current_month=org_include_current,
+            count_excluded_month=grading.count_excluded_month,
             join_date=join_date,
             shift_dates=shift_dates,
             held_sessions=held_sessions,
@@ -3032,8 +3049,14 @@ async def get_compliance_summary(
     # out is the end of last month. A certificate the department grades
     # already lowers the tally through its requirement's "expired" status.
     standing, _ = grading.classify(member_grading, requirements_met, requirements_total)
-    compliance_status = _STANDING_COLOR[standing]
-    compliance_label = _STANDING_LABEL[standing]
+    if not is_current:
+        standing = STANDING_NOT_CURRENT_MEMBER
+    compliance_status = (
+        "exempt" if is_exempt and is_current else _STANDING_COLOR[standing]
+    )
+    compliance_label = (
+        "Exempt" if is_exempt and is_current else _STANDING_LABEL[standing]
+    )
     certs_expiring_soon = stats.expiring_soon
     certs_expired = stats.expired
 
@@ -3047,6 +3070,8 @@ async def get_compliance_summary(
         compliance_label=compliance_label,
         hours_this_year=stats.hours_this_year,
         active_certifications=stats.active_certifications,
+        is_exempt=is_exempt,
+        graded_as_of=graded_as_of,
     )
 
 
@@ -3243,6 +3268,55 @@ class _UnmatchedCourseTally(TypedDict):
     count: int
 
 
+def _csv_lines(text: str) -> Iterator[str]:
+    """The text's lines, each with its newline, as ``io.StringIO`` gives them.
+
+    StringIO copies the whole text into a buffer of up to four bytes a
+    character, which for a 10 MB upload is the memory this reading avoids.
+    Split on "\\n" alone, as StringIO's default does; the csv reader handles
+    a "\\r\\n" ending and a quoted cell that spans lines from these pieces.
+    """
+    start = 0
+    while (end := text.find("\n", start)) != -1:
+        yield text[start : end + 1]
+        start = end + 1
+    if start < len(text):
+        yield text[start:]
+
+
+def _read_csv_rows(text: str) -> tuple[list[str], Iterator[dict[str, str]]]:
+    """A CSV upload's headers, and its rows once the whole file has read.
+
+    The csv reader raises ``csv.Error`` mid-iteration on a malformed file,
+    most often a cell over its 131,072-character field limit. A first pass
+    reads every row and keeps none, so that error is one 400 before anything
+    is matched or saved, rather than a 500 partway through the rows. The rows
+    are then read again one at a time: holding them all cost about 25 times
+    the file's size, which a 10 MB upload can make more than the backend has.
+    """
+    checked = csv.reader(_csv_lines(text))
+    fieldnames: list[str] | None = None
+    data_rows = 0
+    try:
+        fieldnames = next(checked, [])
+        for row in checked:
+            # DictReader skips a blank line, and the preview numbers the
+            # rows it yields, so a blank line is not a data row here either.
+            if row:
+                data_rows += 1
+    except csv.Error as exc:
+        # Counted in records, not lines: a quoted cell can span lines, and
+        # the reader's line count is not advanced for the line that failed.
+        where = "the header" if fieldnames is None else f"data row {data_rows + 1}"
+        raise HTTPException(
+            status_code=400,
+            detail=f"The CSV file could not be read at {where}: {exc}",
+        )
+    # The same text and the same reader settings, so this pass cannot fail
+    # where the first succeeded.
+    return fieldnames, iter(csv.DictReader(_csv_lines(text)))
+
+
 @router.post("/import/parse")
 async def parse_historical_import(
     file: UploadFile = File(...),
@@ -3267,9 +3341,6 @@ async def parse_historical_import(
 
     **Requires permission: training.manage**
     """
-    import csv
-    import io
-
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted")
 
@@ -3303,11 +3374,9 @@ async def parse_historical_import(
             detail="CSV file exceeds the 10MB limit.",
         )
 
-    reader = csv.DictReader(io.StringIO(decoded))
-    if not reader.fieldnames:
+    column_headers, csv_rows = _read_csv_rows(decoded)
+    if not column_headers:
         raise HTTPException(status_code=400, detail="CSV file has no headers")
-
-    column_headers = list(reader.fieldnames)
 
     # Normalize header lookup: lowercase stripped
     header_map = {h.strip().lower().replace(" ", "_"): h for h in column_headers}
@@ -3347,6 +3416,8 @@ async def parse_historical_import(
     col_hours = find_col(
         ["hours_completed", "hours", "duration", "credit_hours", "total_hours"]
     )
+    col_start = find_col(["start_time", "time_in", "start", "started", "begin_time"])
+    col_end = find_col(["end_time", "time_out", "end", "ended", "finish_time"])
     col_credit = find_col(["credit_hours", "credits", "ceu", "ce_hours"])
     col_cert = find_col(
         ["certification_number", "cert_number", "cert_no", "certificate"]
@@ -3415,7 +3486,7 @@ async def parse_historical_import(
     members_unmatched_set = set()
     row_num = 0
 
-    for raw_row in reader:
+    for raw_row in csv_rows:
         row_num += 1
         row_errors = []
 
@@ -3533,13 +3604,48 @@ async def parse_historical_import(
             if not val or not val.strip():
                 return None
             try:
-                return float(val.strip())
+                number = float(val.strip())
             except ValueError:
+                number = math.nan
+            # float() reads "nan" and "inf", which no column here can hold.
+            if not math.isfinite(number):
                 row_errors.append(f"Invalid number: {val}")
                 return None
+            return number
 
-        hours = parse_float(raw_row.get(col_hours) if col_hours else None)
-        credit = parse_float(raw_row.get(col_credit) if col_credit else None)
+        def parse_hours(val: str | None) -> float | None:
+            if not val or not val.strip():
+                return None
+            try:
+                hours_value = parse_hours_text(val)
+            except ValueError as unreadable:
+                row_errors.append(str(unreadable))
+                return None
+            if hours_value < 0:
+                row_errors.append(f"Hours cannot be negative: {val.strip()}")
+                return None
+            return hours_value
+
+        # Start and end times, when a row has both, are the hours; the hours
+        # or duration column is read only without them (owner decision
+        # 2026-12-15).
+        start_val = (raw_row.get(col_start) or "").strip() if col_start else ""
+        end_val = (raw_row.get(col_end) or "").strip() if col_end else ""
+        if start_val and end_val:
+            try:
+                hours: float | None = hours_between(start_val, end_val)
+            except ValueError as bad_times:
+                row_errors.append(str(bad_times))
+                hours = None
+        elif start_val:
+            row_errors.append("A start time needs an end time")
+            hours = None
+        elif end_val:
+            row_errors.append("An end time needs a start time")
+            hours = None
+        else:
+            hours = parse_hours(raw_row.get(col_hours) if col_hours else None)
+        credit = parse_hours(raw_row.get(col_credit) if col_credit else None)
         score = parse_float(raw_row.get(col_score) if col_score else None)
 
         # Parse passed
@@ -3550,8 +3656,6 @@ async def parse_historical_import(
                 passed_val = True
             elif pv in ("false", "no", "fail", "failed", "n", "0"):
                 passed_val = False
-
-        from app.schemas.training import HistoricalImportParsedRow
 
         rows.append(
             HistoricalImportParsedRow(
@@ -3598,6 +3702,42 @@ async def parse_historical_import(
             for e in row_errors:
                 parse_errors.append(f"Row {row_num}: {e}")
 
+    # Repeats of records already accepted, and of earlier rows in this file.
+    # Only a row that would otherwise import is checked: one with errors or
+    # no member says so already.
+    repeat_check = await RepeatCheck.load(
+        db,
+        str(current_user.organization_id),
+        (
+            (r.user_id, r.completion_date)
+            for r in rows
+            if r.user_id and r.completion_date and not r.errors
+        ),
+    )
+    for r in rows:
+        if not r.user_id or r.completion_date is None or r.errors:
+            continue
+        r.duplicate_reason, r.review_reason = repeat_check.check(
+            r.row_number,
+            r.user_id,
+            r.completion_date,
+            r.matched_course_id,
+            r.course_name,
+            r.hours_completed or 0,
+        )
+        r.review_course_id = r.matched_course_id if r.review_reason else None
+        # Only a row that imports as it stands shuts out a later one; a row
+        # held for review is imported only if the officer chooses it.
+        if r.duplicate_reason is None and r.review_reason is None:
+            repeat_check.add(
+                r.row_number,
+                r.user_id,
+                r.completion_date,
+                r.matched_course_id,
+                r.course_name,
+                r.hours_completed or 0,
+            )
+
     from app.schemas.training import HistoricalImportParseResponse, UnmatchedCourse
 
     unmatched_courses = [
@@ -3611,7 +3751,14 @@ async def parse_historical_import(
 
     return HistoricalImportParseResponse(
         total_rows=row_num,
-        valid_rows=sum(1 for r in rows if not r.errors and r.member_matched),
+        valid_rows=sum(
+            1
+            for r in rows
+            if not r.errors
+            and r.member_matched
+            and r.duplicate_reason is None
+            and r.review_reason is None
+        ),
         members_matched=len(members_matched_set),
         members_unmatched=len(members_unmatched_set),
         courses_matched=sum(1 for r in rows if r.course_matched),
@@ -3620,6 +3767,245 @@ async def parse_historical_import(
         rows=rows,
         parse_errors=parse_errors[:50],
     )
+
+
+@dataclass(frozen=True)
+class _RowCourse:
+    """Where one import row's record goes, or why it goes nowhere."""
+
+    skip: bool = False
+    mapping_error: str | None = None
+    outside_catalog: bool = False
+    course_id: str | None = None
+    # Set when the row's course is created with its first imported record.
+    new_course_name: str | None = None
+    training_type: str = ""
+
+
+@dataclass
+class _ImportCourses:
+    """A confirm request's course mappings, with its member and course ids
+    checked against the caller's organization.
+
+    Shared by the confirm step and the re-check before it, so the preview
+    judges each row against the course the confirm step will record it under.
+    """
+
+    course_map: dict[str, CourseMappingEntry]
+    # A create_new mapping whose type is not a training type creates nothing,
+    # and the rows that use it fail with that reason (TR-17) instead of the
+    # whole confirm failing on the course's flush.
+    invalid_mappings: dict[str, str]
+    # Created with the first record imported under it, so a course whose
+    # every row is refused is not left behind in the catalog.
+    new_course_types: dict[str, str]
+    valid_member_ids: set[str]
+    valid_course_ids: set[str]
+
+    @classmethod
+    async def load(
+        cls,
+        db: AsyncSession,
+        request: HistoricalImportConfirmRequest,
+        organization_id: str,
+    ) -> "_ImportCourses":
+        course_map = {m.csv_course_name.lower(): m for m in request.course_mappings}
+        new_course_types: dict[str, str] = {}
+        invalid_mappings: dict[str, str] = {}
+        for mapping in request.course_mappings:
+            if mapping.action == "create_new":
+                try:
+                    t_type = validate_enum_value(
+                        mapping.new_training_type or request.default_training_type,
+                        TrainingType,
+                        "training_type",
+                    )
+                except ValueError as e:
+                    invalid_mappings[mapping.csv_course_name.lower()] = str(e)
+                    continue
+                new_course_types[mapping.csv_course_name.lower()] = t_type
+
+        # Every targeted user must be a member of this org: the
+        # client-supplied row.user_id is never trusted.
+        row_user_ids = {str(r.user_id) for r in request.rows if r.user_id}
+        valid_member_ids: set[str] = set()
+        if row_user_ids:
+            member_result = await db.execute(
+                select(User.id)
+                .where(User.id.in_(row_user_ids))
+                .where(User.organization_id == organization_id)
+            )
+            valid_member_ids = {str(uid) for (uid,) in member_result.all()}
+
+        # XC-1: every course_id the request could resolve to (either a row's
+        # already-"matched" id or a map_existing mapping's id) must belong to
+        # the caller's org before it's stored. Both are client-supplied on
+        # this exact request — a parse-time match doesn't survive the round
+        # trip through the client, so it's re-validated here alongside the
+        # mapping ids rather than trusted.
+        candidate_course_ids = {
+            str(r.matched_course_id) for r in request.rows if r.matched_course_id
+        } | {
+            str(m.existing_course_id)
+            for m in request.course_mappings
+            if m.action == "map_existing" and m.existing_course_id
+        }
+        valid_course_ids: set[str] = set()
+        if candidate_course_ids:
+            course_result = await db.execute(
+                select(TrainingCourse.id)
+                .where(TrainingCourse.id.in_(candidate_course_ids))
+                .where(TrainingCourse.organization_id == organization_id)
+            )
+            valid_course_ids = {str(cid) for (cid,) in course_result.all()}
+
+        return cls(
+            course_map,
+            invalid_mappings,
+            new_course_types,
+            valid_member_ids,
+            valid_course_ids,
+        )
+
+    def resolve(
+        self,
+        row: HistoricalImportParsedRow,
+        created_courses: dict[str, str],
+        default_training_type: str,
+    ) -> _RowCourse:
+        course_id = row.matched_course_id
+        new_course_name: str | None = None
+        training_type = row.training_type or default_training_type
+
+        if not row.course_matched:
+            name = row.course_name.lower()
+            mapping_error = self.invalid_mappings.get(name)
+            if mapping_error:
+                return _RowCourse(mapping_error=mapping_error)
+            row_mapping = self.course_map.get(name)
+            if row_mapping:
+                if row_mapping.action == "skip":
+                    return _RowCourse(skip=True)
+                if row_mapping.action == "map_existing":
+                    course_id = row_mapping.existing_course_id
+                elif row_mapping.action == "create_new":
+                    course_id = created_courses.get(name)
+                    if course_id is None:
+                        new_course_name = row_mapping.csv_course_name
+                    if row_mapping.new_training_type:
+                        training_type = row_mapping.new_training_type
+            # With no mapping the row is imported with course_name only.
+
+        # created_courses' ids are server-generated (always in-org);
+        # matched_course_id and existing_course_id are client-supplied.
+        if (
+            course_id
+            and course_id not in created_courses.values()
+            and course_id not in self.valid_course_ids
+        ):
+            return _RowCourse(outside_catalog=True)
+
+        # The CSV's type column may be a free-text "category" column (the
+        # parser accepts either name), so a value that is not a training type
+        # falls back to the import's default rather than failing the row.
+        # Case and spacing are forgiven first, so "Certification" is kept as
+        # certification rather than quietly becoming the default.
+        normalized_type = (training_type or "").strip().lower()
+        return _RowCourse(
+            course_id=course_id,
+            new_course_name=new_course_name,
+            training_type=(
+                normalized_type
+                if normalized_type in {t.value for t in TrainingType}
+                else default_training_type
+            ),
+        )
+
+
+@router.post("/import/recheck", response_model=HistoricalImportRecheckResponse)
+async def recheck_historical_import(
+    request: HistoricalImportConfirmRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("training.manage")),
+):
+    """
+    Check the preview's rows again once their courses have been mapped.
+
+    The preview checks a row whose course the catalog did not match by its
+    name alone. Mapped to a catalog course, it may repeat or differ from a
+    record already under that course, which the officer must see (and be
+    able to approve) before confirming. Each row is resolved exactly as the
+    confirm step resolves it. An approval is kept only while the reason it
+    answered, and the course it was found under, are unchanged. Nothing is
+    saved.
+
+    **Requires permission: training.manage**
+    """
+    courses = await _ImportCourses.load(db, request, str(current_user.organization_id))
+    # Checked in place: the parsed request is this call's own, and a deep copy
+    # of every row doubled what a large upload held in memory (security review).
+    rows = request.rows
+    repeat_check = await RepeatCheck.load(
+        db,
+        str(current_user.organization_id),
+        (
+            (str(r.user_id), r.completion_date)
+            for r in rows
+            if r.user_id
+            and str(r.user_id) in courses.valid_member_ids
+            and r.completion_date is not None
+            and not r.errors
+        ),
+    )
+    created_courses: dict[str, str] = {}
+    for row in rows:
+        if (
+            not row.user_id
+            or str(row.user_id) not in courses.valid_member_ids
+            or row.completion_date is None
+            or row.errors
+        ):
+            continue
+        resolved = courses.resolve(row, created_courses, request.default_training_type)
+        if resolved.skip:
+            continue
+        if resolved.mapping_error is not None:
+            row.errors.append(resolved.mapping_error)
+            continue
+        if resolved.outside_catalog:
+            row.errors.append(
+                f"Course '{row.course_name}' is not in this organization's catalog"
+            )
+            continue
+        previous_review = (row.review_reason, row.review_course_id)
+        row.duplicate_reason, row.review_reason = repeat_check.check(
+            row.row_number,
+            str(row.user_id),
+            row.completion_date,
+            resolved.course_id,
+            row.course_name,
+            row.hours_completed or 0,
+        )
+        row.review_course_id = resolved.course_id if row.review_reason else None
+        # The reason's text names neither the course nor the stored record, so
+        # a remap to another course with a matching record reads the same.
+        if (
+            row.review_reason is None
+            or (row.review_reason, row.review_course_id) != previous_review
+        ):
+            row.import_anyway = False
+        if row.duplicate_reason is None and (
+            row.review_reason is None or row.import_anyway
+        ):
+            repeat_check.add(
+                row.row_number,
+                str(row.user_id),
+                row.completion_date,
+                resolved.course_id,
+                row.course_name,
+                row.hours_completed or 0,
+            )
+    return HistoricalImportRecheckResponse(rows=rows)
 
 
 @router.post("/import/confirm")
@@ -3638,79 +4024,31 @@ async def confirm_historical_import(
     """
     from app.schemas.training import HistoricalImportResult
 
-    # Build course mapping lookup: csv_course_name_lower -> (action, course_id, training_type)
-    course_map = {}
-    for mapping in request.course_mappings:
-        course_map[mapping.csv_course_name.lower()] = mapping
-
-    # Auto-create courses where action == create_new. A mapping with a type
-    # that is not a training type creates nothing, and the rows that use it
-    # fail with that reason (TR-17) instead of the whole confirm failing on
-    # the course's flush.
-    created_courses = {}
-    invalid_mappings: dict[str, str] = {}
-    for mapping in request.course_mappings:
-        if mapping.action == "create_new":
-            try:
-                t_type = validate_enum_value(
-                    mapping.new_training_type or request.default_training_type,
-                    TrainingType,
-                    "training_type",
-                )
-            except ValueError as e:
-                invalid_mappings[mapping.csv_course_name.lower()] = str(e)
-                continue
-            new_course = TrainingCourse(
-                organization_id=current_user.organization_id,
-                name=mapping.csv_course_name,
-                training_type=t_type,
-                duration_hours=0,
-                active=True,
-                created_by=current_user.id,
-            )
-            db.add(new_course)
-            await db.flush()
-            created_courses[mapping.csv_course_name.lower()] = str(new_course.id)
+    courses = await _ImportCourses.load(db, request, str(current_user.organization_id))
+    created_courses: dict[str, str] = {}
 
     imported = 0
     skipped = 0
     failed = 0
     errors = []
+    notices: list[str] = []
     imported_records: list[TrainingRecord] = []
 
-    # Validate every targeted user is a member of this org — the client-supplied
-    # row.user_id must never be trusted on confirm.
-    row_user_ids = {str(r.user_id) for r in request.rows if r.user_id}
-    valid_member_ids: set[str] = set()
-    if row_user_ids:
-        member_result = await db.execute(
-            select(User.id)
-            .where(User.id.in_(row_user_ids))
-            .where(User.organization_id == str(current_user.organization_id))
-        )
-        valid_member_ids = {str(uid) for (uid,) in member_result.all()}
-
-    # XC-1: every course_id this confirm request could resolve to (either a
-    # row's already-"matched" id or a map_existing mapping's id) must belong
-    # to the caller's org before it's stored. Both are client-supplied on
-    # this exact request — a parse-time match doesn't survive the round
-    # trip through the client, so it's re-validated here alongside the
-    # mapping ids rather than trusted.
-    candidate_course_ids = {
-        str(r.matched_course_id) for r in request.rows if r.matched_course_id
-    } | {
-        str(m.existing_course_id)
-        for m in request.course_mappings
-        if m.action == "map_existing" and m.existing_course_id
-    }
-    valid_course_ids: set[str] = set()
-    if candidate_course_ids:
-        course_result = await db.execute(
-            select(TrainingCourse.id)
-            .where(TrainingCourse.id.in_(candidate_course_ids))
-            .where(TrainingCourse.organization_id == str(current_user.organization_id))
-        )
-        valid_course_ids = {str(cid) for (cid,) in course_result.all()}
+    # The preview's repeat check is asked again here, against the records as
+    # they are now: the rows come back from the client, and a second confirm
+    # of the same preview (a double click, a re-upload) must not import
+    # anything twice (pitfall #36).
+    repeat_check = await RepeatCheck.load(
+        db,
+        str(current_user.organization_id),
+        (
+            (str(r.user_id), r.completion_date)
+            for r in request.rows
+            if r.user_id
+            and str(r.user_id) in courses.valid_member_ids
+            and r.completion_date is not None
+        ),
+    )
 
     for row in request.rows:
         # Skip rows without matched member
@@ -3719,9 +4057,16 @@ async def confirm_historical_import(
             continue
 
         # Reject rows targeting a user outside this org.
-        if str(row.user_id) not in valid_member_ids:
+        if str(row.user_id) not in courses.valid_member_ids:
             failed += 1
             errors.append("Row skipped: user is not a member of this organization")
+            continue
+
+        # The preview lists a row with errors under Errors, not as ready, so
+        # it is not imported: a bad hours value would otherwise become 0.
+        if row.errors:
+            failed += 1
+            errors.append(f"Row {row.row_number}: {row.errors[0]}")
             continue
 
         # The parse step flags these, but the confirm request carries every
@@ -3734,57 +4079,63 @@ async def confirm_historical_import(
             errors.append(f"Row {row.row_number}: no completion date")
             continue
 
-        # Determine course_id and course_name
-        course_id = row.matched_course_id
+        resolved = courses.resolve(row, created_courses, request.default_training_type)
+        if resolved.skip:
+            skipped += 1
+            continue
+        if resolved.mapping_error is not None:
+            failed += 1
+            errors.append(f"Row {row.row_number}: {resolved.mapping_error}")
+            continue
+        if resolved.outside_catalog:
+            failed += 1
+            errors.append(
+                f"Row skipped: course '{row.course_name}' is not in this "
+                "organization's catalog"
+            )
+            continue
+        course_id = resolved.course_id
         course_name = row.course_name
-        training_type = row.training_type or request.default_training_type
+        new_course_name = resolved.new_course_name
+        training_type = resolved.training_type
 
-        if not row.course_matched:
-            row_mapping = course_map.get(row.course_name.lower())
-            mapping_error = invalid_mappings.get(row.course_name.lower())
-            if mapping_error:
-                failed += 1
-                errors.append(f"Row {row.row_number}: {mapping_error}")
+        if row.completion_date is not None:
+            duplicate_reason, review_reason = repeat_check.check(
+                row.row_number,
+                str(row.user_id),
+                row.completion_date,
+                str(course_id) if course_id else None,
+                course_name,
+                row.hours_completed or 0,
+            )
+            if duplicate_reason is not None:
+                skipped += 1
+                notices.append(f"Row {row.row_number} skipped: {duplicate_reason}")
                 continue
-            if row_mapping:
-                if row_mapping.action == "skip":
-                    skipped += 1
-                    continue
-                elif row_mapping.action == "map_existing":
-                    course_id = row_mapping.existing_course_id
-                elif row_mapping.action == "create_new":
-                    course_id = created_courses.get(row.course_name.lower())
-                    if row_mapping.new_training_type:
-                        training_type = row_mapping.new_training_type
-            # If no mapping provided, still import with course_name only (no course_id)
-
-        # Reject rows whose resolved course_id is outside this org.
-        # created_courses' ids are server-generated above (always in-org) and
-        # skip this check; matched_course_id/existing_course_id are both
-        # client-supplied on this request and must be re-validated here.
-        if course_id and course_id not in created_courses.values():
-            if course_id not in valid_course_ids:
-                failed += 1
-                errors.append(
-                    f"Row skipped: course '{course_name}' is not in this "
-                    "organization's catalog"
+            if review_reason is not None and not row.import_anyway:
+                skipped += 1
+                notices.append(
+                    f"Row {row.row_number} skipped: needs review. {review_reason}"
                 )
                 continue
 
-        # The CSV's type column may be a free-text "category" column (the
-        # parser accepts either name), so a value that is not a training type
-        # falls back to the import's default rather than failing the row.
-        # Case and spacing are forgiven first, so "Certification" is kept as
-        # certification rather than quietly becoming the default.
-        normalized_type = (training_type or "").strip().lower()
-        training_type = (
-            normalized_type
-            if normalized_type in {t.value for t in TrainingType}
-            else request.default_training_type
-        )
-
         try:
             async with db.begin_nested():
+                if new_course_name is not None:
+                    # One savepoint with the record: a refused insert takes
+                    # the course with it, and the next row creates it again.
+                    new_course = TrainingCourse(
+                        id=generate_uuid(),
+                        organization_id=current_user.organization_id,
+                        name=new_course_name,
+                        training_type=courses.new_course_types[new_course_name.lower()],
+                        duration_hours=0,
+                        active=True,
+                        created_by=current_user.id,
+                    )
+                    db.add(new_course)
+                    await db.flush()
+                    course_id = str(new_course.id)
                 record = TrainingRecord(
                     organization_id=current_user.organization_id,
                     user_id=row.user_id,
@@ -3809,8 +4160,19 @@ async def confirm_historical_import(
                 db.add(record)
             # Only once the savepoint has released: a row whose insert failed
             # was rolled back, and must not be ledgered or synced.
+            if new_course_name is not None and course_id is not None:
+                created_courses[new_course_name.lower()] = course_id
             imported_records.append(record)
             imported += 1
+            if row.completion_date is not None:
+                repeat_check.add(
+                    row.row_number,
+                    str(row.user_id),
+                    row.completion_date,
+                    str(course_id) if course_id else None,
+                    course_name,
+                    row.hours_completed or 0,
+                )
         except Exception as e:
             failed += 1
             errors.append(f"Row {row.row_number}: {safe_error_detail(e)}")
@@ -3844,6 +4206,7 @@ async def confirm_historical_import(
         skipped=skipped,
         failed=failed,
         errors=errors[:20],
+        notices=notices[:50],
     )
 
 
@@ -3925,7 +4288,8 @@ class MemberComplianceRow(BaseModel):
     requirements_total: int = 0
     # "compliant" | "at_risk" | "non_compliant" | "not_applicable", from
     # classify_standing with the org's configured thresholds so the matrix
-    # agrees with the dashboard.
+    # agrees with the dashboard; "exempt" for a member the department exempts,
+    # whose requirements and counts are still their real grade.
     standing: str = "compliant"
 
 
@@ -4024,7 +4388,8 @@ async def get_category_hour_breakdown(
 
     # Default to a 2-year window for biannual NREMT cycles
     today = await resolve_org_today(db, org_id)
-    window_start = today.replace(year=today.year - 2)
+    # relativedelta lands Feb 29 on Feb 28; replace(year=...) raised there.
+    window_start = today - relativedelta(years=2)
 
     records_result = await db.execute(
         select(TrainingRecord).where(
@@ -4121,7 +4486,9 @@ async def get_compliance_matrix(
     """
     org_id = current_user.organization_id
 
-    # Get all active members (exclude compliance-exempt members).
+    # Every current member. An exempt member is graded and listed with the
+    # standing "exempt" (owner decision 2026-12-15), so their figures are there
+    # the day the exemption ends; the screen counts them in nothing.
     # positions is eager-loaded because _find_matching_profile reads it for
     # every member below, and it is a lazy relationship: touching it unloaded
     # on an AsyncSession raises MissingGreenlet. Only the *caller* arrives with
@@ -4133,7 +4500,6 @@ async def get_compliance_matrix(
         .where(
             User.organization_id == org_id,
             User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-            User.compliance_exempt.is_(False),
             User.deleted_at.is_(None),
         )
         .order_by(User.last_name, User.first_name)
@@ -4235,6 +4601,8 @@ async def get_compliance_matrix(
             item.status for item in req_statuses
         )
         standing, pct = compliance.standing, compliance.pct
+        if member.compliance_exempt:
+            standing = STANDING_EXEMPT
         member_name = (
             f"{member.last_name}, {member.first_name}"
             if member.last_name
@@ -4419,20 +4787,6 @@ async def get_member_period_status(
         last_activity = max(last_dates).isoformat() if last_dates else None
 
         # ---- Current compliance standing ----
-        if getattr(member, "compliance_exempt", False):
-            rows.append(
-                MemberPeriodStatusRow(
-                    user_id=member.id,
-                    member_name=member_name,
-                    trainings_completed=len(in_window),
-                    hours_completed=round(hours, 2),
-                    last_activity=last_activity,
-                    compliance_status="exempt",
-                    requirements_met=0,
-                    requirements_total=0,
-                )
-            )
-            continue
 
         # The member's profile narrows the set and may override the
         # thresholds; applicability by type, rank and join date follows.
@@ -4445,6 +4799,7 @@ async def get_member_period_status(
                 today,
                 waivers=member_waivers,
                 org_include_current_month=org_include_current,
+                count_excluded_month=grading.count_excluded_month,
                 join_date=join_date,
                 shift_dates=shifts_by_user.get(str(member.id), []),
                 held_sessions=held_sessions,
@@ -4456,7 +4811,14 @@ async def get_member_period_status(
             for req in member_grading.requirements
         )
         standing, _ = grading.classify(member_grading, met, total)
-        status_color = _STANDING_COLOR[standing]
+        # An exempt member is graded like anyone else, so the figures are there
+        # the day the exemption ends, and labelled Exempt in place of a colour
+        # (owner decision 2026-12-15).
+        status_color = (
+            "exempt"
+            if getattr(member, "compliance_exempt", False)
+            else _STANDING_COLOR[standing]
+        )
 
         rows.append(
             MemberPeriodStatusRow(
@@ -4603,13 +4965,13 @@ async def import_training_csv(
     except UnicodeDecodeError:
         text = content.decode("latin-1")
 
-    reader = csv.DictReader(io.StringIO(text))
-    if not reader.fieldnames:
+    fieldnames, csv_rows = _read_csv_rows(text)
+    if not fieldnames:
         raise HTTPException(
             status_code=400, detail="CSV file is empty or has no headers"
         )
 
-    lower_fields = [f.strip().lower() for f in reader.fieldnames]
+    lower_fields = [f.strip().lower() for f in fieldnames]
     required = {
         "memberemail",
         "coursename",
@@ -4625,7 +4987,7 @@ async def import_training_csv(
         )
 
     # Build a column-name → index map (case-insensitive)
-    col_map = {f.strip().lower(): f.strip() for f in reader.fieldnames}
+    col_map = {f.strip().lower(): f.strip() for f in fieldnames}
 
     # Pre-load all org users keyed by lowercase email for fast lookup
     result = await db.execute(
@@ -4639,7 +5001,7 @@ async def import_training_csv(
     failures: list[dict] = []
     imported_records: list[TrainingRecord] = []
 
-    for row_num, row in enumerate(reader, start=2):  # row 1 is header
+    for row_num, row in enumerate(csv_rows, start=2):  # row 1 is header
         try:
             email = (row.get(col_map.get("memberemail", ""), "") or "").strip().lower()
             if not email:

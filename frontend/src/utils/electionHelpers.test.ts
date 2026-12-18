@@ -99,6 +99,11 @@ describe('getVictoryDescription', () => {
     expect(getVictoryDescription(e)).toBe('Supermajority (75% of votes)');
   });
 
+  it('describes an exact two-thirds without a percentage', () => {
+    const e = makeElection({ victory_condition: VictoryCondition.TWO_THIRDS, victory_percentage: 67 });
+    expect(getVictoryDescription(e)).toBe('Two-thirds of votes');
+  });
+
   it('defaults supermajority to 67% when unconfigured', () => {
     const e = makeElection({
       victory_condition: VictoryCondition.SUPERMAJORITY,

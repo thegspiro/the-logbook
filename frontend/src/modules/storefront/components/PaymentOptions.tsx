@@ -54,10 +54,11 @@ const CopyHandle: React.FC<{ value: string; label: string }> = ({ value, label }
       className="text-theme-text-secondary hover:text-theme-text-primary inline-flex max-w-full items-center gap-1 self-start text-left font-mono text-xs underline decoration-dotted"
       aria-label={`Copy ${label} handle ${value}`}
     >
-      {/* A handle is one unbroken token, often a long email on the
-          department's own domain, so it may break anywhere rather than run
-          past its card. */}
-      <span className="min-w-0 break-all">{value}</span>
+      {/* A handle is often a long email on the department's own domain, one
+          token too wide for its card, so it may break inside a word. Not
+          always, though: a check's is the payee's name, which wraps at its
+          spaces — break-all split it mid-word in a phone's narrow tiles. */}
+      <span className="min-w-0 wrap-anywhere">{value}</span>
       {copied ? <Check className="h-3 w-3 shrink-0" /> : <Copy className="h-3 w-3 shrink-0" />}
     </button>
   );

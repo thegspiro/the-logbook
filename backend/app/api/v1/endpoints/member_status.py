@@ -47,8 +47,10 @@ from app.services.member_service_history_service import (
 )
 from app.services.member_shift_release_service import (
     release_future_shift_commitments,
+    suspension_release_check,
 )
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
+from app.services.suspension_policy import load_suspension_policy
 from app.utils.membership import (
     LEGACY_MEMBERSHIP_TYPES,
     canonical_member_status,
@@ -320,7 +322,9 @@ async def _send_property_return_email(
 
         # Outbound delivery may block for the SMTP timeout. Do it only after
         # the generator has committed and closed the database session so slow
-        # mail infrastructure cannot exhaust the connection pool.
+        # mail infrastructure cannot exhaust the connection pool. The
+        # message-history row is written afterwards, in a session of its own.
+        results: list[bool] = []
         await email_svc.send_email(
             to_emails=to_emails,
             subject=subject,
@@ -328,7 +332,19 @@ async def _send_property_return_email(
             text_body=text_body,
             cc_emails=cc_emails if cc_emails else None,
             attachment_paths=attachments or None,
+            results_out=results,
         )
+        # Empty when email is switched off platform-wide: nothing was sent.
+        if results:
+            async for log_session in database_manager.get_session():
+                await email_svc.record_history(
+                    log_session,
+                    to_emails=to_emails,
+                    subject=subject,
+                    cc_emails=cc_emails if cc_emails else None,
+                    template_type=EmailTemplateType.MEMBER_DROPPED.value,
+                    results=results,
+                )
     except Exception as e:
         logger.error(
             "Failed to send property return email in org {}: {}", organization_id, e
@@ -524,12 +540,17 @@ async def change_member_status(
         username=current_user.username,
     )
 
-    # A status outside ACTIVE_ACCOUNT_STATUSES fails the is_active check that
-    # signing in and scheduling require, so the member cannot work the seats
-    # still ahead of them. Hand those back to the roster. Run on every such
-    # change, not only on leaving active: it is idempotent, and it also sweeps
-    # up anything rostered while the member was already inactive.
-    if new_status not in ACTIVE_ACCOUNT_STATUSES:
+    # A status the department does not let work shifts means the member
+    # cannot work the seats still ahead of them. Hand those back to the
+    # roster. Run on every such change, not only on leaving active: it is
+    # idempotent, and it also sweeps up anything rostered while the member
+    # was already inactive. A suspension keeps them where the department lets
+    # suspended members work shifts (app/services/suspension_policy.py).
+    # An outreach seat is an event RSVP as well, so where the member may work
+    # shifts but not attend events, only those seats are released.
+    shift_policy = await load_suspension_policy(db, current_user.organization_id)
+    may_work = new_status in shift_policy.shift_statuses()
+    if not may_work or new_status not in shift_policy.event_statuses():
         await release_future_shift_commitments(
             db,
             organization_id=str(current_user.organization_id),
@@ -537,6 +558,17 @@ async def change_member_status(
             reason=f"status_changed:{new_status.value}",
             performed_by_id=str(current_user.id),
             performed_by_username=current_user.username,
+            outreach_only=may_work,
+            # A suspension's release follows the saved policy, which a
+            # settings save can change between two releases; recheck it, and
+            # that the member is still suspended, before each one.
+            still_forbidden=(
+                suspension_release_check(
+                    db, str(current_user.organization_id), str(user_id)
+                )
+                if new_status == UserStatus.SUSPENDED
+                else None
+            ),
         )
 
     response = MemberStatusChangeResponse(

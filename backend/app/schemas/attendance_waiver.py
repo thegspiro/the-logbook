@@ -245,6 +245,15 @@ class AttendanceWaiverSeriesApprove(BaseModel):
     note: Optional[str] = Field(default=None, max_length=MAX_TEXT_LENGTH)
 
 
+class AttendanceWaiverSeriesWithdraw(BaseModel):
+    """ "Withdraw all" for one series: the requests the member was shown when
+    they confirmed. Only those are withdrawn."""
+
+    request_ids: List[
+        Annotated[str, StringConstraints(min_length=1, max_length=36)]
+    ] = Field(..., min_length=1, max_length=MAX_SERIES_REQUESTS)
+
+
 class AttendanceWaiverOverride(BaseModel):
     # Blank is refused by the service, which trims first.
     note: str = Field(..., max_length=MAX_TEXT_LENGTH)
@@ -397,6 +406,34 @@ class AttendanceWaiverRequestResponse(UTCResponseBase):
 
 class AttendanceWaiverRequestPage(UTCResponseBase):
     items: List[AttendanceWaiverRequestResponse]
+    total: int
+    skip: int
+    limit: int
+
+
+class AttendanceWaiverReportRow(UTCResponseBase):
+    """One request as the workflow's managers' report lists it.
+
+    Neither the reason nor the category is here (owner decision 2026-12-15):
+    either can be medical, and the report is read and exported more widely
+    than one request is.
+    """
+
+    id: str
+    user_id: str
+    member_name: Optional[str] = None
+    event_title: str
+    event_start: datetime
+    session_date: date
+    status: str
+    chief_override: bool
+    submitted_at: datetime
+    decided_at: Optional[datetime] = None
+    decided_by_name: Optional[str] = None
+
+
+class AttendanceWaiverReportPage(UTCResponseBase):
+    items: List[AttendanceWaiverReportRow]
     total: int
     skip: int
     limit: int

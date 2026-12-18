@@ -78,10 +78,11 @@ published on the host; reach the API through the frontend at
 ```env
 # In frontend/.env file (the default from frontend/.env.example)
 VITE_API_URL=/api/v1
-# Where the Vite dev proxy forwards /api — only needed if the backend is not
-# at the default http://localhost:3001
-# VITE_BACKEND_URL=http://localhost:3001
 ```
+
+The Vite dev proxy uses `http://localhost:3001` by default. To override it,
+set `VITE_BACKEND_URL` in the shell environment that starts Vite, not in
+`frontend/.env` or `frontend/.env.local`.
 
 **Why these ports?**
 
@@ -159,8 +160,11 @@ NGINX_HTTPS_PORT=443
    ```bash
    uvicorn main:app --reload --port 8000
    ```
-3. If the backend port changed, set `VITE_BACKEND_URL` in `frontend/.env` so the
-   Vite dev proxy forwards `/api` to it
+3. If the backend port changed, start the frontend from the repository root
+   with the new backend URL in Vite's process environment:
+   ```bash
+   VITE_BACKEND_URL=http://localhost:8000 npm run dev:frontend
+   ```
 
 ---
 

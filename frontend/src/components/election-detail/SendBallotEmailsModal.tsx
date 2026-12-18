@@ -92,10 +92,14 @@ const SendBallotEmailsModal: React.FC<SendBallotEmailsModalProps> = ({
                 id="ballot-email-subject"
                 value={emailSubject}
                 onChange={(e) => setEmailSubject(e.target.value)}
-                placeholder={`Vote Now: ${election.title}`}
+                placeholder={`Ballot Available: ${election.title}`}
                 aria-label="Custom subject line"
+                aria-describedby="ballot-email-subject-hint"
                 className="form-input mt-1 shadow-xs"
               />
+              <p id="ballot-email-subject-hint" className="text-theme-text-muted mt-1 text-xs">
+                Leave blank to use the subject from the ballot email template.
+              </p>
             </div>
 
             <div>

@@ -15,9 +15,11 @@ import io
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from difflib import SequenceMatcher
+from types import SimpleNamespace
 from typing import Any, Dict, Iterator, List, Mapping, Optional, Tuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from dateutil.relativedelta import relativedelta
 from loguru import logger
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
@@ -38,6 +40,13 @@ from app.models.historical_import import (
     ImportedRecordKind,
     ImportedSourceRecord,
 )
+from app.models.meeting import (
+    AttendanceRecordedVia,
+    Meeting,
+    MeetingAttendee,
+    MeetingStatus,
+    MeetingType,
+)
 from app.models.shift_history_import import (
     ShiftHistoryImport,
     ShiftHistoryImportRow,
@@ -53,7 +62,12 @@ from app.models.training import (
     TrainingStatus,
     TrainingType,
 )
-from app.models.user import Organization
+from app.models.user import (
+    ACTIVE_ACCOUNT_STATUSES,
+    MemberServicePeriod,
+    Organization,
+    User,
+)
 from app.services import historical_import_engine as engine
 from app.services import shift_history_import_engine as shift_engine
 from app.services.external_course_mapping import (
@@ -61,11 +75,13 @@ from app.services.external_course_mapping import (
     course_category_id,
     normalize_course_title,
 )
+from app.services.historical_import_undo import meeting_content
+from app.services.membership_tier_service import current_stint_start
 from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
     member_mapping_entries,
 )
-from app.utils.org_timezone import scheduling_timezone
+from app.utils.org_timezone import scheduling_timezone, today_in
 
 _DRAFT_BATCH = ShiftHistoryImportStatus.DRAFT.value
 
@@ -1695,6 +1711,444 @@ class HistoricalImportService:
             taken.add(str(training_record.user_id))
             attached += 1
         return attached
+
+    # ------------------------------------------------------------------
+    # Business meetings
+    # ------------------------------------------------------------------
+
+    def meeting_settings(self, record: HistoricalImport) -> engine.MeetingSettings:
+        if isinstance(record.meeting_settings, dict):
+            return engine.MeetingSettings.from_stored(record.meeting_settings)
+        return engine.detect_meeting_settings(record.headers or [])
+
+    async def update_meeting_settings(
+        self, record: HistoricalImport, payload: Mapping[str, Any]
+    ) -> None:
+        """Store how meeting rows are found, the column checked against the
+        file's own. Omitted keys keep their current value."""
+        current = self.meeting_settings(record).to_stored()
+        column = payload.get("column")
+        if column is not None and column and column not in (record.headers or []):
+            raise ValueError(f"'{column}' is not a column in the file.")
+        for key in ("mode", "column", "week", "weekday", "start", "end"):
+            if payload.get(key) is not None:
+                value = payload[key]
+                current[key] = (
+                    value.strftime("%H:%M") if isinstance(value, time) else value
+                )
+        if payload.get("min_members") is not None:
+            current["min_members"] = payload["min_members"]
+        # Checked on the merged window, since a change may carry one bound:
+        # reading stored settings puts a reversed window back to the default,
+        # which here would save a time other than the one the user chose.
+        if str(current["end"]) <= str(current["start"]):
+            raise ValueError("The meeting must end after it starts.")
+        settings = engine.MeetingSettings.from_stored(current)
+        if settings.mode == engine.MEETING_MODE_COLUMN and not settings.column:
+            raise ValueError("Choose the column that marks a business meeting.")
+        record.meeting_settings = settings.to_stored()
+        await self.db.commit()
+
+    def _meeting_today(self, record: HistoricalImport, today: Optional[date]) -> date:
+        return today or today_in(ZoneInfo(record.timezone))
+
+    async def _meeting_days(
+        self, record: HistoricalImport, today: date
+    ) -> Tuple[engine.MeetingSettings, List[engine.MeetingDay], int]:
+        """Every meeting date in the look-back, oldest first, and how many
+        meeting rows named a member the department does not have yet.
+
+        Read from every routed row, imported or not: this step adds meetings
+        beside the hours the other steps write, it does not replace them.
+        """
+        settings = self.meeting_settings(record)
+        earliest = today - relativedelta(months=engine.MEETING_LOOKBACK_MONTHS)
+        rows, routings = await self.route(record)
+        raw_by_id = {r.id: r.raw for r in rows}
+        members = await self._member_resolver(record)
+        days: Dict[date, engine.MeetingDay] = {}
+        skipped = 0
+        seen_rows: set = set()
+        engine_settings = self.settings(record)
+        for row, routing in zip(rows, routings):
+            items = routing.items
+            if not items and not routing.errors:
+                flagged = engine.flagged_meeting_item(row, engine_settings, settings)
+                items = [flagged] if flagged else []
+            for item in items:
+                # A row with two hours columns routes twice; it is one
+                # member at one meeting.
+                if item.row_id in seen_rows or item.local_date is None:
+                    continue
+                if not earliest <= item.local_date <= today:
+                    continue
+                raw = raw_by_id.get(item.row_id, {})
+                if not engine.is_meeting_row(raw, item, settings):
+                    continue
+                seen_rows.add(item.row_id)
+                resolution = members.resolve(raw, item)
+                if resolution is None:
+                    continue
+                if not resolution.user_id:
+                    skipped += 1
+                    continue
+                day = days.setdefault(
+                    item.local_date, engine.MeetingDay(day=item.local_date)
+                )
+                day.user_ids.add(str(resolution.user_id))
+                if item.start_cell:
+                    day.clocks.append(
+                        (item.start_cell, item.end_cell, item.end_next_day)
+                    )
+        return settings, sorted(days.values(), key=lambda d: d.day), skipped
+
+    async def _member_names(self, org_id: str, user_ids: List[str]) -> Dict[str, str]:
+        names: Dict[str, str] = {}
+        for start in range(0, len(user_ids), 500):
+            result = await self.db.execute(
+                select(User.id, User.first_name, User.last_name).where(
+                    User.organization_id == org_id,
+                    User.id.in_(user_ids[start : start + 500]),
+                )
+            )
+            for user_id, first, last in result.all():
+                names[str(user_id)] = " ".join(p for p in (first, last) if p)
+        return names
+
+    async def _meeting_plan(
+        self, record: HistoricalImport, today: Optional[date], *, lock: bool = False
+    ) -> Tuple[
+        engine.MeetingSettings,
+        List[engine.MeetingDay],
+        List[engine.MeetingDay],
+        List[date],
+        Dict[str, str],
+        int,
+    ]:
+        """The meeting dates sorted for the preview and the commit.
+
+        Returns the settings, the qualifying days, the days short of the
+        minimum, the dates that already have a business meeting this import
+        did not make (left alone: the voting rule counts every meeting, so a
+        second one on that date would charge each member twice), the ledger of
+        meetings this import made, and the skipped-row count.
+        """
+        settings, days, skipped = await self._meeting_days(
+            record, self._meeting_today(record, today)
+        )
+        enough = [d for d in days if d.qualifies(settings.min_members)]
+        short = [d for d in days if not d.qualifies(settings.min_members)]
+        made = await self._ledger(
+            record,
+            [engine.meeting_source_id(d.day) for d in enough],
+            ImportedRecordKind.MEETING.value,
+        )
+        held: set[date] = set()
+        if enough:
+            query = select(Meeting.id, Meeting.meeting_date).where(
+                Meeting.organization_id == record.organization_id,
+                Meeting.meeting_type == MeetingType.BUSINESS,
+                Meeting.meeting_date.in_([d.day for d in enough]),
+            )
+            # A commit reads under the department's lock, and must read
+            # what the commit it waited on wrote: a plain read answers from
+            # the transaction's earlier snapshot (pitfall #27).
+            found = await self.db.execute(query.with_for_update() if lock else query)
+            ours = set(made.values())
+            held = {day for meeting_id, day in found.all() if meeting_id not in ours}
+        qualifying = [d for d in enough if d.day not in held]
+        return settings, qualifying, short, sorted(held), made, skipped
+
+    async def meeting_preview(
+        self,
+        record: HistoricalImport,
+        *,
+        offset: int = 0,
+        limit: int = 100,
+        today: Optional[date] = None,
+    ) -> Dict[str, Any]:
+        settings, qualifying, short, held, created, skipped = await self._meeting_plan(
+            record, today
+        )
+        days_count = len(qualifying) + len(short) + len(held)
+        attended: Dict[str, int] = {}
+        for day in qualifying:
+            for user_id in day.user_ids:
+                attended[user_id] = attended.get(user_id, 0) + 1
+        names = await self._member_names(record.organization_id, list(attended))
+        results = record.results if isinstance(record.results, dict) else {}
+        stored = results.get("meetings")
+        result = (
+            {k: v for k, v in stored.items() if k != "snapshots"}
+            if isinstance(stored, dict)
+            else None
+        )
+        newest_first = list(reversed(qualifying))
+        return {
+            "settings": settings.to_stored(),
+            "headers": list(record.headers or []),
+            "meeting_rows": sum(len(d.user_ids) for d in qualifying + short),
+            "meeting_dates": days_count,
+            "qualifying_dates": len(qualifying),
+            "first_date": qualifying[0].day if qualifying else None,
+            "last_date": qualifying[-1].day if qualifying else None,
+            "skipped_rows": skipped,
+            "meetings_created": len(created),
+            "already_held_dates": held,
+            "short_dates": [
+                {"date": d.day, "members": len(d.user_ids)} for d in reversed(short)
+            ],
+            "dates": [
+                {
+                    "date": d.day,
+                    "members": len(d.user_ids),
+                    "meeting_created": engine.meeting_source_id(d.day) in created,
+                }
+                for d in newest_first[offset : offset + limit]
+            ],
+            "members": sorted(
+                (
+                    {
+                        "user_id": user_id,
+                        "name": names.get(user_id, ""),
+                        "attended": count,
+                    }
+                    for user_id, count in attended.items()
+                ),
+                key=lambda m: (m["name"].casefold(), m["user_id"]),
+            ),
+            "can_commit": any(
+                engine.meeting_source_id(d.day) not in created for d in qualifying
+            ),
+            "result": result,
+        }
+
+    async def _meeting_roster(self, org_id: str) -> List[Tuple[str, Optional[date]]]:
+        """Each current member and the day their current stint began.
+
+        ``current_stint_start`` is the function the voting attendance rule
+        judges a member's window by, so a member is listed absent for exactly
+        the meetings that rule would charge them with (pitfall #29).
+        """
+        result = await self.db.execute(
+            select(User.id, User.hire_date).where(
+                User.organization_id == org_id,
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.deleted_at.is_(None),
+            )
+        )
+        members = [(str(i), hired) for i, hired in result.all()]
+        periods: Dict[str, List[MemberServicePeriod]] = {}
+        ids = [m[0] for m in members]
+        for start in range(0, len(ids), 500):
+            found = await self.db.execute(
+                select(MemberServicePeriod).where(
+                    MemberServicePeriod.organization_id == org_id,
+                    MemberServicePeriod.user_id.in_(ids[start : start + 500]),
+                )
+            )
+            for period in found.scalars().all():
+                periods.setdefault(str(period.user_id), []).append(period)
+        return [
+            (
+                user_id,
+                current_stint_start(
+                    SimpleNamespace(hire_date=hired), periods.get(user_id, [])
+                ),
+            )
+            for user_id, hired in members
+        ]
+
+    @staticmethod
+    def _meeting_times(
+        day: engine.MeetingDay, settings: engine.MeetingSettings
+    ) -> Tuple[time, time, int]:
+        """The meeting's wall-clock times, and how many days after the meeting
+        date it ends: the schedule's window, or in column mode the evening as
+        the members logged it, the window when they wrote no times."""
+        if settings.mode == engine.MEETING_MODE_SCHEDULE:
+            return settings.start, settings.end, 0
+        base = datetime(2000, 1, 1)
+        starts: List[datetime] = []
+        ends: List[datetime] = []
+        for start_cell, end_cell, end_next_day in day.clocks:
+            row_start = shift_engine.parse_clock(start_cell)
+            if row_start is None:
+                continue
+            starts.append(datetime.combine(base, row_start))
+            row_end = shift_engine.parse_clock(end_cell) if end_cell else None
+            if row_end is None:
+                continue
+            # An end at or before its own row's start ran past midnight, so
+            # 23:30 to 01:00 ends at 01:00 the next day.
+            ended = datetime.combine(base, row_end)
+            if end_next_day or ended <= starts[-1]:
+                ended += timedelta(days=1)
+            ends.append(ended)
+        if not starts:
+            return settings.start, settings.end, 0
+        start = min(starts)
+        if ends and max(ends) > start:
+            end = max(ends)
+        else:
+            end = start + (
+                datetime.combine(base, settings.end)
+                - datetime.combine(base, settings.start)
+            )
+        # The day is returned with the clock: an end can be a day after the
+        # start and still read later on the clock (07:00 to 08:00 next day).
+        return start.time(), end.time(), (end.date() - base.date()).days
+
+    async def commit_meetings(
+        self,
+        organization_id: str,
+        import_id: str,
+        committed_by: str,
+        *,
+        today: Optional[date] = None,
+    ) -> Dict[str, int]:
+        """Make each qualifying meeting date a past business meeting.
+
+        One Business Meeting event and its draft meeting record per date, the
+        members on its rows present and every other current member whose
+        stint had begun listed absent, so the secretary corrects attendance and
+        grants waivers on the meeting itself. Ledgered per date, so running it
+        again creates nothing twice, and a meeting the department deleted is
+        not made again behind its back.
+        """
+        record = await self.get(organization_id, import_id, for_update=True)
+        # The import's own lock does not stop an import from another system
+        # making a meeting on the same date at the same moment; both would
+        # pass the held-date check and every member would count twice.
+        await self.db.execute(
+            select(Organization.id)
+            .where(Organization.id == record.organization_id)
+            .with_for_update()
+        )
+        results = (
+            copy.deepcopy(record.results) if isinstance(record.results, dict) else {}
+        )
+        settings, qualifying, _, _, made, _ = await self._meeting_plan(
+            record, today, lock=True
+        )
+        if not qualifying:
+            raise HistoricalImportNotReady(
+                "No date has enough members to count as a business meeting."
+            )
+        org_id = record.organization_id
+        now = datetime.now(timezone.utc)
+        tz = ZoneInfo(record.timezone)
+        roster = await self._meeting_roster(org_id)
+        previous = results.get("meetings")
+        snapshots: Dict[str, Any] = (
+            dict(previous.get("snapshots") or {}) if isinstance(previous, dict) else {}
+        )
+        counts = {"meetings_created": 0, "present": 0, "absent": 0}
+        note = f"Imported from {record.source_filename}"
+        for day in qualifying:
+            if engine.meeting_source_id(day.day) in made:
+                continue
+            start, end, end_days = self._meeting_times(day, settings)
+            event = Event(
+                id=generate_uuid(),
+                organization_id=org_id,
+                title="Business Meeting",
+                description=note,
+                event_type=EventType.BUSINESS_MEETING,
+                start_datetime=datetime.combine(day.day, start, tz).astimezone(
+                    timezone.utc
+                ),
+                end_datetime=datetime.combine(
+                    day.day + timedelta(days=end_days), end, tz
+                ).astimezone(timezone.utc),
+                requires_rsvp=False,
+                send_reminders=False,
+                created_by=str(committed_by),
+                attendance_finalized_at=now,
+                attendance_finalized_by=str(committed_by),
+            )
+            self.db.add(event)
+            meeting = Meeting(
+                id=generate_uuid(),
+                organization_id=org_id,
+                title="Business Meeting",
+                meeting_type=MeetingType.BUSINESS,
+                meeting_date=day.day,
+                start_time=start,
+                end_time=end,
+                event_id=event.id,
+                status=MeetingStatus.DRAFT,
+                created_by=str(committed_by),
+            )
+            self.db.add(meeting)
+            absent = sorted(
+                user_id
+                for user_id, stint_start in roster
+                if user_id not in day.user_ids
+                and (stint_start is None or stint_start <= day.day)
+            )
+            present = sorted(day.user_ids)
+            for user_id, is_present in [(u, True) for u in present] + [
+                (u, False) for u in absent
+            ]:
+                self.db.add(
+                    MeetingAttendee(
+                        id=generate_uuid(),
+                        organization_id=org_id,
+                        meeting_id=meeting.id,
+                        user_id=user_id,
+                        present=is_present,
+                        excused=False,
+                        recorded_by=str(committed_by),
+                        recorded_via=AttendanceRecordedVia.HISTORICAL_IMPORT,
+                    )
+                )
+            # Only the meeting is ledgered; its event is reached through
+            # meeting.event_id, as a drill's is through its session. An EVENT
+            # entry would be read by the staffing roster's undo as its own.
+            self.db.add(
+                ImportedSourceRecord(
+                    id=generate_uuid(),
+                    organization_id=org_id,
+                    source_system=record.source_system,
+                    source_id=engine.meeting_source_id(day.day),
+                    record_kind=ImportedRecordKind.MEETING.value,
+                    record_id=meeting.id,
+                    historical_import_id=record.id,
+                )
+            )
+            snapshots[meeting.id] = {
+                "present": present,
+                "absent": absent,
+                "content": meeting_content(meeting, event),
+            }
+            counts["meetings_created"] += 1
+            counts["present"] += len(present)
+            counts["absent"] += len(absent)
+            await self.db.flush()
+
+        # Added to what earlier runs made, so a rerun that finds nothing new
+        # does not report the step as having made nothing.
+        totals = {
+            key: value
+            + (int(previous.get(key) or 0) if isinstance(previous, dict) else 0)
+            for key, value in counts.items()
+        }
+        results["meetings"] = {
+            **totals,
+            "committed_at": now.isoformat(),
+            "committed_by": str(committed_by),
+            "snapshots": snapshots,
+        }
+        record.results = results
+        await self.db.commit()
+        logger.info(
+            "Historical import {} made {} meetings for org {}",
+            record.id,
+            counts["meetings_created"],
+            org_id,
+        )
+        return counts
 
     # ------------------------------------------------------------------
     # Members, shared by the administrative and training steps

@@ -32,7 +32,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.dependencies import user_has_permission
+from app.api.dependencies import duty_holders, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.constants import CHIEF_POSITION_SLUGS
 from app.models.leave_request import (
@@ -177,6 +177,11 @@ class _Pool:
     chiefs: Set[str]
     managers: Set[str]
     covers: Dict[str, str] = field(default_factory=dict)
+    # The managers who own the duty, for addressing email: ``managers`` less
+    # anyone who reaches the grant only through the global wildcard, unless
+    # nobody else holds it (see ``duty_holders``). Never used to decide who
+    # may act.
+    duty_managers: Set[str] = field(default_factory=set)
 
     def approvers_for(
         self, requester_id: str, routed_to_chief: bool = False
@@ -367,15 +372,20 @@ class LeaveRequestService:
             )
         chiefs = await self._holder_ids(org_id, Position.slug.in_(CHIEF_POSITION_SLUGS))
         members = (
-            await self.db.execute(
-                select(User)
-                .options(selectinload(User.positions))
-                .where(User.organization_id == org_id, User.is_active)
+            (
+                await self.db.execute(
+                    select(User)
+                    .options(selectinload(User.positions))
+                    .where(User.organization_id == org_id, User.is_active)
+                )
             )
-        ).scalars()
+            .scalars()
+            .all()
+        )
         managers = {
             str(u.id) for u in members if user_has_permission(u, MANAGE_PERMISSION)
         }
+        duty_managers = {str(u.id) for u in duty_holders(members, MANAGE_PERMISSION)}
         today = await resolve_org_today(self.db, org_id)
         covers: Dict[str, str] = {}
         for cover in (
@@ -393,7 +403,11 @@ class LeaveRequestService:
             if str(cover.stand_in_id) in managers:
                 covers[str(cover.approver_id)] = str(cover.stand_in_id)
         return _Pool(
-            configured=configured, chiefs=chiefs, managers=managers, covers=covers
+            configured=configured,
+            chiefs=chiefs,
+            managers=managers,
+            covers=covers,
+            duty_managers=duty_managers,
         )
 
     async def deciders_for(
@@ -1869,7 +1883,7 @@ class LeaveRequestService:
 
         The Chief, but only one who can open the request (a manager of leave
         or one of its approvers): a notice they cannot act on helps nobody.
-        Otherwise everyone who manages leave. Never the requester.
+        Otherwise the officers who own leave as a duty. Never the requester.
         """
         org_id = str(organization_id)
         pool = await self._pool(org_id, await self.get_settings(org_id))
@@ -1877,7 +1891,8 @@ class LeaveRequestService:
         approvers = pool.deciders(request).actors
         ids = (pool.chiefs & (pool.managers | approvers)) - {requester}
         if not ids:
-            ids = pool.managers - {requester}
+            # The wildcard holders only when no one else owns leave.
+            ids = (pool.duty_managers - {requester}) or (pool.managers - {requester})
         if not ids:
             return []
         return list(

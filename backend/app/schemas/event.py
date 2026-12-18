@@ -26,8 +26,9 @@ from app.models.event import (
     RSVPStatus,
 )
 from app.schemas.base import UTCDateTime, UTCResponseBase, as_utc
-from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.schemas.column_bounds import INT32_MAX
 from app.schemas.event_request import StaffingRoleNeed
+from app.schemas.recurrence_fields import SkippedDate, WeekOrdinal
 from app.schemas.reminder_limits import ReminderLeadDays, ReminderLeadHours
 from app.schemas.training_session import (
     CertificationNumberPrefix,
@@ -43,6 +44,7 @@ from app.schemas.training_session import (
 )
 from app.utils.outreach_reminders import DAYS_MAX as REMINDER_DAYS_MAX
 from app.utils.outreach_reminders import DAYS_MIN as REMINDER_DAYS_MIN
+from app.utils.volunteer_setup import MAX_VOLUNTEER_SETUP_MINUTES
 
 _response_config = ConfigDict(from_attributes=True)
 
@@ -323,6 +325,17 @@ class EventBase(BaseModel):
     location_details: Optional[str] = None
     start_datetime: datetime
     end_datetime: datetime
+    # Owner decision, 2026-12-17: the public is told ``start_datetime``; the
+    # volunteers staffing the event are asked to arrive this much earlier.
+    volunteer_setup_minutes: Optional[int] = Field(
+        default=None,
+        ge=0,
+        le=MAX_VOLUNTEER_SETUP_MINUTES,
+        description=(
+            "Minutes before the start that volunteers are asked to arrive "
+            "and set up. The volunteer signup sheet starts then."
+        ),
+    )
     requires_rsvp: bool = Field(default=False)
     rsvp_deadline: Optional[datetime] = None
     max_attendees: Optional[int] = Field(default=None, ge=1, le=INT32_MAX)
@@ -514,6 +527,11 @@ class EventUpdate(BaseModel):
     check_in_window_type: Optional[str] = None
     check_in_minutes_before: Optional[int] = Field(None, ge=0, le=1440)
     check_in_minutes_after: Optional[int] = Field(None, ge=0, le=1440)
+    # Omitted leaves it alone; null or 0 clears it. Changing it moves the
+    # event's volunteer signup sheet, as changing the start does.
+    volunteer_setup_minutes: Optional[int] = Field(
+        None, ge=0, le=MAX_VOLUNTEER_SETUP_MINUTES
+    )
     require_checkout: Optional[bool] = None
     allow_guest_check_in: Optional[bool] = None
     guest_check_in_creates_prospect: Optional[bool] = None
@@ -992,6 +1010,14 @@ class RSVPResponse(RSVPBase, UTCResponseBase):
     # unchanged cannot turn an early tap into an unclamped override. Only the
     # roster listing reports it; None elsewhere.
     credited_check_in_at: Optional[datetime] = None
+    # The other end: the override if one is set, otherwise the member's
+    # check-out clamped back to the event's end, for the same dialog and the
+    # same reason. Only the roster listing reports it; None elsewhere.
+    credited_check_out_at: Optional[datetime] = None
+    # Minutes the member has been corrected or measured to, as finalize will
+    # credit them (``EventService.measured_minutes``); None while nothing is
+    # measured yet. Only the roster listing reports it; None elsewhere.
+    credited_duration_minutes: Optional[int] = None
 
     # Override fields (for manager adjustments)
     override_check_in_at: Optional[datetime] = None
@@ -1059,6 +1085,14 @@ class BulkAddAttendees(BaseModel):
     status: str = Field(
         default="going", description="RSVP status: going, not_going, maybe"
     )
+
+    @field_validator("user_ids")
+    @classmethod
+    def _each_member_once(cls, user_ids: List[UUID]) -> List[UUID]:
+        # A member listed twice was set twice. The second pass found them no
+        # longer Going and reported no seat freed, so nothing was filled
+        # from the waitlist, and the count of members added was one too many.
+        return list(dict.fromkeys(user_ids))
 
 
 class RSVPOverride(BaseModel):
@@ -1575,6 +1609,10 @@ class EventTemplateCreate(BaseModel):
     default_location: Optional[str] = Field(None, max_length=300)
     default_location_details: Optional[str] = None
     default_duration_minutes: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    # The volunteer setup time an event made from the template starts with.
+    default_volunteer_setup_minutes: Optional[int] = Field(
+        None, ge=0, le=MAX_VOLUNTEER_SETUP_MINUTES
+    )
     requires_rsvp: bool = False
     max_attendees: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     is_mandatory: bool = False
@@ -1618,6 +1656,9 @@ class EventTemplateUpdate(BaseModel):
     default_location: Optional[str] = Field(None, max_length=300)
     default_location_details: Optional[str] = None
     default_duration_minutes: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_volunteer_setup_minutes: Optional[int] = Field(
+        None, ge=0, le=MAX_VOLUNTEER_SETUP_MINUTES
+    )
     requires_rsvp: Optional[bool] = None
     max_attendees: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     is_mandatory: Optional[bool] = None
@@ -1656,6 +1697,7 @@ class EventTemplateResponse(UTCResponseBase):
     default_location: Optional[str] = None
     default_location_details: Optional[str] = None
     default_duration_minutes: Optional[int] = None
+    default_volunteer_setup_minutes: Optional[int] = None
     requires_rsvp: bool
     max_attendees: Optional[int] = None
     is_mandatory: bool
@@ -1685,6 +1727,7 @@ class EventTemplateStarter(BaseModel):
     description: str
     event_type: str
     default_duration_minutes: int
+    default_volunteer_setup_minutes: Optional[int] = None
     staffing_roles: List[StaffingRoleNeed]
     # The same roles in the department's own labels, for display.
     roles_summary: str = ""
@@ -1835,11 +1878,9 @@ class RecurringEventCreate(BaseModel):
         le=6,
         description="For monthly_weekday/annually_weekday: weekday (0=Mon, 6=Sun)",
     )
-    recurrence_week_ordinal: Optional[int] = Field(
+    recurrence_week_ordinal: Optional[WeekOrdinal] = Field(
         None,
         description="Which occurrence: 1=first, 2=second, ..., 5=fifth, -1=last",
-        ge=INT32_MIN,
-        le=INT32_MAX,
     )
     recurrence_month: Optional[int] = Field(
         None,
@@ -1848,7 +1889,7 @@ class RecurringEventCreate(BaseModel):
         description="For annually_weekday: target month (1=Jan, 12=Dec)",
     )
 
-    recurrence_exceptions: Optional[List[str]] = None
+    recurrence_exceptions: Optional[List[SkippedDate]] = None
 
     # Event settings (same as EventCreate)
     requires_rsvp: bool = False

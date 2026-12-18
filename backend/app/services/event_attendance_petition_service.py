@@ -58,6 +58,7 @@ from app.services.event_service import (
     attendance_locked_error,
 )
 from app.services.notifications_service import NotificationsService
+from app.services.suspension_policy import is_suspended
 from app.utils.org_timezone import format_in_org_timezone
 
 # How long after an event ends a member may still ask. Long enough to cover a
@@ -219,7 +220,13 @@ class EventAttendancePetitionService:
         them the moment they finish. Reported to the event page as
         ``can_review_attendance_requests``, so the page offers the card to
         exactly those the API serves.
+
+        A suspended reviewer who may sign in holds none of it: not the
+        organizer's or a fallback holder's routing, and not a request they
+        decided before (app/services/suspension_policy.py).
         """
+        if is_suspended(reviewer):
+            return False
         if can_review(event, reviewer):
             return True
         rows = (
@@ -290,6 +297,15 @@ class EventAttendancePetitionService:
         may decide any of them. Their own requests are left out either way,
         since nobody decides their own.
         """
+        if is_suspended(reviewer):
+            # Suspended, they are routed nothing; their permissions are
+            # already withheld, so include_all is refused below as well.
+            if include_all:
+                raise PermissionError(
+                    "Only an event manager can list every department's attendance "
+                    "requests"
+                )
+            return []
         if include_all and not user_has_permission(reviewer, EVENT_MANAGER_PERMISSION):
             raise PermissionError(
                 "Only an event manager can list every department's attendance "
@@ -833,6 +849,7 @@ class EventAttendancePetitionService:
                     f"{petition.reason}\n\n{next_step_text}",
                     event,
                     "Review Request",
+                    db=self.db,
                 )
         except Exception:
             # The request is committed; a failed notice must not un-commit it
@@ -939,6 +956,7 @@ class EventAttendancePetitionService:
                     body,
                     event,
                     "View Event",
+                    db=self.db,
                 )
         except Exception:
             logger.exception(
@@ -969,6 +987,8 @@ class EventAttendancePetitionService:
         body_text: str,
         event: Event,
         button_label: str,
+        *,
+        db: AsyncSession,
     ) -> None:
         from app.services.email_service import EmailService, wrap_email_body
 
@@ -985,6 +1005,8 @@ class EventAttendancePetitionService:
             subject=subject,
             html_body=html_body,
             text_body=f"{body_text}\n\n{button_label}: {url}",
+            db=db,
+            template_type="event_attendance_request",
         )
 
 

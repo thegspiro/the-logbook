@@ -17,7 +17,9 @@ page.
 minutes API and takes the public minutes page down; no data is deleted.
 
 The pages are under **Governance** in the navigation: **Minutes** (`/minutes`)
-and **Action Items** (`/action-items`).
+and **Action Items** (`/action-items`). Both follow the Meeting Minutes switch:
+with it off, `/action-items` shows **Meeting Minutes is not enabled** and
+Quick Add no longer offers **Add an action item**.
 
 ## Meetings and minutes are two records
 
@@ -62,8 +64,11 @@ not found.
 
 ## The life of a set of minutes
 
-The screens use **Circulated for review** and **Adopted**; the API's statuses
-are `submitted` and `approved`.
+The screens use **Circulated for review**, **Adopted** and **Returned for
+changes**; the API's statuses are `submitted`, `approved` and `rejected`. Since
+2026-12-13 the minutes page says **Returned for changes** too (it badged them
+"Rejected"), heads the officer's reason **What needs to change:**, and the
+**Return Minutes for Changes** dialog confirms with **Send back**.
 
 ```
 Draft ──Circulate for Review──> Circulated ──Adopt Minutes──> Adopted ──Reopen for Correction──> Draft
@@ -111,7 +116,8 @@ reopening keeps them on file and the corrected version starts unsigned.
 A version approved while the minutes were **executive** stays with members who
 manage minutes even if the minutes are later retyped and approved as another
 meeting type _(2026-11-30, MM7-7)_; whether the type may change at all after
-an approval is an open owner decision (MM7-8).
+an approval was decided on 2026-12-16: the type is locked once any version is
+approved (MM7-8, not yet built).
 
 ## Roll call and quorum
 
@@ -124,6 +130,27 @@ are switched on, and excused, absent and guests never do. A quorum set as a
 number of members is met at that number or more; a fractional number rounds up
 and the requirement is never below one _(2026-11-26; it rounded down)_. The roll can start from a suggestion: the linked event's
 check-ins (guests included), or the active member list with everyone absent.
+
+**Adopted minutes keep the bar they were graded against** _(2026-12-15,
+#5260)_. `meeting_minutes` gains `quorum_required` and `quorum_basis` (the
+description, such as "50.0% of 40 active members = 20 required"; migration
+`5d393e8331be`, nullable, no backfill). `QuorumService.calculate_quorum`
+writes them beside `quorum_met` / `quorum_count` on every calculation and, for
+approved minutes that have them, returns all four as stored without reading
+the roster. Before, the result was stored but the required count and its
+description were rebuilt from today's roster, so a department that had grown
+could read "quorum met, 20 present, 30 required" on a ratified record. Minutes
+approved before the bar was recorded fall back to today's figures. The two
+values are sealed into the approved-version snapshot when present, so a
+snapshot sealed before still verifies. The `/quorum` response shape is
+unchanged; the minutes page shows only Met / Not Met and the count.
+
+**"Quorum checking not enabled" is no result, not a pass.** With the rule
+off, a draft's stored `quorum_met`, `quorum_count` and `quorum_required` are
+cleared and `quorum_basis` reads "Quorum checking not enabled", so the minutes
+page, the printed minutes and the published copy state no quorum result
+instead of an earlier one. Approved minutes are never rewritten; `/quorum`
+still answers met with 0 / 0.
 
 What the minutes **print** can be narrower than what they record — all statuses,
 present and excused, or present only — set under **Minutes → Settings →
@@ -151,6 +178,9 @@ existed before keeps naming everyone until it changes the setting.
 - **How each member voted is never printed or published** — the PDF and the
   published copies show totals and the result only.
 - A motion can link to the election and ballot item that decided it.
+- A motion's result reads **Pending**, **Passed**, **Failed**, **Tabled** or
+  **Withdrawn**, capitalized on the badge as in the result picker; the badge
+  used to print the stored lowercase code.
 
 ## Election results
 
@@ -383,6 +413,23 @@ period, waived meetings and meetings during leave, and a **Voting** column.
     index already leads on `meeting_id`.
   - Viewing and removing a request's documents (#4619, #4645) applies to
     training requests only: the meeting policy takes no documents.
+- **Added 2026-12-15** (member guide:
+  [Events & Meetings](https://github.com/thegspiro/the-logbook/blob/main/docs/training/04-events-meetings.md#business-meeting-waiver-report-2026-12-15)):
+  - **Waiver report** at `/minutes/attendance/waiver-report`
+    (`meetings.manage`; the **Waiver report** button on Meeting Attendance),
+    from `GET /meetings/waiver-requests/report` and `/report/export` (CSV).
+    No reason or category; each page and export is audited (#5289).
+  - **Withdraw all _n_** on the meeting page's waiver card withdraws the
+    series' requests still pending, through
+    `POST /meetings/waiver-requests/series/{batch_id}/withdraw`, with one
+    email per decider (#5279, #5293).
+  - **Show all sessions** in the queue loads a series past the first 50
+    (`?series=`) before **Approve all** (#5277).
+  - **Closing warnings**: deciders get a list two days before a request's
+    last open day and on it; on the last day the Chief and the President are
+    told too, and a member whose request waits on them is reminded (#5283,
+    #5296; migration `28d4027b4355`). The deciders' email follows **Event
+    officer duties**.
 
 ## Minutes settings
 

@@ -1208,7 +1208,7 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
       },
       async () => {
         await page.goto('/members?status=active');
-        await main.getByRole('heading', { name: 'Membership Management' }).waitFor({ timeout: 15_000 });
+        await main.getByRole('heading', { name: 'Members', exact: true }).waitFor({ timeout: 15_000 });
         await main.getByRole('link', { name: 'Casey Nguyen', exact: true }).waitFor();
         await settle(page);
       }

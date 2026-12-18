@@ -20,7 +20,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ size = 'md', mes
   };
 
   const spinner = (
-    <div className="text-center" role="status" aria-live="polite" aria-atomic="true">
+    <div className="text-center" role="status" aria-live="polite" aria-atomic="true" data-loading-indicator="">
       <div
         className={`inline-block animate-spin rounded-full ${sizeClasses[size]} border-red-600`}
         aria-hidden="true"

@@ -8,6 +8,8 @@ const PERMISSIONS = [
   'fundraising.manage',
   'grants.view',
   'grants.manage',
+  'finance.view',
+  'finance.manage',
 ];
 const CREATED = '2026-10-14T15:30:00Z';
 
@@ -120,6 +122,8 @@ const grantApplication = {
     description: 'Self-contained breathing apparatus packs, spare cylinders and RIT bags for all front-line engines',
     amountBudgeted: '284500.00',
     amountSpent: '143250.80',
+    amountCommitted: '0.00',
+    amountRemaining: '141249.20',
     federalShare: null,
     localMatch: null,
     notes: null,
@@ -145,6 +149,23 @@ const grantApplication = {
     createdBy: null,
     createdAt: '2026-09-15T00:00:00Z',
     updatedAt: '2026-09-15T00:00:00Z',
+    // Alternate hand-entered rows (with actions) and Finance rows (with a
+    // document link and no actions), so both shapes are measured.
+    ...(i % 2 === 0
+      ? {
+          source: 'manual',
+          financeEntityType: null,
+          financeEntityId: null,
+          financeDocumentId: null,
+          financeDocumentNumber: null,
+        }
+      : {
+          source: 'finance',
+          financeEntityType: 'purchase_request',
+          financeEntityId: `pr-${i}`,
+          financeDocumentId: `pr-${i}`,
+          financeDocumentNumber: 'PR-2026-00042',
+        }),
   })),
   complianceTasks: [],
   grantNotes: [],
@@ -190,7 +211,8 @@ test.describe('Donors table fits its card', () => {
 });
 
 // A grant's Expenditures tab: date, a long description, a long vendor kept on
-// one line, a six-digit amount, the budget category, receipt and actions.
+// one line, a six-digit amount, the budget category, its source (a Finance
+// document link or "Recorded outside Finance"), receipt and actions.
 test.describe('Grant expenditures table fits its card', () => {
   for (const viewport of [{ name: 'iPhone 390x844', width: 390, height: 844 }, ...TABLE_FIT_VIEWPORTS]) {
     test(`/grants/applications/:id Expenditures tab — ${viewport.name}`, async ({ page }) => {

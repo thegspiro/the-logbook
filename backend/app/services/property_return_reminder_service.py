@@ -451,6 +451,12 @@ class PropertyReturnReminderService:
                     subject=subject,
                     html_body=html_body,
                     text_body=text_body,
+                    db=self.db,
+                    template_type=EmailTemplateType.PROPERTY_RETURN_REMINDER.value,
+                    # The member's notice is sent without the template's
+                    # copies, as it always was: the officers get the summary
+                    # below instead.
+                    apply_template_copies=False,
                 )
                 member_sent = success > 0
             except Exception as e:
@@ -529,6 +535,8 @@ class PropertyReturnReminderService:
                     subject=admin_subject,
                     html_body=admin_html,
                     text_body=f"{reminder_label} overdue property: {member.display_name} - {items_info['count']} items (${items_info['total_value']:,.2f})",
+                    db=self.db,
+                    template_type="property_return_officer_summary",
                 )
                 admin_sent = success > 0
             except Exception as e:

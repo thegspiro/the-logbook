@@ -20,8 +20,16 @@ each platform's full procedure lives on its own page.
 | Synology NAS, Proxmox                   | Docker Compose                     | [Production → Cloud Platforms](Deployment-Production#cloud-platforms)                                                                                                                                                                                                                                                                                                                                                                                            |
 | Local development                       | `npm run dev`                      | [Development Setup](#development-setup)                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-**Versions** _(2026-12-06)_. The current release is **1.0.0-rc.1**, the first
-release candidate, meant for a pilot in one department. Each install serves one
+**Several departments on one host** _(2026-12-16)_: each department gets its
+own install — its own clone, `.env`, database, backups and hostname — set up
+with `./install.sh --docker --department <name> --port <port>` behind the
+host's nginx. Follow
+[DEPARTMENT_INSTALLS.md](https://github.com/thegspiro/the-logbook/blob/main/docs/DEPARTMENT_INSTALLS.md)
+once per department.
+
+**Versions** _(2026-12-15)_. The first published release is **1.0.0-rc.2**, a
+release candidate meant for a pilot in one department (1.0.0-rc.1 was named
+but never published). Each install serves one
 department, with its own data, settings and backups. To run a published
 version rather than building from source, see
 [Docker → Docker Image Publishing](Deployment-Docker#docker-image-publishing).
@@ -122,8 +130,9 @@ For MySQL and Redis on the host, set `DB_HOST=127.0.0.1` and
 the template. Use the ports and credentials of the running services, not
 the template placeholders.
 
-Open `http://localhost:3000`; Vite proxies `/api` to the backend
-(`VITE_BACKEND_URL`, default `http://localhost:3001`). API docs are at
+Open `http://localhost:3000`; Vite proxies `/api` to `http://localhost:3001`.
+For a different backend address, set `VITE_BACKEND_URL` in the shell that
+starts Vite. API docs are at
 `http://localhost:3001/docs` while `ENABLE_DOCS=true`.
 
 Details: [Backend Development](Development-Backend) ·
@@ -147,6 +156,37 @@ Details: [Backend Development](Development-Backend) ·
 5. **Review security settings:** [Security Configuration](Configuration-Security)
    and [Security Overview](Security-Overview).
 6. **Create users and roles:** [Role System](Role-System).
+7. **Public website (optional).** It is served on a port of its own
+   (`PUBLIC_SITE_PORT`) and needs a hostname of its own, such as
+   `www.yourdepartment.org`; see [Public Website](Public-Website#serving-it-operators).
+   A proxy you already run (Nginx Proxy Manager, Traefik, Caddy, a Cloudflare
+   Tunnel) just gets a proxy host for that port. With a host-installed nginx
+   or the Compose `production` profile, `setup-ssl.sh` neither adds the server
+   block nor requests the certificate, so do both by hand _(accepted for 1.0,
+   owner decision 2026-12-16)_. For a host-installed nginx:
+
+   ```bash
+   # 1. Point the hostname's DNS at this server.
+   # 2. Copy the example and set the hostname in it.
+   sudo cp infrastructure/nginx/public-site.conf.example \
+     /etc/nginx/sites-available/logbook-public-site
+   sudo sed -i 's/www\.yourdepartment\.org/www.example.org/g' \
+     /etc/nginx/sites-available/logbook-public-site
+   # 3. Enable only its port-80 block first (comment out the `listen 443`
+   #    server block): nginx refuses a certificate path that does not exist.
+   sudo ln -s /etc/nginx/sites-available/logbook-public-site /etc/nginx/sites-enabled/
+   sudo nginx -t && sudo systemctl reload nginx
+   # 4. Request the certificate through that block's ACME location.
+   sudo certbot certonly --webroot -w /var/www/certbot -d www.example.org
+   # 5. Uncomment the 443 block, then test and reload.
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+   The renewal timer `setup-ssl.sh` installed runs `certbot renew`, which
+   renews this certificate too. Under the Compose `production` profile, mount
+   the file as `/etc/nginx/conf.d/public-site.conf`, change the upstream to
+   `server frontend:8080;` and point the certificate paths at
+   `/etc/nginx/ssl/`, as the file's header says.
 
 ---
 

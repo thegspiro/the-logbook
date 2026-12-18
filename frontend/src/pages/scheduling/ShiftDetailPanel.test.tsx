@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { DRIVER_NOT_QUALIFIED_CODE, SEAT_NOT_GRANTED_CODE } from '../../constants/enums';
+import { DRIVER_NOT_QUALIFIED_CODE, SEAT_NOT_GRANTED_CODE, SEAT_REQUIREMENT_NOT_MET_CODE } from '../../constants/enums';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { ShiftDetailPanel } from './ShiftDetailPanel';
 import { schedulingService } from '../../modules/scheduling/services/api';
+import { medicalScreeningService } from '../../modules/medical-screening/services/api';
 import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
 import { formatTime } from '../../utils/dateFormatting';
 import toast from 'react-hot-toast';
@@ -45,6 +46,23 @@ vi.mock('../../modules/scheduling/services/api', () => ({
     deleteShift: vi.fn().mockResolvedValue(undefined),
     withdrawSignup: vi.fn().mockResolvedValue({}),
     createAssignment: vi.fn().mockResolvedValue({}),
+  },
+}));
+
+// Every module is on unless a test says otherwise.
+const modulesOn = vi.hoisted(() => ({ medicalScreening: true }));
+vi.mock('../../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({
+    enabledModules: null,
+    isModuleOn: (key: string) => key !== 'medical_screening' || modulesOn.medicalScreening,
+    isLoading: false,
+  }),
+}));
+
+// Nothing on a shift needs medical clearance unless a test says so.
+vi.mock('../../modules/medical-screening/services/api', () => ({
+  medicalScreeningService: {
+    getShiftClearance: vi.fn().mockResolvedValue({ enforcement: 'off', seats: [] }),
   },
 }));
 
@@ -103,12 +121,15 @@ const schedulingStoreState = vi.hoisted(() => ({
 // actor-relative — a `scheduling.manage` holder is never bounded by it — so a
 // blanket `() => true` cannot exercise the officer path at all.
 const grantedPermissions = vi.hoisted(() => ({ current: null as string[] | null }));
+// The signed-in account's is_active: false only for a suspended member whose
+// department lets them sign in.
+const viewerActive = vi.hoisted(() => ({ current: true }));
 
 vi.mock('../../stores/authStore', () => {
   // Callable and carrying getState, as the real store is: consumers that read
   // it outside React (the org-scoped scheduling settings cache) use the latter.
   const state = () => ({
-    user: { id: 'user-1' },
+    user: { id: 'user-1', is_active: viewerActive.current },
     checkPermission: (permission: string) =>
       grantedPermissions.current === null || grantedPermissions.current.includes(permission),
   });
@@ -558,6 +579,20 @@ describe('ShiftDetailPanel "Assign someone" and the assign grant', () => {
       <ShiftDetailPanel shift={{ ...upcoming, shift_officer_id: 'user-1' } as never} onClose={vi.fn()} />
     );
     expect(await screen.findByRole('button', { name: /Assign someone/ })).toBeInTheDocument();
+  });
+
+  it('is not offered to a suspended officer, whom the server does not let assign', async () => {
+    grantedPermissions.current = [];
+    viewerActive.current = false;
+    try {
+      renderWithRouter(
+        <ShiftDetailPanel shift={{ ...upcoming, shift_officer_id: 'user-1' } as never} onClose={vi.fn()} />
+      );
+      await screen.findByText('Crew Roster');
+      expect(screen.queryByRole('button', { name: /Assign someone/ })).not.toBeInTheDocument();
+    } finally {
+      viewerActive.current = true;
+    }
   });
 });
 
@@ -1512,6 +1547,207 @@ describe('ShiftDetailPanel — officer override for an ungranted custom seat', (
     );
     expect(screen.queryByRole('button', { name: 'Assign anyway' })).not.toBeInTheDocument();
     expect(mockCreate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ShiftDetailPanel — a seat that needs medical clearance', () => {
+  // Owner decisions, 2026-12-14: under block, a member who is not cleared is
+  // refused the seat with LB-SCHED-005, which a scheduling manager may
+  // override with a reason that is audited and never noted on the assignment.
+  // Only medical_screening.view holders see who is cleared.
+  const futureShift = {
+    ...shift,
+    shift_date: '2099-03-01',
+    start_time: '2099-03-01T08:00:00Z',
+    end_time: '2099-03-01T16:00:00Z',
+    apparatus_positions: [
+      { position: 'firefighter', required: true },
+      { position: 'firefighter', required: true },
+    ],
+  };
+  const mockCreate = vi.mocked(schedulingService.createAssignment);
+  const mockClearance = vi.mocked(medicalScreeningService.getShiftClearance);
+  const mockAssignments = vi.mocked(schedulingService.getShiftAssignments);
+  const refused = (code: string, detail: string) => ({
+    response: { status: 400, statusText: 'Bad Request', data: { code, detail } },
+  });
+  const notMet = refused(
+    SEAT_REQUIREMENT_NOT_MET_CODE,
+    'This member does not currently meet a requirement the department set for the Firefighter seat.'
+  );
+
+  beforeEach(() => {
+    mockCreate.mockReset();
+    mockCreate.mockResolvedValue({} as never);
+    mockClearance.mockReset();
+    mockClearance.mockResolvedValue({ enforcement: 'off', seats: [] });
+    mockAssignments.mockReset();
+    mockAssignments.mockResolvedValue([]);
+    vi.mocked(toast.error).mockClear();
+    schedulingStoreState.members = [{ id: 'member-9', label: 'Pat Doe' }] as never;
+  });
+
+  afterEach(() => {
+    schedulingStoreState.members = [];
+    grantedPermissions.current = null;
+    mockAssignments.mockReset();
+    mockAssignments.mockResolvedValue([]);
+    mockClearance.mockReset();
+    mockClearance.mockResolvedValue({ enforcement: 'off', seats: [] });
+  });
+
+  const assignPat = async (user: ReturnType<typeof userEvent.setup>) => {
+    renderWithRouter(<ShiftDetailPanel shift={futureShift as never} onClose={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: /Assign someone/ }));
+    await user.selectOptions(screen.getByRole('listbox', { name: 'Select a member' }), 'member-9');
+    await user.click(screen.getByRole('button', { name: 'Assign' }));
+  };
+
+  it('offers a manager the override, audited only, and retries with it', async () => {
+    mockCreate.mockRejectedValueOnce(notMet);
+    const user = userEvent.setup();
+    await assignPat(user);
+
+    const reason = await screen.findByRole('textbox', { name: 'Reason' });
+    expect(screen.getByText('Saved in the audit log only, not on the assignment.')).toBeInTheDocument();
+    await user.type(reason, 'Chief approved');
+    await user.click(screen.getByRole('button', { name: 'Assign anyway' }));
+
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(2));
+    expect(mockCreate.mock.calls[1]?.[1]).toMatchObject({
+      user_id: 'member-9',
+      override_medical_clearance: true,
+      override_medical_clearance_reason: 'Chief approved',
+    });
+    expect(mockCreate.mock.calls[1]?.[1]).not.toHaveProperty('override_seat_eligibility');
+    // override_reason is written on the notes the crew reads.
+    expect(mockCreate.mock.calls[1]?.[1]).not.toHaveProperty('override_reason');
+  });
+
+  it('carries a seat override into the clearance override that follows it', async () => {
+    mockCreate
+      .mockRejectedValueOnce(refused(SEAT_NOT_GRANTED_CODE, 'No rank grants the Firefighter seat'))
+      .mockRejectedValueOnce(notMet);
+    const user = userEvent.setup();
+    await assignPat(user);
+
+    await user.type(await screen.findByRole('textbox', { name: 'Reason' }), 'Short crew');
+    await user.click(screen.getByRole('button', { name: 'Assign anyway' }));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Saved in the audit log only, not on the assignment.')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Reason' }), 'Chief approved');
+    await user.click(screen.getByRole('button', { name: 'Assign anyway' }));
+
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(3));
+    expect(mockCreate.mock.calls[2]?.[1]).toMatchObject({
+      override_seat_eligibility: true,
+      override_reason: 'Short crew',
+      override_medical_clearance: true,
+      override_medical_clearance_reason: 'Chief approved',
+    });
+  });
+
+  it('shows the refusal, not the offer, to an assigner without manage', async () => {
+    grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
+    mockCreate.mockRejectedValueOnce(notMet);
+    const user = userEvent.setup();
+    await assignPat(user);
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('does not currently meet a requirement'))
+    );
+    expect(screen.queryByRole('button', { name: 'Assign anyway' })).not.toBeInTheDocument();
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+  });
+
+  const crew = [
+    { id: 'a-1', user_id: 'user-2', user_name: 'Cleared Member', position: 'firefighter', status: 'assigned' },
+    { id: 'a-2', user_id: 'user-3', user_name: 'Lapsed Member', position: 'firefighter', status: 'assigned' },
+  ];
+
+  it('badges each gated seat for a medical screening viewer', async () => {
+    grantedPermissions.current = ['scheduling.view', 'medical_screening.view'];
+    mockAssignments.mockResolvedValue(crew as never);
+    mockClearance.mockResolvedValue({
+      enforcement: 'warn',
+      seats: [
+        { assignment_id: 'a-1', user_id: 'user-2', position: 'firefighter', state: 'cleared' },
+        { assignment_id: 'a-2', user_id: 'user-3', position: 'firefighter', state: 'not_cleared' },
+      ],
+    });
+    renderWithRouter(<ShiftDetailPanel shift={futureShift as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByText('Not medically cleared')).toBeInTheDocument();
+    expect(screen.getByText('Medically cleared')).toBeInTheDocument();
+    expect(mockClearance).toHaveBeenCalledWith('shift-1');
+  });
+
+  it('grades again when the shift moves to another date, showing no stale badge', async () => {
+    mockAssignments.mockResolvedValue(crew as never);
+    const mockGetShift = vi.mocked(schedulingService.getShift);
+    let moved = false;
+    mockGetShift.mockReset();
+    mockGetShift.mockImplementation((() =>
+      Promise.resolve(moved ? { ...futureShift, shift_date: '2100-03-01' } : null)) as never);
+    mockClearance.mockImplementation((() =>
+      moved
+        ? new Promise(() => undefined)
+        : Promise.resolve({
+            enforcement: 'warn',
+            seats: [{ assignment_id: 'a-2', user_id: 'user-3', position: 'firefighter', state: 'cleared' }],
+          })) as never);
+    try {
+      const user = userEvent.setup();
+      await assignPat(user);
+      expect(await screen.findByText('Medically cleared')).toBeInTheDocument();
+      const asked = mockClearance.mock.calls.length;
+
+      // The same crew comes back with the shift a year later; the answer on
+      // screen was for the old date.
+      moved = true;
+      await user.click(await screen.findByRole('button', { name: /Assign someone/ }));
+      await user.selectOptions(screen.getByRole('listbox', { name: 'Select a member' }), 'member-9');
+      await user.click(screen.getByRole('button', { name: 'Assign' }));
+
+      await waitFor(() => expect(mockClearance.mock.calls.length).toBeGreaterThan(asked));
+      expect(screen.queryByText('Medically cleared')).not.toBeInTheDocument();
+    } finally {
+      mockGetShift.mockReset();
+      mockGetShift.mockResolvedValue(null as never);
+    }
+  });
+
+  it('never asks for, or shows, clearance to anyone else', async () => {
+    grantedPermissions.current = ['scheduling.view', 'scheduling.manage'];
+    mockAssignments.mockResolvedValue(crew as never);
+    renderWithRouter(<ShiftDetailPanel shift={futureShift as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByText('Lapsed Member')).toBeInTheDocument();
+    expect(mockClearance).not.toHaveBeenCalled();
+    expect(screen.queryByText(/medically cleared/i)).not.toBeInTheDocument();
+  });
+
+  it('asks nothing of a department without medical screening', async () => {
+    grantedPermissions.current = ['scheduling.view', 'medical_screening.view'];
+    modulesOn.medicalScreening = false;
+    mockAssignments.mockResolvedValue(crew as never);
+    try {
+      renderWithRouter(<ShiftDetailPanel shift={futureShift as never} onClose={vi.fn()} />);
+      expect(await screen.findByText('Lapsed Member')).toBeInTheDocument();
+      expect(mockClearance).not.toHaveBeenCalled();
+      expect(screen.queryByText(/Medical clearance could not be loaded/)).not.toBeInTheDocument();
+    } finally {
+      modulesOn.medicalScreening = true;
+    }
+  });
+
+  it('says so when the clearance could not be loaded', async () => {
+    grantedPermissions.current = ['scheduling.view', 'medical_screening.view'];
+    mockAssignments.mockResolvedValue(crew as never);
+    mockClearance.mockRejectedValue(new Error('down'));
+    renderWithRouter(<ShiftDetailPanel shift={futureShift as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByText(/Medical clearance could not be loaded/)).toBeInTheDocument();
   });
 });
 

@@ -26,6 +26,7 @@ from sqlalchemy.sql import Select
 from starlette.types import Receive, Scope, Send
 
 from app.api.dependencies import require_permission, require_stepup
+from app.api.v1.endpoints.audit_logs import audit_rows_visible_to
 from app.core.audit import (
     audit_logger,
     get_audit_log_status,
@@ -519,7 +520,10 @@ async def get_audit_log_entries(
     # user_id and resolved membership from the user's *current* org rather than
     # the row's stamp.) Without this, any org's leadership could read every
     # organization's audit trail.
-    org_filter = AuditLog.organization_id == str(current_user.organization_id)
+    org_filter = and_(
+        AuditLog.organization_id == str(current_user.organization_id),
+        audit_rows_visible_to(current_user),
+    )
 
     query = select(AuditLog).where(org_filter).order_by(AuditLog.id.desc())
     count_query = select(func.count()).select_from(AuditLog).where(org_filter)

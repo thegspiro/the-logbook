@@ -18,16 +18,20 @@
  */
 
 import { FACILITY_ENTRY_PERMISSIONS } from '../facilities/routes';
+import { APPARATUS_ENTRY_PERMISSIONS } from '../apparatus/routes';
+import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../integrations/routes';
 import { MEDICAL_VIEW_PERMISSIONS } from '../medical-supplies/routes';
 import { LEGAL_DOCUMENTS_PERMISSIONS } from '../governance/routes';
 import { VIEW_OTHER_MEMBER_ID_CARD_PERMISSIONS } from '../../utils/memberIdCardAccess';
 import {
   MEMBERS_SETTINGS_ANY_PERMISSION,
   MEMBERS_SETTINGS_EVOC_GATE,
+  MEMBERS_SETTINGS_HOURS_BOARD_GATE,
   MEMBERS_SETTINGS_IDS_GATE,
   MEMBERS_SETTINGS_RANKS_GATE,
   MEMBERS_SETTINGS_TIERS_GATE,
   MEMBERS_SETTINGS_LEAVE_GATE,
+  MEMBERS_SETTINGS_SUSPENSION_GATE,
   MEMBERS_SETTINGS_VISIBILITY_GATE,
 } from '../membership/routes';
 
@@ -47,6 +51,7 @@ export interface TestPageEntry {
   permission?: string;
   /** `requiredAnyPermission` on the route — any one of these opens it. */
   anyPermission?: readonly string[];
+  additionalAnyPermission?: readonly string[];
   /** `requiredRole` on the route. */
   role?: string;
   /** `requiredModule` — the organization must have this module switched on. */
@@ -92,7 +97,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/settings/account', label: 'Account settings (legacy URL)', redirectsTo: '/account' },
       { path: '/governance/org-chart', label: 'Org Chart' },
       { path: '/governance/legal', label: 'Legal Documents', anyPermission: LEGAL_DOCUMENTS_PERMISSIONS },
-      { path: '/action-items', label: 'Action Items' },
+      { path: '/action-items', label: 'Action Items', module: 'minutes' },
       { path: '/documents', label: 'Documents', note: 'Folder tree, upload, permissions on a folder' },
     ],
   },
@@ -260,6 +265,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/members/:userId/training', label: 'Member training history', module: 'training' },
       { path: '/members/my-crew', label: 'My crew' },
       { path: '/members/leave-requests', label: 'Leave requests' },
+      { path: '/members/hours-board', label: 'Hours board' },
       { path: '/members/:userId/id-card', label: 'Member ID card' },
       {
         path: '/members/print-labels',
@@ -277,6 +283,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/members/admin/edit/:userId', label: 'Edit member (admin)', permission: 'members.manage' },
       { path: '/members/admin/history/:userId', label: 'Member audit history', permission: 'members.manage' },
       { path: '/members/admin/waivers', label: 'Waiver management', permission: 'members.manage' },
+      { path: '/members/admin/reporting-lines', label: 'Reporting lines', permission: 'members.manage' },
       { path: '/members/admin/id-cards', label: 'Member ID cards', permission: 'members.manage_id_cards' },
       {
         path: '/members/admin/settings',
@@ -309,12 +316,22 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         anyPermission: MEMBERS_SETTINGS_LEAVE_GATE,
       },
       {
+        path: '/members/admin/settings/suspension',
+        label: 'Members settings — suspension',
+        anyPermission: MEMBERS_SETTINGS_SUSPENSION_GATE,
+      },
+      {
+        path: '/members/admin/settings/hours-board',
+        label: 'Members settings — hours board',
+        anyPermission: MEMBERS_SETTINGS_HOURS_BOARD_GATE,
+      },
+      {
         path: '/members/admin/settings/evoc',
         label: 'Members settings — EVOC levels',
         anyPermission: MEMBERS_SETTINGS_EVOC_GATE,
       },
       { path: '/admin/members', label: 'Members admin (legacy URL)', redirectsTo: '/members/admin' },
-      { path: '/members/add', label: 'Add member (legacy URL)', redirectsTo: '/members/admin?tab=add' },
+      { path: '/members/add', label: 'Add member', permission: 'users.create' },
       { path: '/members/import', label: 'Import members (legacy URL)', redirectsTo: '/members/admin?tab=import' },
     ],
   },
@@ -953,7 +970,8 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/apparatus/:id/edit',
         label: 'Edit apparatus',
-        anyPermission: ['apparatus.edit', 'apparatus.manage'],
+        anyPermission: APPARATUS_ENTRY_PERMISSIONS,
+        additionalAnyPermission: ['apparatus.edit', 'apparatus.manage'],
         module: 'apparatus',
       },
       {
@@ -1064,6 +1082,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/minutes/attendance/waiver-settings',
         label: 'Meeting waiver request settings',
+        permission: 'meetings.manage',
+        module: 'minutes',
+      },
+      {
+        path: '/minutes/attendance/waiver-report',
+        label: 'Meeting waiver request report',
         permission: 'meetings.manage',
         module: 'minutes',
       },
@@ -1252,6 +1276,30 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         module: 'finance',
       },
       {
+        path: '/finance/reimbursement-requests',
+        label: 'Reimbursement requests',
+        anyPermission: FINANCE_REQUEST_READ_GATE,
+        module: 'finance',
+      },
+      {
+        path: '/finance/reimbursement-requests/new',
+        label: 'New reimbursement request',
+        anyPermission: FINANCE_REQUEST_WRITE_GATE,
+        module: 'finance',
+      },
+      {
+        path: '/finance/reimbursement-requests/:id',
+        label: 'Reimbursement request detail',
+        anyPermission: FINANCE_EXPENSE_READ_GATE,
+        module: 'finance',
+      },
+      {
+        path: '/finance/reimbursement-requests/:id/edit',
+        label: 'Edit reimbursement request',
+        anyPermission: FINANCE_REQUEST_WRITE_GATE,
+        module: 'finance',
+      },
+      {
         path: '/finance/my-dues',
         label: 'My dues',
         note: "The member's own dues: owed, paid, due dates and late fees; empty for a member with none",
@@ -1270,6 +1318,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/finance/settings/quickbooks',
         label: 'QuickBooks export settings',
+        permission: 'finance.manage',
+        module: 'finance',
+      },
+      {
+        path: '/finance/settings/reimbursement-types',
+        label: 'Reimbursement types',
         permission: 'finance.manage',
         module: 'finance',
       },
@@ -1563,11 +1617,16 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         permission: 'positions.manage_permissions',
         note: 'Where the gates on every other row here are granted',
       },
-      { path: '/integrations', label: 'Integrations', permission: 'settings.manage', module: 'integrations' },
+      {
+        path: '/integrations',
+        label: 'Integrations',
+        anyPermission: INTEGRATIONS_ENTRY_PERMISSIONS,
+        module: 'integrations',
+      },
       {
         path: '/integrations/:integrationId',
         label: 'Integration detail',
-        permission: 'settings.manage',
+        permission: 'integrations.manage',
         module: 'integrations',
       },
       {

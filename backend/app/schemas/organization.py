@@ -1298,6 +1298,31 @@ class AppearanceSettings(BaseModel):
     )
 
 
+class SuspensionSettings(BaseModel):
+    """What a suspension stops a member from doing.
+
+    Read by ``app/services/suspension_policy.py``. Every switch defaults to
+    off, which is the behaviour before these existed: a suspended member can
+    neither sign in, attend training and events, nor be scheduled for shifts.
+    A suspended member who may sign in keeps no officer permissions from their
+    positions or rank while suspended.
+    """
+
+    may_sign_in: bool = Field(
+        default=False,
+        description="Suspended members may sign in to see their own records",
+    )
+    may_attend_events: bool = Field(
+        default=False,
+        description="Suspended members may RSVP to, be added to and check in to "
+        "training and events",
+    )
+    may_work_shifts: bool = Field(
+        default=False,
+        description="Suspended members may sign up for and be assigned to shifts",
+    )
+
+
 class FormsSettings(BaseModel):
     """Department-wide settings for the Forms module.
 
@@ -1539,6 +1564,10 @@ class OrganizationSettings(BaseModel):
         default_factory=FormsSettings,
         description="Forms module settings, including the websites that may embed forms",
     )
+    suspension: SuspensionSettings = Field(
+        default_factory=SuspensionSettings,
+        description="What a suspension stops a member from doing",
+    )
 
     # Allow additional settings
     model_config = ConfigDict(extra="allow")
@@ -1755,6 +1784,7 @@ class DualApprovalThresholdsUpdate(BaseModel):
     purchase_request: Optional[int] = Field(None, ge=0, le=9_999_999_999)
     check_request: Optional[int] = Field(None, ge=0, le=9_999_999_999)
     expense_report: Optional[int] = Field(None, ge=0, le=9_999_999_999)
+    reimbursement_request: Optional[int] = Field(None, ge=0, le=9_999_999_999)
 
     # A misspelt type would otherwise be stored and read by nothing.
     model_config = ConfigDict(extra="forbid")
@@ -1768,7 +1798,8 @@ class FinanceSettingsUpdate(BaseModel):
         ge=1,
         le=9_999_999_999,
         description=(
-            "Whole dollars. A purchase request, check request or expense report "
+            "Whole dollars. A purchase request, check request, expense report or "
+            "reimbursement request "
             "of this amount or more needs two different approvers. Null turns "
             "the rule off, which is also the default."
         ),
@@ -1873,6 +1904,7 @@ class OrganizationSettingsUpdate(BaseModel):
     setup: Optional[SetupProgressSettings] = None
     appearance: Optional[AppearanceSettings] = None
     forms: Optional[FormsSettings] = None
+    suspension: Optional[SuspensionSettings] = None
     inventory: Optional[InventorySettingsUpdate] = None
     apparatus: Optional[ApparatusSettingsUpdate] = None
     admin_hours: Optional[AdminHoursSettingsUpdate] = None
@@ -1959,6 +1991,7 @@ class OrganizationSettingsResponse(BaseModel):
     membership_id: MembershipIdSettings = Field(default_factory=MembershipIdSettings)
     appearance: AppearanceSettings = Field(default_factory=AppearanceSettings)
     forms: FormsSettings = Field(default_factory=FormsSettings)
+    suspension: SuspensionSettings = Field(default_factory=SuspensionSettings)
 
     model_config = ConfigDict(from_attributes=True, extra="allow")
 

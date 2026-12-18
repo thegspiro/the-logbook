@@ -454,7 +454,7 @@ const CheckInStationPage: React.FC = () => {
   // reader here would fail on every tap with nothing to explain why.
   if (!integrationsLoading && !cardsEnabled) {
     return (
-      <div className="mx-auto max-w-3xl space-y-6 p-4">
+      <div className="max-w-3xl space-y-6 p-4">
         {header}
         <div className="card p-4 sm:p-6">
           <EmptyState
@@ -469,7 +469,7 @@ const CheckInStationPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-4">
+    <div className="max-w-3xl space-y-6 p-4">
       {header}
 
       <KioskSessionCard />

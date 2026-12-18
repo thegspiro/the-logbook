@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 250" width="540" height="250">
+  <rect width="540" height="250" rx="18" fill="#1e293b"/>
+  <text x="270" y="42" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#f1f5f9">ENGINE 4 · TRAINING PANEL</text>
+  <g stroke-width="8">
+    <circle cx="155" cy="133" r="57" fill="#0f172a" stroke="#38bdf8"/>
+    <circle cx="385" cy="133" r="57" fill="#0f172a" stroke="#fb923c"/>
+  </g>
+  <g fill="#f1f5f9" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="30">
+    <text x="155" y="143">A</text>
+    <text x="385" y="143">B</text>
+  </g>
+</svg>

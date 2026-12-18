@@ -87,7 +87,10 @@ describe('EmailLinkDomainCard', () => {
   it('points a cloud server to the Docker Compose steps rather than a container service', async () => {
     render(<EmailLinkDomainCard />);
     await userEvent.click(await screen.findByRole('button', { name: /Changing it on the server instead/ }));
-    expect(screen.getByText(/A cloud virtual machine/).closest('li')).toHaveTextContent(
+    const cloudItem = screen
+      .getAllByRole('listitem')
+      .find((item) => item.textContent?.startsWith('A cloud virtual machine'));
+    expect(cloudItem).toHaveTextContent(
       'A cloud virtual machine (AWS, Azure, Google Cloud, DigitalOcean): the Docker Compose steps above apply.'
     );
     expect(screen.queryByText(/task definition/)).not.toBeInTheDocument();

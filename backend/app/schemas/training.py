@@ -1012,8 +1012,9 @@ class ComplianceSummary(BaseModel):
     certs_expired: int
     # The member's compliance matrix standing in traffic-light form:
     # compliant "green", at_risk "yellow", non_compliant "red",
-    # "not_applicable"; "exempt" for a compliance-exempt member; or
-    # "not_current_member" for one who has left, who is not graded.
+    # "not_applicable"; "exempt" for a compliance-exempt member, graded all
+    # the same; or "not_current_member" for one who has left, graded as of
+    # ``graded_as_of``.
     compliance_status: str
     # "Compliant", "At Risk", "Non-Compliant", "Exempt", "Not Applicable",
     # "Not a Current Member"
@@ -1021,6 +1022,10 @@ class ComplianceSummary(BaseModel):
     hours_this_year: float
     active_certifications: int
     is_exempt: bool = False
+    # Set for a member who has left: the last day they served, through which
+    # requirements_met / requirements_total were graded. None for a current
+    # member, graded as of today.
+    graded_as_of: Optional[date] = None
 
 
 # ============================================
@@ -1458,6 +1463,8 @@ class BulkImportResponse(BaseModel):
     skipped: int
     failed: int
     errors: List[str]
+    # Rows skipped as already recorded or held for review, with the reason.
+    notices: List[str] = []
 
 
 # ============================================
@@ -1482,8 +1489,8 @@ class HistoricalImportParsedRow(BaseModel):
     training_type: Optional[str] = None
     completion_date: Optional[date] = None
     expiration_date: Optional[date] = None
-    hours_completed: Optional[float] = Field(None, ge=-FLOAT32_MAX, le=FLOAT32_MAX)
-    credit_hours: Optional[float] = Field(None, ge=-FLOAT32_MAX, le=FLOAT32_MAX)
+    hours_completed: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
+    credit_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     certification_number: Optional[str] = None
     issuing_agency: Optional[str] = None
     instructor: Optional[str] = None
@@ -1492,6 +1499,17 @@ class HistoricalImportParsedRow(BaseModel):
     passed: Optional[bool] = None
     notes: Optional[str] = None
     errors: List[str] = []
+    # Matches a record already accepted (or an earlier row of the same file)
+    # with the same hours: not imported, and this says why.
+    duplicate_reason: Optional[str] = Field(None, max_length=500)
+    # Matches one by member, course and date but with different hours: held
+    # until the officer sets import_anyway (owner decision 2026-12-15).
+    review_reason: Optional[str] = Field(None, max_length=500)
+    # The catalog course the review reason was found under (None when it was
+    # matched by name alone). The reason's text does not name the course, so
+    # re-checking after a remap compares this too before keeping an approval.
+    review_course_id: Optional[str] = Field(None, max_length=36)
+    import_anyway: bool = False
 
 
 class UnmatchedCourse(BaseModel):
@@ -1547,6 +1565,12 @@ class HistoricalImportConfirmRequest(BaseModel):
         return validate_enum_value(v, ModelTrainingStatus, "default_status") or v
 
 
+class HistoricalImportRecheckResponse(BaseModel):
+    """The rows again, checked against the courses they were mapped to."""
+
+    rows: List[HistoricalImportParsedRow]
+
+
 class HistoricalImportResult(BaseModel):
     """Result of a confirmed historical import"""
 
@@ -1555,6 +1579,8 @@ class HistoricalImportResult(BaseModel):
     skipped: int
     failed: int
     errors: List[str]
+    # Rows skipped as already recorded or held for review, with the reason.
+    notices: List[str] = []
 
 
 # ============================================

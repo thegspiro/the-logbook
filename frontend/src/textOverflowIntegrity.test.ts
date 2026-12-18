@@ -14,8 +14,10 @@
  *    item of a row flex needs `min-w-0` (or an overflow, or a width of its
  *    own), all the way up — one missing link and the text is never clipped.
  *
- * 2. An email address, a serial number, an asset tag, a file name and a
- *    document's name (usually its file's) have no break opportunities. Rendered as plain text one overflows whatever holds it
+ * 2. An email address, a URL, an IP address, a serial number, an asset tag, a
+ *    file name and a document's name (usually its file's) have no break
+ *    opportunities; a street address has few, and one long token in it is
+ *    enough. Rendered as plain text one overflows whatever holds it
  *    once it is longer than that box, so it needs
  *    `break-all` / `break-words` / `truncate` on itself or a near ancestor.
  *    Table cells are left to the table-fit specs, which measure them.
@@ -149,7 +151,7 @@ const sourceOf = (node: AstNode): string => {
 };
 
 const UNBREAKABLE_NAME =
-  /^(email|\w+_email|\w+Email|serial|serial_number|serialNumber|\w+_serial_number|\w+SerialNumber|filename|fileName|file_name|\w+_filename|\w+_file_name|\w+FileName|asset_tag|assetTag|\w+_asset_tag|\w+AssetTag|(doc|document|attachment)_(name|title)|(doc|document|attachment)(Name|Title))$/;
+  /^(email|\w+_email|\w+Email|serial|serial_number|serialNumber|\w+_serial_number|\w+SerialNumber|filename|fileName|file_name|\w+_filename|\w+_file_name|\w+FileName|asset_tag|assetTag|\w+_asset_tag|\w+AssetTag|(doc|document|attachment)_(name|title)|(doc|document|attachment)(Name|Title)|url|\w+_url|\w+Url|\w+URL|website|address|\w+_address|\w+Address)$/;
 
 /** `doc.name`, `document.title`, `file.name`: a document or upload is named by whoever uploaded it, often after its file. */
 const DOCUMENT_OBJECT = /(^|\.)(doc|document|attachment|file|\w+Doc|\w+Document|\w+Attachment|\w+File)$/;
@@ -249,7 +251,7 @@ describe('text overflow integrity', () => {
     expect(results.flatMap((result) => result.truncate)).toEqual([]);
   });
 
-  it('lets an email, serial number, asset tag, file name or document name wrap or clip (add `break-all` or `truncate`)', () => {
+  it('lets an email, URL, address, serial number, asset tag, file name or document name wrap or clip (add `break-all` or `truncate`)', () => {
     expect(results.flatMap((result) => result.unbreakable)).toEqual([]);
   });
 });

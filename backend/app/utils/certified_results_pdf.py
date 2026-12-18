@@ -30,6 +30,7 @@ from reportlab.platypus import (
     Table,
 )
 
+from app.schemas.election import AWAITING_BALLOT_COUNT_LINE
 from app.utils.election_pdf_style import (
     BOTTOM_MARGIN,
     CONTENT_WIDTH,
@@ -203,6 +204,10 @@ def _layout(
                 "position": None if not contests else "Other candidates",
                 "candidates": results["overall_results"],
                 "is_tie": any(c.get("is_tied") for c in results["overall_results"]),
+                "is_last_place_tie": any(
+                    c.get("tied_for_last") for c in results["overall_results"]
+                ),
+                "runoff_allowed": results.get("overall_runoff_allowed"),
             }
         )
     for position in contests:
@@ -231,19 +236,65 @@ def _layout(
                 ]
             )
         body: List[Any] = [ruled_table(rows, [0.52, 0.14, 0.14, 0.2], winners)]
-        if position.get("is_tie"):
+        if position.get("is_last_place_tie"):
+            # A ranked-choice tie for last place stopped the count; the tie
+            # policy governs a tie for the seat and does not apply here.
+            body += [
+                Spacer(1, 6),
+                panel(
+                    [
+                        Paragraph(
+                            "TIE FOR LAST PLACE in "
+                            f"{esc(contest or 'this election')} — the count "
+                            "stopped with no winner"
+                            + (
+                                ", and the remaining candidates go to a runoff."
+                                if position.get(
+                                    "runoff_allowed", results.get("runoff_allowed")
+                                )
+                                else ". A runoff is called for, but none was "
+                                "created: this election allows no further "
+                                "runoff round."
+                            ),
+                            styles["notice"],
+                        )
+                    ]
+                ),
+            ]
+        elif position.get("is_tie"):
             policy = data.get("election", {}).get("tie_policy") or "co_winners"
             tie_heading = "TIE" if policy == "co_winners" else "UNRESOLVED TIE"
+            # Co-winners fill seats; a tied Yes/No question has none, and the
+            # tally declares no winner on it, so it failed.
+            if results.get("quorum_met") is False:
+                # Quorum failed: the tally cleared every winner, and there is
+                # no outcome for the tie policy to settle.
+                tie_heading = "UNRESOLVED TIE"
+                tie_line = (
+                    "quorum was not met, so no winner is declared and the "
+                    "tie is not resolved"
+                )
+            elif policy == "co_winners" and position.get("vote_type") == "approval":
+                tie_line = "the motion fails; a tied question does not carry"
+            else:
+                tie_line = _TIE_POLICY_LABELS.get(policy, policy)
             body += [
                 Spacer(1, 6),
                 panel(
                     [
                         Paragraph(
                             f"{tie_heading} for {esc(contest or 'this election')} — "
-                            f"{_TIE_POLICY_LABELS.get(policy, policy)}.",
+                            f"{tie_line}.",
                             styles["notice"],
                         )
                     ]
+                ),
+            ]
+        if position.get("awaiting_ballot_count"):
+            body += [
+                Spacer(1, 6),
+                panel(
+                    [Paragraph(esc(AWAITING_BALLOT_COUNT_LINE) + ".", styles["notice"])]
                 ),
             ]
         story.append(section(heading, body, styles))
@@ -251,7 +302,10 @@ def _layout(
     # ── Paper-ballot batches ─────────────────────────────────────────
     batches = data.get("batches", [])
     if batches:
-        rows = [["Status", "Ballots", "Recorded by", "Attested by"]]
+        # ``total_ballots`` sums every race's tally — votes, not sheets — so a
+        # four-sheet batch over three offices reads 11. Ballots is the sheet
+        # count the recorder attested, when one was recorded.
+        rows = [["Status", "Ballots", "Votes", "Recorded by", "Attested by"]]
         for batch in batches:
             rows.append(
                 [
@@ -260,6 +314,11 @@ def _layout(
                             batch.get("status"), esc(batch.get("status"))
                         ),
                         styles["cell"],
+                    ),
+                    (
+                        "—"
+                        if batch.get("ballots_cast") is None
+                        else str(batch["ballots_cast"])
                     ),
                     str(batch.get("total_ballots", 0)),
                     Paragraph(
@@ -275,7 +334,7 @@ def _layout(
         story.append(
             section(
                 "Paper-Ballot Batches",
-                [ruled_table(rows, [0.34, 0.12, 0.27, 0.27], [])],
+                [ruled_table(rows, [0.32, 0.1, 0.1, 0.24, 0.24], [])],
                 styles,
             )
         )
@@ -312,7 +371,9 @@ def _layout(
     # tampering or nothing at all.
     for void in integrity.get("voids") or []:
         officer = void.get("voided_by_name") or "an officer"
-        reason = void.get("reason") or "no reason recorded"
+        reason = (void.get("reason") or "").strip().rstrip(".") or (
+            "no reason recorded"
+        )
         integrity_body.append(
             Paragraph(
                 f"{int(void.get('count') or 0)} vote(s) voided by "

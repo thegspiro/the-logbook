@@ -15,9 +15,11 @@ import time
 import uuid
 from datetime import datetime, timezone
 from email import encoders
+from email.header import decode_header, make_header
 from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.parser import HeaderParser
 from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple, Union
 
 from loguru import logger
@@ -461,6 +463,53 @@ def _summarize_recipients(to_emails: List[str]) -> str:
         used += len(address) + 2
     suffix = f"… (+{len(to_emails) - len(kept)} more)"
     return (", ".join(kept) + suffix)[:320]
+
+
+# A link in a subject can carry a credential: a department's ballot template
+# may put {{ballot_url}} there, whose fragment is the voter's live token, and
+# event-request subjects can carry the requester's private status link.
+# Message History is readable by settings staff, who must not be able to vote
+# or act as the requester, so a stored subject keeps the words and not the
+# link.
+_SUBJECT_LINK_RE = re.compile(r"(?:https?://|www\.)\S+|\btoken=\S+", re.IGNORECASE)
+
+# MessageHistory.subject is VARCHAR(500); a rendered subject can be longer.
+_HISTORY_SUBJECT_MAX = 500
+
+
+def _history_subject(subject: str) -> str:
+    """``subject`` as Message History stores it: links removed, length capped."""
+    redacted = _SUBJECT_LINK_RE.sub("[link]", subject or "")
+    if len(redacted) <= _HISTORY_SUBJECT_MAX:
+        return redacted
+    return redacted[: _HISTORY_SUBJECT_MAX - 1] + "…"
+
+
+def _batch_message_parts(
+    message: Any,
+) -> Tuple[str, str, Optional[List[str]], Optional[List[str]]]:
+    """``(to, subject, cc, bcc)`` of one :data:`BatchMessage`, for history.
+
+    A :class:`BuiltMessage` carries them. The older ``(recipients, mime)``
+    pair keeps them only in its headers, and has no BCC header at all, so
+    every recipient after the To and Cc addresses is the BCC list.
+    """
+    if isinstance(message, BuiltMessage):
+        return (
+            message.to_email,
+            message.subject,
+            message.cc_emails,
+            message.bcc_emails,
+        )
+    recipients, mime = list(message[0]), message[1]
+    headers = HeaderParser().parsestr(mime, headersonly=True)
+    to_email = str(headers.get("To") or (recipients[0] if recipients else ""))
+    cc = [a.strip() for a in str(headers.get("Cc") or "").split(",") if a.strip()]
+    shown = {to_email.casefold(), *(a.casefold() for a in cc)}
+    bcc = [a for a in recipients if a.casefold() not in shown]
+    # A non-ASCII subject is RFC 2047-encoded in the header.
+    subject = str(make_header(decode_header(str(headers.get("Subject") or ""))))
+    return to_email, subject, cc or None, bcc or None
 
 
 class BuiltMessage(NamedTuple):
@@ -1018,8 +1067,18 @@ class EmailService:
                 # failed loses a message the server would have taken.
                 for attempt in range(2):
                     try:
-                        server.sendmail(from_email, recipients, msg_str)
-                        sent = True
+                        refused = server.sendmail(from_email, recipients, msg_str)
+                        # sendmail raises only when every address is refused,
+                        # so a refused member with an accepted copy (a ballot
+                        # proxy) lands here. The message is the member's: a
+                        # copy that reached someone else does not make it sent.
+                        sent = not (recipients and recipients[0] in (refused or {}))
+                        if not sent:
+                            logger.error(
+                                "Batch email refused for its primary recipient; "
+                                "{} copy address(es) accepted",
+                                len(recipients) - len(refused),
+                            )
                         break
                     except smtplib.SMTPServerDisconnected:
                         if attempt:
@@ -1523,6 +1582,9 @@ class EmailService:
     async def send_batch(self, messages: Sequence[BatchMessage]) -> List[bool]:
         """Send pre-rendered messages, one per entry, in order.
 
+        Writes no message history: pass the results to
+        :meth:`record_batch_history` to record the send.
+
         Each item is either a :class:`BuiltMessage` (from
         :meth:`build_batch_message`) or the ``(all_recipients,
         mime_message_string)`` pair :meth:`build_message` returns. SMTP
@@ -1541,6 +1603,12 @@ class EmailService:
         if not self.can_send:
             logger.info("Email disabled. Would batch-send {} messages.", len(messages))
             return [False] * len(messages)
+        return await self._send_batch_messages(messages)
+
+    async def _send_batch_messages(
+        self, messages: Sequence[BatchMessage]
+    ) -> List[bool]:
+        """The transport half of :meth:`send_batch`."""
         if self._gmail_api_config is not None:
             # The Gmail API takes the same MIME the SMTP path sends, so both
             # message shapes are served.
@@ -1588,6 +1656,7 @@ class EmailService:
         list_unsubscribe: Optional[str] = None,
         results_out: Optional[List[bool]] = None,
         apply_template_copies: bool = True,
+        history_organization_id: Optional[str] = None,
     ) -> tuple[int, int]:
         """
         Send an email to one or more recipients
@@ -1607,6 +1676,10 @@ class EmailService:
                 positions and BCC (see ``_with_template_copies``). False for a
                 send that is not the template's real notice — a test send —
                 or one that copies people itself.
+            history_organization_id: The department whose message history
+                records the send, for an instance built without an
+                organization (mail to an outside approver is sent that way
+                on purpose). Ignored when the instance has one.
 
         Returns:
             Tuple of (success_count, failure_count)
@@ -1815,6 +1888,7 @@ class EmailService:
                     template_type=template_type,
                     sent_by=sent_by,
                     results=results,
+                    organization_id=history_organization_id,
                 )
             except Exception as e:
                 logger.warning("Failed to log message history: {}", e)
@@ -1872,6 +1946,39 @@ class EmailService:
         cc = merged(cc_emails, extra_cc)
         return cc, merged(bcc_emails, extra_bcc)
 
+    async def record_history(
+        self,
+        db: Any,
+        to_emails: List[str],
+        subject: str,
+        results: Sequence[bool],
+        cc_emails: Optional[List[str]] = None,
+        bcc_emails: Optional[List[str]] = None,
+        template_type: Optional[str] = None,
+        sent_by: Optional[str] = None,
+    ) -> None:
+        """Record a send made without ``db=``, once a session is available.
+
+        For a sender that must not hold a database connection while the mail
+        goes out: send with ``results_out``, then hand those results here.
+        Commits the row, and never raises, so a logging failure cannot report
+        a delivered email as failed.
+        """
+        try:
+            await self._log_message_history(
+                db,
+                to_emails=to_emails,
+                subject=subject,
+                cc_emails=cc_emails,
+                bcc_emails=bcc_emails,
+                template_type=template_type,
+                sent_by=sent_by,
+                results=results,
+            )
+            await db.commit()
+        except Exception as e:
+            logger.warning("Failed to log message history: {}", e)
+
     async def _log_message_history(
         self,
         db: Any,
@@ -1882,6 +1989,7 @@ class EmailService:
         template_type: Optional[str],
         sent_by: Optional[str],
         results: Sequence[bool],
+        organization_id: Optional[str] = None,
     ) -> None:
         """Write the MessageHistory record(s) for the send attempt.
 
@@ -1907,6 +2015,7 @@ class EmailService:
                     template_type,
                     sent_by,
                     error_message=None,
+                    organization_id=organization_id,
                 )
             )
         if refused or not to_emails:
@@ -1928,6 +2037,7 @@ class EmailService:
                     template_type,
                     sent_by,
                     error_message=failure,
+                    organization_id=organization_id,
                 )
             )
         # The add goes INSIDE the savepoint, not before it. Entering
@@ -1949,6 +2059,64 @@ class EmailService:
         # endpoint returns it as the record of its send.
         self.last_message_history_id = rows[0].id
 
+    async def record_batch_history(
+        self,
+        db: Any,
+        messages: Sequence[BatchMessage],
+        results: Sequence[bool],
+        template_type: Optional[str] = None,
+        sent_by: Optional[str] = None,
+    ) -> None:
+        """Write message history for a :meth:`send_batch` call.
+
+        Messages that share a subject and copy list are one send to several
+        people, and are written the way :meth:`send_email` writes a batch: a
+        SENT row naming the addresses taken and a FAILED row naming the rest.
+        Never raises, so a logging failure cannot report a sent ballot as
+        failed. Kept apart from ``send_batch`` so its signature, which many
+        tests stand in for, is unchanged.
+        """
+        if not messages or not self.can_send:
+            return
+        try:
+            await self._log_batch_groups(db, messages, results, template_type, sent_by)
+        except Exception as e:
+            logger.warning("Failed to log message history: {}", e)
+
+    async def _log_batch_groups(
+        self,
+        db: Any,
+        messages: Sequence[BatchMessage],
+        results: Sequence[bool],
+        template_type: Optional[str],
+        sent_by: Optional[str],
+    ) -> None:
+        groups: Dict[
+            Tuple[str, Tuple[str, ...], Tuple[str, ...]], Tuple[List[str], List[bool]]
+        ] = {}
+        for position, message in enumerate(messages):
+            to_email, subject, cc, bcc = _batch_message_parts(message)
+            key = (subject, tuple(cc or ()), tuple(bcc or ()))
+            addresses, outcomes = groups.setdefault(key, ([], []))
+            addresses.append(to_email)
+            outcomes.append(
+                bool(results[position]) if position < len(results) else False
+            )
+        for (group_subject, group_cc, group_bcc), (
+            addresses,
+            outcomes,
+        ) in groups.items():
+            await self._log_message_history(
+                db,
+                to_emails=addresses,
+                subject=group_subject,
+                cc_emails=list(group_cc) or None,
+                bcc_emails=list(group_bcc) or None,
+                template_type=template_type,
+                sent_by=sent_by,
+                results=outcomes,
+            )
+
     def _history_row(
         self,
         addresses: List[str],
@@ -1958,13 +2126,16 @@ class EmailService:
         template_type: Optional[str],
         sent_by: Optional[str],
         error_message: Optional[str],
+        organization_id: Optional[str] = None,
     ) -> Any:
         from app.core.utils import generate_uuid
         from app.models.email_template import MessageHistory, MessageHistoryStatus
 
         return MessageHistory(
             id=generate_uuid(),
-            organization_id=str(self.organization.id) if self.organization else None,
+            organization_id=(
+                str(self.organization.id) if self.organization else organization_id
+            ),
             to_email=_summarize_recipients(addresses),
             recipient_fingerprints=list(
                 dict.fromkeys(
@@ -1973,7 +2144,7 @@ class EmailService:
             ),
             cc_emails=cc_emails,
             bcc_emails=bcc_emails,
-            subject=subject,
+            subject=_history_subject(subject),
             template_type=template_type,
             status=(
                 MessageHistoryStatus.FAILED

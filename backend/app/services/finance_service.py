@@ -82,6 +82,11 @@ from app.models.finance import (
     QuickBooksPosting,
     check_request_needs_receipt,
 )
+from app.models.grant import FinanceEntityType, GrantApplication, GrantBudgetItem
+from app.models.reimbursement_request import (
+    ReimbursementRequest,
+    ReimbursementRequestStatus,
+)
 from app.models.user import Organization, Position, User
 from app.services.cash_advances import (
     AdvanceNotSettleableError,
@@ -147,6 +152,17 @@ from app.services.finance_second_approval import (
     office_among,
     office_label,
 )
+from app.services.grant_charges import (
+    adjust_reserved,
+    assert_grant_line_chargeable,
+    expenditure_description,
+    get_line_in_org,
+    line_label,
+    lock_lines,
+    preview_warnings,
+    record_finance_spend,
+    remove_finance_spend,
+)
 from app.services.restricted_funds import (
     KIND_CHECK,
     KIND_EXPENSE,
@@ -159,6 +175,7 @@ from app.services.separation_of_duties import (
     SeparationOfDutiesError,
     assert_different_person,
 )
+from app.services.suspension_policy import is_suspended
 from app.utils.csv_export import SafeCsvWriter, csv_safe_cell
 from app.utils.document_locks import lock_documents_for_reference
 from app.utils.finance_settings import (
@@ -178,7 +195,11 @@ from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import QUICKBOOKS_EXPORT, lock_organization_scope
 from app.utils.org_scoping import assert_in_org
-from app.utils.org_timezone import resolve_org_today, resolve_scheduling_timezone
+from app.utils.org_timezone import (
+    local_date,
+    resolve_org_today,
+    resolve_scheduling_timezone,
+)
 from app.utils.quickbooks_chart import ChartAccount
 from app.utils.sql_search import LIKE_ESCAPE_CHAR
 
@@ -195,8 +216,28 @@ _PRIOR_STEP_SATISFIED = frozenset(
 )
 
 
+# Grant overspend warnings are shown while a document is being decided, and
+# while it waits on the treasurer to pay it; nothing is decided at any other
+# status. Strings, so a response payload's status compares as the row's does.
+_GRANT_UNDECIDED_STATUSES = frozenset({"draft", "submitted", "pending_approval"})
+_GRANT_PAYABLE_STATUSES: dict[str, frozenset[str]] = {
+    KIND_PURCHASE: frozenset({"approved", "ordered", "received"}),
+    KIND_CHECK: frozenset({"approved"}),
+    KIND_EXPENSE: frozenset({"approved"}),
+}
+
+
+def _status_value(status: Any) -> str:
+    return str(getattr(status, "value", status))
+
+
 # The three payment documents, where a helper picks one by kind.
-_FinanceDocument = type[PurchaseRequest] | type[ExpenseReport] | type[CheckRequest]
+_FinanceDocument = (
+    type[PurchaseRequest]
+    | type[ExpenseReport]
+    | type[CheckRequest]
+    | type[ReimbursementRequest]
+)
 
 
 class BudgetLimitExceededError(Exception):
@@ -616,6 +657,22 @@ def _refuse_name_required(*accounts: Optional[str]) -> None:
             )
 
 
+# Where a grant line's posting accounts are set, named in every refusal that
+# a grant line's accounts cause.
+_GRANT_ACCOUNTS_HINT = (
+    "Set grant line accounts under Grant accounts in Finance's QuickBooks settings"
+)
+
+
+def grant_line_key(line_id: str) -> str:
+    """The resolved-accounts key for a grant line.
+
+    Prefixed so a grant line's id can never be read as a budget line's in the
+    same mapping, whatever the two tables' ids happen to be.
+    """
+    return f"grant:{line_id}"
+
+
 def _unsafe_account_name(account: Optional[str]) -> bool:
     """True for a name the export's formula-injection escaping would alter.
 
@@ -788,26 +845,36 @@ def _resolve_category_accounts(
     return resolved
 
 
+_CHARGE_FIELDS = ("budget_id", "fund_campaign_id", "grant_budget_item_id")
+
+
+def _charges_anything(data: dict) -> bool:
+    return any(data.get(field) for field in _CHARGE_FIELDS)
+
+
 def _refuse_advance_charges(data: dict) -> None:
-    """A cash advance charges no budget line or restricted fund: the expense
-    report that accounts for it does (app/services/cash_advances.py)."""
-    if data.get("budget_id") or data.get("fund_campaign_id"):
+    """A cash advance charges no budget line, grant line or restricted fund:
+    the expense report that accounts for it does (app/services/cash_advances.py).
+    A charge on the advance as well would count the spend twice."""
+    if _charges_anything(data):
         raise ValueError(
-            "A cash advance is not charged to a budget line or fund; the "
-            "expense report that accounts for it is"
+            "A cash advance is not charged to a budget line, grant line or "
+            "fund; the expense report that accounts for it is"
         )
 
 
 def _refuse_reimbursement_changes(cr: CheckRequest, data: dict) -> None:
     """A reimbursement check pays what its report owes the member and charges
-    nothing itself (app/services/finance_reimbursement.py). A form that sends
-    every field back unchanged is fine; a different value is refused."""
-    if (data.get("budget_id") or data.get("fund_campaign_id")) or (
+    nothing itself (app/services/finance_reimbursement.py): the report's lines
+    carry the charges, so one here would count the spend twice. A form that
+    sends every field back unchanged is fine; a different value is refused."""
+    if _charges_anything(data) or (
         "amount" in data and Decimal(str(data["amount"])) != Decimal(str(cr.amount))
     ):
         raise ValueError(
             "A reimbursement check pays what its expense report owes the "
-            "member; its amount, budget line and fund cannot be changed"
+            "member; its amount, budget line, grant line and fund cannot be "
+            "changed"
         )
 
 
@@ -1530,6 +1597,27 @@ class FinanceService:
             await self._replace_charge_positions(org_id, cat.id, charge_position_ids)
         await self.db.refresh(cat, ["updated_at"])
         return cat
+
+    async def update_grant_line_posting(
+        self, org_id: str, line_id: str, updates: dict
+    ) -> GrantBudgetItem:
+        """Set how Finance posts a grant line's spending: its QuickBooks
+        account and offset, and its functional class.
+
+        Set from Finance because a treasurer may hold ``finance.manage``
+        without any fundraising permission (owner decision 2026-12-16).
+        ``updates`` is the payload's set fields: an explicit null clears.
+        """
+        _refuse_unusable_accounts(
+            updates.get("qb_account_name"), updates.get("qb_offset_account_name")
+        )
+        line = await get_line_in_org(self.db, org_id, line_id, for_update=True)
+        if line is None:
+            raise FinanceEntityNotFoundError("Grant line not found")
+        apply_updates(line, updates)
+        await self.db.flush()
+        await self.db.refresh(line, ["updated_at"])
+        return line
 
     async def set_category_charge_access(
         self,
@@ -2855,7 +2943,14 @@ class FinanceService:
         total_spent = row.total_spent
         total_encumbered = row.total_encumbered
         total_remaining = total_budgeted - total_spent - total_encumbered
-        percent_used = (total_spent / total_budgeted * 100) if total_budgeted > 0 else 0
+        # Spent plus committed, as every budget line and the remaining figure
+        # beside it count it: spending alone read 20% used beside a budget
+        # only half left.
+        percent_used = (
+            ((total_spent + total_encumbered) / total_budgeted * 100)
+            if total_budgeted > 0
+            else 0
+        )
         return {
             "total_budgeted": total_budgeted,
             "total_spent": total_spent,
@@ -3458,6 +3553,12 @@ class FinanceService:
                 CheckRequest.amount,
                 CheckRequest.requested_by,
             ),
+            ApprovalEntityType.REIMBURSEMENT_REQUEST: (
+                ReimbursementRequest,
+                ReimbursementRequest.title,
+                ReimbursementRequest.total_amount,
+                ReimbursementRequest.requested_by,
+            ),
         }
         mapping = mappings.get(entity_type)
         if mapping is None:
@@ -3605,6 +3706,10 @@ class FinanceService:
                 subject="Approval requested — The Logbook",
                 html_body=html_body,
                 template_type="finance_approval_request",
+                db=self.db,
+                # The send has no organization (see above), so name the
+                # department whose history records it.
+                history_organization_id=str(org_id),
             )
             return sent > 0
         except Exception as exc:
@@ -4232,6 +4337,10 @@ class FinanceService:
                 # Whether it charges a restricted fund, so only those are
                 # loaded to work out a shortfall.
                 PurchaseRequest.fund_campaign_id.is_not(None).label("charges_fund"),
+                # Likewise a grant line, for its overspend warnings.
+                PurchaseRequest.grant_budget_item_id.is_not(None).label(
+                    "charges_grant"
+                ),
             ).where(
                 PurchaseRequest.organization_id == org_id,
                 PurchaseRequest.status == PurchaseRequestStatus.PENDING_APPROVAL,
@@ -4247,6 +4356,10 @@ class FinanceService:
                     ExpenseLineItem.expense_report_id == ExpenseReport.id,
                     ExpenseLineItem.fund_campaign_id.is_not(None),
                 ),
+                exists().where(
+                    ExpenseLineItem.expense_report_id == ExpenseReport.id,
+                    ExpenseLineItem.grant_budget_item_id.is_not(None),
+                ),
             ).where(
                 ExpenseReport.organization_id == org_id,
                 ExpenseReport.status == ExpenseReportStatus.PENDING_APPROVAL,
@@ -4259,9 +4372,34 @@ class FinanceService:
                 CheckRequest.requested_by,
                 CheckRequest.created_at,
                 CheckRequest.fund_campaign_id.is_not(None),
+                # A reimbursement check answers with its report's grant lines.
+                or_(
+                    CheckRequest.grant_budget_item_id.is_not(None),
+                    exists().where(
+                        ExpenseLineItem.expense_report_id
+                        == CheckRequest.expense_report_id,
+                        ExpenseLineItem.grant_budget_item_id.is_not(None),
+                    ),
+                ),
             ).where(
                 CheckRequest.organization_id == org_id,
                 CheckRequest.status == CheckRequestStatus.PENDING_APPROVAL,
+            ),
+            select(
+                ReimbursementRequest.id,
+                literal(ApprovalEntityType.REIMBURSEMENT_REQUEST.value),
+                ReimbursementRequest.title,
+                ReimbursementRequest.total_amount,
+                ReimbursementRequest.requested_by,
+                ReimbursementRequest.created_at,
+                # Charges no restricted fund (see _finalize_approval).
+                literal(False),
+                # Nor a grant line: a reimbursement request has none to charge.
+                literal(False),
+            ).where(
+                ReimbursementRequest.organization_id == org_id,
+                ReimbursementRequest.status
+                == ReimbursementRequestStatus.PENDING_APPROVAL,
             ),
         ).subquery("pending_entities")
 
@@ -4276,6 +4414,7 @@ class FinanceService:
                 entities.c.amount,
                 entities.c.submitted_at,
                 entities.c.charges_fund,
+                entities.c.charges_grant,
                 ApprovalChainStep.name.label("step_name"),
                 ApprovalChainStep.step_order,
                 ApprovalChainStep.step_type,
@@ -4381,6 +4520,7 @@ class FinanceService:
                     "can_act": can_act,
                     "requires_override": not can_act,
                     "charges_fund": bool(row.charges_fund),
+                    "charges_grant": bool(row.charges_grant),
                     "email_delivery": email_delivery,
                     "email_status_at": row.email_status_at,
                     "email_link_version": row.email_link_version or 0,
@@ -4406,9 +4546,18 @@ class FinanceService:
                 if a.pop("charges_fund")
             ],
         )
+        grant_over = await self._grant_warnings_for(
+            org_id,
+            [
+                (a["entity_type"], a["entity_id"])
+                for a in approvals
+                if a.pop("charges_grant")
+            ],
+        )
         for a in approvals:
             a["late_line_count"] = late.get(a["entity_id"], (0, None))[0]
             a["fund_shortfall"] = over.get(a["entity_id"])
+            a["grant_warnings"] = grant_over.get(a["entity_id"], [])
         return approvals
 
     async def step_actor_flags(
@@ -4568,6 +4717,11 @@ class FinanceService:
                 CheckRequest,
                 CheckRequestStatus.PENDING_APPROVAL,
                 "Check request",
+            ),
+            ApprovalEntityType.REIMBURSEMENT_REQUEST: (
+                ReimbursementRequest,
+                ReimbursementRequestStatus.PENDING_APPROVAL,
+                "Reimbursement request",
             ),
         }.get(entity_type)
         if mapping is None:
@@ -4803,6 +4957,25 @@ class FinanceService:
                     ApprovalEntityType.CHECK_REQUEST, CheckRequest.id
                 ),
             ),
+            select(
+                ReimbursementRequest.id,
+                literal(ApprovalEntityType.REIMBURSEMENT_REQUEST.value),
+                ReimbursementRequest.title,
+                ReimbursementRequest.total_amount,
+                ReimbursementRequest.requested_by,
+                ReimbursementRequest.created_at,
+                ReimbursementRequest.first_approved_by,
+                self._has_step_records(
+                    ApprovalEntityType.REIMBURSEMENT_REQUEST, ReimbursementRequest.id
+                ),
+            ).where(
+                ReimbursementRequest.organization_id == org_id,
+                ReimbursementRequest.status
+                == ReimbursementRequestStatus.PENDING_APPROVAL,
+                ~self._has_pending_step_records(
+                    ApprovalEntityType.REIMBURSEMENT_REQUEST, ReimbursementRequest.id
+                ),
+            ),
         ).subquery("unrouted_entities")
 
         result = await self.db.execute(
@@ -4867,8 +5040,12 @@ class FinanceService:
         over = await self._fund_shortfalls(
             org_id, [(r["entity_type"], r["entity_id"]) for r in rows]
         )
+        grant_over = await self._grant_warnings_for(
+            org_id, [(r["entity_type"], r["entity_id"]) for r in rows]
+        )
         for r in rows:
             r["fund_shortfall"] = over.get(r["entity_id"])
+            r["grant_warnings"] = grant_over.get(r["entity_id"], [])
             count, acknowledged_at = late.get(r["entity_id"], (0, None))
             r["late_line_count"] = count
             r["awaiting_late_acknowledgement"] = count > 0 and acknowledged_at is None
@@ -4937,6 +5114,19 @@ class FinanceService:
         except ValueError:
             raise ValueError(f"Invalid entity type: {entity_type}")
         chain = await self._request_chain(org_id, et, amount, budget_id)
+        return await self.describe_route(org_id, et, amount, chain)
+
+    async def describe_route(
+        self,
+        org_id: str,
+        entity_type: ApprovalEntityType,
+        amount: Decimal,
+        chain: Optional[ApprovalChain],
+    ) -> dict:
+        """``preview_request_route``'s answer for a chain already chosen, for
+        a kind of request that picks its chain another way (a reimbursement
+        request type can name its own)."""
+        et = entity_type
         threshold = (await load_finance_settings(self.db, org_id)).threshold_for(et)
         route: dict[str, Any] = {
             "chain_name": None,
@@ -5111,6 +5301,10 @@ class FinanceService:
                 CheckRequest,
                 CheckRequest.requested_by,
             ),
+            ApprovalEntityType.REIMBURSEMENT_REQUEST: (
+                ReimbursementRequest,
+                ReimbursementRequest.requested_by,
+            ),
         }
         mapping = mappings.get(entity_type)
         if mapping is None:
@@ -5181,7 +5375,10 @@ class FinanceService:
     def _approval_amount(entity_type: ApprovalEntityType, entity) -> Decimal:
         if entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             return Decimal(entity.estimated_amount or 0)
-        if entity_type == ApprovalEntityType.EXPENSE_REPORT:
+        if entity_type in (
+            ApprovalEntityType.EXPENSE_REPORT,
+            ApprovalEntityType.REIMBURSEMENT_REQUEST,
+        ):
             return Decimal(entity.total_amount or 0)
         return Decimal(entity.amount or 0)
 
@@ -5446,12 +5643,17 @@ class FinanceService:
             )
             return False
 
-        await self._enforce_fund_balance(entity_type.value, entity, org_id)
+        # A reimbursement request charges no restricted fund: approving it
+        # authorizes a payment that has not been made yet.
+        if entity_type != ApprovalEntityType.REIMBURSEMENT_REQUEST:
+            await self._enforce_fund_balance(entity_type.value, entity, org_id)
 
         now = datetime.now(timezone.utc)
         entity.approved_by = approver_id
         entity.approved_at = now
-        if entity_type == ApprovalEntityType.PURCHASE_REQUEST:
+        if entity_type == ApprovalEntityType.REIMBURSEMENT_REQUEST:
+            entity.status = ReimbursementRequestStatus.APPROVED
+        elif entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             entity.status = PurchaseRequestStatus.APPROVED
             # Encumber budget
             if entity.budget_id:
@@ -5460,11 +5662,19 @@ class FinanceService:
                     entity.estimated_amount,
                     entity.organization_id,
                 )
+            await self._reserve_grant(
+                entity.grant_budget_item_id, entity.estimated_amount, org_id
+            )
         elif entity_type == ApprovalEntityType.EXPENSE_REPORT:
             entity.status = ExpenseReportStatus.APPROVED
             await self._commit_report_lines(entity, org_id, now)
         else:
             entity.status = CheckRequestStatus.APPROVED
+            # A check request encumbers no budget line; a grant line is the
+            # one thing its approval holds.
+            await self._reserve_grant(
+                entity.grant_budget_item_id, entity.amount, org_id
+            )
 
         await self.db.flush()
         return True
@@ -5520,6 +5730,19 @@ class FinanceService:
                 check.status = CheckRequestStatus.DENIED
                 check.approved_by = denier_id
                 check.denial_reason = reason
+        elif entity_type == ApprovalEntityType.REIMBURSEMENT_REQUEST:
+            reimbursement = (
+                await self.db.execute(
+                    select(ReimbursementRequest).where(
+                        ReimbursementRequest.id == entity_id,
+                        ReimbursementRequest.organization_id == org_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if reimbursement:
+                reimbursement.status = ReimbursementRequestStatus.DENIED
+                reimbursement.approved_by = denier_id
+                reimbursement.denial_reason = reason
 
         await self.db.flush()
 
@@ -5575,6 +5798,22 @@ class FinanceService:
                     "requester_name": "",
                     "submitted_at": check.created_at,
                 }
+        elif entity_type == ApprovalEntityType.REIMBURSEMENT_REQUEST:
+            reimbursement = (
+                await self.db.execute(
+                    select(ReimbursementRequest).where(
+                        ReimbursementRequest.id == entity_id,
+                        ReimbursementRequest.organization_id == org_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if reimbursement:
+                return {
+                    "title": reimbursement.title,
+                    "amount": reimbursement.total_amount,
+                    "requester_name": "",
+                    "submitted_at": reimbursement.created_at,
+                }
         return None
 
     # ========================================
@@ -5606,6 +5845,7 @@ class FinanceService:
             "PR": (PurchaseRequest, PurchaseRequest.request_number),
             "ER": (ExpenseReport, ExpenseReport.report_number),
             "CK": (CheckRequest, CheckRequest.request_number),
+            "RR": (ReimbursementRequest, ReimbursementRequest.request_number),
         }
         entry = table_map.get(prefix)
         if not entry:
@@ -5727,6 +5967,7 @@ class FinanceService:
         charger_id: Optional[str] = None,
         **kwargs,
     ) -> PurchaseRequest:
+        self._assert_single_charge_target(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
         await assert_may_charge(self.db, org_id, charger_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
@@ -5764,7 +6005,8 @@ class FinanceService:
             PurchaseRequestStatus.SUBMITTED,
         ):
             raise ValueError("Cannot edit a purchase request in this status")
-        await self._validate_finance_fks(org_id, kwargs)
+        self._assert_single_charge_target_after(pr, kwargs)
+        await self._validate_finance_fks(org_id, kwargs, current=pr)
         # The requester scope doubles as the charger: None is finance.manage.
         # Only a change of line is checked, so a request filed before its line
         # was restricted can still be edited.
@@ -5795,6 +6037,9 @@ class FinanceService:
         if pr.status != PurchaseRequestStatus.DRAFT:
             raise ValueError("Only draft requests can be submitted")
         await self._assert_budget_open_for_new_charges(org_id, [pr.budget_id])
+        await self._assert_grant_lines_open_for_new_charges(
+            org_id, [pr.grant_budget_item_id]
+        )
 
         pr.status = PurchaseRequestStatus.SUBMITTED
 
@@ -5925,7 +6170,8 @@ class FinanceService:
             )
 
         pr.status = PurchaseRequestStatus.PAID
-        pr.paid_at = datetime.now(timezone.utc)
+        paid_at = datetime.now(timezone.utc)
+        pr.paid_at = paid_at
         pr.actual_amount = paid
 
         # The budget line's actuals are what was paid, not what was approved:
@@ -5942,8 +6188,34 @@ class FinanceService:
                 spent_delta=paid,
             )
 
+        warnings: list[str] = []
+        if pr.grant_budget_item_id:
+            # As on the budget line: the reserved estimate is released and
+            # what was paid is spent. A grant closed since approval still
+            # settles; closing stops new charges, not old ones.
+            await self._reserve_grant(
+                pr.grant_budget_item_id, -Decimal(str(pr.estimated_amount)), org_id
+            )
+            await record_finance_spend(
+                self.db,
+                org_id,
+                line_id=pr.grant_budget_item_id,
+                entity_type=FinanceEntityType.PURCHASE_REQUEST,
+                entity_id=pr.id,
+                amount=paid,
+                description=pr.title,
+                expenditure_date=await self._payment_day(paid_at, org_id),
+                vendor=pr.vendor,
+                invoice_number=None,
+                payment_method="purchase request",
+                paid_by=acted_by,
+            )
+            warnings = await self._grant_warnings([pr.grant_budget_item_id], org_id)
+
         await self.db.flush()
         await self.db.refresh(pr, ["updated_at"])
+        # Transient, for the endpoint to report; overspend never blocks (GF-7).
+        setattr(pr, "_grant_warnings", warnings)
         return pr
 
     async def cancel_purchase_request(
@@ -5993,6 +6265,14 @@ class FinanceService:
             PurchaseRequestStatus.RECEIVED,
         ):
             await self._release_encumbrance(pr.budget_id, pr.estimated_amount, org_id)
+        if pr.status in (
+            PurchaseRequestStatus.APPROVED,
+            PurchaseRequestStatus.ORDERED,
+            PurchaseRequestStatus.RECEIVED,
+        ):
+            await self._reserve_grant(
+                pr.grant_budget_item_id, -Decimal(str(pr.estimated_amount)), org_id
+            )
 
         pr.status = PurchaseRequestStatus.CANCELLED
         # Close the chain the way a denial does. Left PENDING, the steps kept
@@ -6078,6 +6358,7 @@ class FinanceService:
     ) -> ExpenseReport:
         await self._validate_finance_fks(org_id, kwargs)
         for item_data in line_items or []:
+            self._assert_single_charge_target(item_data)
             await self._validate_finance_fks(org_id, item_data)
             await assert_may_charge(
                 self.db, org_id, charger_id, item_data.get("budget_id")
@@ -6165,6 +6446,7 @@ class FinanceService:
         await self.require_year_accepts(er.fiscal_year_id, org_id, action="new")
         if er.status not in (ExpenseReportStatus.DRAFT,):
             raise ValueError("Can only add items to draft reports")
+        self._assert_single_charge_target(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
         await assert_may_charge(self.db, org_id, requester_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
@@ -6275,7 +6557,8 @@ class FinanceService:
         from a request (finance_reimbursement.py) can still be edited.
         """
         er, item = await self._draft_line(er_id, item_id, org_id, requester_id)
-        await self._validate_finance_fks(org_id, kwargs)
+        self._assert_single_charge_target_after(item, kwargs)
+        await self._validate_finance_fks(org_id, kwargs, current=item)
         if "budget_id" in kwargs and kwargs["budget_id"] != item.budget_id:
             await assert_may_charge(
                 self.db, org_id, requester_id, kwargs.get("budget_id")
@@ -6498,9 +6781,15 @@ class FinanceService:
         applies to is approved by hand by any ``finance.approve`` holder
         (``manual_approve``), so they are its approvers. They read the document
         they are asked to decide on, its receipts included, without the
-        org-wide grant. A draft has no approvers.
+        org-wide grant. So is one held for a second approver after its chain
+        finished. A draft has no approvers.
+
+        A suspended member is no one's approver. Having acted on a step is
+        not a grant that outlives the suspension: a department that lets
+        suspended members sign in reopens their own records only, and the
+        routes that read through here need nothing more than a sign-in.
         """
-        if not submitted:
+        if not submitted or is_suspended(user):
             return False
         if is_approvals_admin(user):
             return True
@@ -6514,7 +6803,30 @@ class FinanceService:
                 self.db, user, record.step, org_id
             ):
                 return True
-        return False
+        # A chain that has finished but left the request held for a second
+        # approver is decided by hand, by any finance.approve holder
+        # (manual_approve accepts it), so they read it as its approvers.
+        if not user_has_permission(user, FINANCE_APPROVE) or any(
+            record.status == ApprovalStepStatus.PENDING for record in records
+        ):
+            return False
+        model, pending_status, _label = self._unrouted_mapping(entity_type)
+        entity = await self.db.scalar(
+            select(model).where(model.id == entity_id, model.organization_id == org_id)
+        )
+        if entity is None or entity.status != pending_status:
+            return False
+        # Only someone whose approval manual_approve would accept: where the
+        # department names an office for the second approval, holding
+        # finance.approve outside it does not open another member's request.
+        people = await self._approvers_so_far(entity_type, entity, org_id)
+        try:
+            await self._refuse_outside_the_office(
+                entity_type, entity, str(user.id), people, org_id
+            )
+        except SeparationOfDutiesError:
+            return False
+        return True
 
     async def submit_expense_report(
         self, er_id: str, org_id: str, requester_id: Optional[str] = None
@@ -6532,6 +6844,9 @@ class FinanceService:
             raise ValueError("Expense report must have line items")
         await self._assert_budget_open_for_new_charges(
             org_id, [item.budget_id for item in er.line_items]
+        )
+        await self._assert_grant_lines_open_for_new_charges(
+            org_id, [item.grant_budget_item_id for item in er.line_items]
         )
         # A mileage line's trip log stands in for its receipt (owner decision
         # 2026-11-01; app/services/expense_mileage.py).
@@ -6666,11 +6981,12 @@ class FinanceService:
                 "paying the report another way."
             )
 
-        await self._settle_report(
-            er, org_id, datetime.now(timezone.utc), payment_method
+        warnings = await self._settle_report(
+            er, org_id, datetime.now(timezone.utc), payment_method, paid_by=acted_by
         )
         await self.db.flush()
         await self.db.refresh(er, ["updated_at"])
+        setattr(er, "_grant_warnings", warnings)
         return er
 
     # ========================================
@@ -6798,6 +7114,7 @@ class FinanceService:
                 expense_report_id=er.id,
                 budget_id=pr.budget_id,
                 fund_campaign_id=pr.fund_campaign_id,
+                grant_budget_item_id=pr.grant_budget_item_id,
                 functional_class=pr.functional_class,
                 description=pr.title[:500],
                 amount=claimed,
@@ -6967,15 +7284,22 @@ class FinanceService:
         org_id: str,
         paid_at: datetime,
         payment_method: Optional[str],
-    ) -> None:
+        paid_by: Optional[str] = None,
+    ) -> list[str]:
         """Pay an approved report: its lines are spent on their budget lines,
         and the purchase it claims back, if any, closes as reimbursed.
 
         The purchase's encumbrance is released in the same budget mutation as
         the spend on that line, as ``mark_pr_paid`` does, so a line that is
         nearly full is not refused for briefly counting both.
+
+        Each grant-charged line becomes its own grant expenditure, and the
+        claimed purchase's grant reservation is released: the spend is keyed
+        to the report's lines, never to the purchase. Returns the grant
+        overspend warnings after the writes.
         """
         deltas: dict[str, list[Decimal]] = {}
+        pr: Optional[PurchaseRequest] = None
         for item in er.line_items:
             if item.budget_id:
                 deltas.setdefault(item.budget_id, [Decimal("0"), Decimal("0")])
@@ -7000,9 +7324,78 @@ class FinanceService:
             await self._mutate_budget(
                 budget_id, org_id, spent_delta=spent, encumbered_delta=encumbered
             )
+        grant_lines = await self._lock_report_grant_lines(er, pr, org_id)
+        if grant_lines:
+            spend_day = await self._payment_day(paid_at, org_id)
+            for item in er.line_items:
+                if not item.grant_budget_item_id:
+                    continue
+                if er.budget_committed_at is not None:
+                    await self._reserve_grant(
+                        item.grant_budget_item_id,
+                        -Decimal(str(item.amount)),
+                        org_id,
+                    )
+                await record_finance_spend(
+                    self.db,
+                    org_id,
+                    line_id=item.grant_budget_item_id,
+                    entity_type=FinanceEntityType.EXPENSE_LINE,
+                    entity_id=item.id,
+                    amount=Decimal(str(item.amount)),
+                    description=expenditure_description(item.description, er.title),
+                    expenditure_date=spend_day,
+                    vendor=item.merchant or None,
+                    invoice_number=None,
+                    payment_method=payment_method,
+                    paid_by=paid_by,
+                )
+            if pr is not None and pr.grant_budget_item_id:
+                await self._reserve_grant(
+                    pr.grant_budget_item_id,
+                    -Decimal(str(pr.estimated_amount)),
+                    org_id,
+                )
         er.status = ExpenseReportStatus.PAID
         er.paid_at = paid_at
         er.payment_method = payment_method
+        return await self._grant_warnings(grant_lines, org_id)
+
+    async def _lock_report_grant_lines(
+        self, er: ExpenseReport, pr: Optional[PurchaseRequest], org_id: str
+    ) -> list[str]:
+        """Lock every grant line settling or unsettling a report touches, in id
+        order, before any of them is written. The writes follow the report's
+        lines in creation order, which is not line order, so two reports
+        charging the same lines in opposite orders would otherwise each hold
+        one the other is waiting for. Budget rows are already locked by then,
+        the budget-before-grant order every Finance path keeps."""
+        line_ids = {
+            item.grant_budget_item_id
+            for item in er.line_items
+            if item.grant_budget_item_id
+        }
+        if pr is not None and pr.grant_budget_item_id:
+            line_ids.add(pr.grant_budget_item_id)
+        ordered = sorted(line_ids)
+        await lock_lines(self.db, org_id, ordered)
+        return ordered
+
+    async def _payment_day(self, paid_at: datetime, org_id: str) -> date:
+        """The department's calendar day of a payment, the day the accounting
+        export books it on, so the grant ledger and the books agree on the
+        period. A backdated check is dated by its own date, never today."""
+        tz = await resolve_scheduling_timezone(self.db, org_id)
+        return local_date(paid_at, tz)
+
+    async def _grant_warnings(self, line_ids: list[str], org_id: str) -> list[str]:
+        """Overspend warnings for the grant lines a payment just wrote, as
+        they now stand."""
+        if not line_ids:
+            return []
+        return await preview_warnings(
+            self.db, org_id, {line_id: Decimal(0) for line_id in sorted(set(line_ids))}
+        )
 
     async def _report_line_charges(self, er_id: str) -> dict[str, Decimal]:
         """What a report's lines charge, per budget line, summed in the
@@ -7020,6 +7413,50 @@ class FinanceService:
             str(budget_id): Decimal(str(total or 0))
             for budget_id, total in result.all()
         }
+
+    async def _report_grant_charges(self, er_id: str) -> dict[str, Decimal]:
+        """What a report's lines charge, per grant line; the grant twin of
+        ``_report_line_charges``."""
+        result = await self.db.execute(
+            select(
+                ExpenseLineItem.grant_budget_item_id, func.sum(ExpenseLineItem.amount)
+            )
+            .where(
+                ExpenseLineItem.expense_report_id == er_id,
+                ExpenseLineItem.grant_budget_item_id.is_not(None),
+            )
+            .group_by(ExpenseLineItem.grant_budget_item_id)
+        )
+        return {
+            str(line_id): Decimal(str(total or 0)) for line_id, total in result.all()
+        }
+
+    async def _reserve_grant(
+        self, line_id: Optional[str], amount: Decimal, org_id: str
+    ) -> list[str]:
+        """Move a grant line's reservation by ``amount`` (negative releases).
+
+        Overspend warns and never blocks (GF-7), so the warnings are returned
+        for a caller that can show them and otherwise dropped. A grant line is
+        adjusted after any budget mutation in the same method, so budget and
+        grant rows are always locked in that order.
+        """
+        if not line_id:
+            return []
+        return await adjust_reserved(self.db, org_id, line_id, Decimal(amount))
+
+    async def _move_report_grant_reservations(
+        self, er_id: str, org_id: str, *, sign: int
+    ) -> None:
+        """Reserve (``sign`` 1) or release (-1) every grant line a report's
+        lines charge. All lines are locked together first, in id order, so two
+        reports sharing lines cannot each hold one the other is waiting for."""
+        charges = await self._report_grant_charges(er_id)
+        if not charges:
+            return
+        await lock_lines(self.db, org_id, charges)
+        for line_id, amount in sorted(charges.items()):
+            await self._reserve_grant(line_id, sign * amount, org_id)
 
     async def _commit_report_lines(
         self, er: ExpenseReport, org_id: str, now: datetime
@@ -7039,6 +7476,7 @@ class FinanceService:
         charges = await self._report_line_charges(er.id)
         for budget_id, amount in sorted(charges.items()):
             await self._mutate_budget(budget_id, org_id, encumbered_delta=amount)
+        await self._move_report_grant_reservations(er.id, org_id, sign=1)
         er.budget_committed_at = now
 
     async def _release_report_lines(self, er: ExpenseReport, org_id: str) -> None:
@@ -7050,6 +7488,7 @@ class FinanceService:
         charges = await self._report_line_charges(er.id)
         for budget_id, amount in sorted(charges.items()):
             await self._mutate_budget(budget_id, org_id, encumbered_delta=-amount)
+        await self._move_report_grant_reservations(er.id, org_id, sign=-1)
         er.budget_committed_at = None
 
     async def _unsettle_report(self, er: ExpenseReport, org_id: str) -> None:
@@ -7064,6 +7503,7 @@ class FinanceService:
                 # Approved again, so committed again.
                 if er.budget_committed_at is not None:
                     deltas[item.budget_id][1] += Decimal(str(item.amount))
+        reopened: Optional[PurchaseRequest] = None
         if er.purchase_request_id:
             pr = await lock_purchase(self.db, org_id, er.purchase_request_id)
             if pr is not None and pr.status == PurchaseRequestStatus.REIMBURSED:
@@ -7072,11 +7512,29 @@ class FinanceService:
                     deltas[pr.budget_id][1] += Decimal(str(pr.estimated_amount))
                 pr.status = reopened_status(pr)
                 pr.paid_at = None
+                reopened = pr
         for budget_id in sorted(deltas):
             spent, encumbered = deltas[budget_id]
             await self._mutate_budget(
                 budget_id, org_id, spent_delta=spent, encumbered_delta=encumbered
             )
+        if await self._lock_report_grant_lines(er, reopened, org_id):
+            for item in er.line_items:
+                if not item.grant_budget_item_id:
+                    continue
+                await remove_finance_spend(
+                    self.db, org_id, FinanceEntityType.EXPENSE_LINE, item.id
+                )
+                if er.budget_committed_at is not None:
+                    await self._reserve_grant(
+                        item.grant_budget_item_id, Decimal(str(item.amount)), org_id
+                    )
+            if reopened is not None and reopened.grant_budget_item_id:
+                await self._reserve_grant(
+                    reopened.grant_budget_item_id,
+                    Decimal(str(reopened.estimated_amount)),
+                    org_id,
+                )
         er.status = ExpenseReportStatus.APPROVED
         er.paid_at = None
         er.payment_method = None
@@ -7166,6 +7624,7 @@ class FinanceService:
             await assert_holder_eligible(self.db, org_id, requested_by)
         if kwargs.get("is_advance"):
             _refuse_advance_charges(kwargs)
+        self._assert_single_charge_target(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
         await assert_may_charge(self.db, org_id, charger_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
@@ -7207,7 +7666,8 @@ class FinanceService:
             _refuse_advance_charges(kwargs)
         if cr.expense_report_id:
             _refuse_reimbursement_changes(cr, kwargs)
-        await self._validate_finance_fks(org_id, kwargs)
+        self._assert_single_charge_target_after(cr, kwargs)
+        await self._validate_finance_fks(org_id, kwargs, current=cr)
         # As update_purchase_request: only a change of line is checked.
         if kwargs.get("budget_id") != cr.budget_id:
             await assert_may_charge(
@@ -7233,6 +7693,9 @@ class FinanceService:
         if cr.status != CheckRequestStatus.DRAFT:
             raise ValueError("Only draft requests can be submitted")
         await self._assert_budget_open_for_new_charges(org_id, [cr.budget_id])
+        await self._assert_grant_lines_open_for_new_charges(
+            org_id, [cr.grant_budget_item_id]
+        )
         if cr.is_advance:
             await assert_no_overdue(self.db, org_id, cr.requested_by)
 
@@ -7298,6 +7761,11 @@ class FinanceService:
                 "You can withdraw your own request only while it is a draft; "
                 "ask the finance office to cancel a submitted request"
             )
+        # Approval reserved the grant line; no earlier status did.
+        if cr.status == CheckRequestStatus.APPROVED:
+            await self._reserve_grant(
+                cr.grant_budget_item_id, -Decimal(str(cr.amount)), org_id
+            )
         cr.status = CheckRequestStatus.CANCELLED
         await self._terminate_entity_pending_steps(
             ApprovalEntityType.CHECK_REQUEST, cr.id, org_id
@@ -7347,7 +7815,8 @@ class FinanceService:
 
         cr.status = CheckRequestStatus.ISSUED
         cr.check_number = check_number
-        cr.check_date = check_date or datetime.now(timezone.utc)
+        issued_on = check_date or datetime.now(timezone.utc)
+        cr.check_date = issued_on
         if cr.is_advance:
             # The method in force now is the advance's for good, so a later
             # change of setting cannot move a deadline already running.
@@ -7365,13 +7834,41 @@ class FinanceService:
             await self.require_year_accepts(
                 report.fiscal_year_id, org_id, action="finish"
             )
-            await self._settle_report(report, org_id, cr.check_date, "check")
+            warnings = await self._settle_report(
+                report, org_id, issued_on, "check", paid_by=acted_by
+            )
+        else:
+            warnings = []
 
         if cr.budget_id:
             await self._add_to_spent(cr.budget_id, cr.amount, org_id)
 
+        if cr.grant_budget_item_id:
+            await self._reserve_grant(
+                cr.grant_budget_item_id, -Decimal(str(cr.amount)), org_id
+            )
+            await record_finance_spend(
+                self.db,
+                org_id,
+                line_id=cr.grant_budget_item_id,
+                entity_type=FinanceEntityType.CHECK_REQUEST,
+                entity_id=cr.id,
+                amount=Decimal(str(cr.amount)),
+                description=expenditure_description(
+                    cr.purpose, f"Check to {cr.payee_name}"
+                ),
+                # The check's own date, which may be backdated.
+                expenditure_date=await self._payment_day(issued_on, org_id),
+                vendor=cr.payee_name,
+                invoice_number=cr.check_number,
+                payment_method="check",
+                paid_by=acted_by,
+            )
+            warnings = await self._grant_warnings([cr.grant_budget_item_id], org_id)
+
         await self.db.flush()
         await self.db.refresh(cr, ["updated_at"])
+        setattr(cr, "_grant_warnings", warnings)
         return cr
 
     async def _lock_reimbursed_report(
@@ -7434,6 +7931,13 @@ class FinanceService:
         # silently discarding that writer's spend when this write lands.
         if cr.budget_id:
             await self._mutate_budget(cr.budget_id, org_id, spent_delta=-cr.amount)
+
+        # Voided is terminal, so the reservation the check's approval made is
+        # not restored: the expenditure goes and nothing is left committed.
+        if cr.grant_budget_item_id:
+            await remove_finance_spend(
+                self.db, org_id, FinanceEntityType.CHECK_REQUEST, cr.id
+            )
 
         await self.db.flush()
         await self.db.refresh(cr, ["updated_at"])
@@ -8316,13 +8820,15 @@ class FinanceService:
             "total_waived": total_waived,
             "collection_rate": round(float(collection_rate), 2),
             "members_paid": sum(1 for d in all_dues if d.status == DuesStatus.PAID),
-            "members_overdue": sum(
-                1
-                for d in all_dues
-                if effective_dues_status(
-                    d.status, d.due_date, d.amount_paid, d.amount_due, now
-                )
-                == DuesStatus.OVERDUE
+            "members_overdue": len(
+                {
+                    d.user_id
+                    for d in all_dues
+                    if effective_dues_status(
+                        d.status, d.due_date, d.amount_paid, d.amount_due, now
+                    )
+                    == DuesStatus.OVERDUE
+                }
             ),
             "members_waived": sum(1 for d in all_dues if d.status == DuesStatus.WAIVED),
         }
@@ -8458,12 +8964,16 @@ class FinanceService:
     ) -> dict[str, tuple[str, str]]:
         """Map each exported budget line to its (account, offset) QuickBooks pair.
 
-        ``sources`` are selects of ``(document number, budget_id)``. The
-        account comes from the category's own ``qb_account_name`` and falls
-        back to the export mapping named after the category; the offset only
-        exists on the mapping. Any transaction that cannot be given both
-        refuses the whole export: an import missing a row is a ledger that
-        silently disagrees with this one, which is worse than no import.
+        ``sources`` are selects of ``(document number, budget_id,
+        grant_budget_item_id)``. A budget line's account comes from the
+        category's own ``qb_account_name`` and falls back to the export
+        mapping named after the category; the offset only exists on the
+        mapping. A grant line posts to its own account and offset, keyed by
+        ``grant_line_key``: grant money is usually kept apart in the books,
+        and a grant-charged payment has no budget line to borrow them from.
+        Any transaction that cannot be given both refuses the whole export:
+        an import missing a row is a ledger that silently disagrees with this
+        one, which is worse than no import.
         """
         rows: list = []
         for statement in sources:
@@ -8475,7 +8985,28 @@ class FinanceService:
         if not rows and not extra_issues:
             return {}
 
-        budget_ids = {budget_id for _, budget_id in rows if budget_id is not None}
+        grant_line_ids = {line_id for _, _, line_id in rows if line_id is not None}
+        grant_lines: dict[str, tuple[GrantApplication, GrantBudgetItem]] = {}
+        if grant_line_ids:
+            grant_result = await self.db.execute(
+                select(GrantApplication, GrantBudgetItem)
+                .join(
+                    GrantBudgetItem,
+                    GrantBudgetItem.application_id == GrantApplication.id,
+                )
+                .where(
+                    GrantBudgetItem.id.in_(grant_line_ids),
+                    GrantApplication.organization_id == org_id,
+                )
+            )
+            grant_lines = {
+                line.id: (application, line) for application, line in grant_result.all()
+            }
+        budget_ids = {
+            budget_id
+            for _, budget_id, line_id in rows
+            if budget_id is not None and line_id is None
+        }
         line_categories: dict[str, str] = {}
         if budget_ids:
             result = await self.db.execute(
@@ -8488,8 +9019,20 @@ class FinanceService:
                 )
             )
             line_categories = {row[0]: row[1] for row in result.all()}
+
+        def charged(budget_id: Optional[str], line_id: Optional[str]) -> bool:
+            # A grant line from another department resolves to nothing, and
+            # is counted like a budget line that does not exist.
+            if line_id is not None:
+                return line_id in grant_lines
+            return budget_id in line_categories
+
         unbudgeted = sorted(
-            {number for number, budget_id in rows if budget_id not in line_categories}
+            {
+                number
+                for number, budget_id, line_id in rows
+                if not charged(budget_id, line_id)
+            }
         )
 
         # Every category, not only the exported ones: a subcategory's accounts
@@ -8500,9 +9043,8 @@ class FinanceService:
         all_categories = list(category_rows.scalars())
         names = {c.id: c.name for c in all_categories}
         mappings = await self._export_mappings_by_category(org_id)
-        accounts = _resolve_category_accounts(
-            all_categories, mappings, await self._chart(org_id)
-        )
+        chart = await self._chart(org_id)
+        accounts = _resolve_category_accounts(all_categories, mappings, chart)
 
         resolved: dict[str, tuple[str, str]] = {}
         problems: dict[str, str] = {}
@@ -8534,7 +9076,41 @@ class FinanceService:
             else:
                 resolved[budget_id] = (account, offset)
 
-        issues = [problems[name] for name in sorted(problems)] + extra_issues
+        grant_problems: list[str] = []
+        for line_id, (application, line) in sorted(
+            grant_lines.items(), key=lambda item: (*line_label(*item[1]), item[0])
+        ):
+            title, line_name = line_label(application, line)
+            label = f"grant '{_short_label(title)}' line '{_short_label(line_name)}'"
+            account = (line.qb_account_name or "").strip()
+            offset = (line.qb_offset_account_name or "").strip()
+            if not account:
+                grant_problems.append(f"{label} has no account")
+            elif not offset:
+                grant_problems.append(f"{label} has no offset account")
+            elif _needs_qb_name(account) or _needs_qb_name(offset):
+                grant_problems.append(
+                    f"{label} posts to Accounts Payable or Receivable"
+                )
+            else:
+                problem, not_in_chart = _account_issue(chart, account, offset)
+                if problem == "unsafe_account_name":
+                    grant_problems.append(
+                        f"{label} has an account starting with =, +, - or @"
+                    )
+                elif problem == "not_in_chart":
+                    grant_problems.append(
+                        f"{label} posts to {_quoted(not_in_chart)}, not in the "
+                        "uploaded chart of accounts"
+                    )
+                else:
+                    resolved[grant_line_key(line_id)] = (account, offset)
+
+        issues = (
+            [problems[name] for name in sorted(problems)]
+            + grant_problems
+            + extra_issues
+        )
         if unbudgeted:
             shown = ", ".join(unbudgeted[:3]) + (", ..." if len(unbudgeted) > 3 else "")
             issues.insert(
@@ -8546,16 +9122,22 @@ class FinanceService:
             )
             if len(issues) > 3:
                 message += f"; and {len(issues) - 3} more"
+            if grant_problems:
+                # The grant page is not where a treasurer without a
+                # fundraising permission can set them (owner, 2026-12-16).
+                message += f". {_GRANT_ACCOUNTS_HINT}"
             # safe_error_detail replaces anything longer with a generic error,
             # which would hide what needs fixing.
             if len(message) > 300:
                 message = (
                     f"Set QuickBooks accounts before exporting: {len(problems)} "
-                    f"budget categories, {len(extra_issues)} dues or advance "
-                    "settings and "
+                    f"budget categories, {len(grant_problems)} grant lines, "
+                    f"{len(extra_issues)} dues or advance settings and "
                     f"{len(unbudgeted)} transactions without a budget line need "
                     "accounts"
                 )
+                if grant_problems:
+                    message += f". {_GRANT_ACCOUNTS_HINT}"
             raise ValueError(message)
         return resolved
 
@@ -8858,21 +9440,35 @@ class FinanceService:
         accounts = await self._resolve_export_accounts(
             org_id,
             [
-                select(PurchaseRequest.request_number, PurchaseRequest.budget_id).where(
-                    *pr_filters
-                ),
-                select(CheckRequest.request_number, CheckRequest.budget_id).where(
+                select(
+                    PurchaseRequest.request_number,
+                    PurchaseRequest.budget_id,
+                    PurchaseRequest.grant_budget_item_id,
+                ).where(*pr_filters),
+                select(
+                    CheckRequest.request_number,
+                    CheckRequest.budget_id,
+                    CheckRequest.grant_budget_item_id,
+                ).where(
                     *cr_filters,
                     plain_check,
                     CheckRequest.qb_export_account.is_(None),
                     CheckRequest.is_advance.is_(False),
                 ),
-                select(ExpenseReport.report_number, ExpenseLineItem.budget_id)
+                select(
+                    ExpenseReport.report_number,
+                    ExpenseLineItem.budget_id,
+                    ExpenseLineItem.grant_budget_item_id,
+                )
                 .select_from(ExpenseLineItem)
                 .join(ExpenseReport)
                 .where(*er_filters),
                 # A reimbursement check posts to its report's lines' accounts.
-                select(CheckRequest.request_number, ExpenseLineItem.budget_id)
+                select(
+                    CheckRequest.request_number,
+                    ExpenseLineItem.budget_id,
+                    ExpenseLineItem.grant_budget_item_id,
+                )
                 .select_from(CheckRequest)
                 .join(
                     ExpenseLineItem,
@@ -8883,7 +9479,11 @@ class FinanceService:
                     CheckRequest.expense_report_id.is_not(None),
                     CheckRequest.qb_export_entry.is_(None),
                 ),
-                select(CheckRequest.request_number, CheckRequest.budget_id).where(
+                select(
+                    CheckRequest.request_number,
+                    CheckRequest.budget_id,
+                    CheckRequest.grant_budget_item_id,
+                ).where(
                     *void_filters,
                     plain_check,
                     CheckRequest.qb_export_account.is_(None),
@@ -8897,9 +9497,14 @@ class FinanceService:
             org_id, exported_by, date_start, date_end, file_format
         )
 
-        def line_accounts(budget_id: Optional[str]) -> tuple[str, str]:
+        def line_accounts(
+            budget_id: Optional[str], grant_line_id: Optional[str]
+        ) -> tuple[str, str]:
             # _resolve_export_accounts refused the export if any payment had
-            # no budget line, or one it could not map, so every id is a key.
+            # neither a budget line nor a grant line, or one it could not map,
+            # so every id is a key. A document charges one or the other.
+            if grant_line_id is not None:
+                return accounts[grant_line_key(grant_line_id)]
             if budget_id is None:
                 raise KeyError(budget_id)
             return accounts[budget_id]
@@ -8910,7 +9515,7 @@ class FinanceService:
             if cr.is_advance:
                 # Money owed back to the department until it is accounted for.
                 return advance_account, advance_cash
-            return line_accounts(cr.budget_id)
+            return line_accounts(cr.budget_id, cr.grant_budget_item_id)
 
         def journal_lines(
             number: str,
@@ -8978,7 +9583,9 @@ class FinanceService:
             left = _qb_amount(report.advance_applied or Decimal("0"))
             entry: list[list] = []
             for item in sorted(report.line_items, key=lambda i: i.id):
-                account, paid_from = line_accounts(item.budget_id)
+                account, paid_from = line_accounts(
+                    item.budget_id, item.grant_budget_item_id
+                )
                 rows, left = line_entry(
                     account, paid_from, item.amount, line_description(item), left
                 )
@@ -9056,7 +9663,9 @@ class FinanceService:
                 ):
                     lines = []
                     for pr in purchases:
-                        account, paid_from = line_accounts(pr.budget_id)
+                        account, paid_from = line_accounts(
+                            pr.budget_id, pr.grant_budget_item_id
+                        )
                         lines += journal_lines(
                             pr.request_number,
                             local_day(pr.paid_at),
@@ -9127,7 +9736,9 @@ class FinanceService:
                         break
                     lines = []
                     for item, er in records:
-                        account, paid_from = line_accounts(item.budget_id)
+                        account, paid_from = line_accounts(
+                            item.budget_id, item.grant_budget_item_id
+                        )
                         if er.id not in advance_left:
                             advance_left[er.id] = _qb_amount(
                                 er.advance_applied or Decimal("0")
@@ -9925,15 +10536,31 @@ class FinanceService:
         pending_pr = pr_count.scalar() or 0
         pending_er = er_count.scalar() or 0
         pending_cr = cr_count.scalar() or 0
+        pending_rr = (
+            await self.db.scalar(
+                select(func.count())
+                .select_from(ReimbursementRequest)
+                .where(
+                    ReimbursementRequest.organization_id == org_id,
+                    ReimbursementRequest.status
+                    == ReimbursementRequestStatus.PENDING_APPROVAL,
+                )
+            )
+            or 0
+        )
 
         dues_summary = await self.get_dues_summary(org_id)
 
         return {
             "budget_health": budget_health,
-            "pending_approvals_count": pending_pr + pending_er + pending_cr,
+            "pending_approvals_count": pending_pr
+            + pending_er
+            + pending_cr
+            + pending_rr,
             "pending_purchase_requests": pending_pr,
             "pending_expense_reports": pending_er,
             "pending_check_requests": pending_cr,
+            "pending_reimbursement_requests": pending_rr,
             "dues_collection_rate": dues_summary.get("collection_rate", 0),
             "recent_transactions": [],
         }
@@ -10053,6 +10680,132 @@ class FinanceService:
                 out[entity.id] = short
         return out
 
+    async def unreserved_grant_charges(
+        self, kind: str, entity, org_id: str
+    ) -> dict[str, Decimal]:
+        """Per grant line, what this document will still add to the line
+        beyond the reservation already standing for it, floored at zero.
+
+        What stands: nothing for an undecided document; its own charge once
+        approved (approval reserved it); and, for a report claiming back a
+        purchase, that purchase's estimate on its grant line at every status,
+        because such a report is never reserved itself. A reimbursement check
+        has no grant line of its own -- issuing it settles its report's lines
+        -- so it answers with its report's. ``entity`` is the ORM row or a
+        response payload: only ids, amounts and status are read.
+        """
+        if kind == KIND_CHECK and entity.expense_report_id:
+            report = await self.db.scalar(
+                select(ExpenseReport).where(
+                    ExpenseReport.id == entity.expense_report_id,
+                    ExpenseReport.organization_id == org_id,
+                )
+            )
+            if report is None:
+                return {}
+            return await self.unreserved_grant_charges(KIND_EXPENSE, report, org_id)
+        undecided = _status_value(entity.status) in _GRANT_UNDECIDED_STATUSES
+        standing: dict[str, Decimal] = {}
+        if kind == KIND_EXPENSE:
+            charges = await self._report_grant_charges(str(entity.id))
+            if entity.purchase_request_id:
+                claimed = await self.db.execute(
+                    select(
+                        PurchaseRequest.grant_budget_item_id,
+                        PurchaseRequest.estimated_amount,
+                    ).where(
+                        PurchaseRequest.id == entity.purchase_request_id,
+                        PurchaseRequest.organization_id == org_id,
+                    )
+                )
+                row = claimed.first()
+                if row is not None and row.grant_budget_item_id:
+                    standing[str(row.grant_budget_item_id)] = Decimal(
+                        str(row.estimated_amount)
+                    )
+            elif not undecided:
+                standing = dict(charges)
+        else:
+            if not entity.grant_budget_item_id:
+                return {}
+            amount = entity.estimated_amount if kind == KIND_PURCHASE else entity.amount
+            charges = {str(entity.grant_budget_item_id): Decimal(str(amount))}
+            if not undecided:
+                standing = dict(charges)
+        return {
+            line_id: max(amount - standing.get(line_id, Decimal(0)), Decimal(0))
+            for line_id, amount in charges.items()
+        }
+
+    async def grant_warnings(self, kind: str, entity, org_id: str) -> list[str]:
+        """Grant overspend warnings for a document an approver is deciding or
+        the treasurer is about to pay; empty at any other status. An approved
+        document's zero map reports its lines as they stand, reservation
+        included. Warns, never blocks (GF-7)."""
+        status = _status_value(entity.status)
+        if (
+            status not in _GRANT_UNDECIDED_STATUSES
+            and status not in _GRANT_PAYABLE_STATUSES[kind]
+        ):
+            return []
+        charges = await self.unreserved_grant_charges(kind, entity, org_id)
+        if not charges:
+            return []
+        return await preview_warnings(self.db, org_id, charges)
+
+    async def _grant_warnings_for(
+        self, org_id: str, refs: list[tuple[str, str]]
+    ) -> dict[str, list[str]]:
+        """``grant_warnings`` for each listed document that has any, keyed by
+        its id. Documents charging no grant line are filtered out in the three
+        loading queries; each one that does costs its own preview."""
+        wanted: dict[str, list[str]] = {}
+        for kind, entity_id in refs:
+            wanted.setdefault(kind, []).append(entity_id)
+        if not wanted:
+            return {}
+        reports_charging_a_grant = select(ExpenseLineItem.expense_report_id).where(
+            ExpenseLineItem.grant_budget_item_id.is_not(None)
+        )
+        entities: list[tuple[str, Any]] = []
+        queries = (
+            (
+                KIND_PURCHASE,
+                PurchaseRequest,
+                PurchaseRequest.grant_budget_item_id.is_not(None),
+            ),
+            (
+                KIND_CHECK,
+                CheckRequest,
+                or_(
+                    CheckRequest.grant_budget_item_id.is_not(None),
+                    CheckRequest.expense_report_id.in_(reports_charging_a_grant),
+                ),
+            ),
+            (
+                KIND_EXPENSE,
+                ExpenseReport,
+                ExpenseReport.id.in_(reports_charging_a_grant),
+            ),
+        )
+        for kind, model, charges_a_grant in queries:
+            ids = wanted.get(kind)
+            if ids:
+                found = await self.db.execute(
+                    select(model).where(
+                        model.id.in_(ids),
+                        model.organization_id == org_id,
+                        charges_a_grant,
+                    )
+                )
+                entities += [(kind, e) for e in found.scalars()]
+        out: dict[str, list[str]] = {}
+        for kind, entity in entities:
+            warnings = await self.grant_warnings(kind, entity, org_id)
+            if warnings:
+                out[str(entity.id)] = warnings
+        return out
+
     async def _encumber_budget(
         self, budget_id: str, amount: Decimal, org_id: str
     ) -> None:
@@ -10106,7 +10859,34 @@ class FinanceService:
             budget.amount_encumbered = new_encumbered
             await self.db.flush()
 
-    async def _validate_finance_fks(self, org_id: str, data: dict) -> None:
+    @staticmethod
+    def _assert_single_charge_target(merged: dict) -> None:
+        """A grant line is the whole charge, never beside a budget line or a
+        restricted fund. The request schemas check one payload; this checks
+        the stored row merged with an update, so a draft already on a budget
+        line cannot take a grant line from a payload that omits ``budgetId``
+        and be charged twice."""
+        if not merged.get("grant_budget_item_id"):
+            return
+        if merged.get("budget_id"):
+            raise ValueError(
+                "Charge a grant line or a department budget line, not both"
+            )
+        if merged.get("fund_campaign_id"):
+            raise ValueError("Charge a grant line or a restricted fund, not both")
+
+    @classmethod
+    def _assert_single_charge_target_after(cls, row: Any, updates: dict) -> None:
+        cls._assert_single_charge_target(
+            {
+                field: updates[field] if field in updates else getattr(row, field)
+                for field in _CHARGE_FIELDS
+            }
+        )
+
+    async def _validate_finance_fks(
+        self, org_id: str, data: dict, current: Any = None
+    ) -> None:
         """Reject client-supplied budget/category/fiscal-year FKs that don't
         belong to the caller's org before they are persisted on a
         budget/PR/CR/expense record.
@@ -10150,6 +10930,30 @@ class FinanceService:
         fund_campaign_id = data.get("fund_campaign_id")
         if fund_campaign_id:
             await assert_chargeable(self.db, org_id, fund_campaign_id)
+        # Only a new choice of line: closing a grant stops new charges, so a
+        # draft already on its line can still be edited (``current`` is the
+        # stored row on an update).
+        grant_line_id = data.get("grant_budget_item_id")
+        if grant_line_id and (
+            current is None
+            or str(grant_line_id) != str(current.grant_budget_item_id or "")
+        ):
+            await assert_grant_line_chargeable(self.db, org_id, grant_line_id)
+
+    async def _assert_grant_lines_open_for_new_charges(
+        self, org_id: str, line_ids: Iterable[Optional[str]]
+    ) -> None:
+        """Refuse to submit a draft charged to a grant that is no longer open.
+
+        The grant counterpart of ``_assert_budget_open_for_new_charges``, with
+        the same meaning of "new": submitting a draft into approval is new
+        spending, so a draft saved while its grant was open is refused once the
+        grant closes. Editing that draft stays allowed (``_validate_finance_fks``
+        checks only a newly chosen line), and approving or paying a document
+        already in flight is not checked.
+        """
+        for line_id in sorted({str(line_id) for line_id in line_ids if line_id}):
+            await assert_grant_line_chargeable(self.db, org_id, line_id)
 
     async def _assert_budget_open_for_new_charges(
         self, org_id: str, budget_ids: Iterable[Optional[str]]

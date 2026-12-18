@@ -98,9 +98,36 @@ mid-month for a drill that has not happened yet.
 | Off                                               | The last day of the previous month  |
 
 This is the department default. Each requirement can override it in the
-requirement editor (Training Admin requirements page, or the Requirements tab
+requirement editor (Training Administration requirements page, or the Requirements tab
 on `/training/programs`): **Use department default**, include, or exclude.
 Registry-imported requirements are read-only there.
+
+### Training done in an excluded month
+
+With the current month left out, by the checkbox above or by one
+requirement's own setting, the department chooses what happens to training
+dated in that month (owner decision 2026-12-14):
+
+| Option                                 | Training, shifts, sessions and tests dated this month                    |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| Waits until the month closes (default) | Do not count until the month is over; everything stops at last month-end |
+| Counts now                             | Count as soon as they are recorded. Only the deadline moves back         |
+
+Every kind of credit follows the same choice. Before 2026-12-15 they did not
+agree: a training record dated this month waited for the month to close while
+a shift, an evaluation or a session attended this month counted at once. Anything dated after today never counts, whichever option
+is chosen, so a record entered with a future date cannot meet a requirement
+early.
+
+With **Counts now**, a rolling requirement ("72 hours in any 12 months")
+counts this month's training too: its window still starts where it did, and
+its end moves from last month-end to today. A calendar period does not
+stretch. A monthly requirement graded for November does not take December's
+training, because that training belongs to December.
+
+A session missed this month is charged only when the month closes, under
+either option. With **Counts now**, a session the member attended this month
+counts at once, so attending can only help.
 
 The **"expiring soon"** warning for certifications ignores this setting and
 always looks ahead from the department's actual date, so turning the current
@@ -148,6 +175,13 @@ refused is retried the next day, up to the 7th. Each email goes to each person
 at most once per month, and a member holding two of the chosen positions gets
 one copy.
 
+**The member summary's standing line** reads "_n_ of _m_ requirements met",
+or, when every requirement that applies is still in its catch-up period or has
+had no session held, "None of your requirements are graded yet" _(2026-12-12,
+#5194; before, "0 of 0 requirements met")_. A lapse gets a **Needs your
+attention** callout; a periodic window that closed unmet gets a **Missed last
+period** callout naming the requirement and the day its window ended.
+
 **Escalation limits are set on each requirement**, in its edit form: "Tell the
 chief after this many days out of compliance". Blank never escalates; 0
 escalates at the next month end. Days are counted from the day the lapse
@@ -176,7 +210,7 @@ box is read-only. Switching the chief's escalation on makes it required.
 still goes out. The officer report and chief's escalation list members'
 compliance by name, so previewing either also needs training management
 access, the same as the compliance matrix. Each person may send twenty
-previews an hour.
+previews an hour, counted once however many networks they use.
 
 ---
 
@@ -293,9 +327,11 @@ disabled while the email goes, so a double tap sends once.
 | No configuration saved                                | Built-in defaults; current month counted                                                                                                                            |
 | Member matches two profiles                           | The higher Priority wins; at equal Priority, the older profile                                                                                                      |
 | Profile threshold override left empty                 | The department value applies                                                                                                                                        |
-| Evaluation period off, mid-month                      | Graded as of the end of last month; this month does not count against anyone                                                                                        |
+| Evaluation period off, mid-month                      | Graded as of the end of last month; this month does not count against anyone, and hours logged this month wait until it closes (2026-12-14)                         |
 | Requirement set to "Use department default"           | Follows the Thresholds tab checkbox                                                                                                                                 |
 | Certificate expires within 90 days, current month off | Still shown as expiring soon                                                                                                                                        |
+| Certificate lapsed this month, current month off      | Expired: expiry is read against today, not the end of last month (2026-12-14)                                                                                       |
+| Past year's annual report, current month off          | Graded as of Dec 31 of that year with December counted: a closed period's last month is not in progress (2026-12-14)                                                |
 | Reminder day list emptied                             | No reminders sent                                                                                                                                                   |
 | Department deactivated                                | Its scheduled reports stop                                                                                                                                          |
 | Save refused                                          | The server's reason is shown, not "Failed to save configuration"                                                                                                    |

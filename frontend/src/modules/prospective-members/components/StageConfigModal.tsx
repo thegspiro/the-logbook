@@ -30,7 +30,7 @@ import {
   Stethoscope,
   ClipboardPen,
 } from 'lucide-react';
-import { StageType as StageTypeConst, VotingMethod } from '../../../constants/enums';
+import { StageType as StageTypeConst, VictoryCondition, VotingMethod } from '../../../constants/enums';
 import type {
   PipelineStage,
   PipelineStageCreate,
@@ -611,11 +611,20 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
     // They are stored-but-inert config, so requiring them gated stage
     // creation on a value that could not be supplied and would not be read
     // (CLAUDE.md Pitfall #19).
-    if (stageType === StageTypeConst.ELECTION_VOTE) {
+    // Only Supermajority reads the percentage. The field hides when the rule
+    // changes but keeps its value, so a leftover must not block another rule.
+    if (
+      stageType === StageTypeConst.ELECTION_VOTE &&
+      (config as ElectionStageConfig).victory_condition === VictoryCondition.SUPERMAJORITY
+    ) {
       const c = config as ElectionStageConfig;
       const pct = c.victory_percentage ?? 67;
       if (pct < 1 || pct > 100 || !Number.isFinite(pct)) {
         newErrors.victory_percentage = 'Victory percentage must be between 1 and 100';
+      } else if (!Number.isInteger(pct)) {
+        // A ballot item holds a whole percentage, and the stage API refuses
+        // a fraction rather than rounding the bar the coordinator chose.
+        newErrors.victory_percentage = 'Victory percentage must be a whole number';
       }
     }
 

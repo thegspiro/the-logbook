@@ -17,7 +17,7 @@ available whenever Training is enabled for the department.
 
 A department records practical skills **either** as Skills Testing (the
 default) **or** as sign-offs on shift completion reports. The choice is made
-under **Training Admin → Settings & Data → Practical Skills**.
+under **Training Administration → Settings & Data → Practical Skills**.
 
 - Under **Shift report sign-offs**, the Skills Testing screens are hidden from
   Training Administration, the navigation and My Training, and the server
@@ -31,11 +31,11 @@ under **Training Admin → Settings & Data → Practical Skills**.
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every member        | **Training → Skills Testing** (`/training/skills-testing`): **Available Tests** and **My Results** (a finished or voided result opens `/training/my-skill-tests/:testId`; one still running resumes) |
 | Every member        | **My Training → Skills Tests**, each result opening read-only at `/training/my-skill-tests/:testId`                                                                                                  |
-| Training officers   | **Training Admin → Evaluations → Skills Test Templates** (the skill sheets plus the summary cards)                                                                                                   |
-| Training officers   | **Training Admin → Evaluations → Skills Test Records** (every official test, the validation queue and the export)                                                                                    |
+| Training officers   | **Training Administration → Evaluations → Skills Test Templates** (the skill sheets plus the summary cards)                                                                                          |
+| Training officers   | **Training Administration → Evaluations → Skills Test Records** (every official test, the validation queue and the export)                                                                           |
 | Visibility settings | **My Training → Member Visibility Settings → Skills-Test Results** (department default for what members see of a result)                                                                             |
 
-Training Admin is `/training/admin`, which requires `training.manage`.
+Training Administration is `/training/admin`, which requires `training.manage`.
 
 ## Permissions
 
@@ -63,7 +63,7 @@ a disclosure.
 
 ## Building a skill sheet
 
-**Training Admin → Evaluations → Skills Test Templates → New Template** (or
+**Training Administration → Evaluations → Skills Test Templates → New Template** (or
 **Add from library** to copy a ready-made starter sheet).
 
 1. **Template settings** — name, category, visibility (**All Members**,
@@ -151,7 +151,11 @@ While a test is in progress:
 The examiner and the candidate on an **official** test must be different
 people, and nobody — officers included — can score, complete, validate, void
 or send back an official test in which they are the candidate. Practice runs
-are exempt.
+are exempt. Since 2026-12-13 the screens leave those actions out on an
+officer's own result: the result page's **Officer actions** says another
+training officer has to decide it, and its **Skills Test Records** row reads
+**Another officer decides this one**, with no validate or void icon and no bulk
+checkbox. **Release** is still offered.
 
 ## Pass or fail
 
@@ -197,7 +201,8 @@ To work the queue: **Skills Test Records**, status filter **Needs Validation**
 - **Void result** — the rejection path (see below). The candidate is not told
   either: an unvalidated submission that is voided keeps reading **Awaiting
   validation** to them, in the list rows as well as on the result page
-  _(2026-11-30, SKT17-1)_.
+  _(2026-11-30, SKT17-1)_. Since 2026-12-13 the void dialogs and the officer
+  panel say so, rather than warning that the member can read the reason.
 
 ## Practice mode
 

@@ -185,6 +185,7 @@ dump_database() {
             --single-transaction \
             --quick \
             --lock-tables=false \
+            --no-tablespaces \
             "$@"
     else
         MYSQL_PWD="${DB_PASSWORD}" mysqldump \
@@ -195,6 +196,7 @@ dump_database() {
             --single-transaction \
             --quick \
             --lock-tables=false \
+            --no-tablespaces \
             "$@"
     fi
 }
@@ -273,9 +275,8 @@ backup_uploads() {
             print_info "Archiving $UPLOADS_CONTAINER_PATH from container: $UPLOADS_CONTAINER"
             # The archive keeps a top-level uploads/ directory, the layout
             # restore_backup and the backup sidecar both use.
-            if ! docker exec "$UPLOADS_CONTAINER" \
-                tar -czf - -C "$(dirname "$UPLOADS_CONTAINER_PATH")" "$(basename "$UPLOADS_CONTAINER_PATH")" \
-                > "$archive"; then
+            if ! docker cp "$UPLOADS_CONTAINER:$UPLOADS_CONTAINER_PATH" - \
+                | gzip > "$archive"; then
                 rm -f "$archive"
                 print_error "Archiving uploads from container $UPLOADS_CONTAINER failed"
                 return 1
@@ -299,17 +300,27 @@ backup_uploads() {
 # so nobody takes the archive for every file; a bucket is backed up with its
 # provider's own tooling (docs/BACKUP.md). Best effort: the check needs the
 # backend and its database, and a failed check never fails the backup.
-BACKEND_SCRIPTS_PATH="/app/scripts"
-
 report_bucket_files() {
     [[ "$UPLOADS_SOURCE" == "container" ]] || return 0
-    local inventory summary
-    # The command was migrate_uploads_to_s3.py --buckets until 2026-10-25. A
-    # backend image older than that has only the old name, so fall back to it.
-    if ! inventory="$(docker exec "$UPLOADS_CONTAINER" \
-        python "$BACKEND_SCRIPTS_PATH/migrate_uploads_to_remote.py" --stores 2>/dev/null)" &&
-        ! inventory="$(docker exec "$UPLOADS_CONTAINER" \
-            python "$BACKEND_SCRIPTS_PATH/migrate_uploads_to_s3.py" --buckets 2>/dev/null)"; then
+    local image inventory summary
+    # The inventory loads application models and scans database references.
+    # Give it its own memory limit instead of charging it to the running API.
+    # Pass the backend's environment on stdin, not as Docker command arguments.
+    if ! image="$(docker inspect --type container --format '{{.Image}}' "$UPLOADS_CONTAINER" 2>/dev/null)" ||
+        ! inventory="$(
+            docker inspect --type container --format '{{json .Config.Env}}' "$UPLOADS_CONTAINER" 2>/dev/null |
+                docker run --rm -i --memory=384m --memory-swap=384m \
+                    --network "container:$UPLOADS_CONTAINER" --volumes-from "$UPLOADS_CONTAINER:ro" \
+                    --workdir /app --entrypoint python "$image" -c '
+import json, os, sys
+env = dict(entry.split("=", 1) for entry in json.load(sys.stdin))
+script = "scripts/migrate_uploads_to_remote.py"
+option = "--stores"
+if not os.path.isfile(script):
+    script, option = "scripts/migrate_uploads_to_s3.py", "--buckets"
+os.execve(sys.executable, [sys.executable, script, option], env)
+' 2>/dev/null
+        )"; then
         print_info "Could not check for files kept in departments' own storage (S3 buckets, Shared Drives); see docs/BACKUP.md"
         return 0
     fi

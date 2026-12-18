@@ -1565,7 +1565,7 @@ test('capture 03-admin-03-positions', async ({ page }) => {
 
     await shot('assign', async () => {
       await openGroup('Members');
-      await tap(page, navButton('Member Management'));
+      await tap(page, navButton('Members Administration'));
       await page.waitForURL('**/members/admin**');
       await main.getByRole('heading', { name: 'Members Administration', level: 1 }).waitFor();
       await settle(page);

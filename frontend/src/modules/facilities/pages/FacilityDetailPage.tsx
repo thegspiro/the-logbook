@@ -34,7 +34,14 @@ import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice'
 export default function FacilityDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { canManage, canCreate, canEdit, canDelete, canMaintenance, canViewSensitive } = useFacilitiesAccess();
+  const {
+    canManage,
+    canCreateSubresources: canCreate,
+    canEdit,
+    canDelete,
+    canMaintenance,
+    canViewSensitive,
+  } = useFacilitiesAccess();
   const {
     selectedFacility,
     isLoadingDetail,
@@ -178,7 +185,7 @@ export default function FacilityDetailPage() {
             <span className="flex flex-wrap items-center gap-2 text-sm">
               {facility.facilityNumber && <span>{facility.facilityNumber}</span>}
               {facility.facilityNumber && address && <span>·</span>}
-              {address && <span>{address}</span>}
+              {address && <span className="min-w-0 wrap-break-word">{address}</span>}
             </span>
           )
         }

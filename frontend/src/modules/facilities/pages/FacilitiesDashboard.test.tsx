@@ -97,6 +97,14 @@ describe('FacilitiesDashboard ?compliance=due', () => {
     window.history.pushState({}, '', '/');
   });
 
+  it('does not offer Add Facility to an editor without a create grant', async () => {
+    useAuthStore.setState({ user: { permissions: ['facilities.view', 'facilities.edit'] } as never });
+    renderAt('/facilities');
+
+    await screen.findByText('Station 1');
+    expect(screen.queryByRole('button', { name: 'Add Facility' })).not.toBeInTheDocument();
+  });
+
   it('asks the server for the open checklists in the tile window', async () => {
     renderAt('/facilities?compliance=due');
 

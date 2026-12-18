@@ -9,13 +9,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, List, Optional
 from uuid import UUID
 
-from sqlalchemy import Select, and_, delete, func, or_, select, update
+from sqlalchemy import Select, and_, delete, func, literal_column, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_display_code
 from app.models.apparatus import Apparatus, ApparatusLocationHistory
-from app.models.event import Event, EventTemplate
+from app.models.event import CheckInWindowType, Event, EventTemplate
 from app.models.event_request import EventRequest
 from app.models.facilities import Facility, FacilityRoom
 from app.models.location import Location
@@ -485,7 +485,7 @@ class LocationService:
         organization_id: str,
     ) -> List[Event]:
         """
-        Get events at this location whose check-in window is open right now.
+        Get events at this location with an open window and unfinalized attendance.
 
         The window is per-event — FLEXIBLE opens ``check_in_minutes_before``
         minutes before start (the column defaults to 60), STRICT opens at
@@ -497,7 +497,11 @@ class LocationService:
         early-FLEXIBLE events up to an hour before their window actually opened
         (the scan was then rejected) — the LOC-1 drift, one layer down.
         """
-        from app.services.event_service import EventService
+        from app.services.event_service import (
+            DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER,
+            EventService,
+            attendance_is_finalized,
+        )
 
         now = datetime.now(timezone.utc)
         # Generous prefilter to bound the rows; the exact window is applied
@@ -510,6 +514,17 @@ class LocationService:
         # the canonical per-event window below still filters precisely.
         prefilter_horizon = now + timedelta(hours=24)
 
+        # WINDOW closes relative to scheduled end, even if the event ended
+        # earlier. Whole-minute rounding can admit an extra candidate; the
+        # canonical check below compares the exact timestamps.
+        window_not_ended = and_(
+            Event.check_in_window_type == CheckInWindowType.WINDOW,
+            func.timestampdiff(literal_column("MINUTE"), Event.end_datetime, now)
+            <= func.coalesce(
+                Event.check_in_minutes_after, DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER
+            ),
+        )
+
         query = (
             select(Event)
             .where(Event.location_id == str(location_id))
@@ -521,6 +536,7 @@ class LocationService:
                 or_(
                     and_(Event.actual_end_time.is_(None), Event.end_datetime >= now),
                     Event.actual_end_time >= now,
+                    window_not_ended,
                 )
             )
             # No `selectinload(Event.rsvps)` here. It was eager-loading every
@@ -538,6 +554,8 @@ class LocationService:
 
         current: List[Event] = []
         for event in candidates:
+            if attendance_is_finalized(event):
+                continue
             check_in_start, check_in_end = EventService._get_check_in_window(event)
             if check_in_start <= now <= check_in_end:
                 current.append(event)

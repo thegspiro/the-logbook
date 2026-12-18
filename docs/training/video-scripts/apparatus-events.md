@@ -177,7 +177,15 @@ Finalize Attendance…
 > times, add anyone who pitched in without signing up, and press Finalize
 > Attendance. The crew's hours post to the template's Admin Hours category —
 > in place of the event type's usual category, so nobody is credited twice.
+> Anyone who came but didn't hold a crew seat is credited by the event
+> type's usual category instead.
 > That's apparatus events. The full steps are in the Events guide.
+
+**Narration change, 2026-12-17 (#5395):** the third sentence above is new.
+Since the owner decision of 2026-12-16, the template's category credits only
+members seated on the crew; other attendees fall back to the event type's
+mapping. The silent recording is unaffected — record the added line as a
+voice-over only.
 
 ### Not in the 2026-11-17 recording: emailing members about open seats
 
@@ -195,7 +203,9 @@ member count, add a note and press **Send email**.
 
 **Message crew** was added on 2026-12-12. To cover it, record one more short
 scene on a coordinator's crew card: press **Message crew**, type a note, send,
-and show the "Crew last messaged" line.
+and show the "Crew last messaged" line. Record it on a published night with at
+least one current member in a seat: the button is not offered while nobody
+holds a seat, and a draft night refuses the send.
 
 > Need to reach the crew? Message crew sends everyone with a seat on this
 > night an email and a notice in the app. It goes to this night only, and the

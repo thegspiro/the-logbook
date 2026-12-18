@@ -80,6 +80,7 @@ const fullInv: UserInventoryResponse = {
       item_id: 'it-2',
       item_name: 'Thermal Camera',
       checked_out_at: '2026-02-01T00:00:00Z',
+      expected_return_at: '2026-02-03T00:00:00Z',
       is_overdue: false,
     },
   ],
@@ -145,6 +146,8 @@ describe('MyEquipmentPage', () => {
     expect(await screen.findByText('Turnout Coat')).toBeInTheDocument();
     expect(screen.getByText('Thermal Camera')).toBeInTheDocument();
     expect(screen.getByText('Work Gloves')).toBeInTheDocument();
+    expect(screen.getByText('Loaned: Feb 1, 2026')).toBeInTheDocument();
+    expect(screen.getByText('Due: Feb 3, 2026')).toBeInTheDocument();
   });
 
   it('does not let a member mark an active checkout physically received', async () => {
@@ -270,6 +273,24 @@ describe('MyEquipmentPage', () => {
     await waitFor(() => expect(tile).toHaveTextContent(/^2Pending requests$/));
   });
 
+  it('labels checkout return notices with the pending badge', async () => {
+    mockGetReturnRequests.mockResolvedValue([
+      {
+        id: 'rr-1',
+        item_name: 'Thermal Camera',
+        return_type: 'checkout',
+        status: 'requested',
+        created_at: '2026-02-02T00:00:00Z',
+      },
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<MyEquipmentPage />);
+
+    await user.click(await screen.findByRole('button', { name: /My Requests/ }));
+    expect(await screen.findByText(/^Checkout ·/)).toBeInTheDocument();
+    expect(screen.getByText('Requested')).toHaveClass('bg-yellow-500/10');
+  });
+
   it('names the fields of the return notice', async () => {
     mockGetUserInventory.mockResolvedValue({
       ...fullInv,
@@ -388,7 +409,7 @@ describe('MyEquipmentPage', () => {
     // Stored lowercase, shown the way the rest of the app writes it.
     expect(await screen.findByText(/Size 3XL/)).toBeInTheDocument();
     // The workflow value is not shown raw to the member.
-    expect(screen.getByText('Awaiting review')).toBeInTheDocument();
+    expect(screen.getByText('Pending')).toBeInTheDocument();
     expect(screen.queryByText('pending')).not.toBeInTheDocument();
   });
 

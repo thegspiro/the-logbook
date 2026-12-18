@@ -23,7 +23,7 @@ from app.models.admin_hours import (
     AdminHoursEntryStatus,
     EventHourMapping,
 )
-from app.models.apparatus_event import EventApparatusPlan
+from app.models.apparatus_event import EventApparatusPlan, EventApparatusSeat
 from app.models.event import Event
 from app.models.user import Organization, User
 from app.services.import_provenance import admin_hours_imported, label_for
@@ -1970,6 +1970,31 @@ class AdminHoursService:
                 f"Maximum is 100% (currently {current_total}% allocated)."
             )
 
+        # A second mapping from one source to the same category would be
+        # credited as one: the ledger keeps one entry per attendee and
+        # category, so the later share overwrites the earlier one while the
+        # event card adds them. uq_event_hour_mappings_source_target cannot
+        # catch it, because one of its source columns is always NULL and
+        # MySQL treats NULLs as distinct. Checked here, inactive rows included,
+        # since reactivating one would bring the duplicate back.
+        duplicate_query = select(EventHourMapping.id).where(
+            EventHourMapping.organization_id == organization_id,
+            EventHourMapping.admin_hours_category_id == admin_hours_category_id,
+        )
+        if event_type:
+            duplicate_query = duplicate_query.where(
+                EventHourMapping.event_type == event_type
+            )
+        else:
+            duplicate_query = duplicate_query.where(
+                EventHourMapping.custom_category == custom_category
+            )
+        if await self.db.scalar(duplicate_query.limit(1)) is not None:
+            raise ValueError(
+                "This source already maps to that category. Change the existing "
+                "mapping's percentage instead."
+            )
+
         mapping = EventHourMapping(
             organization_id=organization_id,
             event_type=event_type,
@@ -2139,23 +2164,38 @@ class AdminHoursService:
     ) -> List[Tuple[str, int, Optional["AdminHoursCategory"]]]:
         """Get active mappings for a given event type or custom category.
 
+        A custom category's mappings, when it has any, replace its event
+        type's; otherwise the type's apply. Every event has a type (the column
+        is NOT NULL, default ``other``), so the earlier rule, type first and
+        the custom category only for an event with no type, never reached a
+        custom category's mapping, though the settings screen offers them. The
+        custom category is the narrower description of the event, and
+        replacing rather than adding keeps one hour from being credited twice,
+        as an apparatus night's own category does.
+
+        :meth:`EventService._resolve_credited_hours` resolves the estimate the
+        event card shows by the same order (pitfall #29).
+
         Returns list of (category_id, percentage, category) tuples.
         """
-        query = self._active_mappings(
-            organization_id, EventHourMapping, AdminHoursCategory
-        )
+        sources = []
+        if custom_category:
+            sources.append(EventHourMapping.custom_category == custom_category)
         if event_type:
-            query = query.where(EventHourMapping.event_type == event_type)
-        elif custom_category:
-            query = query.where(EventHourMapping.custom_category == custom_category)
-        else:
-            return []
-
-        result = await self.db.execute(query)
-        return [
-            (mapping.admin_hours_category_id, mapping.percentage, cat)
-            for mapping, cat in result.all()
-        ]
+            sources.append(EventHourMapping.event_type == event_type)
+        for source in sources:
+            result = await self.db.execute(
+                self._active_mappings(
+                    organization_id, EventHourMapping, AdminHoursCategory
+                ).where(source)
+            )
+            found = [
+                (mapping.admin_hours_category_id, mapping.percentage, cat)
+                for mapping, cat in result.all()
+            ]
+            if found:
+                return found
+        return []
 
     async def get_active_mappings_by_source(
         self, organization_id: str
@@ -2166,8 +2206,8 @@ class AdminHoursService:
         which the events list cannot afford. Keys are ``("event_type", value)``
         or ``("custom_category", value)``; values are ``(percentage, category
         name)`` pairs. Callers must resolve with the same precedence
-        :meth:`get_mappings_for_event` uses — event_type first, custom_category
-        only when the event has no type — so a displayed credit matches what
+        :meth:`get_mappings_for_event` uses — a mapped custom_category first,
+        then event_type — so a displayed credit matches what
         :meth:`credit_event_attendance` will actually award.
         """
         result = await self.db.execute(
@@ -2194,9 +2234,15 @@ class AdminHoursService:
         return by_source
 
     async def crew_hour_category_overrides(
-        self, organization_id: str, event_ids: Sequence[str]
+        self,
+        organization_id: str,
+        event_ids: Sequence[str],
+        user_id: Optional[str],
+        *,
+        lock: bool = False,
     ) -> Dict[str, AdminHoursCategory]:
-        """The Admin Hours category an apparatus night credits, by event id.
+        """The Admin Hours category an apparatus night credits one member, by
+        event id.
 
         An apparatus event names its own category, and that category replaces
         the event-type mapping for the night — it is never credited *as well*,
@@ -2205,13 +2251,42 @@ class AdminHoursService:
         :meth:`credit_event_attendance` and by the events list and detail
         estimate, so the card and the ledger cannot disagree (pitfall #29).
 
+        It applies only to a member holding a seat on the night's crew (owner
+        decision, 2026-12-16). Anyone else at the event, such as a volunteer
+        from the request's signup sheet or a walk-up attendee, is credited by
+        the event's own mapping, as at an event with no crew. ``user_id`` None
+        is nobody's seat, so it returns nothing.
+
+        ``lock`` is for the credit path, whose caller holds the event's row
+        lock. The seats are then read with a locking read: under REPEATABLE
+        READ a plain read answers from the snapshot taken at the
+        transaction's first read, so a seat assigned and committed while the
+        finalizer waited for the event lock would be missed and the member
+        credited to the wrong category (pitfall #27). The list and detail
+        estimates read without it.
+
         A night whose category is unset or no longer active is absent, and so
         falls back to the ordinary mapping exactly as any other event does.
         """
         ids = [str(event_id) for event_id in event_ids if event_id]
-        if not ids:
+        if not ids or not user_id:
             return {}
-        result = await self.db.execute(
+        seat_query = select(EventApparatusSeat.event_id).where(
+            EventApparatusSeat.organization_id == str(organization_id),
+            EventApparatusSeat.event_id.in_(ids),
+            EventApparatusSeat.user_id == str(user_id),
+        )
+        if lock:
+            # A shared locking read (pitfall #27): it reads current and holds
+            # the seats until commit. Not FOR UPDATE: see the category read.
+            seat_query = seat_query.with_for_update(read=True)
+        seated = {
+            str(event_id)
+            for event_id in (await self.db.execute(seat_query)).scalars().all()
+        }
+        if not seated:
+            return {}
+        category_query = (
             select(EventApparatusPlan.event_id, AdminHoursCategory)
             .join(
                 AdminHoursCategory,
@@ -2219,11 +2294,25 @@ class AdminHoursService:
             )
             .where(
                 EventApparatusPlan.organization_id == str(organization_id),
-                EventApparatusPlan.event_id.in_(ids),
+                EventApparatusPlan.event_id.in_(sorted(seated)),
                 AdminHoursCategory.organization_id == str(organization_id),
                 AdminHoursCategory.is_active.is_(True),
             )
         )
+        if lock:
+            # The plan's category and whether it is still active are read
+            # current too, for the same reason as the seats: a category
+            # retired while finalize waited must not be credited.
+            #
+            # Shared, never exclusive. Inserting an admin hours entry takes a
+            # shared lock on its category through the foreign key, so two
+            # finalizes that each credited a volunteer to this category would
+            # deadlock upgrading to FOR UPDATE. A shared read still blocks the
+            # category being edited until commit.
+            category_query = category_query.with_for_update(
+                read=True
+            ).execution_options(populate_existing=True)
+        result = await self.db.execute(category_query)
         return {str(event_id): category for event_id, category in result.all()}
 
     async def credit_event_attendance(
@@ -2264,7 +2353,9 @@ class AdminHoursService:
             return 0
 
         crew_category = (
-            await self.crew_hour_category_overrides(organization_id, [event_id])
+            await self.crew_hour_category_overrides(
+                organization_id, [event_id], user_id, lock=True
+            )
         ).get(str(event_id))
         mappings: List[Tuple[str, int, Optional[AdminHoursCategory]]]
         if crew_category is not None:
@@ -2435,6 +2526,26 @@ class AdminHoursService:
             select(AdminHoursEntry).where(
                 AdminHoursEntry.organization_id == organization_id,
                 AdminHoursEntry.source_event_id == event_id,
+                AdminHoursEntry.entry_method == AdminHoursEntryMethod.EVENT_ATTENDANCE,
+            )
+        )
+        entries = list(result.scalars().all())
+        for entry in entries:
+            await self.db.delete(entry)
+        return len(entries)
+
+    async def delete_event_attendance_entries_for_events(
+        self, event_ids: List[str], organization_id: str
+    ) -> int:
+        """``delete_event_attendance_entries_for_event`` for a whole series,
+        in one read: the entries the attendance of any of *event_ids*
+        credited. The same rule about which entries go."""
+        if not event_ids:
+            return 0
+        result = await self.db.execute(
+            select(AdminHoursEntry).where(
+                AdminHoursEntry.organization_id == organization_id,
+                AdminHoursEntry.source_event_id.in_(event_ids),
                 AdminHoursEntry.entry_method == AdminHoursEntryMethod.EVENT_ATTENDANCE,
             )
         )

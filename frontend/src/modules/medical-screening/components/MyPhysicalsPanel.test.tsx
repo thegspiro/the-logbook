@@ -36,7 +36,12 @@ const ITEM: MyScreeningItem = {
   appointment: null,
 };
 
-const mine = (items: MyScreeningItem[], claims = false): MyScreenings => ({ items, claims_admin_hours: claims });
+const mine = (items: MyScreeningItem[], claims = false): MyScreenings => ({
+  member_view: 'standing',
+  duty_clearance: 'not_applicable',
+  items,
+  claims_admin_hours: claims,
+});
 
 const signIn = (): void =>
   useAuthStore.setState({

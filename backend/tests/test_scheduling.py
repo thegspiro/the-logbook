@@ -27,6 +27,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 pytestmark = [pytest.mark.integration]
 
@@ -35,6 +36,7 @@ from app.models.notification import NotificationLog
 from app.models.training import (
     AssignmentStatus,
     PatternType,
+    ShiftAssignment,
     ShiftAttendance,
     ShiftStatus,
     SwapRequestStatus,
@@ -494,6 +496,227 @@ class TestShiftCRUD:
         success, err = await svc.delete_shift(uuid.uuid4(), uuid.UUID(org_id))
         assert success is False
         assert "not found" in err.lower()
+
+    async def test_a_shift_with_attendance_cannot_be_cancelled(
+        self, db_session, setup_org_and_users
+    ):
+        """SCH2-90, owner decision 2026-12-16. Hours recorded on a shift that
+        is then cancelled could never become credit or be cleared, so the
+        cancellation is refused and names who is checked in."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        await db_session.execute(
+            text(
+                "INSERT INTO shift_attendance (id, shift_id, user_id, checked_in_at) "
+                "VALUES (:id, :shift, :user, :at)"
+            ),
+            {
+                "id": _uid(),
+                "shift": shift.id,
+                "user": user2_id,
+                "at": datetime.now(timezone.utc),
+            },
+        )
+        await db_session.flush()
+        member_name = (
+            await db_session.execute(
+                text(
+                    "SELECT CONCAT(first_name, ' ', last_name) FROM users "
+                    "WHERE id = :id"
+                ),
+                {"id": user2_id},
+            )
+        ).scalar_one()
+
+        cancelled, err = await svc.cancel_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), cancelled_by_user_id=user_id
+        )
+
+        assert cancelled is None
+        assert err is not None
+        assert member_name in err
+        fetched = await svc.get_shift_by_id(uuid.UUID(shift.id), uuid.UUID(org_id))
+        assert fetched.status != ShiftStatus.CANCELLED
+
+    async def test_an_events_stand_down_cancels_its_sheet_whatever_attendance(
+        self, db_session, setup_org_and_users
+    ):
+        """A cancelled event's signup sheet must not stay open for signups.
+        Its time is credited through the event, not the sheet, so the event's
+        own stand-down still cancels a sheet somebody checked in on."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        await db_session.execute(
+            text(
+                "INSERT INTO shift_attendance (id, shift_id, user_id, checked_in_at) "
+                "VALUES (:id, :shift, :user, :at)"
+            ),
+            {
+                "id": _uid(),
+                "shift": shift.id,
+                "user": user2_id,
+                "at": datetime.now(timezone.utc),
+            },
+        )
+        await db_session.flush()
+
+        cancelled, err = await svc.cancel_shift(
+            uuid.UUID(shift.id),
+            uuid.UUID(org_id),
+            cancelled_by_user_id=user_id,
+            standing_down_for_event=True,
+        )
+
+        assert err is None
+        assert cancelled.status == ShiftStatus.CANCELLED
+
+    async def test_a_blank_close_out_row_does_not_stop_a_cancellation(
+        self, db_session, setup_org_and_users
+    ):
+        """The close-out wizard saves a row for every member on the roster,
+        blank for one who never checked in. Nobody attended, so the shift can
+        still be cancelled."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        await db_session.execute(
+            text(
+                "INSERT INTO shift_attendance (id, shift_id, user_id) "
+                "VALUES (:id, :shift, :user)"
+            ),
+            {"id": _uid(), "shift": shift.id, "user": user2_id},
+        )
+        await db_session.flush()
+
+        cancelled, err = await svc.cancel_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), cancelled_by_user_id=user_id
+        )
+
+        assert err is None
+        assert cancelled.status == ShiftStatus.CANCELLED
+
+    async def test_a_long_crew_still_gets_the_reason_and_what_to_do(
+        self, db_session, setup_org_and_users
+    ):
+        """Past 300 characters the route's sanitizer replaces a refusal with
+        a general error, so a big crew learned nothing. The names are cut to
+        fit and the rest counted."""
+        org_id, user_id, _ = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        for index in range(14):
+            member = _uid()
+            await db_session.execute(
+                text(
+                    "INSERT INTO users (id, organization_id, username, "
+                    "first_name, last_name, email, password_hash, status) "
+                    "VALUES (:id, :org, :un, 'Alexandra', :last, :em, 'x', 'active')"
+                ),
+                {
+                    "id": member,
+                    "org": org_id,
+                    "un": f"crew-{member[:8]}",
+                    "last": f"Montgomery{index:02d}",
+                    "em": f"{member[:8]}@example.test",
+                },
+            )
+            await db_session.execute(
+                text(
+                    "INSERT INTO shift_attendance "
+                    "(id, shift_id, user_id, checked_in_at) "
+                    "VALUES (:id, :shift, :user, :at)"
+                ),
+                {
+                    "id": _uid(),
+                    "shift": shift.id,
+                    "user": member,
+                    "at": datetime.now(timezone.utc),
+                },
+            )
+        await db_session.flush()
+
+        _, err = await svc.cancel_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), cancelled_by_user_id=user_id
+        )
+
+        assert err is not None
+        assert len(err) <= 300
+        assert "more" in err
+        assert err.endswith("close the shift out so their hours count.")
+
+    async def test_close_out_does_not_record_on_a_cancelled_shift(
+        self, db_session, setup_org_and_users
+    ):
+        """The roster's attendance form refuses a cancelled shift; the
+        close-out saves reached the same rows and did not."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        start = datetime(today.year, today.month, today.day, 7, 0)
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {"shift_date": today, "start_time": start},
+            uuid.UUID(user_id),
+        )
+        _, err = await svc.cancel_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), cancelled_by_user_id=user_id
+        )
+        assert err is None
+
+        _, attendance_error = await svc.save_closeout_attendance(
+            uuid.UUID(shift.id),
+            uuid.UUID(org_id),
+            [
+                {
+                    "user_id": user2_id,
+                    "checked_in_at": start.replace(tzinfo=timezone.utc),
+                    "checked_out_at": start.replace(hour=9, tzinfo=timezone.utc),
+                }
+            ],
+        )
+        _, calls_error = await svc.save_closeout_calls(
+            uuid.UUID(shift.id),
+            uuid.UUID(org_id),
+            reported_call_count=2,
+            count_provided=True,
+        )
+
+        assert attendance_error == "Cannot close out a cancelled shift."
+        assert calls_error == "Cannot close out a cancelled shift."
 
     @pytest.mark.asyncio
     async def test_cancel_shift(self, db_session, setup_org_and_users):
@@ -968,6 +1191,43 @@ class TestCalendarHelpers:
 
         # Sunday the 18th and Saturday the 24th; not Sunday the 25th.
         assert summary["shifts_scheduled_this_week"] == 2
+
+    async def test_summary_periods_leave_out_a_cancelled_shift(
+        self, db_session, setup_org_and_users
+    ):
+        """A cancelled shift did not run, so it is not one of this week's or
+        this month's shifts. It stays in the all-dates figure, which counts
+        the shifts on record."""
+        from app.models.training import ShiftStatus
+        from app.services import scheduling_service as module
+
+        org_id, user_id, _ = setup_org_and_users
+        svc = SchedulingService(db_session)
+        created = []
+        for day in (date(2026, 10, 19), date(2026, 10, 20)):
+            shift, _ = await svc.create_shift(
+                uuid.UUID(org_id),
+                {
+                    "shift_date": day,
+                    "start_time": datetime(day.year, day.month, day.day, 7, 0),
+                },
+                uuid.UUID(user_id),
+            )
+            created.append(shift)
+        created[1].status = ShiftStatus.CANCELLED
+        await db_session.flush()
+
+        class _Wednesday(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 10, 21, 12, 0, tzinfo=tz)
+
+        with patch.object(module, "datetime", _Wednesday):
+            summary = await svc.get_summary(uuid.UUID(org_id))
+
+        assert summary["shifts_scheduled_this_week"] == 1
+        assert summary["shifts_scheduled_this_month"] == 1
+        assert summary["shifts_scheduled"] == 2
 
     async def test_summary_counts_active_templates_for_the_setup_guide(
         self, db_session, setup_org_and_users
@@ -2236,6 +2496,183 @@ class TestAssignmentManagement:
         )
         assert updated_shift.shift_officer_id == user_id  # unchanged
 
+    async def test_a_failed_swap_clean_up_does_not_fail_the_decline(
+        self, db_session, setup_org_and_users
+    ):
+        """Pending swaps on a vacated seat are cancelled after the decline has
+        been committed. When that step fails it rolls back, which expires the
+        assignment the decline goes on to read: the member was told their
+        decline failed although it had been saved, and the officers were not
+        told the seat had opened."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        assignment, _ = await svc.create_assignment(
+            uuid.UUID(org_id),
+            uuid.UUID(shift.id),
+            {"user_id": user2_id, "position": "firefighter"},
+            uuid.UUID(user_id),
+        )
+        broken = AsyncMock(side_effect=RuntimeError("swap clean-up is down"))
+
+        with patch.object(svc, "_lock_and_cancel_swaps", broken), patch.object(
+            svc, "_notify_shift_decline", AsyncMock()
+        ) as notice:
+            declined, error = await svc.decline_assignment(
+                uuid.UUID(assignment.id), user2_id, uuid.UUID(org_id)
+            )
+
+        assert error is None
+        assert declined.assignment_status == AssignmentStatus.DECLINED
+        assert broken.await_count == 1
+        assert notice.await_count == 1
+
+    async def test_a_new_seat_can_be_read_after_a_follow_up_rolled_back(
+        self, db_session, setup_org_and_users
+    ):
+        """The RSVP and waiting-list sync after a new seat guards its own
+        failure by rolling back. The seat returned to the route was expired
+        by that, and serializing it failed a signup that had been saved."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+
+        async def _fails_and_rolls_back(*_args, **_kwargs):
+            # A read first, as the real sync makes: a rollback only expires
+            # rows once the session has begun a transaction.
+            await db_session.execute(text("SELECT 1"))
+            await db_session.rollback()
+
+        with patch.object(svc, "_sync_outreach_rsvps", _fails_and_rolls_back):
+            assignment, error = await svc.create_assignment(
+                uuid.UUID(org_id),
+                uuid.UUID(shift.id),
+                {"user_id": user2_id, "position": "firefighter"},
+                uuid.UUID(user_id),
+            )
+
+        assert error is None
+        assert assignment.user_id == user2_id
+        assert assignment.position == "firefighter"
+
+    async def test_a_failed_credit_resync_does_not_fail_the_seat_change(
+        self, db_session, setup_org_and_users
+    ):
+        """The evaluation credit is re-synced after a seat change has been
+        committed. A failure there reported the committed change as failed
+        and skipped what follows it: the notice to the officers and the
+        waiting-list and RSVP sync."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        assignment, _ = await svc.create_assignment(
+            uuid.UUID(org_id),
+            uuid.UUID(shift.id),
+            {"user_id": user2_id, "position": "firefighter"},
+            uuid.UUID(user_id),
+        )
+        broken = AsyncMock(side_effect=RuntimeError("credit sync is down"))
+
+        with patch(
+            "app.services.shift_evaluation_service."
+            "ShiftEvaluationService.sync_credit_for_shift_member",
+            broken,
+        ), patch.object(svc, "_sync_outreach_rsvps", AsyncMock()) as follow_up:
+            updated, error = await svc.update_assignment(
+                uuid.UUID(assignment.id),
+                uuid.UUID(org_id),
+                {"assignment_status": AssignmentStatus.NO_SHOW},
+            )
+            assert error is None
+            assert updated.assignment_status == AssignmentStatus.NO_SHOW
+
+            removed, error = await svc.delete_assignment(
+                uuid.UUID(assignment.id), uuid.UUID(org_id)
+            )
+            assert error is None
+            assert removed is True
+
+        assert broken.await_count == 2
+        assert follow_up.await_count == 2
+
+    async def test_the_roster_records_who_named_the_shift_officer(
+        self, db_session, setup_org_and_users
+    ):
+        """Naming a shift officer seats them on the crew board. The seat's
+        ``assigned_by`` is whoever named them, not the officer themselves:
+        the roster said the officer had assigned themselves."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        seats = [{"position": "officer", "required": True}]
+
+        created, error = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+                "positions": seats,
+                "shift_officer_id": user2_id,
+            },
+            uuid.UUID(user_id),
+        )
+        assert error is None
+        seat = await db_session.scalar(
+            select(ShiftAssignment).where(ShiftAssignment.shift_id == created.id)
+        )
+        assert seat.user_id == user2_id
+        assert seat.assigned_by == user_id
+
+        tomorrow = today + timedelta(days=1)
+        edited, error = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": tomorrow,
+                "start_time": datetime(
+                    tomorrow.year, tomorrow.month, tomorrow.day, 7, 0
+                ),
+                "positions": seats,
+            },
+            uuid.UUID(user_id),
+        )
+        assert error is None
+        _, error = await svc.update_shift(
+            uuid.UUID(edited.id),
+            uuid.UUID(org_id),
+            {"shift_officer_id": user2_id},
+            updated_by=user_id,
+        )
+        assert error is None
+        seat = await db_session.scalar(
+            select(ShiftAssignment).where(ShiftAssignment.shift_id == edited.id)
+        )
+        assert seat.user_id == user2_id
+        assert seat.assigned_by == user_id
+
     @pytest.mark.asyncio
     async def test_firefighter_assignment_does_not_set_shift_officer(
         self, db_session, setup_org_and_users
@@ -2533,6 +2970,69 @@ class TestSwapRequests:
         assert persisted.reviewed_by is None
 
     @pytest.mark.asyncio
+    async def test_approved_time_off_leaves_a_shift_already_worked(
+        self, db_session, setup_org_and_users
+    ):
+        """Time off can be asked for dates already past. Approving it
+        cancelled the member's seat on every shift in those dates that was
+        not closed out yet, so a shift they had worked lost them from its
+        roster before the officer finalized it. A leave of absence never
+        reaches back before today; neither does this."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        worked_day = today - timedelta(days=2)
+        coming_day = today + timedelta(days=2)
+        seats = {}
+        for day in (worked_day, coming_day):
+            shift, _ = await svc.create_shift(
+                uuid.UUID(org_id),
+                {
+                    "shift_date": day,
+                    "start_time": datetime(day.year, day.month, day.day, 7, 0),
+                },
+                uuid.UUID(user_id),
+            )
+            db_session.add(
+                ShiftAssignment(
+                    id=str(uuid.uuid4()),
+                    organization_id=org_id,
+                    shift_id=shift.id,
+                    user_id=user2_id,
+                    position="firefighter",
+                    assignment_status=AssignmentStatus.CONFIRMED,
+                )
+            )
+            seats[day] = shift.id
+        await db_session.commit()
+
+        time_off, _ = await svc.create_time_off(
+            uuid.UUID(org_id),
+            uuid.UUID(user2_id),
+            {"start_date": worked_day, "end_date": coming_day},
+        )
+        _, error = await svc.review_time_off(
+            uuid.UUID(time_off.id),
+            uuid.UUID(org_id),
+            uuid.UUID(user_id),
+            TimeOffStatus.APPROVED,
+        )
+        assert error is None
+
+        statuses = {
+            row.shift_id: row.assignment_status
+            for row in (
+                await db_session.execute(
+                    select(ShiftAssignment)
+                    .where(ShiftAssignment.user_id == user2_id)
+                    .execution_options(populate_existing=True)
+                )
+            ).scalars()
+        }
+        assert statuses[seats[worked_day]] == AssignmentStatus.CONFIRMED
+        assert statuses[seats[coming_day]] == AssignmentStatus.CANCELLED
+
+    @pytest.mark.asyncio
     async def test_cancel_swap_by_wrong_user_fails(
         self, db_session, setup_org_and_users
     ):
@@ -2565,6 +3065,198 @@ class TestSwapRequests:
         )
         assert result is None
         assert "only the requesting user" in err.lower()
+
+    @pytest.mark.asyncio
+    async def test_a_reviewed_swap_can_be_read_after_a_follow_up_rolled_back(
+        self, db_session, setup_org_and_users
+    ):
+        """The swap clean-up that follows a saved review rolls back when it
+        fails, which expires the request the review returns. Serializing it
+        then failed a review that had been saved (SCH2-88)."""
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        await svc.create_assignment(
+            uuid.UUID(org_id),
+            uuid.UUID(shift.id),
+            {"user_id": user_id, "position": "firefighter"},
+            uuid.UUID(user_id),
+        )
+        swap, _ = await svc.create_swap_request(
+            uuid.UUID(org_id), uuid.UUID(user_id), {"offering_shift_id": shift.id}
+        )
+
+        async def _fails_and_rolls_back(*_args, **_kwargs):
+            await db_session.execute(text("SELECT 1"))
+            await db_session.rollback()
+
+        with patch.object(
+            svc, "_cancel_swaps_for_vacated_seats", _fails_and_rolls_back
+        ):
+            reviewed, err = await svc.review_swap_request(
+                uuid.UUID(swap.id),
+                uuid.UUID(org_id),
+                uuid.UUID(user2_id),
+                SwapRequestStatus.DENIED,
+            )
+
+        assert err is None
+        assert reviewed.status == SwapRequestStatus.DENIED
+
+    @pytest.mark.asyncio
+    async def test_reviewed_time_off_can_be_read_after_a_follow_up_rolled_back(
+        self, db_session, setup_org_and_users
+    ):
+        org_id, user_id, user2_id = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        time_off, _ = await svc.create_time_off(
+            uuid.UUID(org_id),
+            uuid.UUID(user2_id),
+            {"start_date": today, "end_date": today},
+        )
+
+        async def _fails_and_rolls_back(*_args, **_kwargs):
+            await db_session.execute(text("SELECT 1"))
+            await db_session.rollback()
+
+        with patch.object(
+            svc, "_cancel_swaps_for_vacated_seats", _fails_and_rolls_back
+        ):
+            reviewed, err = await svc.review_time_off(
+                uuid.UUID(time_off.id),
+                uuid.UUID(org_id),
+                uuid.UUID(user_id),
+                TimeOffStatus.APPROVED,
+            )
+
+        assert err is None
+        assert reviewed.status == TimeOffStatus.APPROVED
+
+    @pytest.mark.asyncio
+    async def test_a_saved_reopen_answers_when_the_credit_re_sync_fails(
+        self, db_session, setup_org_and_users
+    ):
+        """Reopening commits, then re-syncs evaluation credit inside the same
+        try. A failure there reported the reopen as failed although the
+        shift was open again, and the route went on to read the signed-in
+        member the rollback had expired."""
+        org_id, user_id, _ = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        shift.is_finalized = True
+        shift.shift_officer_id = user_id
+        await db_session.commit()
+        shift_id = uuid.UUID(shift.id)
+        current_user = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == user_id)
+                .options(selectinload(User.positions))
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+
+        with patch(
+            "app.services.shift_evaluation_service.ShiftEvaluationService"
+            ".sync_credit_for_shift",
+            AsyncMock(side_effect=RuntimeError("credit sync failed")),
+        ):
+            response = await scheduling_endpoint.reopen_shift(
+                shift_id, db=db_session, current_user=current_user
+            )
+
+        assert response["is_finalized"] is False
+
+    @pytest.mark.asyncio
+    async def test_cancel_reads_the_swap_as_it_now_stands(
+        self, db_session, setup_org_and_users
+    ):
+        """A colleague picks the swap up while the requester's cancel is in
+        flight. The cancel read the request without a lock, from the copy the
+        session already held, and wrote CANCELLED over an approval whose seat
+        had already moved."""
+        org_id, user_id, _ = setup_org_and_users
+        svc = SchedulingService(db_session)
+
+        today = date.today()
+        shift, _ = await svc.create_shift(
+            uuid.UUID(org_id),
+            {
+                "shift_date": today,
+                "start_time": datetime(today.year, today.month, today.day, 7, 0),
+            },
+            uuid.UUID(user_id),
+        )
+        await svc.create_assignment(
+            uuid.UUID(org_id),
+            uuid.UUID(shift.id),
+            {"user_id": user_id, "position": "firefighter"},
+            uuid.UUID(user_id),
+        )
+        swap, _ = await svc.create_swap_request(
+            uuid.UUID(org_id),
+            uuid.UUID(user_id),
+            {"offering_shift_id": shift.id},
+        )
+        swap_id = uuid.UUID(swap.id)
+        # The decision another request committed: the row changes underneath
+        # the copy this session holds.
+        await db_session.execute(
+            text("UPDATE shift_swap_requests SET status = 'APPROVED' WHERE id = :id"),
+            {"id": swap.id},
+        )
+
+        result, err = await svc.cancel_swap_request(
+            swap_id, uuid.UUID(org_id), uuid.UUID(user_id)
+        )
+
+        assert result is None
+        assert err == "Swap request is no longer pending"
+
+    @pytest.mark.asyncio
+    async def test_cancel_reads_the_time_off_as_it_now_stands(
+        self, db_session, setup_org_and_users
+    ):
+        """The same race on time off: an approval cancels the member's seats,
+        and a cancel that read the request before it wrote CANCELLED over the
+        approval, leaving the seats gone for time off nobody has."""
+        org_id, user_id, _ = setup_org_and_users
+        svc = SchedulingService(db_session)
+        today = date.today()
+        time_off, _ = await svc.create_time_off(
+            uuid.UUID(org_id),
+            uuid.UUID(user_id),
+            {"start_date": today, "end_date": today},
+        )
+        time_off_id = uuid.UUID(time_off.id)
+        await db_session.execute(
+            text("UPDATE shift_time_off SET status = 'APPROVED' WHERE id = :id"),
+            {"id": time_off.id},
+        )
+
+        result, err = await svc.cancel_time_off(
+            time_off_id, uuid.UUID(org_id), uuid.UUID(user_id)
+        )
+
+        assert result is None
+        assert err == "Time-off request is no longer pending"
 
     @pytest.mark.asyncio
     async def test_cancel_swap_success(self, db_session, setup_org_and_users):
@@ -3629,3 +4321,26 @@ class TestCompliancePeriodBounds:
         start, end = svc._compute_period_bounds(req, ref)
         assert start == date(2026, 4, 1)
         assert end == date(2026, 6, 30)
+
+
+def test_every_event_stand_down_says_so():
+    """The three places an event or its request cancels a signup sheet pass
+    ``standing_down_for_event``; without it a check-in on the sheet would
+    leave the sheet open for a cancelled event."""
+    import ast
+    from pathlib import Path
+
+    services = Path(__file__).resolve().parent.parent / "app" / "services"
+    found = 0
+    for name in ("event_request_service.py", "event_staffing_service.py"):
+        tree = ast.parse((services / name).read_text())
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "cancel_shift"
+            ):
+                found += 1
+                keywords = {kw.arg for kw in node.keywords}
+                assert "standing_down_for_event" in keywords, (name, node.lineno)
+    assert found == 3

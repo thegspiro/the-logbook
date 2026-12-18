@@ -26,7 +26,7 @@ Reinstating the member does not put anything back; the officer re-rosters.
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Awaitable, Callable, Optional
 from uuid import UUID
 
 from loguru import logger
@@ -35,8 +35,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
 from app.models.training import Shift, ShiftAssignment, StandingShiftClaim
+from app.models.user import Organization, User, UserStatus
 from app.services.scheduling_service import SchedulingService
 from app.services.standing_shift_service import StandingShiftService
+from app.services.suspension_policy import SuspensionPolicy
 
 
 @dataclass
@@ -56,6 +58,8 @@ async def release_future_shift_commitments(
     performed_by_id: Optional[str] = None,
     performed_by_username: Optional[str] = None,
     now: Optional[datetime] = None,
+    outreach_only: bool = False,
+    still_forbidden: Optional[Callable[[bool], Awaitable[bool]]] = None,
 ) -> ShiftReleaseSummary:
     """
     End *user_id*'s standing claims and release their seats on shifts that
@@ -64,58 +68,84 @@ async def release_future_shift_commitments(
     Call it after the status change has committed: the scheduling paths it
     delegates to commit as they go. *reason* names the trigger in the audit
     event (``"soft_deleted"``, ``"archived"``, ``"status_changed:retired"``).
+
+    ``outreach_only`` releases only seats on community outreach signup sheets
+    and leaves standing claims alone: a suspended member whose department
+    lets them work shifts but not attend events keeps their duty shifts, and
+    an outreach seat is an event RSVP too (``sync_volunteer_rsvps``).
+
+    ``still_forbidden``, given whether the commitment is an outreach seat,
+    is asked again before each seat is released, and once before the
+    standing claims, which are ended together without a commit between. Each release commits, which
+    ends any lock the caller took, so a caller whose reason can lapse
+    meanwhile (a settings save, a reinstatement) re-checks it here and the
+    commitment is kept when it answers False.
     """
     organization_id = str(organization_id)
     user_id = str(user_id)
     cutoff = now or datetime.now(timezone.utc)
     summary = ShiftReleaseSummary()
 
+    # The check takes the organization row's share lock and then the
+    # member's row lock. Ask it before the claims are locked, so this takes
+    # its locks in the settings sweep's order (organization, member, claims)
+    # and the two cannot deadlock. The claims are ended without a commit
+    # between them, so the answer holds for every claim: the locks it took
+    # are still held until the one commit after the last of them.
+    end_claims = not outreach_only and (
+        still_forbidden is None or await still_forbidden(False)
+    )
     # Locking read: the claim rows are read and then ended, and the shift
     # creation reader seats members from the active ones (Pitfall #27).
     claims = (
-        (
-            await db.execute(
-                select(StandingShiftClaim)
-                .where(
-                    StandingShiftClaim.organization_id == organization_id,
-                    StandingShiftClaim.user_id == user_id,
-                    StandingShiftClaim.is_active.is_(True),
+        []
+        if not end_claims
+        else (
+            (
+                await db.execute(
+                    select(StandingShiftClaim)
+                    .where(
+                        StandingShiftClaim.organization_id == organization_id,
+                        StandingShiftClaim.user_id == user_id,
+                        StandingShiftClaim.is_active.is_(True),
+                    )
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
-                .with_for_update()
-                .execution_options(populate_existing=True)
             )
+            .scalars()
+            .all()
         )
-        .scalars()
-        .all()
     )
     standing = StandingShiftService(db)
     for claim in claims:
         # release_future stays off: the sweep below releases every future
         # seat, claim-derived or not, through the roster's own remove path.
-        await standing.end_claim(claim)
+        await standing.end_claim(claim, commit=False)
         summary.standing_claims_ended += 1
+    if claims:
+        await db.commit()
 
     scheduling = SchedulingService(db)
     assignment_ids = (
-        (
-            await db.execute(
-                select(ShiftAssignment.id)
-                .join(Shift, Shift.id == ShiftAssignment.shift_id)
-                .where(
-                    ShiftAssignment.user_id == user_id,
-                    ShiftAssignment.organization_id == organization_id,
-                    Shift.organization_id == organization_id,
-                    Shift.start_time > cutoff,
-                    ShiftAssignment.assignment_status.notin_(
-                        SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
-                    ),
-                )
+        await db.execute(
+            select(ShiftAssignment.id, Shift.is_outreach)
+            .join(Shift, Shift.id == ShiftAssignment.shift_id)
+            .where(
+                ShiftAssignment.user_id == user_id,
+                ShiftAssignment.organization_id == organization_id,
+                Shift.organization_id == organization_id,
+                Shift.start_time > cutoff,
+                *((Shift.is_outreach.is_(True),) if outreach_only else ()),
+                ShiftAssignment.assignment_status.notin_(
+                    SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
+                ),
             )
         )
-        .scalars()
-        .all()
-    )
-    for assignment_id in assignment_ids:
+    ).all()
+    for assignment_id, is_outreach in assignment_ids:
+        if still_forbidden is not None and not await still_forbidden(bool(is_outreach)):
+            continue
         ok, error = await scheduling.delete_assignment(
             UUID(str(assignment_id)), organization_id
         )
@@ -137,6 +167,7 @@ async def release_future_shift_commitments(
             event_data={
                 "target_user_id": user_id,
                 "reason": reason,
+                "outreach_only": outreach_only,
                 "assignments_released": summary.assignments_released,
                 "standing_claims_ended": summary.standing_claims_ended,
                 "shifts_starting_after": cutoff.isoformat(),
@@ -147,3 +178,133 @@ async def release_future_shift_commitments(
         )
 
     return summary
+
+
+async def _saved_policy(
+    db: AsyncSession, organization_id: str, *, lock: bool
+) -> SuspensionPolicy:
+    statement = select(Organization.settings).where(Organization.id == organization_id)
+    if lock:
+        # The same share lock assignment validation takes, so a settings
+        # save waits for this member's release and the next read sees it.
+        statement = statement.with_for_update(read=True)
+    return SuspensionPolicy.from_settings(await db.scalar(statement))
+
+
+async def _still_suspended(
+    db: AsyncSession, organization_id: str, user_id: str
+) -> bool:
+    return (
+        await db.scalar(
+            select(User.id)
+            .where(
+                User.id == user_id,
+                User.organization_id == organization_id,
+                User.status == UserStatus.SUSPENDED,
+                User.deleted_at.is_(None),
+            )
+            .with_for_update()
+        )
+        is not None
+    )
+
+
+def suspension_release_check(
+    db: AsyncSession, organization_id: str, user_id: str
+) -> Callable[[bool], Awaitable[bool]]:
+    """The ``still_forbidden`` check for releasing a suspended member's seats.
+
+    Each release commits and so ends any lock held, and a settings save or a
+    reinstatement can land between two releases. Before each one this takes
+    the organization row's share lock and then the member's row lock, in the
+    order the settings sweep takes them, and answers from what is saved now:
+    the member is still suspended and the saved policy still forbids the
+    seat.
+    """
+    organization_id = str(organization_id)
+    user_id = str(user_id)
+
+    async def still_forbidden(outreach: bool) -> bool:
+        current = await _saved_policy(db, organization_id, lock=True)
+        allowed = current.may_work_shifts and (
+            current.may_attend_events or not outreach
+        )
+        return not allowed and await _still_suspended(db, organization_id, user_id)
+
+    return still_forbidden
+
+
+async def release_seats_the_suspension_policy_forbids(
+    db: AsyncSession,
+    *,
+    organization_id: str,
+    performed_by_id: Optional[str] = None,
+    performed_by_username: Optional[str] = None,
+) -> None:
+    """Release future seats suspended members hold that the department's
+    suspension settings, as saved, forbid.
+
+    Run after every save of the suspension settings, not only when a switch
+    goes from on to off: it decides from the policy as it now stands, so a
+    save interrupted part-way is finished by the next save rather than
+    stranded because nothing appears to change. With shifts off every future
+    seat and standing claim goes; with shifts on and events off, only outreach
+    seats, which are event RSVPs too.
+
+    Two races are closed elsewhere and here. An assignment validated under the
+    old policy takes a share lock on the organization row
+    (``SchedulingService._validate_assignment_candidate``), so the settings
+    update waits for it to commit and this sweep then sees its seat. A member
+    reinstated while the sweep runs is skipped: each member's row is locked
+    and their status read again before anything of theirs is released. The
+    release commits as it goes, so a reinstatement can land part-way through
+    one member's release; the outcome is then the same as the sweep finishing
+    first, because reinstating never puts a released seat back.
+
+    The policy is read from the saved settings, never from the request that
+    started the sweep: a partial save carries only the switches it changed,
+    and another save can land while the sweep runs. It is read again, under
+    a share lock on the organization row, before each member, so a save that
+    turns shifts back on mid-sweep stops it before it reaches a seat the new
+    policy allows.
+    """
+    organization_id = str(organization_id)
+    policy = await _saved_policy(db, organization_id, lock=False)
+    if policy.may_work_shifts and policy.may_attend_events:
+        return
+    suspended_ids = (
+        (
+            await db.execute(
+                select(User.id).where(
+                    User.organization_id == organization_id,
+                    User.status == UserStatus.SUSPENDED,
+                    User.deleted_at.is_(None),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+    for user_id in suspended_ids:
+        policy = await _saved_policy(db, organization_id, lock=True)
+        if policy.may_work_shifts and policy.may_attend_events:
+            await db.commit()
+            return
+        if not await _still_suspended(db, organization_id, str(user_id)):
+            await db.commit()
+            continue
+
+        await release_future_shift_commitments(
+            db,
+            organization_id=organization_id,
+            user_id=str(user_id),
+            reason="suspension_settings_changed",
+            performed_by_id=performed_by_id,
+            performed_by_username=performed_by_username,
+            outreach_only=policy.may_work_shifts,
+            still_forbidden=suspension_release_check(db, organization_id, str(user_id)),
+        )
+        # Ends the row lock for a member who had nothing to release, which
+        # the release itself would not have committed.
+        await db.commit()

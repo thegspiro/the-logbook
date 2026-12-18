@@ -578,6 +578,53 @@ the status still being pending under its lock, so a second run or a second
 worker changes nothing; the email goes after the commit, so a crash can lose
 it but never send it twice (the in-app notice is committed with the expiry).
 
+**Warning the deciders** _(owner decision, 2026-12-15)_. The people
+`AttendanceWaiverService.recipients` sends a new request to (less the member
+and inactive accounts) get a list two days before a pending request's last
+open day (`closing_day`: the local date of the instant just before
+`expires_at`) and another on that day: one in-app row in the
+`attendance_waiver_closing_reminder` category and one email under the
+workflow's decider kind (`training_duties` / `event_duties`) per decider and
+stage, listing every request of theirs due, linking to the queue. The hourly
+`attendance_waiver_closing_reminders` task (`40 * * * *`) sends from 08:00 on
+the department's clock. Left out: a request waiting on reconfirmation, and
+one submitted on or after the first day of the window it would be listed in.
+A sweep missed on the first day of the two-day window still warns on the day
+before. A request that closes at an hour rather than at midnight (a session
+over several days) is listed with that hour; one closing by 09:00, before
+the first list of its last day can run (`warning_day`), gets both warnings a
+day earlier. Once per request, stage and
+closing day, enforced by the unique key on
+`attendance_waiver_closing_reminders` (migration `28d4027b4355`), so a request
+whose session moves is warned about again for its new closing day; claimed
+and committed before sending, so a crash loses a warning rather than
+repeating one. `app/services/attendance_waiver_closing_reminders.py`.
+
+**Escalating on the last day** _(owner decision, 2026-12-15)_. With the
+"today" list, the Chief (`AttendanceWaiverService.closing_escalation`), and
+for a business meeting the President too, gets a list of the requests still
+undecided that close that day, in the `attendance_waiver_closing_escalation`
+category under the decider email kind. Left out: a request the officer was
+already sent as a decider, and the Chief's or President's own request (both
+excluded, since either may decide the other's). No permission changes: both
+may already decide every member's request but their own. A request made on
+its last open day, which its deciders get no list for, is still escalated
+_(owner decision, 2026-12-16)_: it claims the stage `escalation` instead of
+`today`, which sends the escalation alone, once. So does one closing by 09:00 and made that morning, after its warnings went out the day before (`warning_day`), while a sweep still runs before it closes.
+
+**Escalating at filing** _(owner decision, 2026-12-16)_. The sweep is hourly, so a request made after its last run before the request closes was never escalated. Filing now sends the escalation at once, at any hour, for a request made on or after its warning day (`AttendanceWaiverClosingReminders.escalate_new`, called by `submit` and `submit_series` after the commit and the deciders' notices). It claims the same `escalation` row, so the sweep finds it claimed and sends nothing more; a request made earlier is left to the sweep. A failure is logged and never fails the filing, and the sweep still escalates the request if it runs before the request closes.
+
+**Reminding the member** _(owner decision, 2026-12-15)_. A pending request
+waiting on its member, an officer's question (`info_requested_at`) or a moved
+session to confirm (`reconfirm_requested_at`), gets the same two reminders on
+the same days and hours, sent to the member: stages `member_two_days` and
+`member_today` in the same claim table, category
+`attendance_waiver_member_reminder`, the member-record email kind, one notice
+per member and stage listing every such request, linking to where they
+answer it (My Training, or the meeting's page). A request asked of the member
+on or after the first day of a window is left out of that window, as for the
+deciders. Claimed and committed before sending, like the deciders' lists.
+
 **An expired request is an absence.** Nothing excuses it: the graders and the
 meeting attendance figures read only approved requests. It can no longer be
 approved, denied or withdrawn, and the Chief's override applies only to a
@@ -619,6 +666,44 @@ each request with its log so the member can read every round.
 | `POST` | `/api/v1/meetings/waiver-requests/{id}/respond`       | As above, for a business-meeting request            |
 
 A request in the wrong state is refused with 400 and a sentence saying why.
+
+### The waiver report _(2026-12-15)_
+
+The queue shows what one officer may decide. The report shows every request
+in the department and what became of it, for the officers who manage the
+workflow (owner decision 2026-12-15):
+
+| Method | Path                                              | Who                                     |
+| ------ | ------------------------------------------------- | --------------------------------------- |
+| `GET`  | `/api/v1/training/waivers/requests/report`        | `training.manage`, paged                |
+| `GET`  | `/api/v1/training/waivers/requests/report/export` | `training.manage`, the same rows as CSV |
+| `GET`  | `/api/v1/meetings/waiver-requests/report`         | `meetings.manage`, paged                |
+| `GET`  | `/api/v1/meetings/waiver-requests/report/export`  | `meetings.manage`, the same rows as CSV |
+
+Each takes `date_from` and `date_to` (session dates, inclusive) and `status`;
+a range that ends before it starts is refused with 400. Rows run latest
+session first.
+
+A row is the member, the session, its date and start, the status (an approval
+the Chief gave on override reads "Approved (Chief override)"), when it was
+submitted, and who decided it and when. **Neither the reason nor the category
+is in it** (owner decision 2026-12-15): either can be medical, and a report is
+read and passed around far more than one request is. Both stay on the request
+page, for whoever may decide it.
+
+The CSV's times are on the department's clock, and it is written with
+`SafeCsvWriter`, so a name that starts with `=` cannot run as a formula. Each
+export writes one `attendance_waiver_report_exported` audit event naming the
+workflow, the filters and the row count, never a member, and commits it before
+the first byte is sent. The file streams in batches of 500 requests, read from a
+session of its own in one transaction, so a large department's export never
+holds every row at once and a request filed mid-download cannot shift a later
+batch (Codex security review of #5289; owner decision 2026-12-15). Both export
+routes are on the security monitor's export list. Reading the report on screen is logged
+too, as report generation is (`SECURITY.md`, Data Access; owner decision
+2026-12-15): each page read writes one `attendance_waiver_report_viewed` event
+with the workflow, the filters, the page, the total and the ids of the
+requests shown, never a name or anything a request says.
 
 ---
 

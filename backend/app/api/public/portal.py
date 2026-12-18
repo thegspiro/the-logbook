@@ -20,9 +20,8 @@ from fastapi import (
 )
 from loguru import logger
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.api.public.responses import CONFLICT, TOKEN_ADDRESSED
 from app.core.audit import log_audit_event
@@ -36,7 +35,6 @@ from app.core.public_portal_security import (
 from app.core.security_middleware import get_client_ip
 from app.core.utils import safe_error_detail
 from app.models.apparatus import Apparatus
-from app.models.event import Event, EventType
 from app.models.public_portal import (
     PublicPortalAPIKey,
     PublicPortalConfig,
@@ -48,6 +46,7 @@ from app.schemas.public_portal import (
     PublicOrganizationInfo,
     PublicOrganizationStats,
 )
+from app.services.public_events import upcoming_public_events
 from app.services.public_stats_service import (
     count_calls_ytd,
     count_stations,
@@ -503,26 +502,18 @@ async def get_public_events(
 
         await check_portal_enabled(config, db)
 
-        # Query public-facing events (community events, public education)
+        # The one rule every anonymous reader uses (public_events.py): the four
+        # public types, no drafts or cancelled events, and an event made from
+        # a resident's outreach request shown without the requester's title,
+        # text or address. This route kept its own query, listed Public
+        # Education only and published that request's details verbatim.
         org_id_str = str(api_key.organization_id)
-        events_query = (
-            select(Event)
-            .where(Event.organization_id == org_id_str)
-            .where(Event.is_cancelled.is_(False))
-            # Never surface unpublished drafts on the public portal.
-            .where(or_(Event.is_draft.is_(False), Event.is_draft.is_(None)))
-            .where(Event.event_type == EventType.PUBLIC_EDUCATION)
-            .where(Event.start_datetime >= datetime.now(timezone.utc))
-            .order_by(Event.start_datetime.asc())
-            .offset(offset)
-            .limit(limit)
-            .options(selectinload(Event.location_obj))
+        public_events = await upcoming_public_events(
+            db, org_id_str, limit=limit, offset=offset
         )
-        events_result = await db.execute(events_query)
-        event_rows = events_result.scalars().all()
 
         events = []
-        for evt in event_rows:
+        for evt in public_events:
             event_data = {
                 # Whitelistable like everything else: an identifier is not
                 # personal, but "only whitelisted fields are returned" is this
@@ -538,13 +529,13 @@ async def get_public_events(
                     evt.end_datetime.isoformat() if evt.end_datetime else None
                 ),
                 # A facility picked from the department's locations wins over
-                # the free-text "Other" field, as in the department calendar
-                # feed; reading only the free text published no place at all
-                # for an event scheduled at a station (W76).
-                "location": (
-                    evt.location_obj.name if evt.location_obj else evt.location
+                # the free-text "Other" field (W76); public_events resolves it.
+                "location": evt.location,
+                "event_type": (
+                    evt.event_type.value
+                    if hasattr(evt.event_type, "value")
+                    else evt.event_type
                 ),
-                "event_type": evt.event_type.value if evt.event_type else None,
             }
             # Filter by whitelist
             filtered_event = await filter_data_by_whitelist(

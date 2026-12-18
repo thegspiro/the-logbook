@@ -97,4 +97,41 @@ describe('FormsPage search', () => {
     expect(screen.getByText('Equipment Request')).toBeInTheDocument();
     expect(screen.queryByText('Equestrian Patrol Signup')).not.toBeInTheDocument();
   });
+
+  it.each([
+    {
+      filter: 'search',
+      apply: (user: ReturnType<typeof userEvent.setup>) =>
+        user.type(screen.getByRole('textbox', { name: 'Search forms' }), 'zebra'),
+      message: 'No forms match "zebra".',
+    },
+    {
+      filter: 'category',
+      apply: (user: ReturnType<typeof userEvent.setup>) =>
+        user.selectOptions(screen.getByRole('combobox', { name: 'Filter by category' }), 'Training'),
+      message: /There are no forms in Training/,
+    },
+  ])('shows a no-match state for a $filter filter without creation actions', async ({ apply, message }) => {
+    mockGetForms.mockImplementation((params: { search?: string; category?: string }) =>
+      Promise.resolve(params.search || params.category ? { forms: [], total: 0 } : { forms: [form], total: 1 })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<FormsPage />);
+    await screen.findByText('Equipment Request');
+
+    await apply(user);
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No forms match' })).toBeInTheDocument();
+    expect(screen.queryByText('No Forms Yet')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Blank Form' })).not.toBeInTheDocument();
+  });
+
+  it('offers creation actions for an unfiltered empty list', async () => {
+    mockGetForms.mockResolvedValue({ forms: [], total: 0 });
+    renderWithRouter(<FormsPage />);
+
+    expect(await screen.findByRole('heading', { name: 'No Forms Yet' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Blank Form' })).toBeInTheDocument();
+  });
 });

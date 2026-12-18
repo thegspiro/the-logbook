@@ -8,6 +8,7 @@ PUT  /users/{user_id}/supervisor             - set or change the supervisor
 POST /users/{user_id}/supervisor/end         - end the current assignment
 GET  /users/{user_id}/supervisor/candidates  - who may be named as supervisor
 GET  /users/me/crew                          - the members the caller supervises
+GET  /users/reporting-lines                  - who reports to whom today, everyone
 
 Dates are inclusive and assignments never overlap; see
 ``MemberSupervisorService`` for how a change closes the previous assignment.
@@ -31,6 +32,8 @@ from app.schemas.member_supervisor import (
     CrewListResponse,
     CrewMemberResponse,
     MemberSupervisorResponse,
+    ReportingLineMemberResponse,
+    ReportingLinesResponse,
     SupervisorAssignmentEnd,
     SupervisorAssignmentResponse,
     SupervisorAssignmentSet,
@@ -111,6 +114,41 @@ async def list_my_crew(
             )
             for member, assignment in rows
         ]
+    )
+
+
+@router.get("/reporting-lines", response_model=ReportingLinesResponse)
+async def list_reporting_lines(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("members.manage")),
+):
+    """
+    Every current member and who they report to today: the org chart drawn
+    from the supervisor assignments (owner decision 2026-12-15).
+
+    **Requires permission: members.manage**, the permission that reads anyone
+    else's supervisor on the profile. The chart is that same information for
+    the whole department at once, so it is held to the same rule.
+    """
+    as_of, lines = await MemberSupervisorService(db).reporting_lines(
+        current_user.organization_id
+    )
+    return ReportingLinesResponse(
+        as_of=as_of,
+        members=[
+            ReportingLineMemberResponse(
+                id=str(line.member.id),
+                name=line.member.display_name,
+                rank=line.member.rank,
+                station=line.member.station,
+                membership_number=line.member.membership_number,
+                supervisor_id=line.supervisor_id,
+                supervised_since=line.supervised_since,
+                supervisor_not_current=line.supervisor_not_current,
+                in_loop=line.in_loop,
+            )
+            for line in lines
+        ],
     )
 
 

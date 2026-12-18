@@ -32,6 +32,7 @@ STARTER_TEMPLATES: list[dict[str, Any]] = [
         ),
         "event_type": _PUBLIC_EDUCATION,
         "default_duration_minutes": 60,
+        "default_volunteer_setup_minutes": 15,
         "staffing_roles": [
             {"role": "tour_guide", "count": 2, "essential": True},
             {"role": "greeter", "count": 1, "essential": False},
@@ -46,6 +47,7 @@ STARTER_TEMPLATES: list[dict[str, Any]] = [
         ),
         "event_type": _PUBLIC_EDUCATION,
         "default_duration_minutes": 90,
+        "default_volunteer_setup_minutes": 30,
         "staffing_roles": [
             {"role": "educator", "count": 2, "essential": True},
             {"role": "apparatus_operator", "count": 1, "essential": True},
@@ -61,6 +63,7 @@ STARTER_TEMPLATES: list[dict[str, Any]] = [
         ),
         "event_type": _PUBLIC_EDUCATION,
         "default_duration_minutes": 180,
+        "default_volunteer_setup_minutes": 30,
         "staffing_roles": [
             {"role": "educator", "count": 1, "essential": True},
             {"role": "facilitator", "count": 2, "essential": True},
@@ -76,6 +79,7 @@ STARTER_TEMPLATES: list[dict[str, Any]] = [
         ),
         "event_type": _PUBLIC_EDUCATION,
         "default_duration_minutes": 240,
+        "default_volunteer_setup_minutes": 60,
         "staffing_roles": [
             {"role": "facilitator", "count": 4, "essential": True},
             {"role": "educator", "count": 2, "essential": True},
@@ -90,6 +94,7 @@ STARTER_TEMPLATES: list[dict[str, Any]] = [
         ),
         "event_type": _PUBLIC_EDUCATION,
         "default_duration_minutes": 240,
+        "default_volunteer_setup_minutes": 60,
         "staffing_roles": [
             {"role": "greeter", "count": 2, "essential": True},
             {"role": "tour_guide", "count": 3, "essential": True},
@@ -154,6 +159,7 @@ def starter_template_data(
         "default_title": starter["name"],
         "default_description": starter["description"],
         "default_duration_minutes": starter["default_duration_minutes"],
+        "default_volunteer_setup_minutes": starter["default_volunteer_setup_minutes"],
     }
     if available:
         data["staffing_roles"] = available

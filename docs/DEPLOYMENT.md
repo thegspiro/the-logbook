@@ -2,6 +2,13 @@
 
 This guide provides step-by-step instructions for deploying The Logbook platform. Whether you're a beginner or experienced developer, we've got you covered!
 
+> **Hosting departments yourself?** The Logbook is run as **one install per
+> department**, each with its own directory, secrets, database, backups and
+> hostname, several of them on one host if you like. Follow
+> [DEPARTMENT_INSTALLS.md](DEPARTMENT_INSTALLS.md) for each new department; it
+> is the procedure, start to finish. This guide covers a single install and the
+> settings both share.
+
 ## Table of Contents
 
 1. [Quick Start (Recommended)](#quick-start-docker)
@@ -53,10 +60,11 @@ This guide provides step-by-step instructions for deploying The Logbook platform
 4. **Set Up HTTPS and Open the Application**
    - Put an [HTTPS reverse proxy](../wiki/Deployment-Production.md#https-and-reverse-proxy)
      in front of port 3000.
-   - Set `ALLOWED_ORIGINS` in the root `.env` to the same public HTTPS origin
-     as `FRONTEND_URL` (just the scheme, hostname and optional port), and run
-     `docker compose up -d` to apply it. The installer leaves the example's
-     localhost origins in place.
+   - When it writes a new `.env`, the installer adds the public URL's origin
+     (scheme, hostname and optional port) to `ALLOWED_ORIGINS`; the backend
+     refuses requests under any other hostname. If members reach the site at
+     more than one address, add each origin there and run
+     `docker compose up -d` to apply it.
    - Open the public HTTPS URL to complete onboarding. The API is at
      `/api/v1` on the same origin; the production override does not publish
      the backend port.
@@ -154,8 +162,8 @@ docker compose build
 docker compose up -d
 ```
 
-**Run a published release instead of building** _(2026-12-06)_. From
-**1.0.0-rc.1** on, each approved release tag publishes ready-built backend and
+**Run a published release instead of building** _(2026-12-06; updated 2026-12-15)_. From
+**1.0.0-rc.2** on (rc.1 was never tagged or published), each approved release tag publishes ready-built backend and
 frontend images to GitHub Container Registry
 (`ghcr.io/thegspiro/the-logbook-backend` and `-frontend`, amd64 and arm64).
 To run one, check out the matching release tag, add the shipped
@@ -163,7 +171,7 @@ To run one, check out the matching release tag, add the shipped
 
 ```dotenv
 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.release.yml
-LOGBOOK_VERSION=1.0.0-rc.1
+LOGBOOK_VERSION=1.0.0-rc.2
 ```
 
 Then `docker compose pull backend frontend`, run the preflight with
@@ -519,9 +527,10 @@ openssl rand -base64 32
 ### 1. Initial Setup
 
 1. Access your application at `https://yourdomain.com`
-2. Complete the onboarding wizard
-3. Create administrator account
-4. Configure organization settings
+2. Complete the onboarding wizard, including creating the administrator account
+   and confirming that the server's encryption key and salt are stored safely
+   outside the server and its backups
+3. Configure organization settings
 
 ### 2. Configure Backups
 
@@ -541,8 +550,9 @@ See [BACKUP.md](./BACKUP.md) for detailed backup configuration.
 
 **Health Checks:**
 
-- Backend: `https://yourdomain.com/health`. Alert on anything but HTTP 200:
-  it answers 503 with `"status": "unhealthy"` when startup failed, when the
+- Backend: `https://yourdomain.com/health`. For readiness, require HTTP 200
+  and `"ready": true`; the endpoint can return 200 during startup. It answers
+  503 with `"status": "unhealthy"` when startup failed, when the
   database is unreachable, or when Redis is unreachable and
   `REDIS_REQUIRED=true`. A lost Redis is otherwise `degraded` with HTTP 200.
   The backend container's Docker healthcheck accepts 503 too, so
@@ -617,12 +627,12 @@ git pull
 # Rebuild images
 docker compose build
 
-# Start services
+# Start services (the backend runs migrations during startup)
 docker compose up -d
-
-# Run migrations if needed
-docker compose exec backend alembic upgrade head
 ```
+
+Check `docker compose logs backend` if the backend does not become ready.
+There is no need to run Alembic separately during a normal Docker upgrade.
 
 ### Traditional Deployment
 

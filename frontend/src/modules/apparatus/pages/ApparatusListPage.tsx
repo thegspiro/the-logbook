@@ -21,9 +21,11 @@ import {
   Gauge,
   Clock,
   Users,
+  CalendarClock,
 } from 'lucide-react';
 import { useApparatusStore } from '../store/apparatusStore';
 import { StatusBadge } from '../components/StatusBadge';
+import { ApparatusExpirations } from '../components/ApparatusExpirations';
 import { ApparatusTypeBadge } from '../components/ApparatusTypeBadge';
 import { formatNumber } from '../../../utils/dateFormatting';
 import { useAuthStore } from '../../../stores/authStore';
@@ -471,6 +473,13 @@ export const ApparatusListPage: React.FC = () => {
                       </th>
                       <th
                         scope="col"
+                        className="text-theme-text-secondary px-3 py-3 text-left text-xs font-medium tracking-wider uppercase"
+                      >
+                        <CalendarClock className="mr-1 inline h-4 w-4" />
+                        Expirations
+                      </th>
+                      <th
+                        scope="col"
                         className="text-theme-text-secondary px-3 py-3 text-right text-xs font-medium tracking-wider uppercase sm:px-6"
                       >
                         Actions
@@ -546,6 +555,9 @@ export const ApparatusListPage: React.FC = () => {
                             <div className="text-theme-text-secondary text-sm">
                               {apparatus.currentHours ? formatNumber(apparatus.currentHours) : '-'}
                             </div>
+                          </td>
+                          <td data-label="Expirations" className="px-3 py-4">
+                            <ApparatusExpirations apparatus={apparatus} />
                           </td>
                           <td data-label="Actions" className="px-3 py-4 text-right whitespace-nowrap sm:px-6">
                             <div className="flex flex-wrap items-center justify-end gap-x-1 sm:gap-x-2">

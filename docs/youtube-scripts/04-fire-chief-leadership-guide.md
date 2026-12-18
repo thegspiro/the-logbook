@@ -181,11 +181,11 @@ training details needs **Manage all events**. New footage needed.]**
 > organization default**, or pick **Everyone in the department** for a drill
 > where members want to know who else is coming. They see names only — never
 > contact details, notes or accessibility information. The department-wide
-> default lives under **Manage Events → Settings → Attendance**, and it starts
+> default lives under **Events Administration → Settings → Attendance**, and it starts
 > out as **Only event managers**."
 
 **[SCREEN: The Who can see who's going dropdown on the event form, open on its
-three choices; then Manage Events → Settings → Attendance.]**
+three choices; then Events Administration → Settings → Attendance.]**
 
 **EDITOR (2026-09-24):** This beat adds about 0:20 to Chapter 3. Fold it into
 the re-timing of later chapters that the elections note below already calls
@@ -307,6 +307,22 @@ menu → Event Templates. A starter whose name your department already uses
 reads "In your templates" instead of Add, so record on a department without
 them.]**
 
+**[PRODUCTION NOTE — 2026-12-14 (#5237). Re-shoot the top of the page.
+Event Templates, Check-In Monitoring and Attendance Trends are officer pages
+and now open with the administration header: a trail starting "Administration
+› Events" above the Events sections row, then the small ADMINISTRATION label
+and the title, with no icon beside it. Footage from before shows the Events
+header with an icon. Narration unchanged.]**
+
+**[PRODUCTION NOTE — 2026-12-18 (#5409). Optional extra line, about 10
+seconds, while the new event's Volunteer Sign-Up section is on screen: "Each
+starter also sets a **Volunteer Setup** time, so the sheet starts before the
+public does: fifteen minutes for a station tour, up to an hour for an open
+house. The public is told the start time; volunteers see when to arrive." The
+starters carry 15 (Station Tour), 30 (School Fire Safety Visit, CPR / First Aid
+Class) and 60 minutes (Smoke Alarm Install Day, Open House). Footage from
+before shows no Volunteer Setup select on the event form.]**
+
 ### MONITORING ATTENDANCE (8:00 – 9:00)
 
 **[SCREEN: Navigate to an event's detail page (EventDetailPage): the summary
@@ -409,9 +425,17 @@ selector]**
 
 > "Use it to see which kinds of event draw people and how that moves month to
 > month. It doesn't break attendance down by member or by day of the week — for
-> an individual's record, open their profile. And one caution: the average
-> attendance rate counts RSVPs to events that haven't happened yet as no-shows,
-> so compare past periods, not a range that runs into next month."
+> an individual's record, open their profile. The average attendance rate only
+> counts events that have already happened: for each one, who checked in out
+> of who said they were going. The Event Attendance report on the Reports page
+> works it out the same way, so the two always agree."
+
+**[PRODUCTION NOTE — 2026-12-15. Narration changed, about 5 seconds longer.
+The old caution ("counts RSVPs to events that haven't happened yet as
+no-shows") has been wrong since 2026-10-11 (W21-6); the Reports page's Event
+Attendance report has used the same rule since 2026-12-15 (#5269). Top Events
+by Attendance still lists upcoming events at 0%. Re-shoot also for the
+administration header (#5237, see the Event Templates note).]**
 
 **[TRANSITION: Member management]**
 
@@ -496,6 +520,15 @@ dialog; the finalized PDF.]**
 > tick items the evaluator should revisit. Each item shows the member's own
 > figures with a suggested rating, and a rating that departs from it needs a
 > reason."
+
+**[PRODUCTION NOTE — 2026-12-18 (#5407). Under each suggested rating the form
+now lists every range of that item's scoring rule, lowest first, with the
+member's own range in bold — for example "under 24 h", "24 h to under 40 h",
+"40 h or more". Hold on it for a beat when filming the evaluation page;
+footage from before shows the suggestion line alone. Optional added line:
+"Under the suggestion you see the whole scale, so you know what a different
+figure would have suggested." An evaluation snapshotted before the change shows
+no list until its figures are updated.]**
 
 > "The approving position signs, the member acknowledges, and the last signature
 > freezes a PDF on your letterhead. The member then has thirty days to write a
@@ -1225,6 +1258,14 @@ no longer matches the screen. **Excel** downloads an `.xlsx` with the same
 columns as the CSV, typed number and date cells and a frozen, filterable
 header. Narration now names the Excel workbook; about 2 seconds longer.]**
 
+**[PRODUCTION NOTE — 2026-12-13. Since #5201 a fourth button, **Google
+Sheets**, appears when the department's Google Workspace integration has a
+reports folder set; it sends the report to that Shared Drive folder and shows
+**Open the sheet**. Record the export shot on a demo department without a
+reports folder so the three buttons match the narration, or add: "If your
+department connected Google Workspace, Google Sheets sends it straight to your
+shared drive."]**
+
 ### SHIFT REPORTS (23:45 – 24:15)
 
 **[SCREEN: Scheduling → Shift Reports tab. Show the view strip — About me,
@@ -1236,7 +1277,7 @@ Written by me, Review Queue, Flagged, Drafts — and the New report button]**
 > **Flagged** when your department reviews reports before trainees see them."
 
 **[PRODUCTION NOTE — 2026-10-04. Re-record. The previous cue pointed at
-"ShiftReportPage", the Training Admin view that now only forwards to
+"ShiftReportPage", the Training Administration view that now only forwards to
 Scheduling. Review Queue and Flagged appear only when report review is switched
 on.]**
 
@@ -1262,6 +1303,69 @@ Budget requests and IP exceptions have no new screen; the refusal appears as a
 message on **Record decision**. Reimbursement approvals already refuse the
 requester in the same way.]**
 
+### GRANT MONEY GOES THROUGH FINANCE (added 2026-12-18)
+
+**[SCREEN: Finance → a new purchase request: **Paid from grant** set to an
+open grant, then **Grant budget line**; the request submitted and approved.]**
+
+> "If you run on grants, the money for a grant purchase now goes through
+> Finance like everything else. On a purchase request, a check request or an
+> expense report, **Paid from grant** names the grant and the budget line it
+> comes out of. Only grants that are awarded, active or in reporting are
+> offered."
+
+**[SCREEN: The grant's page → **Budget** tab: the **Reserved** card, "Approved
+in Finance, not yet paid"; then the **Expenditures** tab, a row whose
+**Source** reads Finance with the document number as a link.]**
+
+> "Final approval reserves the amount on that line. When the treasurer pays it,
+> the grant's expenditure is written for you and links back to the document.
+> Void or cancel it, and the grant gives the money back. One trail, so the grant
+> report and the books can't disagree."
+
+**[SCREEN: An approval with the warning "Over a grant's budget. It can still be
+approved and paid."]**
+
+> "Going over a line warns the approver and the treasurer. It doesn't block
+> them — that's your call."
+
+**[PRODUCTION NOTE — 2026-12-18. New, about 45 seconds (#5394). The member
+raising the request sees grant and line names only, never amounts. Spending
+Finance records is read-only on the grant page; **Record Expenditure** by hand
+needs `finance.manage`. Each line's QuickBooks accounts are set under Finance's
+QuickBooks export settings, **Grant accounts**. Details:
+docs/FINANCE_MODULE.md and docs/GRANTS_FUNDRAISING_MODULE.md.]**
+
+### YEAR-END AWARDS: THE HOURS BOARD (added 2026-12-16)
+
+**[SCREEN: Members Admin → Settings → **Hours Board**. Turn on **Show the
+board**, set **Year starts in** January, **On day** 1, **Each board covers** A
+year; then **Add list**, name it "Officers", leave **Who can see it** on
+**Leadership only** and tick the officer ranks under **Rank**.]**
+
+> "Picking the top responder used to mean a weekend with spreadsheets. Turn on
+> the Hours Board and every member gets a page with each member's shift,
+> training and admin hours and calls for your award year — ranked, with medals
+> for the top three if you want them."
+
+> "Set up a list for each award — officers, firefighters, administrative
+> members — by member class, rank or position. A new list starts as
+> Leadership only, so nobody sees it until you switch it to Every member.
+> Leadership means anyone who manages settings or the roster or can run
+> reports."
+
+**[SCREEN: The Hours Board page with the Officers tab open, ranked by **Total
+hours**.]**
+
+> "The figures are the same ones your evaluations use, so the board and a
+> member's evaluation never disagree. Other-agency hours can be shown, but
+> they're never added to the total. There's no export yet — for a file, run the
+> Annual Training Report or Hours by Position."
+
+**[PRODUCTION NOTE — 2026-12-16. New, about 50 seconds (#5383). Needs officers
+with **members.manage** or **settings.manage** to set up; see guide 01, "Hours
+Board".]**
+
 ### USING DATA FOR DECISIONS (24:15 – 25:15)
 
 > "Here's the bigger picture on reports. The Logbook replaces the filing cabinet,
@@ -1273,8 +1377,15 @@ requester in the same way.]**
 
 > "For your monthly officer meeting, I recommend three standing reports:
 > **Compliance Status** — who's current and who's not. **Event Attendance** —
-> participation trends across events. And on Scheduling Reports, **Coverage** —
-> where are the gaps and how are we addressing them."
+> who came out of who said they were going, event by event. And on Scheduling
+> Reports, **Coverage** — where are the gaps and how are we addressing them."
+
+**[PRODUCTION NOTE — 2026-12-15 (#5269). Narration changed ("participation
+trends across events" → "who came out of who said they were going, event by
+event"), about 1 second longer. The Event Attendance report now grades each
+ended event as checked in ÷ Going, leaves out cancelled and draft events,
+shows "-" for an event with no rate, and has a new Going column. If the
+report is on screen, re-record it.]**
 
 > "And if your members help staff other departments' units, Scheduling Reports,
 > **Member Hours** now shows it under **Outside apparatus staffed** — shifts,

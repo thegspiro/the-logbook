@@ -145,6 +145,7 @@ export const ApprovalEntityType = {
   PURCHASE_REQUEST: 'purchase_request',
   EXPENSE_REPORT: 'expense_report',
   CHECK_REQUEST: 'check_request',
+  REIMBURSEMENT_REQUEST: 'reimbursement_request',
 } as const;
 export type ApprovalEntityType = (typeof ApprovalEntityType)[keyof typeof ApprovalEntityType];
 
@@ -926,6 +927,11 @@ export interface PendingApproval {
   lateLineCount?: number;
   /** How far it would take its restricted funds past what they have left; null when it fits. */
   fundShortfall?: MonetaryAmount | null;
+  /**
+   * How far approving or paying it would take a grant or a grant line past
+   * what it has; advice only, never a refusal (GF-7). Empty when it fits.
+   */
+  grantWarnings?: string[];
   /** An "email" approver step's link, as the backend reads it; null for every other step. */
   emailDelivery?: ApprovalEmailDelivery | null;
   /** When the last send was attempted; null when none was recorded. */
@@ -999,6 +1005,11 @@ export interface UnroutedApproval {
   awaitingLateAcknowledgement?: boolean;
   /** How far it would take its restricted funds past what they have left; null when it fits. */
   fundShortfall?: MonetaryAmount | null;
+  /**
+   * How far approving or paying it would take a grant or a grant line past
+   * what it has; advice only, never a refusal (GF-7). Empty when it fits.
+   */
+  grantWarnings?: string[];
 }
 
 export const SubstantiationMode = {
@@ -1064,7 +1075,7 @@ export const FundOverspendMode = {
 } as const;
 export type FundOverspendMode = (typeof FundOverspendMode)[keyof typeof FundOverspendMode];
 
-export interface PurchaseRequest extends FunctionalClassFields, FundFields {
+export interface PurchaseRequest extends FunctionalClassFields, FundFields, GrantFields {
   id: string;
   organizationId: string;
   requestNumber: string;
@@ -1111,6 +1122,11 @@ export interface PurchaseRequest extends FunctionalClassFields, FundFields {
   reimbursementReportId?: string | null;
   reimbursementReportNumber?: string | null;
   reimbursementReportStatus?: ExpenseReportStatus | null;
+  /**
+   * How far approving or paying it would take a grant or a grant line past
+   * what it has; advice only, never a refusal (GF-7). Empty when it fits.
+   */
+  grantWarnings?: string[];
   createdAt: string;
   updatedAt: string;
   approvalSteps: ApprovalStepRecord[];
@@ -1129,7 +1145,7 @@ export interface ReimbursementCheckPayload {
   memo?: string | undefined;
 }
 
-export interface ExpenseLineItem extends FunctionalClassFields, FundFields {
+export interface ExpenseLineItem extends FunctionalClassFields, FundFields, GrantFields {
   id: string;
   expenseReportId: string;
   budgetId?: string | null;
@@ -1175,6 +1191,7 @@ export interface ExpenseLineItemUpdatePayload {
   merchant?: string | null | undefined;
   fundCampaignId?: string | null | undefined;
   budgetId?: string | null | undefined;
+  grantBudgetItemId?: string | null | undefined;
   /** The whole log, replacing the stored one; null removes it. */
   mileageTrips?: MileageTrip[] | null | undefined;
 }
@@ -1235,13 +1252,18 @@ export interface ExpenseReport {
   reimbursementCheckStatus?: CheckRequestStatus | null;
   /** What a check would pay: the total less what a cash advance covered (detail responses only). */
   amountOwed?: MonetaryAmount | null;
+  /**
+   * How far approving or paying it would take a grant or a grant line past
+   * what it has; advice only, never a refusal (GF-7). Empty when it fits.
+   */
+  grantWarnings?: string[];
   createdAt: string;
   updatedAt: string;
   lineItems: ExpenseLineItem[];
   approvalSteps: ApprovalStepRecord[];
 }
 
-export interface CheckRequest extends FunctionalClassFields, FundFields {
+export interface CheckRequest extends FunctionalClassFields, FundFields, GrantFields {
   id: string;
   organizationId: string;
   requestNumber: string;
@@ -1290,6 +1312,11 @@ export interface CheckRequest extends FunctionalClassFields, FundFields {
   receiptFileUrl?: string | null;
   /** Whether issuing the check waits on a receipt (not for an advance or a reimbursement check). */
   receiptRequired?: boolean;
+  /**
+   * How far approving or paying it would take a grant or a grant line past
+   * what it has; advice only, never a refusal (GF-7). Empty when it fits.
+   */
+  grantWarnings?: string[];
   createdAt: string;
   updatedAt: string;
   approvalSteps: ApprovalStepRecord[];
@@ -1737,6 +1764,7 @@ export interface FinanceDashboard {
   pendingPurchaseRequests: number;
   pendingExpenseReports: number;
   pendingCheckRequests: number;
+  pendingReimbursementRequests: number;
   duesCollectionRate: number;
   recentTransactions: Record<string, unknown>[];
 }
@@ -1951,6 +1979,59 @@ export interface FundOption {
   available: MonetaryAmount;
 }
 
+/** A grant budget line a payment may be charged to (`GET /finance/grant-lines`): its name only. */
+export interface GrantChargeLineOption {
+  id: string;
+  name: string;
+  /** The line's budget category, e.g. `equipment`. */
+  category: string;
+}
+
+/** An open grant and its lines, for the "Paid from grant" picker. No amounts: a requester holds no grant permission. */
+export interface GrantChargeOption {
+  grantId: string;
+  grantTitle: string;
+  lines: GrantChargeLineOption[];
+}
+
+/**
+ * A grant line's posting settings (`GET /finance/grant-accounts`), for the
+ * Grant accounts section of QuickBooks settings. No amounts: a treasurer may
+ * hold no fundraising permission.
+ */
+export interface GrantAccountsLine {
+  id: string;
+  name: string;
+  /** The line's budget category, e.g. `equipment`. */
+  category: string;
+  qbAccountName: string | null;
+  qbOffsetAccountName: string | null;
+  functionalClass: FunctionalClass | null;
+}
+
+/** A grant whose payments the export may carry, and its lines. */
+export interface GrantAccountsGrant {
+  grantId: string;
+  grantTitle: string;
+  status: string;
+  lines: GrantAccountsLine[];
+}
+
+/** `PUT /finance/grant-lines/{id}/posting`: an omitted key is left alone, null clears it. */
+export interface GrantLinePostingPayload {
+  qbAccountName?: string | null;
+  qbOffsetAccountName?: string | null;
+  functionalClass?: FunctionalClass | null;
+}
+
+/** The grant budget line a payment is charged to; mutually exclusive with a budget line and a restricted fund. */
+export interface GrantFields {
+  grantBudgetItemId?: string | null | undefined;
+  /** Detail responses only. */
+  grantTitle?: string | null;
+  grantLineName?: string | null;
+}
+
 /** One restricted fund's balance today (`GET /finance/reports/fund-balances`). */
 export interface FundBalance {
   campaignId: string;
@@ -1964,6 +2045,62 @@ export interface FundBalance {
   /** Submitted and not yet decided; not subtracted from available. */
   awaitingApproval: MonetaryAmount;
   available: MonetaryAmount;
+}
+
+/** `GET/PUT /finance/settings/screening-costs`: the budget category medical screening costs are charged to. */
+export interface ScreeningCostSettings {
+  /** Null until one is chosen, or once the chosen one has been deleted. */
+  budgetCategoryId: string | null;
+  budgetCategoryName: string | null;
+}
+
+export interface ScreeningCostMonth {
+  /** "YYYY-MM": the month the clinic is expected to bill. */
+  month: string;
+  /** The bill falls after the fiscal year ends. */
+  afterYearEnd: boolean;
+  bookedCount: number;
+  bookedAmount: MonetaryAmount;
+  dueCount: number;
+  dueAmount: MonetaryAmount;
+  total: MonetaryAmount;
+}
+
+export interface ScreeningCostRequirement {
+  requirementId: string;
+  name: string;
+  billingCadence: string;
+  visits: number;
+  amount: MonetaryAmount;
+}
+
+/**
+ * `GET /finance/reports/screening-costs`: what medical screenings will cost
+ * from today to the year's end. Totals only; no member reaches finance
+ * (owner decision 2026-12-16).
+ */
+export interface ScreeningCostForecastReport {
+  fiscalYearId: string;
+  fiscalYearName: string;
+  windowStart: string;
+  windowEnd: string;
+  budgetCategoryId: string | null;
+  budgetCategoryName: string | null;
+  /** The chosen category's budget lines this year; null when none is chosen. */
+  budgeted: MonetaryAmount | null;
+  bookedTotal: MonetaryAmount;
+  dueTotal: MonetaryAmount;
+  /** Bills paid within the year: the figure the budget is set beside. */
+  total: MonetaryAmount;
+  /**
+   * Bills that fall after the year ends: listed in `months`, but paid from
+   * (and counted in) the next year's report.
+   */
+  afterYearEndTotal: MonetaryAmount;
+  /** Expected visits nothing prices. */
+  unpricedVisits: number;
+  months: ScreeningCostMonth[];
+  requirements: ScreeningCostRequirement[];
 }
 
 export interface FundBalancesReport {
@@ -2099,4 +2236,221 @@ export interface QuickBooksSyncResult {
   failed: number;
   retrying: number;
   skipped?: string | null;
+}
+
+// =============================================================================
+// Reimbursement requests
+// =============================================================================
+// Mirrors backend/app/schemas/reimbursement_request.py, which serializes
+// camelCase. Gate names and modes are stored snake_case values, as the API
+// returns them.
+
+export const ReimbursementRequestStatus = {
+  DRAFT: 'draft',
+  PENDING_APPROVAL: 'pending_approval',
+  APPROVED: 'approved',
+  DENIED: 'denied',
+  CANCELLED: 'cancelled',
+} as const;
+export type ReimbursementRequestStatus = (typeof ReimbursementRequestStatus)[keyof typeof ReimbursementRequestStatus];
+
+export const REIMBURSEMENT_REQUEST_STATUS_COLORS: Record<string, string> = {
+  draft: 'bg-gray-100 text-gray-900 dark:bg-gray-500/20 dark:text-gray-300',
+  pending_approval: 'bg-yellow-100 text-yellow-900 dark:bg-yellow-500/20 dark:text-yellow-300',
+  approved: 'bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-300',
+  denied: 'bg-red-100 text-red-900 dark:bg-red-500/20 dark:text-red-300',
+  cancelled: 'bg-gray-200 text-gray-700 dark:bg-gray-500/20 dark:text-gray-300',
+};
+
+export const REIMBURSEMENT_REQUEST_STATUS_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  pending_approval: 'Pending approval',
+  approved: 'Approved',
+  denied: 'Denied',
+  cancelled: 'Cancelled',
+};
+
+export const ReimbursementGateMode = {
+  BLOCK: 'block',
+  WARN: 'warn',
+} as const;
+export type ReimbursementGateMode = (typeof ReimbursementGateMode)[keyof typeof ReimbursementGateMode];
+
+/** The membership statuses a gate may admit (`GATEABLE_STATUSES`). */
+export const REIMBURSEMENT_GATEABLE_STATUSES: { value: string; label: string }[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'probationary', label: 'Probationary' },
+  { value: 'leave', label: 'On leave' },
+  { value: 'inactive', label: 'Inactive' },
+  { value: 'suspended', label: 'Suspended' },
+];
+
+export interface ReimbursementCostLineDefinition {
+  label: string;
+  required: boolean;
+}
+
+export interface ReimbursementDocumentDefinition {
+  label: string;
+  required: boolean;
+  /** Asked for only when the member picks a vendor off the preferred list. */
+  nonPreferredOnly: boolean;
+}
+
+export interface ReimbursementGate<T> {
+  value: T;
+  mode: ReimbursementGateMode;
+}
+
+/** As a type stores them: snake_case names, absent when off. */
+export interface ReimbursementStoredGates {
+  allowed_statuses?: ReimbursementGate<string[]>;
+  min_membership_months?: ReimbursementGate<number>;
+  max_per_request?: ReimbursementGate<string>;
+  max_per_member_per_year?: ReimbursementGate<string>;
+  max_requests_per_year?: ReimbursementGate<number>;
+}
+
+/** As a type is saved: camelCase names, null turns a gate off. */
+export interface ReimbursementGatesPayload {
+  allowedStatuses?: ReimbursementGate<string[]> | null;
+  minMembershipMonths?: ReimbursementGate<number> | null;
+  maxPerRequest?: ReimbursementGate<string> | null;
+  maxPerMemberPerYear?: ReimbursementGate<string> | null;
+  maxRequestsPerYear?: ReimbursementGate<number> | null;
+}
+
+export interface ReimbursementRequestTypeRecord {
+  id: string;
+  name: string;
+  description?: string | null;
+  isActive: boolean;
+  budgetCategoryId?: string | null;
+  budgetCategoryName?: string | null;
+  approvalChainId?: string | null;
+  approvalChainName?: string | null;
+  /** Stored snake_case: `{label, required}`. */
+  costLines: { label: string; required?: boolean }[];
+  preferredVendors: string[];
+  /** Stored snake_case: `{label, required, non_preferred_only}`. */
+  documents: { label: string; required?: boolean; non_preferred_only?: boolean }[];
+  gates: ReimbursementStoredGates;
+  /** Requests filed under it; reported to `finance.manage` only. */
+  requestCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** `POST`/`PUT /finance/reimbursement-types`. A null clears a field. */
+export interface ReimbursementTypePayload {
+  name?: string;
+  description?: string | null;
+  isActive?: boolean;
+  budgetCategoryId?: string | null;
+  approvalChainId?: string | null;
+  costLines?: ReimbursementCostLineDefinition[];
+  preferredVendors?: string[];
+  documents?: ReimbursementDocumentDefinition[];
+  gates?: ReimbursementGatesPayload | null;
+}
+
+export interface ReimbursementCostLine {
+  label: string;
+  amount: MonetaryAmount;
+}
+
+export interface ReimbursementGateResult {
+  gate: string;
+  mode: ReimbursementGateMode;
+  message: string;
+}
+
+export interface ReimbursementAttachment {
+  id: string;
+  label?: string | null;
+  documentId: string;
+  fileName?: string | null;
+  fileUrl: string;
+  uploadedBy?: string | null;
+  createdAt: string;
+}
+
+export interface MemberYearRequest {
+  id: string;
+  requestNumber: string;
+  requestTypeName?: string | null;
+  title: string;
+  totalAmount: MonetaryAmount;
+  status: ReimbursementRequestStatus;
+  submittedAt?: string | null;
+}
+
+export interface ReimbursementRequestRecord {
+  id: string;
+  organizationId: string;
+  requestNumber: string;
+  requestTypeId: string;
+  requestTypeName?: string | null;
+  fiscalYearId: string;
+  fiscalYearName?: string | null;
+  requestedBy: string;
+  requesterName?: string | null;
+  title: string;
+  description?: string | null;
+  vendor?: string | null;
+  vendorIsPreferred: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
+  costLines: ReimbursementCostLine[];
+  totalAmount: MonetaryAmount;
+  status: ReimbursementRequestStatus;
+  /** Warn gates the request failed when it was submitted. */
+  gateWarnings: ReimbursementGateResult[];
+  submittedAt?: string | null;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  firstApprovedBy?: string | null;
+  firstApprovedAt?: string | null;
+  denialReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  // Detail responses only.
+  attachments: ReimbursementAttachment[];
+  /** A draft's required documents not yet attached. */
+  missingDocuments: string[];
+  /** A draft's costs its type no longer lists; submitting refuses them. */
+  retiredCostLines: string[];
+  /** A draft's required costs with no amount; submitting refuses them. */
+  missingCostLines: string[];
+  /** A draft's gates as they stand now. */
+  gateResults: ReimbursementGateResult[];
+  otherRequestsThisYear: MemberYearRequest[];
+  approvalSteps: ApprovalStepRecord[];
+  awaitingSecondApproval: boolean;
+  canEdit: boolean;
+  canSubmit: boolean;
+  canCancel: boolean;
+}
+
+/** `POST /finance/reimbursement-requests`. */
+export interface ReimbursementRequestCreatePayload {
+  requestTypeId: string;
+  fiscalYearId: string;
+  title: string;
+  description?: string | undefined;
+  vendor?: string | undefined;
+  startDate?: string | undefined;
+  endDate?: string | undefined;
+  costLines: { label: string; amount: string }[];
+}
+
+/** `PUT /finance/reimbursement-requests/{id}`: an omitted key is left alone, null clears (pitfall #1). */
+export interface ReimbursementRequestUpdatePayload {
+  fiscalYearId?: string;
+  title?: string;
+  description?: string | null;
+  vendor?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  costLines?: { label: string; amount: string }[];
 }

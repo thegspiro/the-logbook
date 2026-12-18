@@ -116,7 +116,7 @@ describe('EquipmentRequestsPage', () => {
       expect(screen.getByText('Radio XTS 5000')).toBeInTheDocument();
     });
     // The badge carries the same label the member sees, not the raw value.
-    expect(screen.getByText('Awaiting review', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.getByText('Pending', { selector: 'span' })).toBeInTheDocument();
     expect(screen.queryByText('pending')).not.toBeInTheDocument();
     expect(screen.getByText('Temporary need')).toBeInTheDocument();
     expect(screen.getByText(/John Doe/)).toBeInTheDocument();
@@ -143,7 +143,7 @@ describe('EquipmentRequestsPage', () => {
       expect(screen.getByText('No Requests')).toBeInTheDocument();
     });
     // Named with the filter's own words, not the stored status value.
-    expect(screen.getByText('Nothing awaiting review.')).toBeInTheDocument();
+    expect(screen.getByText('No pending requests.')).toBeInTheDocument();
   });
 
   it('describes the requested item in words in the review dialog', async () => {
@@ -184,6 +184,8 @@ describe('EquipmentRequestsPage', () => {
       expect(mockGetEquipmentRequests).toHaveBeenCalledWith({ status: 'pending', skip: 0, limit: 25 });
     });
     const select = screen.getByLabelText('Filter by status');
+    expect(within(select).getByRole('option', { name: 'Pending' })).toHaveProperty('selected', true);
+    expect(within(select).getByRole('option', { name: 'All Statuses' })).toBeInTheDocument();
     await user.selectOptions(select, 'approved');
     await waitFor(() => {
       expect(mockGetEquipmentRequests).toHaveBeenCalledWith({ status: 'approved', skip: 0, limit: 25 });
@@ -268,7 +270,7 @@ describe('EquipmentRequestsPage', () => {
     await user.click(screen.getByText('Review'));
     const notesField = await screen.findByPlaceholderText(/Shown to the member on their request/);
     await user.type(notesField, 'Not available');
-    await user.click(screen.getByText('Decline'));
+    await user.click(screen.getByRole('button', { name: 'Deny' }));
     await waitFor(() => {
       expect(mockReviewEquipmentRequest).toHaveBeenCalledWith('req-1', {
         status: 'denied',
@@ -742,6 +744,42 @@ describe('EquipmentRequestsPage', () => {
     await waitFor(() => {
       expect(mockGetFulfillmentOptions).toHaveBeenCalledWith('req-1', { include_incompatible: true });
     });
+  });
+
+  it('refreshes the picker for the quantity being fulfilled', async () => {
+    const user = userEvent.setup();
+    mockGetEquipmentRequests.mockResolvedValue({
+      requests: [poloRequest({ item_id: 'pool', quantity: 2, requested_item: { tracking_type: 'pool' } })],
+    });
+    const pool = option('pool', { name: 'Pool Polo' });
+    const individual = option('individual', { name: 'Individual Polo', tracking_type: 'individual', available: 1 });
+    mockGetFulfillmentOptions.mockImplementation((_id: string, params: { quantity?: number }) =>
+      Promise.resolve(
+        params.quantity === 1
+          ? fulfillmentOptions({ quantity: 1, options: [pool, individual] })
+          : fulfillmentOptions({ quantity: 2, options: [pool] })
+      )
+    );
+    renderWithRouter(<EquipmentRequestsPage />);
+    await user.click(await screen.findByText('Fulfill'));
+
+    expect(await screen.findByRole('option', { name: /Pool Polo/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Individual Polo/ })).not.toBeInTheDocument();
+    const quantity = screen.getByLabelText('Quantity');
+    await user.clear(quantity);
+    await user.type(quantity, '1');
+    const sibling = await screen.findByRole('option', { name: /Individual Polo/ });
+    expect(mockGetFulfillmentOptions).toHaveBeenLastCalledWith('req-1', { include_incompatible: false, quantity: 1 });
+    const item = screen.getByLabelText('Item to fulfill with');
+    await user.selectOptions(item, sibling);
+    expect(item).toHaveValue('individual');
+    expect(screen.getByLabelText('Final fulfillment method')).toHaveValue('checkout');
+
+    await user.clear(quantity);
+    await user.type(quantity, '2');
+    await waitFor(() => expect(item).toHaveValue(''));
+    expect(screen.queryByRole('option', { name: /Individual Polo/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fulfill Request' })).toBeDisabled();
   });
 
   it('does not offer to fulfil now when the backend says nothing is issuable', async () => {

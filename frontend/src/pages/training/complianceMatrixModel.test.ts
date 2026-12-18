@@ -5,8 +5,8 @@ import {
   cellFor,
   daysUntilExpiry,
   evaluateCell,
+  evaluateMatrix,
   evaluateMember,
-  evaluationBasis,
   isGradedTone,
   isMetTone,
   rankMembers,
@@ -23,9 +23,8 @@ import type {
 } from '@/services/communicationsServices';
 
 /**
- * The evaluation cutoff every comparison is made against — what the backend
- * reports as `as_of`. Defaults to today so the existing cases keep their
- * meaning; the cutoff-specific cases pass an explicit date.
+ * The day expiry is measured from: the department's today. The cases that pin
+ * a calendar pass an explicit date.
  */
 const AS_OF = new Date().toISOString().slice(0, 10);
 
@@ -66,8 +65,15 @@ describe('toneOf', () => {
     expect(toneOf(cell({ status: 'completed' }), AS_OF)).toBe(CellTone.MET);
   });
 
-  it('treats a verified record the same as a completed one', () => {
-    expect(toneOf(cell({ status: 'verified' }), AS_OF)).toBe(CellTone.MET);
+  // Met is read from the value reached, which the grader reports as
+  // `completed` (owner decision 2026-12-15). `verified` is a program-progress
+  // status the matrix grader never sends; a cell carrying it with 0 of 6 hours
+  // must not count toward the member's tally.
+  it('counts a cell met only when the grader reports its target reached', () => {
+    const short = cell({ status: 'verified', progress_current: 0, progress_required: 6, progress_unit: 'hours' });
+    expect(isMetTone(toneOf(short, AS_OF))).toBe(false);
+    const reached = cell({ status: 'completed', progress_current: 6, progress_required: 6, progress_unit: 'hours' });
+    expect(toneOf(reached, AS_OF)).toBe(CellTone.MET);
   });
 
   it('flags a certification expiring inside the renewal window as due soon', () => {
@@ -461,71 +467,59 @@ describe('labels that must not contradict the row beside them', () => {
   });
 });
 
-describe('the evaluation cutoff', () => {
+describe('expiry against the real day', () => {
   const reqs = new Map([['r1', requirement()]]);
 
-  it("measures expiry from as_of, not from the viewer's today", () => {
-    // When the org excludes the in-progress month the backend evaluates
-    // through the previous month-end and reports it as as_of. A certificate
-    // that lapsed after that cutoff was still valid when the backend graded
-    // the cell, so calling it lapsed here puts an open item on a member the
-    // same response reports as compliant.
-    const cutoff = '2026-08-31';
-    const lapsedAfterCutoff = cell({ status: 'completed', expiry_date: '2026-09-03' });
-
-    // Three days out from the cutoff: a renewal coming up, still met.
-    expect(toneOf(lapsedAfterCutoff, cutoff)).toBe(CellTone.SOON);
-    // From a later basis the date has passed, but met stays the backend's
-    // call: only `expired` reads lapsed.
-    expect(toneOf(lapsedAfterCutoff, '2026-09-30')).toBe(CellTone.MET);
+  it('measures expiry from today, not from the cut-off the counts are graded through', () => {
+    // With the current month excluded the backend grades counts through the
+    // previous month-end and reports it as as_of. Expiry is a calendar fact
+    // read against today (owner decision 2026-12-14), so a cell's own as_of
+    // does not move its renewal warning.
+    const own = cell({ status: 'completed', expiry_date: '2026-10-05', as_of: '2026-08-31' });
+    const result = evaluateCell(own, requirement(), '2026-09-05');
+    expect(result.tone).toBe(CellTone.SOON);
+    expect(result.progressLabel).toBe('Expires in 30 days');
   });
 
-  it('keeps the member tally consistent with the backend standing', () => {
-    const evaluated = evaluateMember(
-      member({
-        standing: 'compliant',
-        completion_pct: 100,
-        requirements: [cell({ status: 'completed', expiry_date: '2026-09-03' })],
-      }),
-      reqs,
-      '2026-08-31'
-    );
-    expect(evaluated.open).toBe(0);
-    expect(evaluated.met).toBe(1);
-  });
-
-  it('counts remaining days from the cutoff', () => {
+  it('counts remaining days from today', () => {
     const result = evaluateCell(cell({ status: 'completed', expiry_date: '2026-09-30' }), requirement(), '2026-08-31');
     expect(daysUntilExpiry(result.cell, '2026-08-31')).toBe(30);
     expect(result.progressLabel).toBe('Expires in 30 days');
   });
 
-  it('falls back to today when the server reports no cutoff', () => {
-    const today = new Date().toISOString().slice(0, 10);
-    expect(evaluationBasis({}, 'UTC')).toBe(today);
-    expect(evaluationBasis({ as_of: '2026-08-31' }, 'UTC')).toBe('2026-08-31');
-  });
-});
-
-describe('a cell with its own cutoff', () => {
-  it('measures its renewal warning from its own date, not the matrix-wide one', () => {
-    // Requirements each override include_current_month, so the matrix-level
-    // as_of is the earliest across all of them. A certificate on a
-    // requirement that counts the current month sits 61 days out from that
-    // earliest date but 30 from its own — measuring from the earliest read it
-    // as comfortably valid when it is inside the renewal window.
-    const own = cell({
-      status: 'completed',
-      expiry_date: '2026-10-05',
-      as_of: '2026-09-05',
-    });
-    expect(evaluateCell(own, requirement(), '2026-07-31').tone).toBe(CellTone.SOON);
+  it("reads a lapse from the backend's status, not from a passed date", () => {
+    // Met is the backend's decision; only `expired` reads lapsed.
+    const met = cell({ status: 'completed', expiry_date: '2026-09-03' });
+    expect(toneOf(met, '2026-09-30')).toBe(CellTone.MET);
+    expect(toneOf(cell({ status: 'expired', expiry_date: '2026-09-03' }), '2026-09-30')).toBe(CellTone.LAPSED);
   });
 
-  it('falls back to the matrix cutoff when the cell carries none', () => {
-    const shared = cell({ status: 'completed', expiry_date: '2026-10-05' });
-    expect(evaluateCell(shared, requirement(), '2026-09-05').tone).toBe(CellTone.SOON);
-    expect(evaluateCell(shared, requirement(), '2026-01-01').tone).toBe(CellTone.MET);
+  it('keeps the member tally consistent with the backend standing', () => {
+    const evaluated = evaluateMember(
+      member({
+        standing: 'non_compliant',
+        completion_pct: 0,
+        requirements: [cell({ status: 'expired', expiry_date: '2026-09-03', as_of: '2026-08-31' })],
+      }),
+      reqs,
+      '2026-09-14'
+    );
+    expect(evaluated.open).toBe(1);
+    expect(evaluated.met).toBe(0);
+  });
+
+  it("measures the whole matrix from the department's today", () => {
+    const [evaluated] = evaluateMatrix(
+      {
+        generated_at: '2026-09-14T09:00:00Z',
+        as_of: '2000-01-31',
+        requirements: [requirement()],
+        members: [member({ requirements: [cell({ status: 'completed', expiry_date: dateOffset(10) })] })],
+      },
+      'UTC'
+    );
+    expect(evaluated?.cells[0]?.tone).toBe(CellTone.SOON);
+    expect(evaluated?.cells[0]?.progressLabel).toBe('Expires in 10 days');
   });
 });
 
@@ -599,6 +593,33 @@ describe('rankMembers', () => {
 
 describe('rollUpRequirements', () => {
   const reqs = new Map<string, ComplianceMatrixRequirement>([['r1', requirement()]]);
+
+  // Owner decision 2026-12-15: an exempt member is graded and shown, and
+  // counted in no department figure.
+  it("leaves an exempt member out of a requirement's percentage and behind-list", () => {
+    const graded = evaluateMember(
+      member({ user_id: 'u1', member_name: 'Boyle', requirements: [cell({ status: 'completed' })] }),
+      reqs,
+      AS_OF
+    );
+    const exempt = evaluateMember(
+      member({
+        user_id: 'u2',
+        member_name: 'Grady',
+        standing: Standing.EXEMPT,
+        requirements: [cell({ status: 'in_progress', progress_current: 2, progress_required: 6 })],
+      }),
+      reqs,
+      AS_OF
+    );
+
+    expect(exempt.standing).toBe(Standing.EXEMPT);
+    expect(exempt.open).toBe(1);
+    const [rollup] = rollUpRequirements([graded, exempt], [requirement()]);
+    expect(rollup?.total).toBe(1);
+    expect(rollup?.met).toBe(1);
+    expect(rollup?.behind).toEqual([]);
+  });
 
   it('scores a requirement against the members it actually applies to', () => {
     const applies = evaluateMember(
@@ -845,6 +866,57 @@ describe('a Chief override', () => {
     expect(overridden.overrideNote).toBe("Met by the Chief's override");
     expect(overridden.progressLabel).toBe('1 of 3 sessions');
     expect(counted.overrideNote).toBeNull();
+  });
+});
+
+describe('an hours total graded on the quarter hour', () => {
+  // The backend grades an hours total on its quarter-hour rounding (owner
+  // decision 2026-12-12), so the cell must print that figure: two members
+  // reading "7.9 of 8" with opposite results is the contradiction it avoids.
+  it('prints the rounded total a met cell was graded on, with a full bar', () => {
+    const result = evaluateCell(
+      cell({ status: 'completed', progress_current: 7.9, progress_required: 8, progress_unit: 'hours' }),
+      requirement({ target: 8 }),
+      AS_OF
+    );
+    expect(result.progressLabel).toBe('8 of 8 hours');
+    expect(result.pct).toBe(100);
+  });
+
+  it('prints the rounded total a short cell fell short on', () => {
+    const result = evaluateCell(
+      cell({ status: 'in_progress', progress_current: 7.85, progress_required: 8, progress_unit: 'hours' }),
+      requirement({ target: 8 }),
+      AS_OF
+    );
+    expect(result.progressLabel).toBe('7.75 of 8 hours');
+    expect(result.pct).toBe(97);
+  });
+
+  it('keeps a met total beside an off-quarter prorated target', () => {
+    const exact = evaluateCell(
+      cell({ status: 'completed', progress_current: 2.25, progress_required: 2.25, progress_unit: 'hours' }),
+      requirement({ target: 3 }),
+      AS_OF
+    );
+    expect(exact.progressLabel).toBe('2.25 of 2.25 hours');
+    const recorded = evaluateCell(
+      cell({ status: 'completed', progress_current: 1.83, progress_required: 1.83, progress_unit: 'hours' }),
+      requirement({ target: 2 }),
+      AS_OF
+    );
+    expect(recorded.progressLabel).toBe('1.83 of 1.83 hours');
+    expect(recorded.pct).toBe(100);
+  });
+
+  it('leaves a count that is not hours as it is', () => {
+    const result = evaluateCell(
+      cell({ status: 'in_progress', progress_current: 3, progress_required: 4, progress_unit: 'shifts' }),
+      requirement({ requirement_type: 'shifts', target: 4, target_unit: 'shifts' }),
+      AS_OF
+    );
+    expect(result.progressLabel).toBe('3 of 4 shifts');
+    expect(result.pct).toBe(75);
   });
 });
 

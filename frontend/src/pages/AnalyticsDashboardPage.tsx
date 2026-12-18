@@ -151,6 +151,7 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
       // Scoped to one event, this is one of that event's pages, so it keeps the
       // Events header and section strip the event's other pages carry.
       <EventsPageHeader
+        adminHeader
         icon={QrCode}
         title="QR Code Analytics"
         subtitle={scopeLine}

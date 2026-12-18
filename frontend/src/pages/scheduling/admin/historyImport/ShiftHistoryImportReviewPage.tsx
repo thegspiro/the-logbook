@@ -12,10 +12,9 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, FileWarning, History } from 'lucide-react';
+import { CheckCircle2, FileWarning } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
-import { SchedulingPageHeader } from '../../../../components/scheduling/SchedulingPageHeader';
 import { EmptyState, SkeletonPage } from '../../../../components/ux';
 import { useConfirm } from '../../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../../hooks/useTimezone';
@@ -246,19 +245,21 @@ const ShiftHistoryImportReviewPage: React.FC = () => {
     }
   };
 
+  // Drawn inside Scheduling Administration's header (SchedulingAdminLayout),
+  // like the import list it was opened from, so the page's own title is a
+  // section heading under that header's <h1>, not a second <h1>.
   const header = (
-    <SchedulingPageHeader
-      icon={History}
-      title="Review Shift History Import"
-      subtitle={detail ? detail.import.source_filename : 'Loading…'}
-      underHub="/scheduling/admin"
-      parentCrumbs={[{ label: 'Shift History Import', path: '/scheduling/admin/history-import' }]}
-    />
+    <div className="mb-6">
+      <h2 className="text-theme-text-primary text-xl font-bold">Review Shift History Import</h2>
+      <p className="text-theme-text-muted mt-1 text-sm break-words">
+        {detail ? detail.import.source_filename : 'Loading…'}
+      </p>
+    </div>
   );
 
   const shell = (body: React.ReactNode) => (
     <div className="min-h-screen">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <div className="py-6">
         {header}
         {body}
       </div>

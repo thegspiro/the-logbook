@@ -282,6 +282,44 @@ class TestTheSheetIsCarriedOntoTheEvent:
         assert rsvp.is_volunteer is True
         assert rsvp.attendance_duration_minutes == 90
 
+    async def test_setting_up_counts_when_the_event_asks_volunteers_in_early(
+        self, db_session
+    ):
+        # Owner decision, 2026-12-17: an event with a volunteer setup time
+        # asks its volunteers in early, and they are working from then.
+        org, officer, volunteer = await _dept(db_session)
+        event, sheet_id = await _event_with_sheet(db_session, org, officer)
+        event.volunteer_setup_minutes = 30
+        await _worked(
+            db_session,
+            sheet_id,
+            volunteer,
+            # Ten minutes before even the arrival time: those are not counted.
+            START - timedelta(minutes=40),
+            START + timedelta(minutes=90),
+        )
+
+        await sync_sheet_attendance(db_session, sheet_id, org.id)
+        await db_session.flush()
+
+        rsvp = await _rsvp(db_session, event, volunteer)
+        assert rsvp.attendance_duration_minutes == 120
+
+    async def test_a_check_out_after_the_event_ends_counts_to_the_end(self, db_session):
+        """Owner decision 2026-12-15: the end clamps a late tap-out the way
+        the start clamps an early tap-in. The event runs two hours."""
+        org, officer, volunteer = await _dept(db_session)
+        event, sheet_id = await _event_with_sheet(db_session, org, officer)
+        await _worked(
+            db_session, sheet_id, volunteer, START, START + timedelta(hours=3)
+        )
+
+        await sync_sheet_attendance(db_session, sheet_id, org.id)
+        await db_session.flush()
+
+        rsvp = await _rsvp(db_session, event, volunteer)
+        assert rsvp.attendance_duration_minutes == 120
+
     async def test_a_member_still_on_the_clock_is_marked_present_only(self, db_session):
         org, officer, volunteer = await _dept(db_session)
         event, sheet_id = await _event_with_sheet(db_session, org, officer)
@@ -535,3 +573,46 @@ class TestTheOfficerRunCatchUp:
         # The event is still open: its own finalize will credit the hours.
         assert summary.sheets_awaiting_finalize == 1
         assert summary.entries_credited == 0
+
+
+class TestADatabaseErrorStopsFinalize:
+    """A deadlock rolls the whole MySQL transaction back. Carrying on would
+    finalize on top of credits, and a close stamp, the database no longer
+    holds, and report success. Any other failure crediting one member is
+    logged and the rest of the roster is still credited."""
+
+    async def test_a_database_error_is_raised_not_swallowed(self, db_session):
+        from sqlalchemy.exc import OperationalError
+
+        org, officer, volunteer = await _dept(db_session)
+        event, sheet_id = await _event_with_sheet(db_session, org, officer)
+        await _worked(
+            db_session, sheet_id, volunteer, START, START + timedelta(hours=2)
+        )
+        deadlock = OperationalError(
+            "SELECT ... LOCK IN SHARE MODE", {}, Exception(1213, "Deadlock found")
+        )
+        with (
+            patch.object(
+                EventService,
+                "credit_admin_hours_for_rsvp",
+                AsyncMock(side_effect=deadlock),
+            ),
+            pytest.raises(OperationalError),
+        ):
+            await EventService(db_session).finalize_event_attendance_detailed(
+                event.id, org.id, finalized_by=officer.id
+            )
+
+    async def test_any_other_error_is_logged_and_finalize_goes_on(self, db_session):
+        org, officer, volunteer = await _dept(db_session)
+        event, sheet_id = await _event_with_sheet(db_session, org, officer)
+        await _worked(
+            db_session, sheet_id, volunteer, START, START + timedelta(hours=2)
+        )
+        with patch.object(
+            EventService,
+            "credit_admin_hours_for_rsvp",
+            AsyncMock(side_effect=ValueError("no mapping")),
+        ):
+            await _finalize(db_session, event, org, officer)

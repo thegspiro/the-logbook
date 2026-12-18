@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13l (Chapter 2, What the Store Emails)",
+  "title": "Mail Yourself a Test Before Anyone Else Gets It",
+  "callout": "Goes to you. Only you.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A preview panel isn't your inbox. So before the store emails anyone, send yourself the real thing.",
+      "caption": "Test it on yourself"
+    },
+    {
+      "id": "open",
+      "say": "Open the preview of the email you want to check.",
+      "caption": "Open the preview"
+    },
+    {
+      "id": "sendme",
+      "say": "Send this to me puts it in your actual inbox, so you can see whether the Venmo button really opens Venmo on your phone.",
+      "caption": "Send this to me"
+    },
+    {
+      "id": "only",
+      "say": "It goes to your address. There's no box for anybody else's, so this isn't a way to mail the department.",
+      "caption": "Only you"
+    },
+    {
+      "id": "marked",
+      "say": "And it arrives marked, with test in the subject and a banner at the top, so the sample order is never mistaken for a real one.",
+      "caption": "Marked as a test"
+    }
+  ]
+}

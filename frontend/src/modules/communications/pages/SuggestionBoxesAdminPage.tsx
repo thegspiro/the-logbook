@@ -97,7 +97,7 @@ const SuggestionBoxesAdminPage: React.FC = () => {
   if (isLoading) return <SkeletonPage />;
 
   return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-6">
+    <div className="max-w-5xl p-4 sm:p-6">
       <AdminPageHeader
         title="Suggestion Boxes"
         description={

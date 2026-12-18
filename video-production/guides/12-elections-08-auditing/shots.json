@@ -1,0 +1,121 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTER 13",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapter 13",
+  "title": "Auditing: Integrity, Forensics and Disputes",
+  "callout": "Run the check, read the report, verify the receipt. Closed, anonymous and voted on means final.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "The integrity model",
+      "say": "It's the morning after the annual meeting, and every election from last night is closed. Before anyone questions a result, learn to read the audit trail behind it."
+    },
+    {
+      "id": "signed",
+      "say": "Election Settings, Security, lists the protections the server applies, and none can be changed here. Every vote is signed with a secret key as it's cast, covering the candidate, office, rank, any proxy, the time, and whether it was on paper. Change any of them, and the signature stops matching."
+    },
+    {
+      "id": "chained",
+      "say": "Votes are chained too. Each vote's hash includes the one before it, so removing any vote, even the last one, or reordering them, breaks the chain. The database refuses a second vote on an item, and every vote gets a receipt."
+    },
+    {
+      "id": "anonymity",
+      "say": "An anonymous vote stores a hash of the voter, keyed by a secret salt, never the member. Closing destroys the salt, and erases each vote's address and browser. A backup made while voting was open still holds the salt, so guard your backups."
+    },
+    {
+      "id": "integrity",
+      "section": "Running an integrity check",
+      "say": "On the officer election, Integrity and Audit is there for officers who manage elections, once voting has opened. Its report loads as you arrive."
+    },
+    {
+      "id": "run-check",
+      "say": "Run Check verifies every signature, then rebuilds the chain from the first vote to the last. It reads PASS, with eighteen of eighteen valid signatures."
+    },
+    {
+      "id": "read-result",
+      "say": "Eighteen votes were checked, all counted, with no paper ballots waiting and no test votes. Unsigned and Tampered are both zero, and the Vote Chain is Verified. Every check you run is logged."
+    },
+    {
+      "id": "void",
+      "section": "The forensics report",
+      "say": "Void a Vote takes a vote's ID, or a receipt the voter hands over, and a reason. A receipt works only while voting is open and results are hidden. Voided Votes lists each void with its office, reason and time. A voided vote is never erased."
+    },
+    {
+      "id": "addresses",
+      "say": "Suspicious addresses appear only when one address sent more than five votes, each item counting as one. A shared station computer can do that honestly. Here, closing erased the addresses, so check them while voting is open."
+    },
+    {
+      "id": "timeline",
+      "say": "Voting Timeline counts votes by the hour, in the department's time zone. All eighteen came in the seven o'clock hour. A burst at an odd hour is what to look for."
+    },
+    {
+      "id": "tokens",
+      "say": "Ballot Tokens counts emailed links: thirteen, for nine ballots and four reminders. Four were replaced by a reminder, one was used, and eight expired unused at the scheduled end. A vote cast in the app uses no link."
+    },
+    {
+      "id": "audit-log",
+      "say": "Audit Log lists this election's entries, newest first, each with a severity: the certified results download, the close, the ballots, proxies and reminders, and the opening. Anonymous ballots are logged without the voter."
+    },
+    {
+      "id": "refresh",
+      "say": "Refresh Forensics Report reloads it. Your check is now at the top, and so is your first look: pulling the report is logged too. It has no download, but the Certified Results copy carries the integrity check."
+    },
+    {
+      "id": "staged",
+      "section": "What a failure looks like",
+      "say": "This next result is staged, to show a failure. Had someone edited a vote in the database, the check would read FAIL, with one tampered vote, and a red banner across the top of the page."
+    },
+    {
+      "id": "tampered",
+      "say": "Tampered Vote IDs names the vote, and Void this vote copies its ID into the form below. If votes were removed or reordered instead, the status reads chain broken."
+    },
+    {
+      "id": "receipt",
+      "section": "Checking a receipt",
+      "say": "Back to the real result. Drew Vance says his vote for president wasn't counted. He saved his receipts, so paste one into Verify a vote receipt, at the foot of Results."
+    },
+    {
+      "id": "counted",
+      "say": "Vote counted, for President, in the seven o'clock hour, since anonymous votes keep only the hour. Nothing shows how he voted."
+    },
+    {
+      "id": "unknown",
+      "say": "A receipt that matches nothing reads No matching vote. Others say a test vote isn't counted, or that an officer voided it. A saved receipt that finds nothing is a real problem: start with the report."
+    },
+    {
+      "id": "blocked",
+      "section": "Disputes and the rollback rule",
+      "say": "For a dispute, then: run the check, read the report, check the receipt, and decide by your bylaws. Reopening isn't an option here. Roll Back is greyed out: without the salt, members who voted could vote again undetected."
+    },
+    {
+      "id": "zero-vote",
+      "say": "The fund drive chair election was closed by mistake last night, before anyone voted. With no votes, Roll Back works. Closed goes back to Open, leadership is emailed, the reason is logged, and links already sent stop working."
+    },
+    {
+      "id": "rollback",
+      "say": "The reason needs at least ten characters. Then press Roll Back Election."
+    },
+    {
+      "id": "rolled",
+      "say": "Voting is open again, with a new salt. Three leadership members were notified, and the banner says to resend ballots. If the result was filed with meeting minutes, that filing is withdrawn."
+    },
+    {
+      "id": "rules",
+      "say": "On an open election, Roll Back returns it to a draft. One that wasn't anonymous can be reopened even with votes. And if the scheduled end has passed, extend the time at once, or it closes itself again."
+    },
+    {
+      "id": "outro",
+      "say": "The count checked out, and Drew's receipt proved his vote was recorded. Next in this guide: nominations."
+    }
+  ]
+}

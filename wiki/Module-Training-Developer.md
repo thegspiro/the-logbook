@@ -21,7 +21,7 @@ training module. What the module does and how departments use it is on
 | `/training/knowledge-tests/attempts/:attemptId` | Knowledge Test attempt                       | Authenticated                                                                                  |
 | `/training/cohorts`                             | Course Cohorts                               | `training.manage`                                                                              |
 | `/training/cohorts/:cohortId`                   | Cohort Detail                                | Authenticated; the API checks roster membership or officer access                              |
-| `/training/admin`                               | Training Admin Hub                           | `training.manage`                                                                              |
+| `/training/admin`                               | Training Administration Hub                  | `training.manage`                                                                              |
 | `/attendance-waivers`                           | Session Waiver Request Queue                 | Authenticated; API limits the queue to requests the caller may decide                          |
 | `/attendance-waivers/:id`                       | Session Waiver Request                       | Authenticated; API checks requester or decider access                                          |
 | `/training/skills-testing`                      | Skills Testing Hub                           | Authenticated                                                                                  |
@@ -44,7 +44,7 @@ training module. What the module does and how departments use it is on
 All routes also require the Training module to be enabled for the
 organization.
 
-### Training Admin Hub
+### Training Administration Hub
 
 The hub shows seven areas as cards. `?page=` selects the area and `&tab=` the
 destination; the areas are declared in
@@ -117,6 +117,7 @@ GET    /api/v1/training/records/member-status              # Monthly Status rost
 PATCH  /api/v1/training/records/{id}                       # Update a record (member is told what changed; optional ?reason=)
 DELETE /api/v1/training/records/{id}?reason=…              # Void a record, reason required (cancels, un-applies pipeline credit, tells the member) (training.manage)
 POST   /api/v1/training/import/parse                       # Historical import: parse CSV and preview (training.manage)
+POST   /api/v1/training/import/recheck                     # Historical import: re-check rows after course mapping, saves nothing (training.manage)
 POST   /api/v1/training/import/confirm                     # Historical import: execute (training.manage)
 GET    /api/v1/training/dashboard-summary                  # Officer dashboard widget data
 GET    /api/v1/training/compliance-summary/{user_id}       # Member compliance card (green/yellow/red)
@@ -567,6 +568,32 @@ link; the prompt is archived once nothing in the batch is pending. A second
 submission of the same series is refused by the per-session assessment or the
 unique `live_key`.
 
+Added 2026-12-15 (each for both workflows; the meeting routes are under
+`/api/v1/meetings/waiver-requests`):
+
+```
+POST   /api/v1/training/waivers/requests/series/{batch_id}/withdraw   # The member's own: withdraws the listed pending requests of a series; one email per decider for the batch (#5279)
+GET    /api/v1/training/waivers/requests?series={batch_id}             # The decider queue narrowed to one series, for "Show all sessions" (#5277)
+GET    /api/v1/training/waivers/requests/report                        # Every request, filtered by date_from, date_to, status; paged (training.manage; meetings.manage for meetings) (#5289)
+GET    /api/v1/training/waivers/requests/report/export                 # The same rows as CSV, department clock; no reason or category (#5289)
+```
+
+Each report page and export writes an audit event. Closing warnings
+(#5283, #5296): `services/attendance_waiver_closing_reminders.py`, driven
+hourly by `scheduled_tasks.run_attendance_waiver_closing_reminders`, sends
+from 08:00 on the department's clock (`SEND_FROM_HOUR`) a list to each
+decider two days before a pending request's last open day and on that day,
+escalates the last day to the Chief (and the President for meetings), and
+reminds a member whose request waits on their answer or confirmation. Each
+send is claimed in `attendance_waiver_closing_reminders`, unique on
+`(request_id, stage, closes_on)` (migration `28d4027b4355`). _(2026-12-17,
+#5392)_ Filing also escalates: `submit` and `submit_series` call
+`AttendanceWaiverClosingReminders.escalate_new` after the commit and the
+deciders' notices, at any hour, for a request filed on or after its warning
+day. It claims the same `escalation` row, so whichever of filing and sweep
+runs first sends it and the other sends nothing; a failure is logged and
+never fails the filing, and the sweep remains the fallback.
+
 ### Department Qualifications _(2026-12-11, #5150)_
 
 ```
@@ -746,19 +773,55 @@ ordered by name (limit default and cap 500).
 
 ```
 GET    /api/v1/training/knowledge-tests                    # List tests
-POST   /api/v1/training/knowledge-tests                    # Create test (training.manage)
-GET    /api/v1/training/knowledge-tests/{id}               # Test detail (questions only for authors)
-PATCH  /api/v1/training/knowledge-tests/{id}               # Update / publish test
-DELETE /api/v1/training/knowledge-tests/{id}               # Delete test
-POST   /api/v1/training/knowledge-tests/{id}/questions     # Add a question
-PUT    /api/v1/training/knowledge-tests/{id}/questions/{question_id}  # Update a question
-DELETE /api/v1/training/knowledge-tests/{id}/questions/{question_id}  # Remove a question
-POST   /api/v1/training/knowledge-tests/{id}/attempts      # Start an attempt (server draws the paper)
+POST   /api/v1/training/knowledge-tests                    # Create test: settings, requirement_ids, bank_ids, draw_rules (training.manage)
+GET    /api/v1/training/knowledge-tests/{id}               # Test detail (questions and keys only for authors)
+PATCH  /api/v1/training/knowledge-tests/{id}               # Update / publish / archive; requirement_ids, bank_ids, draw_rules replace the set (training.manage)
+DELETE /api/v1/training/knowledge-tests/{id}               # Delete a test with no attempts (training.manage)
+GET    /api/v1/training/knowledge-tests/{id}/usage         # Linked requirements and pipelines, incl. milestones (training.manage)
+POST   /api/v1/training/knowledge-tests/{id}/questions     # Add a question (training.manage)
+PUT    /api/v1/training/knowledge-tests/{id}/questions/{question_id}  # Update a question (training.manage)
+DELETE /api/v1/training/knowledge-tests/{id}/questions/{question_id}  # Remove a question (training.manage)
+POST   /api/v1/training/knowledge-tests/{id}/scenarios     # Add a scenario block (training.manage)
+PUT    /api/v1/training/knowledge-tests/{id}/scenarios/{scenario_id}  # Update a scenario (training.manage)
+DELETE /api/v1/training/knowledge-tests/{id}/scenarios/{scenario_id}  # Remove a scenario (training.manage)
+GET    /api/v1/training/knowledge-tests/{id}/retake-unlocks           # Retake unlocks granted, newest first (training.manage)
+POST   /api/v1/training/knowledge-tests/{id}/retake-unlocks           # Unlock one retake for a member (training.manage)
+DELETE /api/v1/training/knowledge-tests/{id}/retake-unlocks/{unlock_id}  # Withdraw an unused unlock (training.manage)
+POST   /api/v1/training/knowledge-tests/{id}/attempts      # Start, or resume the open attempt (server draws the paper)
 GET    /api/v1/training/knowledge-tests/{id}/attempts      # Attempts on a test
 GET    /api/v1/training/knowledge-tests/attempts/{attempt_id}          # One attempt
-PUT    /api/v1/training/knowledge-tests/attempts/{attempt_id}/answers  # Save answers
+PUT    /api/v1/training/knowledge-tests/attempts/{attempt_id}/answers  # Save answers (locked answers are final)
+POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/evidence/{question_id}  # Upload a file/video answer
+DELETE /api/v1/training/knowledge-tests/attempts/{attempt_id}/evidence/{evidence_id}  # Remove an uploaded file
+GET    /api/v1/training/knowledge-tests/attempts/{attempt_id}/evidence/{evidence_id}/download  # Ranged download
 POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/submit   # Submit for grading
+POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/review   # Grade, override, finalize; not one's own attempt (training.manage)
+GET    /api/v1/training/knowledge-tests/review-queue                   # Attempts awaiting review, oldest first (training.manage)
+
+GET|POST          /api/v1/training/knowledge-test-library/categories                 # Topic categories (training.manage)
+PUT|DELETE        /api/v1/training/knowledge-test-library/categories/{category_id}
+GET|POST          /api/v1/training/knowledge-test-library/banks                      # Reusable question banks (training.manage)
+GET|PATCH|DELETE  /api/v1/training/knowledge-test-library/banks/{bank_id}            # A bank in use by a published test is protected
+POST              /api/v1/training/knowledge-test-library/banks/{bank_id}/questions
+PUT|DELETE        /api/v1/training/knowledge-test-library/banks/{bank_id}/questions/{question_id}
+POST              /api/v1/training/knowledge-test-library/banks/{bank_id}/scenarios
+PUT|DELETE        /api/v1/training/knowledge-test-library/banks/{bank_id}/scenarios/{scenario_id}
 ```
+
+_(2026-12-17, #5347)_ Grading is server-side in
+`services/knowledge_test_grading.py` (19 question types; partial or
+all-or-nothing per question; open-ended and file/video answers, and short
+text, fill-in-the-blank or numeric answers set for officer review, wait as
+`pending`). Draws are `services/knowledge_test_draw.py` (a scenario is one
+unit; topic and type quotas); calculated-numeric formulas go through the AST
+whitelist in `utils/safe_formula.py`, never `eval`. Evidence is stored in the
+`TRAINING_RECORDS` storage area: 50 MiB a file, 250 MiB an attempt, 50 GiB a
+department, reserved in `knowledge_test_evidence_reservations` before the
+upload is written. Each linked requirement freezes its own pass mark on the
+attempt (`knowledge_test_attempt_requirements.passing_score`) when the attempt
+starts, and compliance reads that mark. `/training/knowledge-test-library` is
+in `UNCACHEABLE_PREFIXES` because it returns answer keys. Migration
+`7523f55d879b`; see [UPGRADING](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
 
 ### Skill Evaluations
 
@@ -878,57 +941,67 @@ has not started (`400`), and records no figure when nobody is graded.
 
 ### Database Tables
 
-| Table                                | Model                           | Description                                                                                                                                                                                                 |
-| ------------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `training_categories`                | TrainingCategory                | Course categories (EMS, Fire, Hazmat, etc.) with custom colors and optional `registry_code` for NREMT NCCR linkage                                                                                          |
-| `training_courses`                   | TrainingCourse                  | Course definitions with hours, certification flag, expiration months. `program_id` (nullable) records the pipeline this course's cohorts enrol into                                                         |
-| `course_classes`                     | CourseClass                     | Syllabus of a multi-class course: ordered classes, each linked to a catalog course (`class_course_id`, NOT NULL) and timed by `day_offset` + local `start_time`. Unique on (`course_id`, `sequence`)        |
-| `course_cohorts`                     | CourseCohort                    | One scheduled run of a multi-class course: start date, meeting days, date-roll policy, blackout dates, linked pipeline                                                                                      |
-| `course_cohort_classes`              | CourseCohortClass               | A syllabus row materialized onto real UTC dates, linked to its `event_id` (`SET NULL`, unique) and `training_session_id`; `makeup_for_class_id` marks a make-up. Unique on (`cohort_id`, `course_class_id`) |
-| `course_cohort_members`              | CourseCohortMember              | Cohort roster; `enrollment_id` ties each member to the ProgramEnrollment tracking their progress. Unique on (`cohort_id`, `user_id`)                                                                        |
-| `course_cohort_missed_classes`       | CohortMissedClass               | The decision (credit or make-up) for each class held before a late joiner was added                                                                                                                         |
-| `training_records`                   | TrainingRecord                  | Individual completions with rank/station snapshots, `category_id`, `start_time`, `source_event_id`, `attachments` JSON and `alert_{90,60,30,7}_sent_at` / `escalation_sent_at` expiry-alert stamps          |
-| `training_requirements`              | TrainingRequirement             | Requirement definitions with type, frequency, targeting, `recency_days`, `include_current_month`, `shift_credited`, `credited_seat`, `name_match_until`, grandfathering dates, `allows_external_credit`     |
-| `training_sessions`                  | TrainingSession                 | Scheduled training events with instructor assignment, location, `counts_toward_certification`                                                                                                               |
-| `training_approvals`                 | TrainingApproval                | Session approval workflow with token-based email approval; `reminder_sent_at` stamps the 7- and 14-day sign-off reminders                                                                                   |
-| `training_credit_duplicate_flags`    | TrainingCreditDuplicateFlag     | A finalize's record paired with a self-report or hand-entered record of the same class and day; `match_reason`, `resolution` (`kept_both`)                                                                  |
-| `training_programs`                  | TrainingProgram                 | Structured curricula (phases, flexible; sequential as a legacy stored value)                                                                                                                                |
-| `program_phases`                     | ProgramPhase                    | Ordered phases within programs; `requires_manual_advancement`                                                                                                                                               |
-| `program_requirements`               | ProgramRequirement              | Requirements linked to program phases                                                                                                                                                                       |
-| `program_milestones`                 | ProgramMilestone                | Key checkpoints in program progression                                                                                                                                                                      |
-| `program_enrollments`                | ProgramEnrollment               | Member enrollment in programs with status tracking and `target_completion_date`                                                                                                                             |
-| `requirement_progress`               | RequirementProgress             | Per-member progress toward program requirements; `started_at` stamps the move to in progress                                                                                                                |
-| `requirement_progress_credits`       | RequirementProgressCredit       | Idempotency ledger — one row per automated accrual, unique on (progress, source type, source id)                                                                                                            |
-| `skill_evaluations`                  | SkillEvaluation                 | Skill evaluation definitions (also the target of shift-report skill linkage)                                                                                                                                |
-| `skill_checkoffs`                    | SkillCheckoff                   | Individual skill check-off completions                                                                                                                                                                      |
-| `skill_templates`                    | SkillTemplate                   | Skills testing template definitions (sections, criteria, scoring, disclosure overrides)                                                                                                                     |
-| `skill_tests`                        | SkillTest                       | Skills test sessions with scores, results, template snapshot, `version`, validation stamps                                                                                                                  |
-| `skill_test_viewers`                 | SkillTestViewer                 | Named viewers granted sight of one test's result                                                                                                                                                            |
-| `knowledge_tests`                    | KnowledgeTest                   | Online written tests                                                                                                                                                                                        |
-| `knowledge_test_questions`           | KnowledgeTestQuestion           | A test's question bank                                                                                                                                                                                      |
-| `knowledge_test_attempts`            | KnowledgeTestAttempt            | One member's sitting of a test                                                                                                                                                                              |
-| `training_module_configs`            | TrainingModuleConfig            | Member visibility (`show_*`), report form toggles (`form_show_*`), apparatus-type skills/tasks, rating scale, `report_review_required`, `allow_member_report_export`                                        |
-| `self_report_configs`                | SelfReportConfig                | Self-report form configuration, including `attachment_retention_days`                                                                                                                                       |
-| `training_submissions`               | TrainingSubmission              | Self-reported training awaiting review, with `start_time` and attachments                                                                                                                                   |
-| `shift_completion_reports`           | ShiftCompletionReport           | Post-shift trainee reports                                                                                                                                                                                  |
-| `training_waivers`                   | TrainingWaiver                  | Waivers (type, period — `end_date` NULL = permanent, `requirement_ids` NULL = all)                                                                                                                          |
-| `external_training_providers`        | ExternalTrainingProvider        | External provider configurations                                                                                                                                                                            |
-| `external_category_mappings`         | ExternalCategoryMapping         | Map external categories to internal                                                                                                                                                                         |
-| `external_course_mappings`           | ExternalCourseMapping           | Map external courses to internal                                                                                                                                                                            |
-| `external_user_mappings`             | ExternalUserMapping             | Map external users to internal members                                                                                                                                                                      |
-| `external_training_sync_logs`        | ExternalTrainingSyncLog         | Sync history and status (including Target Solutions `review` runs)                                                                                                                                          |
-| `external_training_imports`          | ExternalTrainingImport          | Individual import records with status and `credit_hours` for CE credit preservation                                                                                                                         |
-| `recertification_pathways`           | RecertificationPathway          | Recertification pathway definitions                                                                                                                                                                         |
-| `renewal_tasks`                      | RenewalTask                     | Per-member renewal tasks                                                                                                                                                                                    |
-| `competency_matrices`                | CompetencyMatrix                | Competency matrix definitions                                                                                                                                                                               |
-| `member_competencies`                | MemberCompetency                | Per-member competency levels                                                                                                                                                                                |
-| `instructor_qualifications`          | InstructorQualification         | Instructor qualifications                                                                                                                                                                                   |
-| `training_effectiveness_evaluations` | TrainingEffectivenessEvaluation | Kirkpatrick-level evaluations                                                                                                                                                                               |
-| `multi_agency_trainings`             | MultiAgencyTraining             | Joint training exercises                                                                                                                                                                                    |
-| `xapi_statements`                    | XAPIStatement                   | Queued and sent xAPI statements                                                                                                                                                                             |
-| `shifts`                             | Shift                           | Shift definitions (used by shift completion reports)                                                                                                                                                        |
-| `shift_attendance`                   | ShiftAttendance                 | Shift attendance records                                                                                                                                                                                    |
-| `shift_calls`                        | ShiftCall                       | Calls responded during shifts                                                                                                                                                                               |
+| Table                                  | Model                            | Description                                                                                                                                                                                                 |
+| -------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `training_categories`                  | TrainingCategory                 | Course categories (EMS, Fire, Hazmat, etc.) with custom colors and optional `registry_code` for NREMT NCCR linkage                                                                                          |
+| `training_courses`                     | TrainingCourse                   | Course definitions with hours, certification flag, expiration months. `program_id` (nullable) records the pipeline this course's cohorts enrol into                                                         |
+| `course_classes`                       | CourseClass                      | Syllabus of a multi-class course: ordered classes, each linked to a catalog course (`class_course_id`, NOT NULL) and timed by `day_offset` + local `start_time`. Unique on (`course_id`, `sequence`)        |
+| `course_cohorts`                       | CourseCohort                     | One scheduled run of a multi-class course: start date, meeting days, date-roll policy, blackout dates, linked pipeline                                                                                      |
+| `course_cohort_classes`                | CourseCohortClass                | A syllabus row materialized onto real UTC dates, linked to its `event_id` (`SET NULL`, unique) and `training_session_id`; `makeup_for_class_id` marks a make-up. Unique on (`cohort_id`, `course_class_id`) |
+| `course_cohort_members`                | CourseCohortMember               | Cohort roster; `enrollment_id` ties each member to the ProgramEnrollment tracking their progress. Unique on (`cohort_id`, `user_id`)                                                                        |
+| `course_cohort_missed_classes`         | CohortMissedClass                | The decision (credit or make-up) for each class held before a late joiner was added                                                                                                                         |
+| `training_records`                     | TrainingRecord                   | Individual completions with rank/station snapshots, `category_id`, `start_time`, `source_event_id`, `attachments` JSON and `alert_{90,60,30,7}_sent_at` / `escalation_sent_at` expiry-alert stamps          |
+| `training_requirements`                | TrainingRequirement              | Requirement definitions with type, frequency, targeting, `recency_days`, `include_current_month`, `shift_credited`, `credited_seat`, `name_match_until`, grandfathering dates, `allows_external_credit`     |
+| `training_sessions`                    | TrainingSession                  | Scheduled training events with instructor assignment, location, `counts_toward_certification`                                                                                                               |
+| `training_approvals`                   | TrainingApproval                 | Session approval workflow with token-based email approval; `reminder_sent_at` stamps the 7- and 14-day sign-off reminders                                                                                   |
+| `training_credit_duplicate_flags`      | TrainingCreditDuplicateFlag      | A finalize's record paired with a self-report or hand-entered record of the same class and day; `match_reason`, `resolution` (`kept_both`)                                                                  |
+| `training_programs`                    | TrainingProgram                  | Structured curricula (phases, flexible; sequential as a legacy stored value)                                                                                                                                |
+| `program_phases`                       | ProgramPhase                     | Ordered phases within programs; `requires_manual_advancement`                                                                                                                                               |
+| `program_requirements`                 | ProgramRequirement               | Requirements linked to program phases                                                                                                                                                                       |
+| `program_milestones`                   | ProgramMilestone                 | Key checkpoints in program progression                                                                                                                                                                      |
+| `program_enrollments`                  | ProgramEnrollment                | Member enrollment in programs with status tracking and `target_completion_date`                                                                                                                             |
+| `requirement_progress`                 | RequirementProgress              | Per-member progress toward program requirements; `started_at` stamps the move to in progress                                                                                                                |
+| `requirement_progress_credits`         | RequirementProgressCredit        | Idempotency ledger — one row per automated accrual, unique on (progress, source type, source id)                                                                                                            |
+| `skill_evaluations`                    | SkillEvaluation                  | Skill evaluation definitions (also the target of shift-report skill linkage)                                                                                                                                |
+| `skill_checkoffs`                      | SkillCheckoff                    | Individual skill check-off completions                                                                                                                                                                      |
+| `skill_templates`                      | SkillTemplate                    | Skills testing template definitions (sections, criteria, scoring, disclosure overrides)                                                                                                                     |
+| `skill_tests`                          | SkillTest                        | Skills test sessions with scores, results, template snapshot, `version`, validation stamps                                                                                                                  |
+| `skill_test_viewers`                   | SkillTestViewer                  | Named viewers granted sight of one test's result                                                                                                                                                            |
+| `knowledge_tests`                      | KnowledgeTest                    | Online written tests                                                                                                                                                                                        |
+| `knowledge_test_questions`             | KnowledgeTestQuestion            | A question owned by one test or one bank (check constraint), with type-specific `config`, topic and scenario position                                                                                       |
+| `knowledge_test_attempts`              | KnowledgeTestAttempt             | One member's sitting of a test: frozen paper, answers, per-question results, `attempt_number`                                                                                                               |
+| `knowledge_topic_categories`           | KnowledgeTopicCategory           | Topic labels for questions and scenarios, used by draw quotas                                                                                                                                               |
+| `knowledge_question_banks`             | KnowledgeQuestionBank            | Reusable question banks                                                                                                                                                                                     |
+| `knowledge_test_bank_links`            | KnowledgeTestBankLink            | Banks a test draws from                                                                                                                                                                                     |
+| `knowledge_test_requirement_links`     | KnowledgeTestRequirementLink     | Requirements a test counts toward (up to 25)                                                                                                                                                                |
+| `knowledge_test_scenarios`             | KnowledgeTestScenario            | Scenario blocks on a test or bank, with optional locked progression                                                                                                                                         |
+| `knowledge_test_draw_rules`            | KnowledgeTestDrawRule            | Draw quotas by bank, topic and/or question type                                                                                                                                                             |
+| `knowledge_test_attempt_requirements`  | KnowledgeTestAttemptRequirement  | Requirements an attempt counts toward, each with the pass mark frozen at start                                                                                                                              |
+| `knowledge_test_retake_unlocks`        | KnowledgeTestRetakeUnlock        | One-use officer retake unlocks                                                                                                                                                                              |
+| `knowledge_test_evidence`              | KnowledgeTestEvidence            | Files uploaded as file/video answers                                                                                                                                                                        |
+| `knowledge_test_evidence_reservations` | KnowledgeTestEvidenceReservation | Bytes held against the attempt and department budgets while an upload is written                                                                                                                            |
+| `training_module_configs`              | TrainingModuleConfig             | Member visibility (`show_*`), report form toggles (`form_show_*`), apparatus-type skills/tasks, rating scale, `report_review_required`, `allow_member_report_export`                                        |
+| `self_report_configs`                  | SelfReportConfig                 | Self-report form configuration, including `attachment_retention_days`                                                                                                                                       |
+| `training_submissions`                 | TrainingSubmission               | Self-reported training awaiting review, with `start_time` and attachments                                                                                                                                   |
+| `shift_completion_reports`             | ShiftCompletionReport            | Post-shift trainee reports                                                                                                                                                                                  |
+| `training_waivers`                     | TrainingWaiver                   | Waivers (type, period — `end_date` NULL = permanent, `requirement_ids` NULL = all)                                                                                                                          |
+| `external_training_providers`          | ExternalTrainingProvider         | External provider configurations                                                                                                                                                                            |
+| `external_category_mappings`           | ExternalCategoryMapping          | Map external categories to internal                                                                                                                                                                         |
+| `external_course_mappings`             | ExternalCourseMapping            | Map external courses to internal                                                                                                                                                                            |
+| `external_user_mappings`               | ExternalUserMapping              | Map external users to internal members                                                                                                                                                                      |
+| `external_training_sync_logs`          | ExternalTrainingSyncLog          | Sync history and status (including Target Solutions `review` runs)                                                                                                                                          |
+| `external_training_imports`            | ExternalTrainingImport           | Individual import records with status and `credit_hours` for CE credit preservation                                                                                                                         |
+| `recertification_pathways`             | RecertificationPathway           | Recertification pathway definitions                                                                                                                                                                         |
+| `renewal_tasks`                        | RenewalTask                      | Per-member renewal tasks                                                                                                                                                                                    |
+| `competency_matrices`                  | CompetencyMatrix                 | Competency matrix definitions                                                                                                                                                                               |
+| `member_competencies`                  | MemberCompetency                 | Per-member competency levels                                                                                                                                                                                |
+| `instructor_qualifications`            | InstructorQualification          | Instructor qualifications                                                                                                                                                                                   |
+| `training_effectiveness_evaluations`   | TrainingEffectivenessEvaluation  | Kirkpatrick-level evaluations                                                                                                                                                                               |
+| `multi_agency_trainings`               | MultiAgencyTraining              | Joint training exercises                                                                                                                                                                                    |
+| `xapi_statements`                      | XAPIStatement                    | Queued and sent xAPI statements                                                                                                                                                                             |
+| `shifts`                               | Shift                            | Shift definitions (used by shift completion reports)                                                                                                                                                        |
+| `shift_attendance`                     | ShiftAttendance                  | Shift attendance records                                                                                                                                                                                    |
+| `shift_calls`                          | ShiftCall                        | Calls responded during shifts                                                                                                                                                                               |
 
 `include_current_month` is also an organization default on
 `compliance_configs` (NOT NULL, default true); the per-requirement column

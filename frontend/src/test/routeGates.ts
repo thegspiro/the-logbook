@@ -22,15 +22,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { APPARATUS_ENTRY_PERMISSIONS } from '../modules/apparatus/routes';
+import { FACILITY_ENTRY_PERMISSIONS } from '../modules/facilities/routes';
 import { LEGAL_DOCUMENTS_PERMISSIONS } from '../modules/governance/routes';
+import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../modules/integrations/routes';
 import { MEDICAL_VIEW_PERMISSIONS } from '../modules/medical-supplies/routes';
 import {
   MEMBERS_SETTINGS_ANY_PERMISSION,
   MEMBERS_SETTINGS_EVOC_GATE,
+  MEMBERS_SETTINGS_HOURS_BOARD_GATE,
   MEMBERS_SETTINGS_IDS_GATE,
   MEMBERS_SETTINGS_RANKS_GATE,
   MEMBERS_SETTINGS_TIERS_GATE,
   MEMBERS_SETTINGS_LEAVE_GATE,
+  MEMBERS_SETTINGS_SUSPENSION_GATE,
   MEMBERS_SETTINGS_VISIBILITY_GATE,
 } from '../modules/membership/routes';
 
@@ -62,23 +67,29 @@ export const routeSources = (): string => {
  * failing loudly on the way in is the point.
  */
 const resolveAnyPermission = (expression: string, routePath: string): string[] => {
-  if (expression.startsWith('[')) {
+  const spread = expression.match(/^\[\.\.\.(\w+)\]$/);
+  if (!spread && expression.startsWith('[')) {
     return [...expression.matchAll(/'([^']+)'/g)].map((match) => match[1] as string);
   }
 
-  const constants: Record<string, string[]> = {
+  const constants: Record<string, readonly string[]> = {
+    INTEGRATIONS_ENTRY_PERMISSIONS,
+    APPARATUS_ENTRY_PERMISSIONS,
+    FACILITY_ENTRY_PERMISSIONS,
     MEMBERS_SETTINGS_ANY_PERMISSION,
     MEMBERS_SETTINGS_VISIBILITY_GATE,
     MEMBERS_SETTINGS_IDS_GATE,
     MEMBERS_SETTINGS_RANKS_GATE,
     MEMBERS_SETTINGS_TIERS_GATE,
     MEMBERS_SETTINGS_LEAVE_GATE,
+    MEMBERS_SETTINGS_SUSPENSION_GATE,
+    MEMBERS_SETTINGS_HOURS_BOARD_GATE,
     MEMBERS_SETTINGS_EVOC_GATE,
     LEGAL_DOCUMENTS_PERMISSIONS,
     MEDICAL_VIEW_PERMISSIONS,
   };
-  const named = constants[expression];
-  if (named) return named;
+  const named = constants[spread?.[1] ?? expression];
+  if (named) return [...named];
 
   throw new Error(
     `routeGate cannot resolve the gate on ${routePath}: requiredAnyPermission={${expression}}. ` +

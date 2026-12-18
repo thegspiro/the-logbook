@@ -64,6 +64,7 @@ from app.models.membership_pipeline import (
     RecruitmentPauseMode,
     StepProgressStatus,
 )
+from app.models.pending_file_deletion import PendingDeletionReason
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
     Organization,
@@ -72,8 +73,10 @@ from app.models.user import (
     UserStatus,
     generate_uuid,
 )
+from app.schemas.election import VALID_VICTORY_CONDITIONS
 from app.schemas.membership_pipeline import resolve_conversion_outcome
 from app.services import file_storage_service as file_storage
+from app.services import pending_file_deletions
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -81,6 +84,9 @@ from app.services.email_policy import (
 )
 from app.services.file_storage_service import StorageArea
 from app.services.integration_services.directory_common import DirectoryProviderInfo
+from app.services.pending_file_deletions import (
+    enqueue as enqueue_pending_file_deletions,
+)
 from app.services.prospect_assignment_service import ProspectAssignmentService
 from app.utils.membership import (
     ADMINISTRATIVE_RANK_MESSAGE,
@@ -708,6 +714,41 @@ def _with_target_role_setter(
     return result
 
 
+def _vote_stage_percentage(value: Any) -> Optional[int]:
+    """A vote stage's supermajority percentage as the whole number a ballot
+    item holds (``BallotItem.victory_percentage`` is an int), or None when
+    none was set.
+
+    JSON has one number type, so ``75.0`` is the 75 the editor typed and is
+    accepted. Anything else — a fraction, a string, a boolean, a value
+    outside 1-100 — raises ``ValueError``.
+    """
+    if value is None:
+        return None
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 100:
+        raise ValueError(
+            "A vote stage's required percentage must be a whole number " "from 1 to 100"
+        )
+    return value
+
+
+def _assert_vote_stage_config(step_type: Any, config: Any) -> None:
+    """Refuse a vote stage config whose pass rule no ballot item can carry.
+
+    Only Supermajority reads the percentage. The editor keeps one typed under
+    it when the coordinator switches rule, so a leftover on any other rule is
+    ignored here as it is at assignment (``_stage_pass_rule``).
+    """
+    if str(getattr(step_type, "value", step_type)) != (
+        PipelineStepType.ELECTION_VOTE.value
+    ):
+        return
+    if isinstance(config, dict) and config.get("victory_condition") == "supermajority":
+        _vote_stage_percentage(config.get("victory_percentage"))
+
+
 class MembershipPipelineService:
     """Service for membership pipeline management"""
 
@@ -1100,6 +1141,7 @@ class MembershipPipelineService:
             data.get("email_template_id"), organization_id
         )
         await self._assert_form_in_org(data.get("config"), organization_id)
+        _assert_vote_stage_config(data.get("step_type"), data.get("config"))
 
         # Determine sort_order if not provided — or if the one provided would
         # collide. sort_order is not just display order: "the next stage" is
@@ -1208,6 +1250,9 @@ class MembershipPipelineService:
             )
         if "config" in data:
             await self._assert_form_in_org(data.get("config"), organization_id)
+            _assert_vote_stage_config(
+                data.get("step_type") or step.step_type, data.get("config")
+            )
 
         # Capture the old form_id before applying updates so we can clean up
         # the integration if the step is being reassigned to a different form.
@@ -7302,8 +7347,12 @@ class MembershipPipelineService:
         the pipeline, or not inactive, are left alone; the returned count says
         how many were actually deleted.
 
-        Uploaded documents are removed from disk first, the same way
-        ``delete_prospect_document`` does it. The row delete below cascades to
+        Uploaded documents are still removed from disk before the row delete,
+        unlike ``delete_prospect_document``, which queues its file on
+        ``pending_file_deletions`` and removes it after the commit; a commit
+        that fails after these removals leaves rows naming files already gone
+        (docs/KNOWN_LIMITATIONS.md, "A Document Delete Can Lose the File If the
+        Commit Fails"). The row delete below cascades to
         ``prospect_documents`` in the database but not to the files, so without
         this every purged applicant's ID photos and background checks stayed on
         the server. A file that exists but cannot be removed raises before any
@@ -7876,27 +7925,39 @@ class MembershipPipelineService:
         if not doc:
             return False
 
-        # Remove the stored file from disk *before* dropping the DB row and
-        # committing. A missing file (already cleaned up, e.g. by a prior
-        # partial failure) is not an error — nothing to remove. A file that
-        # exists but can't be removed (permissions, transient FS error) must
-        # raise rather than be swallowed: the DB row is the only record that
-        # this PII-carrying file still needs cleaning up, so it must survive
-        # a failed removal for a retry instead of being deleted alongside it.
+        # The file goes only after the row's delete has committed, and the
+        # commit carries a pending_file_deletions row naming it.
         #
-        # A stored path outside this organization's subtree is never unlinked:
-        # the row goes, the foreign file stays where it is.
+        # Removing the file first, as this did, kept the row as the record of
+        # a PII file still to remove when the removal failed, but a COMMIT
+        # that failed after the removal (a connection or server lost
+        # mid-commit, or the process killed) left the row naming a file that
+        # was gone. The queued row now does the recording: it commits with the
+        # delete, so a failed commit leaves the row, the file and no queue
+        # entry, and a removal that fails after the commit leaves the queued
+        # row for the hourly PendingFileDeletionSweep instead of a file
+        # nothing records. A file another row still names is kept.
+        #
+        # A stored path outside this organization's subtree is never queued
+        # or unlinked: the row goes, the foreign file stays where it is.
+        queued: List[str] = []
         stored_path = doc.file_path
         if stored_path:
             confined = prospect_document_path(stored_path, organization_id)
             if confined is None:
                 logger.warning(
-                    f"Not removing prospect document {document_id}: stored path "
-                    f"is outside organization {organization_id}'s storage"
+                    "Not removing prospect document {}: stored path is outside "
+                    "organization {}'s storage",
+                    document_id,
+                    organization_id,
                 )
-            elif not await file_storage.delete(confined):
-                logger.error(f"Failed to remove prospect document file {confined}")
-                raise ValueError("Could not delete the document file; please try again")
+            else:
+                queued = enqueue_pending_file_deletions(
+                    self.db,
+                    str(organization_id),
+                    {confined: StorageArea.APPLICANTS},
+                    PendingDeletionReason.PROSPECT_DOCUMENT_DELETED,
+                )
 
         await self._log_activity(
             prospect_id=prospect_id,
@@ -7907,7 +7968,38 @@ class MembershipPipelineService:
         await self.db.delete(doc)
         await self.db.commit()
 
+        await self._remove_queued_document_file(queued, organization_id, document_id)
         return True
+
+    async def _remove_queued_document_file(
+        self, ids: List[str], organization_id: str, document_id: str
+    ) -> None:
+        """Remove the file *ids* queued, once the document's delete committed.
+
+        Never raises: what cannot be removed stays queued for the hourly
+        sweep, and a failure here must not turn a completed delete into an
+        error response.
+        """
+        if not ids:
+            return
+        removal = await pending_file_deletions.process(
+            self.db, str(organization_id), ids, areas=(StorageArea.APPLICANTS,)
+        )
+        try:
+            await self.db.commit()
+        except Exception:
+            await self.db.rollback()
+            logger.exception(
+                "Could not record the file removal after deleting prospect "
+                "document {}",
+                document_id,
+            )
+            return
+        if removal.not_deleted:
+            logger.warning(
+                "File of deleted prospect document {} left queued for the sweep",
+                document_id,
+            )
 
     # =========================================================================
     # Election Package Management
@@ -8574,6 +8666,49 @@ class MembershipPipelineService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def _stage_pass_rule(
+        self, step_id: Optional[str], organization_id: str
+    ) -> Tuple[Optional[str], Optional[int]]:
+        """The victory condition and percentage an election-vote stage sets.
+
+        ``(None, None)`` — "use the election's rule" — when the package has no
+        stage, the stage is gone or is not a vote stage, or its stored rule is
+        not one the tally knows. ``threshold`` is excluded because the stage
+        cannot supply the vote count it needs. The stage's voting method is
+        deliberately not returned: a membership item is a Yes/No question,
+        one answer per voter whatever the method, and an ``approval`` method
+        on it would make the paper tally treat the whole ballot as
+        multi-select.
+        """
+        if not step_id:
+            return None, None
+        result = await self.db.execute(
+            select(MembershipPipelineStep)
+            .join(
+                MembershipPipeline,
+                MembershipPipeline.id == MembershipPipelineStep.pipeline_id,
+            )
+            .where(
+                MembershipPipelineStep.id == step_id,
+                MembershipPipeline.organization_id == organization_id,
+            )
+        )
+        step = result.scalars().first()
+        if not step or step.step_type != PipelineStepType.ELECTION_VOTE:
+            return None, None
+        stage = step.config or {}
+        condition = stage.get("victory_condition")
+        if condition not in VALID_VICTORY_CONDITIONS or condition == "threshold":
+            return None, None
+        if condition != "supermajority":
+            return condition, None
+        # The stage editor shows 67 when no percentage was typed, so that is
+        # the bar the coordinator saw and saved. A stored value that is not a
+        # whole percentage is refused rather than replaced: swapping a saved
+        # 75.5 for 67 would carry an applicant the stage meant to stop.
+        percentage = _vote_stage_percentage(stage.get("victory_percentage"))
+        return condition, 67 if percentage is None else percentage
+
     async def assign_package_to_election(
         self,
         prospect_id: str,
@@ -8666,6 +8801,19 @@ class MembershipPipelineService:
         # Use stage config overrides if available
         config = pkg.package_config or {}
         recommended = config.get("recommended_ballot_item") or {}
+        if recommended.get("victory_condition"):
+            victory_condition = recommended.get("victory_condition")
+            victory_percentage = recommended.get("victory_percentage")
+        else:
+            # The vote stage is where a coordinator sets how an applicant
+            # carries, and nothing copies that onto the package — so without
+            # this the item reached the ballot with no rule and the tally fell
+            # back to the election's, letting a two-thirds stage pass on a
+            # plurality. Read when the item is built, so the ballot carries
+            # the rule in force when the applicant was put on it.
+            victory_condition, victory_percentage = await self._stage_pass_rule(
+                pkg.step_id, organization_id
+            )
         ballot_item_id = f"pkg_{pkg.id[:8]}_{generate_uuid()[:8]}"
 
         ballot_item = {
@@ -8678,8 +8826,8 @@ class MembershipPipelineService:
             ),
             "vote_type": "approval",
             "require_attendance": recommended.get("require_attendance", True),
-            "victory_condition": recommended.get("victory_condition"),
-            "victory_percentage": recommended.get("victory_percentage"),
+            "victory_condition": victory_condition,
+            "victory_percentage": victory_percentage,
             "voting_method": recommended.get("voting_method"),
             "prospect_package_id": pkg.id,
         }
@@ -8822,7 +8970,7 @@ class MembershipPipelineService:
         members instead — a withdrawal must never be announced to no one, since
         nothing else tells the department.
         """
-        from app.core.permissions import permission_matches_any
+        from app.core.permissions import pick_duty_holders
 
         result = await self.db.execute(
             select(User)
@@ -8843,14 +8991,15 @@ class MembershipPipelineService:
         if coordinators:
             return coordinators
 
-        managers: List[User] = []
-        for user in users:
-            granted: set[str] = set()
-            for position in user.positions or []:
-                granted.update(position.permissions or [])
-            if permission_matches_any(("prospective_members.manage",), granted):
-                managers.append(user)
-        return managers
+        return pick_duty_holders(
+            users,
+            ("prospective_members.manage",),
+            lambda user: {
+                p
+                for position in user.positions or []
+                for p in position.permissions or []
+            },
+        )
 
     async def _confirm_withdrawal_to_applicant(
         self, prospect: ProspectiveMember

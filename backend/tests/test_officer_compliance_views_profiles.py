@@ -567,10 +567,10 @@ class TestForecastStandingsAndAverages:
 
 class TestDepartmentCutOffReachesExportsAndForecast:
     async def test_include_current_month_off_matches_the_matrix(self, db_session):
-        # The department leaves the current month out, so expiry is judged as
-        # of the end of last month: a certificate that lapsed this month is
-        # still met on the matrix. The exports and forecast graded with the
-        # current month in regardless, and read Not Met / 0% beside it.
+        # The department leaves the current month out. Expiry is still read
+        # against today (owner decision 2026-12-14), so a certificate that
+        # lapsed this month is expired on the matrix, and the exports and
+        # forecast, which grade through the same department cut-off, agree.
         org_id, today = await _org(db_session)
         if today.day == 1 or today.month == 1:
             pytest.skip("needs a day of this month, and of this year, before today")
@@ -608,14 +608,15 @@ class TestDepartmentCutOffReachesExportsAndForecast:
         await _config(db_session, org_id, include_current_month=False)
 
         row = (await _matrix(db_session, org_id))[member]
-        assert row["requirements"][0]["status"] == "completed"
-        assert row["completion_pct"] == 100.0
+        assert row["requirements"][0]["status"] == "expired"
+        assert row["completion_pct"] == 0.0
+        assert row["standing"] == "non_compliant"
 
         header, rows = await _csv(db_session, org_id)
-        assert _csv_requirement_cells(header, rows["Mike"]) == {"EMT": "Met"}
+        assert _csv_requirement_cells(header, rows["Mike"]) == {"EMT": "Not Met"}
         forecast = (await _forecast(db_session, org_id))[member]
-        assert forecast["current_compliance_percentage"] == 100.0
-        assert forecast["current_standing"] == "compliant"
+        assert forecast["current_compliance_percentage"] == 0.0
+        assert forecast["current_standing"] == row["standing"]
 
 
 # ------------------------------------------------------ shift compliance

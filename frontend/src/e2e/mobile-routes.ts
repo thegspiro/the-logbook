@@ -203,6 +203,9 @@ export const ALL_ROUTES: RouteCheck[] = [
   { path: '/members', maxSmallTargets: 0, maxTinyText: 0 },
   // Every member reaches it; the fixture puts a request to decide on screen.
   { path: '/members/leave-requests', maxSmallTargets: 0, maxTinyText: 0 },
+  // Every member reaches it once the department turns it on; the fixture
+  // board is on, ranked with medals and a leadership-only list.
+  { path: '/members/hours-board', maxSmallTargets: 0, maxTinyText: 0 },
   // `crew` serves the caller's crew opt-in (helpers.ts says why).
   {
     path: '/members/my-crew',
@@ -212,6 +215,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Maria Rodriguez-Castellanos',
   },
   { path: '/members/admin', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
+  {
+    path: '/members/add',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['users.create'],
+    expectText: 'Add New Member',
+  },
   // The hub's other three tabs. Add and Import stand on `users.create` as well,
   // so without it the hub falls back to the roster and measures that instead.
   {
@@ -241,6 +251,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     permissions: ['members.manage'],
     expectText: 'Waivers',
+  },
+  {
+    path: '/members/admin/reporting-lines',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['members.manage'],
+    expectText: 'Reporting Lines',
   },
   // The edit page reads the member through `/users/:id/with-roles`, the
   // audit history through `/users/:id/roles`; the catch-all `{}` has
@@ -292,6 +309,10 @@ export const ALL_ROUTES: RouteCheck[] = [
   // Leave of absence settings, with requests on so the approver picker and the
   // rule choice render.
   { path: '/members/admin/settings/leave', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
+  // Suspension: three switches, read from the organization settings fixture.
+  { path: '/members/admin/settings/suspension', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
+  // Hours board settings: one list, so the filter pickers render.
+  { path: '/members/admin/settings/hours-board', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
   // EVOC needs a grant from another module entirely: the levels are served by
   // the apparatus API, so without `apparatus.manage` the page filters the
   // section out and redirects, and the pass would measure Operational Ranks
@@ -1133,6 +1154,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     permissions: ['meetings.manage'],
     expectText: 'Positions copied on waiver decisions',
   },
+  {
+    path: '/minutes/attendance/waiver-report',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['meetings.manage'],
+    expectText: 'Jordan Alvarez',
+  },
   // No permission of its own: the queue lists only requests routed to the
   // viewer, and the fixture marks the pending one as theirs to decide.
   { path: '/meetings/waiver-requests', maxSmallTargets: 0, maxTinyText: 0, expectText: 'Waiting for a decision (1)' },
@@ -1475,6 +1503,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'CR-2026-0008',
   },
   {
+    path: '/finance/reimbursement-requests',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['finance.view', 'finance.manage'],
+    expectText: 'EMT-Basic spring course',
+  },
+  {
     path: '/finance/purchase-requests/new',
     maxSmallTargets: 0,
     maxTinyText: 0,
@@ -1494,6 +1529,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     permissions: ['finance.view', 'finance.request'],
     expectText: 'New Check Request',
+  },
+  {
+    path: '/finance/reimbursement-requests/new',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['finance.view', 'finance.request'],
+    expectText: 'New Reimbursement Request',
   },
   {
     path: '/finance/my-dues',
@@ -1522,6 +1564,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     permissions: ['finance.view', 'finance.manage'],
     expectText: 'QuickBooks Export',
+  },
+  {
+    path: '/finance/settings/reimbursement-types',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['finance.view', 'finance.manage'],
+    expectText: 'Tuition and books for an EMT-Basic course',
   },
   {
     path: '/finance/approvals',
@@ -1754,8 +1803,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     expectText: '203.0.113.48',
   },
-  // Both are settings.manage-gated, so they cost no extra sign-in between them.
-  { path: '/integrations', maxSmallTargets: 0, maxTinyText: 0, permissions: ['settings.manage'] },
+  { path: '/integrations', maxSmallTargets: 0, maxTinyText: 0, permissions: ['integrations.manage'] },
   {
     path: '/claude/connections',
     maxSmallTargets: 0,

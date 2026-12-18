@@ -19,6 +19,8 @@ import type {
   AttendanceWaiverEligibility,
   AttendanceWaiverPolicy,
   AttendanceWaiverPositionOption,
+  AttendanceWaiverReportFilters,
+  AttendanceWaiverReportPage,
   AttendanceWaiverRequest,
   AttendanceWaiverRequestPage,
   AttendanceWaiverSeriesApproval,
@@ -165,17 +167,42 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
 
   /** The requests the caller may decide or has decided. `state` splits them on
    *  the server: `pending`, or `decided` (every other status), so `total` and
-   *  the pages count only that list. */
+   *  the pages count only that list. `series` narrows it to one series
+   *  submission's requests. */
   async list(
     params: {
       status?: AttendanceWaiverStatus | undefined;
       state?: 'pending' | 'decided' | undefined;
+      series?: string | undefined;
       skip?: number;
       limit?: number;
     } = {}
   ): Promise<AttendanceWaiverRequestPage> {
     const response = await api.get<AttendanceWaiverRequestPage>(BASE, { params });
     return normalizePage(response.data);
+  },
+
+  /** Every request in the department, for the workflow's managers (its manage
+   *  permission), latest session first. No reason or category. */
+  async report(
+    filters: AttendanceWaiverReportFilters & { skip?: number; limit?: number } = {}
+  ): Promise<AttendanceWaiverReportPage> {
+    const response = await api.get<AttendanceWaiverReportPage>(`${BASE}/report`, { params: filters });
+    return {
+      ...response.data,
+      items: asArray(response.data.items),
+      total: typeof response.data.total === 'number' ? response.data.total : 0,
+    };
+  },
+
+  /** The report, with the same filters, as a CSV file; the server audits it. */
+  async exportReport(filters: AttendanceWaiverReportFilters = {}): Promise<Blob> {
+    const response = await api.get<Blob>(`${BASE}/report/export`, {
+      params: filters,
+      responseType: 'blob',
+      timeout: 0,
+    });
+    return response.data;
   },
 
   async get(requestId: string): Promise<AttendanceWaiverRequest> {
@@ -207,6 +234,19 @@ export const createAttendanceWaiverService = (BASE: string, { takesDocuments }: 
       note,
     });
     return normalizeRequest(response.data);
+  },
+
+  /**
+   * Withdraw the listed requests of the member's own series submission (those
+   * shown when they confirmed) that are still waiting. The officers get one
+   * email naming every session withdrawn.
+   */
+  async withdrawSeries(batchId: string, requestIds: string[]): Promise<AttendanceWaiverRequest[]> {
+    const response = await api.post<AttendanceWaiverRequest[]>(
+      `${BASE}/series/${encodeURIComponent(batchId)}/withdraw`,
+      { request_ids: requestIds }
+    );
+    return asArray(response.data).map(normalizeRequest);
   },
 
   /**

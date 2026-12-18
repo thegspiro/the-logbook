@@ -57,7 +57,7 @@ const FOLDERS = [
   updated_at: daysAgo(10),
 }));
 
-const SOPS = [
+const SOP_ROWS: [name: string, description: string, uploader: string, ago: number, version: number][] = [
   ['SOP 101 — Apparatus Response', 'Which units respond to which call types', 'Capt. Dana Smith', 12, 3],
   ['SOP 104 — Structure Fire Operations', 'First-in engine and truck assignments', 'Chief Pat Morgan', 40, 5],
   ['SOP 112 — Mayday Procedures', 'Calling, and answering, a mayday', 'Chief Pat Morgan', 60, 2],
@@ -65,21 +65,23 @@ const SOPS = [
   ['SOP 131 — Rehab on the Fireground', 'When rehab is set up and who staffs it', 'Capt. Dana Smith', 130, 2],
   ['SOP 140 — Vehicle Extrication', 'Stabilise, gain access, disentangle', 'Lt. Taylor Brooks', 160, 4],
   ['SOP 152 — Water Supply', 'Hydrant, tanker shuttle and drafting', 'Riya Patel', 210, 1],
-].map(([name, description, uploader, ago, version], i) => ({
+];
+
+const SOPS = SOP_ROWS.map(([name, description, uploader, ago, version], i) => ({
   id: `doc-${i + 1}`,
   organization_id: 'org-1',
   folder_id: 'f-sop',
   name,
   description,
-  file_name: `${String(name).split(' — ')[0]?.replace(' ', '-')}.pdf`,
+  file_name: `${name.split(' — ')[0]?.replace(' ', '-')}.pdf`,
   file_size: 180_000 + i * 73_000,
   file_type: 'application/pdf',
   has_file: true,
   status: 'active',
   version,
   tags: null,
-  created_at: daysAgo(Number(ago) + 200),
-  updated_at: daysAgo(Number(ago)),
+  created_at: daysAgo(ago + 200),
+  updated_at: daysAgo(ago),
   uploaded_by: 'u-smith',
   uploader_name: uploader,
   source_type: null,

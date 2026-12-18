@@ -114,7 +114,7 @@ frontend/src/modules/apparatus/          (39 files)
 > `apparatusId` or `apparatus_id`. Until 2026-10-09 only the main apparatus,
 > status-change, archive, EVOC, driver-exception and NFPA schemas did; the
 > sub-resource Create/Update schemas (operators, equipment, maintenance, fuel
-> logs, types, statuses, custom fields, maintenance types, photos, documents,
+> logs, types, statuses, custom fields (removed 2026-12-12), maintenance types, photos, documents,
 > report configs, service providers, components, component notes) were
 > snake_case only, so the modals' creates were 422s and their updates dropped
 > every multi-word key. They now share `_REQUEST_CONFIG` (`loc_by_alias=False`,
@@ -201,7 +201,7 @@ documented with it.
 | `year` / `make` / `model`                          | mixed           | Vehicle identity                                                |
 | `fuel_type`                                        | `FuelType`      | Enum-typed on the schema too, so a bad value is a 422 not a 500 |
 | `required_evoc_level_id`                           | `String(36)`    | FK to `evoc_levels` — NULL means anyone may drive it            |
-| `registration_expiration`                          | `Date`          | Fed into the 30-day expiry counts on the fleet summary          |
+| `registration_expiration`                          | `Date`          | Fed into the 60-day expiry counts on the fleet summary          |
 | `inspection_expiration`                            | `Date`          | ditto                                                           |
 | `insurance_expiration`                             | `Date`          | ditto                                                           |
 | `is_archived`                                      | `Boolean`       | Previously-owned apparatus; excluded from the active fleet      |
@@ -447,8 +447,9 @@ hides itself when it is off.
 ### Dates are the department's, not the server's
 
 Every calendar-day decision in this module — the disposal date, the overdue
-comparison, maintenance completion dates, the 30-day registration / inspection /
-insurance expiry windows, the 12-month service-report cutoff and the EVOC
+comparison, maintenance completion dates, the 60-day registration / inspection /
+insurance expiry windows (30 days before 2026-12-13; the list's **Expirations**
+column uses the same window), the 12-month service-report cutoff and the EVOC
 `as_of` date — resolves through `resolve_org_today(db, organization_id)`, so a
 department's day ends on its own clock. Timestamps (`status_changed_at`,
 `archived_at`, …) remain UTC `datetime.now(timezone.utc)`. Do not reintroduce a
@@ -493,12 +494,12 @@ bare `date.today()` here.
 
 ## Known Gaps
 
-| Gap                                         | Detail                                                                                                                            |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them            |
-| Odometer and hours can move backwards       | A fuel log, status change or edit overwrites `current_mileage` / `current_hours` with a lower reading (**AP2-13**)                |
-| Report configs are stored, not read         | `/report-configs` saves a schedule and recipients, and no task or sender reads them, so no report is ever sent (**AP2-49**, open) |
-| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                                     |
+| Gap                                         | Detail                                                                                                                                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them                                                                                        |
+| Odometer and hours can move backwards       | A status change or edit sets `current_mileage` / `current_hours` as entered, lower or not, on purpose: it is how a wrong reading is corrected. A fuel log only advances them (2026-12-14, #5264) (**AP2-13**) |
+| Report configs are stored, not read         | `/report-configs` saves a schedule and recipients, and no task or sender reads them, so no report is ever sent (**AP2-49**, open)                                                                             |
+| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                                                                                                                 |
 
 ---
 

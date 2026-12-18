@@ -202,6 +202,7 @@ export const EventEditPage: React.FC = () => {
   // away. The event crumb links back to the record being edited.
   const placeholderHeader = (
     <EventsPageHeader
+      adminHeader
       icon={Calendar}
       title="Edit Event"
       breadcrumbLabel="Edit"
@@ -264,6 +265,7 @@ export const EventEditPage: React.FC = () => {
     location_details: event.location_details ?? undefined,
     start_datetime: event.start_datetime,
     end_datetime: event.end_datetime,
+    volunteer_setup_minutes: event.volunteer_setup_minutes ?? undefined,
     requires_rsvp: event.requires_rsvp,
     rsvp_deadline: event.rsvp_deadline ?? undefined,
     max_attendees: event.max_attendees ?? undefined,
@@ -417,8 +419,9 @@ export const EventEditPage: React.FC = () => {
   return (
     <div data-page-main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <EventsPageHeader
+        adminHeader
         icon={Calendar}
-        title="Edit Event"
+        title={`Edit Event: ${event.title}`}
         breadcrumbLabel="Edit"
         subtitle={
           isSeries ? (

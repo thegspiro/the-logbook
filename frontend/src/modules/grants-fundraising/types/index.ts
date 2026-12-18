@@ -4,6 +4,8 @@
  * TypeScript interfaces and types for the Grants & Fundraising module.
  */
 
+import type { FunctionalClass } from '@/modules/finance/types';
+
 // =============================================================================
 // Enumerations (as const pattern)
 // =============================================================================
@@ -422,6 +424,10 @@ export interface GrantBudgetItem {
   description: string;
   amountBudgeted: number;
   amountSpent: number;
+  /** Approved Finance documents charged to this line and not yet paid. Decimal, serialized as a string. */
+  amountCommitted?: number | string;
+  /** Budgeted less spent less reserved, as the server computed it; null on a line it has not settled. */
+  amountRemaining?: number | string | null;
   federalShare: number | null;
   localMatch: number | null;
   notes: string | null;
@@ -430,6 +436,11 @@ export interface GrantBudgetItem {
   updatedAt: string;
   /** How far this line's spending exceeds its budget; null when it does not (GF-7). */
   overspentBy?: number | string | null;
+  /** The QuickBooks account a payment charged to this line posts to. */
+  qbAccountName?: string | null;
+  /** The account such a payment is paid from. */
+  qbOffsetAccountName?: string | null;
+  functionalClass?: FunctionalClass | null;
 }
 
 // =============================================================================
@@ -455,7 +466,17 @@ export interface GrantExpenditure {
   updatedAt: string;
   /** Overspend warnings returned with a create or update (GF-7: never blocked). */
   warnings?: string[];
+  /** `finance` rows mirror a paid Finance document and are read-only on the grant. */
+  source: GrantExpenditureSource;
+  financeEntityType?: FinanceEntityType | null;
+  financeEntityId?: string | null;
+  /** The document to link to: for an expense line, its report. */
+  financeDocumentId?: string | null;
+  financeDocumentNumber?: string | null;
 }
+
+export type GrantExpenditureSource = 'manual' | 'finance';
+export type FinanceEntityType = 'purchase_request' | 'check_request' | 'expense_line';
 
 // =============================================================================
 // Grant Compliance Tasks

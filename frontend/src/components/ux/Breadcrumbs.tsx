@@ -80,6 +80,21 @@ interface BreadcrumbsProps {
    * is sent to the closest ancestor they can.
    */
   compactOnPhone?: boolean;
+  /**
+   * A crumb that leads every trail, generated or explicit, unless the trail
+   * already begins with a crumb of the same label.
+   *
+   * `AdminPageHeader` passes "Administration" so every page in the
+   * Administration menu, and every page beneath one, starts its trail in the
+   * same place. Their URLs do not: `/admin/audit-log` generates that crumb
+   * itself, `/setup` and `/forms` generate nothing once the current page is
+   * dropped, and `/members/admin` begins at the roster. The de-duplication is
+   * what keeps `/admin/*` from reading "Administration › Administration".
+   *
+   * Never the current page, even when it is the only crumb: an explicit empty
+   * trail plus the root reads "Home › Administration", not a page named that.
+   */
+  rootCrumb?: BreadcrumbItem | undefined;
 }
 
 const PATH_LABELS: Record<string, string> = {
@@ -159,6 +174,8 @@ const PATH_LABELS: Record<string, string> = {
   expenses: 'Expenses',
   'check-requests': 'Check Requests',
   'purchase-requests': 'Purchase Requests',
+  'reimbursement-requests': 'Reimbursement Requests',
+  'reimbursement-types': 'Reimbursement Types',
   dues: 'Dues',
   'approval-chains': 'Approval Chains',
 
@@ -322,6 +339,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
   omitCurrentPage = false,
   underHub,
   compactOnPhone = false,
+  rootCrumb,
 }) => {
   const location = useLocation();
   // A stub that ignores the selector hands back the whole store object, which
@@ -340,14 +358,29 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
       ? withHubCrumb(generated.crumbs, location.pathname, underHub, checkPermission ?? DENY_ALL)
       : generated.crumbs;
   const base = items ?? generatedCrumbs;
-  const crumbs = trimmed ? base.slice(0, -1) : base;
+  // Only a crumb that names the page is dropped. A URL ending in a record id
+  // (`/integrations/:id`) generates no crumb for the page, so its last crumb
+  // is already the parent list, and dropping it would lose the way back.
+  const ownCrumbs = trimmed && generated.endsAtCurrentPage ? base.slice(0, -1) : base;
+  const prependRoot = Boolean(rootCrumb) && ownCrumbs[0]?.label !== rootCrumb?.label;
+  const crumbs = rootCrumb && prependRoot ? [rootCrumb, ...ownCrumbs] : ownCrumbs;
 
   // Which crumb, if any, is the page being viewed. Explicit items keep the old
   // contract — the caller's last crumb is the page. A generated trail has one
   // only when the URL's final segment named it, and a trimmed trail has dropped
   // it on purpose. Nothing claims aria-current in the other two cases, because
   // in both the last crumb is an ancestor the viewer can still travel to.
-  const currentIndex = items ? crumbs.length - 1 : trimmed || !generated.endsAtCurrentPage ? -1 : crumbs.length - 1;
+  // An explicit trail's last crumb is the page only when it is not a link: a
+  // crumb with a path is a way up, and a trail that ends at the parent (as
+  // `AdminPageHeader` trails do) must not announce the parent as the page. An
+  // empty trail has no current page, so a prepended root never becomes one.
+  const lastOwn = ownCrumbs[ownCrumbs.length - 1];
+  const currentIndex =
+    items && lastOwn && !lastOwn.path
+      ? crumbs.length - 1
+      : items || trimmed || !generated.endsAtCurrentPage
+        ? -1
+        : crumbs.length - 1;
 
   if (crumbs.length === 0) return null;
   // A single AUTO-generated crumb is suppressed: on a top-level route like

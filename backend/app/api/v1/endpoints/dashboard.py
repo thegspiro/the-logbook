@@ -82,6 +82,7 @@ from app.services.training_compliance import (
     compute_org_compliance_pct,
     count_active_requirements,
 )
+from app.utils.event_queries import published_event_clause
 from app.utils.hours import hours_from_minutes
 from app.utils.member_names import format_display_name
 from app.utils.org_timezone import local_date, resolve_org_today, scheduling_timezone
@@ -1140,7 +1141,7 @@ async def get_operations_dashboard(
                 Event.organization_id == org_id,
                 Event.start_datetime >= local_midnight,
                 Event.start_datetime < boundary,
-                Event.is_cancelled.is_(False),
+                published_event_clause(),
             )
         )
         count, first = result.one()
@@ -1443,7 +1444,7 @@ async def get_dashboard_stats(
         select(func.count(Event.id)).where(
             Event.organization_id == org_id,
             Event.created_at >= cutoff,
-            Event.is_cancelled.is_(False),
+            published_event_clause(),
         )
     )
     recent_events_count = result.scalar() or 0
@@ -1528,7 +1529,7 @@ async def get_admin_summary(
                 Event.organization_id == org_id,
                 Event.start_datetime >= now_utc,
                 Event.start_datetime < now_utc + timedelta(days=30),
-                Event.is_cancelled.is_(False),
+                published_event_clause(),
             )
         )
         upcoming_events = result.scalar() or 0
@@ -1610,14 +1611,18 @@ async def get_admin_summary(
     recent_hours: float | None = None
     if "training" in enabled:
         try:
-            thirty_days_ago = datetime.now(timezone.utc) - timedelta(days=30)
+            # A completion date is a day on the department's calendar, so
+            # the window is cut from the department's date, not UTC's.
+            window_end = await resolve_org_today(db, org_id)
             result = await db.execute(
                 select(
                     func.coalesce(func.sum(TrainingRecord.hours_completed), 0)
                 ).where(
                     TrainingRecord.organization_id == org_id,
                     TrainingRecord.status == TrainingStatus.COMPLETED,
-                    TrainingRecord.completion_date >= thirty_days_ago.date(),
+                    # Today and the 29 days before it: thirty dates.
+                    TrainingRecord.completion_date >= window_end - timedelta(days=29),
+                    TrainingRecord.completion_date <= window_end,
                 )
             )
             recent_hours = float(result.scalar() or 0)

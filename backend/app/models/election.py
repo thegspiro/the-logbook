@@ -276,7 +276,8 @@ class Election(Base):
     victory_condition: Mapped[str] = mapped_column(
         String(50), nullable=False, default="most_votes", server_default="most_votes"
     )
-    # Victory conditions: most_votes, majority, supermajority, threshold
+    # Victory conditions: most_votes, majority, supermajority, two_thirds,
+    # threshold
 
     victory_threshold: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     # For numerical threshold (e.g., 10 votes required)
@@ -292,6 +293,23 @@ class Election(Base):
     #   chair_decides — no winner declared; the chair resolves per bylaws
     tie_policy: Mapped[str] = mapped_column(
         String(20), nullable=False, default="co_winners", server_default="co_winners"
+    )
+
+    # Ranked choice: what a tie for last place in a round that is not the
+    # last means, chosen by the department (owner decisions 2026-12-14 and
+    # 2026-12-15). A round where everyone left is level is a tie for the
+    # seat and the tie_policy's, not this:
+    #   earlier_rounds — the tied candidate with fewer votes in the most
+    #                    recent round that separated them is dropped (then a
+    #                    fixed draw)
+    #   eliminate_all — every candidate tied for last is dropped together
+    #   runoff — the count stops with no winner; the remaining field goes to
+    #            a runoff under the election's runoff settings
+    rcv_last_place_tie: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="earlier_rounds",
+        server_default="earlier_rounds",
     )
 
     # Voter roll frozen when the election opens: list of user ids eligible

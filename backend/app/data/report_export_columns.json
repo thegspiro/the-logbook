@@ -32,6 +32,7 @@
       { "key": "event_title", "header": "Event" },
       { "key": "event_date", "header": "Date" },
       { "key": "total_rsvps", "header": "RSVPs" },
+      { "key": "going", "header": "Going" },
       { "key": "attended", "header": "Attended" },
       { "key": "attendance_rate", "header": "Attendance Rate %" }
     ]

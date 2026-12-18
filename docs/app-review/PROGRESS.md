@@ -4524,6 +4524,78 @@ secrets redacted for non-admins. See
 
 ### Pass 9 log
 
+- **B19 scheduling (pass 10, out of rotation, closed 2026-12-17, module not finished).** The owner
+  asked on 2026-12-14 for a complete line-by-line review of the shifts
+  module. It is read in tranches; the rotation's next feature is unchanged.
+  Tranche 1 read every route in `endpoints/scheduling.py` from line 860,
+  the waiting-list and seat-clearance services, and every hunk of
+  `scheduling_service.py` since pass 9; tranches 2 to 7 read that file to its
+  end, and the standing-shift, eligibility, pre-shift work, member
+  shift-release and signup-sheet waiting-list services in full; tranche 9
+  read the outside-shift service, the scheduling request schemas, the rest
+  of the endpoint file and four of the scheduled tasks that touch shifts.
+  The pass stopped at the 48 hours the owner set. Not read: the frontend,
+  `shift_completion_service.py`, the shift evaluation, history-import,
+  widget and module-configuration services, the scheduling response
+  schemas, and the first 150 lines of the endpoint file; the full list is
+  in `scheduling.md` → Pass 10.
+  **18 fixed, 3 built to owner decisions, 8 with the owner, 2 open:**
+  - Tranche 12: built the owner's decisions on SCH2-90 (#5386, cancelling
+    a shift with attendance is refused), SCH2-99 (#5387, the CC gets one
+    roster summary per shift) and SCH2-84 (#5388, the officer designation
+    clears when the officer's seat goes). SCH2-87 and SCH2-95 are decided
+    and not built.
+  - Tranche 11: fixed SCH2-100 (#5376, a shift finalized late never sent
+    its crew the end-of-shift summary); one part of it is flagged (a shift
+    entered after the fact still sends none). Read the shift models; nothing
+    found.
+  - Tranche 10: fixed SCH2-98 (#5369, a draft end-of-shift check read as
+    done in the officer's prompt). Flagged SCH2-99 (a CC'd address gets one
+    copy of the shift reminder per crew member).
+  - Tranche 9: fixed SCH2-94 (#5361, a saved
+    outside-shift change answered with an error when a follow-up fails),
+    SCH2-96 (#5362, template, pattern and shift fields wider than their
+    columns) and SCH2-97 (#5363, the post-shift prompt counted the whole
+    crew as needing reports). Flagged SCH2-95 (evaluation credit left wrong
+    by a failed re-sync is never retried).
+  - Tranche 8: fixed SCH2-88 (#5359, a saved swap, time-off, shift or
+    close-out change answered with an error when a follow-up fails).
+  - Tranche 7: fixed SCH2-91 (#5354, approving time off cancels seats on
+    shifts already worked) and SCH2-92 and SCH2-93 (#5355, ending a standing
+    series skipped the roster lock, and a refused date left the series
+    running). SCH2-88 widened to reopening a shift.
+  - Tranche 6: flagged SCH2-87 (MEDIUM, a two-way exchange never asks the
+    colleague it names) and SCH2-90 (LOW, a shift cancelled after check-in
+    leaves hours pending for good). Fixed SCH2-89 (#5350, a member's cancel
+    can overwrite a decision made at the same moment). Found SCH2-88 (the
+    SCH2-86 defect on the swap, time-off and leave paths) and SCH2-91.
+  - Tranche 5: fixed SCH2-85 (#5321, a failed evaluation-credit re-sync
+    failed a saved seat change) and SCH2-86 (#5330, a follow-up's rollback
+    left a saved decline or new seat unreadable). Flagged SCH2-84 (MEDIUM):
+    a shift officer who leaves the crew keeps the officer's authority.
+  - Fixed since: SCH2-75 and SCH2-76 (#5297, stale texts and the close-out
+    override audit), SCH2-82 (#5309, cancelled shifts in the summary's week
+    and month counts). SCH2-81 went to the owner, with its assigner part
+    fixed in #5311. Flagged SCH2-83 (LOW): the summary counts signup sheets.
+  - SCH2-80 (LOW/MED, fixed in #5275): the generation skip notice missed
+    schedulers who hold `scheduling.manage` by rank. Flagged SCH2-79
+    (LOW/MED): an assigner without `manage` reads attendance and calls.
+  - SCH2-71 (LOW/MED): a shift's assignments, attendance and calls answered
+    for a shift whose detail was refused.
+  - SCH2-72 (LOW/MED): a `scheduling.assign` holder, and the outreach
+    manager on a signup sheet, could staff a shift the schedule hid from
+    them.
+  - Flagged SCH2-73 (LOW/MED): a training seat is never held to medical
+    clearance. Flagged SCH2-74 (LOW): the signup picker offers a seat the
+    clearance gate refuses.
+  - Open SCH2-77 (LOW): a swap request for a specific shift is filed
+    unchecked. Open SCH2-78 (LOW/MED): an attendance-only walk-on cannot
+    open the shift from My Shifts.
+
+  Not read yet: the response schemas and the models, the completion,
+  evaluation and history-import services, three of the scheduled tasks that
+  touch shifts, and the frontend. See scheduling.md → Pass 10.
+
 - **B26 public-portal ✅ (pass 9).** Read the delta since pass 8: the
   members' preview of the website (`preview_router`, behind `settings.manage`
   and the module gate), the news feed, a time to appear for a news post, and a
@@ -4716,6 +4788,63 @@ secrets redacted for non-admins. See
   department's run, and forecast grading cost. Gate clean. See training.md →
   Pass 9. Next: B19 scheduling.
 
+- **B17 events (pass 10, out of rotation, closed 2026-12-17, module not finished).** A line-by-line read
+  of the whole module asked for by the owner, with how events are calculated
+  first; it ran over two days. Nine sittings (the sixth read parts of the
+  request, attendance-request, leave and signup-sheet services): series date generation,
+  credited attendance time, the check-in window, End Event and Record Times,
+  RSVP seats and the waitlist, `update_event`, `update_future_events`,
+  postponing, cancelling, duplicating and deleting, the attendance writers,
+  finalize and reopen, the event, monitoring and dashboard figures, creating
+  and listing events, the missed-mandatory list, templates, the CSV import,
+  reminders and organizer notices, the events endpoint file, and the
+  recurrence and check-in controls of the event form.
+  **21 fixed, 9 flagged, 5 open:** EV2-70 (an annual by-weekday series ended at
+  the first year without its ordinal, #5254), EV2-71 (impossible ordinals and
+  skipped dates were accepted and ignored, #5254), EV2-72 ("Minutes after end"
+  could not be 0, #5256), EV2-73 (End Event worked before the start, #5261),
+  EV2-75 (a training session accepted negative check-in minutes, #5271),
+  EV2-76 (a member who had declined jumped the waitlist, #5272), EV2-77 (a
+  going member lost their seat by editing on an over-capacity event, #5272),
+  EV2-78 (raising or removing the capacity did not move the waitlist, #5282),
+  EV2-79 (a postponed event kept its RSVP deadline on the old date, #5284),
+  EV2-82 (a deadline placed in the hour the clocks skip fell after the start,
+  #5300; the rolling extender's part is open), EV2-85 (Record Times accepted
+  a future end, and an end before the start, #5303), EV2-87 (no average
+  arrival when it was exactly the start, #5304), EV2-88 (waitlisted members
+  were not told of a cancellation or postponement, #5305), EV2-89 (a series
+  cancel or delete left admin hours on the ledger, #5306).
+  Fixed in the fifth sitting: EV2-91 (an excused business meeting stayed on
+  the missed list, #5318), EV2-92 (an organizer's notice could tell a member
+  something untrue, #5319), EV2-93 (an edit did not tell the waitlist, or tell
+  of a picked location, #5320), EV2-95 ("Remind everyone" reminded members
+  on leave, #5322), EV2-90 (Add a member could free or queue a seat
+  without the waitlist following, #5317) and EV2-99 (the edit form left the
+  RSVP deadline behind a moved start, #5357) and EV2-101 (the request lead
+  time was saved on every keystroke, #5372).
+  Flagged for the owner: EV2-74 (a series' first event is the start date even
+  when the pattern does not fall on it); EV2-80 (a waiting party with guests
+  is promoted after guests are turned off, and Promote works on a draft);
+  EV2-83 (what a check-in does to a member's answer; #5302 merged on
+  2026-12-15 and three defects it brought are live until the rules are
+  chosen); EV2-84 (a recorded actual start does not change credit, though the
+  dialog says it does); EV2-86 (the dashboard's Check-in Rate divides by
+  answers that cannot be check-ins); EV2-94 (a "this and future" edit tells
+  nobody); EV2-96 (nothing limits an event's length); and EV2-98 (an attendance
+  correction is not held to the event it is for).
+  Open: EV2-81 (two first RSVPs to different capped events can deadlock; not
+  reproduced), the rolling extender's part of EV2-82, and EV2-97 and EV2-100
+  (small things seen and not changed). The seventh sitting read the frontend's
+  calculations against the backend rules they mirror; the eighth read the
+  arithmetic in the event page, its dialogs and the settings screens; the
+  ninth read the scheduled reminder and rolling-series tasks, ran the
+  clock-shift checks (all passed), and added EV2-102 (open) and EV2-103 (for
+  the owner). Closed 2026-12-17 at the end of the two days given, with part
+  of the module unread (listed in events.md → Pass 10 → Not read yet).
+  Completion gate: typecheck, flake8 and black clean; the whole-tree frontend
+  lint cannot finish in the review environment (out of memory), so the event
+  directories were linted there and CI's lint job is green on `main`. See events.md → Pass 10
+  for what is still unread.
 - **B17 events ✅ (pass 9).** Read the delta since pass 8: the RSVP needs
   follow-up (`600c24f1a`, `1bf12dcb8`: roster counts and filter, profile sync
   to upcoming RSVPs, 30-day retention, the recorded export), the apparatus
@@ -5812,3 +5941,9 @@ secrets redacted for non-admins. See
   panel rule), MP2-21 (screening panel shows nothing), MP2-22 (which moves send
   stage emails), MP2-23 (closed or regressed state left behind). See
   membership-pipeline.md → Pass 6. Next: B10 messaging & communications.
+
+- **Follow-up (2026-12-14, PR #5243) — MAIL-21's ordering superseded.**
+  `delete_attachment` now deletes the row and queues its file on
+  `pending_file_deletions` in one commit, and removes the file after the
+  commit. A failed removal answers 204 and the hourly sweep finishes it. See
+  email-templates.md → MAIL-21's addendum.

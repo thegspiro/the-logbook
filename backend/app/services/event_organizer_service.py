@@ -24,7 +24,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.dependencies import user_has_permission
+from app.api.dependencies import duty_holders, user_has_permission
 from app.core.config import settings
 from app.core.utils import generate_uuid
 from app.models.event import Event
@@ -35,6 +35,7 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.services.suspension_policy import is_suspended
 
 # The permission that lets anyone decide or reassign any event. The organizer
 # and alternate hold the same rights over their own event without it.
@@ -77,6 +78,10 @@ def organizer_ids(event: Event) -> List[str]:
 
 
 def is_event_organizer(event: Event, user: User) -> bool:
+    # A suspended organizer who may sign in keeps the name on the event but
+    # none of the authority (app/services/suspension_policy.py).
+    if is_suspended(user):
+        return False
     return str(user.id) in organizer_ids(event)
 
 
@@ -270,11 +275,12 @@ class EventOrganizerService:
             .options(selectinload(User.positions))
             .where(User.organization_id == organization_id, User.is_active)
         )
-        return [
-            user
-            for user in without_requester(result.scalars().all())
-            if user_has_permission(user, EVENT_MANAGER_PERMISSION)
-        ]
+        # Anyone who manages events may still decide (``can_manage_organizers``);
+        # who is *asked* leaves out the wildcard holders unless no one else
+        # manages events.
+        return duty_holders(
+            without_requester(result.scalars().all()), EVENT_MANAGER_PERMISSION
+        )
 
     async def may_decide_attendance_request(
         self, event: Event, user: User, requester_id: str
@@ -549,8 +555,10 @@ class EventOrganizerService:
                     user.notification_preferences, EmailKind.EVENT_DUTIES, required
                 ):
                     await self._send_email(
-                        org, user.email, subject, message, result.event_id
+                        org, user.email, subject, message, result.event_id, db=self.db
                     )
+            # The message-history rows the sends above wrote.
+            await self.db.commit()
         except Exception:
             logger.exception(
                 "Failed to send event transfer notices for {}", result.event_id
@@ -567,6 +575,8 @@ class EventOrganizerService:
         subject: str,
         message: str,
         event_id: str,
+        *,
+        db: AsyncSession,
     ) -> None:
         from app.services.email_service import EmailService, wrap_email_body
 
@@ -584,4 +594,6 @@ class EventOrganizerService:
             subject=subject,
             html_body=html_body,
             text_body=f"{message}\n\nView Event: {url}",
+            db=db,
+            template_type="event_organizer_transfer",
         )

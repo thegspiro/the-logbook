@@ -34,6 +34,7 @@ import {
   MapPin,
   Rocket,
   ShieldCheck,
+  Network,
   ShieldAlert,
   ClipboardCheck,
   Activity,
@@ -47,7 +48,7 @@ import {
   Link2,
   Wallet,
 } from 'lucide-react';
-import { Sun, Moon, Monitor, Contrast, WifiOff, RefreshCw, Loader2, CalendarOff } from 'lucide-react';
+import { Sun, Moon, Monitor, Contrast, WifiOff, RefreshCw, Loader2, CalendarOff, Trophy } from 'lucide-react';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useScrollOverflow } from '../../hooks/useScrollOverflow';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -59,6 +60,7 @@ import { useConnectedIntegrations } from '../../hooks/useConnectedIntegrations';
 import { NFC_ID_CARDS_INTEGRATION } from '../../modules/membership/constants/idCards';
 import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
 import { EVENTS_OWNED_ELSEWHERE, MEMBERS_OWNED_ELSEWHERE, canOpenAdministrationSection } from './adminNavigation';
+import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/routes';
 import { prefetchRoute } from '../../utils/routePrefetch';
 import { useNotificationCountStore } from '../../hooks/useNotificationCount';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
@@ -74,6 +76,7 @@ import { useOwnsBudgets, usePlansNextYear } from '../../modules/finance/hooks/us
 import { useHasAssignedApplicants } from '../../modules/prospective-members/hooks/useHasAssignedApplicants';
 import { useHasCrew } from '../../hooks/useHasCrew';
 import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRequestNav';
+import { useHoursBoardNav } from '../../hooks/useHoursBoardNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
 import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
 
@@ -181,6 +184,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   );
   const hasCrew = useHasCrew(currentUser?.id);
   const leaveRequestNav = useLeaveRequestNav(currentUser?.id);
+  const hoursBoardOn = useHoursBoardNav(currentUser?.id);
   const waivers = useWaiverAttention(currentUser?.id, {
     training: !modulesLoading && isModuleOn('training'),
     meetings: !modulesLoading && isModuleOn('minutes'),
@@ -259,7 +263,10 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   // Administration section). The shared helper's list mirrors the
   // section items' gates — extend it there, never inline, so Side/Top
   // navigation cannot drift apart.
-  const hasAnyAdminPermission = canOpenAdministrationSection(checkPermission, { checkInStationOn: isNfcCardsOn });
+  const hasAnyAdminPermission = canOpenAdministrationSection(checkPermission, {
+    checkInStationOn: isNfcCardsOn,
+    integrationsOn: isModuleOn('integrations'),
+  });
 
   const navItems: NavItem[] = [
     // ── Member-facing pages ──
@@ -290,6 +297,9 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           } as NavItem,
         ]
       : []),
+    // Offered when the department has switched the board on: a setting, not
+    // a permission, so the backend answers (hooks/useHoursBoardNav).
+    ...(hoursBoardOn ? [{ label: 'Hours Board', path: '/members/hours-board', icon: Trophy } as NavItem] : []),
     // The route requires `storefront.view` (modules/storefront/routes.tsx), so
     // the module toggle alone is not the gate: a member whose department was
     // seeded before the storefront module shipped holds no storefront grant
@@ -311,9 +321,10 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
         ]
       : []),
     {
-      label: 'Admin Hours',
+      label: 'My Admin Hours',
       path: '/admin-hours',
       icon: ClipboardCheck,
+      excludePrefixes: ['/admin-hours/manage'],
     },
     ...(isModuleOn('scheduling')
       ? [
@@ -481,7 +492,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                   ]
                 : []),
               {
-                label: 'Member Management',
+                label: 'Members Administration',
                 path: '/members/admin',
                 icon: UserCog,
                 permission: 'members.manage',
@@ -519,6 +530,12 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 icon: ShieldCheck,
                 permission: 'members.manage',
               },
+              {
+                label: 'Reporting Lines',
+                path: '/members/admin/reporting-lines',
+                icon: Network,
+                permission: 'members.manage',
+              },
               ...(isModuleOn('medical_screening')
                 ? [
                     {
@@ -533,7 +550,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
             ],
           } as NavItem,
           {
-            label: 'Manage Events',
+            label: 'Events Administration',
             path: '/events/admin',
             icon: Calendar,
             permission: 'events.manage',
@@ -541,7 +558,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           ...(isModuleOn('training')
             ? [
                 {
-                  label: 'Training Admin',
+                  label: 'Training Administration',
                   path: '/training/admin',
                   icon: GraduationCap,
                   permission: 'training.manage',
@@ -551,7 +568,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           ...(isModuleOn('scheduling')
             ? [
                 {
-                  label: 'Scheduling Admin',
+                  label: 'Scheduling Administration',
                   path: '/scheduling/admin',
                   icon: CalendarClock,
                   // Mirrors the hub's own route. Both were briefly wider, to
@@ -566,7 +583,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           ...(isModuleOn('inventory')
             ? [
                 {
-                  label: 'Inventory Admin',
+                  label: 'Inventory Administration',
                   // The hub holds the only link to the checklist console, and
                   // the checklist grant appears nowhere else in this file --
                   // the seeded officer holding it and nothing else could reach
@@ -586,7 +603,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
           ...(isModuleOn('storefront')
             ? [
                 {
-                  label: 'Store Admin',
+                  label: 'Department Store',
                   path: '/inventory/admin/store',
                   icon: Store,
                   permission: 'storefront.manage',
@@ -645,7 +662,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                       label: 'Integrations',
                       path: '/integrations',
                       icon: Plug,
-                      permission: 'settings.manage',
+                      anyPermission: [...INTEGRATIONS_ENTRY_PERMISSIONS],
                     },
                   ]
                 : []),

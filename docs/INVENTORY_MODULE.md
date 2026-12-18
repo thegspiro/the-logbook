@@ -320,7 +320,9 @@ self-scoped in code rather than by permission:
 stays open to every member, but the holder's identity is stripped from an item
 the caller may not trace — otherwise `GET /items?assigned_to=<uuid>` would
 reconstruct a colleague's kit from the catalog. A member always sees their own
-name on their own gear.
+name on their own gear. The barcode lookup, `GET /lookup`, applies it to every
+result as well (2026-12-18). The NFC resolvers (`POST /nfc/resolve`,
+`/nfc/resolve-any`) return the same item shape and do not yet.
 
 ---
 
@@ -352,11 +354,13 @@ Item created (tracking_type: pool, quantity N)
 ### Departure clearance
 
 ```
-Member departs (dropped_voluntary | dropped_involuntary | retired)
-  → Clearance initiated — one line per item the member holds
+Member dropped (dropped_voluntary | dropped_involuntary; retiring opens none)
+  → Clearance initiated — one line per assignment, checkout and issuance held
   → Each line dispositioned: returned | returned_damaged | written_off | waived
-  → Charges raised for unreturned value (ChargeStatus)
+    (returned / returned_damaged perform the return; an assignment line
+    returns the exact assignment it was opened on, its source_id)
   → Completed, or closed_incomplete if something never came back
+  → The member is auto-archived once nothing is held and no clearance is open
 ```
 
 ### Requests and reordering
@@ -419,20 +423,23 @@ the quantities.
 | Issuing beyond a member's category allowance                 | Refused, unless the caller passes the quartermaster override                                         |
 | Two members issued the same last unit at once                | Serialized by a row lock (`_get_item_locked`, `SELECT … FOR UPDATE` with `populate_existing=True`)   |
 | Item retired, inactive, or in an unissuable status/condition | Refused with a message naming the status or condition                                                |
-| `GET /items?assigned_to=<uuid>` by a non-manager             | Holder identity redacted by `_redact_holder`; the member still sees their own name on their own gear |
+| `/items?assigned_to=<uuid>` or `/lookup`, non-manager        | Holder identity redacted by `_redact_holder`; the member still sees their own name on their own gear |
 | `mine_only=false` sent by a non-manager                      | Ignored — the requester filter is forced to the caller                                               |
 | Reading another member's gear without `inventory.manage`     | **403**, from `_require_self_or_quartermaster`                                                       |
 | A foreign-organization id in any FK                          | Refused with a 400 — every client-supplied FK is validated in-org (INV-4, closed pass 4)             |
 | Negative quantity submitted                                  | Rejected at the schema (422) — every quantity field is `ge=0` or `ge=1`                              |
 | Equipment-kit line marked optional and missing               | Skipped; required lines still fail the kit                                                           |
 | A required kit line fails part-way through a kit             | The whole kit rolls back (per-line savepoints, one commit); nothing is issued (INV2-38, 2026-12-10)  |
-| A required kit line has no item (category-only or deleted)   | Skipped, and the kit reports success — open, INV2-61 in `KNOWN_LIMITATIONS.md`                       |
-| Two issues at once to one member, different items, one cap   | Both can pass the category allowance — open, INV2-62 (needs a counter row and a migration)           |
+| A required kit line has no item (category-only or deleted)   | Skipped, and the kit reports success — INV2-61, decided 2026-12-16, not yet built                    |
+| Two issues at once to one member, different items, one cap   | Both can pass the category allowance — INV2-62, accepted 2026-12-16 as a soft cap (no counter table) |
 | Checkout or assign of a pool item                            | Refused: "… Use Issue for pool items." (INV2-45)                                                     |
 | A held item PATCHed to `available` (Return to service)       | Refused until it is checked in or unassigned (INV2-39)                                               |
 | A storage area re-parented under itself or a descendant      | 400 (INV2-41); `is_active: false` on a stocked area via PUT is the same 409 as DELETE (INV2-42)      |
 | Deleting a reorder that has stock received                   | Refused: "… Cancel it instead." (INV2-44)                                                            |
 | Fulfilling a request as checkout/assignment with a past date | Refused at the schema, as `CheckOutCreate` does (INV2-43)                                            |
+| Fulfilling with a sibling row of the requested variant       | Accepted without an override; any other row needs `substitution_override_reason`                     |
+| A fulfilment fails after the holding is written              | The whole attempt rolls back; the request stays `approved` with nothing issued                       |
+| Clearance line resolved after its assignment was returned    | Succeeds and changes nothing else; a reissue of the same item, to anyone, is untouched               |
 | WebSocket publish fails                                      | Logged with organization and action; never raised into the triggering request                        |
 | CSV upload over 10 MB                                        | Refused by `read_upload_limited` before the body is parsed                                           |
 
@@ -468,8 +475,8 @@ the quantities.
 Reviewed by the application-review rotation as **B3** (prefix `INV2`): passes
 1–2 (2026-08-06), 3–4 (2026-08-09), a follow-up (2026-08-11), pass 5
 (2026-10-06), pass 6 (2026-11-21), pass 7 (2026-11-30), pass 8 (2026-12-04)
-and pass 9 (2026-12-10). Pass 9 left four owner decisions open (INV2-61 to
-INV2-64), under "Inventory — Decisions From App Review B3 Pass 9" in
+and pass 9 (2026-12-10). Pass 9 left four owner decisions (INV2-61 to
+INV2-64), all answered on 2026-12-16 and recorded, not yet built, under "Inventory — Decisions From App Review B3 Pass 9" in
 [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md); earlier passes' open decisions
 are under that file's other "Inventory —" headings. Findings, verified
 claims and the explicit scope of each pass are in

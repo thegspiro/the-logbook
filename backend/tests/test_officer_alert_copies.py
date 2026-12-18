@@ -150,7 +150,9 @@ class TestLowStockReachesAnOptedOutQuartermaster:
         quartermaster = SimpleNamespace(
             id="qm1",
             email="qm@fd.example",
-            roles=[SimpleNamespace(permissions=["inventory.manage"])],
+            roles=[
+                SimpleNamespace(slug="quartermaster", permissions=["inventory.manage"])
+            ],
             notification_preferences=OPTED_OUT,
         )
         item = SimpleNamespace(

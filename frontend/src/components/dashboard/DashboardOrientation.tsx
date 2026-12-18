@@ -3,6 +3,7 @@ import { GraduationCap, X } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { useLearningProgress } from '../../hooks/useLearningProgress';
+import { learningResumeUrl } from '../../pages/learning/learningPaths';
 
 /**
  * Dashboard entry point into the Learning Center.
@@ -13,16 +14,14 @@ import { useLearningProgress } from '../../hooks/useLearningProgress';
  * while there is orientation left to do and stays gone once waved off.
  */
 export const DashboardOrientation: React.FC = () => {
-  const { visiblePaths, completedCount, totalCount, promptDismissed, dismissPrompt } = useLearningProgress();
+  const { visiblePaths, modulesLoading, completed, completedCount, totalCount, promptDismissed, dismissPrompt } =
+    useLearningProgress();
+  if (modulesLoading || promptDismissed) return null;
 
-  const finished = totalCount > 0 && completedCount === totalCount;
-  if (promptDismissed || finished || totalCount === 0) return null;
-
+  const [firstPath] = visiblePaths;
+  const resumeUrl = learningResumeUrl(visiblePaths, completed);
+  if (!firstPath || !resumeUrl) return null;
   const started = completedCount > 0;
-  // Untouched orientation opens the first lesson directly — that is always
-  // Getting Started, which is not gated on a module. Once they have started,
-  // the index is the better landing place: it shows which lesson is unfinished.
-  const firstPath = visiblePaths[0];
 
   return (
     <section
@@ -52,7 +51,7 @@ export const DashboardOrientation: React.FC = () => {
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
         <Link
-          to={started || !firstPath ? '/learning' : `/learning/${firstPath.id}`}
+          to={started ? resumeUrl : `/learning/${firstPath.id}`}
           className="btn-primary mobile-touch-target inline-flex items-center rounded-md text-sm font-medium"
         >
           {started ? 'Continue' : 'Start'}

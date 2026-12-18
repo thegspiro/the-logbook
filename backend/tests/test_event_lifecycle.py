@@ -595,6 +595,47 @@ class TestEventRSVP:
             timedelta(minutes=40)
         )
 
+    async def test_rsvp_listing_reports_a_one_time_correction_as_credited(
+        self, db_session, setup_org_and_users
+    ):
+        """A correction to one time stores no minutes; the roster reports the
+        minutes finalize will credit, not the tapped duration it corrected."""
+        from app.api.v1.endpoints.events import _build_rsvp_response
+
+        org_id, user_id, _user2_id = setup_org_and_users
+        svc = EventService(db_session)
+        event = await svc.create_event(
+            event_data=_make_event_create(title="Corrected Check-out Drill"),
+            organization_id=uuid.UUID(org_id),
+            created_by=uuid.UUID(user_id),
+        )
+        rsvp, err = await svc.create_or_update_rsvp(
+            event_id=uuid.UUID(event.id),
+            user_id=uuid.UUID(user_id),
+            rsvp_data=RSVPCreate(status="going"),
+            organization_id=uuid.UUID(org_id),
+        )
+        assert err is None
+        start = event.start_datetime.replace(tzinfo=timezone.utc)
+        rsvp.checked_in = True
+        rsvp.checked_in_at = start
+        rsvp.checked_out_at = start + timedelta(minutes=90)
+        rsvp.attendance_duration_minutes = 90
+        rsvp.override_check_out_at = start + timedelta(minutes=60)
+        await db_session.flush()
+        db_session.expunge_all()
+
+        rsvps = await svc.list_event_rsvps(
+            event_id=uuid.UUID(event.id),
+            organization_id=uuid.UUID(org_id),
+        )
+        listed = rsvps[0]
+        response = _build_rsvp_response(listed, user=listed.user, event=listed.event)
+
+        assert response.override_duration_minutes is None
+        assert response.attendance_duration_minutes == 90
+        assert response.credited_duration_minutes == 60
+
     async def test_rsvp_waitlist_when_full(self, db_session, setup_org_and_users):
         org_id, user_id, user2_id = setup_org_and_users
         svc = EventService(db_session)
@@ -1264,7 +1305,7 @@ class TestEventLifecycleFlow:
             event_id=uuid.UUID(event.id),
             organization_id=uuid.UUID(org_id),
             actual_start_time=now - timedelta(minutes=5),
-            actual_end_time=now + timedelta(hours=1),
+            actual_end_time=now,
         )
         assert err is None
         assert event_after.actual_end_time is not None

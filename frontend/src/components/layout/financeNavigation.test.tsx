@@ -99,12 +99,13 @@ describe('Finance navigation', () => {
     expect(screen.queryByText('Finance')).not.toBeInTheDocument();
   });
 
-  it('shows a member their own dues and three lists, and nothing that would refuse them', () => {
+  it('shows a member their own dues and four lists, and nothing that would refuse them', () => {
     expect(visible(['finance.request'])).toEqual([
       'My Dues',
       'My Purchase Requests',
       'My Expense Reports',
       'My Check Requests',
+      'My Reimbursement Requests',
     ]);
   });
 
@@ -124,6 +125,7 @@ describe('Finance navigation', () => {
       'My Purchase Requests',
       'My Expense Reports',
       'My Check Requests',
+      'My Reimbursement Requests',
     ]);
   });
 
@@ -158,6 +160,7 @@ describe('Finance navigation', () => {
       'Purchase Requests',
       'Expense Reports',
       'Check Requests',
+      'Reimbursement Requests',
       'Approvals',
     ]);
   });
@@ -171,6 +174,7 @@ describe('Finance navigation', () => {
       'My Purchase Requests',
       'My Expense Reports',
       'My Check Requests',
+      'My Reimbursement Requests',
     ]);
   });
 

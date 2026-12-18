@@ -23,6 +23,9 @@ from app.api.v1.endpoints import attendance_waiver_requests, training_waivers
 from app.core.database import get_db
 from app.core.security_middleware import verify_csrf_token
 from app.services import attendance_waiver_service as engine
+from app.services.attendance_waiver_closing_reminders import (
+    AttendanceWaiverClosingReminders,
+)
 from tests.waiver_request_support import (
     assign,
     load,
@@ -31,6 +34,7 @@ from tests.waiver_request_support import (
     make_position,
     make_requirement,
     make_session,
+    own_session_factory,
     set_policy,
     utc,
 )
@@ -158,6 +162,30 @@ class TestAsking:
         assert body["session_date"] == "2026-11-20"
         assert body["deadline"].startswith("2026-11-20T23:00:00")
         assert missing.status_code == 404
+
+    async def test_a_lost_escalation_claim_does_not_fail_the_filing(
+        self, as_user, dept, db_session, monkeypatch
+    ):
+        """The sweep can claim a request's escalation between the filing's
+        commit and its own claim; the loser's rollback (``_claim``) must not
+        reach the objects this request still has to serialize (review of
+        #5392)."""
+
+        async def lost_the_race(self, *args, **kwargs):
+            await self.db.rollback()
+            return 0
+
+        monkeypatch.setattr(
+            AttendanceWaiverClosingReminders, "escalate_new", lost_the_race
+        )
+        monkeypatch.setattr(
+            engine, "async_session_factory", own_session_factory(db_session)
+        )
+
+        resp = await _submit(as_user, dept.member, dept.drill, reason="Sick")
+
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["status"] == "pending"
 
     async def test_submit_then_mine(self, as_user, dept):
         resp = await _submit(as_user, dept.member, dept.drill, reason="Sick")

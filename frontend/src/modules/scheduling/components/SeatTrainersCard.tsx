@@ -10,11 +10,10 @@
  */
 
 import React, { useEffect, useId, useState } from 'react';
-import { COURSE_QUALIFICATIONS, POSITION_LABELS } from '../../../constants/enums';
+import { COURSE_QUALIFICATIONS } from '../../../constants/enums';
 import { qualificationCatalogueService } from '../../../services/api';
 import type { PositionOption, ShiftSettings } from '../types/shiftSettings';
-import { BUILTIN_POSITIONS } from '../types/shiftSettings';
-import { BUILTIN_POSITION_OPTIONS } from './shiftTemplateTypes';
+import { listedSeatsOf } from './listedSeats';
 
 interface SeatTrainersCardProps {
   settings: ShiftSettings;
@@ -22,39 +21,6 @@ interface SeatTrainersCardProps {
 }
 
 type CatalogueState = 'loading' | 'loaded' | 'failed';
-
-/**
- * The seats the card lists: the built-in seats a shift can always be given
- * and any others the department has enabled, then its own.
- *
- * A built-in seat that is not enabled but still has a card stored is listed
- * too. The rule is in force for it either way, and a rule nobody can see is
- * one nobody can take off.
- */
-const seatsOf = (settings: ShiftSettings): PositionOption[] => {
-  const cards = settings.trainerQualifications;
-  // Captain and Lieutenant are built-in seats the Position Names card has no
-  // tick box for, though both are enabled by default.
-  const builtIn: PositionOption[] = [...BUILTIN_POSITIONS];
-  for (const [value, label] of Object.entries(POSITION_LABELS)) {
-    if (!builtIn.some((seat) => seat.value === value)) builtIn.push({ value, label });
-  }
-  // The seats a template or shift can always be given are listed whether or
-  // not they are ticked in Position Names: that list has no reader yet, so an
-  // unticked seat (Other is never ticked, having no box) is still staffed.
-  const listed = builtIn.filter(
-    (seat) =>
-      BUILTIN_POSITION_OPTIONS.some((offered) => offered.value === seat.value) ||
-      settings.enabledPositions.includes(seat.value) ||
-      Boolean(cards[seat.value])
-  );
-  for (const custom of settings.customPositions) {
-    if (builtIn.some((seat) => seat.value === custom.value)) continue;
-    if (listed.some((seat) => seat.value === custom.value)) continue;
-    listed.push({ value: custom.value, label: custom.label });
-  }
-  return listed;
-};
 
 export const SeatTrainersCard: React.FC<SeatTrainersCardProps> = ({ settings, onSettingsChange }) => {
   const idPrefix = useId();
@@ -88,7 +54,7 @@ export const SeatTrainersCard: React.FC<SeatTrainersCardProps> = ({ settings, on
     });
   };
 
-  const seats = seatsOf(settings);
+  const seats = listedSeatsOf(settings, (seat) => Boolean(settings.trainerQualifications[seat]));
 
   return (
     <div className="card-secondary p-4 sm:p-5">

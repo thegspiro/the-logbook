@@ -131,3 +131,92 @@ await handler({
             ],
             check=True,
         )
+
+
+class KnowledgeTestFixtureTest(unittest.TestCase):
+    def test_standard_seed_prepares_knowledge_tests_for_capture(self):
+        seeder = Seeder(Mock(), "http://localhost:3001")
+        members = [
+            {"id": "member", "username": "another-member"},
+            {"id": "reviewer", "username": seeder.SECOND_MEMBER_USERNAME},
+        ]
+
+        def run_fixture_step(label, seed):
+            if label == "members":
+                return members
+            if label == "guide 02 knowledge tests":
+                return seed()
+            return None
+
+        with (
+            patch.object(seeder, "step", side_effect=run_fixture_step),
+            patch("screenshots.seed_demo_data.seed_knowledge_tests") as seed_tests,
+        ):
+            assert seeder.run() == 0
+
+        seed_tests.assert_called_once_with(seeder, "reviewer")
+
+
+class SharedToolCheckoutTest(unittest.TestCase):
+    """The loans the checkouts page and shot 05-82 picture.
+
+    The backend refuses a checkout whose return date is not in the future
+    (``CheckOutCreate``), so the loan meant to be overdue cannot be posted
+    already late. It is posted due a few minutes ahead instead, and is overdue
+    by the time anything is captured: the backend decides overdue when it is
+    read, by comparing the due date with the current time.
+    """
+
+    def _posted_checkouts(self):
+        from datetime import datetime, timezone
+
+        from screenshots import seed_demo_data
+
+        api = Mock()
+        api.get.return_value = {"checkouts": []}
+        seeder = Seeder(api, "http://localhost:3001")
+        # The demo member is not first on the real roster, and the on-time
+        # loan goes to the first member: keep that order here.
+        members = [
+            {"id": "id-other", "username": "other"},
+            {"id": "id-member", "username": seed_demo_data.DEMO_MEMBER_USERNAME},
+        ]
+        assignable = [
+            {"id": "id-tic", "name": "Thermal Imaging Camera", "status": "available"},
+            {"id": "id-gas", "name": "Gas Meter", "status": "available"},
+        ]
+        before = datetime.now(timezone.utc)
+        reserved = seeder._check_out_shared_tools(members, assignable)
+        self.borrowers = {
+            call.args[1]["item_id"]: call.args[1]["user_id"]
+            for call in api.post.call_args_list
+        }
+        posted = {
+            call.args[1]["item_id"]: datetime.fromisoformat(
+                call.args[1]["expected_return_at"]
+            )
+            for call in api.post.call_args_list
+            if call.args[0] == "/inventory/checkout"
+        }
+        return before, reserved, posted
+
+    def test_every_return_date_is_in_the_future(self):
+        before, reserved, posted = self._posted_checkouts()
+        assert set(posted) == {"id-tic", "id-gas"}
+        assert reserved == {"id-tic", "id-gas"}
+        for item_id, due in posted.items():
+            assert due > before, f"{item_id} is due {due}, before {before}"
+
+    def test_the_overdue_loan_falls_due_within_minutes(self):
+        from datetime import timedelta
+
+        before, _, posted = self._posted_checkouts()
+        assert posted["id-gas"] - before <= timedelta(minutes=10)
+        # The on-time loan stays days away, so the Active tab keeps one row.
+        assert posted["id-tic"] - before > timedelta(days=5)
+
+    def test_the_overdue_loan_is_the_demo_members(self):
+        # "My Equipment" shows the late badge from the member's own side.
+        self._posted_checkouts()
+        assert self.borrowers["id-gas"] == "id-member"
+        assert self.borrowers["id-tic"] != "id-member"

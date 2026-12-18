@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/13-department-store.md — Short 13g (Chapter 6, Your Department's Rule on Unpaid Orders)",
+  "title": "Your Department's Rule on Unpaid Orders",
+  "callout": "No gate / Pay before pickup / Pay before the vendor order",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Somebody orders a store shirt and never pays. What happens next? Departments disagree, so yours decides.",
+      "caption": "Ordered, never paid"
+    },
+    {
+      "id": "rule",
+      "say": "It's in store settings. What happens to an unpaid order?",
+      "caption": "Store settings"
+    },
+    {
+      "id": "none",
+      "say": "No payment gate. Their item is ordered, they can collect it, and you chase the money separately.",
+      "caption": "No payment gate"
+    },
+    {
+      "id": "pickup",
+      "say": "Payment before pickup. It's ordered like everyone else's, but it stays on your shelf until they pay.",
+      "caption": "Pay before pickup"
+    },
+    {
+      "id": "vendor",
+      "say": "Payment before the vendor order. They are held out entirely. No payment, no item.",
+      "caption": "Pay before the vendor order"
+    },
+    {
+      "id": "anytime",
+      "say": "And it isn't a one way door. Change it whenever your practice changes. It governs what happens next, and never undoes a step already taken.",
+      "caption": "Change it any time"
+    }
+  ]
+}

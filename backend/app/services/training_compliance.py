@@ -127,6 +127,36 @@ def _get_custom_annual_window(req, today: date):
         )
 
 
+def proration_window(
+    req, start: Optional[date], end: Optional[date]
+) -> Tuple[Optional[date], Optional[date]]:
+    """The period leave and waivers prorate ``req``'s target over.
+
+    The requirement's window (:func:`get_requirement_date_window`), except
+    for a year-crossing window that has closed: ``_get_custom_annual_window``
+    keeps a November-to-January window open through the following October so
+    a late completion still counts, but the target is owed for the months the
+    requirement names, not for the gap. Prorated over the stretched window, a
+    member on leave for December owed 8 of 12 hours on January 31 and 11 of
+    12 on February 1, with nothing else changed. Every grader of a prorated
+    target asks this, so the compliance screens and My Training agree
+    (CLAUDE.md pitfall 29).
+    """
+    if not (start and end) or get_rolling_period_months(req):
+        return start, end
+    freq = getattr(req.frequency, "value", req.frequency)
+    if freq not in (RequirementFrequency.ANNUAL.value, None):
+        return start, end
+    end_month = getattr(req, "period_end_month", None)
+    start_month = getattr(req, "period_start_month", None) or 1
+    if not end_month or start_month <= end_month:
+        return start, end
+    cycle_end = _clamped_date(
+        start.year + 1, end_month, getattr(req, "period_end_day", None)
+    )
+    return start, min(end, cycle_end)
+
+
 def next_window_opens(req, today: date) -> Optional[date]:
     """When the next completion window of a year-crossing requirement opens.
 
@@ -251,7 +281,17 @@ def monthly_pace(
     """
     hours = 0.0
     active_months = 0.0
+    first = f"{window_start:%Y-%m}" if window_start else None
+    last = f"{window_end:%Y-%m}" if window_end else None
     for row in rows:
+        # A year-crossing requirement's rows run past its cycle into the gap
+        # that still takes late training (_get_custom_annual_window). Those
+        # hours count, but ``needed`` is spread over the cycle's months only,
+        # so a gap month is not one the member was due to train in.
+        month = row.get("month")
+        if month and ((first and month < first) or (last and month > last)):
+            hours += float(row.get("hours") or 0)
+            continue
         # A row flagged waived without a share predates the share: whole month.
         if not row.get("waived"):
             share = 0.0
@@ -334,7 +374,8 @@ def lapsed_biannual_certificate(req, counted, as_of: date):
     the requirement's own branch counts: the hours records
     :func:`hours_record_counts` accepts in the window, or a courses
     requirement's windowed completions. It is returned when its expiration
-    date is before ``as_of``.
+    date is before ``as_of``, which callers pass as the real day: an expiry is
+    a calendar fact, not a period boundary (owner decision 2026-12-14).
 
     This is the one definition. The compliance grader, My Training
     (``TrainingService.evaluate_requirement_detail``) and
@@ -426,6 +467,22 @@ def get_requirement_date_window(req, today: date):
         return date(yr, 1, 1), date(yr, 12, 31)
 
 
+def counted_through(
+    real_today: date, as_of: date, count_excluded_month: bool = False
+) -> date:
+    """The last completion date a requirement counts.
+
+    With the current month excluded, a requirement is graded as of the end of
+    last month (``as_of``). Whether training dated in the excluded month
+    still counts toward it is the department's choice (owner decision
+    2026-12-14): counted through ``real_today``, or cut at ``as_of``. Either
+    way nothing dated after today counts. Every type reads this one date:
+    records, credited hours, shifts, evaluations, sessions and knowledge
+    tests, in both graders.
+    """
+    return real_today if count_excluded_month else min(as_of, real_today)
+
+
 def requirement_as_of(req, today: date, org_include_current_month: bool) -> date:
     """The date ``req`` is graded as of: ``today``, or the end of last month.
 
@@ -482,7 +539,35 @@ def apply_recency(req, records, today: date):
     return [r for r in records if is_recent_enough(req, r, today)]
 
 
-def completion_window(req, as_of: date) -> Tuple[Optional[date], Optional[date]]:
+def credit_window(
+    req,
+    start: Optional[date],
+    end: Optional[date],
+    counts_through: Optional[date],
+) -> Tuple[Optional[date], Optional[date]]:
+    """``(start, end)`` with a rolling window's end moved to ``counts_through``.
+
+    A rolling window ends on the as-of date, so with the current month
+    excluded and the department counting that month's training
+    (:func:`counted_through`), nothing from the month could count without
+    this. Only the end moves: the months a rolling requirement looks back
+    over, and the months a waiver prorates over, are measured from the as-of
+    date as before. A calendar period (monthly, quarterly, annual, biannual)
+    is not stretched: training in the next period belongs to that period.
+    """
+    if (
+        counts_through is not None
+        and end is not None
+        and counts_through > end
+        and get_rolling_period_months(req)
+    ):
+        return start, counts_through
+    return start, end
+
+
+def completion_window(
+    req, as_of: date, counts_through: Optional[date] = None
+) -> Tuple[Optional[date], Optional[date]]:
     """The completion dates a windowed requirement can count, as of ``as_of``.
 
     The frequency window (:func:`get_requirement_date_window`) narrowed by the
@@ -497,6 +582,7 @@ def completion_window(req, as_of: date) -> Tuple[Optional[date], Optional[date]]
     ``TrainingService._preload_window``.
     """
     start, end = get_requirement_date_window(req, as_of)
+    start, end = credit_window(req, start, end, counts_through)
     if not (start and end):
         start, end = None, None
     cutoff = recency_cutoff(req, as_of)
@@ -690,7 +776,10 @@ def counts_shift_attendance(req) -> bool:
 
 
 def credited_shifts_in_window(
-    req, shift_dates: Sequence[date], as_of: date
+    req,
+    shift_dates: Sequence[date],
+    as_of: date,
+    counts_through: Optional[date] = None,
 ) -> List[date]:
     """The worked shifts that count toward ``req`` as of ``as_of``.
 
@@ -699,12 +788,15 @@ def credited_shifts_in_window(
     record is held to — :func:`completion_window`, the frequency window
     narrowed by any freshness cutoff — so moving a SHIFTS requirement from
     records to attendance changes what is counted, never the period.
+    ``counts_through`` is the last day counted (:func:`counted_through`).
     """
-    start, end = completion_window(req, as_of)
+    start, end = completion_window(req, as_of, counts_through)
     return [
         d
         for d in shift_dates
-        if (start is None or d >= start) and (end is None or d <= end)
+        if (start is None or d >= start)
+        and (end is None or d <= end)
+        and (counts_through is None or d <= counts_through)
     ]
 
 
@@ -802,7 +894,10 @@ def evaluation_target(req) -> float:
 
 
 def evaluation_credits_in_window(
-    req, evaluation_credits: Optional[EvaluationCredits], as_of: date
+    req,
+    evaluation_credits: Optional[EvaluationCredits],
+    as_of: date,
+    counts_through: Optional[date] = None,
 ) -> List[Tuple[date, float]]:
     """The member's evaluation credit toward ``req`` as of ``as_of``.
 
@@ -810,14 +905,17 @@ def evaluation_credits_in_window(
     :func:`completion_window`, the frequency window narrowed by any
     freshness cutoff — so an evaluated shift counts in the same period a
     shift worked does. Every grader of these types goes through here.
+    ``counts_through`` is the last day counted (:func:`counted_through`).
     """
-    start, end = completion_window(req, as_of)
+    start, end = completion_window(req, as_of, counts_through)
     return [
         (d, units)
         for d, units in _require_evaluation_credits(req, evaluation_credits).get(
             str(req.id), []
         )
-        if (start is None or d >= start) and (end is None or d <= end)
+        if (start is None or d >= start)
+        and (end is None or d <= end)
+        and (counts_through is None or d <= counts_through)
     ]
 
 
@@ -968,6 +1066,7 @@ def tally_session_attendance(
     waivers=None,
     join_date: Optional[date] = None,
     window: Optional[Tuple[date, date]] = None,
+    counts_through: Optional[date] = None,
 ) -> AttendanceTally:
     """Count a member's attendance at ``req``'s sessions as of ``as_of``.
 
@@ -989,12 +1088,18 @@ def tally_session_attendance(
     override is checked on ``as_of`` alone, so over a replaced window they
     describe the cut-off, not the range, and a windowed reader should report
     the counts.
+
+    ``counts_through`` (:func:`counted_through`) is the last day a session
+    counts; ``as_of`` when omitted. With the current month excluded, a
+    department may count this month's sessions through today: those the
+    member attended, since a missed one is charged when the month closes.
     """
     if window is None:
-        start, end = completion_window(req, as_of)
+        start, end = completion_window(req, as_of, counts_through)
     else:
         start, end = window
-    last = as_of if end is None else min(end, as_of)
+    through = as_of if counts_through is None else counts_through
+    last = through if end is None else min(end, through)
     req_id = str(req.id)
     attended_events = {
         str(r.source_event_id)
@@ -1007,6 +1112,11 @@ def tally_session_attendance(
         if (start is None or s.held_on >= start)
         and s.held_on <= last
         and (join_date is None or s.held_on >= join_date)
+        # A session after the cut-off is in the tally only once attended:
+        # counting the excluded month counts what a member did in it, and an
+        # absence is charged when the month closes, so attending can only
+        # help and a member met at month-end stays met.
+        and (s.held_on <= as_of or s.event_id in attended_events)
     ]
     charged = [
         s
@@ -1203,6 +1313,8 @@ def evaluate_member_requirement_detail(
     evaluation_credits: Optional[EvaluationCredits] = None,
     credited_hours: Optional[Sequence[CreditedHours]] = None,
     knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
+    expiry_as_of: Optional[date] = None,
+    count_excluded_month: bool = False,
 ) -> RequirementEvaluation:
     """Evaluate one member against one requirement, honouring a catch-up period.
 
@@ -1236,12 +1348,14 @@ def evaluate_member_requirement_detail(
         today,
         waivers=waivers,
         org_include_current_month=org_include_current_month,
+        count_excluded_month=count_excluded_month,
         shift_dates=shift_dates,
         held_sessions=held_sessions,
         join_date=join_date,
         evaluation_credits=evaluation_credits,
         credited_hours=credited_hours,
         knowledge_test_attempts=knowledge_test_attempts,
+        expiry_as_of=expiry_as_of,
     )
     # Measured against the real day rather than the evaluation cut-off: the
     # deadline is a calendar promise to the member, not a period boundary.
@@ -1268,6 +1382,8 @@ def _grade_member_requirement(
     evaluation_credits: Optional[EvaluationCredits] = None,
     credited_hours: Optional[Sequence[CreditedHours]] = None,
     knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
+    expiry_as_of: Optional[date] = None,
+    count_excluded_month: bool = False,
 ) -> RequirementEvaluation:
     """
     Evaluate a single member's status for a single requirement.
@@ -1282,6 +1398,12 @@ def _grade_member_requirement(
     (falling back to ``org_include_current_month``). When a requirement opts
     to stop at the previous month, the in-progress month is excluded from the
     window, proration, and overdue checks.
+
+    ``expiry_as_of`` is the day a certificate's expiry is read against, which
+    defaults to ``today``. Only a caller that passes a shifted ``today`` to
+    move the cut-off sets it: the month-end report grades with the next day
+    so the cut-off lands on its own date, and a card valid through that date
+    was in force for the whole month it reports on.
 
     When *waivers* is provided, required hours/shifts/calls are adjusted
     for waived months so members on leave are not penalised.
@@ -1312,9 +1434,20 @@ def _grade_member_requirement(
     # Resolve the effective evaluation date for this requirement (per-requirement
     # override inherits the org default). Everything below — window, proration,
     # and expiry/overdue checks — keys off this date.
+    # Expiry is a calendar fact, read against the real day: a certificate
+    # that lapsed this month is lapsed now, whatever cut-off the counts are
+    # graded through (owner decision 2026-12-14).
+    real_today = expiry_as_of or today
     today = requirement_as_of(req, today, org_include_current_month)
     start_date, end_date = get_requirement_date_window(req, today)
+    # What a waiver or leave prorates the target over; the window itself is
+    # still what records are counted in.
+    prorate_start, prorate_end = proration_window(req, start_date, end_date)
     _waivers = waivers or []
+    # The last day anything counts: today, or the cut-off when the department
+    # does not count the excluded month. Never a day after today.
+    through = counted_through(real_today, today, count_excluded_month)
+    start_date, end_date = credit_window(req, start_date, end_date, through)
 
     def _ev(
         status,
@@ -1330,7 +1463,7 @@ def _grade_member_requirement(
     ) -> RequirementEvaluation:
         # The months adjust_required prorated by, split by reason.
         reasons = excused_month_reasons(
-            _waivers if waived else [], start_date, end_date, str(req.id)
+            _waivers if waived else [], prorate_start, prorate_end, str(req.id)
         )
         return RequirementEvaluation(
             status=status,
@@ -1353,16 +1486,25 @@ def _grade_member_requirement(
     # Filter completed records within the date window. Which records each
     # branch below reads is mirrored by graded_records_clause, which bounds
     # the load feeding this function — change one, change the other.
-    completed = [r for r in member_records if r.status == TrainingStatus.COMPLETED]
+    completed = [
+        r
+        for r in member_records
+        if r.status == TrainingStatus.COMPLETED
+        and (r.completion_date is None or r.completion_date <= through)
+    ]
     # A freshness window narrows the pool for every requirement type before the
     # frequency window is applied, so a stale completion can't satisfy anything
     # — including a one_time requirement, whose frequency window is unbounded.
     completed = apply_recency(req, completed, today)
     if start_date and end_date:
+        # Annual, quarterly and biannual windows run past the evaluation date.
+        # Nothing after ``through`` counts: with the current month excluded,
+        # its records count only where the department chose to count them.
+        window_through = min(end_date, through)
         windowed = [
             r
             for r in completed
-            if r.completion_date and start_date <= r.completion_date <= end_date
+            if r.completion_date and start_date <= r.completion_date <= window_through
         ]
     else:
         windowed = completed
@@ -1377,8 +1519,11 @@ def _grade_member_requirement(
             type_matched = [
                 h
                 for h in apply_recency(req, list(credited_hours), today)
-                if not (start_date and end_date)
-                or start_date <= h.completion_date <= end_date
+                if h.completion_date <= through
+                and (
+                    not (start_date and end_date)
+                    or start_date <= h.completion_date <= end_date
+                )
             ]
 
         total_hours = sum(r.hours_completed or 0 for r in type_matched)
@@ -1386,11 +1531,11 @@ def _grade_member_requirement(
         base_required = required
         waived_months = 0
 
-        if required > 0 and start_date and end_date and _waivers:
+        if required > 0 and prorate_start and prorate_end and _waivers:
             required, waived_months, _ = adjust_required(
                 required,
-                start_date,
-                end_date,
+                prorate_start,
+                prorate_end,
                 _waivers,
                 str(req.id),
                 period_months=get_rolling_period_months(req),
@@ -1404,22 +1549,22 @@ def _grade_member_requirement(
             "waived": waived_months,
         }
         if _excused_for_whole_period(
-            req, start_date, end_date, _waivers, waived_months
+            req, prorate_start, prorate_end, _waivers, waived_months
         ):
             return replace(_ev("completed", None, None, **progress), excused=True)
-        if start_date and end_date:
+        if start_date and end_date and prorate_start and prorate_end:
             # Measured on the same month rows My Training's breakdown lists,
             # through the evaluation date rather than the window's far end.
             progress["pace"] = monthly_pace(
                 monthly_hours(
                     type_matched,
                     start_date,
-                    min(end_date, today),
-                    month_waivers(_waivers, start_date, end_date, str(req.id)),
+                    min(end_date, through),
+                    month_waivers(_waivers, prorate_start, prorate_end, str(req.id)),
                 ),
                 base_required,
-                start_date,
-                end_date,
+                prorate_start,
+                prorate_end,
             )
 
         latest = (
@@ -1438,7 +1583,7 @@ def _grade_member_requirement(
             else None
         )
 
-        lapsed = lapsed_biannual_certificate(req, type_matched, today)
+        lapsed = lapsed_biannual_certificate(req, type_matched, real_today)
         if lapsed is not None:
             exp_comp = (
                 lapsed.completion_date.isoformat()
@@ -1488,7 +1633,7 @@ def _grade_member_requirement(
             else None
         )
 
-        lapsed = lapsed_biannual_certificate(req, windowed, today)
+        lapsed = lapsed_biannual_certificate(req, windowed, real_today)
         if lapsed is not None:
             exp_comp = (
                 lapsed.completion_date.isoformat()
@@ -1518,7 +1663,7 @@ def _grade_member_requirement(
             latest_exp = (
                 latest.expiration_date.isoformat() if latest.expiration_date else None
             )
-            if latest.expiration_date and latest.expiration_date < today:
+            if latest.expiration_date and latest.expiration_date < real_today:
                 return _ev("expired", latest_comp, latest_exp)
             return _ev("completed", latest_comp, latest_exp)
         return _ev("not_started", None, None)
@@ -1528,7 +1673,7 @@ def _grade_member_requirement(
         latest_shift: Optional[date] = None
         if counts_shift_attendance(req):
             worked = credited_shifts_in_window(
-                req, _require_shift_dates(req, shift_dates), today
+                req, _require_shift_dates(req, shift_dates), today, through
             )
             count = len(worked)
             latest_shift = max(worked, default=None)
@@ -1544,11 +1689,11 @@ def _grade_member_requirement(
         base_required = required
         waived_months = 0
 
-        if required > 0 and start_date and end_date and _waivers:
+        if required > 0 and prorate_start and prorate_end and _waivers:
             required, waived_months, _ = adjust_required(
                 required,
-                start_date,
-                end_date,
+                prorate_start,
+                prorate_end,
                 _waivers,
                 str(req.id),
                 period_months=get_rolling_period_months(req),
@@ -1563,7 +1708,7 @@ def _grade_member_requirement(
             "waived": waived_months,
         }
         if _excused_for_whole_period(
-            req, start_date, end_date, _waivers, waived_months
+            req, prorate_start, prorate_end, _waivers, waived_months
         ):
             return replace(_ev("completed", None, None, **progress), excused=True)
 
@@ -1599,11 +1744,11 @@ def _grade_member_requirement(
         base_required = required
         waived_months = 0
 
-        if required > 0 and start_date and end_date and _waivers:
+        if required > 0 and prorate_start and prorate_end and _waivers:
             required, waived_months, _ = adjust_required(
                 required,
-                start_date,
-                end_date,
+                prorate_start,
+                prorate_end,
                 _waivers,
                 str(req.id),
                 period_months=get_rolling_period_months(req),
@@ -1618,7 +1763,7 @@ def _grade_member_requirement(
             "waived": waived_months,
         }
         if _excused_for_whole_period(
-            req, start_date, end_date, _waivers, waived_months
+            req, prorate_start, prorate_end, _waivers, waived_months
         ):
             return replace(_ev("completed", None, None, **progress), excused=True)
 
@@ -1646,17 +1791,17 @@ def _grade_member_requirement(
     # refusals): counted like attendance-credited SHIFTS — the same window,
     # the same whole-unit waiver proration — from evaluations, not records.
     if req_type in _EVALUATION_TYPE_UNITS:
-        counted = evaluation_credits_in_window(req, evaluation_credits, today)
+        counted = evaluation_credits_in_window(req, evaluation_credits, today, through)
         earned = float(sum(units for _, units in counted))
         required = evaluation_target(req)
         base_required = required
         waived_months = 0
 
-        if required > 0 and start_date and end_date and _waivers:
+        if required > 0 and prorate_start and prorate_end and _waivers:
             required, waived_months, _ = adjust_required(
                 required,
-                start_date,
-                end_date,
+                prorate_start,
+                prorate_end,
                 _waivers,
                 str(req.id),
                 period_months=get_rolling_period_months(req),
@@ -1671,7 +1816,7 @@ def _grade_member_requirement(
             "waived": waived_months,
         }
         if _excused_for_whole_period(
-            req, start_date, end_date, _waivers, waived_months
+            req, prorate_start, prorate_end, _waivers, waived_months
         ):
             return replace(_ev("completed", None, None, **progress), excused=True)
         latest_evaluated = max((d for d, _ in counted), default=None)
@@ -1694,6 +1839,7 @@ def _grade_member_requirement(
             today,
             waivers=_waivers,
             join_date=join_date,
+            counts_through=through,
         )
         progress = {
             "current": tally.attended,
@@ -1726,12 +1872,12 @@ def _grade_member_requirement(
     if req_type == RequirementType.KNOWLEDGE_TEST.value and knowledge_test_attempts:
         attempts = knowledge_test_attempts.get(str(getattr(req, "id", "")), ())
         if attempts:
-            kt_start, kt_end = completion_window(req, today)
+            kt_start, kt_end = completion_window(req, today, through)
             cutoff = recency_cutoff(req, today)
             kt_in_window = [
                 a
                 for a in attempts
-                if a[0] <= today
+                if a[0] <= through
                 and (kt_start is None or a[0] >= kt_start)
                 and (kt_end is None or a[0] <= kt_end)
                 and (cutoff is None or a[0] >= cutoff)
@@ -1752,7 +1898,7 @@ def _grade_member_requirement(
         latest_exp = (
             latest.expiration_date.isoformat() if latest.expiration_date else None
         )
-        if latest.expiration_date and latest.expiration_date < today:
+        if latest.expiration_date and latest.expiration_date < real_today:
             return _ev("expired", latest_comp, latest_exp)
         return _ev("completed", latest_comp, latest_exp)
     else:
@@ -1777,6 +1923,7 @@ def evaluate_member_requirement(
     held_sessions: Optional[Mapping[str, Sequence[HeldSession]]] = None,
     evaluation_credits: Optional[EvaluationCredits] = None,
     knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
+    count_excluded_month: bool = False,
 ):
     """
     Evaluate a single member's status for a single requirement.
@@ -1795,6 +1942,7 @@ def evaluate_member_requirement(
         today,
         waivers=waivers,
         org_include_current_month=org_include_current_month,
+        count_excluded_month=count_excluded_month,
         join_date=join_date,
         shift_dates=shift_dates,
         held_sessions=held_sessions,
@@ -1904,7 +2052,9 @@ def graded_records_clause(
                 )
                 matched.append(and_(completed, match, *dated))
             continue
-        start, end = completion_window(req, as_of)
+        # Through today, not the as-of date: a rolling window's credit runs
+        # to the counted day (credit_window), never past today.
+        start, end = completion_window(req, as_of, today)
         if req_type not in _TYPED_BRANCH_TYPES:
             match = _record_match_clause(req, certification=False)
             if match is None:
@@ -2105,8 +2255,9 @@ async def load_credited_shift_dates(
     # Only a rolling requirement reads a shift older than its window.
     unbounded = full_history and any(get_rolling_period_months(r) for r in counted)
     for req in counted:
+        # Through today: a rolling window's credit can run to it (credit_window).
         start, end = completion_window(
-            req, requirement_as_of(req, today, org_include_current_month)
+            req, requirement_as_of(req, today, org_include_current_month), today
         )
         if start is None:
             unbounded = True
@@ -2356,13 +2507,18 @@ async def load_knowledge_test_attempts(
     linked department requirements and compliance views reflect online passes
     and in-progress attempts consistently.
     """
-    from app.models.knowledge_test import KnowledgeAttemptStatus, KnowledgeTestAttempt
+    from app.models.knowledge_test import (
+        KnowledgeAttemptStatus,
+        KnowledgeTestAttempt,
+        KnowledgeTestAttemptRequirement,
+    )
     from app.utils.org_timezone import (
         local_date,
         resolve_scheduling_timezone,
         today_in,
     )
 
+    requirements = list(requirements)
     kt_req_ids = [
         str(r.id)
         for r in requirements
@@ -2379,26 +2535,37 @@ async def load_knowledge_test_attempts(
     org = str(org_id)
     ids = [str(m) for m in member_ids]
     rows = (
-        (
-            await db.execute(
-                select(KnowledgeTestAttempt).where(
-                    KnowledgeTestAttempt.organization_id == org,
-                    KnowledgeTestAttempt.user_id.in_(ids),
-                    KnowledgeTestAttempt.requirement_id.in_(kt_req_ids),
-                )
+        await db.execute(
+            select(
+                KnowledgeTestAttempt,
+                KnowledgeTestAttemptRequirement.requirement_id,
+                KnowledgeTestAttemptRequirement.passing_score,
+            )
+            .join(
+                KnowledgeTestAttemptRequirement,
+                KnowledgeTestAttemptRequirement.attempt_id == KnowledgeTestAttempt.id,
+            )
+            .where(
+                KnowledgeTestAttempt.organization_id == org,
+                KnowledgeTestAttemptRequirement.organization_id == org,
+                KnowledgeTestAttempt.user_id.in_(ids),
+                KnowledgeTestAttemptRequirement.requirement_id.in_(kt_req_ids),
             )
         )
-        .scalars()
-        .all()
-    )
+    ).all()
     if not rows:
         return {}
 
     org_tz = await resolve_scheduling_timezone(db, org)
     by_user: Dict[str, Dict[str, List[Tuple[date, bool, bool]]]] = {}
-    for attempt in rows:
-        if not attempt.requirement_id:
-            continue
+    # One test can credit requirements with different pass marks: each link
+    # froze its own when the attempt started.
+    for attempt, requirement_id, mark in rows:
+        passed = bool(attempt.passed)
+        if mark is not None and attempt.score is not None:
+            passed = attempt.score >= mark
+        # An attempt awaiting an officer's review is not yet a result: it
+        # counts like one still being sat.
         is_submitted = attempt.status == KnowledgeAttemptStatus.SUBMITTED.value
         ts = (
             attempt.submitted_at
@@ -2407,8 +2574,8 @@ async def load_knowledge_test_attempts(
         )
         attempt_date = local_date(ts, org_tz) if ts is not None else today_in(org_tz)
         by_user.setdefault(str(attempt.user_id), {}).setdefault(
-            str(attempt.requirement_id), []
-        ).append((attempt_date, is_submitted, bool(attempt.passed)))
+            str(requirement_id), []
+        ).append((attempt_date, is_submitted, passed))
     return by_user
 
 
@@ -2512,6 +2679,56 @@ NOT_YET_HELD_STATUS = "not_applicable"
 
 # Statuses that count neither for nor against a member's standing.
 UNGRADED_STATUSES = frozenset({CATCH_UP_STATUS, NOT_YET_HELD_STATUS})
+
+
+@dataclass(frozen=True)
+class CreditThrough:
+    """A member's credit, cut off after the last day it may count.
+
+    A member who has left is graded as of their last day of service (owner
+    decision 2026-12-15). Moving the grading date is not enough on its own:
+    a certification or a one-time requirement has no window, so the grader
+    takes the latest matching record whenever it was completed, and a course
+    finished after leaving would meet a requirement as of a day before it.
+    Every reader grading a former member passes its credit through this.
+    """
+
+    records: List[Any]
+    shift_dates: List[date]
+    evaluation_credits: Dict[str, List[Tuple[date, float]]]
+    knowledge_test_attempts: Dict[str, List[Tuple[date, bool, bool]]]
+
+
+def credit_through(
+    day: date,
+    *,
+    records: Sequence[Any] = (),
+    shift_dates: Sequence[date] = (),
+    evaluation_credits: Optional[EvaluationCredits] = None,
+    knowledge_test_attempts: Optional[
+        Mapping[str, Sequence[Tuple[date, bool, bool]]]
+    ] = None,
+) -> CreditThrough:
+    """Only what was completed, worked or attempted on or before ``day``.
+
+    A record with no completion date is kept, as the graders read it.
+    """
+    return CreditThrough(
+        records=[
+            r
+            for r in records
+            if getattr(r, "completion_date", None) is None or r.completion_date <= day
+        ],
+        shift_dates=[d for d in shift_dates if d <= day],
+        evaluation_credits={
+            req_id: [(d, units) for d, units in credits if d <= day]
+            for req_id, credits in (evaluation_credits or {}).items()
+        },
+        knowledge_test_attempts={
+            req_id: [a for a in attempts if a[0] <= day]
+            for req_id, attempts in (knowledge_test_attempts or {}).items()
+        },
+    )
 
 
 def member_join_date(member) -> Optional[date]:
@@ -2975,6 +3192,7 @@ def _evaluate_member_compliance(
     held_sessions: Optional[Mapping[str, Sequence[HeldSession]]] = None,
     evaluation_credits: Optional[EvaluationCredits] = None,
     knowledge_test_attempts: Optional[KnowledgeTestCredits] = None,
+    count_excluded_month: bool = False,
 ) -> Tuple[str, Optional[float]]:
     """Evaluate a member's compliance status against a set of requirements.
 
@@ -2989,6 +3207,7 @@ def _evaluate_member_compliance(
             today,
             waivers=waivers,
             org_include_current_month=org_include_current_month,
+            count_excluded_month=count_excluded_month,
             join_date=join_date,
             shift_dates=shift_dates,
             held_sessions=held_sessions,
@@ -3053,6 +3272,9 @@ class ComplianceGrading:
     at_risk_threshold: float = 75.0
     threshold_type: str = "percentage"
     include_current_month: bool = True
+    # Whether an excluded current month's training still counts
+    # (counted_through).
+    count_excluded_month: bool = False
     # In resolution order (ordered_profiles); _find_matching_profile takes
     # the first match and re-applies the order for callers that do not.
     profiles: Tuple[ComplianceProfile, ...] = ()
@@ -3067,6 +3289,7 @@ class ComplianceGrading:
             at_risk_threshold=config.at_risk_threshold,
             threshold_type=config.threshold_type or "percentage",
             include_current_month=bool(config.include_current_month),
+            count_excluded_month=bool(getattr(config, "count_excluded_month", False)),
             profiles=tuple(ordered_profiles(config.profiles or [])),
         )
 
@@ -3187,6 +3410,20 @@ async def get_org_include_current_month(db: AsyncSession, org_id: str) -> bool:
     """
     config = await _load_compliance_config(db, org_id)
     return True if config is None else bool(config.include_current_month)
+
+
+async def get_org_month_rules(db: AsyncSession, org_id: str) -> Tuple[bool, bool]:
+    """``(include_current_month, count_excluded_month)`` from one config read.
+
+    The second is read only while a requirement excludes the current month
+    (:func:`counted_through`). With no compliance config, the month is
+    included; a requirement that excludes it on its own waits for month-end,
+    the default.
+    """
+    config = await _load_compliance_config(db, org_id)
+    if config is None:
+        return True, False
+    return bool(config.include_current_month), bool(config.count_excluded_month)
 
 
 async def count_active_requirements(db: AsyncSession, org_id: str) -> int:
@@ -3364,6 +3601,7 @@ async def compute_org_compliance_tally(
             member_grading.at_risk_threshold,
             grading.threshold_type,
             org_include_current_month=grading.include_current_month,
+            count_excluded_month=grading.count_excluded_month,
             join_date=member_join_date(member),
             shift_dates=shifts_by_user.get(str(member.id), []),
             held_sessions=held_sessions,
@@ -3398,6 +3636,8 @@ async def grade_org_members(
     org_id: str,
     today: date,
     config: Optional[ComplianceConfig] = None,
+    *,
+    expiry_as_of: Optional[date] = None,
 ) -> List[MemberCompliance]:
     """Grade every active, non-exempt member, keeping each requirement's detail.
 
@@ -3443,6 +3683,7 @@ async def grade_org_members(
         ComplianceGrading.from_config(config),
         waivers_by_user=await fetch_org_waivers(db, str(org_id)),
         held_sessions=await load_held_sessions(db, str(org_id), requirements),
+        expiry_as_of=expiry_as_of,
     )
 
 
@@ -3456,6 +3697,7 @@ async def grade_members(
     *,
     waivers_by_user: Mapping[str, Sequence[WaiverPeriod]],
     held_sessions: Mapping[str, Sequence[HeldSession]],
+    expiry_as_of: Optional[date] = None,
 ) -> List[MemberCompliance]:
     """Grade ``members`` against ``requirements``, in the order given.
 
@@ -3500,11 +3742,13 @@ async def grade_members(
                     today,
                     waivers=waivers_by_user.get(str(member.id), []),
                     org_include_current_month=grading.include_current_month,
+                    count_excluded_month=grading.count_excluded_month,
                     join_date=join_date,
                     shift_dates=shifts_by_user.get(str(member.id), []),
                     held_sessions=held_sessions,
                     evaluation_credits=evaluations_by_user.get(str(member.id), {}),
                     knowledge_test_attempts=kt_attempts_by_user.get(str(member.id), {}),
+                    expiry_as_of=expiry_as_of,
                 ),
             )
             for req in member_grading.requirements

@@ -93,18 +93,22 @@ from app.models.finance import (
     QuickBooksConnection,
     QuickBooksPosting,
 )
+from app.models.grant import GrantApplication, GrantBudgetItem
 from app.models.user import User
 from app.services import quickbooks_online_client as qbo
 from app.services.finance_service import (
+    _GRANT_ACCOUNTS_HINT,
     LIVE_POSTING_STATUSES,
     PAYMENT_CHECK,
     PAYMENT_PURCHASE,
     PAYMENT_REPORT,
     QB_EXPORT_IN_PROGRESS_WINDOW,
     FinanceService,
+    _needs_qb_name,
     _qb_amount,
     _resolve_category_accounts,
 )
+from app.services.grant_charges import line_label
 from app.utils.constant_time import text_equals
 from app.utils.member_names import format_display_name
 from app.utils.org_locks import QUICKBOOKS_EXPORT, lock_organization_scope
@@ -623,8 +627,9 @@ class _Payment:
     vendor: str
     day: str
     document_number: str
-    # (budget line id, amount), one per Purchase line.
-    lines: list[tuple[Optional[str], Decimal]]
+    # (budget line id, grant line id, amount), one per Purchase line. A line
+    # charges one or the other; a grant line posts to its own accounts.
+    lines: list[tuple[Optional[str], Optional[str], Decimal]]
     # An issued check: posted as a QuickBooks Check. ``check_number`` is
     # None when the check was issued with a blank one.
     is_check: bool = False
@@ -684,7 +689,13 @@ async def _load_payment(
             vendor,
             _local_day(pr.paid_at, tz),
             pr.request_number,
-            [(pr.budget_id, pr.actual_amount or pr.estimated_amount)],
+            [
+                (
+                    pr.budget_id,
+                    pr.grant_budget_item_id,
+                    pr.actual_amount or pr.estimated_amount,
+                )
+            ],
         )
 
     if posting.payment_type == PAYMENT_CHECK:
@@ -700,7 +711,9 @@ async def _load_payment(
             raise _NoLongerDue("The check is no longer issued")
         if cr.qb_exported_at is not None:
             raise _NoLongerDue("Sent in a CSV export file")
-        lines: list[tuple[Optional[str], Decimal]] = [(cr.budget_id, cr.amount)]
+        lines: list[tuple[Optional[str], Optional[str], Decimal]] = [
+            (cr.budget_id, cr.grant_budget_item_id, cr.amount)
+        ]
         if cr.expense_report_id:
             report = (
                 await db.execute(
@@ -720,7 +733,7 @@ async def _load_payment(
                     "CSV export"
                 )
             lines = [
-                (item.budget_id, item.amount)
+                (item.budget_id, item.grant_budget_item_id, item.amount)
                 for item in sorted(report.line_items, key=lambda i: i.id)
             ]
         return _Payment(
@@ -766,7 +779,7 @@ async def _load_payment(
             _local_day(er.paid_at, tz),
             er.report_number,
             [
-                (item.budget_id, item.amount)
+                (item.budget_id, item.grant_budget_item_id, item.amount)
                 for item in sorted(er.line_items, key=lambda i: i.id)
             ],
         )
@@ -815,6 +828,40 @@ async def _category_accounts(
     return out
 
 
+async def _grant_line_accounts(
+    db: AsyncSession, ctx: _RunContext, payment: _Payment
+) -> dict[str, tuple[str, str, str, Optional[str]]]:
+    """Grant line id -> (label, expense account, paid-from account, problem)
+    for the payment's grant lines in this department, with the problem codes
+    the category accounts use: a grant line posts to its own accounts, as
+    the CSV export does (finance_service._resolve_export_accounts)."""
+    wanted = sorted({line_id for _, line_id, _ in payment.lines if line_id})
+    if not wanted:
+        return {}
+    result = await db.execute(
+        select(GrantApplication, GrantBudgetItem)
+        .join(GrantBudgetItem, GrantBudgetItem.application_id == GrantApplication.id)
+        .where(
+            GrantBudgetItem.id.in_(wanted),
+            GrantApplication.organization_id == ctx.org_id,
+        )
+    )
+    out: dict[str, tuple[str, str, str, Optional[str]]] = {}
+    for application, line in result.all():
+        title, name = line_label(application, line)
+        account = (line.qb_account_name or "").strip()
+        offset = (line.qb_offset_account_name or "").strip()
+        problem: Optional[str] = None
+        if not account:
+            problem = "no_account"
+        elif not offset:
+            problem = "no_offset"
+        elif _needs_qb_name(account) or _needs_qb_name(offset):
+            problem = "payable_receivable"
+        out[line.id] = (f"Grant '{title}' line '{name}'", account, offset, problem)
+    return out
+
+
 _PROBLEM_TEXT = {
     "no_account": "has no QuickBooks account",
     "no_offset": "has no paid-from account",
@@ -845,8 +892,22 @@ async def _purchase_body(
     by_line = await _category_accounts(db, ctx)
     if not payment.lines:
         raise _NotPostable(f"{payment.document_number} has no lines")
+    by_grant_line = await _grant_line_accounts(db, ctx, payment)
     resolved: list[tuple[str, str, Decimal]] = []
-    for budget_id, amount in payment.lines:
+    for budget_id, grant_line_id, amount in payment.lines:
+        if grant_line_id is not None:
+            if grant_line_id not in by_grant_line:
+                raise _NotPostable(
+                    f"{payment.document_number}'s grant line was not found"
+                )
+            label, account, paid_from, problem = by_grant_line[grant_line_id]
+            if problem:
+                raise _NotPostable(
+                    f"{label} {_PROBLEM_TEXT.get(problem, 'cannot be posted')}. "
+                    f"{_GRANT_ACCOUNTS_HINT}"
+                )
+            resolved.append((account, paid_from, _qb_amount(amount)))
+            continue
         if budget_id is None or budget_id not in by_line:
             raise _NotPostable(
                 f"{payment.document_number} has a line with no budget line"
@@ -1240,7 +1301,7 @@ async def _send_due(
             )
             continue
         posting.vendor_name = payment.vendor[:300]
-        posting.amount = sum((amount for _, amount in payment.lines), Decimal("0"))
+        posting.amount = sum((amount for _, _, amount in payment.lines), Decimal("0"))
         await db.commit()
 
         while True:

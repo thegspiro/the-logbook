@@ -16,6 +16,9 @@ Recommended crontab (add to host or container cron):
 # Daily at 6:15 AM — medical screening expiry reminders
 15 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_expiry_reminders
 
+# Daily at 6:20 AM — medical clearance digest to medical screening viewers
+20 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_clearance_digest
+
 # Hourly — remind members of a medical screening scheduled for tomorrow, and on
 # the day for one booked too late for that; sends only 06:00-12:00 department time
 20 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
@@ -172,12 +175,13 @@ import copy
 import html as _html
 import time
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from loguru import logger
-from sqlalchemy import func, inspect, or_, select, update
+from sqlalchemy import and_, func, inspect, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.constants import position_slugs_for_offices
 from app.core.error_reporting import persist_task_error_log
 from app.core.utils import safe_error_detail
 from app.models.call_tracking import CallTrackingMode
@@ -198,6 +202,7 @@ from app.services.email_service import _redact_email
 from app.services.scheduling_module_config_service import department_seat_labels
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.shift_wording import shift_wording
+from app.services.suspension_policy import SuspensionPolicy
 from app.utils.email_providers import stored_email_section
 from app.utils.hours import hours_from_minutes
 from app.utils.org_timezone import (
@@ -308,6 +313,16 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "06:15",
         "cron": "15 6 * * *",
+    },
+    "medical_clearance_digest": {
+        "description": (
+            "Email medical screening viewers the members in medical-gated "
+            "seats over the next 14 days who will not be cleared on the day "
+            "(once a day per recipient)"
+        ),
+        "frequency": "daily",
+        "recommended_time": "06:20",
+        "cron": "20 6 * * *",
     },
     "medical_screening_appointment_reminders": {
         "description": (
@@ -666,6 +681,12 @@ SCHEDULE = {
         "recommended_time": "every hour",
         "cron": "35 * * * *",
     },
+    "attendance_waiver_closing_reminders": {
+        "description": "Warn the people who decide attendance waiver requests (training sessions and business meetings) about pending requests that will close undecided: a list two days before a request's last open day and another on that day (owner decision 2026-12-15), from 08:00 on the department's clock. One email and one in-app notice per decider for each list, under Training duties or Event duties. A request waiting on the member to confirm a moved session, or made inside the window, is left out. On the last day the Chief (and, for a meeting, the President) is told of any request still undecided (one made that day is told at filing instead), unless it is their own or they were already sent it. The member whose request waits on them (an officer's question, or a moved session to confirm) gets the same two reminders, in-app and by email. Once per request per warning.",
+        "frequency": "hourly",
+        "recommended_time": "every hour",
+        "cron": "40 * * * *",
+    },
     "attendance_waiver_decline_reminders": {
         "description": "Remind members who answered Not going to a training session or business meeting that counts against them, and have not asked to be excused, 24 hours before the request deadline, or at once for a later decline (owner decisions 2026-11-29 and 2026-11-30). Once per member per session, in-app and by email under Training reminders or Event reminders. Nothing for a department whose waiver policy is off.",
         "frequency": "every 15 minutes",
@@ -1001,12 +1022,64 @@ MEDICAL_STOCK_PERMISSIONS = ("inventory.manage", "inventory.manage_medical")
 DOMAIN_GEAR = "gear"
 DOMAIN_MEDICAL = "medical"
 
+# The positions that own the department's stock. ``inventory.manage`` is also
+# seeded on the Chief, Deputy and Assistant Chiefs, the President, the
+# Apparatus Officer and the Facilities Manager so they can work in the module,
+# and addressing stock alerts by that grant sent every one of them the daily
+# low-supplies email (owner decision, 2026-12-15: stock alerts go to the
+# Quartermaster and the EMS Supply Officer).
+STOCK_OWNER_POSITION_SLUGS: frozenset[str] = frozenset(
+    position_slugs_for_offices("quartermaster", "ems_supply_officer")
+)
+
+
+def _position_grants(user: User) -> set[str]:
+    granted: set[str] = set()
+    for role in user.roles or []:
+        granted.update(role.permissions or [])
+    return granted
+
+
+def _stock_owners(users: List[User], permissions: Sequence[str]) -> List[User]:
+    """Who hears about stock in the domain ``permissions`` guards.
+
+    The stock-owning positions that hold one of ``permissions`` by name. When
+    the department has given none of them the domain, whoever does own it
+    (see ``pick_duty_holders``), so an alert is never left with nobody to
+    receive it.
+    """
+    from app.core.permissions import holds_duty, pick_duty_holders
+
+    owners = [
+        user
+        for user in users
+        if any(role.slug in STOCK_OWNER_POSITION_SLUGS for role in user.roles or [])
+        and holds_duty(permissions, _position_grants(user))
+    ]
+    if owners:
+        return owners
+    return pick_duty_holders(users, permissions, _position_grants)
+
+
+async def _active_members_with_positions(
+    db_session: AsyncSession, organization_id: str
+) -> List[User]:
+    from sqlalchemy.orm import selectinload
+
+    result = await db_session.execute(
+        select(User)
+        .where(User.organization_id == organization_id)
+        .where(User.is_active.is_(True))
+        .options(selectinload(User.roles))
+    )
+    return list(result.scalars().all())
+
 
 async def _stock_alert_audiences(
     db_session: AsyncSession,
     organization_id: str,
 ) -> Dict[frozenset, List[User]]:
-    """Group the officers by the stock domains each may actually see.
+    """Group the stock owners by the stock domains each may actually see.
 
     An alert that spans both domains cannot simply widen its recipient list:
     the body is one rendered table, so adding medical-only officers to a
@@ -1016,41 +1089,35 @@ async def _stock_alert_audiences(
 
     Returns ``{frozenset({"gear", "medical"}): [...], frozenset({"medical"}):
     [...]}`` so a caller can render one message per audience containing only
-    that audience's rows. Someone holding both grants appears once, in the
+    that audience's rows. Someone owning both domains appears once, in the
     two-domain group, and so receives a single complete email rather than two
-    partial ones. Every officer is returned, whatever their email choices:
-    the bell copy reaches them all, and ``_quartermaster_emails`` picks out
-    who also receives the email.
+    partial ones. Each domain's owners come from ``_stock_owners``. Every
+    owner is returned, whatever their email choices: the bell copy reaches
+    them all, and ``_quartermaster_emails`` picks out who also receives the
+    email.
     """
-    from sqlalchemy.orm import selectinload
+    users = await _active_members_with_positions(db_session, organization_id)
+    # The broad grant covers gear, and medical too — a department running one
+    # supply line holds only this one.
+    gear_ids = {id(u) for u in _stock_owners(users, GEAR_STOCK_PERMISSIONS)}
+    medical_ids = {id(u) for u in _stock_owners(users, MEDICAL_STOCK_PERMISSIONS)}
 
-    from app.core.permissions import permission_matches
-
-    result = await db_session.execute(
-        select(User)
-        .where(User.organization_id == organization_id)
-        .where(User.is_active.is_(True))
-        .options(selectinload(User.roles))
-    )
+    from app.core.permissions import holds_duty
 
     audiences: Dict[frozenset, List[User]] = {}
-    for user in result.scalars().all():
-        granted: set[str] = set()
-        for role in user.roles or []:
-            granted.update(role.permissions or [])
-
+    for user in users:
         domains = set()
-        # The broad grant covers gear, and medical too — a department running
-        # one supply line holds only this one.
-        if permission_matches("inventory.manage", granted):
-            domains.update({DOMAIN_GEAR, DOMAIN_MEDICAL})
-        if permission_matches("inventory.manage_medical", granted):
+        if id(user) in gear_ids:
+            domains.add(DOMAIN_GEAR)
+            # A named gear grant covers medical as well. A wildcard holder
+            # reached gear only because nobody owns it, and medical may well
+            # have an owner of its own.
+            if holds_duty(GEAR_STOCK_PERMISSIONS, _position_grants(user)):
+                domains.add(DOMAIN_MEDICAL)
+        if id(user) in medical_ids:
             domains.add(DOMAIN_MEDICAL)
-        if not domains:
-            continue
-
-        audiences.setdefault(frozenset(domains), []).append(user)
-
+        if domains:
+            audiences.setdefault(frozenset(domains), []).append(user)
     return audiences
 
 
@@ -1077,11 +1144,11 @@ async def _stock_alert_recipients(
 ) -> list[User]:
     """The members this department put in charge of the stock being alerted on.
 
-    Resolved by permission rather than by a fixed list of role slugs, because
-    departments split the job differently: one may run everything through a
-    quartermaster, another gives medical supplies to an EMS supply officer and
-    uniforms to someone else. Whoever a department granted the permission to is
-    who hears about low stock and expiring lots.
+    The Quartermaster and EMS Supply Officer who hold the domain's grant, or
+    failing them whoever holds it (see ``_stock_owners``). The grant decides
+    the domain because departments split the job differently: one runs
+    everything through a quartermaster, another gives medical supplies to an
+    EMS supply officer.
 
     ``permissions`` is per-alert and matched as OR. Checking only
     ``inventory.manage`` excluded the ``ems_supply_officer`` role outright — it
@@ -1095,27 +1162,11 @@ async def _stock_alert_recipients(
     guard in ``_for_each_org``, which logged it and moved on. The alerts were
     silently undelivered rather than visibly broken.
 
-    Every officer is returned, whatever their email choices: callers give
+    Every owner is returned, whatever their email choices: callers give
     them all a bell copy and email only those ``_quartermaster_emails`` keeps.
     """
-    from sqlalchemy.orm import selectinload
-
-    from app.core.permissions import permission_matches_any
-
-    result = await db_session.execute(
-        select(User)
-        .where(User.organization_id == organization_id)
-        .where(User.is_active.is_(True))
-        .options(selectinload(User.roles))
-    )
-    recipients: list[User] = []
-    for user in result.scalars().all():
-        granted: set[str] = set()
-        for role in user.roles or []:
-            granted.update(role.permissions or [])
-        if permission_matches_any(permissions, granted):
-            recipients.append(user)
-    return recipients
+    users = await _active_members_with_positions(db_session, organization_id)
+    return _stock_owners(users, permissions)
 
 
 async def _refresh_if_expired(db: AsyncSession, org: Any) -> None:
@@ -1362,6 +1413,24 @@ async def run_medical_screening_expiry_reminders(db: AsyncSession) -> Dict[str, 
         return result.get("reminders_sent", 0)
 
     return await _for_each_org(db, "medical_screening_expiry_reminders", _process)
+
+
+async def run_medical_clearance_digest(db: AsyncSession) -> Dict[str, Any]:
+    """Email medical screening viewers who in a gated seat will not be cleared.
+
+    The module switch, the MEDICAL_CLEARANCE_DIGEST rule and the seat gate are
+    checked in ``MedicalClearanceDigestService.send_digest``; a second run the
+    same day is a no-op through ``medical_clearance_digest_sends``' unique key.
+    """
+    from app.services.medical_clearance_digest_service import (
+        MedicalClearanceDigestService,
+    )
+
+    async def _process(db_session, org):
+        result = await MedicalClearanceDigestService(db_session).send_digest(org.id)
+        return result.get("digests_sent", 0)
+
+    return await _for_each_org(db, "medical_clearance_digest", _process)
 
 
 async def run_medical_screening_appointment_reminders(
@@ -2034,14 +2103,18 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                 if not due_intervals:
                     continue
 
-                # Determine recipients once for all due intervals
+                # Determine recipients once for all due intervals. Current
+                # members, and suspended members where the department lets
+                # them attend -- the same audience as a manual reminder.
+                attending_statuses = SuspensionPolicy.for_org(org).event_statuses()
                 recipients = []
                 reminder_target = _resolve_event_reminder_target(event)
                 if reminder_target == "all":
                     users_result = await db.execute(
                         select(User)
                         .where(User.organization_id == str(org.id))
-                        .where(User.is_active.is_(True))
+                        .where(User.deleted_at.is_(None))
+                        .where(User.status.in_(attending_statuses))
                     )
                     recipients = list(users_result.scalars().all())
                     # Not a member on leave for a training session or business
@@ -2087,7 +2160,8 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                             select(User)
                             .where(User.id.in_(going_user_ids))
                             .where(User.organization_id == str(org.id))
-                            .where(User.is_active.is_(True))
+                            .where(User.deleted_at.is_(None))
+                            .where(User.status.in_(attending_statuses))
                         )
                         recipients = list(users_result.scalars().all())
 
@@ -2560,6 +2634,7 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
     from app.models.email_template import EmailTemplateType
     from app.models.notification import NotificationChannel, NotificationLog
     from app.models.training import (
+        WORKING_ASSIGNMENT_STATUSES,
         Shift,
         ShiftAssignment,
         ShiftAttendance,
@@ -2654,8 +2729,8 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                 officer_map = {str(u.id): u for u in ores.scalars().all()}
 
             att_count_map: dict[str, int] = {}
-            assigned_map: dict[str, list[str]] = {}
-            report_map: dict[tuple[str, str], set[str]] = {}
+            trainee_map: dict[str, list[str]] = {}
+            report_map: dict[str, set[str]] = {}
             checks_done_map: dict[str, set[str]] = {}
             if shift_ids:
                 ares = await db.execute(
@@ -2669,32 +2744,36 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                 asres = await db.execute(
                     select(ShiftAssignment.shift_id, ShiftAssignment.user_id)
                     .where(ShiftAssignment.shift_id.in_(shift_ids))
+                    .where(ShiftAssignment.is_training.is_(True))
                     .where(
-                        ShiftAssignment.assignment_status.notin_(
-                            ["declined", "cancelled"]
+                        ShiftAssignment.assignment_status.in_(
+                            WORKING_ASSIGNMENT_STATUSES
                         )
                     )
                 )
                 for sid, uid in asres.all():
-                    assigned_map.setdefault(str(sid), []).append(str(uid))
+                    trainee_map.setdefault(str(sid), []).append(str(uid))
 
                 rres = await db.execute(
                     select(
                         ShiftCompletionReport.shift_id,
-                        ShiftCompletionReport.officer_id,
                         ShiftCompletionReport.trainee_id,
                     ).where(ShiftCompletionReport.shift_id.in_(shift_ids))
                 )
-                for report_sid, officer_id, trainee_id in rres.all():
-                    report_map.setdefault(
-                        (str(report_sid), str(officer_id)), set()
-                    ).add(str(trainee_id))
+                for report_sid, trainee_id in rres.all():
+                    report_map.setdefault(str(report_sid), set()).add(str(trainee_id))
 
                 cres = await db.execute(
                     select(
                         ShiftEquipmentCheck.shift_id,
                         ShiftEquipmentCheck.template_id,
-                    ).where(ShiftEquipmentCheck.shift_id.in_(shift_ids))
+                    ).where(
+                        ShiftEquipmentCheck.shift_id.in_(shift_ids),
+                        # A saved draft is still outstanding, as
+                        # is_check_completed says and the crew's own
+                        # end-of-shift reminder already follows.
+                        ShiftEquipmentCheck.overall_status != "incomplete",
+                    )
                 )
                 # An ad-hoc check has no template, so it cannot satisfy one.
                 for check_sid, tid in cres.all():
@@ -2753,19 +2832,18 @@ async def run_post_shift_validation(db: AsyncSession) -> Dict[str, Any]:
                             t.name for t in eos_templates if str(t.id) not in done_ids
                         ]
 
-                # Check if any trainees on the shift still need
-                # a completion report from this officer
-                assigned_ids = assigned_map.get(str(shift.id), [])
-                reported_ids = report_map.get(
-                    (str(shift.id), str(shift.shift_officer_id)), set()
-                )
+                # The reports close-out will ask for: one per member in a
+                # training seat, whoever files it. The same rule as
+                # SchedulingService.missing_trainee_reports, batched here; a
+                # count of the whole crew told an officer with no trainee
+                # that reports were still needed.
+                reported_ids = report_map.get(str(shift.id), set())
                 missing_reports = len(
-                    [
+                    {
                         uid
-                        for uid in assigned_ids
+                        for uid in trainee_map.get(str(shift.id), [])
                         if uid not in reported_ids
-                        and uid != str(shift.shift_officer_id)
-                    ]
+                    }
                 )
 
                 shift_date_str = (
@@ -3019,15 +3097,23 @@ async def _reminded_by_event(
     Read from the reminders ``run_event_reminders`` actually logged, member
     by member, and not from the event existing or being set to remind: that
     job stamps an interval for the whole event, whoever was on it at the time.
-    Empty for a duty shift and for a sheet with no event.
+    Empty for a duty shift, for a sheet with no event, and for an event with
+    a volunteer setup time.
     """
     from app.models.notification import NotificationLog
     from app.services.event_staffing_service import sheet_event
+    from app.utils.volunteer_setup import owner_setup_minutes
 
     if getattr(shift, "is_outreach", False) is not True or not user_ids:
         return set()
     event = await sheet_event(db, str(shift.id), str(organization_id))
     if event is None or event.end_datetime is None:
+        return set()
+    # An event with a volunteer setup time (owner decision, 2026-12-17) tells
+    # its volunteers a different time from the public. The event's reminder
+    # gives the public start; only the sheet's gives the arrival time, so it
+    # is not held back, and nobody on such a sheet counts as reminded.
+    if owner_setup_minutes(event) > 0:
         return set()
 
     def aware(value: datetime) -> datetime:
@@ -3052,6 +3138,29 @@ async def _reminded_by_event(
         if expires_at is not None
         and abs(aware(expires_at) - current_expiry) < timedelta(minutes=1)
     }
+
+
+async def _public_start_after_setup(
+    db: AsyncSession, shift: Any, organization_id: str
+) -> Optional[datetime]:
+    """When the public arrives, for an outreach sheet that starts earlier to
+    set up; None for every other shift."""
+    from app.services.event_staffing_service import sheet_event
+    from app.utils.volunteer_setup import owner_setup_minutes
+
+    if getattr(shift, "is_outreach", False) is not True or shift.start_time is None:
+        return None
+    event = await sheet_event(db, str(shift.id), str(organization_id))
+    if event is None or event.start_datetime is None:
+        return None
+    if owner_setup_minutes(event) <= 0:
+        return None
+
+    def aware(value: datetime) -> datetime:
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+    public_start = aware(event.start_datetime)
+    return public_start if public_start > aware(shift.start_time) else None
 
 
 async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
@@ -3191,7 +3300,14 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             user_rows = await db.execute(
                                 select(User)
                                 .where(User.id.in_(member_ids))
-                                .where(User.is_active.is_(True))
+                                .where(User.deleted_at.is_(None))
+                                # A suspended member the department lets work
+                                # shifts is crew like anyone else.
+                                .where(
+                                    User.status.in_(
+                                        SuspensionPolicy.for_org(org).shift_statuses()
+                                    )
+                                )
                             )
                             user_map = {str(u.id): u for u in user_rows.scalars().all()}
                         for assignment in assignments:
@@ -3276,13 +3392,16 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             if shift.shift_date
                             else "Unknown"
                         )
+                        # to_local, not astimezone: MySQL can hand these back
+                        # naive, and a naive value is UTC, not the server's
+                        # own zone.
                         start_str = (
-                            shift.start_time.astimezone(org_tz).strftime("%H:%M")
+                            to_local(shift.start_time, org_tz).strftime("%H:%M")
                             if shift.start_time
                             else ""
                         )
                         end_str = (
-                            shift.end_time.astimezone(org_tz).strftime("%H:%M")
+                            to_local(shift.end_time, org_tz).strftime("%H:%M")
                             if shift.end_time
                             else ""
                         )
@@ -3296,6 +3415,22 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         msg_lines: list[str] = [
                             f"{wording.yours_on(shift_date_str)} starts at {start_str}.",
                         ]
+                        # A sheet that starts ahead of its event to set up
+                        # (owner decision, 2026-12-17) is not when the event
+                        # starts: the event's own reminder gives the public
+                        # start, and the two must not disagree.
+                        public_start = await _public_start_after_setup(
+                            db, shift, org_id
+                        )
+                        if public_start is not None:
+                            public_str = to_local(public_start, org_tz).strftime(
+                                "%H:%M"
+                            )
+                            msg_lines[0] = (
+                                f"{wording.yours_on(shift_date_str)}: volunteers "
+                                f"arrive at {start_str} to set up. The event "
+                                f"starts at {public_str}."
+                            )
                         if apparatus_name:
                             msg_lines.append(f"Apparatus: {apparatus_name}")
                         if roster:
@@ -3384,6 +3519,9 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         ):
                             try:
                                 from app.services.email_template_service import (
+                                    DEFAULT_SHIFT_REMINDER_COPY_HTML,
+                                    DEFAULT_SHIFT_REMINDER_COPY_SUBJECT,
+                                    DEFAULT_SHIFT_REMINDER_COPY_TEXT,
                                     DEFAULT_SHIFT_REMINDER_HTML,
                                     DEFAULT_SHIFT_REMINDER_SUBJECT,
                                     DEFAULT_SHIFT_REMINDER_TEXT,
@@ -3392,8 +3530,16 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                     TABLE_STYLE,
                                     TD_STYLE,
                                 )
+                                from app.utils.external_recipients import (
+                                    dedupe_addresses,
+                                )
 
-                                cc_emails = reminder_cfg.get("cc_emails", [])
+                                # One roster per mailbox: the settings
+                                # screen refuses an exact repeat only, so
+                                # the same address can be saved in two cases.
+                                copy_emails = dedupe_addresses(
+                                    reminder_cfg.get("cc_emails")
+                                )
                                 email_svc = EmailService(organization=org)
 
                                 checklist_html = ""
@@ -3511,7 +3657,6 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                             subject=r_subject,
                                             html_body=r_html,
                                             text_body=r_text,
-                                            cc_emails=cc_emails or None,
                                             db=db,
                                             template_type="shift_reminder",
                                         )
@@ -3523,6 +3668,53 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                             _redact_email(email),
                                             email_err,
                                         )
+
+                                # The copied addresses get one roster for the
+                                # shift. They used to be a CC on every member's
+                                # reminder: one email per crew member (owner
+                                # decision 2026-12-16, SCH2-99). Rendered from
+                                # the code default, with no db, because the
+                                # department's stored reminder template speaks
+                                # to one member about their own seat.
+                                if copy_emails:
+                                    (
+                                        c_subject,
+                                        c_html,
+                                        c_text,
+                                    ) = await email_svc._render_with_fallback(
+                                        template_type=EmailTemplateType.SHIFT_REMINDER,
+                                        context={
+                                            "shift_date": shift_date_str,
+                                            "shift_start": start_str,
+                                            "time_range": time_range,
+                                            "apparatus_html": apparatus_html,
+                                            "apparatus_text": apparatus_text,
+                                            "roster_html": roster_html,
+                                            "roster_text": roster_text,
+                                            "checklist_html": checklist_html,
+                                            "checklist_text": checklist_text,
+                                            **wording.template_context(),
+                                        },
+                                        default_subject=DEFAULT_SHIFT_REMINDER_COPY_SUBJECT,
+                                        default_html=DEFAULT_SHIFT_REMINDER_COPY_HTML,
+                                        default_text=DEFAULT_SHIFT_REMINDER_COPY_TEXT,
+                                    )
+                                    for address in copy_emails:
+                                        try:
+                                            await email_svc.send_email(
+                                                to_emails=[address],
+                                                subject=c_subject,
+                                                html_body=c_html,
+                                                text_body=c_text,
+                                                db=db,
+                                                apply_template_copies=False,
+                                            )
+                                        except Exception as email_err:
+                                            logger.error(
+                                                "Shift roster copy failed for {}: {}",
+                                                _redact_email(address),
+                                                email_err,
+                                            )
                             except Exception as e:
                                 logger.error(
                                     "Failed to send shift reminder emails for shift {}: {}",
@@ -3672,6 +3864,9 @@ async def run_end_of_shift_checklist_reminders(
                 # Exclude inactive users — matches run_shift_reminders (a
                 # member assigned before being deactivated should not
                 # receive reminders); previously missing here (CRON2-31-5).
+                # Current members only, even where the department lets a
+                # suspended member work shifts: a suspended sign-in is
+                # read-only and cannot submit the checklist this asks for.
                 .where(User.is_active)
             )
             for sid, uid in asres.all():
@@ -3883,10 +4078,31 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                 .where(Shift.organization_id == str(org.id))
                 .where(Shift.end_time.isnot(None))
                 .where(Shift.end_time <= now)
-                .where(Shift.end_time >= lookback)
             )
             if require_finalized:
-                shifts_query = shifts_query.where(Shift.is_finalized.is_(True))
+                # The summary waits for the officer, so the window has to
+                # follow the officer too: a shift finalized the next morning
+                # ended outside any lookback measured from its end, and its
+                # crew never got a summary. member_summaries_sent keeps a
+                # shift that is reopened and finalized again from repeating.
+                #
+                # Only a shift that was on the schedule before it ended is
+                # admitted that way. A history import writes finalized shifts
+                # for dates long past with finalized_at set to the moment of
+                # the import; without the created_at test every imported
+                # shift would send its whole crew a summary.
+                shifts_query = shifts_query.where(
+                    Shift.is_finalized.is_(True),
+                    or_(
+                        Shift.end_time >= lookback,
+                        and_(
+                            Shift.finalized_at >= lookback,
+                            Shift.created_at <= Shift.end_time,
+                        ),
+                    ),
+                )
+            else:
+                shifts_query = shifts_query.where(Shift.end_time >= lookback)
             shifts_result = await db.execute(shifts_query)
             shifts = list(shifts_result.scalars().all())
 
@@ -5334,6 +5550,21 @@ async def run_attendance_waiver_expiry(db: AsyncSession) -> Dict[str, Any]:
     return result
 
 
+async def run_attendance_waiver_closing_reminders(db: AsyncSession) -> Dict[str, Any]:
+    """Warn deciders about waiver requests that will close undecided.
+
+    See app/services/attendance_waiver_closing_reminders.py. Sweeps every
+    department and commits each claim itself; a second run lists nothing again.
+    """
+    from app.services.attendance_waiver_closing_reminders import (
+        AttendanceWaiverClosingReminders,
+    )
+
+    result = await AttendanceWaiverClosingReminders(db).sweep()
+    result["task"] = "attendance_waiver_closing_reminders"
+    return result
+
+
 async def run_attendance_waiver_decline_reminders(db: AsyncSession) -> Dict[str, Any]:
     """Remind members who declined a session that counts to ask to be excused.
 
@@ -5717,10 +5948,15 @@ async def run_recover_stranded_message_deliveries(db: AsyncSession) -> Dict[str,
             await delivery.deliver(message, only_user_ids=deliverable)
             recovered += 1
         except Exception as e:  # pragma: no cover - defensive
+            # The type, not the text: `_targeted_users` is called directly
+            # here rather than through `MessageDeliveryService.deliver()`
+            # (which already logs this same failure type-only), so whatever
+            # it — or the session itself — raises can still carry a member's
+            # address (pitfall #33).
             logger.warning(
                 "Failed to recover stranded deliveries for message {}: {}",
                 message_id,
-                e,
+                type(e).__name__,
             )
             failed += 1
             try:
@@ -5882,8 +6118,12 @@ async def run_retry_message_deliveries(db: AsyncSession) -> Dict[str, Any]:
             await delivery.deliver(message, only_user_ids=deliverable)
             retried += 1
         except Exception as e:  # pragma: no cover - defensive
+            # The type, not the text: see the identical comment in
+            # run_recover_stranded_message_deliveries above (pitfall #33).
             logger.warning(
-                "Failed to retry deliveries for message {}: {}", message_id, e
+                "Failed to retry deliveries for message {}: {}",
+                message_id,
+                type(e).__name__,
             )
             failed += 1
             try:
@@ -6264,9 +6504,13 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
                         else ""
                     )
                 ),
+                db=db_session,
+                template_type="inventory_low_stock",
             )
             if success_count > 0:
                 alerts_sent += 1
+        # The message-history rows the sends above wrote.
+        await db_session.commit()
 
         # No text, deliberately. Reordering is a purchasing decision a
         # quartermaster makes during business hours against the itemised,
@@ -6411,9 +6655,13 @@ async def run_inventory_audit_digest(db: AsyncSession) -> Dict[str, Any]:
                 f"{len(due)} storage area(s) are due an NFC shelf audit. "
                 f"Open Shelf Audit: {audit_url}"
             ),
+            db=db_session,
+            template_type="inventory_shelf_audit_due",
         )
         if success_count <= 0:
-            # Not recorded, so tomorrow's check tries again.
+            # Not recorded, so tomorrow's check tries again. The commit keeps
+            # the FAILED message-history row the send wrote.
+            await db_session.commit()
             return 0
 
         db_session.add(
@@ -6614,6 +6862,8 @@ async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
                     f"You have {len(user_checkouts)} overdue equipment"
                     f" item(s). Please return them as soon as possible."
                 ),
+                db=db_session,
+                template_type="inventory_overdue_checkout",
             )
             if success_count > 0:
                 alerts_sent += 1
@@ -6631,7 +6881,8 @@ async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
                         delivered=True,
                     )
                 )
-                await db_session.commit()
+            # Keeps the message-history row of a failed send as well.
+            await db_session.commit()
 
         return alerts_sent
 
@@ -6757,7 +7008,11 @@ async def run_nfpa_retirement_alerts(db: AsyncSession) -> Dict[str, Any]:
                     )
                     + ". Please check the inventory dashboard."
                 ),
+                db=db_session,
+                template_type="inventory_nfpa_retirement",
             )
+            # The message-history rows the send wrote.
+            await db_session.commit()
             if success_count > 0:
                 return 1
 
@@ -7133,8 +7388,12 @@ async def run_supply_expiration_alerts(db: AsyncSession) -> Dict[str, Any]:
                     f"{len(needs_reorder)} on apparatus have no replacement "
                     "stock on hand."
                 ),
+                db=db_session,
+                template_type="inventory_supply_expiration",
             )
             sent_any = sent_any or success_count > 0
+        # The message-history rows the sends above wrote.
+        await db_session.commit()
 
         return 1 if sent_any else 0
 
@@ -7665,6 +7924,9 @@ ROLLING_OCCURRENCE_FIELDS = (
     "is_draft",
     "organizer_id",
     "alternate_organizer_id",
+    # How early the series asks its volunteers to arrive, so an occurrence
+    # generated later opens its signup sheet at the same arrival time.
+    "volunteer_setup_minutes",
 )
 
 
@@ -9395,6 +9657,7 @@ TASK_RUNNERS = {
     "leave_request_upkeep": run_leave_request_upkeep,
     "cert_expiration_alerts": run_cert_expiration_alerts,
     "medical_screening_expiry_reminders": run_medical_screening_expiry_reminders,
+    "medical_clearance_digest": run_medical_clearance_digest,
     "medical_screening_appointment_reminders": (
         run_medical_screening_appointment_reminders
     ),
@@ -9435,6 +9698,7 @@ TASK_RUNNERS = {
         run_attendance_waiver_attachment_retention
     ),
     "attendance_waiver_expiry": run_attendance_waiver_expiry,
+    "attendance_waiver_closing_reminders": run_attendance_waiver_closing_reminders,
     "attendance_waiver_decline_reminders": run_attendance_waiver_decline_reminders,
     "stored_file_malware_scan": run_stored_file_malware_scan,
     "pending_file_deletions": run_pending_file_deletions,
@@ -9559,6 +9823,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "leave_request_upkeep": 86400,
     "cert_expiration_alerts": 86400,
     "medical_screening_expiry_reminders": 86400,
+    "medical_clearance_digest": 86400,
     "medical_screening_appointment_reminders": 3600,
     "action_item_reminders": 86400,
     # Checked daily; the weekly list keeps its own last-sent day per org.
@@ -9661,6 +9926,11 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # hour in each timezone. Idempotent: the expiry is guarded on status
     # pending under the request's lock (attendance_waiver_expiry.sweep).
     "attendance_waiver_expiry": 3600,
+    # Hourly, so each department's lists go out within the hour after 08:00
+    # on its own clock. Idempotent: each listed request claims its unique
+    # (request, stage) row before anything is sent
+    # (attendance_waiver_closing_reminders.sweep).
+    "attendance_waiver_closing_reminders": 3600,
     # Every 15 minutes, so a decline inside the last 24 hours before the
     # deadline is reminded within 15 minutes. Idempotent: each reminder claims
     # its unique (event, member, workflow) row before it sends

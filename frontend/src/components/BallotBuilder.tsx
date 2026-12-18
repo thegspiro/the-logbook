@@ -12,6 +12,7 @@
 
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../contexts/ConfirmContext';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import {
@@ -57,7 +58,7 @@ import {
   rootFontSizePx,
   type PopoverPlacement,
 } from '../utils/popoverPlacement';
-import { ElectionStatus, VoteType, BallotItemType, VictoryCondition as VC } from '../constants/enums';
+import { ElectionStatus, VoteType, BallotItemType, VictoryCondition as VC, VotingMethod } from '../constants/enums';
 
 // ─── Type color/icon/label maps ─────────────────────────────────
 
@@ -85,6 +86,7 @@ const VICTORY_CONDITION_OPTIONS: { value: VictoryCondition; label: string }[] = 
   { value: VC.MOST_VOTES, label: 'Most Votes (Plurality)' },
   { value: VC.MAJORITY, label: 'Majority (>50%)' },
   { value: VC.SUPERMAJORITY, label: 'Supermajority' },
+  { value: VC.TWO_THIRDS, label: 'Two-thirds (exactly 2/3)' },
   { value: VC.THRESHOLD, label: 'Threshold' },
 ];
 
@@ -122,6 +124,8 @@ const getVictoryLabel = (item: BallotItem) => {
       return `Supermajority (${item.victory_percentage ?? 67}%)`;
     case VC.MAJORITY:
       return 'Majority (>50%)';
+    case VC.TWO_THIRDS:
+      return 'Two-thirds';
     case VC.THRESHOLD:
       return `Threshold (${item.victory_percentage ?? ''}%)`;
     default:
@@ -130,6 +134,13 @@ const getVictoryLabel = (item: BallotItem) => {
 };
 
 // ─── SortableBallotCard ─────────────────────────────────────────
+
+interface QueuedBallotEdit {
+  edit: (items: BallotItem[]) => BallotItem[];
+  optimistic: boolean;
+  settings?: Pick<Election, 'voting_method' | 'allow_write_ins'>;
+  resolve: (saved: boolean) => void;
+}
 
 interface SortableBallotCardProps {
   item: BallotItem;
@@ -146,6 +157,8 @@ interface SortableBallotCardProps {
   onConfirmDelete: (id: string) => void;
   onCancelDelete: () => void;
   onUpdateItem: (id: string, updates: Partial<BallotItem>) => void;
+  /** Election positions no other ballot item is linked to yet. */
+  availablePositions: string[];
 }
 
 const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
@@ -162,8 +175,10 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
   onConfirmDelete,
   onCancelDelete,
   onUpdateItem,
+  availablePositions,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+  const { confirm } = useConfirm();
 
   const contentRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | undefined>(0);
@@ -199,12 +214,44 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
   const victoryLabel = getVictoryLabel(item);
 
   const hasOverride = !!item.victory_condition;
+  // Instant runoff reads no victory condition, and the server refuses one on
+  // a ranked candidate race. A leftover override stays visible so it can be
+  // switched off.
+  const isRankedRace =
+    item.vote_type === VoteType.CANDIDATE_SELECTION &&
+    (item.voting_method || election.voting_method) === VotingMethod.RANKED_CHOICE;
+
+  // A race with no position of its own may still be linked to one by its
+  // title or id, which is how its nominees are matched.
+  const needsPosition =
+    !item.position && !(election.positions ?? []).some((pos) => pos === item.title || pos === item.id);
+
+  // Turning a question into a ranked candidate race would carry its victory
+  // condition into a race that instant runoff decides, which the server
+  // refuses. The switch says so and clears the override in the same save.
+  const handleVoteTypeChange = async (voteType: string) => {
+    const becomesRankedRace =
+      voteType === VoteType.CANDIDATE_SELECTION &&
+      (item.voting_method || election.voting_method) === VotingMethod.RANKED_CHOICE;
+    if (!becomesRankedRace || !hasOverride) {
+      onUpdateItem(item.id, { vote_type: voteType });
+      return;
+    }
+    const ok = await confirm({
+      title: 'Remove this item’s victory condition?',
+      message: `A ranked candidate race is decided by instant runoff, so the item’s own rule (${victoryLabel ?? 'override'}) will be removed.`,
+      confirmLabel: 'Switch and remove it',
+      cancelLabel: 'Keep Approve / Deny',
+    });
+    if (!ok) return;
+    onUpdateItem(item.id, { vote_type: voteType, victory_condition: undefined, victory_percentage: undefined });
+  };
 
   return (
     <div ref={setNodeRef} style={style} className="group">
-      <div className="card-secondary overflow-hidden transition-all">
+      <div className="card-secondary @container overflow-hidden transition-all">
         {/* ── Collapsed header row ── */}
-        <div className="flex items-center gap-3 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
           {/* Drag handle */}
           {!isLocked && (
             <button
@@ -223,22 +270,35 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
             {index + 1}
           </span>
 
-          {/* Type badge */}
-          <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium ${typeColor}`}>
-            <TypeIcon className="h-3.5 w-3.5" />
-            {typeLabel}
-          </span>
-
-          {/* From application badge */}
-          {item.prospect_package_id && (
-            <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-400">
-              <UserPlus className="h-3 w-3" />
-              Application
+          {/* Badges wrap among themselves, so they never push the action
+              buttons off the first line. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 @2xl:flex-none">
+            {/* Type badge */}
+            <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium ${typeColor}`}>
+              <TypeIcon className="h-3.5 w-3.5" />
+              {typeLabel}
             </span>
-          )}
 
-          {/* Title */}
-          <span className="text-theme-text-primary min-w-0 flex-1 truncate font-medium">{item.title}</span>
+            {/* From application badge */}
+            {item.prospect_package_id && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-400">
+                <UserPlus className="h-3 w-3" />
+                Application
+              </span>
+            )}
+          </div>
+
+          {/* Title. Shares the row only in a card of 42rem or more: in a
+              phone's card, or a tablet's beside the side navigation, the
+              badges and action buttons left a one-row title zero pixels
+              wide, so there it takes a line of its own under them, aligned
+              with the summary pills. */}
+          <span
+            className="text-theme-text-primary order-last min-w-0 basis-full pl-[3.25rem] font-medium break-words @max-2xl:line-clamp-2 @2xl:order-none @2xl:flex-1 @2xl:truncate @2xl:pl-0"
+            title={item.title}
+          >
+            {item.title}
+          </span>
 
           {/* Action buttons */}
           <div className="flex shrink-0 items-center gap-1">
@@ -392,13 +452,44 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                   id={`ballot-item-vote-type-${item.id}`}
                   className={selectClass}
                   value={item.vote_type}
-                  onChange={(e) => onUpdateItem(item.id, { vote_type: e.target.value })}
+                  onChange={(e) => void handleVoteTypeChange(e.target.value)}
                   disabled={isLocked}
                 >
                   <option value={VoteType.APPROVAL}>Approve / Deny</option>
                   <option value={VoteType.CANDIDATE_SELECTION}>Candidate Selection</option>
                 </select>
               </div>
+
+              {/* A race takes its nominees from a configured position, so a
+                  question turned into a race needs one picked here. */}
+              {item.vote_type === VoteType.CANDIDATE_SELECTION && (election.positions?.length ?? 0) > 0 && (
+                <div>
+                  <label htmlFor={`ballot-item-position-${item.id}`} className={labelClass}>
+                    Position
+                  </label>
+                  <select
+                    id={`ballot-item-position-${item.id}`}
+                    className={selectClass}
+                    value={item.position ?? ''}
+                    onChange={(e) => onUpdateItem(item.id, { position: e.target.value || undefined })}
+                    disabled={isLocked}
+                    aria-describedby={needsPosition ? `ballot-item-position-hint-${item.id}` : undefined}
+                  >
+                    <option value="">Select position...</option>
+                    {item.position && <option value={item.position}>{item.position}</option>}
+                    {availablePositions.map((pos) => (
+                      <option key={pos} value={pos}>
+                        {pos}
+                      </option>
+                    ))}
+                  </select>
+                  {needsPosition && (
+                    <p id={`ballot-item-position-hint-${item.id}`} className="text-theme-text-muted mt-1 text-xs">
+                      Candidates are nominated for a position. Pick the one this race fills.
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Who Can Vote */}
               <div>
@@ -457,41 +548,49 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
               <h4 className="text-theme-text-muted mb-3 text-xs font-semibold tracking-wider uppercase">
                 Approval Rules
               </h4>
-              <div className="mb-3 flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  id={`override_${item.id}`}
-                  checked={hasOverride}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      const condition = election.victory_condition ?? VC.MOST_VOTES;
-                      const needsPercentage = condition === VC.SUPERMAJORITY || condition === VC.THRESHOLD;
-                      onUpdateItem(item.id, {
-                        victory_condition: condition,
-                        // The percentage input renders "?? 67" as its default,
-                        // and the backend rejects a supermajority item with no
-                        // percentage (422) — persist the displayed default so
-                        // what the user sees is what is submitted.
-                        victory_percentage: needsPercentage
-                          ? (election.victory_percentage ?? 67)
-                          : election.victory_percentage,
-                      });
-                    } else {
-                      onUpdateItem(item.id, {
-                        victory_condition: undefined,
-                        victory_percentage: undefined,
-                      });
-                    }
-                  }}
-                  disabled={isLocked}
-                  className="border-theme-input-border h-4 w-4 rounded text-red-600"
-                />
-                <label htmlFor={`override_${item.id}`} className="text-theme-text-secondary text-sm">
-                  Override election default
-                </label>
-              </div>
+              {isRankedRace && (
+                <p className="text-theme-text-muted mb-3 text-sm">
+                  Decided by instant runoff: the candidate holding a majority of the ballots still counted wins, so this
+                  race cannot set its own victory condition.
+                </p>
+              )}
+              {(!isRankedRace || hasOverride) && (
+                <div className="mb-3 flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id={`override_${item.id}`}
+                    checked={hasOverride}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        const condition = election.victory_condition ?? VC.MOST_VOTES;
+                        const needsPercentage = condition === VC.SUPERMAJORITY || condition === VC.THRESHOLD;
+                        onUpdateItem(item.id, {
+                          victory_condition: condition,
+                          // The percentage input renders "?? 67" as its default,
+                          // and the backend rejects a supermajority item with no
+                          // percentage (422) — persist the displayed default so
+                          // what the user sees is what is submitted.
+                          victory_percentage: needsPercentage
+                            ? (election.victory_percentage ?? 67)
+                            : election.victory_percentage,
+                        });
+                      } else {
+                        onUpdateItem(item.id, {
+                          victory_condition: undefined,
+                          victory_percentage: undefined,
+                        });
+                      }
+                    }}
+                    disabled={isLocked}
+                    className="border-theme-input-border h-4 w-4 rounded text-red-600"
+                  />
+                  <label htmlFor={`override_${item.id}`} className="text-theme-text-secondary text-sm">
+                    Override election default
+                  </label>
+                </div>
+              )}
 
-              {hasOverride ? (
+              {isRankedRace && !hasOverride ? null : hasOverride ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor={`ballot-item-victory-condition-${item.id}`} className={labelClass}>
@@ -512,6 +611,12 @@ const SortableBallotCard: React.FC<SortableBallotCardProps> = ({
                           item.victory_percentage == null
                         ) {
                           updates.victory_percentage = 67;
+                        }
+                        // Two-thirds is an exact fraction with no percentage;
+                        // a leftover one would print beside it on the
+                        // pre-meeting package as though it were the bar.
+                        if (condition === VC.TWO_THIRDS) {
+                          updates.victory_percentage = undefined;
                         }
                         onUpdateItem(item.id, updates);
                       }}
@@ -580,6 +685,11 @@ interface BallotBuilderProps {
    * apply — every member, check-in required.
    */
   eligibilityDefaults?: EligibilityDefaults | undefined;
+  /**
+   * Told whenever ballot changes start or finish saving, so the page can
+   * keep the election from opening on a ballot that is still being written.
+   */
+  onPendingSavesChange?: ((pending: boolean) => void) | undefined;
 }
 
 /** The template picker's width where the screen allows it. */
@@ -590,6 +700,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   election,
   onUpdate,
   eligibilityDefaults = DEFAULT_ELIGIBILITY,
+  onPendingSavesChange,
 }) => {
   const blankCustomForm = useCallback(
     (): Partial<BallotItem> => ({
@@ -622,6 +733,25 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   const [savedTemplates, setSavedTemplates] = useState<SavedBallotTemplate[]>([]);
   const [ballotItems, setBallotItems] = useState<BallotItem[]>(election.ballot_items || []);
   const [saving, setSaving] = useState(false);
+  // Ballot writes replace the whole list, and typing writes on every
+  // keystroke, so writes are serialized: each change is queued as an edit
+  // and applied to the ballot as the server last accepted it at the moment
+  // it is sent. The screen shows that ballot with the queued edits on top.
+  // A refused write drops only its own edits, so an item another write added
+  // meanwhile, or text typed after it, is never lost or overwritten.
+  const acceptedItemsRef = useRef<BallotItem[]>(election.ballot_items || []);
+  const saveQueueRef = useRef<QueuedBallotEdit[]>([]);
+  const drainingRef = useRef(false);
+  // A whole-ballot replacement (a saved template) gives every item a new id,
+  // so an edit to an outgoing card would match nothing once it lands. The
+  // cards are locked until it settles.
+  const [replacingBallot, setReplacingBallot] = useState(false);
+  // Items shown while their add is still saving. Their cards are read-only
+  // until it lands: if the add is refused, an edit queued against the item
+  // would match nothing and be lost behind a success toast.
+  const [pendingAddIds, setPendingAddIds] = useState<ReadonlySet<string>>(new Set());
+  const onPendingSavesChangeRef = useRef(onPendingSavesChange);
+  onPendingSavesChangeRef.current = onPendingSavesChange;
 
   // Template popover
   const [showTemplatePopover, setShowTemplatePopover] = useState(false);
@@ -661,8 +791,21 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     election.status === ElectionStatus.CLOSED ||
     election.status === ElectionStatus.CANCELLED;
 
-  // Positions already used by existing ballot items (one ballot item per position)
-  const usedPositions = useMemo(() => new Set(ballotItems.map((item) => item.position).filter(Boolean)), [ballotItems]);
+  // Positions already used by existing ballot items (one ballot item per
+  // position). A race saved without a position takes its nominees by its
+  // title or id (ballot_item_candidate_positions on the server,
+  // candidatesForItem on the ballot), so those claim a position too.
+  const usedPositions = useMemo(() => {
+    const used = new Set<string>();
+    for (const item of ballotItems) {
+      if (item.position) used.add(item.position);
+      else if (item.vote_type === VoteType.CANDIDATE_SELECTION) {
+        used.add(item.title);
+        used.add(item.id);
+      }
+    }
+    return used;
+  }, [ballotItems]);
 
   // Available positions that haven't been added to the ballot yet
   const availablePositions = useMemo(
@@ -761,13 +904,18 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   const handleApplySavedTemplate = async (template: SavedBallotTemplate) => {
     // Generate fresh IDs so applying a snapshot never carries identifiers
     // that may already be referenced by this draft's local UI state.
+    if (replacingBallot) return;
     const items = template.ballot_items.map((item) => ({ ...item, id: generateId() }));
-    if (
-      await saveItems(items, {
+    setReplacingBallot(true);
+    const replaced = await saveEdit(() => items, {
+      optimistic: false,
+      settings: {
         voting_method: template.voting_method,
         allow_write_ins: template.allow_write_ins,
-      })
-    ) {
+      },
+    });
+    setReplacingBallot(false);
+    if (replaced) {
       setShowTemplatePopover(false);
       setPendingSavedTemplateId(null);
       toast.success(`Applied "${template.name}"`);
@@ -785,26 +933,75 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     }
   };
 
-  const saveItems = useCallback(
-    async (items: BallotItem[], settings?: Pick<Election, 'voting_method' | 'allow_write_ins'>) => {
-      try {
-        setSaving(true);
-        const updated = await electionService.updateElection(electionId, {
-          ballot_items: items,
-          ...settings,
-        });
-        setBallotItems(items);
-        onUpdate(updated);
-        toast.success('Ballot items saved');
-        return true;
-      } catch (err: unknown) {
-        toast.error(getErrorMessage(err, 'Failed to save ballot items'));
-        return false;
-      } finally {
-        setSaving(false);
+  const showQueuedBallot = useCallback(() => {
+    setBallotItems(
+      saveQueueRef.current
+        .filter((entry) => entry.optimistic)
+        .reduce((items, entry) => entry.edit(items), acceptedItemsRef.current)
+    );
+  }, []);
+
+  const drainSaveQueue = useCallback(async () => {
+    if (drainingRef.current) return;
+    drainingRef.current = true;
+    setSaving(true);
+    onPendingSavesChangeRef.current?.(true);
+    try {
+      while (saveQueueRef.current.length > 0) {
+        // One edit per write. Batching typed edits saved requests but tied
+        // them together: one invalid value (a cleared title) took every
+        // valid change sent with it down too.
+        const first = saveQueueRef.current[0];
+        if (!first) break;
+        const batch = [first];
+        const items = batch.reduce((list, entry) => entry.edit(list), acceptedItemsRef.current);
+        let ok = false;
+        try {
+          const updated = await electionService.updateElection(electionId, {
+            ballot_items: items,
+            ...first.settings,
+          });
+          acceptedItemsRef.current = items;
+          onUpdate(updated);
+          toast.success('Ballot items saved');
+          ok = true;
+        } catch (err: unknown) {
+          toast.error(getErrorMessage(err, 'Failed to save ballot items'));
+        }
+        saveQueueRef.current = saveQueueRef.current.slice(batch.length);
+        showQueuedBallot();
+        batch.forEach((entry) => entry.resolve(ok));
       }
-    },
-    [electionId, onUpdate]
+    } finally {
+      drainingRef.current = false;
+      setSaving(false);
+      onPendingSavesChangeRef.current?.(false);
+    }
+  }, [electionId, onUpdate, showQueuedBallot]);
+
+  /**
+   * Queue a change to the ballot. ``optimistic`` shows it before the server
+   * accepts it; otherwise it appears once saved. Resolves true when saved.
+   */
+  const saveEdit = useCallback(
+    (
+      edit: (items: BallotItem[]) => BallotItem[],
+      options: { optimistic: boolean; settings?: Pick<Election, 'voting_method' | 'allow_write_ins'> }
+    ) =>
+      new Promise<boolean>((resolve) => {
+        saveQueueRef.current = [
+          ...saveQueueRef.current,
+          {
+            edit,
+            optimistic: options.optimistic,
+            resolve,
+            ...(options.settings ? { settings: options.settings } : {}),
+          },
+        ];
+        showQueuedBallot();
+        void drainSaveQueue();
+      }),
+    [drainSaveQueue, showQueuedBallot]
   );
 
   // ── Drag handlers ──
@@ -816,13 +1013,14 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const oldIndex = ballotItems.findIndex((i) => i.id === active.id);
-    const newIndex = ballotItems.findIndex((i) => i.id === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
-
-    const reordered = arrayMove(ballotItems, oldIndex, newIndex);
-    setBallotItems(reordered);
-    void saveItems(reordered);
+    void saveEdit(
+      (items) => {
+        const oldIndex = items.findIndex((i) => i.id === active.id);
+        const newIndex = items.findIndex((i) => i.id === over.id);
+        return oldIndex === -1 || newIndex === -1 ? items : arrayMove(items, oldIndex, newIndex);
+      },
+      { optimistic: true }
+    );
   };
 
   // ── Item CRUD ──
@@ -835,11 +1033,9 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   };
 
   const handleConfirmDelete = (id: string) => {
-    const updated = ballotItems.filter((item) => item.id !== id);
     setDeleteConfirmId(null);
     if (expandedItemId === id) setExpandedItemId(null);
-    setBallotItems(updated);
-    void saveItems(updated);
+    void saveEdit((items) => items.filter((item) => item.id !== id), { optimistic: true });
   };
 
   const handleCancelDelete = () => {
@@ -847,9 +1043,9 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   };
 
   const handleUpdateItem = (id: string, updates: Partial<BallotItem>) => {
-    const updated = ballotItems.map((item) => (item.id === id ? { ...item, ...updates } : item));
-    setBallotItems(updated);
-    void saveItems(updated);
+    void saveEdit((items) => items.map((item) => (item.id === id ? { ...item, ...updates } : item)), {
+      optimistic: true,
+    });
   };
 
   // ── Template handlers ──
@@ -880,8 +1076,15 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
       require_attendance: selectedTemplate.require_attendance,
     };
 
-    const updated = [...ballotItems, newItem];
-    await saveItems(updated);
+    // Shown at once, so the position it takes is reserved for any picker
+    // while it saves; a refused add disappears again with the error.
+    setPendingAddIds((ids) => new Set(ids).add(newItem.id));
+    await saveEdit((items) => [...items, newItem], { optimistic: true });
+    setPendingAddIds((ids) => {
+      const next = new Set(ids);
+      next.delete(newItem.id);
+      return next;
+    });
     setSelectedTemplate(null);
     setTemplateNameInput('');
     setShowTemplatePopover(false);
@@ -911,8 +1114,15 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
       require_attendance: customForm.require_attendance ?? eligibilityDefaults.default_require_attendance,
     };
 
-    const updated = [...ballotItems, newItem];
-    await saveItems(updated);
+    // Shown at once, so the position it takes is reserved for any picker
+    // while it saves; a refused add disappears again with the error.
+    setPendingAddIds((ids) => new Set(ids).add(newItem.id));
+    await saveEdit((items) => [...items, newItem], { optimistic: true });
+    setPendingAddIds((ids) => {
+      const next = new Set(ids);
+      next.delete(newItem.id);
+      return next;
+    });
     setShowCustomForm(false);
     setCustomForm(blankCustomForm());
   };
@@ -1003,6 +1213,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => void handleApplySavedTemplate(template)}
+                                      disabled={replacingBallot}
                                       className="btn-primary rounded px-2 py-1 text-xs"
                                     >
                                       Replace
@@ -1288,7 +1499,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                       index={index}
                       isExpanded={expandedItemId === item.id}
                       isDeleteConfirm={deleteConfirmId === item.id}
-                      isLocked={isLocked}
+                      isLocked={isLocked || replacingBallot || pendingAddIds.has(item.id)}
                       saving={saving}
                       election={election}
                       fallbackRules={eligibilityDefaults.rules}
@@ -1297,6 +1508,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
                       onConfirmDelete={handleConfirmDelete}
                       onCancelDelete={handleCancelDelete}
                       onUpdateItem={handleUpdateItem}
+                      availablePositions={availablePositions}
                     />
                   ))}
                 </div>

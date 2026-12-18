@@ -66,7 +66,7 @@ Skills Testing gives you:
 | Who                                  | Where                                                                                                                                              |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every member                         | **Training > Skills Testing**. Two tabs: **Available Tests** (tap one to start it) and **My Results**                                              |
-| Officers who manage training records | **Training Admin > Evaluations**. **Skills Test Templates** holds the skill sheets and the summary cards; **Skills Test Records** holds every test |
+| Officers who manage training records | **Training Administration > Evaluations**. **Skills Test Templates** holds the skill sheets and the summary cards; **Skills Test Records** holds every test |
 
 Your own results also appear on **My Training**, in the **Skills Tests**
 section.
@@ -105,8 +105,13 @@ buttons along the bottom of the card.
 
 **Who can do this:** officers with the **Manage training records** permission.
 
-Go to **Training Admin > Evaluations > Skills Test Templates** and select
+Go to **Training Administration > Evaluations > Skills Test Templates** and select
 **New Template**. (On a phone the button reads **New**.)
+
+_(2026-12-14)_ The template builder (new, edit and view) opens under the
+Administration header: the trail starts **⌂ › Administration**, then the
+ADMINISTRATION label and the template's title. It no longer has a back link;
+use the trail.
 
 > **Tip.** **Add from library** next to it copies a ready-made starter sheet,
 > which you can then edit.
@@ -295,11 +300,7 @@ The page shows:
 There is nothing to type into and no **Save** or **Publish**. Use **Print** for
 the blank sheet, or **Edit Template** to open the builder.
 
-> **Screenshot needed** (`09-41-template-read-only-view.png`): a published
-> template opened from the **View** icon: its name with **Print** and **Edit
-> Template** at the top right, the **Template Settings** card with the
-> **Published** badge, and the first section with its numbered steps and a
-> **Critical** badge.
+![A published skill template in read-only view with Print, Edit Template, settings and numbered criteria marked Critical](./images/09-41-template-read-only-view.png)
 
 **Editing a published template.** You can still edit it. Every save of a
 published template raises the version number by one, whether or not the
@@ -341,7 +342,7 @@ Start from either place:
 
 - **Training > Skills Testing > Available Tests** — tap a test. The **Start
   Skill Test** page opens with that sheet already chosen.
-- **Training Admin > Evaluations > Skills Test Records** — select **Start
+- **Training Administration > Evaluations > Skills Test Records** — select **Start
   Test** (officers).
 
 Then, on **Start Skill Test**:
@@ -411,6 +412,17 @@ or **Send back to examiner** on a test in which they are the candidate. The
 message reads _"You cannot validate your own skills test"_ (or _void_, or
 _return_). Another officer has to act on it.
 
+Since 2026-12-13 the screens no longer offer what would be refused. On your own
+result, **Officer actions** says **This is your own result. Another training
+officer has to accept, send back or void it: nobody decides their own
+evaluation.**, and shows no **Accept**, **Send back to examiner** or **Void
+result**. In **Skills Test Records** your own row reads **Another officer
+decides this one**, with no validate or void icon and no checkbox for bulk
+**Accept**. **Release** is still offered: releasing your own accepted result is
+allowed.
+
+![A training officer’s own result awaits another officer’s decision, with no accept, send-back or void actions](./images/09-42-own-result-officer-actions.png)
+
 ![Start skill test form with its template and candidate fields](./images/09-06-new-test-form.png)
 
 ### Test Statuses
@@ -425,9 +437,15 @@ _return_). Another officer has to act on it.
 
 ### Your scoring saves itself
 
-While a test is in progress, the scoring screen **saves on its own**. A locked
-phone or a closed tab does not lose your marks. The **Save** button still works
-if you want to save by hand.
+While a test is in progress, the scoring screen **saves on its own**, every
+30 seconds. The **Save** button still works if you want to save by hand.
+
+> **Check it yourself (CS6-F4).** The screen does not save on the way out.
+> Marks made in the last 30 seconds before you leave the page, refresh it,
+> lock the phone long enough for the browser to drop it, or close the tab are
+> lost. Select **Save** before you step away. The project owner decided on
+> 2026-12-15 that the screen will save unsaved marks on the way out; that is
+> not built yet.
 
 > **What if two people edit one test?** Neither one's work is silently thrown
 > away. If someone else saved the test after you opened it, your save is
@@ -826,7 +844,7 @@ authority validation exists to get, so there is no queue of your own tests.
 
 To work through tests other members ran:
 
-1. Go to **Training Admin > Evaluations > Skills Test Records**, or select the
+1. Go to **Training Administration > Evaluations > Skills Test Records**, or select the
    **Needs Validation** card on **Skills Test Templates**.
 2. Set the status filter to **Needs Validation**. A **Needs validation** badge
    also marks these rows in the full list.
@@ -869,6 +887,13 @@ lists and result page it keeps reading **Awaiting validation**, as on the day
 it was submitted _(2026-11-30; before, the list rows showed it as **Voided**)_.
 Tell the candidate yourself if they should test again.
 
+The **Void result** dialog and the help under the button say the same thing
+for a submission nobody has accepted _(2026-12-13)_: "It was never accepted, so
+it stops here and counts toward nothing", and under the reason box that the
+candidate is not shown it, because on their side the test still reads
+**Awaiting validation**. Before, they warned that the member could read the
+reason, which is true only for a result that had been accepted.
+
 ![Officer review queue — completed results awaiting validation, each row with its accept, notify and void controls and a bulk Accept above them](./images/09-11-validation-queue.png)
 
 ### Edge cases
@@ -891,7 +916,7 @@ Tell the candidate yourself if they should test again.
 
 ### Individual Test Results
 
-Go to **Training Admin > Evaluations > Skills Test Records** and select a
+Go to **Training Administration > Evaluations > Skills Test Records** and select a
 completed test to see:
 
 - The candidate and the examiner
@@ -949,14 +974,9 @@ _(2026-12-08)_ Three more screens do the same:
 - **A test opened from Skills Test Records** that fails to load shows the
   reason and **Try again** in place of a plain message.
 
-> **Screenshot needed** (`09-36-review-queue-load-failed.png`): Skills Test
-> Records with the **Needs Validation** filter after a failed load: the red
-> notice with its reason and **Try again** where the list would be, and no
-> "Nothing waiting on you".
+![Skills Test Records with Needs Validation selected shows a load failure and Try again](./images/09-36-review-queue-load-failed.png)
 
-> **Screenshot needed** (`09-37-templates-load-failed.png`): Skill Test
-> Templates after a failed load: the red notice and **Try again** instead of
-> "No templates found" and the library link.
+![Skill Test Templates shows a load failure and Try again instead of an empty list](./images/09-37-templates-load-failed.png)
 
 ### What the member sees
 
@@ -1002,7 +1022,7 @@ a recorded mark or turns a recorded pass into a fail.
 
 ## Skills Testing Summary Dashboard
 
-The summary is the row of cards across the top of **Training Admin >
+The summary is the row of cards across the top of **Training Administration >
 Evaluations > Skills Test Templates**. Only officers who can manage training
 records reach this page.
 
@@ -1042,7 +1062,7 @@ Assessment sheet and evaluate EMT **Firefighter Jake Thompson**.
 
 ### Part 1: Creating the Template
 
-Lt. Santos goes to **Training Admin > Evaluations > Skills Test Templates** and
+Lt. Santos goes to **Training Administration > Evaluations > Skills Test Templates** and
 selects **New Template**.
 
 **Template settings:**
@@ -1120,7 +1140,7 @@ Lt. Santos selects **Create Template**, reviews the draft, and selects
 
 ### Part 2: Administering the Test
 
-On evaluation day, Lt. Santos opens **Training Admin > Evaluations > Skills
+On evaluation day, Lt. Santos opens **Training Administration > Evaluations > Skills
 Test Records** and selects **Start Test**.
 
 1. **Select Template:** "Patient Assessment/Management — Trauma"
@@ -1483,12 +1503,24 @@ which is usually where you find that a result should not stand.
 | Action     | Use it for                                            | What happens                                                                                                                                                                                                                   |
 | ---------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Delete** | A **practice** run                                    | The record is removed. Done from the candidate's result page, or as **Discard** on the examiner's screen, not from the Records list                                                                                            |
-| **Void**   | A completed **official** result that should not stand | The record is **kept**, with your reason (at least 10 characters) and your name. It drops out of the totals, pass rate and average score, and **any requirement the pass completed is given back**. The member sees the reason |
+| **Void**   | A completed **official** result that should not stand | The record is **kept**, with your reason (at least 10 characters) and your name. It drops out of the totals, pass rate and average score, and **any requirement the pass completed is given back**. The member sees the reason (not for a submission nobody accepted: see below) |
 | **Cancel** | A test **abandoned part-way**, never scored           | Any partial marks are kept and the test is closed out. No reason is required                                                                                                                                                   |
 
 Choosing **Void result** opens a dialog that names the candidate and the test
 and asks for the reason. The confirm button stays greyed out until the reason
-is at least 10 characters, and the member can read what you write.
+is at least 10 characters. For a result that was accepted, the dialog says the
+member can read what you write. For a submission still awaiting validation it
+says the opposite: the member is not shown the reason, and the test still reads
+**Awaiting validation** to them _(2026-12-13)_. The project owner decided on
+2026-12-15 that the candidate's screen will read **Voided** and that they will
+get an in-app notice (SKT17-1); until that is built, tell them yourself.
+
+> **Check it yourself (CS6-9).** Voiding a pass gives back the requirement it
+> completed even when the member has another validated pass that also
+> credits it. If you void one of two passes, check the member's requirement
+> and mark it complete again from the other pass. The project owner decided
+> on 2026-12-15 that the requirement will stay met while another validated,
+> non-voided pass still credits it; that is not built yet.
 
 ![The Void test result dialog, saying the record stays in the member's history marked as voided, with an example reason typed in and the amber Void result button enabled](./images/09-28-void-result-dialog.png)
 
@@ -1690,7 +1722,7 @@ Under shift report sign-offs:
   are set by the department; see
   [Scheduling → Score Labels](./03-scheduling.md#score-labels).
 - When the report is **approved**, each demonstrated skill whose name matches
-  a skill under **Training Admin > Evaluations > Skill Evaluations** is
+  a skill under **Training Administration > Evaluations > Skill Evaluations** is
   recorded as a sign-off for the member, with its score. The member's
   competency history and the competency view update.
 - A skill with no matching name stays on the report but goes no further.
@@ -1730,7 +1762,7 @@ The competency view shows the new scores
 | Test shows FAIL but the score is above the passing mark         | Check whether **Require all critical criteria to pass** is ticked. If a critical step was not passed, the result is FAIL whatever the score                                                                                                                                                                        |
 | Candidate doesn't appear in the search                          | Type at least **two characters** of their name — nothing shows before that, and there is no way to browse everyone. Only the first 15 matches appear, so type more of the name. The candidate must also be an **active** member; check their account status                                                        |
 | The candidate search does not work for me                       | Looking up a candidate needs the **View training records** or **Manage training records** permission. Ask an administrator to add it to your position                                                                                                                                                              |
-| A member ran a test but nothing shows on the candidate's record | Expected. An official test run by a member who is not a training officer is a **submission** until an officer validates it. Open **Training Admin > Evaluations > Skills Test Records**, set the status filter to **Needs Validation**, and accept, send back or void it                                           |
+| A member ran a test but nothing shows on the candidate's record | Expected. An official test run by a member who is not a training officer is a **submission** until an officer validates it. Open **Training Administration > Evaluations > Skills Test Records**, set the status filter to **Needs Validation**, and accept, send back or void it                                           |
 | "You cannot validate your own skills test"                      | Separation of duties. You cannot sign off your own evaluation, even when someone else examined you. Another officer has to validate it                                                                                                                                                                             |
 | Validation is refused                                           | Practice runs are never recorded, so there is nothing to sign off. Voided results and tests still in progress are refused too: only a completed, official, unvoided test has a result to validate                                                                                                                  |
 | Template is archived — can I still see old tests?               | Yes. Each test keeps a copy of the sheet it was taken against. Archived templates just can't be used for new tests                                                                                                                                                                                                 |
@@ -1753,11 +1785,11 @@ If you are following older notes, an older recording or an SOP, these things
 have moved, been renamed or work differently.
 
 - **The officer screens moved.** Templates and test records are under
-  **Training Admin > Evaluations**, as **Skills Test Templates** and **Skills
+  **Training Administration > Evaluations**, as **Skills Test Templates** and **Skills
   Test Records**. There is no separate **Summary** tab: the summary is the row
   of cards on **Skills Test Templates**.
 - **Skill Evaluations moved** from **Training Admin > Setup** to **Training
-  Admin > Evaluations**.
+  Administration > Evaluations**.
 - **Any member can run an official test.** Before, only officers could, so
   every official result from before that change already counts as validated
   by its examiner. Nothing from that time lands in the review queue. If old

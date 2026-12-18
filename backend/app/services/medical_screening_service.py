@@ -7,7 +7,8 @@ records, and compliance tracking.
 
 import re
 from datetime import date, datetime, timedelta, timezone
-from typing import Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
+from decimal import Decimal
+from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from dateutil.relativedelta import relativedelta
 from sqlalchemy import Select, and_, or_, select
@@ -26,21 +27,43 @@ from app.schemas.medical_screening import (
     ComplianceRoster,
     ComplianceRosterRow,
     ComplianceSummary,
+    DutyClearanceState,
     ExpiringScreening,
     MyComplianceSummary,
+    ScreeningPositionCost,
     ScreeningRecordCreate,
     ScreeningRecordUpdate,
     ScreeningRequirementCreate,
+    ScreeningRequirementResponse,
     ScreeningRequirementUpdate,
     ScreeningSubject,
     ScreeningSubjects,
 )
+from app.services.screening_costs import (
+    PositionCost,
+    position_costs_for_storage,
+    stored_position_costs,
+)
+from app.services.screening_member_view import get_member_view
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import resolve_org_today
 
 _RECORD_SCAN_BATCH_SIZE = 256
+
+
+class PositionCostError(ValueError):
+    """A position price the department cannot use, naming which entry.
+
+    A ``ValueError`` so any caller that handles those still does; the
+    requirement endpoints answer it as a 422 on ``position_costs.<index>`` so
+    the form flags the row and an edit saves its other fields.
+    """
+
+    def __init__(self, index: int, message: str) -> None:
+        super().__init__(message)
+        self.index = index
 
 
 def _page(query: Select, skip: int, limit: Optional[int]) -> Select:
@@ -145,23 +168,40 @@ def _subject_key(record: ScreeningRecord) -> Tuple[str, str]:
     return ("prospect", str(record.prospect_id or ""))
 
 
+def _in_effect(record: ScreeningRecord, day: date) -> bool:
+    """Whether a result has taken effect by ``day``.
+
+    A result dated after ``day`` has not happened yet as of that day, so it
+    neither clears a member nor supersedes the result before it: an officer
+    who saves next week's pass today must not clear the member today. An
+    undated result keeps counting as it always has (it ranks lowest).
+    """
+    return record.completed_date is None or record.completed_date <= day
+
+
 def deciding_records(
     records: Iterable[ScreeningRecord],
+    as_of: date,
 ) -> Dict[Tuple[Tuple[str, str], str], ScreeningRecord]:
-    """The record that decides each (subject, requirement): its latest result.
+    """The record that decides each (subject, requirement) on ``as_of``.
 
     The same partition and ordering ``_grade`` uses — a result (passed,
     completed, waived or failed, ``_DECIDING_STATUSES``) linked to the
-    requirement, most recent by ``_recency`` — so the expiring list and the
-    grade agree (pitfall #29). A record any later result supersedes is not
-    an impending lapse, and a record linked to nothing decides nothing.
+    requirement and in effect by that day, most recent by ``_recency`` — so
+    the expiring list and the grade agree (pitfall #29). A record any later
+    result supersedes is not an impending lapse, and a record linked to
+    nothing decides nothing.
 
     This replaces a correlated SQL ``EXISTS``: the status is ciphertext since
     MS-18, so the database cannot tell a result from a booking.
     """
     latest: Dict[Tuple[Tuple[str, str], str], ScreeningRecord] = {}
     for record in records:
-        if record.requirement_id is None or record.status not in _DECIDING_STATUSES:
+        if (
+            record.requirement_id is None
+            or record.status not in _DECIDING_STATUSES
+            or not _in_effect(record, as_of)
+        ):
             continue
         key = (_subject_key(record), str(record.requirement_id))
         current = latest.get(key)
@@ -278,6 +318,11 @@ def _recency(record: ScreeningRecord) -> Tuple[date, datetime, str]:
 #: and the frontend's EXPIRING_SOON_DAYS.
 EXPIRING_SOON_DAYS = 30
 
+#: The three answers of :meth:`MedicalScreeningService.duty_clearance`.
+DUTY_CLEARED: DutyClearanceState = "cleared"
+DUTY_NOT_CLEARED: DutyClearanceState = "not_cleared"
+DUTY_NOT_APPLICABLE: DutyClearanceState = "not_applicable"
+
 
 def _grade(
     requirements: List[ScreeningRequirement],
@@ -314,6 +359,7 @@ def _grade(
             if r.requirement_id is not None
             and str(r.requirement_id) == str(req.id)
             and r.status in _DECIDING_STATUSES
+            and _in_effect(r, today)
         ]
         matching_records.sort(key=_recency, reverse=True)
 
@@ -375,6 +421,73 @@ def _grade(
     return items, compliant_count, expiring_soon_count, self_recorded_count
 
 
+def visit_cost(
+    requirement: ScreeningRequirement, position_ids: Optional[Set[str]]
+) -> Optional[Decimal]:
+    """What one visit costs for a holder of ``position_ids``; None if unpriced.
+
+    ``position_ids`` is the ids of the positions the member holds, or None for
+    an applicant, who holds none and pays the cost per visit. A price is held
+    to its position by id, so a renamed position keeps it and a removed one's
+    price applies to nobody. A member
+    holding several priced positions is charged the highest of them: the
+    forecast should not under-budget, and a physical that adds the tests one
+    position needs is the dearer one.
+    """
+    if position_ids:
+        matching = [
+            price.cost
+            for price in stored_position_costs(requirement.position_costs)
+            if price.position_id in position_ids
+        ]
+        if matching:
+            return max(matching)
+    standard = requirement.standard_cost
+    return Decimal(standard).quantize(Decimal("0.01")) if standard is not None else None
+
+
+#: The furthest ahead :meth:`MedicalScreeningService.expected_visits`
+#: projects. Every renewal of every member is built as an object, so the
+#: window is what bounds the work; a fiscal year planned from today never
+#: needs more, and an end date in year 9999 must not tie up the server.
+MAX_FORECAST_YEARS = 3
+
+
+def _visit_day(
+    record: ScreeningRecord, start: date, held_since: Optional[date]
+) -> Optional[date]:
+    """The day a record stands for a paid visit in the forecast, or None.
+
+    A booking on or after ``start``; or, with ``held_since``, a visit that
+    took place from then through ``start`` -- a visit marked done today
+    is still to be paid, and its renewal has moved on. A waiver is no visit, and a
+    booking left in the past was never kept or never updated.
+    """
+    if record.status == ScreeningStatus.SCHEDULED.value:
+        day = record.scheduled_date
+        return day if day is not None and day >= start else None
+    if held_since is None or record.status == ScreeningStatus.WAIVED.value:
+        return None
+    day = record.completed_date
+    return day if day is not None and held_since <= day <= start else None
+
+
+class ExpectedVisit(NamedTuple):
+    """One screening visit expected on a day, for the cost forecast.
+
+    ``requirement`` is ``None`` for a booking linked to no requirement, and
+    ``cost`` is ``None`` for a visit nothing prices (:func:`visit_cost`).
+    Deliberately carries no member id, name, position, status or result: the
+    forecast is finance's, and finance learns only that a visit will cost
+    something (owner decision 2026-12-16).
+    """
+
+    requirement: Optional[ScreeningRequirement]
+    cost: Optional[Decimal]
+    visit_on: date
+    booked: bool
+
+
 class MedicalScreeningService:
     """Service for medical screening operations."""
 
@@ -430,12 +543,144 @@ class MedicalScreeningService:
         )
         return screening_requirement
 
+    async def _settle_position_costs(
+        self,
+        organization_id: str,
+        entries: Optional[Sequence[ScreeningPositionCost]],
+    ) -> Optional[List[dict]]:
+        """The stored form of a requirement's position prices.
+
+        Raises :class:`PositionCostError` naming the refused entry. Each
+        position must be one the department has, by id, name or slug, and may
+        be priced once. A price on a position nobody can hold would never
+        apply, and the member it was meant for would be charged the standard
+        price instead, with nothing on any screen saying why.
+
+        The price is stored against the position's id with its current name,
+        so renaming the position later leaves the price where it was.
+        """
+        if not entries:
+            return None
+        names, by_exact, by_name, by_slug = await self._position_lookup(organization_id)
+        seen: Set[str] = set()
+        prices: List[PositionCost] = []
+        for index, entry in enumerate(entries):
+            position_id: Optional[str]
+            if entry.position_id:
+                # An id is taken as given or not at all: falling back to the
+                # name would move a removed position's price onto whichever
+                # position took that name since.
+                position_id = entry.position_id if entry.position_id in names else None
+                if position_id is None:
+                    raise PositionCostError(
+                        index,
+                        f"{entry.position!r} is no longer a position; remove "
+                        "this price or choose a current position.",
+                    )
+            else:
+                key = _role_key(entry.position)
+                # The name as typed beats the name with separators folded
+                # ("EMT-B" and "EMT B" can both exist), and a name beats a
+                # slug: a renamed position keeps its old slug,
+                # and a new position may since have taken its old name. Two
+                # positions on the same tier are a guess this refuses to make.
+                exact = entry.position.strip().casefold()
+                matches = (
+                    by_exact.get(exact) or by_name.get(key) or by_slug.get(key) or set()
+                )
+                if len(matches) > 1:
+                    raise PositionCostError(
+                        index,
+                        f"More than one position answers to {entry.position!r}; "
+                        "type the position's full name.",
+                    )
+                position_id = next(iter(matches), None)
+                if position_id is None:
+                    raise PositionCostError(
+                        index,
+                        f"No position named {entry.position!r}; price a "
+                        "position the department has.",
+                    )
+            if position_id in seen:
+                raise PositionCostError(
+                    index, f"{entry.position!r} is priced more than once."
+                )
+            seen.add(position_id)
+            prices.append(
+                PositionCost(
+                    names[position_id] or entry.position, entry.cost, position_id
+                )
+            )
+        return position_costs_for_storage(prices)
+
+    async def _position_lookup(
+        self, organization_id: str
+    ) -> Tuple[
+        Dict[str, str], Dict[str, Set[str]], Dict[str, Set[str]], Dict[str, Set[str]]
+    ]:
+        """This department's positions: id to name, then the exact name
+        (case-folded), the name key and the slug key to the ids answering to
+        each."""
+        rows = await self.db.execute(
+            select(Position.id, Position.name, Position.slug).where(
+                Position.organization_id == organization_id
+            )
+        )
+        # Name and slug both lead to the position, so "Interior Firefighter"
+        # and "interior_ff" are one position priced twice, not two.
+        names: Dict[str, str] = {}
+        by_exact: Dict[str, Set[str]] = {}
+        by_name: Dict[str, Set[str]] = {}
+        by_slug: Dict[str, Set[str]] = {}
+        for row_id, name, slug in rows.all():
+            names[str(row_id)] = name or slug or ""
+            if (name or "").strip():
+                by_exact.setdefault((name or "").strip().casefold(), set()).add(
+                    str(row_id)
+                )
+            if _role_key(name or ""):
+                by_name.setdefault(_role_key(name or ""), set()).add(str(row_id))
+            if _role_key(slug or ""):
+                by_slug.setdefault(_role_key(slug or ""), set()).add(str(row_id))
+        return names, by_exact, by_name, by_slug
+
+    async def present_requirements(
+        self,
+        organization_id: str,
+        requirements: Sequence[ScreeningRequirement],
+    ) -> List[ScreeningRequirementResponse]:
+        """Requirements as the API returns them, position prices named now.
+
+        A stored price carries the position's name from when it was saved; a
+        rename since would otherwise show the old name beside the position's
+        id, and a form editing that row would be editing a different position
+        from the one it shows. A price whose position is gone is flagged.
+        """
+        names, _, _, _ = await self._position_lookup(organization_id)
+        presented: List[ScreeningRequirementResponse] = []
+        for requirement in requirements:
+            response = ScreeningRequirementResponse.model_validate(requirement)
+            for price in response.position_costs:
+                current = names.get(price.position_id or "")
+                if current:
+                    price.position = current
+                else:
+                    price.position_removed = True
+            presented.append(response)
+        return presented
+
     async def create_requirement(
         self,
         organization_id: str,
         data: ScreeningRequirementCreate,
     ) -> ScreeningRequirement:
-        """Create a new screening requirement."""
+        """Create a new screening requirement.
+
+        Raises ``ValueError`` for a position price the department cannot use.
+        """
+        position_costs = await self._settle_position_costs(
+            organization_id, data.position_costs
+        )
         requirement = ScreeningRequirement(
             id=generate_uuid(),
             organization_id=organization_id,
@@ -446,6 +691,11 @@ class MedicalScreeningService:
             applies_to_roles=data.applies_to_roles,
             is_active=data.is_active,
             grace_period_days=data.grace_period_days,
+            required_for_duty=data.required_for_duty,
+            standard_reference=data.standard_reference,
+            standard_cost=data.standard_cost,
+            position_costs=position_costs,
+            billing_cadence=data.billing_cadence,
         )
         self.db.add(requirement)
         await self.db.flush()
@@ -466,10 +716,16 @@ class MedicalScreeningService:
         requirement = await self.get_requirement(requirement_id, organization_id)
         if not requirement:
             return None
+        updates = data.model_dump(exclude_unset=True)
+        if "position_costs" in updates:
+            # Replaced whole, through the same check a create gets.
+            updates["position_costs"] = await self._settle_position_costs(
+                organization_id, data.position_costs
+            )
         # name and screening_type are NOT NULL columns; an explicit null on
         # either used to reach db.flush() unguarded and 500 as a raw
         # IntegrityError instead of the clean 400 apply_updates raises.
-        apply_updates(requirement, data.model_dump(exclude_unset=True))
+        apply_updates(requirement, updates)
         await self.db.flush()
         # W71: as on create — `onupdate` expires updated_at at the flush, and the
         # response model's lazy read raised MissingGreenlet. The endpoint has
@@ -796,8 +1052,6 @@ class MedicalScreeningService:
         if record.scheduled_time is not None and record.scheduled_date is None:
             raise ValueError("Add the scheduled date for this appointment time.")
         if reviewed_by and data.status in ("passed", "failed", "waived"):
-            from datetime import datetime, timezone
-
             record.reviewed_by = reviewed_by
             record.reviewed_at = datetime.now(timezone.utc)
         # MS-7: whoever submits the status owns it. The edit form always sends
@@ -894,6 +1148,19 @@ class MedicalScreeningService:
             keys.update(
                 key for key in (_role_key(name or ""), _role_key(slug or "")) if key
             )
+        return held
+
+    async def _position_ids(self, organization_id: str) -> Dict[str, Set[str]]:
+        """Each member's position ids, scoped as :meth:`_position_keys` is."""
+        query = (
+            select(user_positions.c.user_id, Position.id)
+            .select_from(user_positions)
+            .join(Position, Position.id == user_positions.c.position_id)
+            .where(Position.organization_id == organization_id)
+        )
+        held: Dict[str, Set[str]] = {}
+        for member_id, position_id in (await self.db.execute(query)).all():
+            held.setdefault(str(member_id), set()).add(str(position_id))
         return held
 
     async def applicable_requirements(
@@ -1065,6 +1332,95 @@ class MedicalScreeningService:
             rows=[row for row in rows if standing is None or row.standing == standing],
         )
 
+    async def duty_clearance(
+        self,
+        organization_id: str,
+        user_ids: Iterable[str],
+        as_of: Optional[date] = None,
+    ) -> Dict[str, DutyClearanceState]:
+        """Whether each member is cleared for duty, and nothing more.
+
+        Cleared means every active requirement that is marked
+        ``required_for_duty`` *and* applies to the member's positions is met,
+        graded by :func:`_grade` — the one definition of "met" — so a member
+        inside a grace period is cleared, as they are compliant everywhere
+        else (pitfall #29). Requirements not marked for duty never count here.
+
+        A member with no duty requirement that applies is ``not_applicable``,
+        never ``cleared``: an empty set is not a passing set.
+
+        ``as_of`` grades on that date instead of the department's today, so a
+        caller can ask whether a member will still be cleared on the day of a
+        shift. Ids that are not members of this organization get no entry.
+
+        A record the member entered themselves is left out until a medical
+        screening person saves it, which clears ``self_recorded``.
+
+        Deliberately returns a state per member and no requirement names,
+        dates or results: callers show it to people who may see a
+        determination and not the screening behind it.
+        """
+        wanted = {str(user_id) for user_id in user_ids if user_id}
+        if not wanted:
+            return {}
+        member_rows = await self.db.execute(
+            select(User.id).where(
+                User.organization_id == organization_id,
+                User.id.in_(wanted),
+                User.deleted_at.is_(None),
+            )
+        )
+        members = [str(member_id) for member_id in member_rows.scalars().all()]
+        if not members:
+            return {}
+
+        duty = [
+            r
+            for r in await self.list_requirements(organization_id, is_active=True)
+            if r.required_for_duty
+        ]
+        if not duty:
+            return {member: DUTY_NOT_APPLICABLE for member in members}
+
+        held_by_member = (
+            await self._position_keys(organization_id)
+            if any(_requirement_roles(r) for r in duty)
+            else None
+        )
+        record_rows = await self.db.execute(
+            select(ScreeningRecord).where(
+                ScreeningRecord.organization_id == organization_id,
+                ScreeningRecord.user_id.in_(members),
+            )
+        )
+        by_user: Dict[str, List[ScreeningRecord]] = {}
+        for record in record_rows.scalars().all():
+            # A member's own entry does not clear them for duty until someone
+            # with medical access saves it (owner decision, 2026-12-14): it
+            # would otherwise let a member seat themselves past the gate, over
+            # an earlier failed result. Compliance views still count it, as
+            # they did before; _grade itself is unchanged.
+            if record.self_recorded:
+                continue
+            by_user.setdefault(str(record.user_id), []).append(record)
+
+        day = as_of or await resolve_org_today(self.db, organization_id)
+        states: Dict[str, DutyClearanceState] = {}
+        for member in members:
+            applicable = (
+                _applicable_requirements(duty, held_by_member.get(member, set()))
+                if held_by_member is not None
+                else duty
+            )
+            if not applicable:
+                states[member] = DUTY_NOT_APPLICABLE
+                continue
+            _, compliant, _, _ = _grade(applicable, by_user.get(member, []), day)
+            states[member] = (
+                DUTY_CLEARED if compliant == len(applicable) else DUTY_NOT_CLEARED
+            )
+        return states
+
     async def get_my_compliance_summary(
         self,
         organization_id: str,
@@ -1076,6 +1432,15 @@ class MedicalScreeningService:
         "compliant" rather than two that can drift apart. Everything naming a
         specific screening is discarded here — see ``MyComplianceSummary``.
         """
+        view = await get_member_view(self.db, organization_id)
+        clearance = (await self.duty_clearance(organization_id, [user_id])).get(
+            str(user_id), DUTY_NOT_APPLICABLE
+        )
+        if view == "determination":
+            # The department shows members only the determination: no count
+            # of requirements, nothing due, nothing that could hint at which.
+            return MyComplianceSummary(member_view=view, duty_clearance=clearance)
+
         full = await self.get_compliance_status(
             organization_id=organization_id,
             user_id=user_id,
@@ -1092,6 +1457,8 @@ class MedicalScreeningService:
         ]
 
         return MyComplianceSummary(
+            member_view=view,
+            duty_clearance=clearance,
             total_requirements=full.total_requirements,
             compliant_count=full.compliant_count,
             non_compliant_count=full.non_compliant_count,
@@ -1235,7 +1602,7 @@ class MedicalScreeningService:
         ]
         current = [
             record
-            for record in deciding_records(linked).values()
+            for record in deciding_records(linked, as_of=today).values()
             if record.status in _SATISFYING_STATUSES
         ]
 
@@ -1264,6 +1631,167 @@ class MedicalScreeningService:
             ]
         due.sort(key=lambda item: (item[2].due, str(item[0].id)))
         return due
+
+    async def expected_visits(
+        self,
+        organization_id: str,
+        start: date,
+        end: date,
+        *,
+        held_since: Optional[date] = None,
+    ) -> List[ExpectedVisit]:
+        """Every screening visit expected from ``start`` through ``end``.
+
+        Owner decision 2026-12-16: the forecast counts both what is booked and
+        what is due. So:
+
+        * **booked** -- a scheduled record dated in the window, for a current
+          member or an open applicant;
+        * **due** -- for each current member and each active requirement graded
+          on them (the roster's position scope), the next due date and each
+          renewal after it by the requirement's frequency. The due date is
+          ``screening_deadline``'s, the one every other screen uses (pitfall
+          #29); a member never screened, or whose latest result was a
+          failure, or who is overdue, is due on ``start``. Each booking for the
+          same member and requirement stands in for the earliest due visit, so
+          a booked renewal is not counted twice.
+
+        A booking after ``end`` still stands in for a due visit it covers --
+        the member is screened then, not at the due date -- but is not itself
+        returned.
+
+        With ``held_since``, visits that already took place from that day to
+        ``start`` itself are returned too, as booked: a clinic billing
+        monthly or quarterly has not been paid for them yet. They change no
+        renewal, which already counts from the latest result.
+
+        Applicants are counted only when booked: whether they join is not
+        known, and the pipeline books their screening when it is needed.
+        """
+        if end < start:
+            return []
+        if end > start + relativedelta(years=MAX_FORECAST_YEARS):
+            raise ValueError(
+                "Screening costs can be forecast at most three years ahead; "
+                "this period ends later."
+            )
+        # A booking against a requirement deactivated since is still a visit
+        # the department will pay for at that requirement's price; only the
+        # due visits come from the active ones.
+        every_requirement = await self.list_requirements(organization_id)
+        by_id = {str(req.id): req for req in every_requirement}
+        requirements = [req for req in every_requirement if req.is_active]
+        subjects = await self.list_subjects(organization_id)
+        members = {str(m.id) for m in subjects.members}
+        prospects = {str(p.id) for p in subjects.prospects}
+        held_by_member = await self._position_keys(organization_id)
+        ids_by_member = await self._position_ids(organization_id)
+        records = await self.list_records(organization_id)
+        today = await resolve_org_today(self.db, organization_id)
+
+        visits: List[ExpectedVisit] = []
+        booked_on: Dict[Tuple[str, str], List[date]] = {}
+        for record in records:
+            visit_on = _visit_day(record, start, held_since)
+            if visit_on is None:
+                continue
+            # Only a booking needs its subject to still be here: a visit
+            # already held is billed whether or not the member has left or
+            # the applicant withdrawn since.
+            booking = record.status == ScreeningStatus.SCHEDULED.value
+            positions: Optional[Set[str]]
+            if record.user_id:
+                if booking and str(record.user_id) not in members:
+                    continue
+                positions = ids_by_member.get(str(record.user_id), set())
+            elif not booking or str(record.prospect_id or "") in prospects:
+                positions = None
+            else:
+                continue
+            requirement = (
+                by_id.get(str(record.requirement_id))
+                if record.requirement_id is not None
+                else None
+            )
+            if visit_on <= end:
+                visits.append(
+                    ExpectedVisit(
+                        requirement,
+                        visit_cost(requirement, positions) if requirement else None,
+                        visit_on,
+                        True,
+                    )
+                )
+            if requirement is not None and record.user_id and booking:
+                key = (str(record.user_id), str(requirement.id))
+                booked_on.setdefault(key, []).append(visit_on)
+
+        # A visit held and awaiting review grades nothing yet
+        # (``deciding_records`` skips it, as compliance must), but it is a
+        # visit the member has had. When it is newer than their latest result
+        # the next renewal counts from it, as from a booking; a later failure
+        # projects a repeat again. One dated ahead has not happened.
+        awaiting: Dict[Tuple[str, str], ScreeningRecord] = {}
+        for record in records:
+            if (
+                record.status == ScreeningStatus.PENDING_REVIEW.value
+                and record.user_id
+                and record.requirement_id
+                and record.completed_date is not None
+                and record.completed_date <= today
+            ):
+                key = (str(record.user_id), str(record.requirement_id))
+                if key not in awaiting or _recency(record) > _recency(awaiting[key]):
+                    awaiting[key] = record
+
+        deciding = deciding_records(
+            (r for r in records if r.user_id and str(r.user_id) in members),
+            as_of=today,
+        )
+        for member_id in sorted(members):
+            held = held_by_member.get(member_id, set())
+            for requirement in _applicable_requirements(requirements, held):
+                cost = visit_cost(requirement, ids_by_member.get(member_id, set()))
+                latest = deciding.get((("user", member_id), str(requirement.id)))
+                months = _positive_months(requirement.frequency_months)
+                pending = awaiting.get((member_id, str(requirement.id)))
+                due = start
+                # Ranked as ``deciding_records`` ranks, so a repeat entered
+                # later the same day is the newer visit.
+                if pending is not None and (
+                    latest is None or _recency(pending) > _recency(latest)
+                ):
+                    reviewed_on = pending.completed_date or start
+                    if months is None:
+                        # A one-time screening already had: nothing more.
+                        continue
+                    try:
+                        due = max(reviewed_on + relativedelta(months=months), start)
+                    except (OverflowError, ValueError):
+                        continue
+                elif latest is not None and latest.status in _SATISFYING_STATUSES:
+                    deadline = screening_deadline(latest, requirement).due
+                    if deadline is None:
+                        # Met and never falls due: nothing to pay for.
+                        continue
+                    due = max(deadline, start)
+                bookings = sorted(booked_on.get((member_id, str(requirement.id)), []))
+                while bookings or due <= end:
+                    # A booking stands in for this cycle's visit -- even one
+                    # made early, before a deadline past the window -- and
+                    # the next renewal falls due a cycle after the booked day.
+                    if bookings:
+                        anchor = bookings.pop(0)
+                    else:
+                        visits.append(ExpectedVisit(requirement, cost, due, False))
+                        anchor = due
+                    if months is None:
+                        break
+                    try:
+                        due = anchor + relativedelta(months=months)
+                    except (OverflowError, ValueError):
+                        break
+        return visits
 
     async def _resolve_names(
         self,

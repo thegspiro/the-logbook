@@ -16,6 +16,9 @@ The Medical Screening module provides a centralized system for managing regulato
 - **Review Workflow**: Screenings can be reviewed by authorized personnel with timestamp tracking
 - **Physicals Information Page** _(2026-12-02)_: one page per department, read by every member at `/medical-screening/info` — the office, how to schedule, what to bring, an FAQ and the blank forms in the Medical Screening documents folder
 - **Scheduled-Screening Email** _(2026-12-02)_: a member is emailed when an officer schedules their screening for today or later, or moves it
+- **Duty Clearance** _(2026-12-14)_: requirements marked `required_for_duty` decide whether a member is cleared for duty (`duty_clearance`), which Scheduling reads for seats that need medical clearance
+- **Standards Library** _(2026-12-14)_: NFPA 1582's annual-evaluation components, adopted per component as ordinary requirements
+- **Member View Setting** _(2026-12-14)_: the department chooses whether members see only their determination, their requirements and due dates (default), or their full record
 
 ---
 
@@ -70,19 +73,68 @@ frontend/src/modules/medical-screening/
 
 ### `screening_requirements` Table
 
-| Column              | Type            | Description                                                                                                                                  |
-| ------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                | `String(36)`    | UUID primary key                                                                                                                             |
-| `organization_id`   | `String(36)`    | FK to organizations                                                                                                                          |
-| `name`              | `String(200)`   | Requirement name (e.g., "Annual Physical Exam")                                                                                              |
-| `screening_type`    | `ScreeningType` | Type of screening                                                                                                                            |
-| `description`       | `Text`          | Detailed description                                                                                                                         |
-| `frequency_months`  | `Integer`       | Months between required screenings (NULL = one-time)                                                                                         |
-| `applies_to_roles`  | `JSON`          | Array of position names or slugs. A member is graded on the requirement only if they hold one; blank = everyone; prospects are always graded |
-| `is_active`         | `Boolean`       | Whether requirement is currently enforced                                                                                                    |
-| `grace_period_days` | `Integer`       | Days after expiration before marking non-compliant (default: 30)                                                                             |
-| `created_at`        | `DateTime`      | Creation timestamp                                                                                                                           |
-| `updated_at`        | `DateTime`      | Last update timestamp                                                                                                                        |
+| Column                   | Type            | Description                                                                                                                                   |
+| ------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | `String(36)`    | UUID primary key                                                                                                                              |
+| `organization_id`        | `String(36)`    | FK to organizations                                                                                                                           |
+| `name`                   | `String(200)`   | Requirement name (e.g., "Annual Physical Exam")                                                                                               |
+| `screening_type`         | `ScreeningType` | Type of screening                                                                                                                             |
+| `description`            | `Text`          | Detailed description                                                                                                                          |
+| `frequency_months`       | `Integer`       | Months between required screenings (NULL = one-time)                                                                                          |
+| `applies_to_roles`       | `JSON`          | Array of position names or slugs. A member is graded on the requirement only if they hold one; blank = everyone; prospects are always graded  |
+| `is_active`              | `Boolean`       | Whether requirement is currently enforced                                                                                                     |
+| `grace_period_days`      | `Integer`       | Days after expiration before marking non-compliant (default: 30)                                                                              |
+| `required_for_duty`      | `Boolean`       | _(2026-12-14)_ Decides duty clearance. NOT NULL, server default false, so existing rows are unmarked                                          |
+| `standard_reference`     | `String(120)`   | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section). Nullable                                                 |
+| `standard_component_key` | `String(64)`    | _(2026-12-14)_ The library component it was adopted from. Unique per organization (`uq_screening_req_org_component`); NULL for hand-made rows |
+| `standard_cost`          | `Numeric(10,2)` | _(2026-12-17)_ Price of one visit for a member no position price applies to; 0 to 99,999,999.99. Nullable (unpriced)                          |
+| `position_costs`         | `JSON`          | _(2026-12-17)_ `[{"position_id", "position", "cost": "125.00"}]`, at most 50; written by `app/services/screening_costs.py`, read defensively  |
+| `billing_cadence`        | enum            | _(2026-12-17)_ `per_visit`, `monthly` or `quarterly`. NOT NULL, server default `per_visit`                                                    |
+| `created_at`             | `DateTime`      | Creation timestamp                                                                                                                            |
+| `updated_at`             | `DateTime`      | Last update timestamp                                                                                                                         |
+
+### Screening costs _(2026-12-17)_
+
+Owner decisions of 2026-12-16 and 2026-12-17: finance learns only that a
+screening will happen and what it costs. Prices belong to the requirement and
+are never written to a member's record.
+
+- **Columns** above, migration `7ae174f4c2a9` (three guarded `add_column`s;
+  existing rows come out unpriced and billed per visit; downgrade drops them).
+- **Position prices** (`MedicalScreeningService._settle_position_costs`)
+  must name a position of the caller's organization, by name or slug, and
+  each position once; a name and a slug for the same position count as one.
+  A refusal is a 400 naming the entry: "No position named 'X'; price a
+  position the department has.", "More than one position answers to 'X';
+  type the position's full name.", "'X' is priced more than once.", or, for a
+  saved price whose position was removed, "'X' is no longer a position;
+  remove this price or choose a current position." Prices are matched to a
+  member by `position_id`, so a renamed position keeps its price and a
+  removed one's applies to nobody. An update replaces the whole list; null or
+  `[]` clears it; a null `billing_cadence` is a 400.
+- **Pricing a visit** (`visit_cost`): the highest price among the member's
+  positions that the requirement lists, else `standard_cost`, else unpriced.
+- **Expected visits** (`MedicalScreeningService.expected_visits`): booked
+  (a scheduled record in the window, for a current member or an open
+  applicant) and due (each current member's next due date by
+  `screening_deadline`, and each renewal after it by the frequency, for every
+  active requirement graded on them). A booking stands in for the earliest due
+  visit of the same member and requirement. Applicants count only when
+  booked. At most three years ahead.
+- **Forecast** (`app/services/screening_cost_forecast.py`,
+  `GET /finance/reports/screening-costs?fiscal_year_id=&format=json|csv`,
+  `finance.view`): the window is the fiscal year from today. `billing_date`
+  places a visit on its own day (per visit), the first of the next month
+  (monthly) or the first of the month after its calendar quarter
+  (quarterly). Bills before the year or before this month are dropped; bills
+  after the year ends are listed as `after_year_end` and left out of the
+  totals. Unpriced visits are counted, not priced. The budget figure is the
+  chosen category's budget for the year.
+- **Category setting**: `Organization.settings["finance"]["screening_cost_budget_category_id"]`,
+  `GET /finance/settings/screening-costs` (`finance.view` or
+  `finance.manage`) and `PUT` (`finance.manage`, audited). The category must be
+  the caller's and active, with no inactive ancestor: "Choose one of the
+  department's active budget categories."
 
 ### `screening_records` Table
 
@@ -223,6 +275,35 @@ The router's module gate applies to both.
 Both writes act only on the caller's own records and set `self_recorded`.
 The router's module gate applies to all three.
 
+### Duty clearance, standards and member view _(2026-12-14)_
+
+| Method | Path                                                    | Permission                 | Description                                                                                                                                                                                     |
+| ------ | ------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/v1/medical-screening/settings`                    | `medical_screening.view`   | `{member_view}`: `determination`, `standing` (default) or `full`                                                                                                                                |
+| `PUT`  | `/api/v1/medical-screening/settings`                    | `medical_screening.manage` | Set `member_view`. Locks the organization row, deep-copies the settings JSON. Audited                                                                                                           |
+| `GET`  | `/api/v1/medical-screening/standards`                   | `medical_screening.view`   | The standards and their components, each with `adopted_requirement_id` when already adopted                                                                                                     |
+| `POST` | `/api/v1/medical-screening/standards/{key}/adopt`       | `medical_screening.manage` | `{components: [{key, required_for_duty}]}`. Creates a requirement per component not yet adopted; returns `created` and `skipped`. 400 unknown component, 409 concurrent adoption. Audited       |
+| `GET`  | `/api/v1/medical-screening/my/records`                  | Authenticated              | The caller's own records with their clinical narrative. 403 unless `member_view` is `full`. Audited (`medical_screening.my_records_viewed`)                                                     |
+| `GET`  | `/api/v1/medical-screening/shifts/{shift_id}/clearance` | `medical_screening.view`   | Clearance of each member in a seat that needs it, on the shift's date. Empty while enforcement is off; 404 for another department's shift. Audited (`medical_screening.shift_clearance_viewed`) |
+
+`/my/compliance` and `/my/screenings` also carry `member_view` and
+`duty_clearance`. Under `determination` their counts are null and `items` is
+empty, and the two self-service writes are refused (403, "Your department's
+medical officer arranges your screenings. Contact them to book or record
+one.").
+
+`MedicalScreeningService.duty_clearance(org, user_ids, as_of)` returns
+`cleared`, `not_cleared` or `not_applicable` per member of the organization
+(others get no entry), grading the active `required_for_duty` requirements
+that apply to the member with `_grade`, grace periods included, on `as_of` or
+the department's today. A member no such requirement applies to is
+`not_applicable`. Rows with `self_recorded` set are skipped, so a member's own
+completion does not clear them until someone else saves it. Adopted
+requirements start every 12 months (the component's frequency), applying to
+everyone, with `grace_period_days` 0 and `standard_reference` "NFPA 1582"
+(`services/screening_standards.py`). The component list is a summary written
+from general knowledge of the standard, and says so.
+
 ### Physicals page by an applicant's private link _(2026-12-05)_
 
 | Method | Path                                                       | Permission         | Description                                                                                                    |
@@ -260,7 +341,7 @@ Main module page with:
 
 `/medical-screening/info`, gated on the module only (`ProtectedRoute requiredModule`), with a **Physicals** entry in the side and top navigation for every member. Draws only the sections that hold text, links web addresses in the text sections and FAQ answers, and downloads each form through the Documents API.
 
-Since 2026-12-07 it opens with `MyPhysicalsPanel` ("Your physicals"): each requirement that applies to the member, its standing as the backend graded it, the booked appointment, and **Set date / Change date** (`MyAppointmentDialog`) and **Mark done** (`MyScreeningDoneDialog`). The panel draws nothing for a member with no applicable requirement. _(2026-12-09, MS2-29)_ The panel makes its own request and stays mounted whatever happens to the page read, so a failed page load (the error and **Try again** replace only the page body) no longer hides booking and marking done.
+Since 2026-12-07 it opens with `MyPhysicalsPanel` ("Your physicals"): each requirement that applies to the member, its standing as the backend graded it, the booked appointment, and **Set date / Change date** (`MyAppointmentDialog`) and **Mark done** (`MyScreeningDoneDialog`). The panel draws nothing for a member with no applicable requirement. _(2026-12-09, MS2-29)_ The panel makes its own request and stays mounted whatever happens to the page read, so a failed page load (the error and **Try again** replace only the page body) no longer hides booking and marking done. _(2026-12-14)_ The panel follows `member_view`: under `determination` it shows only the duty determination (nothing when it is `not_applicable`); otherwise it opens with the determination when a duty requirement applies, and under `full` it also lists **Your records** from `my/records`.
 
 ### ComplianceDashboard
 
@@ -281,7 +362,11 @@ Create/edit form with:
   W71b-5)_; an existing one opens as saved
 - Role applicability selector
 - Grace period configuration
+- **Standard** (`standard_reference`, cleared with `blankToNull` on update) and **Required for duty** _(2026-12-14)_
+- **Cost** _(2026-12-17)_: **Cost per visit**, **Prices for particular positions** (**Add a position price**) and **Billing**. A blank cost is omitted on create and sent as `null` on edit; costs are sent as decimal strings (`utils/screeningCost.ts` `parseCost`). The note reads "Finance uses these prices to forecast screening costs. Nothing is charged from them yet." The list shows `costSummary`, e.g. "Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."
 - Active/inactive toggle
+
+`AdoptStandardDialog` _(2026-12-14)_ is opened by **Start from a standard** on the Requirements tab; `MemberViewSetting` sits at the top of the Info Page tab, editable with `.manage`.
 
 ### ScreeningRecordForm
 
@@ -319,11 +404,12 @@ When a prospective member is converted to a full member:
 
 ### Cross-Module Integration
 
-| Module              | Integration                                                                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline                                                              |
-| Compliance          | Medical screening compliance feeds into overall compliance calculations                                                                          |
-| Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule; the scheduled-screening confirmation and the day-before reminder (see below) |
+| Module              | Integration                                                                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline                                                                                                           |
+| Compliance          | Medical screening compliance feeds into overall compliance calculations                                                                                                                       |
+| Scheduling          | _(2026-12-14)_ Seats marked under Scheduling Settings → General → Medical clearance are gated on `duty_clearance` for the shift's date; see [Module-Scheduling](../wiki/Module-Scheduling.md) |
+| Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule; the scheduled-screening confirmation and the day-before reminder (see below)                                              |
 
 ### Physicals information page _(2026-12-02)_
 
@@ -568,10 +654,49 @@ urgent tier reached is sent, and the tiers skipped are marked spent.
   sent without `db=`, so no plaintext copy is kept. Switched off, the tier is
   claimed and committed unsent (`skipped_switched_off`), so switching it back
   on sends no backlog.
+- **Editing the medical templates** (owner decision, 2026-12-15): any
+  template in `RECIPIENT_ONLY_TYPES` (`is_medical_template`) is edited, and
+  its attachments changed, only by a holder of `medical_screening.view`
+  (`_refuse_medical_edit_without_access` in `email_templates.py`), and its
+  HTML passes `protected_template_link_problems`: own-host links, lone
+  placeholders, `mailto:` and `tel:` only, and no markup-carrying raw
+  variable inside a tag (`_RAW_VARIABLES_SAFE_IN_A_TAG` names the three that
+  may be). Refusals are field errors (`TemplateFieldsRefusedError`). The
+  digest re-checks its rendered HTML before each send, allowing only the
+  logo's address beyond that.
 - **Runs twice, sends once.** `(screening_record_id, tier_days, due_date)` is
   unique on `screening_reminder_sends` (migration `cf93f3b65274`). A run
   claims, sends and commits one screening at a time; a crash after the send
   sends again the next day.
+
+### Clearance digest _(2026-12-15)_
+
+`medical_clearance_digest_service.py`, run daily by the scheduled task
+`medical_clearance_digest` (06:20). Everyone holding `medical_screening.view`
+is emailed the members in seats marked as needing medical clearance
+(Scheduling settings, seat gate on warn or block) over the next 14 days, today
+included, who will not be cleared on the day of their shift.
+
+- **Who is listed:** live assignments (not declined or cancelled) of current
+  members in a marked seat, graded by `duty_clearance` on the shift's date —
+  the seat gate's and the roster badges' own answer, so a member in a grace
+  period is cleared.
+- **Gates:** the module is on; the **Medical Clearance Digest** notification
+  rule is not disabled (with no rule it is on); the seat gate is not off; the
+  template is not switched off; and the recipient's **Scheduling officer
+  duties** email choice (`EmailKind.SCHEDULING_DUTIES`).
+- **Email only, and narrow.** The body names the member, the date and the
+  seat; never the requirement or a result. The subject names nobody. No bell
+  entry and no text; sent without `db=`, so no Message History copy.
+- **Template** (migration `ff74d198ae14`): `medical_clearance_digest`
+  ("Medical Clearance Digest", `RECIPIENT_ONLY_TYPES`). Never scheduled by
+  hand (`NEVER_SCHEDULED_TYPES`), and its subject may not carry the list
+  (`digest_subject_problems`; the sender also renders the subject with the
+  list blanked, since `EmailService` logs subjects).
+- **Runs twice, sends once.** `(organization_id, recipient_id, digest_date)`
+  is unique on `medical_clearance_digest_sends`. A run claims, sends and
+  commits one recipient at a time; a failed send releases the claim, so the
+  next run tries again.
 
 ---
 

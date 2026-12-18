@@ -43,6 +43,8 @@ def _make_payload(**overrides) -> ShiftSettingsSchema:
             "first_aid_station": {"positions": ["ems"], "label": "First Aid"}
         },
         "trainerQualifications": {"driver": "driver_trainer"},
+        "medicalClearancePositions": ["firefighter"],
+        "medicalClearanceEnforcement": "warn",
     }
     base.update(overrides)
     return ShiftSettingsSchema(**base)
@@ -308,6 +310,8 @@ class TestSchemaValidation:
             apparatus_type_defaults={},
             resource_type_defaults={},
             trainer_qualifications={},
+            medical_clearance_positions=[],
+            medical_clearance_enforcement="off",
         )
         wire = schema.model_dump(by_alias=True)
         assert wire["defaultDurationHours"] == 12

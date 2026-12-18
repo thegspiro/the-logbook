@@ -9,6 +9,7 @@ commit on their own connections) build the same department.
 import copy
 import json
 import uuid
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from typing import Iterable, Optional
 
@@ -268,3 +269,24 @@ async def make_minutes_record(
     db.add(meeting)
     await db.flush()
     return str(meeting.id)
+
+
+def own_session_factory(db_session: AsyncSession):
+    """A stand-in for ``async_session_factory`` that opens a second session on
+    the test's connection: it sees the rows the test wrote, and its commits
+    and rollbacks stay its own, as a separate session's would in production.
+    """
+
+    @asynccontextmanager
+    async def factory():
+        session = AsyncSession(
+            bind=db_session.bind,
+            join_transaction_mode="create_savepoint",
+            expire_on_commit=False,
+        )
+        try:
+            yield session
+        finally:
+            await session.close()
+
+    return factory

@@ -39,7 +39,9 @@ def _sqls(captured):
 
 
 def _user():
-    return SimpleNamespace(id="u1", organization_id="org-1", username="admin")
+    return SimpleNamespace(
+        id="u1", organization_id="org-1", username="admin", positions=[], rank=None
+    )
 
 
 class TestAuditLogOrgScoping:

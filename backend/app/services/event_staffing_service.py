@@ -41,6 +41,7 @@ from app.services.event_request_service import (
 )
 from app.services.member_audience import AudienceFilter
 from app.utils.outreach_roles import normalize_staffing_roles
+from app.utils.volunteer_setup import owner_setup_minutes, volunteer_arrival
 
 
 async def linked_request(db: AsyncSession, event: Event) -> Optional[EventRequest]:
@@ -310,6 +311,7 @@ async def open_event_staffing(
         roles,
         note_lines,
         actor_id,
+        setup_minutes=owner_setup_minutes(event),
     )
     if error or shift is None:
         return error or "Unable to create the volunteer signup shift."
@@ -376,6 +378,7 @@ async def _withdraw_duplicate_sheet(
                 organization_id,
                 cancelled_by_user_id=actor_id,
                 reason="Opened twice; the other signup sheet is the one in use.",
+                standing_down_for_event=True,
             )
         await db.commit()
     except Exception as e:
@@ -486,6 +489,7 @@ async def send_event_volunteer_call(
         sheet_open=True,
         message=message,
         db=db,
+        setup_minutes=owner_setup_minutes(event),
     )
 
     sent_at = datetime.now(timezone.utc)
@@ -520,6 +524,8 @@ async def move_event_staffing(
             start = start.replace(tzinfo=timezone.utc)
         if end is not None and end.tzinfo is None:
             end = end.replace(tzinfo=timezone.utc)
+        # The sheet starts when its volunteers arrive to set up.
+        start = volunteer_arrival(start, owner_setup_minutes(event))
         if shift.start_time == start and shift.end_time == end:
             return
         old_date = shift.shift_date
@@ -566,6 +572,7 @@ async def stand_down_event_staffing(
             cancelled_by_user_id=actor_id,
             reason=reason,
             told_by_event=told_by_event,
+            standing_down_for_event=True,
         )
         if error and error != "Shift is already cancelled.":
             logger.warning("Could not cancel staffing shift {}: {}", shift_id, error)

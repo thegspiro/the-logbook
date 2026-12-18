@@ -2,7 +2,8 @@
  * Ballot Voting Page (Public — Token-Based)
  *
  * Standalone page that members access via the "Vote Now" link in their
- * email. Authentication is via the 32-character token in the URL, not
+ * email. Authentication is via the ballot token in the link (86 characters,
+ * from secrets.token_urlsafe(64) in election_service.py), not
  * a user login. The token maps to a voter_hash for anonymous voting.
  *
  * Flow:

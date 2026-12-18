@@ -35,6 +35,15 @@ from app.utils.positions import (
 
 _response_config = ConfigDict(from_attributes=True)
 
+# Bounds that mirror the columns behind these fields. Without them an
+# over-long value passed validation and was refused by the database as a
+# generic 400 naming no field (SCH2-96).
+_NAME_MAX = 200
+_COLOR_MAX = 7
+# A template's local time of day. One-digit hours stay accepted: the
+# generator splits on the colon and reads both parts as integers.
+_TIME_OF_DAY = r"^([01]?\d|2[0-3]):[0-5]\d$"
+
 
 def _seat_text(value: Any) -> Any:
     # A ``ShiftPosition`` member from Python callers, a plain string from JSON.
@@ -127,9 +136,9 @@ class ShiftCreate(BaseModel):
     apparatus_id: Optional[str] = None
     station_id: Optional[str] = None
     shift_officer_id: Optional[str] = None
-    color: Optional[str] = None
+    color: Optional[str] = Field(None, max_length=_COLOR_MAX)
     positions: SeatListInput = None
-    min_staffing: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+    min_staffing: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     notes: Optional[str] = None
     activities: Optional[Any] = None
     # The template this shift was built from, when the caller built it from
@@ -154,9 +163,9 @@ class ShiftUpdate(BaseModel):
     apparatus_id: Optional[str] = None
     station_id: Optional[str] = None
     shift_officer_id: Optional[str] = None
-    color: Optional[str] = None
+    color: Optional[str] = Field(None, max_length=_COLOR_MAX)
     positions: SeatListInput = None
-    min_staffing: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+    min_staffing: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     notes: Optional[str] = None
     activities: Optional[Any] = None
 
@@ -1264,16 +1273,16 @@ class PatternType(str, PyEnum):
 class ShiftTemplateCreate(BaseModel):
     """Schema for creating a shift template"""
 
-    name: str
+    name: str = Field(min_length=1, max_length=_NAME_MAX)
     description: Optional[str] = None
-    start_time_of_day: str
-    end_time_of_day: str
-    duration_hours: float = Field(..., ge=-FLOAT32_MAX, le=FLOAT32_MAX)
-    color: Optional[str] = None
+    start_time_of_day: str = Field(pattern=_TIME_OF_DAY)
+    end_time_of_day: str = Field(pattern=_TIME_OF_DAY)
+    duration_hours: float = Field(..., ge=0, le=FLOAT32_MAX)
+    color: Optional[str] = Field(None, max_length=_COLOR_MAX)
     positions: TemplatePositionsInput = None
-    min_staffing: int = Field(1, ge=INT32_MIN, le=INT32_MAX)
-    category: Optional[str] = "standard"
-    apparatus_type: Optional[str] = None
+    min_staffing: int = Field(1, ge=0, le=INT32_MAX)
+    category: Optional[str] = Field("standard", max_length=20)
+    apparatus_type: Optional[str] = Field(None, max_length=50)
     apparatus_id: Optional[str] = None
     is_default: bool = False
     open_to_all_members: bool = False
@@ -1286,16 +1295,16 @@ class ShiftTemplateCreate(BaseModel):
 class ShiftTemplateUpdate(BaseModel):
     """Schema for updating a shift template"""
 
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=1, max_length=_NAME_MAX)
     description: Optional[str] = None
-    start_time_of_day: Optional[str] = None
-    end_time_of_day: Optional[str] = None
-    duration_hours: Optional[float] = Field(None, ge=-FLOAT32_MAX, le=FLOAT32_MAX)
-    color: Optional[str] = None
+    start_time_of_day: Optional[str] = Field(None, pattern=_TIME_OF_DAY)
+    end_time_of_day: Optional[str] = Field(None, pattern=_TIME_OF_DAY)
+    duration_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
+    color: Optional[str] = Field(None, max_length=_COLOR_MAX)
     positions: TemplatePositionsInput = None
-    min_staffing: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
-    category: Optional[str] = None
-    apparatus_type: Optional[str] = None
+    min_staffing: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    category: Optional[str] = Field(None, max_length=20)
+    apparatus_type: Optional[str] = Field(None, max_length=50)
     apparatus_id: Optional[str] = None
     is_default: Optional[bool] = None
     # A template in use is deactivated rather than deleted; sending True is how
@@ -1346,7 +1355,7 @@ class ShiftTemplateResponse(UTCResponseBase):
 class ShiftPatternCreate(BaseModel):
     """Schema for creating a shift pattern"""
 
-    name: str
+    name: str = Field(min_length=1, max_length=_NAME_MAX)
     description: Optional[str] = None
     pattern_type: PatternType
     template_id: Optional[UUID] = None
@@ -1364,7 +1373,7 @@ class ShiftPatternCreate(BaseModel):
 class ShiftPatternUpdate(BaseModel):
     """Schema for updating a shift pattern"""
 
-    name: Optional[str] = None
+    name: Optional[str] = Field(None, min_length=1, max_length=_NAME_MAX)
     description: Optional[str] = None
     pattern_type: Optional[PatternType] = None
     template_id: Optional[UUID] = None
@@ -1441,6 +1450,13 @@ class ShiftAssignmentCreate(BaseModel):
     # scheduling.manage; waives only the eligibility check for that seat, is
     # noted on the assignment and audited with ``override_reason``.
     override_seat_eligibility: bool = False
+    # Seat a member who is not medically cleared for a seat the department
+    # gates under block enforcement (owner decisions, 2026-12-14). Requires
+    # scheduling.manage and its own reason, which is audited and never noted
+    # on the assignment. Not ``override_reason``: that one is written on the
+    # notes the whole crew reads whenever the seat override also applies.
+    override_medical_clearance: bool = False
+    override_medical_clearance_reason: Optional[str] = Field(None, max_length=500)
     override_reason: Optional[str] = Field(None, max_length=500)
 
 
@@ -1455,6 +1471,8 @@ class ShiftAssignmentUpdate(BaseModel):
     training_evaluator_id: Optional[str] = None
     # As on ShiftAssignmentCreate, for an edit that moves the member's seat.
     override_seat_eligibility: bool = False
+    override_medical_clearance: bool = False
+    override_medical_clearance_reason: Optional[str] = Field(None, max_length=500)
     override_reason: Optional[str] = Field(None, max_length=500)
 
 

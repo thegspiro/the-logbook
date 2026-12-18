@@ -24,7 +24,10 @@ and [The Physicals Page](#the-physicals-page), including
 **Officers:** read the whole guide. Pay special attention to
 [Grace Period](#grace-period) and to linking each record to its requirement
 (see [How Compliance Is Calculated](#how-compliance-is-calculated)): both
-changed on 2026-11-04 and can change who reads as compliant.
+changed on 2026-11-04 and can change who reads as compliant. Since 2026-12-14,
+also read [Required for Duty](#required-for-duty-2026-12-14): the requirements
+you mark there decide who is cleared for duty, and Scheduling can refuse a
+seat to a member who is not.
 
 ---
 
@@ -33,13 +36,18 @@ changed on 2026-11-04 and can change who reads as compliant.
 1. [Medical Screening Overview](#medical-screening-overview)
 2. [Screening Requirements](#screening-requirements)
 3. [Creating Requirements](#creating-requirements)
+   - [Required for Duty](#required-for-duty-2026-12-14)
+   - [Starting From a Standard (NFPA 1582)](#starting-from-a-standard-nfpa-1582-2026-12-14)
+   - [Prices and Billing](#prices-and-billing)
 4. [Screening Records](#screening-records)
 5. [Recording a Screening](#recording-a-screening)
    - [The Email a Member Gets When You Schedule a Screening](#the-email-a-member-gets-when-you-schedule-a-screening)
 6. [The Physicals Page](#the-physicals-page)
+   - [What Members See of Their Own Screenings](#what-members-see-of-their-own-screenings-2026-12-14)
 7. [Compliance Dashboard](#compliance-dashboard)
    - [What Members See on Their Own Dashboard](#what-members-see-on-their-own-dashboard)
 8. [Expiring Screenings](#expiring-screenings)
+   - [Daily Clearance Digest](#daily-clearance-digest-2026-12-15)
 9. [Prospect Screening](#prospect-screening)
 10. [Realistic Example: Annual Physical Compliance](#realistic-example-annual-physical-compliance)
 11. [Troubleshooting](#troubleshooting)
@@ -90,6 +98,9 @@ screenings**.
 | Book, move and mark done **your own** screenings on the **Physicals** page | Every signed-in member, for the requirements that apply to them _(2026-12-07)_ |
 | Read the **Physicals** page                                                | Every signed-in member _(2026-12-02)_                                          |
 | Edit the **Physicals** page (the **Info Page** tab)                        | Roles that can **manage** member medical screenings                            |
+| Choose **What members see about their own screenings** (Info Page tab)     | Roles that can **manage** member medical screenings _(2026-12-14)_             |
+| **Start from a standard** (adopt NFPA 1582 components)                     | Roles that can **manage** member medical screenings _(2026-12-14)_             |
+| See who is medically cleared on a shift's crew (Scheduling)                | Roles that can **view** member medical screenings _(2026-12-14)_               |
 
 **Buttons follow the permission** _(2026-11-20)_. Without **manage**, the
 page shows no **Add Requirement**, **Add Record**, **Edit** or **Delete**
@@ -103,7 +114,11 @@ counts only. The Physicals page holds department information, and since
 requirements, their standing and any booked appointment. Nobody sees anyone
 else's there, and it never shows a result, provider or note. See
 [What Members See on Their Own Dashboard](#what-members-see-on-their-own-dashboard)
-and [The Physicals Page](#the-physicals-page).
+and [The Physicals Page](#the-physicals-page). _(2026-12-14)_ How much of
+this a member sees is now the department's choice: only whether they are
+cleared for duty, their requirements and due dates (the default, as above),
+or their full record with results. See
+[What Members See of Their Own Screenings](#what-members-see-of-their-own-screenings-2026-12-14).
 
 **Status or detail** _(2026-11-04)_. The view permission on its own shows
 compliance status: who is due, the dates, the requirement, and the outcome
@@ -152,22 +167,28 @@ There are six screening types:
 A requirement says **what** your department requires and **how often**. Open
 the **Requirements** tab to see them. Each row shows the name, **Active** or
 **Inactive**, the screening type, how often it repeats ("Every 12 months" or
-"One-time"), any roles you listed, and the description.
+"One-time"), any roles you listed, and the description. _(2026-12-14)_ A
+requirement marked **Required for duty** carries a red **Required for duty**
+badge beside its name, and one with a **Standard** carries it as a grey badge,
+such as **NFPA 1582**.
 
 ![Medical screening Requirements tab listing each requirement with its screening type, frequency and description](./images/13-02-requirements-tab.png)
 
 ### Requirement Fields
 
-| Field                                      | What it means                                                                                                                 |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Name** (required)                        | A clear name, such as "Annual NFPA 1582 Physical"                                                                             |
-| **Screening Type**                         | One of the six types above                                                                                                    |
-| **Description**                            | Instructions or notes                                                                                                         |
-| **One-time requirement (not recurring)**   | Tick for a screening needed only once. A new requirement starts unticked, repeating every 12 months _(2026-11-10)_            |
-| **Frequency (months)**                     | How often it repeats. Shown only for repeating requirements; must be at least 1                                               |
-| **Applies to Positions (comma-separated)** | Members are graded on this only if they hold one of these positions — see [Role-Based Requirements](#role-based-requirements) |
-| **Grace Period (days past expiration)**    | How many days a member stays compliant after a screening falls due — see [Grace Period](#grace-period)                        |
-| **Active**                                 | Only active requirements count toward compliance                                                                              |
+| Field                                                                | What it means                                                                                                                                   |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name** (required)                                                  | A clear name, such as "Annual NFPA 1582 Physical"                                                                                               |
+| **Screening Type**                                                   | One of the six types above                                                                                                                      |
+| **Description**                                                      | Instructions or notes                                                                                                                           |
+| **One-time requirement (not recurring)**                             | Tick for a screening needed only once. A new requirement starts unticked, repeating every 12 months _(2026-11-10)_                              |
+| **Frequency (months)**                                               | How often it repeats. Shown only for repeating requirements; must be at least 1                                                                 |
+| **Applies to Positions (comma-separated)**                           | Members are graded on this only if they hold one of these positions — see [Role-Based Requirements](#role-based-requirements)                   |
+| **Grace Period (days past expiration)**                              | How many days a member stays compliant after a screening falls due — see [Grace Period](#grace-period)                                          |
+| **Standard**                                                         | Where the requirement comes from, such as NFPA 1582 or your state's code section (up to 120 characters). Shown as a badge _(2026-12-14)_        |
+| **Required for duty**                                                | Tick when this requirement decides whether a member is cleared for duty — see [Required for Duty](#required-for-duty-2026-12-14) _(2026-12-14)_ |
+| **Cost per visit**, **Prices for particular positions**, **Billing** | What a visit costs the department and how the clinic bills — see [Prices and Billing](#prices-and-billing)                                      |
+| **Active**                                                           | Only active requirements count toward compliance                                                                                                |
 
 ### One-Time vs Recurring Requirements
 
@@ -269,6 +290,135 @@ day after."_
 Plan renewals before the due date anyway: the
 [Expiring Screenings](#expiring-screenings) list gives you 60 days' notice.
 
+### Required for Duty _(2026-12-14)_
+
+**Who can do this:** roles that can manage member medical screenings.
+
+Not every screening decides whether a member may ride. **Required for duty**
+on a requirement marks the ones that do. A member is **cleared for duty**
+when every active requirement marked this way, and that applies to their
+positions, is met. "Met" is decided exactly as on the
+[Compliance tab](#how-compliance-is-calculated), grace periods included, so a
+member inside a grace period is still cleared.
+
+- **Requirements you do not mark** are still tracked, graded on the
+  Compliance tab and reminded about. They never decide clearance.
+- **Nothing is marked until you mark it.** Every requirement that existed
+  before 2026-12-14 starts unmarked, so nobody's clearance means anything
+  until you tick the box on at least one requirement.
+- **A member no marked requirement applies to** has no determination at all
+  (it is "not applicable", never "cleared"). Scheduling lets such a member
+  take a seat that needs clearance.
+- **A screening a member marks done themselves does not clear them for duty**
+  until someone who can manage screenings edits and saves that record, which
+  removes its **Self-recorded** badge. It counts on the Compliance tab at once,
+  as before; only the duty determination waits. Without this, a member could
+  clear themselves for a seat that needs clearance, even over an earlier
+  failed result.
+
+Clearance is used in two places:
+
+- **Scheduling**, when your department marks seats that need it. See
+  [03 — Scheduling](./03-scheduling.md#seats-that-need-medical-clearance-2026-12-14).
+- **What members see**: a member is told whether they are cleared on the
+  Physicals page, and, when your department shows them only that, on their
+  dashboard. See
+  [What Members See of Their Own Screenings](#what-members-see-of-their-own-screenings-2026-12-14).
+
+### Starting From a Standard (NFPA 1582) _(2026-12-14)_
+
+**Who can do this:** roles that can manage member medical screenings.
+
+Instead of typing each requirement, you can start from the components of the
+NFPA 1582 annual medical evaluation and keep the ones your department uses.
+
+1. Open the **Requirements** tab and select **Start from a standard**.
+2. The **Start from a standard** window shows **NFPA 1582 annual medical
+   evaluation** and lists its components, each with its screening type and
+   "every 12 months".
+3. Tick each component you use (**Choose all** and **Clear** tick or untick
+   them all). For each one you tick, also tick **Required for duty** if it
+   should decide whether a member is cleared.
+4. Select **Add _n_ requirements**. The message reads, for example, "Added 9
+   requirements from NFPA 1582".
+
+| Component                                      | Screening type     |
+| ---------------------------------------------- | ------------------ |
+| Medical history                                | Physical Exam      |
+| Physical examination                           | Physical Exam      |
+| Vital signs                                    | Physical Exam      |
+| Body composition                               | Fitness Assessment |
+| Vision testing                                 | Vision & Hearing   |
+| Hearing (audiometry)                           | Vision & Hearing   |
+| Pulmonary function (spirometry)                | Physical Exam      |
+| Electrocardiogram (ECG)                        | Physical Exam      |
+| Laboratory blood work                          | Physical Exam      |
+| Chest X-ray                                    | Physical Exam      |
+| Cancer screening                               | Physical Exam      |
+| Immunizations and infectious-disease screening | Medical Clearance  |
+| Fitness evaluation                             | Fitness Assessment |
+
+Each component you add becomes an ordinary requirement that you can edit,
+deactivate or delete like any other. It starts:
+
+- repeating **every 12 months**, applying to **every member** (**Applies to
+  Positions** blank) and **Active**;
+- with a **grace period of 0 days**, not the 30 days **Add Requirement**
+  starts with. Raise it if your department allows one;
+- with **NFPA 1582** in its **Standard** field.
+
+> **Important — check it against your edition.** The list is a summary of
+> what the NFPA 1582 annual evaluation covers, not the standard's text, and
+> the window says so. Check each component and its interval against the
+> edition your department follows. The **Chest X-ray** in particular is done
+> as clinically indicated rather than every year: set the interval your
+> physician uses, or leave it off.
+
+- **A component already added** is shown ticked and greyed out, marked
+  "already added", and cannot be added a second time. When every component is
+  added, the window says "Every component of this standard is already added."
+  Deleting the requirement makes its component available again.
+- **A state standard** is not built in. Add its requirements with **Add
+  Requirement** and put the state code section in each one's **Standard**
+  field.
+
+![NFPA 1582 standard with two requirements already added and three more selected, including one required for duty](./images/13-44-start-from-standard-dialog.png)
+
+### Prices and Billing
+
+**Who can do this:** roles that can manage member medical screenings.
+
+A requirement can say what each visit costs the department, so the treasurer
+can forecast the year's screening costs (see
+[Screening Costs](./11-finance.md#screening-costs)). The **Cost** section of
+the requirement form says _"Finance uses these prices to forecast screening
+costs. Nothing is charged from them yet."_
+
+| Field                               | What it means                                                                                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cost per visit**                  | What one visit costs, for any member no position price applies to. Leave it blank if you don't track this requirement's cost                    |
+| **Prices for particular positions** | **Add a position price** for a position whose physical costs more or less, such as Interior Firefighter. Type the position's name and its price |
+| **Billing**                         | How often the clinic bills: **Per visit**, **Monthly** or **Quarterly**. New requirements start on **Per visit**                                |
+
+- A member holding several priced positions is priced at the **highest** of
+  them; everyone else at the cost per visit.
+- Enter amounts in dollars and cents, such as 125 or 125.50.
+- A position price must name a position the department has, once. A
+  misspelled one is refused on save, for example _"No position named 'Interior
+  FF'; price a position the department has."_ Renaming a position keeps its
+  price; if a position is removed, its row says it _"is no longer a position"_
+  and must be removed or retyped before the requirement can be saved.
+- Prices belong to the requirement, never to a member's record, so Finance
+  learns only that screenings will happen and what they cost.
+
+A priced requirement shows a line on the **Requirements** tab, such as
+_"Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."_
+
+> **Screenshot needed** — the requirement form's **Cost** section: a cost per
+> visit, two position prices and **Billing** set to Quarterly, with the
+> forecast note above them. Save as
+> `images/13-51-requirement-cost-section.png`.
+
 ---
 
 ## Screening Records
@@ -284,8 +434,10 @@ counts toward nothing until you link it.
 
 The tab lists the **newest 100 records** only, with no further pages and no
 count. In a department with a year or two of screenings, older records do not
-appear and cannot be edited or deleted from this tab. This is an open item
-awaiting a decision (MS2-19 in `docs/KNOWN_LIMITATIONS.md`).
+appear and cannot be edited or deleted from this tab (MS2-19 in
+`docs/KNOWN_LIMITATIONS.md`). The project owner decided on 2026-12-15 to add
+pages with a count and filters by person and screening type; that is not
+built yet.
 
 ![Medical screening records tab listing completed screenings](./images/13-03-records-tab.png)
 
@@ -386,11 +538,7 @@ Things to know about the form:
   an appointment the person booked and already knows about; that save sends
   nothing.
 
-> **Screenshot needed** (`13-17-record-form-time-and-confirm.png`): the **Add
-> Screening Record** dialog for a member, with **Status** set to Scheduled, a
-> **Scheduled Date** two weeks out, **Appointment time** set to 9:30 AM with
-> **Clear time** beside it, and the ticked **Email the member a confirmation**
-> box below.
+![A new member screening record scheduled for 9:30 AM, with the confirmation email checked](./images/13-17-record-form-time-and-confirm.png)
 
 ![The Add Screening Record dialog with Record is for set to Member and a member chosen, above Linked Requirement and Screening Type](./images/13-07-add-record-linkage-notice.png)
 
@@ -589,13 +737,7 @@ confirmation. Until 2026-12-05 only members were emailed.
 - **The day before, they are reminded** _(2026-12-07)_, with the same private
   link. See [The reminder the day before](#the-reminder-the-day-before-2026-12-05).
 
-> **Screenshot needed** (`13-14-screening-scheduled-email.png`): the
-> **Medical Screening Scheduled** email as a member receives it, with an
-> annual physical scheduled two weeks out at 9:30 AM ("… at 9:30 AM" in the
-> subject and body), the Where, Phone and Hours rows filled from the Physicals
-> page, the **Open the Information Page** button, and the `appointment.ics`
-> attachment showing in the mail app. Capture it by saving a real record with
-> an appointment time, since a template test send may not carry the invite.
+![The scheduled annual physical confirmation shows 9:30 AM, the clinic details, the Information Page button, and appointment.ics](./images/13-14-screening-scheduled-email.png)
 
 ### Editing and Deleting Records
 
@@ -663,11 +805,7 @@ phone, the phone and email icons sit level with their links.
 > appointment or result on it. The **Your physicals** box is different: each
 > member sees only their own, and applicants' copies never have it.
 
-> **Screenshot needed** (`13-12-physicals-page-member.png`): the
-> **Physicals** page as a regular member, with the **Your physicals** box at
-> the top (see `13-22` below), then an office, phone and hours, the
-> **How to schedule** and **What to bring and how to prepare** sections, two
-> forms under **Forms**, and one FAQ question opened.
+![The signed-in Physicals page shows Your physicals, clinic information, forms and an expanded FAQ](./images/13-12-physicals-page-member.png)
 
 ### Booking and marking done your own physical _(2026-12-07)_
 
@@ -681,6 +819,15 @@ requirement with your standing, for example **Up to date until** a date,
 **Due by** a date, **Past due …, still in the grace period** or **Not up to
 date**. A booked appointment shows as **Booked for** the date and time. A
 member with no requirement that applies to them does not see the box.
+
+_(2026-12-14)_ When a [requirement marked Required for duty](#required-for-duty-2026-12-14)
+applies to you, the box opens with a line saying either **You are cleared for
+duty.** or **You are not cleared for duty. Contact your medical officer to
+arrange what is due.** If your department shows members only that
+determination, the line is all the box holds: no requirements, no **Set
+date** and no **Mark done**, because your medical officer books and records
+your screenings for you. See
+[What Members See of Their Own Screenings](#what-members-see-of-their-own-screenings-2026-12-14).
 
 **To book or move an appointment:**
 
@@ -700,12 +847,7 @@ replaced by an error (usually "The physicals information could not be
 loaded.") and **Try again**, but you can still book and mark done. Before, a failed load hid the
 box too.
 
-> **Screenshot needed** (`13-43-physicals-page-load-failed.png`): the
-> **Physicals** page as a regular member after the page itself failed to
-> load: **Your physicals** with one requirement and its **Set date** / **Mark
-> done** buttons at the top, and below it the red "The physicals information
-> could not be loaded." notice with **Try again** in place of the office
-> details and forms.
+![Your physicals still offers Set date and Mark done when the department's physicals information fails to load](./images/13-43-physicals-page-load-failed.png)
 
 **To mark it done:**
 
@@ -725,23 +867,56 @@ What happens:
 
 - The screening is saved as **Completed**, counts toward compliance at once,
   and carries the **Self-recorded** badge so officers can see you entered it.
+- _(2026-12-14)_ It does **not** clear you for duty until an officer who can
+  manage screenings checks and saves the record. Until then, a seat on a shift
+  that needs medical clearance may still be refused to you.
 - An appointment booked for that date or earlier is the one marked done. An
   appointment booked for a later date stays booked, with its reminder.
 - Marking the same requirement done twice for the same date is refused:
   "This is already marked done for that date."
 - Each booking and each **Mark done** is written to the audit log.
 
-> **Screenshot needed** (`13-22-your-physicals-panel.png`): the top of the
-> **Physicals** page as a regular member, showing **Your physicals** with two
-> requirements: an annual physical reading **Due by** a date with **Booked
-> for** a date at 9:30 AM and **Change date** / **Mark done**, and a drug
-> screening reading **Up to date until** a date with **Set date** / **Mark
-> done**.
+![Your physicals shows a booked annual exam at 9:30 AM and an up-to-date drug screening, with scheduling and completion actions](./images/13-22-your-physicals-panel.png)
 
-> **Screenshot needed** (`13-42-mark-done-dialog-hours.png`): the **Mark it
-> done** dialog for an annual physical, with **Date it was done** filled in,
-> **Claim the time as admin hours** ticked, and **Started** and **Finished**
-> filled in, above **Cancel** and **Mark done**.
+![Mark it done for an annual physical with a completion date and admin hours from 9:30 AM to 10:15 AM](./images/13-42-mark-done-dialog-hours.png)
+
+### What Members See of Their Own Screenings _(2026-12-14)_
+
+**Who can change it:** roles that can **manage** member medical screenings.
+Roles that can only view see the choice greyed out.
+
+At the top of the **Info Page** tab, **What members see about their own
+screenings** sets how much each member is shown about their own screenings,
+on their dashboard and on the Physicals page. It never shows one member
+anything about another. Choose one and select **Save**; the message **Saved
+what members see** confirms it.
+
+| Choice                         | What a member sees                                                                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Determination only**         | Only whether they are cleared for duty. No requirement names, dates, counts or appointments, so they cannot book or mark done their own; your medical officer does     |
+| **Requirements and due dates** | Each requirement that applies to them, when it is due, and **Set date** / **Mark done**. No results. **The default**, and how the page worked before this setting      |
+| **Full record**                | Everything above, plus a **Your records** list at the foot of **Your physicals**: each of their own records with its status, dates, provider, result summary and notes |
+
+- **Determination only** depends on
+  [Required for duty](#required-for-duty-2026-12-14). With no marked
+  requirement applying to a member, they see nothing at all: no **Your
+  physicals** box, and no mention of screenings on the dashboard.
+- Under **Determination only**, a member's dashboard reads **Not clear to
+  respond — not medically cleared for duty**, or lists **medical clearance**
+  among what is current. See
+  [What Members See on Their Own Dashboard](#what-members-see-on-their-own-dashboard).
+- Under **Full record**, each time a member opens the Physicals page their
+  own records are read, and that read is written to the audit log, as an
+  officer's would be. If a booking or **Mark done** saves but the list cannot
+  be refreshed, the member is told "Your change was saved, but we could not
+  refresh your records." with **Try again**.
+- Each change to the setting is written to the audit log.
+
+![The officer's three choices for what members see about their screenings, with Determination only selected and Save enabled](./images/13-45-member-view-setting.png)
+
+![Your physicals shows only the not-cleared-for-duty message in Determination only mode](./images/13-46-your-physicals-determination-only.png)
+
+![Your physicals shows a cleared-for-duty determination and a passed annual exam with dates, provider and result](./images/13-47-your-physicals-full-record.png)
 
 ### Editing the page
 
@@ -790,13 +965,7 @@ editor does not count as a change. 5. Select **Save page**. The message **Inform
   "The page was saved by someone else at the same moment. Reload it and save
   again."
 
-> **Screenshot needed** (`13-13-info-page-tab-editor.png`): the **Info Page**
-> tab as an officer who can manage medical screenings, showing **Where
-> physicals take place** filled in, the **Instructions** section with its
-> formatting toolbar and a bulleted list in **What to bring and how to
-> prepare**, two FAQ questions, the **Forms** box with its **Open Documents** button, the
-> **Admin hours** section with a category chosen under **Credit physicals to**
-> _(2026-12-07)_, and **View as a member** at the top.
+![The Info Page editor shows clinic details, formatted instructions, FAQ, forms, and an Admin hours category](./images/13-13-info-page-tab-editor.png)
 
 ### Adding the forms
 
@@ -846,10 +1015,7 @@ with no **Edit this page** button. Its forms download straight from the page.
 - **Before anything is posted**, the applicant reads "The department has not
   posted physicals information yet. Contact them for directions."
 
-> **Screenshot needed** (`13-15-applicant-physicals-page.png`): the public
-> **Physicals** page opened from an applicant's scheduled-screening email, on a
-> phone, with the office, **How to schedule** and two forms under **Forms**,
-> and no **Edit this page** button.
+![The applicant’s Physicals page on a phone shows the clinic, scheduling instructions, and two forms](./images/13-15-applicant-physicals-page.png)
 
 ---
 
@@ -917,6 +1083,14 @@ or, when one runs out within 60 days:
   Physicals page; a member with certifications goes to their training page,
   as before.
 
+- **When your department shows members only the determination**
+  _(2026-12-14)_, the line carries no counts at all. It reads **Not clear to
+  respond — not medically cleared for duty**, or names **medical clearance**
+  among what is current, for example **Clear to respond — 1 certification and
+  medical clearance current**. With no
+  [requirement marked Required for duty](#required-for-duty-2026-12-14)
+  applying to you, screenings are not mentioned. See
+  [What Members See of Their Own Screenings](#what-members-see-of-their-own-screenings-2026-12-14).
 - To find out _which_ screening, ask your health and safety officer or
   whoever can view medical screenings.
 - If your department has no screening requirements, the dashboard does not
@@ -924,10 +1098,7 @@ or, when one runs out within 60 days:
 - If The Logbook cannot read your screenings, the line leaves them out. It
   never suggests they were checked and passed.
 
-> **Screenshot needed** (`13-16-dashboard-physicals-link.png`): a member's
-> dashboard on a phone with the readiness card reading **Clear, with
-> conditions** for a screening expiring soon, and the **Physicals: where to go
-> and what to bring** link beneath it.
+![The phone dashboard shows Clear, with conditions and a separate link to the Physicals page](./images/13-16-dashboard-physicals-link.png)
 
 ### How Compliance Is Calculated
 
@@ -961,21 +1132,21 @@ Which requirements apply to a member is set by
 
 **What if …?**
 
-| What happened                                            | What it means                                                                                                                 |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| A person has several records for one requirement         | Only the result with the latest Completed Date counts                                                                         |
-| A Passed record, then a newer Failed one                 | Not met. The older Passed record no longer counts                                                                             |
-| A Failed record, then a newer Passed one                 | Met: the newer pass clears the failure                                                                                        |
-| Two results on the same day                              | The one entered later counts                                                                                                  |
-| A record has no Completed Date                           | It is treated as the oldest, so any dated record for that requirement wins                                                    |
-| A requirement is not Active                              | It is left out of compliance completely                                                                                       |
-| A record with no expiration date                         | Due by the requirement's frequency; met for good if it has none                                                               |
-| A Waived record with no expiration date                  | The same: due by frequency, or met for good                                                                                   |
-| A Waived record with an expiration date                  | Met until that date                                                                                                           |
-| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Nothing limits how far ahead a date, frequency or grace period may be, so check for a typing mistake |
-| The screening expires today                              | Still met, and counted as expiring soon                                                                                       |
-| Past the due date, inside the grace period               | Still met, shown as past due, and counted as expiring soon                                                                    |
-| A record linked to no requirement                        | Counts toward nothing                                                                                                         |
+| What happened                                            | What it means                                                                                                                                                                                   |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A person has several records for one requirement         | Only the result with the latest Completed Date counts                                                                                                                                           |
+| A Passed record, then a newer Failed one                 | Not met. The older Passed record no longer counts                                                                                                                                               |
+| A Failed record, then a newer Passed one                 | Met: the newer pass clears the failure                                                                                                                                                          |
+| Two results on the same day                              | The one entered later counts                                                                                                                                                                    |
+| A record has no Completed Date                           | It is treated as the oldest, so any dated record for that requirement wins                                                                                                                      |
+| A requirement is not Active                              | It is left out of compliance completely                                                                                                                                                         |
+| A record with no expiration date                         | Due by the requirement's frequency; met for good if it has none                                                                                                                                 |
+| A Waived record with no expiration date                  | The same: due by frequency, or met for good                                                                                                                                                     |
+| A Waived record with an expiration date                  | Met until that date                                                                                                                                                                             |
+| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Nothing limits how far ahead a date, frequency or grace period may be, so check for a typing mistake. Limits were decided on 2026-12-15 (MS2-20) but are not built yet |
+| The screening expires today                              | Still met, and counted as expiring soon                                                                                                                                                         |
+| Past the due date, inside the grace period               | Still met, shown as past due, and counted as expiring soon                                                                                                                                      |
+| A record linked to no requirement                        | Counts toward nothing                                                                                                                                                                           |
 
 ### Per-Member Compliance
 
@@ -1000,13 +1171,9 @@ requirement applies to this person."_ rather than reporting them compliant.
 The department may still have active requirements that apply only to other
 positions. Each opening is recorded in the audit log.
 
-> **Screenshot needed** (`13-10-compliance-not-applicable-row.png`): the
-> Compliance tab's department list with one member whose row reads **No
-> requirement applies** and **Not applicable**, beside members reading "_n_
-> of _m_ met" for only the requirements that apply to them.
+![The Compliance tab lists Jordan Avery as Not applicable, with No requirement applies](./images/13-10-compliance-not-applicable-row.png)
 
-> **Screenshot needed** (`13-11-panel-waiver-expired.png`): a member's panel
-> with one requirement reading **Waiver expired**. Demo data only.
+![Riley Chen’s compliance panel shows Waiver expired for the annual physical](./images/13-11-panel-waiver-expired.png)
 
 ![The Compliance tab with one member's panel open: the annual physical with no expiration date of its own reading due on a date (by frequency), the fitness assessment marked Waived and expiring soon, and the two requirements with no qualifying record](./images/13-09-compliance-by-frequency-waiver.png)
 
@@ -1051,8 +1218,9 @@ nothing is due, it reads _"No screenings expire in the next 60 days."_
 
 People who have left the department, and prospects who withdrew or were
 rejected, can still appear on this list with a lapsing screening, although the
-roster above no longer grades them. This is an open item awaiting a decision
-(MS2-18 in `docs/KNOWN_LIMITATIONS.md`).
+roster above no longer grades them (MS2-18 in `docs/KNOWN_LIMITATIONS.md`).
+The project owner decided on 2026-12-15 that the list will name only the
+people the roster grades; that is not built yet.
 
 ### Reminder Emails _(2026-11-10)_
 
@@ -1078,6 +1246,55 @@ email once, not three emails on one morning.
   no rule, they are on.
 - A member who turns off **Training and certification reminders** in **My
   Account → Notifications** gets no screening reminders either.
+
+### Daily Clearance Digest _(2026-12-15)_
+
+**Who receives it:** every current member who can view medical screening.
+
+When your department marks seats that need medical clearance (see
+[03 — Scheduling](./03-scheduling.md#seats-that-need-medical-clearance-2026-12-14)),
+each morning at about 06:20 the people who can view medical screening are
+emailed one list: the members seated in a marked seat over the next 14 days,
+today included, who will not be cleared for duty on the day of their shift.
+It is the same answer the seat check and the **Medically cleared** badges
+give, so a member inside a grace period is cleared and not listed.
+
+- **What it says.** Each line names the member, the shift date and the seat.
+  It never names the requirement, a result or a lapse date. The subject,
+  _"Scheduled members who need medical clearance (3)"_, names nobody. The
+  email links to Medical Screening.
+- **Who is listed.** Current members on live seats (not declined or
+  cancelled) in a marked seat. Training seats are not checked, so they are
+  never listed.
+- **When nothing is sent.** On a day with nobody to list. And not at all
+  unless the Medical Screening module is on, the **Medical clearance**
+  enforcement is **Warn** or **Block** with at least one seat ticked, the
+  **Medical Clearance Digest** template is switched on, and the **Medical
+  Clearance Digest** rule on the **Notification Rules** tab of
+  **Notifications** is not disabled (with no rule, it is on).
+- **Only by email.** There is no bell notice and no text, and no copy is kept
+  in **Message History**, because the email carries a department-wide list of
+  members who are not cleared.
+- **Turning it off for yourself.** It counts as **Scheduling officer duties**
+  under **My Account → Notifications → Emails you can turn off**.
+- **Sent once a day.** A second run the same day sends nothing more; a send
+  the mail server refused is tried again on the next run.
+
+The wording is the **Medical Clearance Digest** template under **Training &
+Certifications** in **Communications → Email Templates**. It cannot be
+scheduled by hand, and its subject may not carry the member list. **Only
+someone who can view medical screening may change a medical screening
+template** (this one, the due reminder, the scheduled-screening email and the
+two appointment reminders), switch it off or change its attachments. Anyone
+else is refused with _"This email names members' medical screening, so only
+someone who can view medical screening may change it."_ A link in one of
+these templates may point only to The Logbook itself, an email address or a
+phone number.
+
+> **Screenshot needed** — the Medical Clearance Digest email as received:
+> the greeting, the list of members with their shift date and seat, and the
+> **Open Medical Screening** button. Save as
+> `images/13-50-medical-clearance-digest-email.png`.
 
 ---
 
@@ -1327,7 +1544,11 @@ everyone expiring in September.
 | A member was not emailed after you changed only a note | Expected. Only a new date, a new time or a change to **Scheduled** sends the email. To skip one on purpose, clear **Email the member a confirmation**                                                                                                                                                                                          |
 | A member got no reminder the day before                | The confirmation went out less than 24 hours earlier (since 2026-12-07 they are reminded on the morning instead), or the member has turned off **Training and certification reminders**, or the **Medical Screening Appointment Reminder** template is switched off                                                                            |
 | A member got no reminder on the day                    | Expected when they got the day-before one, booked that same day, or the appointment time had passed before that morning's reminders went out (from 06:00). Otherwise check **Training and certification reminders** and the **Medical Screening Day-Of Reminder** template. See [The reminder on the day](#the-reminder-on-the-day-2026-12-07) |
-| A member does not see **Your physicals**               | No active requirement applies to them. Check the requirement's **Applies to Positions**                                                                                                                                                                                                                                                        |
+| A member does not see **Your physicals**               | No active requirement applies to them. Check the requirement's **Applies to Positions**. Under **Determination only** _(2026-12-14)_, no requirement marked **Required for duty** applies to them                                                                                                                                              |
+| A member is compliant but reads not cleared for duty   | _(2026-12-14)_ Their latest record for a **Required for duty** requirement is one they marked done themselves. Check it, then edit and save it; it then clears them. See [Required for Duty](#required-for-duty-2026-12-14)                                                                                                                    |
+| No member is told whether they are cleared for duty    | _(2026-12-14)_ No active requirement is marked **Required for duty**, or none applies to their positions. Mark the requirements that decide clearance                                                                                                                                                                                          |
+| A component in **Start from a standard** is greyed out | It is already added as a requirement. Edit that requirement instead, or delete it to add the component again                                                                                                                                                                                                                                   |
+| A member cannot book or mark done their own physical   | _(2026-12-14)_ The department shows members only the determination. Book and record it for them, or change **What members see about their own screenings** on the **Info Page** tab                                                                                                                                                            |
 | **Claim the time as admin hours** is not offered       | **Credit physicals to** on the **Info Page** tab is empty or names a deactivated category. Choose an active one                                                                                                                                                                                                                                |
 | A member's claimed physical hours are refused          | The admin-hours rules apply: the times may overlap another entry, run past 24 hours or lie in the future, and they must fall on the day it was done. Mark it done without the time, then log the hours separately                                                                                                                              |
 | An applicant got no reminder the day before            | The confirmation went out less than 24 hours earlier, the application has no email address, the applicant has left the pipeline (withdrawn, rejected or inactive), or the **Medical Screening Appointment Reminder** template is switched off. Applicants are reminded from 2026-12-07                                                         |
@@ -1412,6 +1633,15 @@ If you are following older notes or an SOP, these things work differently.
   the dashboard.
 - **The Physicals page instructions and answers can be formatted**
   _(2026-12-05)_. They used to be plain text.
+- **Requirements can be marked Required for duty, and members can be cleared
+  for duty** _(2026-12-14)_. Before, no screening decided whether a member
+  could ride. Existing requirements start unmarked. See
+  [Required for Duty](#required-for-duty-2026-12-14); Scheduling can now
+  refuse a seat to a member who is not cleared.
+- **What members see of their own screenings is a setting** _(2026-12-14)_.
+  The default, **Requirements and due dates**, is what every member saw
+  before. See
+  [What Members See of Their Own Screenings](#what-members-see-of-their-own-screenings-2026-12-14).
 
 ---
 

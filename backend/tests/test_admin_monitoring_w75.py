@@ -53,7 +53,9 @@ async def test_stats_list_every_category(db_session: AsyncSession):
     await db_session.flush()
 
     stats = await audit_log_stats(
-        db=db_session, current_user=SimpleNamespace(organization_id=org.id)
+        db=db_session,
+        # positions/rank: the stats check medical_screening.view.
+        current_user=SimpleNamespace(organization_id=org.id, positions=[], rank=None),
     )
 
     assert sorted(stats["by_category"]) == categories

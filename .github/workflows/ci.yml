@@ -265,7 +265,7 @@ jobs:
       # fails if this line and the workflow's drift from it.
       - name: Install script-test dependencies
         if: "!cancelled()"
-        run: pip install 'PyYAML==6.0.2' 'Pillow==13.0.0' 'alembic==1.20.1' 'sqlalchemy==2.1.9'
+        run: pip install 'PyYAML==6.0.2' 'Pillow==13.0.0' 'alembic==1.20.1' 'sqlalchemy==2.1.10'
 
       - name: Run repo-root script tests
         if: "!cancelled()"
@@ -421,7 +421,19 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-backend-test-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    # Pinned to ubuntu-24.04, not ubuntu-latest, as the Mobile Safari job is.
+    # This job runs the real ffmpeg (tests/test_history_media*.py), and neither
+    # image ships it now: on #5224 the 24.04 image (ubuntu24/20261129.29)
+    # reported "Missing ffmpeg" and installed it from apt, as 26.04 does. The
+    # pin is for where apt works. On 2026-12-10 runner image
+    # ubuntu26/20261207.23 had no Ubuntu package source in effect: `apt-get
+    # update` read only packages.microsoft.com, the install ended in "Unable to
+    # locate package ffmpeg", and this job and the integration and contract
+    # jobs failed before a test started on whichever runs drew that image (the
+    # previous image, 20261129.15, worked). The script's retries cannot help
+    # when no source offers the package. Move back to ubuntu-latest once a
+    # 26.04 image is seen to install ffmpeg again.
+    runs-on: ubuntu-24.04
     # The suite itself now runs ~17-18 minutes (18,776 tests), and checkout +
     # dependency install + the post-test coverage/schema-doc steps eat the
     # rest of a 20-minute budget on an ordinarily-fast runner. On 2026-11-03
@@ -547,7 +559,8 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-backend-test-integration-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    # ubuntu-24.04, where apt can install ffmpeg: see the note on backend-test.
+    runs-on: ubuntu-24.04
     # 30 left no headroom: on 2026-10-27 the MySQL leg took 23, 25, 28 and 30
     # minutes on healthy runs and was killed at 30m30s on #3743 with pytest
     # still passing. 45 is still well short of a hang going unnoticed.
@@ -613,7 +626,9 @@ jobs:
           --health-retries=10
           --health-start-period=40s
       redis:
-        image: redis:7-alpine
+        # From Docker's mirror on ECR Public, not Docker Hub: see
+        # OFFICIAL_IMAGES in scripts/ci_changed_areas.py.
+        image: public.ecr.aws/docker/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-
@@ -735,7 +750,8 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-backend-test-contract-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    # ubuntu-24.04, where apt can install ffmpeg: see the note on backend-test.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     # No `needs:` on another test job — see the note on
     # backend-test-integration. This was behind
@@ -786,7 +802,9 @@ jobs:
           --health-retries=10
           --health-start-period=40s
       redis:
-        image: redis:7-alpine
+        # From Docker's mirror on ECR Public, not Docker Hub: see
+        # OFFICIAL_IMAGES in scripts/ci_changed_areas.py.
+        image: public.ecr.aws/docker/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-

@@ -1489,16 +1489,24 @@ const knowledgeTest = (overrides: Partial<KnowledgeTest> & Pick<KnowledgeTest, '
   instructions: null,
   requirement_id: null,
   requirement_name: null,
+  requirement_ids: [],
+  requirements: [],
   passing_score: null,
   effective_passing_score: 70,
   time_limit_minutes: null,
   question_count: null,
   shuffle_questions: true,
   show_correct_answers: false,
+  scoring_mode: 'all_or_nothing',
+  retake_fresh_draw: true,
+  retake_cooldown_hours: null,
+  retake_requires_unlock: false,
   status: 'published',
   active_question_count: 20,
   attempt_count: 0,
+  pending_review_count: 0,
   my_latest_attempt: null,
+  my_retake: null,
   created_at: '2026-10-01T12:00:00Z',
   updated_at: '2026-10-01T12:00:00Z',
   ...overrides,
@@ -1519,6 +1527,8 @@ const TRAINING_KNOWLEDGE_TESTS: KnowledgeTest[] = [
       user_id: 'e2e-user-id',
       user_name: 'E2E User',
       status: 'submitted',
+      attempt_number: 1,
+      reviewed_at: null,
       started_at: '2026-10-20T14:00:00Z',
       expires_at: null,
       submitted_at: '2026-10-20T14:31:00Z',
@@ -1545,6 +1555,8 @@ const TRAINING_KNOWLEDGE_TESTS: KnowledgeTest[] = [
       user_id: 'e2e-user-id',
       user_name: 'E2E User',
       status: 'submitted',
+      attempt_number: 1,
+      reviewed_at: null,
       started_at: '2026-09-02T14:00:00Z',
       expires_at: null,
       submitted_at: '2026-09-02T14:20:00Z',
@@ -2146,6 +2158,73 @@ const CHECK_REQUESTS = (
   ...(status === 'issued' ? { checkNumber: '10482', checkDate: '2026-02-12' } : {}),
   ...FINANCE_STAMP,
   approvalSteps: [approvalStep('check_request', id, status === 'pending_approval' ? 'pending' : 'approved')],
+}));
+
+const REIMBURSEMENT_TYPES = [
+  {
+    id: 'e2e-rt-emt',
+    name: 'EMT school',
+    description: 'Tuition and books for an EMT-Basic course',
+    isActive: true,
+    budgetCategoryId: null,
+    budgetCategoryName: 'Training',
+    approvalChainId: null,
+    approvalChainName: null,
+    costLines: [
+      { label: 'Tuition', required: true },
+      { label: 'Books', required: false },
+    ],
+    preferredVendors: ['County Community College'],
+    documents: [
+      { label: 'Course syllabus', required: true, non_preferred_only: false },
+      { label: 'Price comparison', required: true, non_preferred_only: true },
+    ],
+    gates: {
+      min_membership_months: { value: 6, mode: 'block' },
+      max_per_request: { value: '1500.00', mode: 'warn' },
+    },
+    requestCount: 2,
+    ...FINANCE_STAMP,
+  },
+];
+
+const REIMBURSEMENT_REQUESTS = (
+  [
+    ['e2e-rr-1', 'RR-2026-0003', 'EMT-Basic spring course', '1285.00', 'pending_approval'],
+    ['e2e-rr-2', 'RR-2026-0001', 'Fire Officer I textbooks', '140.00', 'approved'],
+  ] as const
+).map(([id, requestNumber, title, totalAmount, status]) => ({
+  id,
+  requestNumber,
+  requestTypeId: 'e2e-rt-emt',
+  requestTypeName: 'EMT school',
+  fiscalYearId: 'e2e-fy-2026',
+  fiscalYearName: 'FY 2026',
+  requestedBy: 'e2e-user-id',
+  requesterName: 'Alex Tester',
+  title,
+  description: null,
+  vendor: 'County Community College',
+  vendorIsPreferred: true,
+  startDate: '2026-03-02',
+  endDate: '2026-06-12',
+  costLines: [{ label: 'Tuition', amount: totalAmount }],
+  totalAmount,
+  status,
+  gateWarnings: [],
+  submittedAt: '2026-02-05T15:00:00Z',
+  ...FINANCE_STAMP,
+  attachments: [],
+  missingDocuments: [],
+  retiredCostLines: [],
+  missingCostLines: [],
+  gateResults: [],
+  otherRequestsThisYear: [],
+  approvalSteps: [],
+  awaitingSecondApproval: false,
+  canEdit: false,
+  canSubmit: false,
+  canCancel: status === 'pending_approval',
 }));
 
 const PENDING_APPROVALS = [
@@ -4675,6 +4754,49 @@ const requestedFrom = (request: Request, path: string): boolean => {
   }
 };
 
+/** A ranked year on the hours board: medals, a tie, a former member. */
+const hoursBoardFixture = () => {
+  const row = (i: number, name: string, rank: string, place: number, shift: number, calls: number) => ({
+    user_id: `board-${i}`,
+    name,
+    rank,
+    former_member: i === 5,
+    place,
+    shift_hours: shift,
+    training_hours: 142.5,
+    admin_hours: 12.25,
+    total_hours: shift + 154.75,
+    calls,
+    events_attended: null,
+    meetings_attended: null,
+    external_hours: null,
+  });
+  const rows = [
+    row(1, 'Alexandria Montgomery-Whitaker', 'Deputy Chief', 1, 1128, 231),
+    row(2, 'Marcus Bell', 'Firefighter', 2, 1044, 204),
+    row(3, 'Priya Nair', 'Lieutenant', 2, 1044, 188),
+    row(4, 'Jordan Price', 'Driver/Operator', 4, 804, 166),
+    row(5, 'Lee Park', 'Firefighter', 5, 96, 4),
+  ];
+  return {
+    enabled: true,
+    period: 'year',
+    period_start: '2026-01-01',
+    period_end: '2026-12-31',
+    previous_start: '2025-01-01',
+    next_start: null,
+    columns: ['shift_hours', 'training_hours', 'admin_hours', 'total_hours', 'calls'],
+    order: 'ranked',
+    rank_by: 'total_hours',
+    ranking_style: 'medals',
+    lists: [
+      { id: 'all', name: 'All Members', visibility: 'members', rows },
+      { id: 'short', name: "Chief's Award Shortlist", visibility: 'leadership', rows: rows.slice(0, 3) },
+    ],
+    can_manage: true,
+  };
+};
+
 /** The member's leave in progress: began a month ago, ends in two. */
 const leaveInProgress = () => ({
   id: 'leave-current',
@@ -5414,6 +5536,8 @@ const routes = ({
   ['**/api/v1/finance/purchase-requests**', () => (empty ? [] : PURCHASE_REQUESTS)],
   ['**/api/v1/finance/expense-reports**', () => (empty ? [] : EXPENSE_REPORTS)],
   ['**/api/v1/finance/check-requests**', () => (empty ? [] : CHECK_REQUESTS)],
+  ['**/api/v1/finance/reimbursement-types**', () => (empty ? [] : REIMBURSEMENT_TYPES)],
+  ['**/api/v1/finance/reimbursement-requests**', () => (empty ? [] : REIMBURSEMENT_REQUESTS)],
   [
     '**/api/v1/finance/my-dues**',
     () =>
@@ -5837,6 +5961,73 @@ const routes = ({
   // Not checked in yet: the endpoint answers 200 with a null body.
   [`**/api/v1/scheduling/shifts/${CHECKIN_SHIFT_ID}/my-attendance`, () => null],
   ['**/api/v1/ranks**', () => []],
+  // The member's own profile draws its election eligibility card from this.
+  // A real answer rather than the catch-all's `{}`, so the profile specs and
+  // the accessibility sweep measure the card and not its error state.
+  [
+    '**/api/v1/elections/me/eligibility',
+    () => ({
+      member_type_label: 'Regular',
+      type_since: '2016-04-11',
+      as_of: '2026-12-15',
+      kinds: [
+        {
+          meeting_kind: 'regular',
+          eligible: true,
+          reason: null,
+          wait: { meeting_kind: 'regular', state: 'no_rule' },
+          attendance: [],
+          requires_check_in: true,
+          positions: [
+            { name: 'President', may_vote: true },
+            { name: 'Chief', may_vote: true },
+          ],
+          other_items_may_vote: true,
+        },
+        {
+          meeting_kind: 'annual',
+          eligible: false,
+          reason: 'Attended 4 of the last 12 meetings; 6 required to vote',
+          wait: { meeting_kind: 'annual', state: 'no_rule' },
+          attendance: [
+            {
+              mode: 'count',
+              met: false,
+              attended: 4,
+              considered: 12,
+              looked_back: 12,
+              required: 6,
+              waived: 0,
+              meeting_types: ['business'],
+            },
+          ],
+          requires_check_in: true,
+          positions: [],
+          other_items_may_vote: false,
+        },
+        {
+          meeting_kind: 'bylaws',
+          eligible: true,
+          reason: null,
+          wait: { meeting_kind: 'bylaws', state: 'no_rule' },
+          attendance: [],
+          requires_check_in: false,
+          positions: [],
+          other_items_may_vote: true,
+        },
+        {
+          meeting_kind: 'special',
+          eligible: true,
+          reason: null,
+          wait: { meeting_kind: 'special', state: 'no_rule' },
+          attendance: [],
+          requires_check_in: false,
+          positions: [],
+          other_items_may_vote: true,
+        },
+      ],
+    }),
+  ],
   // The admin banner in the app shell maps over this list; none is the state
   // of a scanned installation.
   ['**/api/v1/system-notices', () => []],
@@ -5917,6 +6108,48 @@ const routes = ({
     '**/api/v1/users/leaves-of-absence/me',
     (request) => (requestedFrom(request, '/members/leave-requests') ? [leaveInProgress()] : []),
   ],
+  // The hours board. The status is off so the navigation every other route is
+  // measured with does not gain an entry; the board itself is on, with two
+  // lists and long names, so the medals, the tabs and the table all render.
+  [
+    '**/api/v1/hours-board**',
+    (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith('/hours-board/status')) return { enabled: false };
+      if (path.endsWith('/hours-board/options'))
+        return {
+          member_classes: ['operational', 'administrative', 'social'],
+          ranks: [
+            { code: 'captain', name: 'Captain' },
+            { code: 'firefighter', name: 'Firefighter' },
+          ],
+          positions: [{ id: 'pos-treasurer', name: 'Treasurer' }],
+        };
+      if (path.endsWith('/hours-board/settings'))
+        return {
+          enabled: true,
+          period_start_month: 1,
+          period_start_day: 1,
+          period: 'year',
+          columns: ['shift_hours', 'training_hours', 'admin_hours', 'total_hours', 'calls'],
+          order: 'ranked',
+          rank_by: 'total_hours',
+          ranking_style: 'medals',
+          include_former_members: false,
+          lists: [
+            {
+              id: 'officers',
+              name: 'Officers',
+              visibility: 'members',
+              member_classes: [],
+              ranks: ['captain'],
+              position_ids: [],
+            },
+          ],
+        };
+      return hoursBoardFixture();
+    },
+  ],
   // Nothing waiting and requests off, so the navigation every other route is
   // measured with does not gain an entry; the page itself reads the lists.
   ['**/api/v1/users/leave-requests/summary', () => ({ requests_enabled: false, to_decide: 0, waiting_on_me: 0 })],
@@ -5941,6 +6174,34 @@ const routes = ({
   [
     '**/api/v1/meetings/waiver-requests?**',
     (request) => (empty ? { items: [], total: 0, skip: 0, limit: 50 } : meetingWaiverPage(request)),
+  ],
+  // The report's page read (it always sends skip and limit); the export is a
+  // click, not a load.
+  [
+    '**/api/v1/meetings/waiver-requests/report?**',
+    () =>
+      empty
+        ? { items: [], total: 0, skip: 0, limit: 50 }
+        : {
+            items: [
+              {
+                id: 'mwr-report-1',
+                user_id: 'user-report-1',
+                member_name: 'Jordan Alvarez',
+                event_title: 'Monthly Business Meeting',
+                event_start: '2026-11-19T00:00:00Z',
+                session_date: '2026-11-18',
+                status: 'approved',
+                chief_override: false,
+                submitted_at: '2026-11-10T14:00:00Z',
+                decided_at: '2026-11-11T15:30:00Z',
+                decided_by_name: 'Casey Recording-Secretary',
+              },
+            ],
+            total: 1,
+            skip: 0,
+            limit: 50,
+          },
   ],
   [
     '**/api/v1/meetings/waiver-requests/policy/positions',

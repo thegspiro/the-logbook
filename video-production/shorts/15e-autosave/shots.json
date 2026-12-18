@@ -27,6 +27,11 @@
       "id": "save",
       "say": "Save still works. You just don't have to remember it.",
       "caption": "Save still works"
+    },
+    {
+      "id": "conflict",
+      "say": "Each test saves on its own. If someone else changes this one while you score, saving stops until you reload it. It does not keep retrying over their work.",
+      "caption": "Changed elsewhere? Reload"
     }
   ]
 }

@@ -132,17 +132,25 @@ say "soonest first" on camera.]**
 
 **[SCREEN: Click into the Expiring Certifications tab (ExpiringCertsTab)]**
 
-> "The Expiring Certifications tab gives you a detailed view. You can filter by
-> timeframe — what's expiring this month, this quarter, or this year."
+> "The Expiring Certifications tab gives you a detailed view. Pick the window —
+> thirty, sixty or ninety days, six months, or a year — and the list shows every
+> current card expiring inside it, plus the ones already expired."
 
-**[SCREEN: Show filtering by timeframe, then by certification type]**
+**[SCREEN: Change the window from 90 days to 1 year; point at the three summary
+cards — Expired, Critical (≤30d), and Warning, whose title follows the window
+(Warning (31–365d))]**
 
-> "Filter by certification type to focus on specific areas. If you need to know
-> exactly who needs Hazmat recertification in the next 90 days, this view tells
-> you instantly."
+> "The three cards add up to the list: expired, due within thirty days, and
+> everything else in the window. A card somebody has already renewed doesn't
+> show up as expired, and neither does anyone who has left."
 
-> "You can export this list as a CSV to share with your Chief or to plan your
-> training calendar."
+**[PRODUCTION NOTE — 2026-12-14. Narration rewritten against the screen. The
+previous take filtered by certification type and exported a CSV; the tab has
+neither, only the window picker. Since 2026-12-13 (#5151) the Warning card runs
+to the chosen window (it stopped at 90 days, so the 180-day and 1-year windows
+listed certificates no card counted), and the list leaves out renewed cards
+and former members. Re-film with the window changed to show the Warning title
+moving.]**
 
 ### COMPLIANCE MATRIX (3:30 – 4:00)
 
@@ -221,6 +229,14 @@ Optional one-line add after "the number behind it": _"For hours you also get
 their monthly average against the pace you need, so you can see who's falling
 behind before the year runs out."_]**
 
+**[PRODUCTION NOTE — 2026-12-15. Footage check, no narration change required.
+Since #5241 an hours total in a member's detail prints at the quarter hour it
+is graded on ("83.25 of 72 hours total", not "83.3"), and a met cell draws a
+full bar. Since #5270 a certificate's expiry is read against today even when
+the current month is excluded, so a card that lapsed earlier this month reads
+**Lapsed**, not green. A take with an hours total to one decimal, or a
+just-lapsed certificate still green, is dated.]**
+
 **[PRODUCTION NOTE — 2026-11-05. Two new beats, about 35 seconds; re-time
 Chapter 2. The member-class switch (2026-10-27) and the class-split printout
 need a department with more than one member class. Leave beside the hours is
@@ -257,7 +273,7 @@ open item". Do not narrate a pre-upgrade percentage as the current one.]**
 
 ### CREATING A TRAINING PROGRAM (5:00 – 6:30)
 
-**[SCREEN: Navigate to Training Admin → Curriculum → Programs. The department's
+**[SCREEN: Navigate to Training Administration → Curriculum → Programs. The department's
 existing programs are listed; click "New Pipeline."]**
 
 > "Programs live under **Curriculum**. That tab shows the programs you already
@@ -306,6 +322,14 @@ form pre-filled with its values]**
 > **Frequency:** 'Every 2 Years' — the system will automatically flag members
 > when their completion date is approaching the two-year mark.
 > **Required Hours:** If there's a minimum hour requirement, enter it here."
+
+**[PRODUCTION NOTE — 2026-12-14. Since 2026-12-13 (#5151) **Required Hours**
+shows only when **Requirement Type** is **Hours**; on a Certification or any
+other type the box is gone (a number typed there was never saved). Film this
+form with the type set to **Hours**, or drop the Required Hours line for a
+CPR/AED certification. The template picker's one-time templates now carry a
+white **One Time** badge (they read "Calendar Period"), and cards say **Every 2
+years** rather than "biannual"; re-film the picker if it is in shot.]**
 
 **[SCREEN: Scroll to the "Shift Credit" section of the form — the checkbox
 "Shift attendance satisfies this requirement"]**
@@ -390,8 +414,12 @@ _"The request page tells you how many the member has already had, before you
 decide."_ Since 2026-12-11 (#5146) a member excusing a whole recurring series
 sends it as one submission, and the deciding officer gets one notice and one
 email for the series with a single **Review requests** button, not one per
-session. Footage of a bell full of per-session waiver notices is out of date;
-each request is still decided on its own.]**
+session. Footage of a bell full of per-session waiver notices is out of date.
+Since 2026-12-12 (#5192) the Waiver Requests queue groups a series' waiting
+requests under one line with **Approve all**, which approves them earliest
+first up to the member's limit and tells the member once; denials are still
+one at a time. Do not narrate "each request is decided on its own" over the
+queue.]**
 
 **[PRODUCTION NOTE — 2026-11-05. New beat, about 45 seconds; re-time Chapter 3
 and record the requirement form and the create-session checklist. The override
@@ -548,7 +576,7 @@ read-only **Training details** card; **Review and approve** is still on it.]**
 
 ### BULK RECORDING AFTER A CLASS (9:30 – 11:00)
 
-**[SCREEN: Navigate to Training Admin (TrainingAdminPage)]**
+**[SCREEN: Navigate to Training Administration (TrainingAdminPage)]**
 
 > "After running a training session — say you just did a department-wide CPR
 > class — you don't want to enter completions one member at a time. Use the
@@ -565,13 +593,19 @@ read-only **Training details** card; **Review and approve** is still on it.]**
 > "One click and everyone's records are updated. This is the fastest way to
 > process training after a class."
 
-**[SCREEN: Training Admin → Settings & Data → Import History, the preview
+**[SCREEN: Training Administration → Settings & Data → Import History, the preview
 step.]**
 
 > "Moving over from another system? **Import History**, under Settings and
 > Data, brings in years of records from a CSV. Match members by membership
 > number, check the preview, confirm. Every row needs a completion date. A row
 > without one is listed under Errors and isn't imported."
+
+**[EDITOR — 2026-12-15. Since #5268 no row listed under Errors is imported
+(before, "abc" in the hours column was imported as a 0-hour record), and a
+negative hours value is now an error too. Optional add to the last line, about
+5 seconds: _"The same goes for a row whose hours aren't a number, or are
+below zero — anything listed under Errors stays out."_]**
 
 **[EDITOR — 2026-11-17. Re-record the first line: the tab reads **Import
 History** since 2026-11-08 (it was "Import Past Training"). Records it imports
@@ -583,6 +617,16 @@ here, about 8 seconds.]**
 The department's historical data import also turns training rows into completed
 records and company drills into held, finalized sessions, so session attendance
 grades past drills. That belongs to the IT Manager's script (03), not here.]**
+
+**[EDITOR — 2026-12-16. Since #5290 the preview's filters are **All**,
+**Ready**, **Needs Review**, **Already Recorded**, **No Match** and **Errors**;
+footage showing only four filters is dated. A row the member already has on
+file for the same course and date is held back as **Already Recorded**, and
+one with different hours waits under **Needs Review** until **Import anyway**
+is ticked. Hours read `1:30` and `90 min` as well as plain numbers, and a
+start and end time win over an hours figure. Optional add, about 8 seconds:
+_"Upload the same file twice and nothing comes in twice — anything already on
+file is held back, and you decide on rows whose hours differ."_]**
 
 ### MEMBER SELF-SUBMISSION (11:00 – 11:30)
 

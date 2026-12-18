@@ -137,10 +137,19 @@ def main() -> None:
         api.post(f"/forms/{join['id']}/publish")
     request = next(form for form in forms if form["name"] == "Community Event Request")
 
-    for index, (title, event_type) in enumerate(
+    for index, (title, event_type, description) in enumerate(
         (
-            ("Home fire safety class", "public_education"),
-            ("Station fundraiser", "fundraiser"),
+            (
+                "Station tour for Oakville Elementary",
+                "public_education",
+                "Public outreach event request from Oakville Elementary.",
+            ),
+            ("Home fire safety class", "public_education", None),
+            (
+                "Station fundraiser",
+                "fundraiser",
+                "Join the crew for a community dinner to raise funds for rescue equipment.",
+            ),
         )
     ):
         start = (now + timedelta(days=7 + index * 7)).replace(
@@ -154,11 +163,16 @@ def main() -> None:
             ),
             None,
         )
-        if existing and datetime.fromisoformat(existing["start_datetime"]) > now:
+        if (
+            existing
+            and datetime.fromisoformat(existing["start_datetime"]) > now
+            and existing.get("description") == description
+        ):
             continue
         values = {
             "title": title,
             "event_type": event_type,
+            "description": description,
             "location": "Station 1 - Headquarters",
             "start_datetime": start.isoformat(),
             "end_datetime": (start + timedelta(hours=2)).isoformat(),
@@ -177,7 +191,7 @@ def main() -> None:
             (c for c in api.get("/grants/campaigns") if c["name"] == title), None
         )
         if campaign is None:
-            api.post(
+            campaign = api.post(
                 "/grants/campaigns",
                 {
                     "name": title,
@@ -192,6 +206,44 @@ def main() -> None:
                     "public_show_progress": figures,
                 },
             )
+        if figures:
+            campaign_id = campaign["id"]
+            api.put(
+                f"/grants/campaigns/{campaign_id}",
+                {"public_donor_display": "names"},
+            )
+            existing = {
+                gift.get("publicNameRequested"): gift
+                for gift in api.get(f"/grants/donations?campaign_id={campaign_id}")
+            }
+            demo_gifts = {"Oakville Hardware": 2500, "The Smith Family": 1500}
+            for name, amount in demo_gifts.items():
+                gift = existing.get(name)
+                if gift is None:
+                    api.post(
+                        "/grants/donations",
+                        {
+                            "campaign_id": campaign_id,
+                            "amount": amount,
+                            "donation_date": now.isoformat(),
+                            "payment_method": "check",
+                            "payment_status": "completed",
+                            "donor_name": name,
+                            "public_name_requested": name,
+                        },
+                    )
+                elif gift["paymentStatus"] != "completed":
+                    api.put(
+                        f"/grants/donations/{gift['id']}",
+                        {"payment_status": "completed"},
+                    )
+            names_path = f"/grants/campaigns/{campaign_id}/public-names"
+            for entry in api.get(names_path):
+                if entry["name"] in demo_gifts and entry["status"] != "approved":
+                    api.put(
+                        f"{names_path}/{entry['donationId']}",
+                        {"name": entry["name"], "decision": "approved"},
+                    )
 
     seed_history(api, now)
     seed_minutes(api, now)
@@ -206,6 +258,7 @@ def main() -> None:
             "show_events": True,
             "show_join": True,
             "show_news": True,
+            "public_url": "https://oakvillefd.example.org",
             "show_history": True,
             "show_minutes": True,
             "show_support": True,

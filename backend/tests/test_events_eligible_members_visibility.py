@@ -47,6 +47,7 @@ def _db(event, members) -> MagicMock:
         return_value=SimpleNamespace(all=lambda: members)
     )
     db = MagicMock()
+    db.get = AsyncMock(return_value=None)
     db.execute = AsyncMock(side_effect=[event_result, members_result])
     return db
 

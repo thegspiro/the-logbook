@@ -205,6 +205,13 @@ class Event(Base):
     staffing_roles: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
         JSON, nullable=True
     )
+    # How long before the start volunteers are asked to arrive and set up
+    # (owner decision, 2026-12-17). The public is told ``start_datetime``;
+    # the signup sheet starts this many minutes earlier
+    # (app/utils/volunteer_setup.py). NULL or 0 is no setup time.
+    volunteer_setup_minutes: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
     # When the organizer last emailed the membership asking for help with this
     # event's own sheet, as a request records for its sheet — so a second
     # organizer can see the call already went out.
@@ -583,6 +590,10 @@ class EventRSVP(Base):
         # endpoint can audit it. Declared only for the type checker: an annotation
         # SQLAlchemy sees would have to be mapped.
         was_update: bool
+        # Likewise not a column: manager_add_attendee flags a response that
+        # gave up Going seats on a capped event, for a caller filling the
+        # waitlist once after several changes.
+        freed_seats: bool
 
     __table_args__ = (
         Index("ix_event_rsvps_user_id", "user_id"),
@@ -633,6 +644,11 @@ class EventTemplate(Base):
     default_duration_minutes: Mapped[Optional[int]] = mapped_column(
         Integer, nullable=True
     )  # Default event duration
+    # The volunteer setup time an event made from the template starts with
+    # (events.volunteer_setup_minutes). Outreach templates only.
+    default_volunteer_setup_minutes: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
 
     # RSVP defaults
     requires_rsvp: Mapped[bool] = mapped_column(

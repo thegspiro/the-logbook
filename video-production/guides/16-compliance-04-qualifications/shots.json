@@ -1,0 +1,47 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — DECEMBER 2026 INSERT",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 3",
+  "title": "Department Qualifications",
+  "callout": "Your own specialities, beside the built-in list",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "where",
+      "section": "Qualifications",
+      "say": "Not every speciality is on the built-in list. Under Curriculum, Qualifications, the built-in ones are listed for reference, and you can add your own."
+    },
+    {
+      "id": "add",
+      "say": "Select Add, and name it. Say, Rescue Swimmer. Then describe what a member must do to earn it."
+    },
+    {
+      "id": "save",
+      "say": "Save it. The name cannot be a built-in qualification, or one your department has already added."
+    },
+    {
+      "id": "course",
+      "section": "Course Library",
+      "say": "Now have a course certify it. In the Course Library, edit the course, and under Certifies, pick Rescue Swimmer."
+    },
+    {
+      "id": "permission",
+      "say": "Putting a built-in qualification on a course needs the Manage members permission. A training officer without it can still pick the department's own."
+    },
+    {
+      "id": "badge",
+      "say": "Update the course. Its card now says what it certifies, and completing it grants the member Rescue Swimmer."
+    },
+    {
+      "id": "seats",
+      "section": "Using it",
+      "say": "You can also put it on a member from their profile, and tick it for one of your own seats in Scheduling Settings. It never clears a built-in seat like driver or officer."
+    }
+  ]
+}

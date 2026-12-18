@@ -507,7 +507,10 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
                     onChange={() => toggleSelect(order.id)}
                   />
                 </label>
-                <div className="min-w-0 flex-1">
+                {/* The basis is what makes the row wrap: with none, the badges
+                    and buttons kept their line on a phone and squeezed this
+                    block until the order number broke over three lines. */}
+                <div className="min-w-0 grow basis-56">
                   <p className="text-theme-text-primary text-sm">
                     {order.orderNumber} — {order.customerName}
                   </p>

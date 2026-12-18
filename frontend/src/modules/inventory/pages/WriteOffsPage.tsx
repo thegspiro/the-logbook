@@ -21,6 +21,12 @@ import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serve
 import toast from 'react-hot-toast';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 
+const WRITE_OFF_STATUS_LABELS: Readonly<Record<string, string>> = {
+  pending: 'Pending',
+  approved: 'Approved',
+  denied: 'Denied',
+};
+
 type ReviewField = 'review_notes' | 'acknowledgement';
 
 /** `WriteOffReview` in schemas/inventory.py; ordered as on screen. */
@@ -176,9 +182,11 @@ const WriteOffsPage: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="form-input w-48"
           >
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="denied">Denied</option>
+            {Object.entries(WRITE_OFF_STATUS_LABELS).map(([status, label]) => (
+              <option key={status} value={status}>
+                {label}
+              </option>
+            ))}
             <option value="">All</option>
           </select>
         </div>
@@ -192,8 +200,12 @@ const WriteOffsPage: React.FC = () => {
         ) : writeOffs.length === 0 ? (
           <div className="card-secondary p-8 text-center">
             <FileX className="text-theme-text-muted mx-auto mb-4 h-12 w-12" />
-            <h2 className="text-theme-text-primary mb-2 text-lg font-semibold">No Write-Offs</h2>
-            <p className="text-theme-text-muted text-sm">No {statusFilter || 'write-off'} requests found.</p>
+            <h2 className="text-theme-text-primary mb-2 text-lg font-semibold">
+              {statusFilter ? 'No matching write-offs' : 'No Write-Offs'}
+            </h2>
+            <p className="text-theme-text-muted text-sm">
+              {statusFilter ? 'Choose another status to see more write-offs.' : 'No write-off requests found.'}
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -206,7 +218,7 @@ const WriteOffsPage: React.FC = () => {
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs font-medium ${REQUEST_STATUS_BADGES[wo.status] ?? 'bg-theme-surface-secondary text-theme-text-muted'}`}
                       >
-                        {wo.status}
+                        {WRITE_OFF_STATUS_LABELS[wo.status] ?? wo.status}
                       </span>
                     </div>
                     <p className="text-theme-text-muted text-xs">

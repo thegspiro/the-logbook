@@ -79,6 +79,12 @@ describe('SectionMotion', () => {
     expect(screen.getByText('Needs a motion and a second')).toBeInTheDocument();
   });
 
+  it('shows the same result label after a motion is saved', () => {
+    show(adjourn, [recorded], false);
+
+    expect(screen.getByText('Passed')).toBeInTheDocument();
+  });
+
   it('records the motion against its section with who moved and seconded', async () => {
     const user = userEvent.setup();
     show();

@@ -1,0 +1,608 @@
+"""Business meetings from a historical import.
+
+Pins the rules agreed with the department (2026-12-15):
+
+  * meeting rows are found by a yes/no column or, failing one, by the
+    department's meeting schedule (second Monday, 8 to 9 PM by default);
+  * only dates within the last 24 months, and only dates at least three
+    members logged (adjustable), become meetings;
+  * each becomes a past Business Meeting event paired with a draft meeting
+    record; the members on its rows are present, and every other current
+    member whose stint had begun by that date is listed absent;
+  * the meetings count toward voting attendance at once, and running the step
+    again creates nothing twice.
+
+Dates are built from the day the test runs (pitfall #40): the attendance rule
+reads the real clock, so fixed dates would age out of its window.
+"""
+
+from datetime import date, time, timedelta
+from typing import Any, Dict
+
+import pytest
+from dateutil.relativedelta import relativedelta
+from fastapi import HTTPException
+from pydantic import ValidationError
+from sqlalchemy import event as sa_event
+from sqlalchemy import select, text
+
+from app.api.v1.endpoints.historical_import import (
+    commit_meetings,
+    get_meeting_preview,
+    update_meeting_settings,
+)
+from app.models.event import Event, EventType
+from app.models.historical_import import ImportedRecordKind, ImportedSourceRecord
+from app.models.meeting import Meeting, MeetingAttendee, MeetingStatus, MeetingType
+from app.models.user import User
+from app.schemas.historical_import import MeetingPreview, MeetingSettingsUpdate
+from app.services import historical_import_engine as engine
+from app.services.historical_import_service import (
+    HistoricalImportNotFound,
+    HistoricalImportNotReady,
+    HistoricalImportService,
+)
+from app.services.membership_tier_service import MembershipTierService
+from app.utils.edit_window import as_utc
+from tests.clock_support import reread_each_test
+from tests.test_historical_import import _add_org, _add_user, _world
+
+
+def _meeting_day(today: date, months_ago: int) -> date:
+    month = today - relativedelta(months=months_ago)
+    return engine.nth_weekday(month.year, month.month, 0, 2)
+
+
+def _clock() -> Dict[str, Any]:
+    today = date.today()
+    return {
+        "TODAY": today,
+        "JAN": _meeting_day(today, 5),
+        "FEB": _meeting_day(today, 4),
+        "MAR": _meeting_day(today, 3),
+        "APR": _meeting_day(today, 2),
+        "OLD": _meeting_day(today, 30),
+    }
+
+
+TODAY, JAN, FEB, MAR, APR, OLD = _clock().values()
+_reread_clock = reread_each_test(__name__, _clock)
+
+
+def _column_csv() -> str:
+    def row(vid: str, day: date, flag: str = "1", uid: str = "") -> str:
+        return f"{vid},{day.isoformat()},1930,2100,1.5,{flag},{uid or vid + day.isoformat()}"
+
+    return "\n".join(
+        [
+            "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+            row("101", JAN),
+            row("102", JAN),
+            row("103", JAN),
+            # Dan logged admin time that evening, not the meeting.
+            row("104", JAN, flag="0"),
+            row("101", FEB),
+            row("101", FEB, uid="dup"),
+            row("102", FEB),
+            row("103", FEB),
+            # Two members: too few to be a meeting held.
+            row("101", MAR),
+            row("102", MAR),
+            # A member the department does not have is skipped and counted.
+            row("101", APR),
+            row("102", APR),
+            row("104", APR),
+            row("999", APR),
+            # Older than 24 months.
+            row("101", OLD),
+            row("102", OLD),
+            row("103", OLD),
+        ]
+    )
+
+
+async def _set_hire(db, user_id: str, hired: date) -> None:
+    await db.execute(
+        text("UPDATE users SET hire_date = :d WHERE id = :id"),
+        {"d": hired, "id": user_id},
+    )
+
+
+async def _meeting_world(db_session, csv: str = ""):
+    org, admin = await _world(db_session)
+    cara = await _add_user(db_session, org, "Cara", "Lee", "103")
+    dan = await _add_user(db_session, org, "Dan", "Ruiz", "104")
+    # Hired between the February and April meetings.
+    await _set_hire(db_session, dan, MAR)
+    await db_session.commit()
+    service = HistoricalImportService(db_session)
+    record = await service.create(
+        org, admin, "hours.csv", csv or _column_csv(), "FCVFD Hours DB", None
+    )
+    return service, org, admin, record, cara, dan
+
+
+async def _user_id(db, org: str, number: str) -> str:
+    return (
+        await db.execute(
+            text(
+                "SELECT id FROM users WHERE organization_id = :o "
+                "AND membership_number = :n"
+            ),
+            {"o": org, "n": number},
+        )
+    ).scalar_one()
+
+
+async def _meetings(db, org: str):
+    result = await db.execute(
+        select(Meeting)
+        .where(Meeting.organization_id == org)
+        .order_by(Meeting.meeting_date)
+    )
+    return list(result.scalars().all())
+
+
+async def _attendance(db, meeting_id: str) -> Dict[str, bool]:
+    result = await db.execute(
+        select(MeetingAttendee.user_id, MeetingAttendee.present).where(
+            MeetingAttendee.meeting_id == meeting_id
+        )
+    )
+    return {str(u): bool(p) for u, p in result.all()}
+
+
+@pytest.mark.integration
+class TestMeetingPreview:
+    async def test_column_mode_counts_dates_members_and_skips(self, db_session):
+        service, org, _, record, _, _ = await _meeting_world(db_session)
+
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert preview["settings"]["mode"] == "column"
+        assert preview["settings"]["column"] == "BusinessMeeting"
+        assert preview["meeting_dates"] == 4
+        assert preview["qualifying_dates"] == 3
+        assert (preview["first_date"], preview["last_date"]) == (JAN, APR)
+        assert preview["short_dates"] == [{"date": MAR, "members": 2}]
+        assert preview["skipped_rows"] == 1
+        assert [d["date"] for d in preview["dates"]] == [APR, FEB, JAN]
+        attended = {m["name"]: m["attended"] for m in preview["members"]}
+        assert attended == {
+            "Alice Ng": 3,
+            "Bob Diaz": 3,
+            "Cara Lee": 2,
+            "Dan Ruiz": 1,
+        }
+        assert preview["can_commit"] is True
+        assert preview["meetings_created"] == 0
+
+    async def test_the_minimum_can_be_lowered(self, db_session):
+        service, org, _, record, _, _ = await _meeting_world(db_session)
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), {"min_members": 2}
+        )
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert preview["qualifying_dates"] == 4
+        assert preview["short_dates"] == []
+
+    async def test_an_unknown_column_is_refused(self, db_session):
+        service, org, _, record, _, _ = await _meeting_world(db_session)
+
+        with pytest.raises(ValueError, match="not a column in the file"):
+            await service.update_meeting_settings(
+                await service.get(org, record.id, for_update=True), {"column": "Nope"}
+            )
+
+    async def test_schedule_mode_reads_the_evening(self, db_session):
+        evening = _meeting_day(TODAY, 2)
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Shift,Admin,Training,UniqueID",
+                f"101,{evening},1930,2115,1.75,,,s1",
+                f"102,{evening},2000,2100,1.0,,,s2",
+                # No times: counted, because it is administrative time.
+                f"103,{evening},,,,1.0,,s3",
+                # A day shift that evening's date is not the meeting.
+                f"104,{evening},0800,1600,8.0,,,s4",
+                # Training with no times says nothing about the evening.
+                f"1,{evening},,,,,2.0,s5",
+                # The Monday before is not the second Monday.
+                f"101,{evening - timedelta(days=7)},2000,2100,,1.0,,s6",
+                f"102,{evening - timedelta(days=7)},2000,2100,,1.0,,s7",
+                f"103,{evening - timedelta(days=7)},2000,2100,,1.0,,s8",
+            ]
+        )
+        service, org, _, record, _, _ = await _meeting_world(db_session, csv)
+
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert preview["settings"]["mode"] == "schedule"
+        assert [(d["date"], d["members"]) for d in preview["dates"]] == [(evening, 3)]
+        assert {m["name"] for m in preview["members"]} == {
+            "Alice Ng",
+            "Bob Diaz",
+            "Cara Lee",
+        }
+
+    async def test_another_department_cannot_read_it(self, db_session):
+        service, _, _, record, _, _ = await _meeting_world(db_session)
+        other = await _add_org(db_session, "Other FD")
+
+        with pytest.raises(HistoricalImportNotFound):
+            await service.get(other, record.id)
+        with pytest.raises(HistoricalImportNotFound):
+            await service.commit_meetings(other, record.id, "x", today=TODAY)
+
+
+@pytest.mark.integration
+class TestMeetingCommit:
+    async def test_commit_writes_events_meetings_and_attendance(self, db_session):
+        service, org, admin, record, cara, dan = await _meeting_world(db_session)
+        alice = await _user_id(db_session, org, "101")
+        bob = await _user_id(db_session, org, "102")
+
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert counts["meetings_created"] == 3
+        meetings = await _meetings(db_session, org)
+        assert [m.meeting_date for m in meetings] == [JAN, FEB, APR]
+        for meeting in meetings:
+            assert meeting.meeting_type == MeetingType.BUSINESS
+            assert meeting.status == MeetingStatus.DRAFT
+            event = await db_session.get(Event, meeting.event_id)
+            assert event is not None
+            assert event.organization_id == org
+            assert event.event_type == EventType.BUSINESS_MEETING
+
+        jan, feb, apr = meetings
+        # Dan was hired after January: not listed, so not charged with it.
+        assert await _attendance(db_session, jan.id) == {
+            alice: True,
+            bob: True,
+            cara: True,
+            admin: False,
+        }
+        assert await _attendance(db_session, apr.id) == {
+            alice: True,
+            bob: True,
+            dan: True,
+            cara: False,
+            admin: False,
+        }
+        vias = (
+            await db_session.execute(
+                select(MeetingAttendee.recorded_via).where(
+                    MeetingAttendee.meeting_id == feb.id
+                )
+            )
+        ).scalars()
+        assert set(vias) == {"historical_import"}
+
+    async def test_a_second_commit_creates_nothing(self, db_session):
+        service, org, admin, record, _, _ = await _meeting_world(db_session)
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert counts["meetings_created"] == 0
+        assert len(await _meetings(db_session, org)) == 3
+        ledger = (
+            await db_session.execute(
+                select(ImportedSourceRecord.record_kind).where(
+                    ImportedSourceRecord.organization_id == org
+                )
+            )
+        ).scalars()
+        kinds = list(ledger)
+        assert kinds.count(ImportedRecordKind.MEETING.value) == 3
+        # The event is reached through its meeting, as a drill's is through
+        # its session: an EVENT entry would be the staffing roster's to undo.
+        assert kinds.count(ImportedRecordKind.EVENT.value) == 0
+
+    async def test_a_deleted_meeting_is_not_recreated(self, db_session):
+        service, org, admin, record, _, _ = await _meeting_world(db_session)
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        first = (await _meetings(db_session, org))[0]
+        await db_session.delete(first)
+        await db_session.commit()
+
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert counts["meetings_created"] == 0
+        assert len(await _meetings(db_session, org)) == 2
+
+    async def test_nothing_qualifying_is_refused(self, db_session):
+        service, org, admin, record, _, _ = await _meeting_world(db_session)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), {"min_members": 50}
+        )
+
+        with pytest.raises(HistoricalImportNotReady):
+            await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+    async def test_voting_attendance_reads_the_history(self, db_session):
+        service, org, admin, record, cara, _ = await _meeting_world(db_session)
+        tiers = MembershipTierService(db_session)
+        assert await tiers.get_meeting_attendance_pct(cara, org, 24) == 100.0
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        # Two of three, as the rule reports it (one decimal place).
+        assert await tiers.get_meeting_attendance_pct(cara, org, 24) == 66.7
+        assert await tiers.get_meeting_attendance_pct(admin, org, 24) == 0.0
+
+
+@pytest.mark.unit
+class TestMeetingSettingsSchema:
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"week": 7},
+            {"weekday": 9},
+            {"mode": "monthly"},
+            {"start": "21:00", "end": "20:00"},
+            {"min_members": 0},
+            {"min_members": 51},
+        ],
+    )
+    def test_out_of_range_values_are_refused(self, payload):
+        with pytest.raises(ValidationError):
+            MeetingSettingsUpdate(**payload)
+
+    def test_last_week_and_times_are_accepted(self):
+        update = MeetingSettingsUpdate(week=-1, start="19:30", end="21:00")
+        assert update.model_dump(exclude_unset=True) == {
+            "week": -1,
+            "start": engine.time(19, 30),
+            "end": engine.time(21),
+        }
+
+
+@pytest.mark.integration
+class TestMeetingEndpoints:
+    async def test_settings_round_trip_through_the_preview(self, db_session):
+        _, org, admin, record, _, _ = await _meeting_world(db_session)
+        user = await db_session.get(User, admin)
+
+        view = await update_meeting_settings(
+            import_id=record.id,
+            payload=MeetingSettingsUpdate(mode="schedule", week=3, weekday=1),
+            db=db_session,
+            current_user=user,
+        )
+
+        assert (view["settings"]["mode"], view["settings"]["week"]) == ("schedule", 3)
+        assert view["settings"]["weekday"] == 1
+        again = await get_meeting_preview(
+            import_id=record.id, offset=0, limit=100, db=db_session, current_user=user
+        )
+        assert again["settings"]["week"] == 3
+
+    async def test_a_column_not_in_the_file_is_a_bad_request(self, db_session):
+        _, org, admin, record, _, _ = await _meeting_world(db_session)
+        user = await db_session.get(User, admin)
+
+        with pytest.raises(HTTPException) as refused:
+            await update_meeting_settings(
+                import_id=record.id,
+                payload=MeetingSettingsUpdate(column="Nope"),
+                db=db_session,
+                current_user=user,
+            )
+
+        assert refused.value.status_code == 400
+
+    async def test_commit_reports_its_result(self, db_session):
+        _, org, admin, record, _, _ = await _meeting_world(db_session)
+        user = await db_session.get(User, admin)
+
+        view = await commit_meetings(
+            import_id=record.id, db=db_session, current_user=user
+        )
+
+        assert view["result"] is not None
+        assert view["result"]["meetings_created"] == 3
+        assert "snapshots" not in view["result"]
+        assert view["meetings_created"] == 3
+        # And the shape is what the response model accepts.
+        MeetingPreview.model_validate(view)
+
+
+@pytest.mark.integration
+class TestReviewFixes:
+    async def test_a_date_with_a_meeting_on_record_is_left_alone(self, db_session):
+        service, org, admin, record, _, _ = await _meeting_world(db_session)
+        db_session.add(
+            Meeting(
+                organization_id=org,
+                title="Business Meeting",
+                meeting_type=MeetingType.BUSINESS,
+                meeting_date=JAN,
+                status=MeetingStatus.APPROVED,
+                created_by=admin,
+            )
+        )
+        await db_session.commit()
+
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert preview["already_held_dates"] == [JAN]
+        assert MeetingPreview.model_validate(preview).already_held_dates == [JAN]
+        assert preview["qualifying_dates"] == 2
+        assert counts["meetings_created"] == 2
+        assert [m.meeting_date for m in await _meetings(db_session, org)] == [
+            JAN,
+            FEB,
+            APR,
+        ]
+
+    async def test_with_nothing_new_it_cannot_commit_and_keeps_its_result(
+        self, db_session
+    ):
+        service, org, admin, record, _, _ = await _meeting_world(db_session)
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert preview["can_commit"] is False
+        assert preview["result"]["meetings_created"] == 3
+
+
+@pytest.mark.integration
+class TestSecondReviewFixes:
+    async def test_a_window_ending_before_it_starts_is_refused(self, db_session):
+        service, org, _, record, _, _ = await _meeting_world(db_session)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), {"mode": "schedule"}
+        )
+
+        # 22:00 against the saved 21:00 end: storing it would quietly keep
+        # the 20:00 default instead of the start the screen shows.
+        with pytest.raises(ValueError, match="end after it starts"):
+            await service.update_meeting_settings(
+                await service.get(org, record.id, for_update=True),
+                {"start": time(22, 0)},
+            )
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"start": time(22, 0), "end": time(23, 0)},
+        )
+
+        settings = service.meeting_settings(await service.get(org, record.id))
+        assert (settings.start, settings.end) == (time(22, 0), time(23, 0))
+
+    async def test_a_flagged_row_without_hours_is_still_attendance(self, db_session):
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                f"101,{JAN},1930,2100,1.5,1,a",
+                f"102,{JAN},1930,2100,1.5,1,b",
+                f"104,{JAN},1930,2100,1.5,1,c",
+                # Cara was there; her row carries the flag and no hours.
+                f"103,{JAN},1930,2100,,1,d",
+            ]
+        )
+        service, org, admin, record, cara, _ = await _meeting_world(db_session, csv)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        assert (await _attendance(db_session, meeting.id))[cara] is True
+
+    async def test_a_meeting_past_midnight_ends_the_next_day(self, db_session):
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                f"101,{JAN},2330,0100,1.5,1,a",
+                f"102,{JAN},2330,0100,1.5,1,b",
+                f"103,{JAN},2330,0045,1.25,1,c",
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        assert (meeting.start_time, meeting.end_time) == (time(23, 30), time(1, 0))
+        event = await db_session.get(Event, meeting.event_id)
+        assert event is not None
+        length = as_utc(event.end_datetime) - as_utc(event.start_datetime)
+        assert length == timedelta(hours=1, minutes=30)
+
+    async def test_the_commit_serializes_on_the_department(self, db_session):
+        """Two imports from different systems lock different import rows, so
+        the department's row is what keeps them from both making a meeting
+        on one date; the held-date read must be a locking read to see the
+        other's commit (pitfall #27)."""
+        service, org, admin, record, _, _ = await _meeting_world(db_session)
+        statements: list = []
+
+        def capture(conn, cursor, statement, *args):
+            statements.append(" ".join(statement.split()))
+
+        sync_conn = (await db_session.connection()).sync_connection
+        sa_event.listen(sync_conn, "before_cursor_execute", capture)
+        try:
+            await service.commit_meetings(org, record.id, admin, today=TODAY)
+        finally:
+            sa_event.remove(sync_conn, "before_cursor_execute", capture)
+
+        locked_org = next(
+            (
+                i
+                for i, s in enumerate(statements)
+                if s.startswith("SELECT")
+                and "FROM organizations" in s
+                and "FOR UPDATE" in s
+            ),
+            None,
+        )
+        held = next(
+            (
+                i
+                for i, s in enumerate(statements)
+                if s.startswith("SELECT") and "FROM meetings" in s
+            ),
+            None,
+        )
+        assert locked_org is not None, "the department's row was not locked"
+        assert held is not None
+        assert locked_org < held
+        assert "FOR UPDATE" in statements[held]
+
+    async def test_an_end_only_row_does_not_stretch_the_event(self, db_session):
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                f"101,{JAN},2000,2100,1,1,a",
+                f"102,{JAN},2000,2100,1,1,b",
+                # No start to pair it with: it says nothing about the evening.
+                f"103,{JAN},,1945,1,1,c",
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        assert (meeting.start_time, meeting.end_time) == (time(20, 0), time(21, 0))
+        event = await db_session.get(Event, meeting.event_id)
+        assert event is not None
+        length = as_utc(event.end_datetime) - as_utc(event.start_datetime)
+        assert length == timedelta(hours=1)
+
+    async def test_an_event_spanning_into_the_next_day_ends_on_it(self, db_session):
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                f"101,{JAN},0700,1900,12,1,a",
+                # "3200" is 08:00 the next morning, later on the clock than
+                # the 07:00 start but a day after it.
+                f"102,{JAN},1800,3200,14,1,b",
+                f"103,{JAN},2000,2100,1,1,c",
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        event = await db_session.get(Event, meeting.event_id)
+        assert event is not None
+        length = as_utc(event.end_datetime) - as_utc(event.start_datetime)
+        assert length == timedelta(hours=25)

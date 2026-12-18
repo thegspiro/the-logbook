@@ -132,6 +132,22 @@ class ComplianceConfig(Base):
         ),
     )
 
+    # Whether training dated in an excluded current month still counts
+    # (owner decision 2026-12-14). Read only while a requirement excludes the
+    # current month, by this config's include_current_month or its own
+    # override: true counts it through today, false (the default) cuts every
+    # type at the end of last month. Nothing dated after today counts either way.
+    count_excluded_month: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="0",
+        comment=(
+            "With the current month excluded, whether training dated in it "
+            "still counts (true) or every type stops at last month-end (false)."
+        ),
+    )
+
     # -- Leave and waiver proration --
     leave_month_rule: Mapped[str] = mapped_column(
         String(20),

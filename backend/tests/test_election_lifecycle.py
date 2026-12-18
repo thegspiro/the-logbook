@@ -487,7 +487,10 @@ class TestAutomaticReminderJob(TestLifecycleSetup):
                 ),
             ),
             patch("app.services.email_service.EmailService.send_email", new=send_email),
-            patch("app.api.dependencies.user_has_permission", return_value=True),
+            patch(
+                "app.api.dependencies.duty_holders",
+                side_effect=lambda users, *permissions: list(users),
+            ),
         ):
             async with capture_queued_sends(db_session) as sends:
                 await svc.process_election_lifecycle(uuid.UUID(org_id))
@@ -520,7 +523,10 @@ class TestAutomaticReminderJob(TestLifecycleSetup):
                 new=AsyncMock(side_effect=lambda batch: [False] * len(batch)),
             ),
             patch("app.services.email_service.EmailService.send_email", new=send_email),
-            patch("app.api.dependencies.user_has_permission", return_value=True),
+            patch(
+                "app.api.dependencies.duty_holders",
+                side_effect=lambda users, *permissions: list(users),
+            ),
         ):
             async with capture_queued_sends(db_session) as sends:
                 for _tick in range(3):
@@ -549,7 +555,10 @@ class TestAutomaticReminderJob(TestLifecycleSetup):
                 new=AsyncMock(side_effect=RuntimeError("smtp down")),
             ),
             patch("app.services.email_service.EmailService.send_email", new=send_email),
-            patch("app.api.dependencies.user_has_permission", return_value=True),
+            patch(
+                "app.api.dependencies.duty_holders",
+                side_effect=lambda users, *permissions: list(users),
+            ),
         ):
             async with capture_queued_sends(db_session) as sends:
                 await svc.process_election_lifecycle(uuid.UUID(org_id))

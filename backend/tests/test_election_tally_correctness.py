@@ -13,7 +13,7 @@ from uuid import uuid4
 import pytest
 
 from app.schemas.election import CandidateResult, ElectionResults, PositionResults
-from app.services.election_service import ElectionService
+from app.services.election_service import ElectionService, share_percentage
 
 pytestmark = pytest.mark.unit
 
@@ -299,3 +299,320 @@ class TestPackageStatusFollowsTheResult:
         package = await self._sync(approve_wins=True)
 
         assert package.status == "elected"
+
+
+class TestAPercentageBarIsComparedOnTheCount:
+    """A percentage bar was compared with the percentage rounded to two
+    decimals, so a share just under the bar rounded up onto it and won.
+    136 of 203 is 66.995%: short of a 67% bar. The share is now cut to two
+    decimals, so the figure shown (66.99) and the outcome agree, as the owner
+    rule that bars are judged on the figure shown requires."""
+
+    @staticmethod
+    def _race(yes: int, no: int):
+        a, b = _candidate("Yes"), _candidate("No")
+        yes_votes = [_vote(a, f"y{i}") for i in range(yes)]
+        no_votes = [_vote(b, f"n{i}") for i in range(no)]
+        return [a, b], yes_votes + no_votes
+
+    @pytest.mark.parametrize(
+        "condition",
+        [{"victory_condition": "supermajority"}, {"victory_condition": "threshold"}],
+    )
+    async def test_a_share_that_rounds_onto_the_bar_does_not_clear_it(self, condition):
+        candidates, votes = self._race(136, 67)
+        election = _election(victory_percentage=67, **condition)
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=203
+        )
+
+        assert next(r for r in results if r.candidate_name == "Yes").percentage == 66.99
+        assert _winners(results) == set()
+
+    @pytest.mark.parametrize(
+        "condition",
+        [{"victory_condition": "supermajority"}, {"victory_condition": "threshold"}],
+    )
+    async def test_a_share_exactly_on_the_bar_clears_it(self, condition):
+        candidates, votes = self._race(67, 33)
+        election = _election(victory_percentage=67, **condition)
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=100
+        )
+
+        assert _winners(results) == {"Yes"}
+
+    @pytest.mark.parametrize(
+        ("votes", "total", "shown"),
+        [(136, 203, 66.99), (2, 3, 66.66), (67, 100, 67.0), (1, 1, 100.0), (0, 0, 0.0)],
+    )
+    def test_the_share_shown_is_cut_not_rounded(self, votes, total, shown):
+        assert share_percentage(votes, total) == shown
+
+
+class TestTwoThirdsIsAnExactFraction:
+    """A two-thirds vote is votes x 3 >= cast x 2. No whole percentage
+    expresses it: 67% fails 2 of 3 (66.7%), and 66% passes 65 of 99 (65.66%,
+    short of two-thirds). The ``two_thirds`` condition compares the fraction
+    itself (owner decision 2026-12-14)."""
+
+    @staticmethod
+    def _race(yes: int, no: int):
+        a, b = _candidate("Yes"), _candidate("No")
+        yes_votes = [_vote(a, f"y{i}") for i in range(yes)]
+        no_votes = [_vote(b, f"n{i}") for i in range(no)]
+        return [a, b], yes_votes + no_votes
+
+    @pytest.mark.parametrize(("yes", "no"), [(2, 1), (4, 2), (66, 33), (10, 5)])
+    async def test_exactly_two_thirds_carries(self, yes, no):
+        candidates, votes = self._race(yes, no)
+        election = _election(victory_condition="two_thirds")
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=yes + no
+        )
+
+        assert _winners(results) == {"Yes"}
+
+    @pytest.mark.parametrize(("yes", "no"), [(65, 34), (1, 1), (5, 3), (133, 67)])
+    async def test_short_of_two_thirds_does_not_carry(self, yes, no):
+        candidates, votes = self._race(yes, no)
+        election = _election(victory_condition="two_thirds")
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=yes + no
+        )
+
+        assert _winners(results) == set()
+
+    async def test_no_votes_elects_no_one(self):
+        candidates, votes = self._race(0, 0)
+        election = _election(victory_condition="two_thirds")
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=10
+        )
+
+        assert _winners(results) == set()
+
+    async def test_a_ballot_item_can_require_two_thirds(self):
+        candidates, votes = self._race(2, 1)
+        election = _election(victory_condition="most_votes")
+        item = {
+            "id": "bylaws",
+            "vote_type": "approval",
+            "victory_condition": "two_thirds",
+        }
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=3, item=item
+        )
+        assert _winners(results) == {"Yes"}
+
+        candidates, votes = self._race(3, 2)
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=5, item=item
+        )
+        assert _winners(results) == set()
+
+
+class TestTwoThirdsIsAcceptedOnTheWritePath:
+    def test_an_election_can_require_two_thirds(self):
+        from datetime import datetime, timedelta, timezone
+
+        from app.schemas.election import ElectionCreate
+
+        start = datetime(2026, 12, 20, 12, tzinfo=timezone.utc)
+        election = ElectionCreate(
+            title="Bylaws",
+            start_date=start,
+            end_date=start + timedelta(hours=2),
+            victory_condition="two_thirds",
+        )
+        assert election.victory_condition == "two_thirds"
+
+    def test_a_ballot_item_can_require_two_thirds_without_a_percentage(self):
+        from app.schemas.election import BallotItemInput
+
+        item = BallotItemInput(
+            id="bylaws",
+            type="general_vote",
+            title="Amend Article IV",
+            vote_type="approval",
+            victory_condition="two_thirds",
+        )
+        assert item.victory_condition == "two_thirds"
+        assert item.victory_percentage is None
+
+
+class TestRankedChoiceTieForLastPlace:
+    """A=4, B=3, C=3 first choices. C's voters rank B second and B's voters
+    rank A second. Eliminating C elects B; eliminating B elects A. The count
+    used to drop whichever tied candidate had the lowest id, so the winner
+    followed a random id alone. The department chooses the rule (owner
+    decisions 2026-12-14 and 2026-12-15): earlier rounds then a fixed draw
+    (the default), drop every tied candidate, or stop for a runoff."""
+
+    @staticmethod
+    def _race():
+        a = SimpleNamespace(
+            id="00000000-0000-4000-8000-000000000003", name="A", position="Chief"
+        )
+        b = SimpleNamespace(
+            id="00000000-0000-4000-8000-000000000002", name="B", position="Chief"
+        )
+        # The lowest id: the old count always dropped C and elected B.
+        c = SimpleNamespace(
+            id="00000000-0000-4000-8000-000000000001", name="C", position="Chief"
+        )
+        votes = []
+        for i in range(4):
+            votes.append(_vote(a, f"a{i}", rank=1))
+        for i in range(3):
+            votes += [_vote(b, f"b{i}", rank=1), _vote(a, f"b{i}", rank=2)]
+        for i in range(3):
+            votes += [_vote(c, f"c{i}", rank=1), _vote(b, f"c{i}", rank=2)]
+        return [a, b, c], votes
+
+    async def test_eliminate_all_drops_every_tied_candidate_together(self):
+        candidates, votes = self._race()
+        election = _election(
+            voting_method="ranked_choice", rcv_last_place_tie="eliminate_all"
+        )
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=10
+        )
+
+        assert _winners(results) == {"A"}
+        assert not any(r.is_tied for r in results)
+
+    async def test_earlier_rounds_is_the_default(self):
+        # The rule the count used before the department could choose
+        # (#5255): no earlier round separates B and C, so the fixed draw
+        # drops the lower id, C, and C's voters elect B.
+        candidates, votes = self._race()
+        election = _election(voting_method="ranked_choice")
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=10
+        )
+
+        assert _winners(results) == {"B"}
+
+    async def test_earlier_rounds_named_explicitly_matches_the_default(self):
+        candidates, votes = self._race()
+        election = _election(
+            voting_method="ranked_choice", rcv_last_place_tie="earlier_rounds"
+        )
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=10
+        )
+
+        assert _winners(results) == {"B"}
+        assert not any(r.tied_for_last for r in results)
+
+    async def test_runoff_stops_the_count_and_names_the_tie(self):
+        candidates, votes = self._race()
+        # co_winners must not seat candidates tied for last.
+        election = _election(
+            voting_method="ranked_choice",
+            rcv_last_place_tie="runoff",
+            tie_policy="co_winners",
+        )
+
+        results = await _service()._calculate_candidate_results(
+            candidates, votes, election, total_eligible=10
+        )
+
+        assert _winners(results) == set()
+        by_name = {r.candidate_name: r for r in results}
+        assert {n for n, r in by_name.items() if r.tied_for_last} == {"B", "C"}
+        assert {n for n, r in by_name.items() if r.is_tied} == {"B", "C"}
+        assert [by_name[n].vote_count for n in "ABC"] == [4, 3, 3]
+
+    async def test_everyone_level_is_a_tie_for_the_seat(self):
+        a, b, c = (_candidate(n) for n in "ABC")
+        votes = []
+        for cand in (a, b, c):
+            votes += [_vote(cand, f"{cand.name}{i}", rank=1) for i in range(3)]
+        election = _election(
+            voting_method="ranked_choice",
+            rcv_last_place_tie="eliminate_all",
+            tie_policy="runoff",
+        )
+
+        results = await _service()._calculate_candidate_results(
+            [a, b, c], votes, election, total_eligible=9
+        )
+
+        assert _winners(results) == set()
+        assert all(r.is_tied and not r.tied_for_last for r in results)
+
+    async def test_nominees_left_off_the_ballot_do_not_stop_the_count(self):
+        # Closing nominations leaves pending nominees off the ballot but
+        # in the candidate table. Two of them level at zero are not a tie
+        # anybody could have ranked: the count goes on, C's voters move to
+        # A, and A wins 6-3.
+        a, b, c = (_candidate(n) for n in "ABC")
+        pending = [
+            SimpleNamespace(
+                id=str(uuid4()),
+                name=f"Pending {n}",
+                position="Chief",
+                accepted=False,
+                is_write_in=False,
+            )
+            for n in (1, 2)
+        ]
+        votes = [_vote(a, f"a{i}", rank=1) for i in range(4)]
+        votes += [_vote(b, f"b{i}", rank=1) for i in range(3)]
+        for i in range(2):
+            votes += [_vote(c, f"c{i}", rank=1), _vote(a, f"c{i}", rank=2)]
+        election = _election(voting_method="ranked_choice", rcv_last_place_tie="runoff")
+
+        results = await _service()._calculate_candidate_results(
+            [a, b, c, *pending], votes, election, total_eligible=9
+        )
+
+        assert _winners(results) == {"A"}
+        assert not any(r.is_tied or r.tied_for_last for r in results)
+
+    async def test_votes_merged_onto_a_pending_nominee_still_count(self):
+        # An officer can merge write-ins into a nomination that was still
+        # pending; the results pass has already remapped those ballots to
+        # it. A candidate holding ballots is in the field whatever its
+        # nomination status: 3 for Bob beat 2 for Alice.
+        alice = _candidate("Alice")
+        bob = SimpleNamespace(
+            id=str(uuid4()),
+            name="Bob",
+            position="Chief",
+            accepted=False,
+            is_write_in=False,
+        )
+        votes = [_vote(bob, f"w{i}", rank=1) for i in range(3)]
+        votes += [_vote(alice, f"a{i}", rank=1) for i in range(2)]
+        election = _election(voting_method="ranked_choice")
+
+        results = await _service()._calculate_candidate_results(
+            [alice, bob], votes, election, total_eligible=5
+        )
+
+        assert _winners(results) == {"Bob"}
+        assert {r.candidate_name: r.vote_count for r in results} == {
+            "Alice": 2,
+            "Bob": 3,
+        }
+
+    def test_the_close_report_says_tie_for_last_place(self):
+        from app.services.election_service import ElectionService
+
+        line = ElectionService._tie_outcome_line(
+            "co_winners", runoff_created=True, last_place=True
+        )
+        assert line.startswith("Tie for last place")
+        assert "co-winners" not in line

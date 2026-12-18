@@ -253,7 +253,7 @@ export function AdminHubFrame<K extends string>({
           doubled it — every hub sat 32px in on a phone and 64px on a desktop
           where ordinary pages sit at 16px and 32px. The hubs' own bodies and
           the Events tabs carried the same duplicate and lost it with this. */}
-      <div className="mx-auto flex max-w-7xl flex-col gap-5 pt-6 sm:pt-8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-5">
         {/* 0 & 1 — Trail and header, shared with every non-hub admin page
             through AdminPageHeader so the two cannot drift. The trail ends at
             the PARENT: the eyebrow and the <h1> already name this page, and a

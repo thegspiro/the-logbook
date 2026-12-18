@@ -1558,7 +1558,13 @@ class TrainingSubmissionService:
             completion_date=submission.completion_date,
             start_time=submission.start_time,
             hours_completed=submission.hours_completed,
-            credit_hours=submission.credit_hours or submission.hours_completed,
+            # An officer may approve with zero credit hours; only an unset
+            # value falls back to the hours the member reported.
+            credit_hours=(
+                submission.credit_hours
+                if submission.credit_hours is not None
+                else submission.hours_completed
+            ),
             certification_number=submission.certification_number,
             issuing_agency=submission.issuing_agency,
             instructor=submission.instructor,

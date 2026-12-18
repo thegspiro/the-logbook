@@ -210,6 +210,12 @@ bar.** To open the full navigation menu, select **More** on the bottom bar.
 To close it, tap outside the menu, select **More** again, or press **Escape**
 on a keyboard _(2026-11-30)_.
 
+**With VoiceOver or TalkBack** _(2026-12-16)_, choosing a page in the menu
+closes the menu, reads out the new page's heading once it has loaded, and
+puts your place at the start of that page's content. Your next swipe starts
+there, not back at the top of the screen. See
+[Using a screen reader](./00-getting-started.md#using-a-screen-reader-2026-12-16).
+
 ![Phone header with the department logo and name, and no menu button](./images/10-13-mobile-header-menu.png)
 
 ![The administrator's navigation drawer at 390px, opened from More on the bottom bar and not yet scrolled: the list fades at its foot, with the More pill and its down arrow above the theme and logout controls](./images/10-25-drawer-open-scroll-hint.png)
@@ -434,9 +440,14 @@ The dashboard stacks its panels into a single column:
 
 The inventory items list shows cards instead of table rows. On the inventory
 items page, **officers who can manage inventory** also get a round floating
-button in the bottom-right corner on a phone. It opens two actions: **Add Item**
-and **Distribute Items**. Members without that permission do not see the
-button.
+button in the bottom-right corner on a phone. It opens three actions: **Add
+Item**, **Distribute Items** and **Receive Stock** _(2026-12-13; Receive Stock
+was only a header button, hidden on a phone, so a delivery could not be logged
+from one)_. Members without that permission do not see the button.
+
+On a short screen, such as a phone turned sideways, the list of quick actions
+stays below the top bar and scrolls if it does not fit _(2026-12-13; before,
+the top action could sit under the bar, and a tap reached the bar instead)_.
 
 ![Inventory items list on a phone, rendered as cards instead of table rows](./images/10-05-mobile-inventory.png)
 
@@ -463,6 +474,17 @@ same page margin as every other page. On a phone, a hub's sections are a
 beneath. A fade and a round arrow at an edge show there is more. Select the
 arrow to move along. See _Administration hubs_ in
 [08 — Admin & Reports](./08-admin-reports.md).
+
+**Header buttons on an administration page** _(2026-12-14)_ are laid out as
+on every other page. When they do not fit beside the title, they move to
+their own row beneath it, and text buttons share that row equally instead of
+stacking at their own widths. A single icon button, such as **Scan a member
+ID** on Members Administration, stays beside the title. Officer pages inside
+Events, Training, Inventory and Finance (Event Templates, Storage Areas, the
+Finance dashboard and others) now use the same administration header, so
+they behave the same way.
+
+![On a phone, the Storage Areas administration header places equal-width action buttons beneath the title](./images/10-32-admin-header-buttons-phone.png)
 
 ### The Checklist Builder on a Phone
 
@@ -497,9 +519,7 @@ button, with a note above it: _"You are on a leave of absence on this day. You
 can still sign up."_ _(2026-12-02)_ See
 [Open Shifts](./03-scheduling.md#open-shifts).
 
-> **Screenshot needed** (`10-31-day-sheet-on-leave.png`): the phone day sheet
-> for a day the member is on leave, with the note above **Take a seat on this
-> shift**.
+![The phone day sheet says the member is on leave but still offers Take a seat on this shift](./images/10-31-day-sheet-on-leave.png)
 
 ### On a Tablet
 
@@ -590,9 +610,11 @@ stuck on an old version, **My Account → App** is the place to go. It shows:
 - **Installed version.** The version this device is running, and when it was
   released. Read it out when you report a problem. It tells whoever is helping
   exactly which version you are seeing.
-- **Check for updates.** Asks The Logbook whether a newer version has been
-  released. If one has, the app updates and reloads onto it. If not, it says
-  **"You're on the latest version."** That is useful too: it rules the app out.
+- **Check for updates.** Asks your department's server whether it has a newer
+  version than this device. If it has, the app updates and reloads onto it. If
+  not, it says **"This device is running the version your server has."** That
+  is useful too: it rules the device out. It does not look for new releases of
+  The Logbook. Those reach your server only when whoever runs it updates it.
 - **Force refresh.** The last resort. It deletes every stored copy of the app on
   this device, then reloads it fresh. You confirm first, in a
   **"Force refresh this device?"** dialog.
@@ -861,6 +883,16 @@ The Logbook reaches you three ways:
 Push and in-app notices are added on top of email. Turning one off never leaves
 you without the notice itself.
 
+**Emails in dark mode** _(2026-12-13)_. If your phone or mail app is set to
+dark mode, The Logbook's emails show dark too, unless your department chose to
+send them **Always light** (an administrator's setting under **Email Templates
+→ Footers**; see
+[Light and dark mode](./08-admin-reports.md#light-and-dark-mode-2026-12-13)).
+Gmail's apps and older Outlook change the colours of mail themselves, so
+there an email can look different from what the department chose. The text
+version of a store email now carries the whole notice, items and pay links
+included, for a mail app that shows only text.
+
 Push goes only to current members _(2026-11-30)_. Once a member's account is
 no longer active or probationary, their phone stops receiving The Logbook's
 pushes, even if they never turned them off.
@@ -995,7 +1027,7 @@ else leaves the scan waiting, with a message.
 
 For **officers who can manage inventory**:
 
-1. Open **Inventory Admin → Members** (the **Member Equipment** page).
+1. Open **Inventory Administration → Members** (the **Member Equipment** page).
 2. Select **Scan Member ID** (on a phone the button reads **Scan**).
 3. Your camera turns on. Point it at the member's ID card.
 4. The **Distribute Items** dialog opens for that member, ready for you to
@@ -1181,7 +1213,7 @@ had open.
 | Offline work did not send | Get back online, open **More**, and select **pending sync — retry**. That sends everything except equipment checks, which it asks the browser to send in the background where it can; if it cannot, open an equipment check. A skills evaluation that was not accepted shows a red banner on the test with the reason. Then check the result where it belongs. Only seven kinds of item are saved offline; anything else must be re-entered. |
 | App icon disappeared from the home screen                        | Some phones remove app icons after a system update or storage clean-up. Install it again.                                                                                                                                        |
 | Dark mode not as expected                                        | Choose **Light**, **Dark**, **System** or **High Contrast** in **My Account → Appearance**. **System** follows your phone's setting. The choice is stored on each device separately.                                            |
-| No "new version" bar appears                                     | Open **My Account → App → Check for updates**. It answers the question directly, and reloads onto the new version if there is one.                                                                                              |
+| No "new version" bar appears                                     | Open **My Account → App → Check for updates**. It answers the question directly, and reloads onto the server's newer version if there is one.                                                                                              |
 | A page looks wrong on a phone                                    | Use **My Account → App → Force refresh** to load the latest version. For wide tables, turn the phone sideways. If it still scrolls sideways, report the page.                                                                   |
 | Sign-in page says "Too many failed attempts"                     | Wait for the countdown to finish before trying again.                                                                                                                                                                            |
 | A page shows "could not load" or "Something went wrong"          | Often station Wi-Fi with a sign-in page, or a carrier page, answering instead of The Logbook. Get a proper connection and select retry. If it keeps happening, note the page and report it; your IT manager can see these failures on the **Error Monitor** page. |
@@ -1214,10 +1246,10 @@ check-in page opens. She selects **Check In to This Event**.
 During a break, Sarah needs a portable gas monitor. She goes to the
 quartermaster, Lt. Ruiz.
 
-Lt. Ruiz opens **Inventory Admin → Members** on his phone, selects **Scan**,
-and scans Sarah's ID card. The **Distribute Items** dialog opens for Sarah. He
-selects **Start Camera** and scans the barcode on the monitor: **MSA Altair
-5X**, serial **INV-000234**. He chooses **Temporary loan**, sets today as the
+Lt. Ruiz opens **Inventory Administration → Members** on his phone, selects
+**Scan**, and scans Sarah's ID card. The **Distribute Items** dialog opens for
+Sarah. He selects **Start Camera** and scans the barcode on the monitor: **MSA
+Altair 5X**, serial **INV-000234**. He chooses **Temporary loan**, sets today as the
 expected return date, selects **Review 1 Item**, and confirms.
 
 > **Edge case:** A sticker covers part of the barcode on a second monitor, and

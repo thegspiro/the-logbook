@@ -41,7 +41,6 @@ The app will be available at http://localhost:3000
 
 ```env
 VITE_API_URL=/api/v1
-VITE_BACKEND_URL=http://localhost:3001
 ```
 
 **For production (Docker with nginx proxy):**
@@ -50,7 +49,11 @@ VITE_BACKEND_URL=http://localhost:3001
 VITE_API_URL=/api/v1
 ```
 
-**Note:** The `VITE_BACKEND_URL` is only used by the Vite dev server to proxy API requests. In production, nginx handles the proxying and only `VITE_API_URL=/api/v1` is needed.
+The Vite dev proxy defaults to `http://localhost:3001`. For a different
+backend address, set `VITE_BACKEND_URL` when starting Vite (for example,
+`VITE_BACKEND_URL=http://localhost:8000 npm run dev`). Setting it in
+`frontend/.env` does not change the proxy. In production, nginx handles the
+proxying and only `VITE_API_URL=/api/v1` is needed.
 
 ## Development
 

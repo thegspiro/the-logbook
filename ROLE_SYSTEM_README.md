@@ -16,7 +16,10 @@ onboarding) and `OPERATIONAL_RANKS` (rank default grants).
 - A member's effective permissions are the union of their **positions'**
   permissions and their **operational rank's** default permissions, computed by
   `_collect_user_permissions` in `backend/app/api/dependencies.py`. There are no
-  deny rules.
+  deny rules for active members. If the department allows suspended members
+  to sign in, they receive a fixed, restricted set of permissions instead;
+  their positions and rank stay on record but do not grant access until
+  reinstatement.
 - Permissions are `module.action` strings. `*` grants everything (the IT
   Manager position); `module.*` grants a whole module.
 - Positions are what the API calls "roles": the endpoints are under

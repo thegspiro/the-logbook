@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from uuid import UUID
 
-from sqlalchemy import and_, desc, func, or_, select
+from sqlalchemy import and_, desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -42,8 +42,10 @@ from app.schemas.apparatus import (
     ApparatusDocumentCreate,
     ApparatusEquipmentCreate,
     ApparatusEquipmentUpdate,
+    ApparatusExpiration,
     ApparatusFuelLogCreate,
     ApparatusListFilters,
+    ApparatusListItem,
     ApparatusMaintenanceCreate,
     ApparatusMaintenanceTypeCreate,
     ApparatusMaintenanceTypeUpdate,
@@ -137,6 +139,55 @@ class ApparatusStatusInUseError(ValueError):
     caller that does not tell it apart still answers 400; the route catches it
     first to answer 409.
     """
+
+
+# One "expiring soon" window for the fleet summary's counts and the list
+# screen's per-unit grading, so a unit the summary counts is the unit the list
+# marks. Owner decision, 2026-12: 60 days, up from the summary's former 30.
+APPARATUS_EXPIRING_SOON_DAYS = 60
+
+# Listed in the order a tie on the same day is shown: inspection first,
+# because an expired inspection is what takes a unit off the road.
+_EXPIRATION_COLUMNS: Tuple[Tuple[str, str], ...] = (
+    ("inspection", "inspection_expiration"),
+    ("registration", "registration_expiration"),
+    ("insurance", "insurance_expiration"),
+    ("warranty", "warranty_expiration"),
+)
+
+
+def grade_apparatus_expirations(apparatus: Any, today: date) -> List[Dict[str, Any]]:
+    """Grade an apparatus's recorded expiration dates as of ``today``.
+
+    Returns one entry per recorded date, soonest first. A date is expired the
+    day after it passes, so a registration expiring today still reads as
+    expiring soon, matching the fleet summary's ``>= today`` count. An
+    archived unit is off the road and gets no entries.
+    """
+    if apparatus.is_archived:
+        return []
+    graded = []
+    for kind, column in _EXPIRATION_COLUMNS:
+        expires_on = getattr(apparatus, column)
+        if expires_on is None:
+            continue
+        days_remaining = (expires_on - today).days
+        if days_remaining < 0:
+            standing = "expired"
+        elif days_remaining <= APPARATUS_EXPIRING_SOON_DAYS:
+            standing = "expiring_soon"
+        else:
+            standing = "current"
+        graded.append(
+            {
+                "kind": kind,
+                "expires_on": expires_on,
+                "standing": standing,
+                "days_remaining": days_remaining,
+            }
+        )
+    # sorted() is stable, so a same-day tie keeps _EXPIRATION_COLUMNS order.
+    return sorted(graded, key=lambda entry: entry["expires_on"])
 
 
 class ApparatusService:
@@ -602,6 +653,22 @@ class ApparatusService:
         result = await self.db.execute(query)
         apparatus: Optional[Apparatus] = result.scalar_one_or_none()
         return apparatus
+
+    async def to_graded_list_items(
+        self, apparatus_rows: Sequence[Apparatus], organization_id: str
+    ) -> List[ApparatusListItem]:
+        """List items with each unit's expiration dates graded as of the
+        department's today, which is not the server's near midnight UTC."""
+        today = await resolve_org_today(self.db, organization_id)
+        items = []
+        for apparatus in apparatus_rows:
+            item = ApparatusListItem.model_validate(apparatus)
+            item.expirations = [
+                ApparatusExpiration(**entry)
+                for entry in grade_apparatus_expirations(apparatus, today)
+            ]
+            items.append(item)
+        return items
 
     async def list_apparatus(
         self,
@@ -1487,26 +1554,68 @@ class ApparatusService:
         if not apparatus:
             raise ValueError("Invalid apparatus")
 
+        # A fill only ever advances the readings. Fills are often entered from
+        # receipts after the fact, and one logged late carries a lower reading
+        # than the apparatus already shows; taking it would roll the odometer
+        # back under every mileage-due check. A wrong reading is corrected on
+        # the apparatus itself.
+        #
+        # Each comparison is made by the UPDATE itself, against the row as it
+        # stands when the statement runs, not against the copy loaded above:
+        # a correction saved by another request in between would otherwise be
+        # overwritten on one meter while the other skipped a real advance.
+        now = datetime.now(timezone.utc)
+        if fuel_data.mileage_at_fill:
+            await self._advance_meter(
+                apparatus.id,
+                organization_id,
+                Apparatus.current_mileage,
+                fuel_data.mileage_at_fill,
+                {"mileage_updated_at": now},
+            )
+        if fuel_data.hours_at_fill:
+            await self._advance_meter(
+                apparatus.id,
+                organization_id,
+                Apparatus.current_hours,
+                fuel_data.hours_at_fill,
+                {"hours_updated_at": now},
+            )
+
+        # Added only after the meters move. Inserting the log takes a shared
+        # lock on the apparatus row through its foreign key; taken first, two
+        # fills arriving together each held the lock the other's meter update
+        # needed, and InnoDB rolled one back as a deadlock.
         fuel_log = ApparatusFuelLog(
             organization_id=organization_id,
             recorded_by=recorded_by,
             **fuel_data.model_dump(),
         )
-
         self.db.add(fuel_log)
-
-        # Update apparatus mileage/hours if provided
-        if fuel_data.mileage_at_fill:
-            apparatus.current_mileage = fuel_data.mileage_at_fill
-            apparatus.mileage_updated_at = datetime.now(timezone.utc)
-        if fuel_data.hours_at_fill:
-            apparatus.current_hours = fuel_data.hours_at_fill
-            apparatus.hours_updated_at = datetime.now(timezone.utc)
 
         await self.db.commit()
         await self.db.refresh(fuel_log)
 
         return fuel_log
+
+    async def _advance_meter(
+        self,
+        apparatus_id: str,
+        organization_id: str,
+        column: Any,
+        reading: Any,
+        stamps: Dict[str, Any],
+    ) -> None:
+        await self.db.execute(
+            update(Apparatus)
+            .where(
+                Apparatus.id == apparatus_id,
+                Apparatus.organization_id == organization_id,
+                or_(column.is_(None), column < reading),
+            )
+            .values({column.key: reading, **stamps})
+            .execution_options(synchronize_session=False)
+        )
 
     async def list_fuel_logs(
         self,
@@ -2068,8 +2177,7 @@ class ApparatusService:
         )
         maintenance_overdue = [m for m in maintenance_due if m["is_overdue"]]
 
-        # Expiring items (30 days)
-        expiration_date = today + timedelta(days=30)
+        expiration_date = today + timedelta(days=APPARATUS_EXPIRING_SOON_DAYS)
 
         reg_expiring_query = select(func.count(Apparatus.id)).where(
             Apparatus.organization_id == organization_id,
