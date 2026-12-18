@@ -36,6 +36,8 @@ from app.schemas.medical_screening import (
     MyScreeningComplete,
     MyScreeningCompleted,
     MyScreenings,
+    ScreeningChargeResponse,
+    ScreeningChargeUpdate,
     ScreeningInfoPageResponse,
     ScreeningInfoPageUpdate,
     ScreeningRecordCreate,
@@ -564,6 +566,87 @@ async def delete_record(
         username=current_user.username,
     )
     await db.commit()
+
+
+# --- Charges ---
+
+
+@router.get(
+    "/records/{record_id}/charge",
+    response_model=Optional[ScreeningChargeResponse],
+)
+async def get_record_charge(
+    record_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.manage")),
+):
+    """What a record's visit cost; null while the record records no visit.
+
+    Carries the visit's date and cost and who paid, nothing about the
+    screening itself (owner decision 2026-12-16).
+
+    **Requires permission: medical_screening.manage**
+    """
+    service = MedicalScreeningService(db)
+    if await service.get_record(record_id, current_user.organization_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Screening record not found",
+        )
+    charge = await service.get_charge(record_id, current_user.organization_id)
+    return ScreeningChargeResponse.model_validate(charge) if charge else None
+
+
+@router.put(
+    "/records/{record_id}/charge",
+    response_model=ScreeningChargeResponse,
+)
+async def update_record_charge(
+    record_id: str,
+    data: ScreeningChargeUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.manage")),
+):
+    """Set one visit's own cost, or say whether the department or the member paid.
+
+    Owner decision 2026-12-17: the screening officer can set a visit's cost
+    apart from its requirement's prices. ``cost_override: null`` returns it to
+    the price. Refused with 400 until the record says the visit took place.
+
+    **Requires permission: medical_screening.manage**
+    """
+    service = MedicalScreeningService(db)
+    try:
+        charge = await service.update_charge(
+            record_id, current_user.organization_id, data, str(current_user.id)
+        )
+    except LookupError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Screening record not found",
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_error_detail(exc),
+        )
+    await log_audit_event(
+        db=db,
+        event_type="medical_screening.charge_updated",
+        event_category="medical_screening",
+        severity="info",
+        event_data={
+            "record_id": record_id,
+            "cost_override": (
+                str(charge.cost_override) if charge.cost_override is not None else None
+            ),
+            "paid_by": str(getattr(charge.paid_by, "value", charge.paid_by)),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
+    return ScreeningChargeResponse.model_validate(charge)
 
 
 # --- Compliance ---

@@ -25,6 +25,8 @@ import { addCalendarMonths, getTodayLocalDate } from '../../../utils/dateFormatt
 import { useTimezone } from '../../../hooks/useTimezone';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { medicalScreeningService } from '../services/api';
+import { recordsAVisit } from '../utils/screeningCost';
+import { ScreeningChargeSection } from './ScreeningChargeSection';
 
 type SubjectKind = 'member' | 'prospect';
 
@@ -652,6 +654,10 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
               </FormField>
             </>
           )}
+
+          {/* Read from the saved record: a charge exists once a saved record
+              says the visit took place, not while the form is mid-edit. */}
+          {record && recordsAVisit(record) && <ScreeningChargeSection recordId={record.id} />}
 
           <div className="border-theme-surface-border flex justify-end gap-3 border-t pt-4">
             <button

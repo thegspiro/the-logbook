@@ -16,6 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_uuid
 from app.models.medical_screening import (
+    ScreeningCharge,
+    ScreeningChargePayer,
     ScreeningRecord,
     ScreeningRequirement,
     ScreeningStatus,
@@ -30,6 +32,7 @@ from app.schemas.medical_screening import (
     DutyClearanceState,
     ExpiringScreening,
     MyComplianceSummary,
+    ScreeningChargeUpdate,
     ScreeningPositionCost,
     ScreeningRecordCreate,
     ScreeningRecordUpdate,
@@ -453,6 +456,19 @@ def visit_cost(
 MAX_FORECAST_YEARS = 3
 
 
+def visit_held_on(record: ScreeningRecord) -> Optional[date]:
+    """The day a record says a paid visit took place, or None if it says none.
+
+    Any outcome but a booking or a waiver is a visit the clinic saw the
+    member for -- a failed physical is still billed -- once it has the date
+    it happened. The one rule the forecast and the visit's charge both use
+    (pitfall #29), so a visit counted as held is a visit that has a charge.
+    """
+    if record.status in (ScreeningStatus.SCHEDULED.value, ScreeningStatus.WAIVED.value):
+        return None
+    return record.completed_date
+
+
 def _visit_day(
     record: ScreeningRecord, start: date, held_since: Optional[date]
 ) -> Optional[date]:
@@ -466,9 +482,9 @@ def _visit_day(
     if record.status == ScreeningStatus.SCHEDULED.value:
         day = record.scheduled_date
         return day if day is not None and day >= start else None
-    if held_since is None or record.status == ScreeningStatus.WAIVED.value:
+    if held_since is None:
         return None
-    day = record.completed_date
+    day = visit_held_on(record)
     return day if day is not None and held_since <= day <= start else None
 
 
@@ -1008,6 +1024,7 @@ class MedicalScreeningService:
         )
         self.db.add(record)
         await self.db.flush()
+        await self.sync_charge(record)
         # Server-side `created_at` / `updated_at` stay expired after the flush,
         # and the response_model requires both. Pydantic reads attributes
         # synchronously, so the lazy reload raises MissingGreenlet and the POST
@@ -1061,6 +1078,7 @@ class MedicalScreeningService:
         if reviewed_by and "status" in changes:
             record.self_recorded = _is_self(reviewed_by, record.user_id)
         await self.db.flush()
+        await self.sync_charge(record, reprice="requirement_id" in changes)
         await self.db.refresh(record)  # see update_requirement (W71)
         return record
 
@@ -1122,6 +1140,139 @@ class MedicalScreeningService:
         await self.db.flush()
         return True
 
+    # --- Charges ---
+
+    async def _visit_price(self, record: ScreeningRecord) -> Optional[Decimal]:
+        """What the record's visit costs at its requirement's prices today."""
+        if record.requirement_id is None:
+            return None
+        requirement = await self.get_requirement(
+            str(record.requirement_id), record.organization_id
+        )
+        if requirement is None:
+            return None
+        positions: Optional[Set[str]] = None
+        if record.user_id:
+            positions = (
+                await self._position_ids(record.organization_id, str(record.user_id))
+            ).get(str(record.user_id), set())
+        return visit_cost(requirement, positions)
+
+    async def _locked_charge(
+        self, record: ScreeningRecord
+    ) -> Optional[ScreeningCharge]:
+        # Lock the record before reading its charge, so two saves of one
+        # visit serialize: the second waits, then its locking read sees the
+        # charge the first created, rather than inserting a second one into
+        # the unique key (pitfall #27's shape: the row counted may not exist
+        # yet, so the parent is what is locked).
+        await self.db.execute(
+            select(ScreeningRecord.id)
+            .where(
+                ScreeningRecord.id == record.id,
+                ScreeningRecord.organization_id == record.organization_id,
+            )
+            .with_for_update()
+        )
+        result = await self.db.execute(
+            select(ScreeningCharge)
+            .where(
+                ScreeningCharge.screening_record_id == record.id,
+                ScreeningCharge.organization_id == record.organization_id,
+            )
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def sync_charge(
+        self, record: ScreeningRecord, *, reprice: bool = False
+    ) -> Optional[ScreeningCharge]:
+        """Bring a record's charge in line with the record, after a save.
+
+        A visit that has taken place (:func:`visit_held_on`) has exactly one
+        charge, priced when it is first recorded and dated on the visit. A
+        record that no longer says a visit happened -- set back to booked, or
+        waived -- loses its charge, and the officer's figure with it.
+        ``reprice`` takes today's price again, for a record relinked to
+        another requirement; otherwise the price stays as first recorded, so
+        a later price change does not rewrite what a past visit cost.
+        """
+        charge = await self._locked_charge(record)
+        held_on = visit_held_on(record)
+        if held_on is None:
+            if charge is not None:
+                await self.db.delete(charge)
+                await self.db.flush()
+            return None
+        if charge is None:
+            charge = ScreeningCharge(
+                id=generate_uuid(),
+                organization_id=record.organization_id,
+                screening_record_id=record.id,
+                visit_date=held_on,
+                standard_cost=await self._visit_price(record),
+                paid_by=ScreeningChargePayer.DEPARTMENT,
+            )
+            self.db.add(charge)
+        else:
+            charge.visit_date = held_on
+            if reprice:
+                charge.standard_cost = await self._visit_price(record)
+        await self.db.flush()
+        await self.db.refresh(charge)
+        return charge
+
+    async def get_charge(
+        self, record_id: str, organization_id: str
+    ) -> Optional[ScreeningCharge]:
+        """A record's charge, or None when it has none."""
+        result = await self.db.execute(
+            select(ScreeningCharge).where(
+                ScreeningCharge.screening_record_id == record_id,
+                ScreeningCharge.organization_id == organization_id,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def update_charge(
+        self,
+        record_id: str,
+        organization_id: str,
+        data: ScreeningChargeUpdate,
+        set_by: str,
+    ) -> ScreeningCharge:
+        """Set a visit's own cost or who paid for it.
+
+        Raises ``LookupError`` for a record not in the organization and
+        ``ValueError`` for one that records no visit yet: until the visit
+        has taken place there is nothing to charge.
+        """
+        record = await self.get_record(record_id, organization_id)
+        if record is None:
+            raise LookupError("Screening record not found")
+        charge = await self._locked_charge(record)
+        if charge is None:
+            if visit_held_on(record) is None:
+                raise ValueError(
+                    "A cost can be set once the visit has taken place. "
+                    "Save the record with the date it was done first."
+                )
+            charge = await self.sync_charge(record)
+            if charge is None:
+                raise ValueError("This visit has no charge to change.")
+        changes = data.model_dump(exclude_unset=True)
+        if changes.get("paid_by") is not None:
+            changes["paid_by"] = ScreeningChargePayer(changes["paid_by"])
+        if "cost_override" in changes and changes["cost_override"] != (
+            charge.cost_override
+        ):
+            charge.override_set_by = set_by
+            charge.override_set_at = datetime.now(timezone.utc)
+        apply_updates(charge, changes)
+        await self.db.flush()
+        await self.db.refresh(charge)
+        return charge
+
     # --- Compliance ---
 
     async def _position_keys(
@@ -1150,7 +1301,9 @@ class MedicalScreeningService:
             )
         return held
 
-    async def _position_ids(self, organization_id: str) -> Dict[str, Set[str]]:
+    async def _position_ids(
+        self, organization_id: str, user_id: Optional[str] = None
+    ) -> Dict[str, Set[str]]:
         """Each member's position ids, scoped as :meth:`_position_keys` is."""
         query = (
             select(user_positions.c.user_id, Position.id)
@@ -1158,6 +1311,8 @@ class MedicalScreeningService:
             .join(Position, Position.id == user_positions.c.position_id)
             .where(Position.organization_id == organization_id)
         )
+        if user_id is not None:
+            query = query.where(user_positions.c.user_id == str(user_id))
         held: Dict[str, Set[str]] = {}
         for member_id, position_id in (await self.db.execute(query)).all():
             held.setdefault(str(member_id), set()).add(str(position_id))
@@ -1688,6 +1843,21 @@ class MedicalScreeningService:
         ids_by_member = await self._position_ids(organization_id)
         records = await self.list_records(organization_id)
         today = await resolve_org_today(self.db, organization_id)
+        # A visit already held costs what its charge says, the screening
+        # officer's figure included; one recorded before charges existed is
+        # priced from its requirement, as a booking is.
+        charged: Dict[str, Optional[Decimal]] = {}
+        if held_since is not None:
+            charge_rows = await self.db.execute(
+                select(ScreeningCharge).where(
+                    ScreeningCharge.organization_id == organization_id,
+                    ScreeningCharge.visit_date >= held_since,
+                )
+            )
+            charged = {
+                str(charge.screening_record_id): charge.cost
+                for charge in charge_rows.scalars()
+            }
 
         visits: List[ExpectedVisit] = []
         booked_on: Dict[Tuple[str, str], List[date]] = {}
@@ -1714,14 +1884,11 @@ class MedicalScreeningService:
                 else None
             )
             if visit_on <= end:
-                visits.append(
-                    ExpectedVisit(
-                        requirement,
-                        visit_cost(requirement, positions) if requirement else None,
-                        visit_on,
-                        True,
-                    )
-                )
+                if not booking and str(record.id) in charged:
+                    cost = charged[str(record.id)]
+                else:
+                    cost = visit_cost(requirement, positions) if requirement else None
+                visits.append(ExpectedVisit(requirement, cost, visit_on, True))
             if requirement is not None and record.user_id and booking:
                 key = (str(record.user_id), str(requirement.id))
                 booked_on.setdefault(key, []).append(visit_on)
