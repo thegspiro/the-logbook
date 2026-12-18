@@ -85,8 +85,9 @@ typecheck and lint both clean (the worktree had no `node_modules` — a fresh
 
 **Next feature:** 05 (Finance & approvals) — ⬜, once this PR merges.
 
-**PR (this pass, pass 22):** opened for branch
-`claude/security-review-storefront-payments`. The race guard (`gh api
+**PR (this pass, pass 22):**
+[#5435](https://github.com/thegspiro/the-logbook/pull/5435)
+(`claude/security-review-storefront-payments`). The race guard (`gh api
 "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
 `claude/security-review-` heads) was re-run immediately before pushing and
 again immediately before opening the PR, and found no other open
@@ -4992,8 +4993,9 @@ worktree lacked, before either ran).
 
 **Next feature:** 05 (Finance & approvals) — ⬜, once this PR merges.
 
-**PR (this pass, pass 22):** opened for branch
-`claude/security-review-storefront-payments`. The race guard (`gh api
+**PR (this pass, pass 22):**
+[#5435](https://github.com/thegspiro/the-logbook/pull/5435)
+(`claude/security-review-storefront-payments`). The race guard (`gh api
 "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
 `claude/security-review-` heads) was re-run immediately before pushing and
 again immediately before opening the PR, and found no other open
