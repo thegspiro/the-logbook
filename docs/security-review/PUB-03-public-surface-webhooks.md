@@ -1,6 +1,276 @@
 # Security Review — Public Surface & Webhooks
 
-**Prefix:** `PUB` · **Iteration:** 03 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19, watchdog pickup), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup) · **PR:** #1806 (pass 1), pass 9 (PR #3215), pass 10 (PR #3399), pass 11 (PR #3558), pass 13 (PR #3804), pass 15 (PR #4022), pass 16 (PR #4349), pass 17 (PR #4644), pass 18 (PR #4715, same stale-placeholder correction applied here), pass 19 (PR #4857, corrected here — the "this PR" placeholder was never filled in after merge, same stale-placeholder class pass 18 itself corrected), pass 20 (PR #4921), pass 21 (PR #5074)
+**Prefix:** `PUB` · **Iteration:** 03 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-01 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-15 (pass 6), 2026-10-05 (pass 7), 2026-10-12 (pass 8), 2026-10-14 (pass 9, watchdog pickup), 2026-10-18 (pass 10, watchdog pickup), 2026-10-22 (pass 11, watchdog pickup), 2026-10-25 (pass 12), 2026-10-28 (pass 13, watchdog pickup), 2026-10-31 (pass 14, watchdog pickup), 2026-11-04 (pass 15, watchdog pickup), 2026-11-16 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-26 (pass 18, watchdog pickup), 2026-12-01 (pass 19, watchdog pickup), 2026-12-04 (pass 20), 2026-12-08 (pass 21, watchdog pickup), 2026-12-18 (pass 22, watchdog pickup) · **PR:** #1806 (pass 1), pass 9 (PR #3215), pass 10 (PR #3399), pass 11 (PR #3558), pass 13 (PR #3804), pass 15 (PR #4022), pass 16 (PR #4349), pass 17 (PR #4644), pass 18 (PR #4715, same stale-placeholder correction applied here), pass 19 (PR #4857, corrected here — the "this PR" placeholder was never filled in after merge, same stale-placeholder class pass 18 itself corrected), pass 20 (PR #4921), pass 21 (PR #5074), pass 22 (PR TBD, filled in by this pass's own second commit)
+
+---
+
+## Pass 22 (2026-12-18, watchdog pickup) — a new member-facing website preview, a scheduled-publish news feature, an RSS feed and per-campaign fundraising pages reviewed fresh; route count corrected to 102; 0 fixed, 0 new findings
+
+Step 0: `gh api repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100`
+returned zero `claude/security-review-*` heads, checked fresh against a
+freshly fetched `origin/main` (`f7925102e1`, PR #5431's merge). Row 03 (this
+feature) confirmed the next `⬜` row on `PROGRESS.md`'s rotation table and
+flipped to `🔄`. This was a watchdog pickup; the dedicated
+`/loop 30m /security-review` session was reported unreachable.
+
+**Baseline:** `aa9ea3936` (pass 21's own head, PR #5074's merge). **Head:**
+`f7925102e1` (PR #5431's merge, `origin/main` at the start of this
+iteration). 2002 commits since (1491 non-merge).
+
+### Scope re-derived fresh
+
+`git diff --stat aa9ea3936..HEAD` against every path this feature's row and
+prior passes name finds real diff in only four files:
+`backend/app/api/public/forms.py` (+1 line), `backend/app/api/public/portal.py`
+(41 lines), `backend/app/api/public/salesforce_webhook.py` (51 lines),
+`backend/app/api/public/site.py` (306 lines) — plus three files that carry a
+real diff but were not separately itemized by name in the prior pass's file
+list because they are already declared under this feature's "department
+website's admin side" clause: `backend/app/models/public_site.py`,
+`backend/app/schemas/public_site.py`, `backend/app/api/v1/endpoints/public_site.py`,
+`backend/app/services/public_events.py`,
+`backend/app/services/public_site_news_service.py`. Every other file this
+feature tracks — `paypal_webhook.py`, `integrations_webhook.py`,
+`zeffy_webhook.py`, `shift_evaluations.py`, `public_portal_security.py`,
+`webhook_service.py`, `webhook_replay.py` (only its docstring changed, read
+below), `shift_evaluation_link_service.py`, `zeffy_sync_service.py`,
+`public_site_service.py`, `public_site_history.py` — confirmed byte-identical
+to pass 21's already-reviewed state via `git diff --quiet` on each path
+individually, not merely trusted from the stat summary. `screening_info.py`
+and `short_links.py` remain Feature 09's and SEC-00's declared territory
+respectively (Pitfall #29) — unchanged since pass 21, not re-reviewed.
+
+### Route count corrected: 102, not 99
+
+A fresh AST walk of every `@router.<verb>()` / `@<name>.api_route()` /
+`@_page(...)` decorator across all 22 route-bearing files in `app/api/public/`
+(treating `_page(...)`'s bare-`Name` decorator the same as an `Attribute` one,
+per pass 21's own established method, and excluding anything registered on
+`preview_router` specifically, since that surface is authenticated — see
+below) finds **102 unauthenticated routes**: pass 21's certified 99, plus 3
+new in `site.py` (23 → 26): `GET`/`HEAD /news/feed.xml` (new), `GET`/`HEAD
+/support/{slug}` (new), and `GET`/`HEAD /assets/site-stylesheet` — a second,
+extension-less address for the existing stylesheet, added for the preview
+surface (see below) but, because both addresses are registered on the same
+`pages` sub-router that is included wholesale into the public `router` too,
+incidentally also reachable unauthenticated. This is not a finding: the
+handler it points to is explicitly documented as serving the website's one
+stylesheet "whether or not the website is on" because it "holds no
+department's data" (`site.py`'s own `stylesheet()` docstring, unchanged) —
+reading it twice under two names discloses nothing. Every other file's count
+is unchanged from pass 21's table, reconfirmed by this pass's own walk rather
+than carried forward: `branding.py` 3, `calendar.py` 2, `display.py` 6,
+`event_guest.py` 4, `finance_approvals.py` 3, `follow_up_forms.py` 3,
+`forms.py` 3, `history.py` 22, `integrations_webhook.py` 2, `legal.py` 1,
+`mcp_oauth.py` 9, `minutes.py` 2, `paypal_webhook.py` 1, `portal.py` 7,
+`responses.py` 0, `salesforce_webhook.py` 1, `screening_info.py` 2,
+`security_txt.py` 1, `shift_evaluations.py` 2, `short_links.py` 1, `site.py`
+**26** (was 23), `zeffy_webhook.py` 1. **102 is the figure this pass
+certifies.**
+
+### A new authenticated website-preview surface, mounted beneath the members' API — reviewed fresh
+
+`site.py` gained a second router, `preview_router` (27 routes: the same 26
+page definitions the public `router` serves, re-included under
+`prefix=PREVIEW_PREFIX`, plus one preview-only route, `post_preview`),
+mounted in `app/api/v1/api.py` via `api_router.include_router(
+public_site_pages.preview_router, dependencies=module_gate("public_info",
+"Public Information"))`. This is new code, not merely a new route on an
+already-reviewed surface, so it was read in full rather than spot-checked:
+
+- **Auth/permission:** `preview_router = APIRouter(..., dependencies=[
+Depends(_previewing)])`, and `_previewing` itself depends on
+  `Depends(require_permission("settings.manage"))`. Confirmed this is not
+  cosmetic: FastAPI's `_RouterIncludeContext.for_include` (read directly from
+  the installed `fastapi==0.167.0`'s `routing.py`) prepends
+  `parent_router.dependencies` — i.e. `preview_router`'s own — onto every
+  route of a child router passed to `.include_router()`, so each of the 26
+  re-included `pages` routes, not only `post_preview`, carries `_previewing`
+  and therefore the permission check. `module_gate(...)` additionally
+  requires the `public_info` module enabled for the caller's org.
+- **Org isolation:** `_previewing` stamps `organization_id=str(
+current_user.organization_id)` onto the request's `db.info`, read back by
+  `_site()` to fetch that org by id rather than by the single-department
+  heuristic (`select(Organization).limit(2))` a public visitor's lookup
+  uses) — a signed-in member can only ever preview their own department.
+  `post_preview`'s own lookup, `PublicSiteNewsService.get_post(organization_id,
+post_id)`, filters `organization_id` at the query (XC-3). Both covered by
+  dedicated tests: `test_shows_the_members_own_department`,
+  `test_another_departments_post_is_not_found`
+  (`tests/test_public_site_preview.py`).
+- **The one switch a preview is allowed to bypass is `row.enabled` (the
+  website's own on/off switch), and nothing else.** Read directly in `_site()`:
+  `if not row.enabled and preview is None: return None` — every other
+  page-level switch (`show_history`, `show_news`, `show_support`, …) still
+  gates its own page identically in preview, confirmed by
+  `test_a_page_that_is_switched_off_is_not_previewed` and
+  `test_a_post_that_is_not_public_is_on_no_page_of_it`.
+- **No session/cache cross-talk between requests.** The preview mark is
+  stored on `db.info`, keyed off the `AsyncSession` FastAPI hands this one
+  request (`app/core/database.py::get_db` yields a fresh session per request;
+  confirmed by reading it directly, not assumed), and `_previewing`'s
+  `finally: db.info.pop(_PREVIEW_KEY, None)` clears it before the dependency
+  generator exits — so a session cannot carry the mark into a different
+  request even under dependency caching, since caching is scoped to one
+  request's resolution.
+- **A previewed page's own CSP is sent in addition to the app's own
+  security-middleware headers** (`_PREVIEW_HEADERS`: `default-src 'none';
+style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action
+'none'; frame-ancestors 'none'`), appropriate for the one place these
+  unauthenticated-by-design page templates are ever rendered with a member's
+  session cookie in the browser's reach.
+- **Post body content is not a new XSS surface.** `news_post.html` (the same
+  template the public route and the preview route both render) iterates
+  `post.body` as plain text inside Jinja's `select_autoescape()` environment —
+  confirmed by reading the template — with no `|safe` filter anywhere in it.
+- **Frontend call sites** (`frontend/src/modules/public-portal/services/
+publicSitePreview.ts`, `components/PreviewButton.tsx`) only ever pass one
+  of two fixed constants (`WEBSITE_PREVIEW_URL`, `postPreviewUrl(post.id)`,
+  the latter built from a UUID the settings screen already holds) into
+  `window.open()` — no user-controlled string reaches the opened address.
+  `tab.opener = null` is set defensively before navigating the new tab.
+
+**0 findings.**
+
+### A scheduled-publish date for news posts — reviewed fresh
+
+`PublicSitePostCreate`/`Update` gained an optional `publish_at`; no new
+column — it is written into the existing `published_at` the moment a post
+is published, and `PublicSiteNewsService._published()`'s read-side query
+gained one clause, `.where(PublicSitePost.published_at <= datetime.now(
+timezone.utc))`, which is what actually keeps a not-yet-due post off every
+public page, feed and sitemap (nothing runs _at_ the scheduled time — the
+comparison against "now" on each read is the entire mechanism, so there is
+nothing to miss or run twice). Checked the update-semantics edge the model
+validator and `_publication()`'s branching are built around: once a post has
+genuinely gone live (`been_live`), any further `publish_at` — explicit
+`null` included — is rejected or ignored rather than silently reinterpreted,
+so Pitfall #1's "omitted vs. explicit null" distinction is preserved
+correctly (`"publish_at" in values` is tested by membership, not by
+truthiness, in the one branch where the distinction matters). No migration
+needed and none added, consistent with no schema change.
+
+**0 findings.**
+
+### An RSS feed for the news, and a per-campaign fundraising page — reviewed fresh
+
+- **`GET /news/feed.xml`** reads from the same `_published()`-gated query as
+  every other news surface (so a scheduled post cannot leak into the feed
+  early), is capped at `_FEED_POSTS = 20`, and is behind the same
+  `_rate_limit_site` every other page carries. Post text reaching the feed's
+  `<description>` is escaped twice on purpose — `html.escape` first, then
+  `xml.sax.saxutils.escape` — because a feed reader conventionally
+  HTML-decodes and renders that field as HTML; the double escaping is what
+  stops a post's own text from being interpreted as markup by such a reader,
+  confirmed by reading `_feed_text`/`_feed_item` and
+  `tests/test_public_site_news_feed.py`'s own escaping assertions. A
+  forbidden-in-XML control character (e.g. a pasted form-feed) is stripped,
+  not merely escaped, so one bad character cannot take down the whole feed
+  for a strict XML reader.
+- **`GET /support/{slug}`** (one campaign's page) and the sitemap's new
+  campaign-path entries both route through `public_site_fundraising.py`'s
+  `website_goal()`/`website_goal_paths()` — new functions in a file this
+  feature already reads in full per pass 21's own precedent, since it is what
+  this feature's own route calls. Both query through the same `_listed()`
+  predicate the already-reviewed `website_goals()` uses
+  (`organization_id`, `public_page_enabled`, `active`, `status == ACTIVE`),
+  so a campaign cannot be reachable at its own address while absent from the
+  Support page's list, or vice versa. Donor names on a campaign's own page
+  come from the same `campaign_public_names.offered_donations()` pass 21
+  verified excludes anonymous gifts and re-validates a stale approval against
+  the donation's _current_ text; no amount is ever paired with a name.
+  `is_campaign_slug(slug)` rejects a malformed slug before it reaches a query.
+
+**0 findings.**
+
+### A signed-timestamp replay window for the Salesforce webhook, and a repeated-submission fix for the public intake form — already landed with their own tests, re-verified rather than re-derived
+
+Both predate this pass (commits `4e2992bd23`/`4b54b76672` and `36799cf58f`
+respectively) and both carry their own guard tests, so this pass re-ran and
+read those tests rather than re-deriving the invariant from scratch:
+
+- `salesforce_webhook.py`'s `_verify_signature` now binds
+  `X-Salesforce-Timestamp` into the HMAC input and refuses a timestamp more
+  than `SIGNATURE_TOLERANCE_SECONDS` (300s) from "now", closing a captured
+  signed delivery's replay window once `webhook_replay.py`'s own 600s dedup
+  TTL (`WEBHOOK_DEDUP_TTL_SECONDS`) would otherwise have expired and let an
+  old, still-authentic body through again. Confirmed the invariant the
+  module's own docstring states — the dedup TTL must _outlast_ the full
+  accepted timestamp span (`2 × SIGNATURE_TOLERANCE_SECONDS = 600`) — holds
+  as written (`600 >= 600`) via
+  `test_dedup_ttl_outlasts_the_accepted_timestamp_span`, and that a header of
+  excessive length or non-digit content is rejected (`len(timestamp) > 12`)
+  before any `int()` conversion can raise, via
+  `test_missing_or_malformed_timestamp_is_rejected`. 5 tests total in
+  `TestSalesforceWebhookTimestampReplay`-equivalent coverage in
+  `tests/test_salesforce_webhook.py`, all currently passing.
+- `forms.py`'s `submit_public_form` now passes the client's
+  `submission.submission_key` through to `FormsService` so a retried public
+  submission (a timeout, a double-tap) answers with the first attempt's
+  result rather than creating a duplicate row — EV2-64, already declared
+  fixed under Feature 26's own scope (Forms), re-confirmed here only because
+  the call site touched is physically in this feature's `forms.py` wrapper;
+  the idempotency mechanism itself (claim-before-integrations locking) is
+  Feature 26's to own and was not re-derived.
+
+**0 findings.**
+
+### `portal.py`'s own public-events query now shares the redaction pass 21 reviewed for `site.py` and `events.py`
+
+`GET /public-events`'s handler (the public-portal API, not the website)
+switched from its own ad hoc `Event` query (`EventType.PUBLIC_EDUCATION`
+only) to `public_events.upcoming_public_events()` — the same function pass
+21 verified redacts a private outreach-request's title/description/location
+before anything reaches an anonymous caller. Two things checked that pass
+21's own review (of the _other_ two call sites) did not cover, because this
+call site did not exist yet: the broadened result set (all four
+`PUBLIC_EVENT_TYPES` — fundraiser, ceremony and social events are now
+listed here too, not only Public Education) is the intended effect of the
+module's own stated design ("one rule for every anonymous reader"), not a
+widening introduced by mistake; and `evt.event_type` is read defensively
+(`.value if hasattr(evt.event_type, "value") else evt.event_type`), tolerant
+of the `PublicEvent` dataclass carrying the raw `EventType` enum rather than
+a plain string. `filter_data_by_whitelist`'s field allowlist, unchanged,
+still governs what leaves this specific route.
+
+**0 findings.**
+
+### Re-verified still current (pass 21's findings, and earlier)
+
+PUB-1 through PUB-15 remain fixed, unaffected by this pass's diff. PUB-3
+(INFO, `ApprovalChain`'s tables remain `create_all`-only, by design) is
+unchanged and still accurate — no model behind this pass's diff was touched.
+PP7-6 (`docs/KNOWN_LIMITATIONS.md`, every public History page loads the
+whole public archive) is unchanged, still OPEN, and unaffected by this
+pass's diff — the owner's 2026-12-16 decision to move the paging into SQL is
+recorded there and not yet built; this pass did not touch History.
+
+### Completion gate (pass 22)
+
+| Check                                                                                                                                                                                     | Result                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `python3 -m flake8 app/ tests/ alembic/` (7.4.1, CI's pin, confirmed via `--version`)                                                                                                     | ✅ 0 violations                                                                    |
+| `python3 -m black --check app/ tests/ alembic/` (26.10.1, CI's pin)                                                                                                                       | ✅ 4068 files unchanged                                                            |
+| `python3 -m isort --check-only app/ tests/ alembic/` (9.0.2, CI's pin)                                                                                                                    | ✅ clean                                                                           |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                         | ✅ single head `7ae174f4c2a9`, 919 revisions                                       |
+| scoped pytest (`-k "public or webhook or paypal or salesforce or zeffy or site or history_station or recruitment_pause or public_site" -m "not integration and not slow and not docker"`) | ✅ 941 passed, 2 skipped (`py_vapid`, nginx — both pre-existing, environment-only) |
+| `cd frontend && npm run typecheck`                                                                                                                                                        | ✅ 0 errors (after `npm ci` from repo root; worktree had no `node_modules`)        |
+| `cd frontend && npm run lint`                                                                                                                                                             | ✅ 0 errors, 0 warnings (`--max-warnings 10`)                                      |
+| Targeted frontend tests (`publicSitePreview.test.ts`, `PublicWebsiteSettingsPage.test.tsx`, `PublicWebsiteNewsPage.test.tsx`)                                                             | ✅ 50 passed                                                                       |
+
+**0 fixed, 0 new findings.** The real delta this pass — a new authenticated
+website preview mounted beneath the members' API, a scheduled-publish date
+for news posts, an RSS feed, per-campaign fundraising pages, and one call
+site (`portal.py`) picking up an already-reviewed redaction helper — was read
+in full rather than spot-checked, and each new surface already carries its
+own dedicated test file written before this review (`test_public_site_preview.py`,
+`test_public_site_news_feed.py`, `test_public_site_campaign_pages.py`), which
+this pass read and ran rather than treating as a substitute for reading the
+code itself. Two already-landed fixes outside this feature's own authorship
+(the Salesforce webhook's signed-timestamp replay window, the public form's
+submission-key idempotency) were re-verified against their own guard tests
+rather than re-derived. Rotation row 03 → ✅ (pending this PR's merge); next
+is Feature 04 (Storefront & payments).
 
 ---
 

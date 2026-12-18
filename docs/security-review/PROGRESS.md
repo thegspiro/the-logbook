@@ -17,6 +17,86 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **This pass's own PR, not yet open at the time of this edit — see below.**
+PR #5431 (Feature 02, Permissions & roles, pass 22) merged into `main` as
+`f7925102e1` — confirmed via a fresh `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` run at this
+iteration's start returning zero `claude/security-review-*` heads (10 open
+PRs total, none a security-review one). Row 02 flipped from
+`✅ (pending this PR's merge)` to plain `✅`.
+
+**Watchdog pickup:** this iteration ran in an isolated git worktree,
+dispatched by the parent watchdog session (the dedicated
+`/loop 30m /security-review` session was reported unreachable, consistent
+with every prior pickup in this log). Row 03 (Public surface & webhooks) was
+confirmed the next `⬜` row on a freshly fetched `origin/main` (`f7925102e1`,
+already the worktree's head) and flipped to `🔄`, now
+`✅ (pending this PR's merge)`.
+
+This iteration worked **03 (Public surface & webhooks), pass 22**. Baseline:
+`aa9ea3936` (pass 21's own head, PR #5074's merge). Head: `f7925102e1`
+(PR #5431's merge). 2002 commits between them (1491 non-merge). Diffed every
+file this feature tracks individually (`git diff --quiet` per path, not
+trusted from `--stat` alone): real diff in `forms.py`, `portal.py`,
+`salesforce_webhook.py`, `site.py`, `models/public_site.py`,
+`schemas/public_site.py`, `api/v1/endpoints/public_site.py`,
+`public_events.py`, `public_site_news_service.py`; every other declared file
+byte-identical to pass 21. The real delta: a new authenticated website
+preview mounted beneath the members' API (`_previewing`'s
+`require_permission("settings.manage")` applies to all 27 preview routes via
+FastAPI's router-level dependency propagation on `include_router`, confirmed
+by reading the installed `fastapi==0.167.0` source directly rather than
+assumed; org-isolated via `db.info`, cleared in a `finally` so it cannot leak
+across requests; the one switch it bypasses, `row.enabled`, and no other
+page-level switch, confirmed by two dedicated tests), a scheduled-publish
+date for news posts (no new column — `published_at` reused, gated by one
+added `<= now()` read-side clause, so nothing runs at the scheduled time and
+nothing can run late or twice), an RSS feed (capped, double-escaped against
+feed readers that render `<description>` as HTML), per-campaign fundraising
+pages (same org-scoped `_listed()` predicate and donor-name exclusions pass
+21 verified for the Support page's list), and one call site (`portal.py`)
+picking up the outreach-event redaction pass 21 already verified for the
+other two callers. Two already-landed, independently-authored fixes outside
+this feature's own authorship re-verified against their own guard tests
+rather than re-derived: the Salesforce webhook's signed-timestamp replay
+window (`600s` dedup TTL confirmed to still outlast `2 × 300s` tolerance) and
+the public form's submission-key idempotency (EV2-64, Feature 26's
+mechanism). Route count corrected 99 → 102 (AST re-enumeration: +3 in
+`site.py` — the feed, the per-campaign page, and an incidentally-public
+stylesheet alias that discloses nothing, since it serves the same
+file-backed CSS "whether or not the website is on"). 0 fixed, 0 new
+findings. PUB-1 through PUB-15 all re-verified fixed/closed; PUB-3 (INFO)
+and PP7-6 (OPEN, owner-decided 2026-12-16, not yet built) both re-confirmed
+unaffected. Full write-up:
+[`PUB-03-public-surface-webhooks.md`](./PUB-03-public-surface-webhooks.md)'s
+**Pass 22** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(CI's pinned 7.4.1/26.10.1/9.0.2, confirmed via `--version`);
+`validate_migrations.py --strict` (919 revisions, single head
+`7ae174f4c2a9`); scoped tests (`-k "public or webhook or paypal or
+salesforce or zeffy or site or history_station or recruitment_pause or
+public_site"`, 941 passed, 2 pre-existing environment-only skips);
+frontend typecheck and lint both clean (the worktree had no `node_modules` —
+a fresh `npm ci` from the repo root populated it before either ran); the
+three new surfaces' own dedicated test files (`test_public_site_preview.py`,
+`test_public_site_news_feed.py`, `test_public_site_campaign_pages.py`) read
+and run, plus 50 passing targeted frontend tests for the preview button and
+the two settings/news admin pages.
+
+**Next feature:** 04 (Storefront & payments) — ⬜, once this PR merges.
+
+**PR (this pass, pass 22):** TBD — filled in by this pass's own second
+commit. The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) will be re-run immediately before pushing
+and again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR at the start of this iteration.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 02, Permissions & roles,
+pass 22, PR #5431, merged), preserved for history</summary>
+
+**This pass's own PR, not yet open at the time of this edit — see below.**
 PR #5429 (Feature 01, Auth & session lifecycle, pass 22) merged into `main`
 as `094032c08d` — confirmed via a fresh `gh api
 "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` run at this
@@ -95,6 +175,8 @@ exact error shape) that amounts to the same thing: GitHub treats a PR
 already satisfying every merge requirement as having nothing left to
 schedule. Per the skill, saying this once rather than retrying the call:
 **PR #5431 is fully green and needs a maintainer's direct merge.**
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 01, Auth & session
@@ -4510,7 +4592,7 @@ this iteration's commit" rule.
 | 00  | Cross-cutting baseline    | SEC    | whole-codebase sweeps; see `SEC-00-cross-cutting-baseline.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅                           |
 | 01  | Auth & session lifecycle  | AUTH   | `endpoints/auth.py`, `auth_service.py`, `mfa_service.py`, `oauth_service.py`, `app/api/dependencies.py` (suspended-sign-in consumption, pass 22), `core/suspicious_ip.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ✅                           |
 | 02  | Permissions & roles       | PERM   | `dependencies.py`, `core/permissions.py`, `roles.py`, `operational_ranks.py`, `officers.py`, `org_chart.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | ✅ (pending this PR's merge) |
-| 03  | Public surface & webhooks | PUB    | `api/public/*` (99 unauth routes — corrected pass 21 from 97, two new public History Stations routes; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`                                                                                                                                                                                                                                                                                                                                                                                     | ⬜                           |
+| 03  | Public surface & webhooks | PUB    | `api/public/*` (102 unauth routes — corrected pass 22 from 99, a new RSS feed/per-campaign page/incidentally-public stylesheet alias; `screening_info.py`/`short_links.py` are new files physically in this directory but belong to Feature 09 and SEC-00 respectively, not this row), `paypal_webhook.py`, `integrations_webhook.py`, `salesforce_webhook.py`, `zeffy_webhook.py`, `shift_evaluations.py` (added pass 16); the department-website's admin side, folded in pass 19: `api/v1/endpoints/public_site.py`, `models/public_site.py`, `schemas/public_site.py`, `services/public_site_service.py`, `services/public_site_news_service.py`, `services/public_events.py`; a new authenticated website-preview surface added pass 22, mounted beneath the members' API behind `settings.manage` (`site.py`'s `preview_router`, 27 routes)                                                                                                                                                                                     | ✅ (pending this PR's merge) |
 | 04  | Storefront & payments     | SF     | `endpoints/storefront.py`, `storefront_service.py`, `utils/storefront_payments.py`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜                           |
 | 05  | Finance & approvals       | FIN    | `endpoints/finance.py` (150 routes), `finance_service.py`, `public/finance_approvals.py` (3 routes), `endpoints/quickbooks_online.py` (8 routes; corrected from `services/quickbooks_online.py`, pass 16), `services/quickbooks_online_client.py`, `services/quickbooks_sync_service.py` (both added pass 16), `finance_report_service.py` (absorbed pass 19); `endpoints/reimbursement_requests.py` (12 routes), `services/reimbursement_request_service.py`, `services/reimbursement_request_gates.py`, `models/reimbursement_request.py` (new, folded in by SEC-00 pass 23 — its own docstring says it is mounted under `/finance` with the Finance module gate; read whole, 0 findings); route counts re-enumerated by AST pass 21, unchanged except the new reimbursement routes                                                                                                                                                                                                                                                | ⬜                           |
 | 06  | Elections & ballots       | ELEC   | `endpoints/elections.py` (77 routes, up from 76 pass 21 — new `void_vote_by_receipt`; token-scoped voting), `election_service.py`, `services/voter_rules.py` (added pass 16), `services/election_attendance_service.py` (added pass 16), `services/election_defaults.py` (added pass 16)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ⬜                           |
@@ -4757,6 +4839,67 @@ built entirely on that feature's own `EvaluationDataService`).
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-18 — Feature 02 (Permissions & roles, pass 22) merged (PR #5431); Feature 03 (Public surface & webhooks, pass 22): 0 fixed, 0 new findings; a new authenticated website-preview surface, a scheduled-publish date for news posts, an RSS feed and per-campaign fundraising pages all reviewed fresh; route count corrected 99 → 102
+
+Watchdog pickup, run in an isolated git worktree after the parent watchdog
+dispatched this iteration directly (the dedicated `/loop 30m
+/security-review` session was reported unreachable). Step 0: a fresh `gh
+api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` found zero
+`claude/security-review-*` heads among 10 open PRs total, both at the start
+of this iteration and again immediately before opening this pass's own PR.
+PR #5431 (Feature 02, Permissions & roles, pass 22) had merged into `main`
+as `f7925102e1`, flipping row 02 from `✅ (pending this PR's merge)` to
+plain `✅`. Row 03 (Public surface & webhooks) was the next `⬜` row and
+became this iteration's work.
+
+This iteration's own work, **03 (Public surface & webhooks), pass 22**:
+baseline `aa9ea3936` (pass 21's own head) → head `f7925102e1`, 2002 commits
+(1491 non-merge). Diffed every declared file individually (`git diff
+--quiet` per path): real diff in `forms.py`, `portal.py`,
+`salesforce_webhook.py`, `site.py`, `models/public_site.py`,
+`schemas/public_site.py`, `api/v1/endpoints/public_site.py`,
+`public_events.py`, `public_site_news_service.py`; every other declared
+file byte-identical to pass 21. Read the whole delta in full rather than
+spot-checking: a new authenticated website-preview surface mounted beneath
+the members' API (`site.py`'s `preview_router`, 27 routes, gated by
+`require_permission("settings.manage")` propagated to every re-included
+route via FastAPI's own `include_router` mechanics — confirmed by reading
+the installed `fastapi==0.167.0` source directly; org-isolated through
+`db.info`, cleared in a `finally`; bypasses only the website's own on/off
+switch, confirmed by dedicated tests); a scheduled-publish date for news
+posts (no new column, one added `<= now()` read-side clause is the entire
+mechanism — nothing runs at the scheduled time); an RSS feed (capped at 20
+posts, double-escaped against feed readers that render `<description>` as
+HTML); per-campaign fundraising pages (same org-scoped predicate and
+donor-name exclusions pass 21 already verified for the Support page's
+list); and `portal.py`'s own public-events query picking up the
+outreach-event redaction pass 21 verified for the other two call sites.
+Two already-landed, independently-authored fixes outside this feature's own
+authorship re-verified against their own guard tests: the Salesforce
+webhook's signed-timestamp replay window and the public form's
+submission-key idempotency (EV2-64, Feature 26's mechanism). Route count
+corrected 99 → 102 by AST re-enumeration (+3 in `site.py`: the feed, the
+per-campaign page, and an incidentally-public stylesheet alias that
+discloses nothing). 0 fixed, 0 new findings. PUB-1 through PUB-15 all
+re-verified fixed/closed; PUB-3 (INFO) and PP7-6 (OPEN, owner-decided
+2026-12-16, not yet built) both re-confirmed unaffected. Full write-up:
+[`PUB-03-public-surface-webhooks.md`](./PUB-03-public-surface-webhooks.md)'s
+**Pass 22** section.
+
+Completion gate green: flake8/black/isort clean (CI's pinned 7.4.1/26.10.1/
+9.0.2) on `app/ tests/ alembic/`; `validate_migrations.py --strict` (919
+revisions, single head `7ae174f4c2a9`); scoped tests (`-k "public or
+webhook or paypal or salesforce or zeffy or site or history_station or
+recruitment_pause or public_site"`, 941 passed, 2 pre-existing
+environment-only skips); frontend typecheck and lint both clean (the
+worktree had no `node_modules` — a fresh `npm ci` from the repo root
+populated it before either ran); the three new surfaces' own dedicated test
+files read and run, plus 50 passing targeted frontend tests.
+
+Row 03 → `✅ (pending this PR's merge)`. Next feature: 04 (Storefront &
+payments). PR (this pass): recorded in this branch's second commit once
+opened, subscribed for CI/review events.
 
 ### 2026-12-18 — Feature 01 (Auth & session lifecycle, pass 22) merged (PR #5429); Feature 02 (Permissions & roles, pass 22): 0 fixed, 0 new findings; the suspended-sign-in switch re-verified sound from the permission-mechanism side, and a new `scheduling.assign_outreach` seeded grant verified sound
 
