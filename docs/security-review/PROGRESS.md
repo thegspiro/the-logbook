@@ -75,7 +75,7 @@ either ran).
 **Next feature:** 03 (Public surface & webhooks) — ⬜, once this PR merges.
 
 **PR (this pass, pass 22):**
-[#TBD](https://github.com/thegspiro/the-logbook/pull/TBD)
+[#5431](https://github.com/thegspiro/the-logbook/pull/5431)
 (`claude/security-review-permissions-roles-p22`). The race guard (`gh api
 "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
 `claude/security-review-` heads) was re-run immediately before pushing and
@@ -4794,7 +4794,8 @@ no `node_modules` — a fresh `npm ci` from the repo root populated it before
 either ran).
 
 Row 02 → `✅ (pending this PR's merge)`. Next feature: 03 (Public surface &
-webhooks). PR (this pass): #TBD
+webhooks). PR (this pass):
+[#5431](https://github.com/thegspiro/the-logbook/pull/5431)
 (`claude/security-review-permissions-roles-p22`), subscribed for CI/review
 events.
 
