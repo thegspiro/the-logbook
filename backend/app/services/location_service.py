@@ -9,13 +9,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, List, Optional
 from uuid import UUID
 
-from sqlalchemy import Select, and_, delete, func, or_, select, update
+from sqlalchemy import Select, and_, delete, func, literal_column, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_display_code
 from app.models.apparatus import Apparatus, ApparatusLocationHistory
-from app.models.event import Event, EventTemplate
+from app.models.event import CheckInWindowType, Event, EventTemplate
 from app.models.event_request import EventRequest
 from app.models.facilities import Facility, FacilityRoom
 from app.models.location import Location
@@ -497,7 +497,10 @@ class LocationService:
         early-FLEXIBLE events up to an hour before their window actually opened
         (the scan was then rejected) — the LOC-1 drift, one layer down.
         """
-        from app.services.event_service import EventService
+        from app.services.event_service import (
+            DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER,
+            EventService,
+        )
 
         now = datetime.now(timezone.utc)
         # Generous prefilter to bound the rows; the exact window is applied
@@ -510,6 +513,17 @@ class LocationService:
         # the canonical per-event window below still filters precisely.
         prefilter_horizon = now + timedelta(hours=24)
 
+        # WINDOW closes relative to scheduled end, even if the event ended
+        # earlier. Whole-minute rounding can admit an extra candidate; the
+        # canonical check below compares the exact timestamps.
+        window_not_ended = and_(
+            Event.check_in_window_type == CheckInWindowType.WINDOW,
+            func.timestampdiff(literal_column("MINUTE"), Event.end_datetime, now)
+            <= func.coalesce(
+                Event.check_in_minutes_after, DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER
+            ),
+        )
+
         query = (
             select(Event)
             .where(Event.location_id == str(location_id))
@@ -521,6 +535,7 @@ class LocationService:
                 or_(
                     and_(Event.actual_end_time.is_(None), Event.end_datetime >= now),
                     Event.actual_end_time >= now,
+                    window_not_ended,
                 )
             )
             # No `selectinload(Event.rsvps)` here. It was eager-loading every

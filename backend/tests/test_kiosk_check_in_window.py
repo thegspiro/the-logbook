@@ -3,7 +3,7 @@ LOC-4 (pass 2): the kiosk's current-events selection must apply the canonical
 per-event check-in window (EventService._get_check_in_window), not a hardcoded
 1-hour lead — otherwise a STRICT or early-FLEXIBLE event shows an active check-in
 QR up to an hour before its window actually opens (the LOC-1 drift, one layer
-down). DB mocked; no MySQL.
+down).
 """
 
 from datetime import datetime, timedelta, timezone
@@ -12,7 +12,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.models.event import CheckInWindowType
+from app.api.public.display import get_public_location_display
+from app.models.event import CheckInWindowType, Event
+from app.models.location import Location
 from app.services.location_service import LocationService
 
 
@@ -109,6 +111,58 @@ class TestKioskCheckInWindow:
         query = db.execute.await_args.args[0]
         where_clause = str(query.whereclause)
         assert "events.is_draft IS false" in where_clause
+
+
+@pytest.mark.integration
+async def test_kiosk_keeps_window_events_through_their_post_end_allowance(
+    db_session, setup_org_and_admin
+):
+    org_id, _ = setup_org_and_admin
+    room = Location(
+        organization_id=org_id, name="Training Room", display_code="KIOSKTEST"
+    )
+    db_session.add(room)
+    await db_session.flush()
+    now = _now()
+    ended = now - timedelta(minutes=10)
+    cases = [
+        ("Scheduled end", CheckInWindowType.WINDOW, ended, None, 20),
+        (
+            "Early actual end",
+            CheckInWindowType.WINDOW,
+            ended,
+            ended - timedelta(minutes=5),
+            20,
+        ),
+        ("Default allowance", CheckInWindowType.WINDOW, ended, None, None),
+        ("Allowance expired", CheckInWindowType.WINDOW, ended, None, 5),
+        ("Zero allowance", CheckInWindowType.WINDOW, ended, None, 0),
+        ("Flexible ended", CheckInWindowType.FLEXIBLE, ended, None, 20),
+        ("Strict ended", CheckInWindowType.STRICT, ended, ended, 20),
+    ]
+    for title, mode, end, actual_end, allowance in cases:
+        db_session.add(
+            Event(
+                organization_id=org_id,
+                location_id=room.id,
+                title=title,
+                start_datetime=end - timedelta(hours=1),
+                end_datetime=end,
+                actual_end_time=actual_end,
+                check_in_window_type=mode,
+                check_in_minutes_after=allowance,
+            )
+        )
+    await db_session.flush()
+
+    display = await get_public_location_display("KIOSKTEST", db_session)
+
+    assert {event["event_name"] for event in display.current_events} == {
+        "Scheduled end",
+        "Early actual end",
+        "Default allowance",
+    }
+    assert all(event["can_check_in"] for event in display.current_events)
 
 
 if __name__ == "__main__":  # pragma: no cover
