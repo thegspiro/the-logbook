@@ -432,13 +432,17 @@ test('capture 16-compliance-05-monthly-emails', async ({ page }) => {
         await page.setContent(mail);
         await page.getByRole('heading', { name: /^\[Preview\] November 2026 training escalation/ }).waitFor();
         await page.frameLocator('iframe[title="Message"]').getByText('Past the limit').first().waitFor();
+        // setContent keeps the settings page's scroll offset, which opened the
+        // message at its footer.
+        await page.evaluate(() => window.scrollTo(0, 0));
       }
     );
     await shot('email', async () => {
       await page.waitForTimeout(1500);
       const message = page.frameLocator('iframe[title="Message"]');
-      await expect(message.getByText('Dana Reyes')).toBeVisible();
-      await page.mouse.wheel(0, 300);
+      const dana = message.getByText('Dana Reyes');
+      await dana.scrollIntoViewIfNeeded();
+      await expect(dana).toBeInViewport();
       await page.waitForTimeout(1200);
     });
     await shot('lists', async () => {
