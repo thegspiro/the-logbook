@@ -104,7 +104,7 @@ tests) — both runs 100% passed.
 **Next feature:** 07 (Users & organizations) — ⬜, once this PR merges.
 
 **PR (this pass, pass 22):**
-[#TBD](https://github.com/thegspiro/the-logbook/pull/) (branch
+[#5442](https://github.com/thegspiro/the-logbook/pull/5442) (branch
 `claude/security-review-elections-ballots-p22` — the plain
 `claude/security-review-elections-ballots` name has merged before for this
 same feature, so per CLAUDE.md Pitfall #24 this pass used a pass-numbered
