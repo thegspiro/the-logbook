@@ -28,12 +28,15 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import inch
 from reportlab.platypus import (
+    CondPageBreak,
     Flowable,
     HRFlowable,
     KeepTogether,
     Paragraph,
     Spacer,
+    Table,
 )
 
 from app.utils.election_pdf_style import (
@@ -56,6 +59,10 @@ from app.utils.election_pdf_style import (
 )
 from app.utils.pdf_fonts import BODY_FONT, BOLD_FONT
 from app.utils.pdf_running_header import HeadedDocTemplate, RunningHeader
+
+# The room a list's subheading needs under it to start on a page: itself,
+# the column headings and about three rows.
+_LIST_START = 1.6 * inch
 
 _VOTING_METHOD_LABELS = {
     "simple_majority": "Simple majority (one choice per position)",
@@ -631,9 +638,17 @@ def _layout(
             story.append(ruled_table(rows, [0.3, 0.42, 0.28], []))
 
     eligibility_continued = continued_band("Voter Eligibility", styles)
-    story[lists_from:] = [
-        under_heading(part, eligibility_continued) for part in story[lists_from:]
-    ]
+    lists = story[lists_from:]
+    del story[lists_from:]
+    for part, following in zip(lists, [*lists[1:], None]):
+        headed = under_heading(part, eligibility_continued)
+        if isinstance(part, Paragraph) and isinstance(following, Table):
+            # A subheading kept with its whole list sends a list longer than
+            # a page to the next one and leaves this page empty under it. It
+            # is kept with the list's first rows instead.
+            headed.keepWithNext = 0
+            story.append(CondPageBreak(_LIST_START))
+        story.append(headed)
 
     # ---- Footer ----
     story += [

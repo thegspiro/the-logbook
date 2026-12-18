@@ -199,3 +199,33 @@ def test_two_thirds_prints_its_name_and_no_stale_percentage():
 def test_a_supermajority_still_prints_its_percentage():
     data = _data(victory_condition="supermajority", victory_percentage=75)
     assert "Supermajority (75%)" in _text(_reader(data))
+
+
+def _long_roster(items: int = 0):
+    data = _data()
+    data["roster"]["eligible"] = [
+        {"full_name": f"Member {n}", "membership_type": "active"} for n in range(150)
+    ]
+    data["roster"]["items"] = [
+        {"title": f"Question {n}", "eligible_count": 150} for n in range(items)
+    ]
+    return data
+
+
+def test_a_voter_list_longer_than_a_page_starts_under_the_figures():
+    # The list was kept whole with its subheading, so one longer than a page
+    # was sent to the next page and left most of this one empty.
+    pages = _pages(_long_roster())
+    start = next(page for page in pages if "Active members" in page)
+
+    assert "Eligible Voters (150)" in start
+    assert "Member 0 " in start
+
+
+@pytest.mark.parametrize("items", range(0, 30, 2))
+def test_a_voter_list_subheading_is_never_left_at_the_foot_of_a_page(items):
+    # Wherever the list starts, its subheading has the first names under it.
+    pages = _pages(_long_roster(items))
+    start = next(page for page in pages if "Eligible Voters (150)" in page)
+
+    assert "Member 2 " in start
