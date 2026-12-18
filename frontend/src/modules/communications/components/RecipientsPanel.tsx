@@ -265,6 +265,11 @@ const RecipientsPanel: React.FC<RecipientsPanelProps> = ({ templates }) => {
                 </ul>
               </div>
             )}
+            {message.subjects_hidden && (
+              <p className="text-theme-text-secondary text-sm">
+                Subject lines are not shown for this notification because they can name a member or quote a record.
+              </p>
+            )}
             <SettingsLinks links={settingsLinksFor(message.key, channel, templateTypes)} />
           </div>
         )}

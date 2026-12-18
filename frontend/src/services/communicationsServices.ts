@@ -943,6 +943,8 @@ export interface RecipientReportMessage {
   label: string;
   /** Counted, with no recipients, positions or subjects. */
   sensitive: boolean;
+  /** In-app only: recipients are listed, but the subject lines may name a member or quote a record. */
+  subjects_hidden: boolean;
   total: number;
   member_count: number;
   non_member_count: number;

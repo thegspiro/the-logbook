@@ -549,6 +549,9 @@ class RecipientReportMessage(UTCResponseBase):
     # True for evaluation, medical screening and leave messages: counted, with
     # no recipients, positions or subjects.
     sensitive: bool
+    # True for an in-app category whose subject lines may name a member or
+    # quote a record: recipients and positions are listed, subjects are not.
+    subjects_hidden: bool = False
     total: int
     member_count: int
     non_member_count: int

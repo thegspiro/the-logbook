@@ -89,6 +89,109 @@ def is_sensitive_message(key: str) -> bool:
     return not _SENSITIVE_WORDS.isdisjoint(key.split("_"))
 
 
+# In-app categories whose subject is fixed wording, a count, a date, or the
+# name of something the whole department can already see (a stock item, a
+# fiscal year, a training requirement). Only these list their subject lines:
+# a subject is free text written by whichever service sent it, and many carry
+# a member's name or a record's own words, which this report's viewer may not
+# be allowed to read where they are kept. A category in neither set, and any
+# added later, is hidden until somebody reads its subjects and decides
+# (owner decision, 2026-12-18). tests/test_recipient_subject_categories.py
+# fails on a category the code writes that is in neither.
+SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
+    {
+        "budget_request_reminder",
+        "budget_request_window",
+        "campaign_public_names_waiting",
+        "compliance_deadline_reminder",
+        "compliance_noncompliant_notice",
+        "directory_accounts",
+        "equipment_check",
+        "external_shift_approval",
+        "inventory_low_stock",
+        "inventory_overdue_checkout",
+        "inventory_ppe_retirement",
+        "inventory_reorder",
+        "inventory_shelf_audit",
+        "inventory_supply_expiration",
+        "open_shift_swap",
+        "prospect_auto_purge",
+        "prospect_hold_expiry",
+        "shift_assignment",
+        "shift_cancelled",
+        "shift_checkout_reminder",
+        "shift_confirmation",
+        "shift_decline",
+        "shift_finalized",
+        "shift_generation_skips",
+        "shift_reminder",
+        "shift_report_followup",
+        "shift_summary",
+        "shift_swap",
+        "shift_swap_cancelled",
+        "shift_validation",
+        "storefront_admin",
+        "weather_alert",
+    }
+)
+
+# Read and found to carry a name, a title or a record's text, or built where
+# the wording could not be followed to one fixed form. Listing a category here
+# changes nothing at run time (anything not safe is hidden); it records that
+# the decision was made.
+SUBJECT_HIDDEN_CATEGORIES: frozenset[str] = frozenset(
+    {
+        # The first 80 characters of the item, which may be from a closed
+        # session.
+        "action_items",
+        # A member's, applicant's, donor's or outside contact's name.
+        "attendance_request",
+        "member_archived",
+        "outreach_feedback",
+        "pledge_reminder",
+        "prospect_inactivity",
+        "prospect_withdrawn",
+        "shift_swap_answered",
+        "training",
+        "training_submission",
+        # Sent to one member about their own record: the subject says how it
+        # was decided.
+        "attendance_request_update",
+        "election_nomination",
+        "time_off",
+        "training_record_update",
+        "training_submission_update",
+        # A title somebody typed: an event, a message, a grant task, a budget
+        # line with its amount.
+        "budget_amendment_pending",
+        "budget_request_leadership_change",
+        "department_message",
+        "event_headcount",
+        "event_reminder",
+        "event_transfer",
+        "event_unfilled_roles",
+        "event_validation",
+        "events",
+        "grant_task_reminder",
+        "series_end_reminder",
+        # The subject is passed in from several callers.
+        "fiscal_year_close_due",
+        "fiscal_year_start_due",
+        "history",
+        "inventory",
+        "property_return",
+        "security",
+        "shift_swap_expired",
+        "suggestions",
+    }
+)
+
+
+def shows_subjects(key: str) -> bool:
+    """Whether an in-app category's subject lines may be listed."""
+    return key in SUBJECT_SAFE_CATEGORIES
+
+
 def humanize_key(key: str) -> str:
     return key.replace("_", " ").strip().capitalize() or key
 
@@ -207,7 +310,7 @@ def build_recipient_report(
         if sensitive:
             hidden_total += 1
             continue
-        if delivery.subject:
+        if delivery.subject and shows_subjects(delivery.key):
             acc.subjects[delivery.subject] += 1
         acc.members[delivery.user_id].add(delivery.sent_at)
         for term in terms_by_user.get(delivery.user_id, ()):
@@ -244,6 +347,10 @@ def build_recipient_report(
                 "key": key,
                 "label": label_for(key),
                 "sensitive": sensitive,
+                # The email view lists no subject lines, so it holds none back.
+                "subjects_hidden": channel == "in_app"
+                and not sensitive
+                and not shows_subjects(key),
                 "total": acc.total.count,
                 "member_count": len(acc.members),
                 "non_member_count": acc.non_member_count,

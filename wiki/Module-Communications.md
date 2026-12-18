@@ -941,8 +941,11 @@ it cannot disagree with what was actually sent.
 - **Two kinds of message.** _Email_ is read from the sent-email log, grouped by
   template. _In-app notifications_ is read from the notification log, grouped
   by category, with the subject lines inside each category. The subject lines
-  are shown to anyone who can open the tab; `settings.manage` is enough (owner
-  decision, 2026-12-14).
+  need no permission beyond `settings.manage` (owner decision, 2026-12-14),
+  but only categories whose subject is fixed wording, a count or a date list
+  them (owner decision, 2026-12-18). A category whose subject can name a
+  member or quote a record shows its count, recipients and positions with
+  "Subject lines are not shown for this notification…" in place of the list.
 - **Two views.** _By message_ lists each message with how many were sent, the
   members who received it and the positions those members held. _By position_
   lists each position with its current holders and everything they received.

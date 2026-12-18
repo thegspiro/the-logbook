@@ -328,6 +328,21 @@ What the report does and does not count, settled in review on 2026-12-11:
   lines department-wide only with `notifications.manage`, so this tab is a
   second, deliberate way to read them. Between 2026-12-11 and that decision
   the tab also asked for `notifications.manage`.
+- **Only categories read and found safe list their subject lines** (owner
+  decision, 2026-12-18). A subject is free text, and many name a member
+  ("Member archived: …"), quote a record (an action item's first 80
+  characters, which may come from a closed session) or say how one member's
+  request was decided. `SUBJECT_SAFE_CATEGORIES` in
+  `recipient_report_service.py` names the categories whose subject is fixed
+  wording, a count or a date; every other category, a notification with no
+  category, and any category added later still shows its count, recipients
+  and positions, with the note "Subject lines are not shown for this
+  notification…". `tests/test_recipient_subject_categories.py` fails on a
+  category the code writes that nobody has decided on. **Held back for now,
+  and the owner's to release:** subjects that are an event's title
+  (`event_reminder`, `event_validation`, `series_end_reminder` and the like)
+  and a department message's title. They are hidden because a title is typed
+  by a person, not because one was found to be restricted.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming

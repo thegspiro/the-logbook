@@ -397,6 +397,7 @@ async def test_in_app_notifications_are_grouped_by_category(
     assert decline["label"] == "Shift decline"
     assert decline["total"] == 2
     assert decline["subjects"] == [{"subject": "Shift declined", "count": 2}]
+    assert decline["subjects_hidden"] is False
     assert [r["user_id"] for r in decline["recipients"]] == [chief]
     leave = _message(report, "leave_request")
     assert leave["sensitive"] is True
@@ -404,7 +405,12 @@ async def test_in_app_notifications_are_grouped_by_category(
     assert leave["recipients"] == []
     assert leave["subjects"] == []
     assert report["hidden_count"] == 1
-    assert _message(report, "other")["label"] == "Other notifications (no category)"
-    # settings.manage alone shows the subject lines (owner decision,
-    # 2026-12-14); nothing in the response says any were held back.
+    other = _message(report, "other")
+    assert other["label"] == "Other notifications (no category)"
+    # No category, so nobody has read what its subjects carry.
+    assert other["subjects"] == []
+    assert other["subjects_hidden"] is True
+    assert [r["user_id"] for r in other["recipients"]] == [chief]
+    # settings.manage alone shows the subject lines of a safe category (owner
+    # decision, 2026-12-14): no second permission is consulted.
     assert "subjects_withheld" not in report

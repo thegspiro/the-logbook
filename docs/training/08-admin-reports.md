@@ -3359,7 +3359,12 @@ What it counts:
 - **A position** is credited only with what was sent while each member held
   it, including messages sent to them as an ordinary member. The report
   shows who received a message, not why.
-- **In-app subject lines** are shown to anyone who can open the tab.
+- **In-app subject lines** are listed only for notifications whose subject is
+  fixed wording, a count or a date, such as shift and stock reminders. Where a
+  subject can name a member or quote a record (an archived member, an action
+  item, a training submission), the notification still shows its count,
+  recipients and positions, and reads "Subject lines are not shown for this
+  notification because they can name a member or quote a record."
 
 Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 

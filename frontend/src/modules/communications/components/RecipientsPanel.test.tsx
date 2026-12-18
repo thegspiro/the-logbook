@@ -35,6 +35,7 @@ const report = (overrides: Partial<RecipientReport> = {}): RecipientReport => ({
       key: 'shift_decline',
       label: 'Shift Decline Notice',
       sensitive: false,
+      subjects_hidden: false,
       total: 300,
       member_count: 2,
       non_member_count: 4,
@@ -50,6 +51,7 @@ const report = (overrides: Partial<RecipientReport> = {}): RecipientReport => ({
       key: 'member_dropped',
       label: 'Member Dropped',
       sensitive: false,
+      subjects_hidden: false,
       total: 14,
       member_count: 1,
       non_member_count: 0,
@@ -62,6 +64,7 @@ const report = (overrides: Partial<RecipientReport> = {}): RecipientReport => ({
       key: 'evaluation_overdue',
       label: 'Evaluation Overdue',
       sensitive: true,
+      subjects_hidden: false,
       total: 7,
       member_count: 0,
       non_member_count: 0,
@@ -158,6 +161,32 @@ describe('RecipientsPanel', () => {
     expect(
       screen.getByText('Recipients are not shown for evaluation, medical screening, leave and waiver messages.')
     ).toBeInTheDocument();
+  });
+
+  it('says when a notification lists its recipients but not its subject lines', async () => {
+    const messages = report().messages.map((m) => ({ ...m, subjects_hidden: m.key === 'shift_decline' }));
+    mockRecipients.mockResolvedValue(report({ messages }));
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(await screen.findByRole('button', { name: /Shift Decline Notice/ }));
+
+    expect(screen.getByText('Rosa Alvarez')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Subject lines are not shown for this notification because they can name a member or quote a record.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing about subject lines for a message that hides none', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(await screen.findByRole('button', { name: /Shift Decline Notice/ }));
+
+    expect(screen.getByText('Rosa Alvarez')).toBeInTheDocument();
+    expect(screen.queryByText(/Subject lines are not shown/)).not.toBeInTheDocument();
   });
 
   it('lists positions with their holders, and names earlier holders counted under one', async () => {
