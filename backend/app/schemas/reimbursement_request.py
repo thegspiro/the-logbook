@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from pydantic.alias_generators import to_camel
 
 from app.schemas.base import UTCResponseBase
+from app.schemas.column_bounds import INT32_MAX
 from app.schemas.finance import ApprovalStepRecordResponse
 from app.services.reimbursement_request_gates import GATEABLE_STATUSES
 
@@ -357,7 +358,7 @@ class CompletionDecision(BaseModel):
 
     model_config = _REQUEST_CONFIG
 
-    claim_number: int = Field(..., ge=1)
+    claim_number: int = Field(..., ge=1, le=INT32_MAX)
 
 
 class CompletionReturn(CompletionDecision):
