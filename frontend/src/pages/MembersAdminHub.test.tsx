@@ -77,6 +77,7 @@ describe('MembersAdminHub', () => {
 
     const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
     expect(trail.getByText('Administration')).toBeInTheDocument();
+    expect(trail.getByRole('link', { name: 'Members' })).toHaveAttribute('href', '/members');
     expect(trail.getByText('Members Administration')).toHaveAttribute('aria-current', 'page');
     await screen.findByText('Member management body');
   });
