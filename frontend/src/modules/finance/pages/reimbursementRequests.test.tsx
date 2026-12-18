@@ -11,6 +11,9 @@
  * - The reviewer sees the member's other requests in the budget year.
  * - The type dialog sends each gate on as `{value, mode}` and each gate off as
  *   null, so turning one off clears it.
+ * - An approved request takes the member's completion claim, with the
+ *   type's answers and the server's list of proof still missing; the finance
+ *   office verifies it or sends it back with a reason.
  * - The type settings page says when the dialog's chain and category lists
  *   failed to load, and holds editing until a retry loads them; a refusal
  *   (no finance.view) is the intended "None"/"Default" and says nothing.
@@ -34,6 +37,9 @@ const api = vi.hoisted(() => ({
   createRequest: vi.fn(),
   updateRequest: vi.fn(),
   submitRequest: vi.fn(),
+  claimCompletion: vi.fn(),
+  verifyCompletion: vi.fn(),
+  returnCompletion: vi.fn(),
   routePreview: vi.fn(),
   budgetOptions: vi.fn(),
   navigate: vi.fn(),
@@ -52,6 +58,9 @@ vi.mock('../services/reimbursementApi', () => ({
     update: (...args: unknown[]) => api.updateRequest(...args) as unknown,
     submit: (...args: unknown[]) => api.submitRequest(...args) as unknown,
     routePreview: (...args: unknown[]) => api.routePreview(...args) as unknown,
+    claimCompletion: (...args: unknown[]) => api.claimCompletion(...args) as unknown,
+    verifyCompletion: (...args: unknown[]) => api.verifyCompletion(...args) as unknown,
+    returnCompletion: (...args: unknown[]) => api.returnCompletion(...args) as unknown,
     cancel: vi.fn(),
     attach: vi.fn(),
     removeAttachment: vi.fn(),
@@ -108,6 +117,7 @@ const EMT: ReimbursementRequestTypeRecord = {
   preferredVendors: ['County College'],
   documents: [{ label: 'Price comparison', required: true, non_preferred_only: true }],
   gates: {},
+  completionQuestions: [],
   requestCount: 0,
   createdAt: '2026-12-01T00:00:00Z',
   updatedAt: '2026-12-01T00:00:00Z',
@@ -144,6 +154,12 @@ const request = (over: Partial<ReimbursementRequestRecord> = {}): ReimbursementR
   otherRequestsThisYear: [],
   approvalSteps: [],
   awaitingSecondApproval: false,
+  completionAnswers: [],
+  completionQuestions: [],
+  missingProof: [],
+  canClaim: false,
+  canVerify: false,
+  canAttach: true,
   canEdit: true,
   canSubmit: true,
   canCancel: true,
@@ -498,7 +514,170 @@ describe("the request's page", () => {
   });
 });
 
+describe('the completion claim', () => {
+  const QUESTIONS = [
+    { label: 'Passed the course', kind: 'yes_no' as const, required: true, proof_required: false },
+    { label: 'NREMT certified', kind: 'date' as const, required: true, proof_required: true },
+    { label: 'Attendance %', kind: 'number' as const, required: false, proof_required: false },
+  ];
+  const approved = (over: Partial<ReimbursementRequestRecord> = {}) =>
+    request({
+      status: 'approved',
+      canEdit: false,
+      canSubmit: false,
+      completionQuestions: QUESTIONS,
+      canClaim: true,
+      ...over,
+    });
+
+  it('holds the claim back while proof is missing, naming it', async () => {
+    api.getRequest.mockResolvedValue(approved({ missingProof: ['NREMT certified'] }));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.selectOptions(await screen.findByLabelText(/Passed the course/), 'yes');
+    await user.type(screen.getByLabelText(/NREMT certified/), '2026-05-14');
+
+    expect(screen.getByText('Attach proof for NREMT certified.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send completion claim' })).toBeDisabled();
+    expect(
+      within(screen.getByLabelText('What it is')).getByRole('option', { name: 'NREMT certified' })
+    ).toBeInTheDocument();
+  });
+
+  it('sends every answer, a blank optional one as null', async () => {
+    api.getRequest.mockResolvedValue(approved());
+    api.claimCompletion.mockResolvedValue(
+      approved({
+        canClaim: false,
+        completionState: 'claimed',
+        completionAnswers: [
+          { label: 'Passed the course', kind: 'yes_no', value: 'yes' },
+          { label: 'NREMT certified', kind: 'date', value: '2026-05-14' },
+          { label: 'Attendance %', kind: 'number', value: null },
+        ],
+      })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.selectOptions(await screen.findByLabelText(/Passed the course/), 'yes');
+    await user.type(screen.getByLabelText(/NREMT certified/), '2026-05-14');
+    await user.click(screen.getByRole('button', { name: 'Send completion claim' }));
+
+    await waitFor(() =>
+      expect(api.claimCompletion).toHaveBeenCalledWith('rr-1', [
+        { label: 'Passed the course', value: 'yes' },
+        { label: 'NREMT certified', value: '2026-05-14' },
+        { label: 'Attendance %', value: null },
+      ])
+    );
+    expect(await screen.findByText(/waiting for the finance office to verify it/)).toBeInTheDocument();
+    expect(screen.getByText('Not answered')).toBeInTheDocument();
+  });
+
+  it('shows why the last claim was sent back, with its answers filled in again', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({
+        completionReturnReason: 'The certificate is unreadable',
+        completionAnswers: [{ label: 'Passed the course', kind: 'yes_no', value: 'yes' }],
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('The certificate is unreadable')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Passed the course/)).toHaveValue('yes');
+  });
+
+  it('lets the finance office send a claim back with a reason', async () => {
+    const claimed = approved({
+      canClaim: false,
+      canVerify: true,
+      completionState: 'claimed',
+      completionAnswers: [{ label: 'Passed the course', kind: 'yes_no', value: 'yes' }],
+    });
+    api.getRequest.mockResolvedValue(claimed);
+    api.returnCompletion.mockResolvedValue(
+      approved({ canClaim: false, completionReturnReason: 'Unreadable', completionState: null })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('Yes')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Send back' }));
+    await user.type(screen.getByLabelText(/What needs fixing/), 'Unreadable');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Send back' }));
+
+    await waitFor(() => expect(api.returnCompletion).toHaveBeenCalledWith('rr-1', 'Unreadable'));
+  });
+
+  it('verifies a claim', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false, canVerify: true, completionState: 'claimed' }));
+    api.verifyCompletion.mockResolvedValue(
+      approved({ canClaim: false, completionState: 'verified', completionVerifiedAt: '2026-06-01T12:00:00Z' })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Verify claim' }));
+
+    await waitFor(() => expect(api.verifyCompletion).toHaveBeenCalledWith('rr-1'));
+    expect(await screen.findByText(/^Verified/)).toBeInTheDocument();
+  });
+
+  it('offers nothing to a viewer the server gives no action', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('EMT-Basic course')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Completion' })).not.toBeInTheDocument();
+  });
+});
+
 describe('the type dialog', () => {
+  it('sends the completion questions it lists', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={onSaved} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add a question' }));
+    await user.type(screen.getByLabelText('Question 1'), 'NREMT certified');
+    await user.selectOptions(screen.getByLabelText('Answer for question 1'), 'date');
+    await user.click(screen.getByRole('checkbox', { name: 'Proof' }));
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith(
+      't-emt',
+      expect.objectContaining({
+        completionQuestions: [{ label: 'NREMT certified', kind: 'date', required: true, proofRequired: true }],
+      })
+    );
+  });
+
+  it('refuses a question asked twice', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={vi.fn()} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add a question' }));
+    await user.type(screen.getByLabelText('Question 1'), 'Passed');
+    await user.click(screen.getByRole('button', { name: 'Add a question' }));
+    await user.type(screen.getByLabelText('Question 2'), 'passed');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    expect(await screen.findByText('A question is asked twice.')).toBeInTheDocument();
+    expect(api.updateType).not.toHaveBeenCalled();
+  });
+
   it('sends a gate that is on with its mode, and one turned off as null', async () => {
     api.updateType.mockResolvedValue(EMT);
     const onSaved = vi.fn();

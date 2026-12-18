@@ -38,6 +38,7 @@ from app.models.finance import (
     FiscalYear,
 )
 from app.models.reimbursement_request import (
+    CompletionState,
     ReimbursementRequest,
     ReimbursementRequestDocument,
     ReimbursementRequestStatus,
@@ -45,6 +46,7 @@ from app.models.reimbursement_request import (
 )
 from app.models.user import User
 from app.schemas.reimbursement_request import (
+    CompletionClaim,
     ReimbursementTypeCreate,
     ReimbursementTypeUpdate,
 )
@@ -58,6 +60,12 @@ from app.services.reimbursement_request_budget import (
     check_line,
     release_hold,
     settle_line,
+)
+from app.services.reimbursement_request_completion import (
+    awaiting_verification,
+    missing_proof,
+    open_to_claim,
+    read_answers,
 )
 from app.services.reimbursement_request_gates import (
     COUNTED_STATUSES,
@@ -296,6 +304,11 @@ class ReimbursementRequestService:
             data["preferred_vendors"] = list(payload.preferred_vendors or [])
         if "gates" in data:
             data["gates"] = payload.gates.stored() if payload.gates else {}
+        if "completion_questions" in data:
+            data["completion_questions"] = [
+                question.model_dump()
+                for question in (payload.completion_questions or [])
+            ]
         return data
 
     async def create_type(
@@ -313,6 +326,7 @@ class ReimbursementRequestService:
             documents=data.pop("documents", []),
             preferred_vendors=data.pop("preferred_vendors", []),
             gates=data.pop("gates", {}),
+            completion_questions=data.pop("completion_questions", []),
             **data,
         )
         self.db.add(request_type)
@@ -804,6 +818,88 @@ class ReimbursementRequestService:
         return cancelled
 
     # ========================================
+    # Completion claim
+    # ========================================
+
+    async def _reloaded(self, request_id: str, org_id: str) -> ReimbursementRequest:
+        found = await self.get_request(request_id, org_id)
+        if found is None:
+            raise RuntimeError("Reimbursement request not found after the change")
+        return found
+
+    async def claim_completion(
+        self,
+        request_id: str,
+        org_id: str,
+        payload: CompletionClaim,
+        *,
+        requester_scope: Optional[str],
+    ) -> ReimbursementRequest:
+        """The member says the course is done, with the type's answers and
+        proof. A claim sent back may be made again."""
+        request = await self.get_request(
+            request_id, org_id, for_update=True, restrict_to_user=requester_scope
+        )
+        if request is None:
+            _raise_not_found("Reimbursement request", requester_scope)
+        if not open_to_claim(request):
+            raise ValueError(
+                "Only an approved request with no claim waiting can be claimed"
+            )
+        answers = read_answers(request.request_type, payload.answers)
+        missing = missing_proof(request.request_type, request)
+        if missing:
+            raise ValueError(
+                list_within_detail_limit(
+                    "Attach proof for ", missing, " before you send the claim"
+                )
+            )
+        request.completion_answers = answers
+        request.completion_state = CompletionState.CLAIMED
+        request.completion_claimed_at = datetime.now(timezone.utc)
+        request.completion_return_reason = None
+        await self.db.flush()
+        logger.info("Completion claimed on reimbursement request {}", request.id)
+        return await self._reloaded(request_id, org_id)
+
+    async def _claimed(self, request_id: str, org_id: str) -> ReimbursementRequest:
+        request = await self.get_request(request_id, org_id, for_update=True)
+        if request is None:
+            raise FinanceEntityNotFoundError("Reimbursement request not found")
+        if not awaiting_verification(request):
+            raise ValueError("This request has no completion claim waiting")
+        return request
+
+    async def verify_completion(
+        self, request_id: str, org_id: str, verifier_id: str
+    ) -> ReimbursementRequest:
+        """Accept the claim. The member who made it cannot verify it, even
+        with the manage grant: the check is someone else's."""
+        request = await self._claimed(request_id, org_id)
+        if str(request.requested_by) == str(verifier_id):
+            raise ValueError("Someone else must verify your own completion claim")
+        request.completion_state = CompletionState.VERIFIED
+        request.completion_verified_at = datetime.now(timezone.utc)
+        request.completion_verified_by = verifier_id
+        await self.db.flush()
+        logger.info("Completion verified on reimbursement request {}", request.id)
+        return await self._reloaded(request_id, org_id)
+
+    async def return_completion(
+        self, request_id: str, org_id: str, reviewer_id: str, reason: str
+    ) -> ReimbursementRequest:
+        """Send the claim back to the member with a reason. Their answers
+        stay on the request to start the next claim from."""
+        request = await self._claimed(request_id, org_id)
+        if str(request.requested_by) == str(reviewer_id):
+            raise ValueError("Someone else must review your own completion claim")
+        request.completion_state = None
+        request.completion_return_reason = reason
+        await self.db.flush()
+        logger.info("Completion claim returned on reimbursement request {}", request.id)
+        return await self._reloaded(request_id, org_id)
+
+    # ========================================
     # Attachments
     # ========================================
 
@@ -817,6 +913,8 @@ class ReimbursementRequestService:
         attachment = ReimbursementRequestDocument(
             request_id=request.id,
             label=label,
+            # After approval a file can only be for the completion claim.
+            for_completion=request.status == ReimbursementRequestStatus.APPROVED,
             document_id=document_id,
             uploaded_by=uploaded_by,
         )

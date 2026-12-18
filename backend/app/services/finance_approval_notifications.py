@@ -115,7 +115,7 @@ class ApprovalNotice:
     reason: Optional[str] = None
 
 
-def _money(value) -> str:
+def money_text(value) -> str:
     return f"${Decimal(value or 0).quantize(Decimal('0.01')):,.2f}"
 
 
@@ -124,12 +124,12 @@ def _subject_safe(text: str) -> str:
     return " ".join((text or "").split())
 
 
-def _link(entity_type: ApprovalEntityType, entity_id: str) -> str:
+def request_link(entity_type: ApprovalEntityType, entity_id: str) -> str:
     path = DETAIL_PATHS[entity_type].format(entity_id)
     return f"{settings.FRONTEND_URL.rstrip('/')}{path}"
 
 
-def _who_receive(
+def who_receive(
     users: Iterable[User], kind: EmailKind, org: Optional[Organization]
 ) -> list[User]:
     required = department_required_kinds(org)
@@ -140,7 +140,7 @@ def _who_receive(
     ]
 
 
-async def _send(
+async def send_notice(
     org: Optional[Organization],
     users: list[User],
     *,
@@ -186,9 +186,9 @@ async def _subject_row(
     return subject, requester_id
 
 
-def _facts(subject: dict, step_name: Optional[str] = None) -> str:
+def notice_facts(subject: dict, step_name: Optional[str] = None) -> str:
     rows = [[fact("Request", html.escape(str(subject["title"] or "")))]]
-    second = [fact("Amount", html.escape(_money(subject["amount"])))]
+    second = [fact("Amount", html.escape(money_text(subject["amount"])))]
     if subject.get("requester_name"):
         second.append(fact("Requested by", html.escape(subject["requester_name"])))
     rows.append(second)
@@ -225,21 +225,21 @@ async def _notify_step_reached(db: AsyncSession, notice: ApprovalNotice) -> int:
         if str(m.id) != str(requester_id or "")
         and await user_matches_step(db, m, record.step, notice.org_id)
     ]
-    recipients = _who_receive(named, EmailKind.FINANCE_DUTIES, org)
+    recipients = who_receive(named, EmailKind.FINANCE_DUTIES, org)
     if not recipients:
         return 0
     noun = _NOUNS[notice.entity_type]
-    link = _link(notice.entity_type, notice.entity_id)
+    link = request_link(notice.entity_type, notice.entity_id)
     step_name = record.step.name or "Approval"
     title = str(subject["title"] or "")
     body = (
         f"<p>A {noun} is waiting for your approval.</p>"
-        + _facts(subject, step_name)
+        + notice_facts(subject, step_name)
         + action(html.escape(link), "Review and decide")
     )
     text = (
         f"A {noun} is waiting for your approval.\n\n"
-        f"Request: {title}\nAmount: {_money(subject['amount'])}\n"
+        f"Request: {title}\nAmount: {money_text(subject['amount'])}\n"
         + (
             f"Requested by: {subject['requester_name']}\n"
             if subject.get("requester_name")
@@ -247,11 +247,11 @@ async def _notify_step_reached(db: AsyncSession, notice: ApprovalNotice) -> int:
         )
         + f"Step: {step_name}\n\nReview and decide: {link}\n"
     )
-    return await _send(
+    return await send_notice(
         org,
         recipients,
         db=db,
-        subject=f"Approval needed: {title} ({_money(subject['amount'])})",
+        subject=f"Approval needed: {title} ({money_text(subject['amount'])})",
         title="Approval needed",
         body_html=body,
         text_body=text,
@@ -280,18 +280,18 @@ async def _notify_decided(db: AsyncSession, notice: ApprovalNotice) -> int:
     if requester is None:
         return 0
     org = await db.get(Organization, notice.org_id)
-    recipients = _who_receive([requester], EmailKind.FINANCE_REQUESTS, org)
+    recipients = who_receive([requester], EmailKind.FINANCE_REQUESTS, org)
     if not recipients:
         return 0
     noun = _NOUNS[notice.entity_type]
     approved = notice.outcome == APPROVED
     word = "approved" if approved else "denied"
-    link = _link(notice.entity_type, notice.entity_id)
+    link = request_link(notice.entity_type, notice.entity_id)
     title = str(subject["title"] or "")
     reason = (notice.reason or "").strip()
     body = (
         f"<p>Your {noun} was {word}.</p>"
-        + _facts(subject)
+        + notice_facts(subject)
         + (
             "<p><strong>Reason</strong></p>"
             f'<p style="white-space:pre-line;">{html.escape(reason)}</p>'
@@ -302,12 +302,12 @@ async def _notify_decided(db: AsyncSession, notice: ApprovalNotice) -> int:
     )
     text = (
         f"Your {noun} was {word}.\n\n"
-        f"Request: {title}\nAmount: {_money(subject['amount'])}\n"
+        f"Request: {title}\nAmount: {money_text(subject['amount'])}\n"
         + (f"\nReason:\n{reason}\n" if reason and not approved else "")
         + f"\nOpen the {noun}: {link}\n"
     )
     heading = f"{noun[0].upper()}{noun[1:]} {word}"
-    return await _send(
+    return await send_notice(
         org,
         recipients,
         db=db,

@@ -22,9 +22,16 @@ one stored shape (CLAUDE.md pitfall #20):
   for only when the member picks a vendor off the preferred list.
 * ``gates`` -- ``{name: {"value": ..., "mode": "block" | "warn"}}`` for the
   names in ``app/services/reimbursement_request_gates.py``.
+* ``completion_questions`` -- ``[{"label": str, "kind": "yes_no" | "number"
+  | "date", "required": bool, "proof_required": bool}]``: what the member
+  answers when they claim the course is done, and whether each answer needs
+  a file to back it.
 
 A request's ``cost_lines`` are ``[{"label": str, "amount": "12.34"}]`` and
-its ``total_amount`` is their sum, worked out by the service.
+its ``total_amount`` is their sum, worked out by the service. Its
+``completion_answers`` are ``[{"label": str, "kind": str, "value": str |
+null}]``, one per question as the type asked it at the claim, so a later
+edit to the type does not rewrite what the member answered.
 """
 
 import enum
@@ -64,6 +71,14 @@ class ReimbursementRequestStatus(str, enum.Enum):
     APPROVED = "approved"
     DENIED = "denied"
     CANCELLED = "cancelled"
+
+
+class CompletionState(str, enum.Enum):
+    """Where an approved request's completion claim stands. Null on the
+    request means no claim is waiting: none filed yet, or one sent back."""
+
+    CLAIMED = "claimed"
+    VERIFIED = "verified"
 
 
 class ReimbursementRequestType(Base):
@@ -108,6 +123,9 @@ class ReimbursementRequestType(Base):
     preferred_vendors: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     documents: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     gates: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    completion_questions: Mapped[list] = mapped_column(
+        JSON, nullable=False, default=list
+    )
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -235,6 +253,31 @@ class ReimbursementRequest(Base):
         DateTime(timezone=True), nullable=True
     )
     denial_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # The completion claim: the member says the course is done, answers the
+    # type's questions with their proof, and the finance office verifies it.
+    # The request stays approved throughout, so its hold is untouched.
+    completion_state: Mapped[Optional[CompletionState]] = mapped_column(
+        SQLEnum(CompletionState, values_callable=lambda x: [e.value for e in x]),
+        nullable=True,
+    )
+    completion_answers: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    completion_claimed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    completion_verified_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    completion_verified_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_requests_completion_verifier",
+        ),
+        nullable=True,
+    )
+    # Why the last claim was sent back; cleared when the member claims again.
+    completion_return_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -296,6 +339,11 @@ class ReimbursementRequestDocument(Base):
         index=True,
     )
     label: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    # Proof for the completion claim, added after approval under a
+    # completion question's label; the filing documents are the rest.
+    for_completion: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     # CASCADE: Documents refuses to delete a file a submitted request holds
     # (DocumentsService._release_document_references), so the only row this
     # takes with it is a draft's.

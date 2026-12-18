@@ -7,7 +7,8 @@
  * (owner decision, 2026-12-16).
  *
  * What the viewer may do is the server's answer (`canEdit`, `canSubmit`,
- * `canCancel`, each step's `canAct`), not a rule worked out here (CLAUDE.md
+ * `canCancel`, `canAttach`, each file's `canRemove`, each step's `canAct`),
+ * not a rule worked out here (CLAUDE.md
  * pitfall #29). The gate results and missing documents shown on a draft are
  * the checks submission runs, so a Submit the page offers is not then refused
  * for a reason the page did not show.
@@ -34,6 +35,7 @@ import { useFinanceRequestAccess } from '../hooks/useFinanceRequestAccess';
 import { ManualApprovalPanel } from '../components/ManualApprovalPanel';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { ApprovalStepActions } from '../components/ApprovalStepActions';
+import { ReimbursementCompletionPanel } from '../components/ReimbursementCompletionPanel';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
@@ -66,10 +68,6 @@ const APPROVAL_STEP_LABELS: Record<string, string> = {
   auto_approved: 'Auto-Approved',
   sent: 'Sent',
 };
-
-/** Mirrors `_ATTACH_OPEN_TO_REQUESTER` in endpoints/reimbursement_requests.py. */
-const OPEN_TO_REQUESTER: string[] = [ReimbursementRequestStatus.DRAFT, ReimbursementRequestStatus.PENDING_APPROVAL];
-const OPEN: string[] = [...OPEN_TO_REQUESTER, ReimbursementRequestStatus.APPROVED];
 
 const Detail: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div>
@@ -162,9 +160,9 @@ const ReimbursementRequestDetailPage: React.FC = () => {
 
   const r = request;
   const isDraft = r.status === ReimbursementRequestStatus.DRAFT;
-  const canAttach =
-    (OPEN_TO_REQUESTER.includes(r.status) && access.canActAsRequester(r.requestedBy)) ||
-    (access.canManage && OPEN.includes(r.status));
+  // After approval a file is proof for the completion claim, so the labels
+  // offered are the questions still wanting proof.
+  const labelChoices = r.status === ReimbursementRequestStatus.APPROVED ? r.missingProof : r.missingDocuments;
   const blocking = r.gateResults.filter((g) => g.mode === ReimbursementGateMode.BLOCK);
   const warnings = isDraft ? r.gateResults.filter((g) => g.mode === ReimbursementGateMode.WARN) : r.gateWarnings;
   const submitBlocked =
@@ -227,7 +225,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
     run(async () => {
       const ok = await confirm({
         title: 'Remove this file?',
-        message: `${name} is taken off this draft. You can attach it again.`,
+        message: `${name} is taken off this request. You can attach it again.`,
         confirmLabel: 'Remove file',
         cancelLabel: 'Keep it',
         variant: 'danger',
@@ -418,6 +416,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
                     {file.label && file.fileName && (
                       <span className="text-theme-text-secondary"> · {file.fileName}</span>
                     )}
+                    {file.forCompletion && <span className={`badge ml-2 ${NEUTRAL_BADGE}`}>Completion proof</span>}
                   </span>
                   <span className="flex items-center gap-1">
                     <button
@@ -428,7 +427,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
                     >
                       <Download className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    {r.canEdit && (
+                    {file.canRemove && (
                       <button
                         type="button"
                         disabled={busy}
@@ -446,7 +445,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
           </ul>
         )}
 
-        {canAttach && (
+        {r.canAttach && (
           <div className="border-theme-surface-border mt-4 flex flex-wrap items-end gap-3 border-t pt-4">
             <div className="min-w-0 flex-1 basis-56">
               <label htmlFor={`${uploadId}-label`} className="form-label">
@@ -459,7 +458,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
                 className="form-input"
               >
                 <option value="">Choose</option>
-                {r.missingDocuments.map((label) => (
+                {labelChoices.map((label) => (
                   <option key={label} value={label}>
                     {label}
                   </option>
@@ -503,6 +502,8 @@ const ReimbursementRequestDetailPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      <ReimbursementCompletionPanel key={`${r.id}-${r.updatedAt}`} request={r} onChanged={setRequest} />
 
       {r.otherRequestsThisYear.length > 0 && (
         <section className="card p-6" aria-labelledby="rr-others-heading">

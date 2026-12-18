@@ -312,7 +312,14 @@ school tuition, say. Numbered `RR-2026-0001`.
   cost (_"$1,200 planned"_ on **Budgets**), held when the year starts; a line
   too small for what was promised stops the year starting. Cancelling gives
   the hold back.
-- **Not built yet:** paying the member. Completion, payout, expiry and service
+- **Completion claim:** a type can ask completion questions (yes or no, a
+  number, a date), each optionally **Required** and needing **Proof**. Once
+  the request is approved and the course is done, the member answers them on
+  the request's page, attaches the proof under **Files** and selects **Send
+  completion claim**. Finance managers are emailed; one other than the member
+  selects **Verify claim**, or **Send back** with a reason the member is
+  emailed, after which the member can fix it and claim again.
+- **Not built yet:** paying the member. Payout, expiry and service
   commitments are planned.
 - A member withdraws a draft or cancels their own pending or approved request;
   a finance manager can cancel anyone's. A file on a submitted request cannot

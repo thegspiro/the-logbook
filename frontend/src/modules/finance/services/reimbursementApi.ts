@@ -93,7 +93,33 @@ export const reimbursementRequestService = {
     return response.data;
   },
 
-  /** `label` names which of the type's documents the file is. */
+  /** Claim the course is done, with the type's answers (`yes`/`no`, a number or an ISO date). */
+  async claimCompletion(
+    id: string,
+    answers: { label: string; value: string | null }[]
+  ): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(`/finance/reimbursement-requests/${id}/completion`, {
+      answers,
+    });
+    return response.data;
+  },
+
+  async verifyCompletion(id: string): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/completion/verify`
+    );
+    return response.data;
+  },
+
+  async returnCompletion(id: string, reason: string): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/completion/return`,
+      { reason }
+    );
+    return response.data;
+  },
+
+  /** `label` names which of the type's documents the file is, or after approval which question it proves. */
   async attach(id: string, file: File, label: string | undefined): Promise<ReimbursementRequestRecord> {
     const form = new FormData();
     form.append('file', file);

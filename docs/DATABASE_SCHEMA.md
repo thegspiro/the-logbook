@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**465 tables · 7037 columns · 1535 foreign keys**
+**465 tables · 7045 columns · 1536 foreign keys**
 
 ---
 
@@ -782,9 +782,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
-| [`reimbursement_request_documents`](#reimbursement_request_documents) | `ReimbursementRequestDocument` | 6 | A file attached to a reimbursement request, under one of its type's |
-| [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 14 | A kind of reimbursement a department pre-approves, and its rules. |
-| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 27 | A member's request to be paid back for something they have yet to buy. |
+| [`reimbursement_request_documents`](#reimbursement_request_documents) | `ReimbursementRequestDocument` | 7 | A file attached to a reimbursement request, under one of its type's |
+| [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 15 | A kind of reimbursement a department pre-approves, and its rules. |
+| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 33 | A member's request to be paid back for something they have yet to buy. |
 
 ### Scheduling_Module_Config
 
@@ -11588,6 +11588,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
 | `request_id` | VARCHAR(36) | no | FK, IDX |  | → `reimbursement_requests.id` ON DELETE CASCADE |
 | `label` | VARCHAR(200) | yes |  |  |  |
+| `for_completion` | BOOL | no |  | `0` |  |
 | `document_id` | VARCHAR(36) | no | FK, IDX |  | → `documents.id` ON DELETE CASCADE |
 | `uploaded_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
@@ -11616,6 +11617,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `preferred_vendors` | JSON | no |  | `list()` |  |
 | `documents` | JSON | no |  | `list()` |  |
 | `gates` | JSON | no |  | `dict()` |  |
+| `completion_questions` | JSON | no |  | `list()` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
@@ -11661,6 +11663,12 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `first_approved_at` | DATETIME | yes |  |  |  |
 | `second_approval_requested_at` | DATETIME | yes |  |  |  |
 | `denial_reason` | TEXT | yes |  |  |  |
+| `completion_state` | ENUM(`claimed`, `verified`) | yes |  |  |  |
+| `completion_answers` | JSON | yes |  |  |  |
+| `completion_claimed_at` | DATETIME | yes |  |  |  |
+| `completion_verified_at` | DATETIME | yes |  |  |  |
+| `completion_verified_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `completion_return_reason` | TEXT | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -15488,7 +15496,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (538 references)
+### → `users` (539 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15898,6 +15906,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `reimbursement_request_documents` | `uploaded_by` | SET NULL | yes |
 | `reimbursement_request_types` | `created_by` | SET NULL | yes |
 | `reimbursement_requests` | `approved_by` | SET NULL | yes |
+| `reimbursement_requests` | `completion_verified_by` | SET NULL | yes |
 | `reimbursement_requests` | `first_approved_by` | SET NULL | yes |
 | `reimbursement_requests` | `requested_by` | RESTRICT | no |
 | `renewal_tasks` | `user_id` | CASCADE | no |

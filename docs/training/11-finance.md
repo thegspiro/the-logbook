@@ -1600,17 +1600,18 @@ card showing what it is **Paid from**, who it is **Approved by**, its
 **Costs** and **Documents**, any limits, and how many requests were filed
 under it. Select **Add type** and fill in:
 
-| Field                  | What it does                                                                                                                                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name** (required)    | Such as "EMT school". Two types cannot share a name                                                                                                                                                        |
-| **What it covers**     | Shown to members on the request form                                                                                                                                                                       |
-| **Offered to members** | Untick to stop offering the type. Requests already filed keep it                                                                                                                                           |
-| **Budget category**    | The category it is paid from                                                                                                                                                                               |
-| **Approval chain**     | **Default** uses the chain for reimbursement requests at the request's amount. Only a chain whose **Applies To** is Reimbursement Requests can be chosen                                                   |
-| **Cost lines**         | What a request is broken into, such as Tuition and Books. Tick **Required** on a line every request must price. Leave empty to let members name their own                                                  |
-| **Preferred vendors**  | One per line                                                                                                                                                                                               |
-| **Documents**          | What a member attaches before submitting, such as a course syllabus or a price quote. **Required**, and **Only for other vendors** to ask for it only when the member names a vendor that is not preferred |
-| **Eligibility**        | Limits on who may ask and how much (below)                                                                                                                                                                 |
+| Field                    | What it does                                                                                                                                                                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name** (required)      | Such as "EMT school". Two types cannot share a name                                                                                                                                                                                                                        |
+| **What it covers**       | Shown to members on the request form                                                                                                                                                                                                                                       |
+| **Offered to members**   | Untick to stop offering the type. Requests already filed keep it                                                                                                                                                                                                           |
+| **Budget category**      | The category it is paid from                                                                                                                                                                                                                                               |
+| **Approval chain**       | **Default** uses the chain for reimbursement requests at the request's amount. Only a chain whose **Applies To** is Reimbursement Requests can be chosen                                                                                                                   |
+| **Cost lines**           | What a request is broken into, such as Tuition and Books. Tick **Required** on a line every request must price. Leave empty to let members name their own                                                                                                                  |
+| **Preferred vendors**    | One per line                                                                                                                                                                                                                                                               |
+| **Documents**            | What a member attaches before submitting, such as a course syllabus or a price quote. **Required**, and **Only for other vendors** to ask for it only when the member names a vendor that is not preferred                                                                 |
+| **Eligibility**          | Limits on who may ask and how much (below)                                                                                                                                                                                                                                 |
+| **Completion questions** | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate |
 
 Each limit is off until ticked. **When a request is over it** chooses **Stop it
 being submitted** or **Let it through and tell the approvers**:
@@ -1687,6 +1688,35 @@ finance manager can cancel anyone's.
 **Files.** You can attach more files while the request is pending approval.
 A file can be removed only from a draft; once submitted, the request keeps the
 files it was decided on, and Documents refuses to delete such a file.
+
+### Claiming the Course Is Done (members)
+
+Once your request is approved and the course is over, open the request. Its
+**Completion** section asks the type's questions.
+
+1. Answer each question. One marked with **\*** must be answered.
+2. For a question that says _"Attach proof for this under Files."_, go to
+   **Files**, choose that question under **What it is** and **Attach a
+   file**. Until every such file is attached, **Send completion claim** is
+   disabled and the section lists _"Attach proof for (question)."_. Proof can
+   be removed and attached again until the claim is sent.
+3. Select **Send completion claim**.
+
+The finance office is emailed to check it. While it waits, the section says
+_"waiting for the finance office to verify it"_ and shows your answers. If it
+is sent back, you are emailed the reason, the section shows _"Your last claim
+was sent back:"_ with it, and your answers are filled in again to fix and
+send. Nothing is paid yet: payouts are a later change.
+
+### Verifying a Completion Claim (finance managers)
+
+**Required Permission:** finance manager
+
+The email _"Completion claim to check"_ links to the request. Check the
+answers and the files marked **Completion proof**, then select **Verify
+claim**, or **Send back** and say **What needs fixing**, which the member is
+emailed. You cannot verify or send back your own claim; another finance
+manager must.
 
 ### Deciding a Reimbursement Request (approvers)
 
