@@ -16134,12 +16134,22 @@ class Seeder:
         rollback on the election's own history for every later shot to show.
         """
         now = iso(NOW)
+        titles = [pick(e, "title") for e in elections]
         for election in list(elections):
-            if pick(election, "title") not in (
+            title = pick(election, "title")
+            if title not in (
                 self.OPEN_ELECTION_TITLE,
                 self.RESTRICTED_ELECTION_TITLE,
                 self.POST_NOMINATION_ELECTION,
             ):
+                continue
+            # A title is all that marks an election as the seeder's, and the
+            # app allows two of the same. With a second one present there is no
+            # telling which was made by hand, so neither is deleted.
+            if titles.count(title) > 1:
+                note = f"retire lapsed election: more than one {title!r}; none deleted"
+                if note not in self.blocked:
+                    self.blocked.append(note)
                 continue
             ended = str(pick(election, "end_date", "endDate") or "")
             closed = str(pick(election, "status") or "").lower() == "closed"

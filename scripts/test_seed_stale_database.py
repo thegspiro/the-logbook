@@ -266,6 +266,22 @@ class TestAnOpenElectionPastItsClosingDateIsSeededAgain(unittest.TestCase):
         assert api.deleted == []
         assert len(elections) == 3
 
+    def test_two_elections_sharing_a_title_are_both_kept_and_reported_once(self):
+        # The app allows duplicate titles, and one of these may be hand-made.
+        elections = [
+            {
+                "id": f"e-{i}",
+                "title": seed.Seeder.POST_NOMINATION_ELECTION,
+                "status": "closed",
+                "end_date": self.PAST,
+            }
+            for i in range(2)
+        ]
+        api, seeder = self._retire(elections)
+        assert api.deleted == []
+        assert len(elections) == 2
+        assert len(seeder.blocked) == 1
+
     def test_a_refused_delete_is_reported_and_the_election_kept(self):
         elections = [
             {
