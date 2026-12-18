@@ -116,13 +116,12 @@ const mockApparatus = {
 describe('RoomQRCodesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAuthStore.setState({ user: null });
+    useAuthStore.setState({ user: { permissions: ['apparatus.view'] } as never });
     mockGetLocations.mockResolvedValue(mockLocations);
     mockIntegrationStatus.mockReset();
     mockIntegrationStatus.mockResolvedValue([]);
-    // Configurable module list including scheduling — apparatus section eligible
     mockGetEnabledModules.mockResolvedValue({
-      enabled_modules: ['members', 'events', 'documents', 'roles', 'settings', 'scheduling'],
+      enabled_modules: ['members', 'events', 'documents', 'roles', 'settings', 'scheduling', 'apparatus'],
       configured: true,
     });
     mockGetApparatusList.mockResolvedValue(mockApparatus);
@@ -187,9 +186,9 @@ describe('RoomQRCodesPage', () => {
     expect(mockGetApparatusList).toHaveBeenCalledWith({ page: 1, pageSize: 100 });
   });
 
-  it('hides the apparatus section when the scheduling module is off', async () => {
+  it.each(['apparatus', 'scheduling'])('never fetches apparatus when %s is off', async (disabled) => {
     mockGetEnabledModules.mockResolvedValue({
-      enabled_modules: ['members', 'events', 'documents', 'roles', 'settings', 'facilities'],
+      enabled_modules: ['members', 'events', 'apparatus', 'scheduling'].filter((module) => module !== disabled),
       configured: true,
     });
     renderPage();
@@ -197,11 +196,18 @@ describe('RoomQRCodesPage', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 2, name: 'Station 1' })).toBeInTheDocument();
     });
-    // The modules hook is permissive while loading, so the section may flash;
-    // once the module list resolves without scheduling it must be gone.
     await waitFor(() => {
       expect(screen.queryByRole('heading', { level: 2, name: 'Apparatus Shift Check-In' })).not.toBeInTheDocument();
     });
+    expect(mockGetApparatusList).not.toHaveBeenCalled();
+  });
+
+  it('never fetches the apparatus list for a room-tag writer without apparatus read access', async () => {
+    useAuthStore.setState({ user: { permissions: ['locations.manage_nfc_tags'] } as never });
+    renderPage();
+
+    await screen.findByRole('heading', { level: 2, name: 'Station 1' });
+    expect(mockGetApparatusList).not.toHaveBeenCalled();
   });
 
   it('hides the apparatus section when the apparatus list is not accessible', async () => {
@@ -415,7 +421,10 @@ describe('RoomQRCodesPage — NFC tags', () => {
   describe('apparatus cards', () => {
     beforeEach(() => {
       mockGetLocations.mockResolvedValue([]);
-      mockGetEnabledModules.mockResolvedValue({ enabled_modules: ['members', 'scheduling'], configured: true });
+      mockGetEnabledModules.mockResolvedValue({
+        enabled_modules: ['members', 'scheduling', 'apparatus'],
+        configured: true,
+      });
       mockGetApparatusList.mockResolvedValue({ ...mockApparatus, items: [mockApparatus.items[0]] });
     });
 

@@ -20,6 +20,9 @@ import type { NotificationLogRecord } from '../services/api';
 const { decrementBy, decrement } = vi.hoisted(() => ({ decrementBy: vi.fn(), decrement: vi.fn() }));
 
 vi.mock('../services/api', () => ({
+  organizationService: {
+    getEnabledModules: vi.fn().mockResolvedValue({ configured: false, enabled_modules: [] }),
+  },
   notificationsService: {
     getMyNotifications: vi.fn(),
     getMyUnreadCountsByCategory: vi.fn(),

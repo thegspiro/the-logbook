@@ -1404,8 +1404,8 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
   {
     path: '/members/add',
     source: 'src/modules/membership/routes.tsx',
-    coverage: 'exempt',
-    detail: 'legacy redirect; destination is inventoried',
+    coverage: 'ratchet',
+    detail: 'fast route-level mobile presentation ratchet',
   },
   {
     path: '/members/import',

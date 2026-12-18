@@ -98,7 +98,7 @@ const TabContent: React.FC<{ tab: MembersAdminTab; onMetricsSaved: () => void }>
     case 'former':
       return <MembersAdminPage population="former" />;
     case 'add':
-      return <AddMember />;
+      return <AddMember embedded />;
     case 'import':
       return <ImportMembers />;
     case 'qualifications':
@@ -174,6 +174,7 @@ export const MembersAdminHub: React.FC = () => {
     <AdminHubFrame
       moduleKey="members"
       title="Members Administration"
+      breadcrumbs={[{ label: 'Members', path: '/members' }, { label: 'Members Administration' }]}
       description="Manage members and their roles, and add new members"
       actions={actions}
       primaryAction={

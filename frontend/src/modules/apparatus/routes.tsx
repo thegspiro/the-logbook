@@ -91,11 +91,13 @@ export const getApparatusRoutes = () => {
           <ProtectedRoute
             requiredModule="apparatus"
             moduleLabel="Apparatus"
-            requiredAnyPermission={['apparatus.edit', 'apparatus.manage']}
+            requiredAnyPermission={[...APPARATUS_ENTRY_PERMISSIONS]}
           >
-            <Suspense fallback={null}>
-              <ApparatusFormPage />
-            </Suspense>
+            <ProtectedRoute requiredAnyPermission={['apparatus.edit', 'apparatus.manage']}>
+              <Suspense fallback={null}>
+                <ApparatusFormPage />
+              </Suspense>
+            </ProtectedRoute>
           </ProtectedRoute>
         }
       />

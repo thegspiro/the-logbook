@@ -43,6 +43,7 @@ import { leaveRequestNavLabel, useLeaveRequestNav } from '../../hooks/useLeaveRe
 import { useHoursBoardNav } from '../../hooks/useHoursBoardNav';
 import { useWaiverAttention } from '../../hooks/useWaiverAttention';
 import { SCREENING_INFO_PATH } from '../../modules/medical-screening/paths';
+import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/routes';
 
 interface TopNavigationProps {
   departmentName: string;
@@ -183,7 +184,10 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
     theme === 'dark' ? 'Dark' : theme === 'light' ? 'Light' : theme === 'high-contrast' ? 'High Contrast' : 'System';
   const ThemeIcon = themeIcon;
 
-  const hasAnyAdminPermission = canOpenAdministrationSection(checkPermission, { checkInStationOn: isNfcCardsOn });
+  const hasAnyAdminPermission = canOpenAdministrationSection(checkPermission, {
+    checkInStationOn: isNfcCardsOn,
+    integrationsOn: isModuleOn('integrations'),
+  });
 
   // Build the divider sentinel used between Admin sub-groups
   const DIV: SubNavItem = { label: '', path: '', isDivider: true };
@@ -234,7 +238,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
           } as NavItem,
         ]
       : []),
-    { label: 'Admin Hours', path: '/admin-hours' },
+    { label: 'My Admin Hours', path: '/admin-hours', excludePrefixes: ['/admin-hours/manage'] },
     ...(isModuleOn('scheduling') ? [{ label: 'Shift Scheduling', path: '/scheduling' } as NavItem] : []),
     {
       label: 'Operations',
@@ -335,7 +339,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                     },
                   ]
                 : []),
-              { label: 'Member Management', path: '/members/admin', permission: 'members.manage' },
+              { label: 'Members Administration', path: '/members/admin', permission: 'members.manage' },
               // Scanning resolves a card to a member profile, which the
               // backend serves to users.view or members.manage holders.
               { label: 'Scan Member ID', path: '/members/scan', anyPermission: ['users.view', 'members.manage'] },
@@ -358,13 +362,13 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                   ]
                 : []),
               DIV,
-              { label: 'Manage Events', path: '/events/admin', permission: 'events.manage' },
+              { label: 'Events Administration', path: '/events/admin', permission: 'events.manage' },
               ...(isModuleOn('training')
-                ? [{ label: 'Training Admin', path: '/training/admin', permission: 'training.manage' }]
+                ? [{ label: 'Training Administration', path: '/training/admin', permission: 'training.manage' }]
                 : []),
               ...(isModuleOn('scheduling')
                 ? // Gate mirrors SideNavigation; the reasoning is documented there.
-                  [{ label: 'Scheduling Admin', path: '/scheduling/admin', permission: 'scheduling.manage' }]
+                  [{ label: 'Scheduling Administration', path: '/scheduling/admin', permission: 'scheduling.manage' }]
                 : []),
               ...(isModuleOn('inventory')
                 ? // Gate mirrors SideNavigation; the reasoning is documented there.
@@ -373,7 +377,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                   // neighbouring row's gate instead of this one.
                   [
                     {
-                      label: 'Inventory Admin',
+                      label: 'Inventory Administration',
                       path: '/inventory/admin',
                       anyPermission: ['inventory.manage', 'inventory.check_manage'],
                     },
@@ -400,7 +404,7 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               },
               ...(isModuleOn('forms') ? [{ label: 'Forms', path: '/forms', permission: 'forms.manage' }] : []),
               ...(isModuleOn('integrations')
-                ? [{ label: 'Integrations', path: '/integrations', permission: 'settings.manage' }]
+                ? [{ label: 'Integrations', path: '/integrations', anyPermission: [...INTEGRATIONS_ENTRY_PERMISSIONS] }]
                 : []),
               ...(isModuleOn('reports')
                 ? [
@@ -840,6 +844,35 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                     )}
                   </a>
                 )}
+                {[
+                  ...(isModuleOn('reports')
+                    ? [
+                        {
+                          label: 'Evaluations',
+                          path: EVALUATIONS_HOME_PATH,
+                          active: evaluationsActive,
+                          Icon: ClipboardCheck,
+                        },
+                      ]
+                    : []),
+                  ...(myIdCardPath
+                    ? [{ label: 'My ID Card', path: myIdCardPath, active: myIdCardActive, Icon: CreditCard }]
+                    : []),
+                ].map(({ label, path, active, Icon }) => (
+                  <a
+                    key={path}
+                    href={path}
+                    onClick={(e) => handleNavigation(path, e)}
+                    className={`focus:ring-theme-focus-ring rounded-md p-2 transition-colors focus:ring-2 focus:outline-hidden ${
+                      active ? 'text-theme-text-primary' : 'text-theme-text-secondary hover:bg-theme-surface-hover'
+                    }`}
+                    title={label}
+                    aria-label={label}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                ))}
                 <a
                   href="/account"
                   onClick={(e) => handleNavigation('/account', e)}

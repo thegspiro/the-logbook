@@ -215,6 +215,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Maria Rodriguez-Castellanos',
   },
   { path: '/members/admin', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
+  {
+    path: '/members/add',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['users.create'],
+    expectText: 'Add New Member',
+  },
   // The hub's other three tabs. Add and Import stand on `users.create` as well,
   // so without it the hub falls back to the roster and measures that instead.
   {
@@ -1796,8 +1803,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     expectText: '203.0.113.48',
   },
-  // Both are settings.manage-gated, so they cost no extra sign-in between them.
-  { path: '/integrations', maxSmallTargets: 0, maxTinyText: 0, permissions: ['settings.manage'] },
+  { path: '/integrations', maxSmallTargets: 0, maxTinyText: 0, permissions: ['integrations.manage'] },
   {
     path: '/claude/connections',
     maxSmallTargets: 0,

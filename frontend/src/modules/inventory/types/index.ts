@@ -426,7 +426,7 @@ export const REQUEST_STATUS_BADGES: Record<string, string> = {
  * them the quartermaster may decline. One map so both sides use one word.
  */
 export const EQUIPMENT_REQUEST_STATUS_LABELS: Record<string, string> = {
-  pending: 'Awaiting review',
+  pending: 'Pending',
   approved: 'Approved',
   denied: 'Declined',
   fulfilled: 'Issued',

@@ -62,16 +62,26 @@ describe('side navigation — administration pages under /members and /events', 
       .filter((entry) => entry.getAttribute('aria-current') === 'page')
       .map((entry) => entry.textContent?.trim() ?? '');
 
-  it('marks only Member Management current on its page', () => {
+  it('marks only Members Administration current on its page', () => {
     renderAt('/members/admin');
 
-    expect(currentLabels()).toEqual(['Member Management']);
+    expect(currentLabels()).toEqual(['Members Administration']);
   });
 
-  it('marks only Manage Events current on its page', () => {
+  it('marks only Events Administration current on its page', () => {
     renderAt('/events/admin');
 
-    expect(currentLabels()).toEqual(['Manage Events']);
+    expect(currentLabels()).toEqual(['Events Administration']);
+  });
+
+  it.each([
+    ['/training/admin', 'Training Administration'],
+    ['/admin-hours', 'My Admin Hours'],
+    ['/admin-hours/manage', 'Admin Hours'],
+  ])('marks %s current under its page title', (path, title) => {
+    renderAt(path);
+
+    expect(currentLabels()).toEqual([title]);
   });
 
   it('still marks the directory and the calendar current on their own pages', () => {

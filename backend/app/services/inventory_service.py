@@ -39,7 +39,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import load_only, selectinload
 from sqlalchemy.sql import Select
 
 from app.core.audit import log_audit_event
@@ -5991,13 +5991,29 @@ class InventoryService:
                 )
             )
 
-        # Total items (sum quantities so pool items with quantity > 1 are counted correctly)
-        total_result = await self.db.execute(
-            select(func.coalesce(func.sum(InventoryItem.quantity), 0)).where(
-                *item_filters
+        stock_result = await self.db.scalars(
+            select(InventoryItem)
+            .options(
+                load_only(
+                    InventoryItem.id,
+                    InventoryItem.quantity,
+                    InventoryItem.apparatus_only,
+                    InventoryItem.current_value,
+                )
             )
+            .where(*item_filters)
         )
-        total_items = total_result.scalar()
+        stock_items = list(stock_result.all())
+        ready_stock = await self.ready_on_hand(str(organization_id), stock_items)
+        total_items = sum(units for units, _ in ready_stock.values())
+        total_value = sum(
+            (
+                item.current_value * ready_stock[item.id][0]
+                for item in stock_items
+                if item.current_value is not None
+            ),
+            Decimal("0.00"),
+        )
 
         # Items by status
         status_result = await self.db.execute(
@@ -6071,16 +6087,6 @@ class InventoryService:
             )
         )
         non_medical_items = non_medical_result.scalar() or 0
-
-        # Total value (multiply per-unit value by quantity for accurate totals)
-        value_result = await self.db.execute(
-            select(
-                func.coalesce(
-                    func.sum(InventoryItem.current_value * InventoryItem.quantity), 0
-                )
-            ).where(*item_filters)
-        )
-        total_value = value_result.scalar() or Decimal("0.00")
 
         # Active checkouts
         checkout_result = await self.db.execute(
@@ -6287,74 +6293,63 @@ class InventoryService:
         )
 
         result = await self.db.execute(
-            select(
-                Location.id,
-                Location.name,
-                func.count(InventoryItem.id).label("item_count"),
-                func.coalesce(func.sum(InventoryItem.quantity), 0).label(
-                    "total_quantity"
-                ),
-                func.coalesce(
-                    func.sum(InventoryItem.current_value * InventoryItem.quantity), 0
-                ).label("total_value"),
+            select(InventoryItem, Location.name)
+            .options(
+                load_only(
+                    InventoryItem.id,
+                    InventoryItem.location_id,
+                    InventoryItem.quantity,
+                    InventoryItem.apparatus_only,
+                    InventoryItem.current_value,
+                )
             )
-            .join(
-                InventoryItem,
+            .outerjoin(
+                Location,
                 and_(
                     InventoryItem.location_id == Location.id,
-                    InventoryItem.organization_id == str(organization_id),
-                    InventoryItem.active.is_(True),
-                    *domain_filters,
+                    Location.organization_id == str(organization_id),
                 ),
             )
-            .where(Location.organization_id == str(organization_id))
-            .group_by(Location.id, Location.name)
-            .order_by(func.count(InventoryItem.id).desc())
-        )
-        rows = result.all()
-
-        # Also get items with no location
-        unassigned_result = await self.db.execute(
-            select(
-                func.count(InventoryItem.id).label("item_count"),
-                func.coalesce(func.sum(InventoryItem.quantity), 0).label(
-                    "total_quantity"
-                ),
-                func.coalesce(
-                    func.sum(InventoryItem.current_value * InventoryItem.quantity), 0
-                ).label("total_value"),
-            ).where(
+            .where(
                 InventoryItem.organization_id == str(organization_id),
                 InventoryItem.active.is_(True),
-                InventoryItem.location_id.is_(None),
+                or_(InventoryItem.location_id.is_(None), Location.id.is_not(None)),
                 *domain_filters,
             )
         )
-        unassigned = unassigned_result.one()
-
-        locations = [
-            {
-                "location_id": row.id,
-                "location_name": row.name,
-                "item_count": row.item_count,
-                "total_quantity": row.total_quantity,
-                "total_value": float(row.total_value),
-            }
-            for row in rows
-        ]
-
-        if unassigned.item_count > 0:
-            locations.append(
+        rows = result.all()
+        ready_stock = await self.ready_on_hand(
+            str(organization_id), [item for item, _ in rows]
+        )
+        by_location: Dict[Optional[str], Dict[str, Any]] = {}
+        for item, location_name in rows:
+            summary = by_location.setdefault(
+                item.location_id,
                 {
-                    "location_id": None,
-                    "location_name": "Unassigned",
-                    "item_count": unassigned.item_count,
-                    "total_quantity": unassigned.total_quantity,
-                    "total_value": float(unassigned.total_value),
-                }
+                    "location_id": item.location_id,
+                    "location_name": (
+                        "Unassigned" if item.location_id is None else location_name
+                    ),
+                    "item_count": 0,
+                    "total_quantity": 0,
+                    "total_value": Decimal("0.00"),
+                },
             )
+            units, _ = ready_stock[item.id]
+            summary["item_count"] += 1
+            summary["total_quantity"] += units
+            if item.current_value is not None:
+                summary["total_value"] += item.current_value * units
 
-        return locations
+        for summary in by_location.values():
+            summary["total_value"] = float(summary["total_value"])
+        return sorted(
+            by_location.values(),
+            key=lambda summary: (
+                summary["location_id"] is None,
+                -summary["item_count"],
+            ),
+        )
 
     async def get_user_inventory(
         self, user_id: UUID, organization_id: UUID | str
@@ -6467,8 +6462,7 @@ class InventoryService:
                 func.count(CheckOutRecord.id).label("cnt"),
             )
             .where(CheckOutRecord.organization_id == org_id)
-            .where(CheckOutRecord.is_returned.is_(False))
-            .where(CheckOutRecord.is_overdue.is_(True))
+            .where(overdue_checkout_clause(datetime.now(timezone.utc)))
             .group_by(CheckOutRecord.user_id)
         ).subquery("od_sub")
 

@@ -29,6 +29,7 @@ import { EventTypeBadge } from '../components/EventTypeBadge';
 import { RSVPStatusBadge } from '../components/RSVPStatusBadge';
 import { downloadICSFile, SHARED_REQUEST_NOTE, standingRequests } from '../utils/eventHelpers';
 import {
+  formatDate,
   formatDateTime,
   formatShortDateTime,
   formatTime,
@@ -393,6 +394,7 @@ export const EventDetailPage: React.FC = () => {
   // failed on every load of every event for most departments, so it waits for
   // both answers.
   const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
+  const trainingOn = !modulesLoading && isModuleOn('training');
   const canListElections = !modulesLoading && isModuleOn('elections') && checkPermission('elections.view');
   useEffect(() => {
     if (!eventId || !canListElections) return;
@@ -1770,7 +1772,12 @@ export const EventDetailPage: React.FC = () => {
                           <p className="text-theme-text-secondary text-sm">
                             {formatDateTime(event.start_datetime, tz)}
                           </p>
-                          <p className="text-theme-text-secondary text-sm">to {formatTime(event.end_datetime, tz)}</p>
+                          <p className="text-theme-text-secondary text-sm">
+                            to{' '}
+                            {formatDate(event.start_datetime, tz) === formatDate(event.end_datetime, tz)
+                              ? formatTime(event.end_datetime, tz)
+                              : formatDateTime(event.end_datetime, tz)}
+                          </p>
                           {event.postponed_from_start && (
                             <p className="text-theme-text-muted mt-1 text-xs">
                               Postponed from {formatDateTime(event.postponed_from_start, tz)}
@@ -2012,7 +2019,7 @@ export const EventDetailPage: React.FC = () => {
                   {/* The training details the credit is filed under, and the approval
                       it waits on. With no session it says what the credit falls back
                       to, to those who can change that or approve it. */}
-                  {isTrainingEvent && (
+                  {isTrainingEvent && trainingOn && (
                     <TrainingSessionLinkageCard
                       eventId={event.id}
                       eventTitle={event.title}
@@ -2578,7 +2585,10 @@ export const EventDetailPage: React.FC = () => {
                   // save rather than dropping them behind "Template saved".
                   // fromSession reads a library session's hours as typed, so
                   // the template keeps the exact figure.
-                  if (event.event_type === EventTypeEnum.TRAINING) {
+                  // Only a switch known to be off skips the details: while module
+                  // settings load, the read is still attempted and a failure
+                  // refuses the save.
+                  if ((modulesLoading || isModuleOn('training')) && event.event_type === EventTypeEnum.TRAINING) {
                     let session = trainingSession;
                     if (!session) {
                       try {

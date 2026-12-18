@@ -288,11 +288,10 @@ describe('Members roster — regular member (no members.manage)', () => {
     expect(within(cards()).getByRole('link', { name: 'Laura Adams' })).toBeInTheDocument();
   });
 
-  it('titles the page as a directory rather than a management screen', async () => {
+  it('uses the Members navigation label for the directory heading', async () => {
     await renderRoster();
 
-    expect(screen.getByRole('heading', { name: 'Member Directory' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Membership Management' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Members' })).toBeInTheDocument();
   });
 
   it('opens the member profile when the row is clicked', async () => {
@@ -467,13 +466,24 @@ describe('Members roster — membership coordinator (members.manage)', () => {
     expect(within(table()).getByText('12/6/2020')).toBeInTheDocument();
   });
 
-  it('keeps bulk selection, the CSV export and the management title', async () => {
+  it('keeps bulk selection and CSV export without renaming the directory', async () => {
     await renderRoster();
 
     expect(screen.getByLabelText('Select all members')).toBeInTheDocument();
     expect(screen.getByLabelText('Select Laura Adams')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /export/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Membership Management' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Members' })).toBeInTheDocument();
+  });
+
+  it('labels the removal action the same way in the table and phone cards', async () => {
+    await renderRoster();
+
+    for (const layout of [table(), cards()]) {
+      expect(within(layout).getByRole('button', { name: 'Remove Laura Adams' })).toHaveAttribute(
+        'title',
+        'Remove Laura Adams'
+      );
+    }
   });
 
   it('matches a search against the username it displays', async () => {
@@ -505,7 +515,7 @@ describe('Members roster — membership coordinator (members.manage)', () => {
     expect(within(table()).getByText('Me Myself')).toBeInTheDocument();
 
     expect(within(table()).getByLabelText('View or edit Me Myself')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Delete Me Myself')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Remove Me Myself')).not.toBeInTheDocument();
   });
 });
 

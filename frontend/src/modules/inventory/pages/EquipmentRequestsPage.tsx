@@ -62,7 +62,7 @@ const trackingLabel = (trackingType?: string | null): string => {
 const emptyListMessage = (statusFilter: string): string => {
   switch (statusFilter) {
     case 'pending':
-      return 'Nothing awaiting review.';
+      return 'No pending requests.';
     case 'approved':
       return 'No approved requests waiting to be issued.';
     case 'fulfilled':
@@ -481,7 +481,7 @@ const EquipmentRequestsPage: React.FC = () => {
             <option value="approved">{EQUIPMENT_REQUEST_STATUS_LABELS.approved}</option>
             <option value="fulfilled">{EQUIPMENT_REQUEST_STATUS_LABELS.fulfilled}</option>
             <option value="denied">{EQUIPMENT_REQUEST_STATUS_LABELS.denied}</option>
-            <option value="">All</option>
+            <option value="">All Statuses</option>
           </select>
         </div>
 
@@ -607,7 +607,7 @@ const EquipmentRequestsPage: React.FC = () => {
                     ? 'Show Declined'
                     : statusFilter === 'denied'
                       ? 'Show All'
-                      : 'Show Awaiting review',
+                      : `Show ${EQUIPMENT_REQUEST_STATUS_LABELS.pending}`,
               icon: <Filter className="h-5 w-5" />,
               onClick: () => {
                 setPage(0);

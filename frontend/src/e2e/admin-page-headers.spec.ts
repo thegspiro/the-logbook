@@ -43,6 +43,7 @@ const ADMIN_PERMISSIONS = [
   'finance.configure_approvals',
   'history.manage',
   'compliance.manage',
+  'integrations.manage',
   'integrations.historical_import',
   'finance.view',
   'finance.approve',
@@ -318,10 +319,10 @@ test.describe('administration page headers', () => {
     });
   }
 
-  test('Manage Events opens the Events Administration hub', async ({ page }) => {
+  test('Events Administration opens the Events Administration hub', async ({ page }) => {
     await page.goto('/dashboard');
     await openNavigation(page);
-    await page.locator('aside, nav').getByRole('button', { name: 'Manage Events' }).first().click();
+    await page.locator('aside, nav').getByRole('button', { name: 'Events Administration' }).first().click();
     await expect(page).toHaveURL(/\/events\/admin$/);
     await expect(page.locator('h1:visible')).toHaveText('Events Administration');
   });

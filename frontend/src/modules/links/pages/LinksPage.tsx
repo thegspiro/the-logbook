@@ -82,7 +82,7 @@ const LinksPage: React.FC = () => {
       message:
         'The link stops working at once, including anywhere it is already printed or posted, and its click history is deleted. To pause it instead, edit the link and switch it off.',
       confirmLabel: 'Delete link',
-      cancelLabel: 'Keep it',
+      cancelLabel: 'Keep link',
       variant: 'danger',
     });
     if (!ok) return;

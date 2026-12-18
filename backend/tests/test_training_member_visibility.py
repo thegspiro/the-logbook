@@ -45,6 +45,8 @@ from app.schemas.training_module_config import (
     TrainingModuleConfigUpdate,
 )
 from app.services.training_module_config_service import TrainingModuleConfigService
+from app.services.training_service import TrainingService
+from app.utils.org_timezone import resolve_org_today
 
 _ENDPOINT_SOURCE = (
     Path(__file__).parents[1] / "app/api/v1/endpoints/training_module_config.py"
@@ -289,6 +291,34 @@ async def test_hours_are_withheld_but_the_counts_survive(
     assert "total_hours" not in summary
     assert "hours_this_month" not in summary
     assert summary["completed_courses"] == 0
+
+
+@pytest.mark.integration
+async def test_year_hours_agree_with_member_stats(db_session, setup_org_and_admin):
+    org_id, _ = setup_org_and_admin
+    user = await _member(db_session, setup_org_and_admin)
+    await _configure(db_session, org_id, show_training_hours=True)
+    year = (await resolve_org_today(db_session, org_id)).year
+    for offset, hours in [(-1, 2), (0, 1.25), (1, 3)]:
+        db_session.add(
+            TrainingRecord(
+                organization_id=org_id,
+                user_id=user.id,
+                course_name=f"Drill {offset}",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                completion_date=date(year + offset, 1, 1),
+                hours_completed=hours,
+                status=TrainingStatus.COMPLETED,
+            )
+        )
+    await db_session.flush()
+
+    summary = (await get_my_training_summary(db=db_session, current_user=user))[
+        "hours_summary"
+    ]
+    stats = await TrainingService(db_session).get_user_training_stats(user.id, org_id)
+    assert summary["year_to_date_hours"] == stats.hours_this_year == 1.25
+    assert summary["total_hours"] == stats.total_hours == 6.25
 
 
 @pytest.mark.integration
