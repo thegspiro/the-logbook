@@ -104,6 +104,7 @@ import { PositionEditor } from './PositionEditor';
 import { CrewBoardSlot } from './CrewBoardSlot';
 import { TrainingSeatsSection } from './TrainingSeatsSection';
 import { ShiftCallsSection } from './ShiftCallsSection';
+import { shiftLoadToastId } from './shiftLoadToast';
 import { ShiftCloseoutWizard } from './ShiftCloseoutWizard';
 import TraineeReportGate, { type TraineeReportGateState } from '../../modules/scheduling/components/TraineeReportGate';
 import { displayNameOf } from '../../utils/memberName';
@@ -546,7 +547,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       } catch (err) {
         if (!cancelled) {
           setLoadFailed(true);
-          toast.error(getErrorMessage(err, 'Failed to load shift details'));
+          // Shared with the calls section, which a refused shift refuses too.
+          toast.error(getErrorMessage(err, 'Failed to load shift details'), { id: shiftLoadToastId(shift.id) });
         }
       } finally {
         if (!cancelled) {
@@ -1479,14 +1481,18 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     return (
       <div
         key={assignment.id}
-        className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 sm:p-3 ${isCurrentUser ? 'border-violet-500/30 bg-violet-500/5' : 'border-theme-surface-border bg-theme-surface-hover/30'}`}
+        data-testid="crew-roster-row"
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 sm:p-3 ${isCurrentUser ? 'border-violet-500/30 bg-violet-500/5' : 'border-theme-surface-border bg-theme-surface-hover/30'}`}
       >
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        {/* Under 640px the member takes the whole first line and the actions
+            wrap beneath it: beside the status badge, Remove and notes, a
+            390px row left the name "Lt. …". */}
+        <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-0 sm:gap-3">
           <div className="bg-theme-surface-hover text-theme-text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium">
             {(assignment.user_name || '?').charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="text-theme-text-primary truncate text-sm font-medium">
+            <p className="text-theme-text-primary text-sm font-medium wrap-break-word">
               {assignment.user_name || 'Unknown'}{' '}
               {isCurrentUser && <span className="text-xs text-violet-500">(You)</span>}
             </p>
@@ -1559,11 +1565,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
         </div>
         {/* Assignment notes display */}
         {assignment.notes && !isEditingNotes && (
-          <p className="text-theme-text-muted mt-1.5 pl-11 text-xs">{assignment.notes}</p>
+          <p className="text-theme-text-muted basis-full pl-11 text-xs">{assignment.notes}</p>
         )}
         {/* Inline notes editor */}
         {isEditingNotes && (
-          <div className="mt-2 flex items-center gap-2 pl-11">
+          <div className="flex basis-full items-center gap-2 pl-11">
             <input
               type="text"
               value={editingNotesValue}
@@ -2587,8 +2593,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   // in short-staffed amber on every opening, then jumped to
                   // the real figure. Neither colour is claimed until it is
                   // known.
-                  const isFull = !loading && target > 0 && filled >= target;
-                  const isShort = !loading && target > 0 && filled < target;
+                  // Likewise after a failed load: the empty array is not a crew
+                  // of nobody, so neither the count nor its colour is shown.
+                  const known = !loading && !loadFailed;
+                  const isFull = known && target > 0 && filled >= target;
+                  const isShort = known && target > 0 && filled < target;
                   return (
                     <div
                       className={`flex items-center gap-3 rounded-lg p-3 ${
@@ -2610,6 +2619,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                               <SkeletonText className="w-24" />
                               <span className="sr-only">Loading crew…</span>
                             </>
+                          ) : loadFailed ? (
+                            <span className="text-theme-text-muted">Not loaded</span>
                           ) : (
                             <>
                               {filled} assigned
@@ -2749,9 +2760,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
 
                   {showNoClaimableSeatNote && (
                     <p className="text-theme-text-muted mt-2 text-xs">
-                      None of the open seats match your rank, positions or completed training, so there is none for you
-                      to claim. If that seems wrong, ask a scheduling admin to check your rank and positions, or the
-                      positions on this shift.
+                      None of the open seats match your rank, qualifications or completed training, so there is none for
+                      you to claim. If that seems wrong, ask a scheduling admin to check your rank and qualifications,
+                      or the positions on this shift.
                     </p>
                   )}
 
@@ -3248,8 +3259,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     </h3>
                     {signupOptions.length === 0 ? (
                       <p className="text-theme-text-muted text-xs">
-                        No position on this shift matches your rank, positions or completed training. If that seems
-                        wrong, ask a scheduling admin to check your rank and positions, or the positions on this shift.
+                        No position on this shift matches your rank, qualifications or completed training. If that seems
+                        wrong, ask a scheduling admin to check your rank and qualifications, or the positions on this
+                        shift.
                       </p>
                     ) : (
                       <div className="flex items-center gap-2">

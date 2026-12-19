@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { ShiftDetailPanel } from './ShiftDetailPanel';
 import { schedulingService } from '../../modules/scheduling/services/api';
+import toast from 'react-hot-toast';
 
 const shift = {
   id: 'shift-1',
@@ -269,5 +270,149 @@ describe('ShiftDetailPanel edit form, app review B19 pass 8', () => {
     await user.click(await screen.findByRole('button', { name: /^Edit$/ }));
 
     expect(screen.getByRole('heading', { name: 'Edit Event' })).toBeInTheDocument();
+  });
+});
+
+// Defects reported from a recording of the shift panel, 2026-12-19.
+describe('ShiftDetailPanel, a shift the member may not view', () => {
+  const refusal = { response: { status: 403, data: { detail: 'You are not eligible to view this shift' } } };
+
+  beforeEach(() => {
+    vi.mocked(toast.error).mockReset();
+    vi.mocked(schedulingService.getShiftAssignments).mockReset();
+    vi.mocked(schedulingService.getShiftAssignments).mockRejectedValue(refusal);
+    vi.mocked(schedulingService.getShiftCalls).mockReset();
+    vi.mocked(schedulingService.getShiftCalls).mockRejectedValue(refusal);
+  });
+
+  afterEach(() => {
+    vi.mocked(schedulingService.getShiftAssignments).mockReset();
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValue([]);
+    vi.mocked(schedulingService.getShiftCalls).mockReset();
+    vi.mocked(schedulingService.getShiftCalls).mockResolvedValue([]);
+  });
+
+  // The tile read "Crew 0 assigned" beside a section saying the crew could not
+  // be loaded: a count the panel did not have.
+  it('does not claim a crew count it could not load', async () => {
+    renderWithRouter(<ShiftDetailPanel shift={shift as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByText(/crew could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText(/0 assigned/)).not.toBeInTheDocument();
+    expect(screen.getByText('Not loaded')).toBeInTheDocument();
+  });
+
+  // The panel's load and the calls section's load each toasted the same
+  // refusal, so one refused shift stacked identical toasts.
+  it('reports the refusal once, not once per section', async () => {
+    renderWithRouter(<ShiftDetailPanel shift={shift as never} onClose={vi.fn()} />);
+
+    // Both loads have reported: the panel's and the calls section's.
+    await waitFor(() => expect(vi.mocked(toast.error).mock.calls.length).toBeGreaterThanOrEqual(2));
+    const calls = vi.mocked(toast.error).mock.calls;
+    expect(calls.length).toBeGreaterThan(0);
+    // react-hot-toast shows one toast per id; every report of this refusal
+    // must carry the same one.
+    const ids = new Set(calls.map((c) => (c[1] as { id?: string } | undefined)?.id));
+    expect(ids).toEqual(new Set(['shift-load:shift-1']));
+  });
+});
+
+// The backend grants a seat from rank, qualifications, completed training and
+// the department's open positions — never from a member's permission
+// positions — so the copy sent members to check the wrong thing.
+describe('ShiftDetailPanel, no seat the member may take', () => {
+  const future = {
+    ...shift,
+    shift_date: '2099-06-01',
+    start_time: '2099-06-01T12:00:00Z',
+    end_time: '2099-06-01T20:00:00Z',
+    shift_officer_id: 'someone-else',
+  };
+
+  beforeEach(() => {
+    vi.mocked(schedulingService.getShiftAssignments).mockReset();
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValue([]);
+    vi.mocked(schedulingService.getEligiblePositions).mockReset();
+    vi.mocked(schedulingService.getEligiblePositions).mockResolvedValue({ positions: [], is_excluded: false });
+  });
+
+  afterEach(() => {
+    vi.mocked(schedulingService.getEligiblePositions).mockReset();
+    vi.mocked(schedulingService.getEligiblePositions).mockResolvedValue({
+      positions: ['firefighter'],
+      is_excluded: false,
+    });
+  });
+
+  it('names rank, qualifications and completed training on the sign-up card', async () => {
+    renderWithRouter(<ShiftDetailPanel shift={future as never} onClose={vi.fn()} />);
+
+    const note = await screen.findByText(/No position on this shift matches/);
+    expect(note).toHaveTextContent(/your rank, qualifications or completed training/);
+    expect(note).not.toHaveTextContent(/rank and positions/);
+  });
+
+  it('names rank, qualifications and completed training under the crew board', async () => {
+    const seated = { ...future, apparatus_positions: [{ position: 'driver', required: true }] };
+    renderWithRouter(<ShiftDetailPanel shift={seated as never} onClose={vi.fn()} />);
+
+    const note = await screen.findByText(/None of the open seats match/);
+    expect(note).toHaveTextContent(/your rank, qualifications or completed training/);
+    expect(note).not.toHaveTextContent(/rank and positions/);
+  });
+});
+
+// At 390px the roster row put the name, the status badge, Remove and the
+// notes button on one line, and the name truncated to "Lt. …".
+describe('ShiftDetailPanel crew roster row on a phone', () => {
+  beforeEach(() => {
+    vi.mocked(schedulingService.getShiftAssignments).mockReset();
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValue([
+      {
+        id: 'a-1',
+        user_id: 'user-2',
+        shift_id: 'shift-1',
+        position: 'firefighter',
+        status: 'assigned',
+        user_name: 'Lt. Morgan Alexandra Fitzgerald-Hughes',
+        notes: 'Covering for Engine 3',
+      },
+    ] as never);
+  });
+
+  it('lets the name wrap, and lets the row wrap so the actions go beneath it', async () => {
+    renderWithRouter(<ShiftDetailPanel shift={shift as never} onClose={vi.fn()} />);
+
+    const name = await screen.findByText(/Lt\. Morgan Alexandra Fitzgerald-Hughes/);
+    expect(name).not.toHaveClass('truncate');
+    expect(name).toHaveClass('wrap-break-word');
+    const row = screen.getByTestId('crew-roster-row');
+    expect(row).toContainElement(name);
+    expect(row).toHaveClass('flex-wrap');
+    // The notes take a line of their own rather than a third column.
+    expect(screen.getByText('Covering for Engine 3')).toHaveClass('basis-full');
+  });
+
+  it('does the same on a crew board seat', async () => {
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValue([
+      {
+        id: 'a-1',
+        user_id: 'user-2',
+        shift_id: 'shift-1',
+        position: 'driver',
+        status: 'assigned',
+        user_name: 'Lt. Morgan Alexandra Fitzgerald-Hughes',
+      },
+    ] as never);
+    const seated = { ...shift, apparatus_positions: [{ position: 'driver', required: true }] };
+    renderWithRouter(<ShiftDetailPanel shift={seated as never} onClose={vi.fn()} />);
+
+    const name = await screen.findByText(/Lt\. Morgan Alexandra Fitzgerald-Hughes/);
+    expect(name).not.toHaveClass('truncate');
+    expect(name).toHaveClass('wrap-break-word');
+    const seat = screen.getByTestId('crew-board-seat');
+    expect(seat).toContainElement(name);
+    expect(seat).toHaveClass('flex-wrap');
   });
 });

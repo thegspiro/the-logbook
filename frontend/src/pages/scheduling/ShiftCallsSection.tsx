@@ -30,6 +30,7 @@ import { getErrorMessage } from '../../utils/errorHandling';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { labelCallTypeChoices } from '../../modules/scheduling/components/callTypeChoices';
 import { useOrgCallTypes } from '../../modules/scheduling/hooks/useCallTypeLabels';
+import { shiftLoadToastId } from './shiftLoadToast';
 
 interface ShiftCallsSectionProps {
   shiftId: string;
@@ -102,6 +103,9 @@ const callToForm = (call: ShiftCallRecord, timezone: string): CallForm => ({
 export const ShiftCallsSection: React.FC<ShiftCallsSectionProps> = ({ shiftId, canManage, canLog, tz, onChange }) => {
   const [calls, setCalls] = useState<ShiftCallRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load is not an empty list: "No calls logged" claimed something
+  // about a shift whose calls never arrived.
+  const [loadFailed, setLoadFailed] = useState(false);
   // null = form hidden, 'new' = adding, otherwise the id of the call being edited
   const [formMode, setFormMode] = useState<string | null>(null);
   const [form, setForm] = useState<CallForm>(emptyForm);
@@ -115,8 +119,11 @@ export const ShiftCallsSection: React.FC<ShiftCallsSectionProps> = ({ shiftId, c
     try {
       const data = await schedulingService.getShiftCalls(shiftId);
       setCalls(data);
+      setLoadFailed(false);
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to load calls'));
+      setCalls([]);
+      setLoadFailed(true);
+      toast.error(getErrorMessage(err, 'Failed to load calls'), { id: shiftLoadToastId(shiftId) });
     } finally {
       setLoading(false);
     }
@@ -329,11 +336,11 @@ export const ShiftCallsSection: React.FC<ShiftCallsSectionProps> = ({ shiftId, c
 
   // Adding and editing need both the permission and the department's mode;
   // deleting needs only the permission (see the docblock).
-  const canWrite = canManage && canLog;
+  const canWrite = canManage && canLog && !loadFailed;
 
   // Nothing to show and nothing that could be added: a count-only department
   // should not carry an empty "Calls" heading on every shift panel it opens.
-  if (!canLog && !loading && calls.length === 0) return null;
+  if (!canLog && !loading && !loadFailed && calls.length === 0) return null;
 
   return (
     <div className="space-y-3">
@@ -374,6 +381,10 @@ export const ShiftCallsSection: React.FC<ShiftCallsSectionProps> = ({ shiftId, c
           <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" aria-hidden="true" />
           <span className="sr-only">Loading calls…</span>
         </div>
+      ) : loadFailed ? (
+        <p className="text-theme-text-muted text-xs">
+          The calls could not be loaded, so the calls logged on this shift are not shown.
+        </p>
       ) : calls.length === 0 ? (
         <p className="text-theme-text-muted text-xs">No calls logged for this shift.</p>
       ) : (

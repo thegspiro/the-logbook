@@ -326,7 +326,9 @@ export const TrainingSeatsSection: React.FC<TrainingSeatsSectionProps> = ({
             void submitMove(event);
           }}
         >
-          <div className="min-w-0 flex-1">
+          {/* A line of its own on a phone: sharing one with the seat picker
+              and Move squeezed it until "Choose a member…" read "Cho". */}
+          <div data-testid="training-move-member-field" className="min-w-0 flex-1 basis-full sm:basis-0">
             <label htmlFor={memberId} className="form-label-sm">
               Move a crew member into a training seat
             </label>
