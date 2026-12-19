@@ -62,11 +62,27 @@ else
     die "sha256sum or shasum is required"
 fi
 
-# A capture that runs backend code (a grader, a page renderer) needs a Python
-# with the backend's packages. Checked here, before narration is synthesized,
-# so a missing interpreter costs a second rather than a failed capture minutes
-# later with a bare ModuleNotFoundError.
-if grep -q VIDEO_BACKEND_PYTHON "$SHORT_DIR/capture.spec.ts"; then
+# A capture whose helper imports the backend's own modules (a grader, a page
+# renderer) needs a Python with the backend's packages. Checked here, before
+# narration is synthesized, so a missing interpreter costs a second rather than
+# a failed capture minutes later with a bare ModuleNotFoundError. The test is
+# the import itself: a capture that only loads a standard-library file by path,
+# as 8bz-dark-mode-email does, needs no packages and is not held to this.
+if [ -n "${VIDEO_BACKEND_PYTHON:-}" ]; then
+    # Captures spawn this interpreter from frontend/ or the repository root,
+    # not from here, so a relative path is fixed to an absolute one now; the
+    # probe below and the capture then run the same file.
+    case $VIDEO_BACKEND_PYTHON in
+    /*) ;;
+    */*)
+        BACKEND_PY_DIR=$(cd "$(dirname "$VIDEO_BACKEND_PYTHON")" 2>/dev/null && pwd) ||
+            die "VIDEO_BACKEND_PYTHON names a directory that does not exist: $VIDEO_BACKEND_PYTHON"
+        VIDEO_BACKEND_PYTHON="$BACKEND_PY_DIR/$(basename "$VIDEO_BACKEND_PYTHON")"
+        ;;
+    esac
+    export VIDEO_BACKEND_PYTHON
+fi
+if grep -Eqs '^[[:space:]]*(from app[. ]|import app[. ])' "$SHORT_DIR"/*.py; then
     BACKEND_PY=${VIDEO_BACKEND_PYTHON:-python3}
     "$BACKEND_PY" -c 'import fastapi, pydantic, sqlalchemy' >/dev/null 2>&1 ||
         die "$SHORT runs backend code and needs a Python with backend/requirements.txt installed: set VIDEO_BACKEND_PYTHON to one (now: $BACKEND_PY)"
