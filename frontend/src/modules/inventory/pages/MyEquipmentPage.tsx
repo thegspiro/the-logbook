@@ -338,9 +338,13 @@ const MyEquipmentPage: React.FC = () => {
           subtitle={
             <>
               The department equipment you are responsible for, and your requests for more.{' '}
-              <span className="whitespace-nowrap">
-                ({totalItems} {totalItems === 1 ? 'item' : 'items'})
-              </span>
+              {/* Without a loaded inventory the count would read 0, which
+                  tells the member they hold nothing. */}
+              {inventory && (
+                <span className="whitespace-nowrap">
+                  ({totalItems} {totalItems === 1 ? 'item' : 'items'})
+                </span>
+              )}
             </>
           }
           actions={
