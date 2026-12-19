@@ -9,6 +9,9 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+/** The close buttons on open notices in the app's toaster (react-hot-toast). */
+const NOTICE_BUTTON_SELECTOR = '[data-rht-toaster] button:not([disabled])';
+
 interface ActiveTrap {
   container: HTMLElement;
   opener: HTMLElement | null;
@@ -88,6 +91,17 @@ export function useFocusTrap<T extends HTMLElement>(isActive: boolean) {
       preferred?.focus();
     }
 
+    // An open error notice stays until it is closed (AppToast), and the
+    // toaster sits outside every dialog, so without this a keyboard user in a
+    // dialog could see a notice they had no way to close. Its close buttons
+    // join the end of the cycle — the trap still keeps focus off the page
+    // behind — and only for the topmost trap, so nested dialogs do not both
+    // move focus on one Tab.
+    const getNoticeButtons = (): HTMLElement[] =>
+      activeTraps[activeTraps.length - 1] === trap
+        ? Array.from(document.querySelectorAll<HTMLElement>(NOTICE_BUTTON_SELECTOR))
+        : [];
+
     // Handle tab key press
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') return;
@@ -97,19 +111,24 @@ export function useFocusTrap<T extends HTMLElement>(isActive: boolean) {
 
       const firstElement = focusableElements[0];
       const lastElement = focusableElements[focusableElements.length - 1];
+      const notices = getNoticeButtons();
+      const active = document.activeElement;
+      const noticeIndex = notices.findIndex((notice) => notice === active);
 
+      let next: HTMLElement | undefined;
       if (event.shiftKey) {
         // Shift + Tab: going backwards
-        if (document.activeElement === firstElement) {
-          event.preventDefault();
-          lastElement?.focus();
-        }
-      } else {
+        if (noticeIndex >= 0) next = notices[noticeIndex - 1] ?? lastElement;
+        else if (active === firstElement) next = notices[notices.length - 1] ?? lastElement;
+      } else if (noticeIndex >= 0) {
         // Tab: going forwards
-        if (document.activeElement === lastElement) {
-          event.preventDefault();
-          firstElement?.focus();
-        }
+        next = notices[noticeIndex + 1] ?? firstElement;
+      } else if (active === lastElement) {
+        next = notices[0] ?? firstElement;
+      }
+      if (next) {
+        event.preventDefault();
+        next.focus();
       }
     };
 

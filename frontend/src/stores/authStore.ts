@@ -11,6 +11,7 @@
  */
 
 import { create } from 'zustand';
+import { toast } from 'react-hot-toast';
 import { authService } from '../services/api';
 import { markLoginComplete, clearTempAccessToken } from '../services/apiClient';
 import { setPasswordChangePending } from '../services/passwordChangeGate';
@@ -231,6 +232,18 @@ export const markSignInPending = (): void => {
   signInPending = true;
 };
 
+/**
+ * SEC: an error notice stays on screen until it is closed, and some name
+ * other members (an election package's failed recipients, members an import
+ * skipped). The toaster sits above the router, so a notice left open would
+ * still be there for the next member to sign in on a shared station computer.
+ * Removed, not dismissed: a dismissed notice lingers through its exit
+ * animation.
+ */
+const removeOpenNotices = (): void => {
+  toast.remove();
+};
+
 const claimDeviceForMember = async (userId: string | undefined): Promise<void> => {
   if (!userId) return;
   const fresh = signInPending;
@@ -261,6 +274,7 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   // logout misses, where the new member's first poll failing would leave the
   // previous member's count on screen.
   useNotificationCountStore.getState().clear();
+  removeOpenNotices();
   // After the purge, which keeps each examiner's unsent skills evaluations:
   // the member signing in gets their own back, and none of anyone else's.
   await releaseHeldWorkFor(userId);
@@ -630,6 +644,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // The unread badge is the signing-out member's; the next member's first
     // poll may fail, and the poller keeps the last count when it does.
     useNotificationCountStore.getState().clear();
+    removeOpenNotices();
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     // SEC (FE-6/FE-7): shift-report drafts (localStorage) and the offline
