@@ -6,13 +6,17 @@ import type { RSVP } from '../../types/event';
 
 const editingRsvp = { user_id: 'user-1', user_name: 'Jordan Reyes' } as RSVP;
 
-const renderModal = (overrideCheckOut: string, suggestedCheckOut: string | null) => {
+const renderModal = (
+  overrideCheckOut: string,
+  suggestedCheckOut: string | null,
+  overrideCheckIn = '2030-04-15T19:00'
+) => {
   const onOverrideCheckOutChange = vi.fn();
   render(
     <EventOverrideAttendanceModal
       editingRsvp={editingRsvp}
       organizerName={null}
-      overrideCheckIn="2030-04-15T19:00"
+      overrideCheckIn={overrideCheckIn}
       onOverrideCheckInChange={vi.fn()}
       overrideCheckOut={overrideCheckOut}
       onOverrideCheckOutChange={onOverrideCheckOutChange}
@@ -40,6 +44,23 @@ describe('EventOverrideAttendanceModal check-out', () => {
     renderModal('2030-04-15T20:30', '2030-04-15T21:00');
 
     expect(screen.queryByText(/No check-out recorded/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use the scheduled end' })).not.toBeInTheDocument();
+  });
+
+  it('dates a departure picked hour-first on the check-in day of an overnight event', async () => {
+    // 21:00 Monday to 01:00 Tuesday: a 22:00 departure belongs to Monday. On
+    // the scheduled end's date it read as Tuesday 22:00, 25 hours of credit.
+    const { onOverrideCheckOutChange } = renderModal('', '2030-04-16T01:00', '2030-04-15T21:00');
+
+    await userEvent.selectOptions(screen.getByLabelText('Check-out time hour'), '10');
+
+    expect(onOverrideCheckOutChange).toHaveBeenCalledWith(expect.stringMatching(/^2030-04-15T/));
+  });
+
+  it('keeps the missing check-out note when there is no scheduled end to offer', () => {
+    renderModal('', null);
+
+    expect(screen.getByText(/No check-out recorded/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Use the scheduled end' })).not.toBeInTheDocument();
   });
 });

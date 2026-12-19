@@ -268,6 +268,65 @@ describe('useOverrideAttendance handleSubmit', () => {
     });
   });
 
+  it('refuses a check-out set before the check-in rather than crediting nothing', async () => {
+    // An overnight drill, 21:00 Monday to 01:00 Tuesday: a departure typed
+    // as 00:30 on the check-in's date lands before the check-in, and the API
+    // takes it against a tapped check-in and credits zero minutes.
+    const { result } = renderHook(() =>
+      useOverrideAttendance({
+        eventId: 'event-1',
+        timezone: 'UTC',
+        officialStartTime: '2030-04-15T21:00:00Z',
+        scheduledEndTime: '2030-04-16T01:00:00Z',
+        onSuccess: vi.fn().mockResolvedValue(undefined),
+      })
+    );
+
+    act(() =>
+      result.current.openModal(
+        rsvp({
+          checked_in: true,
+          checked_in_at: '2030-04-15T21:00:00Z',
+          credited_check_in_at: '2030-04-15T21:00:00Z',
+        })
+      )
+    );
+    act(() => result.current.setOverrideCheckOut('2030-04-15T00:30'));
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockOverrideAttendance).not.toHaveBeenCalled();
+    expect(result.current.submitError).toMatch(/after the check-in/);
+  });
+
+  it('offers no scheduled end to a member who tapped in after it', async () => {
+    // A drill scheduled to 20:00 ran late and a member tapped in at 20:10:
+    // the scheduled end would be a check-out before their check-in.
+    const { result } = renderHook(() =>
+      useOverrideAttendance({
+        eventId: 'event-1',
+        timezone: 'UTC',
+        officialStartTime: '2030-04-15T18:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
+        onSuccess: vi.fn().mockResolvedValue(undefined),
+      })
+    );
+
+    act(() =>
+      result.current.openModal(
+        rsvp({
+          checked_in: true,
+          checked_in_at: '2030-04-15T20:10:00Z',
+          credited_check_in_at: '2030-04-15T20:10:00Z',
+        })
+      )
+    );
+
+    expect(result.current.overrideCheckOut).toBe('');
+    expect(result.current.suggestedCheckOut).toBeNull();
+  });
+
   it('saves nothing when no time was changed', async () => {
     const onSuccess = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useOverrideAttendance({ eventId: 'event-1', timezone: 'UTC', onSuccess }));

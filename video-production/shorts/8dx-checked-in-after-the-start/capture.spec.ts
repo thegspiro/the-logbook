@@ -383,12 +383,12 @@ test('capture 8dx-checked-in-after-the-start', async ({ page }) => {
       const checkInField = editDialog.locator('#override_check_in').locator('..');
       const checkOutField = editDialog.locator('#override_check_out').locator('..');
       // It opens on the credited check-in, the scheduled start.
-      await expect(checkInField.getByLabel('Time hour')).toHaveValue('7');
-      await expect(checkInField.getByLabel('Time minute')).toHaveValue('00');
-      await expect(checkInField.getByLabel('Time AM/PM')).toHaveValue('PM');
+      await expect(checkInField.getByLabel('Check-in time hour')).toHaveValue('7');
+      await expect(checkInField.getByLabel('Check-in time minute')).toHaveValue('00');
+      await expect(checkInField.getByLabel('Check-in time AM/PM')).toHaveValue('PM');
       // With no check-out the box opens empty, saying what empty means.
       await expect(editDialog.locator('#override_check_out')).toHaveValue('');
-      await expect(checkOutField.getByLabel('Time hour')).toHaveValue('');
+      await expect(checkOutField.getByLabel('Check-out time hour')).toHaveValue('');
       await expect(
         editDialog.getByText('No check-out recorded. Left empty, they are credited until the event ends.', {
           exact: true,
@@ -396,8 +396,8 @@ test('capture 8dx-checked-in-after-the-start', async ({ page }) => {
       ).toBeVisible();
       await expect(editDialog.getByRole('button', { name: 'Use the scheduled end', exact: true })).toBeVisible();
       await page.waitForTimeout(1200);
-      await choose(page, checkInField.getByLabel('Time minute'), '15');
-      await expect(checkInField.getByLabel('Time minute')).toHaveValue('15');
+      await choose(page, checkInField.getByLabel('Check-in time minute'), '15');
+      await expect(checkInField.getByLabel('Check-in time minute')).toHaveValue('15');
       await page.waitForTimeout(800);
       expect(state.overrides).toEqual([]);
       await tap(page, editDialog.getByRole('button', { name: 'Save Times', exact: true }));

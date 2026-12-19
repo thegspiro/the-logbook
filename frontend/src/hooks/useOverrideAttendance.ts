@@ -77,9 +77,11 @@ export const useOverrideAttendance = ({
       const checkOut = creditedOut ? formatForDateTimeInput(creditedOut, timezone) : '';
       setOverrideCheckOut(checkOut);
       setCreditedCheckOut(checkOut);
-      setSuggestedCheckOut(
-        !creditedOut && scheduledEndTime ? formatForDateTimeInput(scheduledEndTime, timezone) : null
-      );
+      // Offered only when it falls after the check-in: a member who tapped in
+      // after the scheduled end of a drill that ran late would otherwise be
+      // handed a check-out before their check-in, credited zero minutes.
+      const scheduledOut = scheduledEndTime ? formatForDateTimeInput(scheduledEndTime, timezone) : '';
+      setSuggestedCheckOut(!creditedOut && scheduledOut && (!checkIn || scheduledOut > checkIn) ? scheduledOut : null);
       setShowOverrideModal(true);
       setSubmitError(null);
     },
@@ -113,6 +115,16 @@ export const useOverrideAttendance = ({
         }
         if (overrideCheckOut !== creditedCheckOut) {
           data.override_check_out_at = overrideCheckOut ? localToUTC(overrideCheckOut, timezone) : null;
+        }
+        // A check-out the manager sets must fall after the check-in. The API
+        // checks the order only against a check-in override, so against a
+        // tap it stored the pair and credited zero minutes; and a departure
+        // after midnight on an overnight event, picked hour-first, lands on
+        // the check-in's day, before it. Both boxes hold local
+        // "YYYY-MM-DDTHH:MM", so they compare as strings.
+        if (data.override_check_out_at && overrideCheckIn && overrideCheckOut <= overrideCheckIn) {
+          setSubmitError('Set a check-out after the check-in. Check its date.');
+          return;
         }
 
         if (Object.keys(data).length > 0) {

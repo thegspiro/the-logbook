@@ -193,7 +193,7 @@ test('capture 8bd-finalize-drill', async ({ page }) => {
       });
       await dialog.waitFor();
       const out = dialog.locator('#override_check_out').locator('xpath=..');
-      const hour = out.getByRole('combobox', { name: 'Time hour' });
+      const hour = out.getByRole('combobox', { name: 'Check-out time hour' });
       await tap(page, hour);
       await hour.selectOption({ label: '8' });
       await page.waitForTimeout(500);
