@@ -1871,8 +1871,9 @@ beside the notice that the results were not valid.
 **A tied motion fails** _(2026-12-16)_. Under **Declare all tied candidates
 winners**, an Approve or Deny item that ties (5 to 5, say) has no winner: the
 results read _"Tie for (item) — the motion fails; a tied question does not
-carry."_, the emailed report and certified PDF print **Motion failed**, and a
-membership vote marks the applicant not elected. The same goes for a motion
+carry."_, the emailed report prints **Motion failed**, the certified PDF prints
+a tie notice saying the motion fails, and a membership vote marks the applicant
+not elected. The same goes for a motion
 whose own bar is 50% or less, where Approve and Deny could both clear it on an
 even split. Candidate races still seat co-winners. Before, both Approve and
 Deny were marked winners, the report said **Motion passed** and the applicant
