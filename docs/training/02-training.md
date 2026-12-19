@@ -4271,15 +4271,21 @@ still waiting then closes, and the session counts as missed.
 
 ### Finding the requests you decide _(2026-11-14)_
 
+<!-- video: 8ev-finding-the-requests-you-decide-vertical.mp4 -->
+<!-- /video -->
+
 **Who sees it:** anyone who decides session waiver requests: a holder of a
 position chosen under **Who decides**, the Chief or President, the alternate,
 or a training manager when the chain reaches them.
 
-**Training → Waiver Requests** lists the requests waiting on you and the ones
-you have decided. It appears only for members who decide requests; at the top
-of every Training page it carries the number waiting on you. The email about
-each new request links to it too. Training officers also reach the same list
-from **Training Administration → Records → Waiver Requests**.
+**Training → Waiver Requests** lists the requests waiting on you and, under
+**Decided and closed**, the ones already settled: decided by you or by someone
+else, withdrawn, voided or closed undecided _(corrected 2026-12-19)_. It
+appears only for members who decide requests; at the top of every Training
+page it carries the number waiting on you. The email about a new request links
+to that request's own page, and the email about a series links to this list.
+Training officers also reach the same list from **Training Administration →
+Records → Waiver Requests**.
 
 _(2026-11-23)_ **Waiting for a decision** and the decided list each load 50
 requests at a time, with their own **Show more waiting requests** and **Show

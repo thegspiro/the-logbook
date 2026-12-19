@@ -3120,6 +3120,26 @@
       "heading": "### Shift Planning"
     }
   ],
+  "8ev-finding-the-requests-you-decide": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Finding the requests you decide _(2026-11-14)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Permissions"
+    }
+  ],
+  "8ew-who-runs-attendance": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Who runs an event's attendance _(2026-10-27)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Manager tools on the detail page"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

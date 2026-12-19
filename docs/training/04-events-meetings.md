@@ -1651,6 +1651,9 @@ hand the event over.
 
 ### Who runs an event's attendance _(2026-10-27)_
 
+<!-- video: 8ew-who-runs-attendance-vertical.mp4 -->
+<!-- /video -->
+
 Officers who can manage events (**events.manage**) run attendance on every
 event. Two more groups now do too, without that permission.
 

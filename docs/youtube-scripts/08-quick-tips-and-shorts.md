@@ -8709,3 +8709,163 @@ on the nightly run" is narrated as "by schedule": the run is daily at 04:00
 UTC and only for a department with automatic generation on. How the template
 came to be inactive (deleting a template still in use deactivates it) was
 cut for length. 43 seconds of narration, 47 with the end card.]**
+
+---
+
+## SHORT 8EV: Find the Requests You Decide
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Finding the requests you
+decide" (2026-11-14), Training)
+**Audience:** Officers and office holders who decide session waiver requests;
+training officers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **My Training**, signed in as a Captain whose
+position decides requests. The Training section strip at the top scrolls to
+**Waiver Requests** with a red **3**.]**
+
+> "Do you decide who is excused from training? At the top of every Training
+> page, Waiver Requests shows how many are waiting on you."
+
+**[0:08 — SCREEN: Hold on the strip and its count.]**
+
+> "It appears only for members who decide requests, so most members never see
+> it."
+
+**[0:13 — SCREEN: Tap **Waiver Requests**: **Attendance waiver requests**,
+**Waiting for a decision (3)**, each row the member, the session, the
+category, when they asked and when it closes undecided.]**
+
+> "Tap Waiver Requests. Waiting for a decision lists the requests still
+> waiting on you. Tap one to open it and decide."
+
+**[0:20 — SCREEN: Scroll to **Decided and closed**: Approved, Denied and
+Withdrawn rows, each decided one with "decided by …".]**
+
+> "Below that, Decided and closed keeps the requests already settled, and who
+> decided each one."
+
+**[0:27 — SCREEN: Scroll to the foot of the list and tap **Show more decided
+requests**; the next twelve load and the button goes.]**
+
+> "Each list loads fifty at a time. Tap Show more decided requests to load the
+> next ones."
+
+**[0:35 — SCREEN: Signed in as a training officer: **Training
+Administration**, **Records** → **Waiver Requests**, the same list.]**
+
+> "Training officers also find the same list under Training Administration,
+> Records, Waiver Requests."
+
+**Production:** new footage. The queue is `AttendanceWaiverQueuePage`
+(`frontend/src/pages/training/AttendanceWaiverQueuePage.tsx`) at
+`/attendance-waivers`, which has no permission gate: `GET
+/training/waivers/requests` lists only what the caller may decide or has
+decided (`list_for_decider`). The section-strip link comes from
+`trainingNavItems` (`frontend/src/components/layout/trainingNavigation.ts`)
+and appears only while `GET /training/waivers/requests/attention` answers
+`decides: true`; its count is that answer's `pending` (pending requests the
+caller may decide now, leaving out one waiting on the member to confirm a
+moved session). Each list pages by 50 (`QUEUE_PAGE`) with `state=pending` or
+`state=decided`. The hub's copy is the same component, embedded, at
+`/training/admin?page=records&tab=waiver-requests` (training.manage).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed
+(`8ev-finding-the-requests-you-decide`). Nothing is written; the capture
+asserts no non-GET request, and that **Show more decided requests** asks for
+`state=decided&skip=50&limit=50` exactly once and loads the last 12 of 62.
+The handbook's "the ones you have decided" is narrated as "already settled":
+**Decided and closed** also lists requests someone else decided and ones
+withdrawn, voided or closed undecided. The handbook's "the email about each
+new request links to it" is left out: the email for a single request links
+to that request's own page (`request_url`), and only the email for a series
+links to the list (`queue_url`). The tap line first read "Tap it", which the
+full-render transcript heard as "Tactic". 41 seconds of narration, 46 with
+the end card.]**
+
+---
+
+## SHORT 8EW: Run Your Own Event's Attendance
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Who runs an event's
+attendance" (2026-10-27), Events & Meetings)
+**Audience:** Event organizers and alternates who do not manage events;
+training managers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on tonight's **Monthly Officers Meeting**, which
+started at 7:00 PM, as a member without **events.manage**. Beside the title:
+**You're checked in**, **Update RSVP**, **View QR Code**, **Add to Calendar**
+and **Check In**; no **Edit** and no **More**. Scroll to the **Organized by**
+row: Dana Whitfield, "Alternate: Alex Tester".]**
+
+> "You don't manage events, but you're the alternate organizer of tonight's
+> officers meeting. So you run its attendance."
+
+**[0:07 — SCREEN: Tap **Check In**. **Check In Members** opens, listing every
+member but the viewer. Tap **Check In** beside Jordan Reyes; the toast reads
+"Member checked in".]**
+
+> "Tap the Check In button beside the title. Everyone but you is listed.
+> Check in Jordan Reyes."
+
+**[0:15 — SCREEN: **Done**, then the **Attendance (5)** tab. The viewer's own
+row reads **Checked In**; its menu holds only their email, with no **Edit
+Times** or **Remove**.]**
+
+> "Your own row has no Check In, Edit Times or Remove. Someone else vouches
+> for you."
+
+**[0:24 — SCREEN: Back at the title: none of **Edit**, **End Event**,
+**Finalize Attendance**, **Record Times** or **More**.]**
+
+> "Edit, Finalize Attendance, Record Times and the More menu stay with
+> officers who manage events."
+
+**[0:30 — SCREEN: This morning's **Saturday Pump Training**, a Training event
+that is over, for a training manager who does not organize it: **Check In**,
+**Edit**, **Finalize Attendance** and **Record Times** beside the title, and
+no **More**.]**
+
+> "On a training event, a training manager also gets Edit, Finalize
+> Attendance and Record Times."
+
+**[0:38 — SCREEN: Its **Attendance (4)** tab; Morgan Lee's menu holds **Edit
+Times** and **Remove**.]**
+
+> "But an organizer there doesn't get Edit Times. Those minutes become
+> training credit."
+
+**Production:** new footage. The viewer holds **training.manage** but not
+**events.manage**. `attendance_access` in
+`backend/app/api/v1/endpoints/events.py` decides who runs attendance
+(**events.manage** on any event, **training.manage** on a Training event,
+then the organizer pair) and is sent on `GET /events/{id}` with
+`can_correct_attendance_times` and `can_edit_event`; `EventDetailPage`
+(`frontend/src/pages/EventDetailPage.tsx`) reads them. Without
+**events.manage** the header's **Check In** (`checkInMembersButton`) stands
+alone, and **Edit**, the close-out buttons and **Record Times** appear only
+with `can_edit_event`. `fetchEligibleMembers` leaves an organizer out of
+**Check In Members**, and `EventRSVPSection`'s `readOnlyUserId` takes Check
+In, Edit Times and Remove off their own row; the server refuses the same
+writes (`_refuse_own_attendance`). On a Training event an organizer's
+`can_correct_attendance_times` is false (`may_correct_attendance_times`), so
+**Edit Times** is not offered and `PATCH …/rsvps/{user_id}/override` is
+refused.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ew-who-runs-attendance`). The
+capture asserts exactly one write: `POST /events/evt-officers-meeting/check-in`
+with `{ user_id: "u-reyes" }`. The mock serves the viewer in the eligible
+list, as the server does, and the capture asserts the dialog leaves them out.
+The viewer checked themselves in by scanning before the short starts, so the
+header reads "You're checked in" rather than a second, green **Check In**
+link (the member's own check-in, which also reads "Check In" while check-in
+is open). The organizer's missing **Edit Times** on a Training event is
+narrated over a training manager's roster, which has it, rather than shown.
+**End Event** is not on screen: the pump training is over, so its header
+offers **Finalize Attendance** instead, and **End Event** is named only in
+the 0:24 line's screen direction. **Reopen Attendance**, the edit page's
+locked type and the **This and all future events** refusal were cut for
+length. 45 seconds of narration, 49 with the end card.]**

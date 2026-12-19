@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-336 videos, 0 with a link.
+338 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -659,6 +659,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8eu-pausing-a-pattern-vertical.mp4`: Pause a Shift Pattern
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Shift Planning
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Pausing a pattern and reactivating a template _(2026-10-25)_
+- `8ev-finding-the-requests-you-decide-vertical.mp4`: Find the Requests You Decide
+  - Placed in [02-training.md](../docs/training/02-training.md) › Finding the requests you decide _(2026-11-14)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Permissions
+- `8ew-who-runs-attendance-vertical.mp4`: Run Your Own Event's Attendance
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager tools on the detail page
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who runs an event's attendance _(2026-10-27)_
 - `8f-new-member-vertical.mp4`: Add a New Member
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Adding Members
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor

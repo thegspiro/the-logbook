@@ -665,6 +665,9 @@ Administration's **Create Session** shows them a notice instead of a form.
 <!-- video: 8dt-requests-on-the-attendance-list-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ew-who-runs-attendance-vertical.mp4 -->
+<!-- /video -->
+
 **The header** _(2026-11-26)_. For someone holding `events.manage` the header
 carries what the event's phase calls for, and **More** holds the rest:
 
@@ -743,7 +746,9 @@ limits apply to the organizer pair: they cannot record their own attendance
 "someone else vouches for you" rule as attendance requests), and on a Training
 event they do not get **Edit Times**, because those minutes become training
 credit. The other manager controls — Edit, Finalize, Record Times, the More
-menu — stay with `events.manage`. See
+menu — stay with `events.manage`, except that `training.manage` holders also
+get Edit, Finalize and Record Times on a Training event (see "Training
+managers on Training events") _(2026-12-19)_. See
 [Module-Events-Developer](Module-Events-Developer) for the access table.
 
 - **Export CSV** of the attendee list and **Print roster**. The attendee CSV

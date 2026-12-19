@@ -131,8 +131,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   one training session that counts toward their attendance requirement
   (**Request to be excused** on the event page; **My Training > My Waiver
   Requests**). Policy at **Training Administration > Settings & Data > Session
-  Waivers**; deciders use **Training Administration > Records > Waiver Requests** or
-  `/attendance-waivers/{id}`, which never decides on load. A decider can
+  Waivers**; deciders use **Training > Waiver Requests** (`/attendance-waivers`,
+  shown only to members who decide), **Training Administration > Records >
+  Waiver Requests**, or `/attendance-waivers/{id}`, which never decides on load. A decider can
   **Ask for more information** instead (`POST /training/waivers/requests/{id}/request-info`,
   one open question at a time); the request stays pending with a **Waiting on
   member** badge, the member answers under My Waiver Requests
@@ -2446,6 +2447,9 @@ heat map (`GET /training/competency/department`) and the per-position
 ---
 
 ## Permissions
+
+<!-- video: 8ev-finding-the-requests-you-decide-vertical.mp4 -->
+<!-- /video -->
 
 | Permission                | Scope                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
