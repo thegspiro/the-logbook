@@ -7857,19 +7857,26 @@ finalized review reads "No other finalized reviews of this member."
 <!-- /video -->
 
 Once the member has submitted their self-evaluation, the evaluation page shows
-a **Self-evaluation beside the evaluation** card. It lists each rated item the
-member answered in their self-evaluation, with **Self:** their rating and
+a **Self-evaluation beside the evaluation** card. It lists every rated item
+(a scale or meets / does not meet) the self-evaluation includes, with **Self:** their rating and
 **Evaluator:** the evaluator's, and marks **Far apart** on the items where the
 two are two or more levels apart on a scale, or opposite on meets / does not
 meet. Those are the points worth raising when you sit down to discuss the
 review. The line under the heading says how many there are (or "No rated item
-is far apart."), and **Show only those** hides the rest.
+is far apart."), and **Show only those**, offered only while at least one
+item is far apart, hides the rest.
 
 - An item left unrated, or marked not applicable, reads **Not rated** or
   **Not applicable** and is never marked far apart.
 - While the evaluator is writing their part, the card follows their ratings
   as they change them, before they save.
-- It shows nobody anything new. The evaluator sees it only once the
+- **No card at all** while the self-evaluation is not yet submitted, or when
+  the self-evaluation has no rated item. Nothing on the page stands in for it.
+- **Rerating the last far-apart item** _(2026-12-19)_ with **Show only those**
+  ticked lists every item again. Before that the list was left empty, with no
+  box to untick.
+- It shows nobody anything new. Anyone but the member who may read the
+  review's contents, the evaluator included, sees it only once the
   self-evaluation is submitted, and the member only once the evaluator's
   ratings are released to them.
 - It is not printed on the PDF, which carries both parts in full.

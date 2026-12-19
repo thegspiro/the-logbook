@@ -470,14 +470,15 @@ before then it discarded them and saved nothing.
 
 _(2026-11-22)_ Once the member has submitted their self-evaluation, the
 evaluation page shows a **Self-evaluation beside the evaluation** card: each
-rated item the member answered, with **Self:** and **Evaluator:** ratings side
+rated item in the self-evaluation, answered or not, with **Self:** and **Evaluator:** ratings side
 by side, and **Far apart** on items two or more levels apart on a scale or
 opposite on meets / does not meet — the points to raise when the review is
-discussed. **Show only those** hides the rest. Unrated and not-applicable
+discussed. **Show only those**, shown only while an item is far apart, hides
+the rest, and stops filtering once nothing is (2026-12-19). Unrated and not-applicable
 items are never marked. For the evaluator it follows their ratings as they
 change them, before saving. It is drawn from the two parts the page already
-shows, so it reveals nothing new: the evaluator sees it once the
-self-evaluation is submitted, the member once the evaluator's ratings are
+shows, so it reveals nothing new: anyone but the member who reads the
+contents sees it once the self-evaluation is submitted, the member once the evaluator's ratings are
 released to them. It is not on the PDF, which carries both parts in full.
 
 ## Naming who takes a step

@@ -7247,7 +7247,8 @@ every detail served is checked against `EvaluationDetail`, and the one write,
 asserted to carry exactly the four revised ratings (a tapped level is sent
 with `na: false`). **Show only those** is unticked on screen before the
 ratings change: left ticked, the toggle disappears once nothing is far apart
-and the card lists no item until one is far apart again or the page is
-reloaded. The narration
+and the card listed no item until one was far apart again or the page was
+reloaded. That was fixed on 2026-12-19, after the recording; the card now
+lists every item again. The narration
 says "opposite answers on meets" where the card says "opposite on meets /
 does not meet".]**

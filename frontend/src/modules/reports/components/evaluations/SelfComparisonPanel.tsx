@@ -19,7 +19,10 @@ export const SelfComparisonPanel: React.FC<SelfComparisonPanelProps> = ({ defini
   const rows = compareSelfEvaluation(definition, self, evaluator);
   if (rows.length === 0) return null;
   const differing = rows.filter((row) => row.differs).length;
-  const shown = onlyDifferences ? rows.filter((row) => row.differs) : rows;
+  // The box is hidden once nothing is far apart, so a tick left on it must
+  // stop filtering then: otherwise rerating the last far-apart item away
+  // empties the list with no control left to bring it back.
+  const shown = onlyDifferences && differing > 0 ? rows.filter((row) => row.differs) : rows;
 
   return (
     <section aria-labelledby="self-comparison-heading" className="card p-4 sm:p-6">
