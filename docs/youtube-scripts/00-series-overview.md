@@ -260,6 +260,8 @@ services.
 | 8dp | Volunteer for an Outreach Event                                                        | Standalone    |
 | 8dq | Can't Make the Meeting? Ask in the RSVP                                                | Standalone    |
 | 8dr | Hand Over a Departing Evaluator's Work                                                 | Standalone    |
+| 8ds | Type Your Event Needs Once                                                             | Standalone    |
+| 8dt | Members' Requests, Kept Off the Screen                                                 | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

@@ -295,6 +295,9 @@ the dialog it starts from your current answer and notes, so nothing is lost.
 
 #### Saved event needs _(2026-12-02)_
 
+<!-- video: 8ds-saved-event-needs-vertical.mp4 -->
+<!-- /video -->
+
 Your dietary restrictions and accessibility needs live on your profile, under
 **My Account → Event Needs** (the RSVP form links there as **your profile**).
 Every RSVP form starts with them, and whatever you send on an RSVP becomes the
@@ -506,6 +509,9 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
 ![Event attendance list with each member's RSVP and check-in state](./images/04-10-event-attendance.png)
 
 #### Members' requests on the attendance list _(2026-12-03)_
+
+<!-- video: 8dt-requests-on-the-attendance-list-vertical.mp4 -->
+<!-- /video -->
 
 What members enter in **Dietary Restrictions** and **Accessibility Needs**
 reaches whoever runs the event's attendance: its organizer and alternate,

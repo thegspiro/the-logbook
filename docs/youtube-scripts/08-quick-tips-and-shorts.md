@@ -6212,3 +6212,164 @@ the way `require_stepup` refuses (403, `LB-AUTH-013`); the capture asserts
 else writes. The list behind the dialog reloads as soon as the work moves
 (`onReassigned`), so Jordan Reyes's card already reads Marcus Bell under the
 result; **Done** only closes the dialog.]**
+
+## SHORT 8DS: Type Your Event Needs Once
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Saved event needs"
+(2026-12-02), Events & Meetings)
+**Audience:** Any member
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A member's phone, **My Account** on the **Event Needs**
+tab: "What events should know about you. Your RSVP starts with these, so you
+only type them once." Both boxes are empty.]**
+
+> "Type your event needs once. My Account's Event Needs tab keeps your dietary
+> restrictions and accessibility needs."
+
+**[0:07 — SCREEN: The note headed **Shared with the people running an
+event**: "When you RSVP as going, what you enter here is shown to the people
+running that event, such as its organizer and the department's event
+managers … Both boxes are optional: leave one empty, or clear it on an RSVP,
+if you would rather not share it."]**
+
+> "The note headed Shared with the people running an event says who will see
+> them. Both boxes are optional."
+
+**[0:13 — SCREEN: Type "Vegetarian" in **Dietary restrictions** and "Needs a
+seat near the exit" in **Accessibility needs**, then tap **Save**. A toast
+reads "Saved".]**
+
+> "Type Vegetarian, and Needs a seat near the exit. Then tap Save."
+
+**[0:19 — SCREEN: The **Annual Awards Dinner** page (Social; food is served,
+so it asks about dietary restrictions). Tap **RSVP Now**: the form opens on
+**Going**, with **Dietary Restrictions (optional)** reading "Vegetarian" and
+**Accessibility Needs (optional)** reading "Needs a seat near the exit", and
+the line "The people running this event will see what you enter here … Saved
+to your profile, so your next RSVP starts with it."]**
+
+> "Every RSVP form now starts with them. On the awards dinner, tap RSVP Now:
+> both boxes are filled in."
+
+**[0:27 — SCREEN: Tap **Not Going**: both boxes disappear. Tap **Maybe**: they
+come back with the text kept. Add ", no stairs" to the accessibility
+need.]**
+
+> "Pick Not Going, and the boxes go away, so nothing is sent. Choose Maybe,
+> and change a box for this event."
+
+**[0:35 — SCREEN: Tap **Submit RSVP**. "RSVP submitted successfully"; the
+page now offers **Update RSVP**.]**
+
+> "Then tap the Submit RSVP button. Whatever you send with Going or Maybe
+> becomes your saved value."
+
+**[0:43 — SCREEN: Back on **Event Needs**: **Accessibility needs** reads
+"Needs a seat near the exit, no stairs".]**
+
+> "Back on Event Needs, the new text is already there."
+
+**Production:** new footage (`EventNeedsSettings` in
+`frontend/src/components/settings/`, on `UserSettingsPage`'s **Event Needs**
+section, reads and writes `GET`/`PUT /users/me/event-needs`; the RSVP form is
+`EventRSVPModal`, driven by `useRSVPForm`, whose `loadSavedNeeds` fills the
+boxes from the profile and whose submit sends them only when the answer is not
+**Not Going**, dietary restrictions only where `ask_dietary_restrictions` is
+on. The RSVP's values become the profile's in the same transaction, in
+`_remember_event_needs` in `backend/app/services/event_service.py`). The
+narration makes no claim about how either copy is stored. Short 8DT covers the
+officer's side of these answers on the attendance list.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ds-saved-event-needs`). The
+member holds only **events.view**. The capture asserts exactly two writes:
+**Save** sends `PUT /users/me/event-needs` with `{ "dietary_restrictions":
+"Vegetarian", "accessibility_needs": "Needs a seat near the exit" }`, and
+**Submit RSVP** sends `POST /events/{id}/rsvp` with `{ "status": "maybe",
+"guest_count": 0, "notes": null, "dietary_restrictions": "Vegetarian",
+"accessibility_needs": "Needs a seat near the exit, no stairs" }`. The
+dietary answer is sent untyped because a value loaded from the profile counts
+as touched. The mock then copies what the RSVP sent onto the profile, as
+`_remember_event_needs` does, so **Event Needs** reads the new text. The
+plan's "Going" became **Maybe** on camera so the short shows that Maybe
+sends the needs too; the note on **Event Needs** itself says only "When you
+RSVP as going". The pages are reached in the app without a reload.]**
+
+## SHORT 8DT: Members' Requests, Kept Off the Screen
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Members' requests on the
+attendance list" (2026-12-03), Events & Meetings)
+**Audience:** Whoever runs an event's attendance (its organizer and
+alternate, officers with `events.manage`, training managers on a Training
+event)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, the **Awards Dinner** page (Social),
+three days out. Tap the **Attendance (7)** tab.]**
+
+> "Members can share a dietary restriction or an accessibility need with the
+> event. Find them on the Attendance tab."
+
+**[0:07 — SCREEN: The roster. Avery Brooks, Dana Whitfield and Sam Okafor
+each show **Has a request** beside the name. Above the list: **Requests:** 3
+dietary, 1 accessibility, and the **Has a request (3)** filter.]**
+
+> "A line that says Has a request is a member who shared one. The count above
+> the list gives numbers only."
+
+**[0:13 — SCREEN: Tap the **⋮** on Dana Whitfield's line. The menu shows her
+email, then **Dietary restrictions** "No pork, and no shellfish (allergy)" and
+**Accessibility needs** "A seat near the door, with no steps to it", then
+**Edit Times** and **Remove**.]**
+
+> "The words themselves are only in that line's menu, under Dietary
+> restrictions and Accessibility needs. So nobody standing behind you at the
+> door can see them."
+
+**[0:22 — SCREEN: The note under the two answers: "The member shared this to
+help you plan. Please keep it to the people who need it for this event."]**
+
+> "Under them, a note: the member shared this to help you plan, so keep it to
+> the people who need it."
+
+**[0:28 — SCREEN: Close the menu and tap **Export CSV**. The dialog reads
+**This file includes members' requests**: "The export lists the dietary
+restrictions and accessibility needs attendees shared.", the same note, and
+**Don't export** / **Export**.]**
+
+> "Tap the Export CSV button, and you're asked first, because this file
+> includes members' requests."
+
+**[0:35 — SCREEN: Tap **Export**. The dialog closes and the file is saved;
+the roster is back.]**
+
+> "Tap Export to make the file, or Don't export to stop. The printed roster
+> never shows them."
+
+**Production:** new footage (the roster is `EventRSVPSection` in
+`frontend/src/components/event-detail/`, on the event page's **Attendance**
+tab for whoever runs attendance; which answers count is `standingRequests` in
+`frontend/src/utils/eventHelpers.ts`, and the note is its
+`SHARED_REQUEST_NOTE`. **Export CSV** is `exportAttendanceCSV` in
+`EventDetailPage.tsx`, which asks through `useConfirm()` only when an answer
+counts, then posts `POST /events/{id}/rsvps/export-record` (audited, 204)
+before the file is made in the browser; **Print Roster**'s table is Name, RSVP
+Status, Checked In, Guests and Signature). Short 8DS covers the member's side.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed
+(`8dt-requests-on-the-attendance-list`). The officer holds **events.view**,
+**events.edit** and **events.manage**. The dinner asks about food
+(`ask_dietary_restrictions`); seven members answered, three of the five Going
+shared a request, and Casey Ortiz, **Not Going**, still has "Dairy free"
+saved from an earlier answer: the capture asserts her line carries no label
+and that the count reads 3 dietary, not 4. Dana's menu opens upward, as it
+does when there is no room below. The capture asserts that nothing is
+written until **Export** is tapped, that **Export** sends exactly one `POST
+/events/evt-awards-dinner/rsvps/export-record` with no body, and that the
+downloaded `Awards_Dinner_attendance.csv` carries the three requests in its
+**Dietary Restrictions** and **Accessibility Needs** columns and nothing of
+Casey's old answer. The browser saves the file without showing it, so no path
+appears. **Don't export** is named but not tapped, and **Print Roster** is
+not opened.]**

@@ -2826,6 +2826,26 @@
       "heading": "## Handing over open work"
     }
   ],
+  "8ds-saved-event-needs": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "#### Saved event needs _(2026-12-02)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### RSVP"
+    }
+  ],
+  "8dt-requests-on-the-attendance-list": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "#### Members' requests on the attendance list _(2026-12-03)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Manager tools on the detail page"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

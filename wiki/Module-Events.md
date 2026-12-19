@@ -407,6 +407,9 @@ all read `getEventUrgency`, so they agree.
 <!-- video: 8a-rsvp-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ds-saved-event-needs-vertical.mp4 -->
+<!-- /video -->
+
 - **Responses:** Going / Maybe / Not Going (the set an event accepts is
   `allowed_rsvp_statuses`). The RSVP dialog opens with the member's existing
   response, notes and guest count; its choices are 44px touch targets on a
@@ -657,6 +660,9 @@ Administration's **Create Session** shows them a notice instead of a form.
 ### Manager tools on the detail page
 
 <!-- video: 8de-postpone-an-event-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8dt-requests-on-the-attendance-list-vertical.mp4 -->
 <!-- /video -->
 
 **The header** _(2026-11-26)_. For someone holding `events.manage` the header
