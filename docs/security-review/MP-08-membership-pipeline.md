@@ -1,6 +1,172 @@
 # Security Review — Membership Pipeline
 
-**Prefix:** `MP` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-02 (pass 4), 2026-09-02 (pass 4 round 2), 2026-09-02 (pass 4 round 3), 2026-09-02 (pass 4 round 4), 2026-09-08 (pass 5), 2026-09-14 (pass 6), 2026-09-16 (pass 7), 2026-10-05 (pass 8), 2026-10-13 (pass 9), 2026-10-15 (pass 10, PR [#3255](https://github.com/thegspiro/the-logbook/pull/3255) — corrected here from the "PR pending" placeholder pass 10's own write-up left unresolved after merge), 2026-10-18 (pass 11, PR [#3420](https://github.com/thegspiro/the-logbook/pull/3420)), 2026-10-23 (pass 12, PR [#3574](https://github.com/thegspiro/the-logbook/pull/3574)), 2026-10-25 (pass 13, PR [#3702](https://github.com/thegspiro/the-logbook/pull/3702) — not recorded here when pass 13 was written; added in pass 14's own commit), 2026-10-28 (pass 14, PR [#3811](https://github.com/thegspiro/the-logbook/pull/3811) — not recorded here when pass 14 was written; added in pass 15's own commit), 2026-11-01 (pass 15, PR [#3910](https://github.com/thegspiro/the-logbook/pull/3910) — not recorded here when pass 15 was written; added in pass 16's own commit), 2026-11-05 (pass 16, PR [#4087](https://github.com/thegspiro/the-logbook/pull/4087) — not recorded here when pass 16 was written; added in this pass's own commit), 2026-11-19 (pass 17, PR [#4438](https://github.com/thegspiro/the-logbook/pull/4438) — not recorded here when pass 17 was written; added in pass 18's own commit), 2026-11-24 (pass 18, PR [#4664](https://github.com/thegspiro/the-logbook/pull/4664) — not recorded here when pass 18 was written; added in pass 19's own commit), 2026-11-26 (pass 19, PR [#4754](https://github.com/thegspiro/the-logbook/pull/4754) — not recorded here when pass 19 was written; added in this pass's own commit), 2026-12-02 (pass 20, watchdog pickup, PR [#4873](https://github.com/thegspiro/the-logbook/pull/4873)), 2026-12-04 (pass 21, watchdog pickup, PR [#4929](https://github.com/thegspiro/the-logbook/pull/4929) — not recorded here when pass 21 was written; added in this pass's own commit), 2026-12-10 (pass 22, watchdog pickup) · **PR:** [#1815](https://github.com/thegspiro/the-logbook/pull/1815) (pass 1), [#1950](https://github.com/thegspiro/the-logbook/pull/1950) (pass 2), [#2176](https://github.com/thegspiro/the-logbook/pull/2176) (pass 3), [#2177](https://github.com/thegspiro/the-logbook/pull/2177) (pass 4, pass 4 round 2, pass 4 round 3, and pass 4 round 4), [#2405](https://github.com/thegspiro/the-logbook/pull/2405) (pass 5, plus #2406/#2408/#2413 follow-ups), [#2555](https://github.com/thegspiro/the-logbook/pull/2555) (pass 6), [#2605](https://github.com/thegspiro/the-logbook/pull/2605) (pass 7), [#2955](https://github.com/thegspiro/the-logbook/pull/2955) (pass 8), [#3149](https://github.com/thegspiro/the-logbook/pull/3149) (pass 9), [#3255](https://github.com/thegspiro/the-logbook/pull/3255) (pass 10), [#3420](https://github.com/thegspiro/the-logbook/pull/3420) (pass 11), [#3574](https://github.com/thegspiro/the-logbook/pull/3574) (pass 12), [#3702](https://github.com/thegspiro/the-logbook/pull/3702) (pass 13), [#3811](https://github.com/thegspiro/the-logbook/pull/3811) (pass 14), [#3910](https://github.com/thegspiro/the-logbook/pull/3910) (pass 15), [#4087](https://github.com/thegspiro/the-logbook/pull/4087) (pass 16), [#4438](https://github.com/thegspiro/the-logbook/pull/4438) (pass 17), [#4664](https://github.com/thegspiro/the-logbook/pull/4664) (pass 18), [#4754](https://github.com/thegspiro/the-logbook/pull/4754) (pass 19), [#4873](https://github.com/thegspiro/the-logbook/pull/4873) (pass 20), [#4929](https://github.com/thegspiro/the-logbook/pull/4929) (pass 21), pass 22 (this PR)
+**Prefix:** `MP` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-02 (pass 4), 2026-09-02 (pass 4 round 2), 2026-09-02 (pass 4 round 3), 2026-09-02 (pass 4 round 4), 2026-09-08 (pass 5), 2026-09-14 (pass 6), 2026-09-16 (pass 7), 2026-10-05 (pass 8), 2026-10-13 (pass 9), 2026-10-15 (pass 10, PR [#3255](https://github.com/thegspiro/the-logbook/pull/3255) — corrected here from the "PR pending" placeholder pass 10's own write-up left unresolved after merge), 2026-10-18 (pass 11, PR [#3420](https://github.com/thegspiro/the-logbook/pull/3420)), 2026-10-23 (pass 12, PR [#3574](https://github.com/thegspiro/the-logbook/pull/3574)), 2026-10-25 (pass 13, PR [#3702](https://github.com/thegspiro/the-logbook/pull/3702) — not recorded here when pass 13 was written; added in pass 14's own commit), 2026-10-28 (pass 14, PR [#3811](https://github.com/thegspiro/the-logbook/pull/3811) — not recorded here when pass 14 was written; added in pass 15's own commit), 2026-11-01 (pass 15, PR [#3910](https://github.com/thegspiro/the-logbook/pull/3910) — not recorded here when pass 15 was written; added in pass 16's own commit), 2026-11-05 (pass 16, PR [#4087](https://github.com/thegspiro/the-logbook/pull/4087) — not recorded here when pass 16 was written; added in this pass's own commit), 2026-11-19 (pass 17, PR [#4438](https://github.com/thegspiro/the-logbook/pull/4438) — not recorded here when pass 17 was written; added in pass 18's own commit), 2026-11-24 (pass 18, PR [#4664](https://github.com/thegspiro/the-logbook/pull/4664) — not recorded here when pass 18 was written; added in pass 19's own commit), 2026-11-26 (pass 19, PR [#4754](https://github.com/thegspiro/the-logbook/pull/4754) — not recorded here when pass 19 was written; added in this pass's own commit), 2026-12-02 (pass 20, watchdog pickup, PR [#4873](https://github.com/thegspiro/the-logbook/pull/4873)), 2026-12-04 (pass 21, watchdog pickup, PR [#4929](https://github.com/thegspiro/the-logbook/pull/4929) — not recorded here when pass 21 was written; added in this pass's own commit), 2026-12-10 (pass 22, watchdog pickup, PR [#5112](https://github.com/thegspiro/the-logbook/pull/5112) — not recorded here when pass 22 was written; added in this pass's own commit), 2026-12-19 (pass 23, watchdog pickup) · **PR:** [#1815](https://github.com/thegspiro/the-logbook/pull/1815) (pass 1), [#1950](https://github.com/thegspiro/the-logbook/pull/1950) (pass 2), [#2176](https://github.com/thegspiro/the-logbook/pull/2176) (pass 3), [#2177](https://github.com/thegspiro/the-logbook/pull/2177) (pass 4, pass 4 round 2, pass 4 round 3, and pass 4 round 4), [#2405](https://github.com/thegspiro/the-logbook/pull/2405) (pass 5, plus #2406/#2408/#2413 follow-ups), [#2555](https://github.com/thegspiro/the-logbook/pull/2555) (pass 6), [#2605](https://github.com/thegspiro/the-logbook/pull/2605) (pass 7), [#2955](https://github.com/thegspiro/the-logbook/pull/2955) (pass 8), [#3149](https://github.com/thegspiro/the-logbook/pull/3149) (pass 9), [#3255](https://github.com/thegspiro/the-logbook/pull/3255) (pass 10), [#3420](https://github.com/thegspiro/the-logbook/pull/3420) (pass 11), [#3574](https://github.com/thegspiro/the-logbook/pull/3574) (pass 12), [#3702](https://github.com/thegspiro/the-logbook/pull/3702) (pass 13), [#3811](https://github.com/thegspiro/the-logbook/pull/3811) (pass 14), [#3910](https://github.com/thegspiro/the-logbook/pull/3910) (pass 15), [#4087](https://github.com/thegspiro/the-logbook/pull/4087) (pass 16), [#4438](https://github.com/thegspiro/the-logbook/pull/4438) (pass 17), [#4664](https://github.com/thegspiro/the-logbook/pull/4664) (pass 18), [#4754](https://github.com/thegspiro/the-logbook/pull/4754) (pass 19), [#4873](https://github.com/thegspiro/the-logbook/pull/4873) (pass 20), [#4929](https://github.com/thegspiro/the-logbook/pull/4929) (pass 21), [#5112](https://github.com/thegspiro/the-logbook/pull/5112) (pass 22), pass 23 (this PR)
+
+---
+
+## Pass 23 (2026-12-19, watchdog pickup) — real delta: 15 commits, mostly already-reviewed elsewhere; 1 fixed (MP-35, LOW), MP-10/MP-22 re-confirmed OPEN
+
+**Step 0/1.** A fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100`, filtered to `claude/security-review-*` heads,
+returned zero results. `PROGRESS.md` on `origin/main` showed row 07 (Users &
+organizations) at `✅ (pending this PR's merge)` and row 08 (Membership
+pipeline) as the next `⬜` row; `gh api repos/thegspiro/the-logbook/pulls/5445`
+confirmed `state: closed, merged: true`. Row 08 flipped to `🔄` locally
+(committed at the end, with the rest of this pass's changes, per standing
+convention).
+
+**Baseline.** `4c7d394d01` (PR #5112's merge, this file's own pass 22),
+confirmed an ancestor of `origin/main` via `git merge-base --is-ancestor`.
+**Head.** `origin/main`'s tip at the start of this iteration (`9292589c9e`,
+PR #5447's merge). 1953 commits between baseline and head.
+
+**Scope:** unchanged from pass 22 — the rotation row's two files plus this
+feature's established additional scope (listed in the pass 22 section
+below).
+
+**Real delta.** `git diff --stat` on the scope files: 28 files changed, 854
+insertions(+), 192 deletions(-). `git log --no-merges` on those same files:
+**15 commits**, all read in full via `git show`, not from commit messages
+alone:
+
+| Commit                                                | What                                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `706e38372`                                           | Accessibility only — pager buttons named for screen readers                                                                                                                                                                                                                                                                         |
+| `ab6290081`                                           | Election-side fix (#5368): a vote stage's own victory condition reaches its ballot item instead of falling back to the election's; tied Yes/No no longer seats co-winners. `_stage_pass_rule` is org-scoped (joins `MembershipPipelineStep`→`MembershipPipeline`, filters `organization_id`)                                        |
+| `58de5b384`                                           | Suspension-policy feature (#5328): `prospect_access.py`'s `assigned_roles`/`assigned_prospect_ids` now lapse while the caller is suspended — org-scoped, already reviewed as part of that feature's own review                                                                                                                      |
+| `cb9149756`                                           | Owner decision (#5281): election-manager/duty email audience now uses `duty_holders` instead of the IT wildcard — no by-id query, no new surface                                                                                                                                                                                    |
+| `c818b10f1`                                           | Frontend-only: two-thirds moved from Voting Method to victory condition in the stage editor                                                                                                                                                                                                                                         |
+| `b225ccb07`                                           | Docs-only: MP-22/MAIL-21 addenda recording the after-commit file-removal fix below                                                                                                                                                                                                                                                  |
+| `05d8a106c`                                           | `delete_prospect_document`'s file removal moved to after the commit via `pending_file_deletions` (MP-22's resolution, already reflected in `KNOWN_LIMITATIONS.md`)                                                                                                                                                                  |
+| `75ceca080`                                           | Prospect-document upload's auto-advance moved outside the commit's own guard; a failed auto-advance is logged, not raised, matching the endpoint's file-discard-on-exception contract                                                                                                                                               |
+| `770058302`                                           | Applicant-document downloads now write an audit row (ids only — no file name, applicant name or free-text document type, per the Devin review noted in the commit)                                                                                                                                                                  |
+| `9e92168f9` / `7fa0709f0` / `5d2e3b4e4` / `06c6c2c8f` | Dead-code removal (unused frontend types/exports/API methods; an unread service parameter) — no behavior change                                                                                                                                                                                                                     |
+| `994a7a7e4`                                           | app-review pass 9 write-up (already reviewed there): a stale-date re-save fix for paused pipelines (`_to_minute` compares the resubmitted date to the stored one, so only a no-op save is exempted from the "must be future" check — any other past date is still refused), plus three frontend stage-navigation/stale-answer fixes |
+
+14 of the 15 are already-reviewed elsewhere (their own PR review, app-review
+pass 9, or a prior security-review pass's own feature) or are pure
+cleanup/CSS/docs with no new security surface, confirmed by reading each diff
+rather than trusting its commit message.
+
+**Route re-enumeration (AST, not inherited).** Fresh `ast.walk` over every
+`@router.<method>(...)` decorator in `membership_pipeline.py`: **67 routes**,
+unchanged from pass 22. Every route carries at least one `Depends(...)` (decorator
+or parameter default) and was cross-checked by name against
+`tests/permissionless_route_baseline.txt`'s 3 entries for this file
+(`approve_step`, `list_my_sign_offs`, `list_my_applicants` — unchanged, each
+with its documented rationale re-read). `check_route_permissions.py --strict`
+(whole app): **366 routes**, 0 errors, 0 warnings (unchanged — no new route
+this pass).
+
+### MP-35 (LOW, FIXED) — `require_interview_access` and `block_self_interview_access` resolved `ProspectInterview` by a bare id, with no organization filter
+
+`app/api/prospect_access.py:105-126` (`require_interview_access`) and
+`app/api/prospect_privacy.py:195-207` (`block_self_interview_access`, now
+199-211 after the fix) each ran a `select(ProspectInterview).where(ProspectInterview.id
+== ...)` with no join to the owning prospect and no `organization_id` filter
+— a Pitfall #14a violation (`ProspectInterview` carries no `organization_id`
+of its own; the required pattern is "resolve the parent in-org, then
+constrain the child by its parent FK").
+
+**Concrete scenario (pre-fix).** A member in Org A holding both
+`prospective_members.manage` and `prospective_members.view_all` (a routine
+coordinator grant — `_grant_manage` in `tests/test_prospect_self_access.py`
+sets up exactly this pair) sends `PUT /prospective-members/interviews/{id}`
+naming an interview that belongs to Org B. `require_interview_access`'s own
+lookup found the row regardless of org, then `load_access`'s `can_see`/
+`can_manage` are computed purely from the caller's own permission flags
+(`view_all`/`manager`), not from whether the resolved prospect is actually in
+the caller's org — `assigned_roles`, the one part of `load_access` that _is_
+org-scoped, simply came back empty for a cross-org id, which does not stop
+`can_see` from being `True` via `view_all`. The dependency therefore returned
+normally (no 403/404), and the endpoint went on to call
+`MembershipPipelineService.update_interview(interview_id,
+organization_id=current_user.organization_id, ...)`.
+
+**Why this did not reach actual cross-org read or write.** The service's own
+`get_interview(interview_id, organization_id)` (`membership_pipeline_service.py:10019-10037`)
+joins `ProspectiveMember` and filters `organization_id` correctly, so with
+Org A's id it found nothing for Org B's interview and raised `ValueError`
+("Interview not found") → HTTP 400 for the caller. No field of the other
+org's interview was ever returned to the client, and the row was never
+written. The net, observable effect of the gap was a distinguishable error
+code (400 vs. the 404 a genuinely-nonexistent or inaccessible id gets), not
+an actual IDOR — a narrow, UUID-gated existence oracle rather than exposure
+or mutation. `block_self_interview_access`'s analogous unscoped lookup
+(used only to _deny_ self-access, never to admit it) was even further from
+exploitable: resolving a cross-org id there only feeds `load_self_prospect_ids`,
+which is itself org-scoped and simply returns no match, leaving the guard
+correctly inert rather than wrongly blocking.
+
+**Fix.** Both lookups now join `ProspectiveMember` on `ProspectInterview.prospect_id`
+and filter `ProspectiveMember.organization_id == current_user.organization_id`
+directly in the query, matching `get_interview`'s own pattern — so neither
+dependency's preliminary lookup can resolve another organization's interview
+at all, closing the gap at the same layer the rest of the by-id guards in
+this feature already close it at, rather than relying on the service call
+downstream to be the sole backstop. `tests/test_prospect_self_access.py::TestInterviewRouteGuard::test_another_orgs_interview_is_not_reachable_by_id`
+(new) creates a second organization, an interview on it, and asserts a
+caller in the first organization — holding both permissions above — gets
+404 on both `PUT` and `DELETE`, and that the other organization's interview
+is left untouched; it was run red against the pre-fix code (dependency
+passed through, service returned 400) before the fix, then green after.
+
+### Standing items re-confirmed this pass
+
+- **MP-10 (listing half)** — `list_election_packages` does not appear
+  anywhere in this pass's scoped diff. **Still OPEN**, owner-accepted;
+  `docs/KNOWN_LIMITATIONS.md`'s entry still matches.
+- **MP-22** — narrowed pass 22/this pass's own `b225ccb07`/`05d8a106c`:
+  `delete_prospect_document`'s file-after-commit gap is now **✅ resolved**
+  (2026-12-14, PR #5243, already reflected in `KNOWN_LIMITATIONS.md`).
+  `purge_inactive_prospects` is the one site still under the 2026-10-05
+  owner acceptance (file-first order, retry-safe residual) and does not
+  appear in this pass's scoped diff — **still OPEN** there, unchanged.
+
+### Verified good ✅ (pass 23)
+
+- **The election ballot-rule fix (`ab6290081`)** reads a vote stage's
+  victory condition through an org-scoped join
+  (`MembershipPipelineStep`→`MembershipPipeline`, filtered on
+  `organization_id`) before using it to build a ballot item — traced
+  directly, not assumed.
+- **The suspension-policy touches to `prospect_access.py` (`58de5b384`)**
+  lapse assignment-based access while suspended, consistently with every
+  other position/rank-based grant the same feature lapses elsewhere; the
+  orgscoping on `ProspectAssignment` queries is unchanged.
+- **The applicant-document audit log addition (`770058302`)** carries only
+  `prospect_id`/`document_id` — no file name, applicant name, or the
+  free-text document-type label (a Devin review finding on its own PR,
+  already applied).
+- **The file-after-commit reordering (`05d8a106c`, `75ceca080`)** is
+  idempotent and retry-safe on both halves: a failed commit leaves no queued
+  deletion and no missing file; a failed post-commit removal leaves a queued
+  row for the hourly sweep rather than an orphaned reference.
+- **No regression on any previously-closed finding** (MP-1 through MP-34) —
+  none of their call sites appear in this pass's diff.
+
+### Schema & migration notes
+
+No new migration this pass. `validate_migrations.py --strict`: single head
+(`243018e18e8f`, 922 revisions) — the pass-22 fork noted previously is
+resolved (PR #5111 merged).
+
+## Completion gate (pass 23)
+
+Run against CI's pinned toolchain (`flake8==7.4.1`, `black==26.10.1`,
+`isort==9.0.2`) — all three matched the pins exactly on `PATH`.
+
+| Check                                                                                               | Result                                                                     |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                                       | ✅ 0 violations                                                            |
+| `black --check app/ tests/ alembic/`                                                                | ✅ clean after reformatting the 2 files this pass's fix touched            |
+| `isort --check-only app/ tests/ alembic/`                                                           | ✅ clean                                                                   |
+| `validate_migrations.py --strict`                                                                   | ✅ single head (`243018e18e8f`, 922 revisions)                             |
+| `generate_schema_docs.py --check`                                                                   | ✅ `DATABASE_SCHEMA.md` already current                                    |
+| `check_route_permissions.py --strict`                                                               | ✅ 366 routes, 0 errors, 0 warnings                                        |
+| `pytest tests/ -k "membership_pipeline or recruitment_pause or candidate or applicant or prospect"` | ✅ 996 passed, 1 pre-existing environment-only skip (`py_vapid`), 0 failed |
+| `npm run typecheck`                                                                                 | ✅ 0 errors                                                                |
+| `npm run lint` (whole repo)                                                                         | ✅ 0 errors, 0 warnings                                                    |
 
 ---
 
