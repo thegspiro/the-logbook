@@ -62,6 +62,16 @@ else
     die "sha256sum or shasum is required"
 fi
 
+# A capture that runs backend code (a grader, a page renderer) needs a Python
+# with the backend's packages. Checked here, before narration is synthesized,
+# so a missing interpreter costs a second rather than a failed capture minutes
+# later with a bare ModuleNotFoundError.
+if grep -q VIDEO_BACKEND_PYTHON "$SHORT_DIR/capture.spec.ts"; then
+    BACKEND_PY=${VIDEO_BACKEND_PYTHON:-python3}
+    "$BACKEND_PY" -c 'import fastapi, pydantic, sqlalchemy' >/dev/null 2>&1 ||
+        die "$SHORT runs backend code and needs a Python with backend/requirements.txt installed: set VIDEO_BACKEND_PYTHON to one (now: $BACKEND_PY)"
+fi
+
 # --- Python environment (narration and the transcription check) -----------
 VENV="$HERE/build/.venv"
 STAMP="$VENV/.requirements.sha256"

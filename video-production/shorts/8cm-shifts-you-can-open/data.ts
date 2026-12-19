@@ -1,6 +1,6 @@
 import type { Route } from '@playwright/test';
 
-import { dayKey, zoneDay, zoned } from '../../lib/recorder';
+import { dayKey, zoned } from '../../lib/recorder';
 
 /**
  * Data for short 8CM. One week of Engine 1 day shifts that a firefighter can
@@ -11,7 +11,11 @@ import { dayKey, zoneDay, zoned } from '../../lib/recorder';
 export const ME = 'e2e-user-id'; // signIn's fixture user
 const DAY = 86_400_000;
 
-const today = zoneDay(0);
+// A fixed month, not the render date's: the narration names Wednesday and
+// Thursday for DRIVER_DAY and OPEN_DAY, which holds only in a month where the
+// 9th is a Wednesday. The capture pins the page clock to NOW, so nothing reads
+// the real date.
+const today = new Date(Date.UTC(2026, 11, 1));
 const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
 export const dayOf = (n: number) => new Date(monthStart.getTime() + (n - 1) * DAY);
 export const NOW = zoned(dayOf(8), 9, 0);
