@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-270 videos, 0 with a link.
+272 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -455,6 +455,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [02-training.md](../docs/training/02-training.md) › Approving a whole series at once _(2026-12-12)_
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who asked to be excused _(2026-12-05)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training, compliance and waivers, 2026-11-23
+- `8ch-reporting-lines-vertical.mp4`: See Who Reports to Whom
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › **Reporting Lines** _(2026-12-16)_
+  - Placed in [Module-Governance-Org-Chart.md](../wiki/Module-Governance-Org-Chart.md) › Governance — Organizational Chart
+- `8ci-waiver-report-vertical.mp4`: Every Waiver Request in One Report
+  - Placed in [02-training.md](../docs/training/02-training.md) › The Waiver Report _(2026-12-15)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)

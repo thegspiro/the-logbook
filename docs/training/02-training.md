@@ -4613,6 +4613,9 @@ Overview**. It shows:
 
 ### The Waiver Report _(2026-12-15)_
 
+<!-- video: 8ci-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** training officers (`training.manage`).
 
 **Training Administration → Records → Waiver Report** lists every waiver request in the
@@ -4620,6 +4623,8 @@ department, latest session first: the member, the session and its date, the
 status, when it was asked, and who decided it and when. Filter it by session
 dates and status, and **Export CSV** downloads the same rows, with times on the
 department's clock.
+**Export CSV** is greyed out while no request matches the filters, or while
+the end date is before the start date.
 
 The member's reason and category are not in the report or the file, because
 either can be medical. Open the request from **Waiver Requests** to read them.

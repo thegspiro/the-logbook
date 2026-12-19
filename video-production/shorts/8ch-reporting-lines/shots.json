@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CH",
+  "title": "See Who Reports to Whom",
+  "callout": "Members Admin → Reporting lines",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Who reports to whom in your department? On the Members admin page, tap the chart icon for Reporting lines.",
+      "caption": "Members Admin → Reporting lines"
+    },
+    {
+      "id": "sentence",
+      "say": "The chart is drawn from each member's Reports To, as of today. Eight members report to someone, in two lines.",
+      "caption": "8 members report to someone, in 2 lines"
+    },
+    {
+      "id": "warning",
+      "say": "Below that, a warning lists anyone whose supervisor is no longer a current member. Choose a new supervisor on each profile.",
+      "caption": "Their supervisor has left"
+    },
+    {
+      "id": "lines",
+      "say": "Each line starts at a member with nobody above them. Their direct reports sit beneath, with the date each one started.",
+      "caption": "Direct reports, and since when"
+    },
+    {
+      "id": "fold",
+      "say": "The arrow beside a name folds that branch away.",
+      "caption": "Fold a branch"
+    },
+    {
+      "id": "outside",
+      "say": "Not in a reporting line lists current members with no supervisor and nobody reporting to them.",
+      "caption": "Not in a reporting line"
+    },
+    {
+      "id": "close",
+      "say": "This page changes nothing. Every name opens the member's profile, where you set Reports To.",
+      "caption": "Change a line under Reports To"
+    }
+  ]
+}

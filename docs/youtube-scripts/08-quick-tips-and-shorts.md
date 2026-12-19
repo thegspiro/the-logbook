@@ -3403,3 +3403,130 @@ first "On the drill's attendance list, the member's Not Going now reads
 Excused"; the voice dropped both possessives (0.83 after six takes), so it now
 names the tab and the member. The attendance list is the event page's
 **Attendance** tab, not a separate page.]**
+
+---
+
+## SHORT 8CH: See Who Reports to Whom
+
+**Length:** 50 seconds
+**Extracted From:** Membership handbook, Member Profiles → Reporting Lines
+(#5327)
+**Audience:** Chiefs, membership officers, anyone who manages members
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Members Administration**; tap the **Reporting lines**
+icon (a small chart) beside the scanner icon under the title.]**
+
+> "Who reports to whom in your department? On the Members admin page, tap the
+> chart icon for Reporting lines."
+
+**[0:07 — SCREEN: **Reporting Lines**, and its opening sentence "As of Dec
+19, 2026: 8 members report to someone, in 2 lines."]**
+
+> "The chart is drawn from each member's Reports To, as of today. Eight
+> members report to someone, in two lines."
+
+**[0:14 — SCREEN: The yellow **Reporting to someone who is no longer a
+current member** box, naming Morgan Price.]**
+
+> "Below that, a warning lists anyone whose supervisor is no longer a current
+> member. Choose a new supervisor on each profile."
+
+**[0:22 — SCREEN: **Reporting lines**: Jordan Avery, "2 direct reports · 6 in
+all", with Casey Brooks and Taylor Ellis beneath, each with two reports and
+"Station 1 · since …".]**
+
+> "Each line starts at a member with nobody above them. Their direct reports
+> sit beneath, with the date each one started."
+
+**[0:30 — SCREEN: Tap the arrow beside Casey Brooks; that branch folds
+away.]**
+
+> "The arrow beside a name folds that branch away."
+
+**[0:34 — SCREEN: **Not in a reporting line**: "3 current members have no
+supervisor today and nobody reporting to them", Morgan Price among them.]**
+
+> "Not in a reporting line lists current members with no supervisor and
+> nobody reporting to them."
+
+**[0:40 — SCREEN: Back up to the folded chart.]**
+
+> "This page changes nothing. Every name opens the member's profile, where
+> you set Reports To."
+
+**Production:** new footage (#5327). Needs **members.manage**. The page is
+read-only; the capture asserts that nothing but GETs leave the browser. Every
+name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ch-reporting-lines`). Runs 50
+seconds with the end card. The way in is an icon-only button on the Members
+Administration header at every width (its name, **Reporting lines**, is its
+tooltip and accessible name), so the hook says "the chart icon"; the handbook
+now says so too. The members carry a station and no rank: the page prints
+`rank` exactly as the API sends it, which is the stored rank code
+(`fire_chief`), not the department's wording, so a filmed rank would have been
+either a code or a label the real endpoint never returns (reported as a bug,
+not fixed here; My Crew does the same). The warning box sits above the chart,
+not below it, so it comes second. Morgan Price, whose supervisor left, also
+appears under **Not in a reporting line**, as the service leaves her with no
+supervisor today. "Tap the arrow beside a name" was heard as "Attack the
+arrow", so the line now reads "The arrow beside a name folds that branch
+away".]**
+
+---
+
+## SHORT 8CI: Every Waiver Request in One Report
+
+**Length:** 40 seconds
+**Extracted From:** Script 5, Session Waiver Requests (December 2026 insert, #5289)
+**Audience:** Training officers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Training Administration, **Overview**. Tap **Records**, then
+**Waiver Report** in the Records pages strip; the **Session from**, **Session
+to** and **Status** filters and **Export CSV**.]**
+
+> "Want every waiver request, not just the ones waiting on you? In Training
+> Administration, open Records, then the Waiver Report."
+
+**[0:08 — SCREEN: The rows, latest session first: Sam Member · Company Drill ·
+**Pending**; Jordan Reyes · **Approved**, "decided … by Alex Tester"; Casey
+Ortiz · **Approved (Chief override)**.]**
+
+> "Each row shows the member, the session and its date, and the status. Below
+> that, when it was asked, and who decided it and when."
+
+**[0:16 — SCREEN: **Session from** set to a month back, **Status** set to
+**Denied**; the list narrows to two requests.]**
+
+> "Narrow it by session dates, or pick a status, like Denied."
+
+**[0:21 — SCREEN: The count line: "2 requests. The reason and category stay
+on each request."]**
+
+> "The reason and the category are left off, because either can be medical.
+> They stay on each request."
+
+**[0:27 — SCREEN: Tap **Export CSV**.]**
+
+> "Tap Export CSV for the same rows as a file, with times on the department's
+> clock. Each page you view, and each export, goes in the audit log."
+
+**Production:** new footage (the report of 2026-12-15). Needs
+**training.manage**; the server checks it on both the page and the export.
+Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ci-waiver-report`). Runs 41
+seconds with the end card. Tapping **Records** first opens **Submissions to
+Review**; **Waiver Report** is picked from the area's page strip. The date
+filters are labelled **Session from** and **Session to**, and **Status** starts
+on **Any status**. Each row also shows the session's start time, and an
+approval the Chief made on review reads **Approved (Chief override)**. The
+capture asserts the report's last read is `GET
+/training/waivers/requests/report` with exactly `date_from` and
+`status=denied` (plus `skip` and `limit`), and that **Export CSV** sends `GET
+…/report/export` with the same two filters and downloads a file. **Export
+CSV** is greyed out while no request matches. The browser saves the file as
+`session-waiver-requests.csv`, not the server's
+`training_waiver_requests.csv`.]**

@@ -2460,6 +2460,26 @@
       "heading": "## Training, compliance and waivers, 2026-11-23"
     }
   ],
+  "8ch-reporting-lines": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "**Reporting Lines** _(2026-12-16)_"
+    },
+    {
+      "file": "wiki/Module-Governance-Org-Chart.md",
+      "heading": "# Governance — Organizational Chart"
+    }
+  ],
+  "8ci-waiver-report": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### The Waiver Report _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Key Features"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
