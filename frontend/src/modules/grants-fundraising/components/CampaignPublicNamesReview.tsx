@@ -237,7 +237,10 @@ export const CampaignPublicNamesReview: React.FC<CampaignPublicNamesReviewProps>
                     onChange={() => toggle(entry)}
                   />
                 </label>
-                <div className="min-w-0 flex-1">
+                {/* A 10rem basis lets the buttons wrap under the name on a
+                    phone; from a zero basis the row never wrapped and the name
+                    was drawn a few letters to a line beside them. */}
+                <div className="min-w-0 flex-1 basis-40">
                   <p className="text-theme-text-primary text-sm font-medium break-words">{entry.name}</p>
                   <p className="text-theme-text-secondary text-sm">
                     Gift of {formatDate(entry.donationDate, tz)}{' '}
