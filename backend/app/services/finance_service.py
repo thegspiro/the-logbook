@@ -7125,25 +7125,24 @@ class FinanceService:
         The link is fixed when the report is created, so it is read without a
         lock; the later ``lock_purchase`` calls find the row already held.
         """
-        links = (
-            await self.db.execute(
-                select(
-                    ExpenseReport.purchase_request_id,
-                    ExpenseReport.reimbursement_payout_id,
-                ).where(
-                    ExpenseReport.id == er_id,
-                    ExpenseReport.organization_id == org_id,
-                )
+        pr_id = await self.db.scalar(
+            select(ExpenseReport.purchase_request_id).where(
+                ExpenseReport.id == er_id,
+                ExpenseReport.organization_id == org_id,
             )
-        ).first()
-        if links is None:
-            return
-        if links.purchase_request_id:
-            await lock_purchase(self.db, org_id, links.purchase_request_id)
+        )
+        if pr_id:
+            await lock_purchase(self.db, org_id, pr_id)
         # A reimbursement request's stage takes the same place, request
         # first (reimbursement_request_payouts).
-        if links.reimbursement_payout_id:
-            await lock_payout(self.db, org_id, links.reimbursement_payout_id)
+        payout_id = await self.db.scalar(
+            select(ExpenseReport.reimbursement_payout_id).where(
+                ExpenseReport.id == er_id,
+                ExpenseReport.organization_id == org_id,
+            )
+        )
+        if payout_id:
+            await lock_payout(self.db, org_id, payout_id)
 
     async def _refuse_while_claimed(
         self, pr: PurchaseRequest, org_id: str, action: str
