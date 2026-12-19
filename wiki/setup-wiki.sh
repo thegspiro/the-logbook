@@ -51,7 +51,10 @@ echo -e "${BLUE}Step 1: Cloning GitHub Wiki repository...${NC}"
 if [ -d "$WIKI_DIR" ]; then
     echo -e "${YELLOW}Wiki directory already exists. Updating...${NC}"
     cd "$WIKI_DIR"
-    git pull
+    # Named remote and branch: the clone .github/workflows/wiki-publish.yml
+    # prepares is not guaranteed an upstream, and a bare `git pull` stops
+    # there. A wiki's only branch is master.
+    git pull origin master
     cd - > /dev/null
 else
     echo "Cloning $WIKI_REPO_URL"
@@ -329,7 +332,9 @@ if git diff --staged --quiet; then
     echo -e "${YELLOW}No changes to commit${NC}"
 else
     # Commit changes
-    git commit -m "Update wiki pages - $(date '+%Y-%m-%d %H:%M:%S')"
+    # WIKI_COMMIT_MESSAGE lets the publishing workflow name the commit on
+    # main it published from; by hand, the timestamp is all there is to say.
+    git commit -m "${WIKI_COMMIT_MESSAGE:-Update wiki pages - $(date '+%Y-%m-%d %H:%M:%S')}"
 
     # Push to GitHub
     echo ""

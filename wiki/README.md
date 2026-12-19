@@ -69,6 +69,30 @@ current month's page; a new month starts a new page. The current one is
 
 ---
 
+## 🤖 Publishing Is Automatic
+
+A merge to `main` that changes anything under `wiki/`, or either of the two
+files the generated pages are built from (`docs/TROUBLESHOOTING.md`,
+`docs/ERROR_CODES.md`), publishes the wiki. The **Wiki Publish** workflow
+(`.github/workflows/wiki-publish.yml`) runs `setup-wiki.sh`, the same script
+described below, so a page merged to `main` appears on the Wiki tab a minute
+or two later with nothing to run by hand.
+
+- **Only `main` is published.** A pull request does not publish, and a manual
+  run from another branch is refused.
+- **To publish again without a change**, open Actions → Wiki Publish → Run
+  workflow, on `main`.
+- **Each wiki commit names the commit on `main` it came from**, so a page on
+  the wiki can be traced back to the change that produced it.
+- **An edit made on the Wiki tab itself is overwritten** by the next publish
+  of that page. Change the file under `wiki/` instead.
+- **If a publish fails**, the workflow run is red and the wiki keeps its
+  previous content. The script's own refusals (an uncommitted or symlinked
+  image, a hand-made `Troubleshooting.md`) fail the run with the same message
+  they print by hand.
+
+The script still works by hand, for a fork or a first-time setup:
+
 ## 🚀 Quick Setup (Automated)
 
 ### Method 1: Using the Setup Script (Recommended)
@@ -138,6 +162,9 @@ Visit: https://github.com/thegspiro/the-logbook/wiki
 ---
 
 ## 🔄 Updating the Wiki
+
+Merging to `main` publishes on its own; see
+[Publishing Is Automatic](#-publishing-is-automatic). To publish by hand:
 
 ### Automated Update
 
