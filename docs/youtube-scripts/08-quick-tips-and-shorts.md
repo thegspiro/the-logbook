@@ -7865,3 +7865,184 @@ Publishing help text on screen reads "closed sessions show the reason,
 authority and times only"; the capture asserts both. Withdrawing a copy and
 executive-session minutes are not filmed. 57 seconds of footage, 60
 with the end card.]**
+
+---
+
+## SHORT 8EL: Put Your History on the Website
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (Administration → Public Website, History
+pages section; History → Settings, which the page heads **Titles and
+Clearance**, → Public website)
+**Audience:** Website administrators, department historians, officers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Administration → **Public Website**, the **History pages**
+section; **Show the History pages** switched on.]**
+
+> "Want your history on the department's website? In Public Website
+> settings, turn on Show the History pages."
+
+**[0:07 — SCREEN: The note under it: "History has no part switched on for the
+public, so there is no History page on the website whatever this switch says.
+That is decided in History, under its public website settings." **Save
+changes**; "Saved. The website is published."; the note is still there.]**
+
+> "A note says History has no part on for the public, so there is no page
+> yet. Save changes anyway."
+
+**[0:16 — SCREEN: History's settings → **Public website** → **Show on the
+website**; **Honor Roll**, **Photos**, **Events**, **Timeline** and **Today
+in history** ticked, each saving as it is ticked.]**
+
+> "The parts are chosen in History's settings, under Public website. Tick the
+> honor roll, photos, events, the timeline, and Today in history."
+
+**[0:24 — SCREEN: Back on Public Website, the History pages section with the
+switch on and no note.]**
+
+> "Now the note is gone. This switch can hide History, but cannot show a part
+> History has off."
+
+**[0:30 — SCREEN: The visitor's **Our history** page: **Today in history**
+("December 19, 1926 · 100 years ago — Main Street firehouse dedicated", and a
+line-of-duty death on the same day in 1958), then links to **Timeline**,
+**Honor roll**, **Events** and **Photos and recordings**.]**
+
+> "Visitors find Our history: this day in earlier years, and a link to each
+> part."
+
+**[0:36 — SCREEN: **Honor roll**: two members, in the order of their deaths,
+one with the circumstances made public.]**
+
+> "The honor roll names the members who died in the line of duty."
+
+**[0:40 — SCREEN: **Photos and recordings**: a film and a recording, each
+listed by kind and year; the recording's own page has its details and no
+player.]**
+
+> "Only cleared public copies appear: no drafts, withdrawn records,
+> member-only fields, or edits awaiting clearance. Recordings are listed, not
+> played."
+
+**Production:** new footage. Needs **settings.manage** (Public Website) and
+**history.manage** (History's settings), with the Public Information and
+History modules on and the website published. The website's pages are the
+backend's `/history` handlers (`backend/app/api/public/site.py`), drawing
+each part through `website_history_parts` and `HistoryPublicService` from
+every record's cleared public copy.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8el-public-history-pages`). The
+website starts published with its History pages off and every History part
+off. The capture asserts the website PUT carries `show_history: true` with
+every other switch as it was, accepted by `PublicSiteSettingsUpdate`, and that
+the five ticks send exactly `{honor_roll: true}`, `{photos: true}`,
+`{events: true}`, `{timeline: true}` and `{today: true}` to `PUT
+/history/public-settings`, accepted by `HistoryPublicSettingsUpdate`; the
+note's presence is read from the backend's own `website_history_parts`. The
+visitor's pages are the handlers' own output (history_pages.py): each record
+is built from its live fields and a public one is given the cleared copy its
+service's `_public_snapshot` makes. A draft and a withdrawn event dated on
+today in earlier years, a fallen member left as a draft, a death's
+circumstances set to members only, an event edited after it was cleared and
+a draft photo are asserted absent from every page visited and from the
+timeline and Events list; the recording's page is asserted to carry no
+player, image or file link. Off camera, the History page is asserted Not
+Found before the parts are on, People and Documents (off in History) Not
+Found after, and the whole History page Not Found with the website's switch
+off and every part on. The timeline, people and article pages are not
+filmed. History's settings page is headed **Titles and Clearance** (its link
+on the History home reads **Titles, lists and clearance**), so the narration
+says "History's settings" rather than a label on screen; its Public website
+section is shown with the Public Portal on and keyed, since with the portal
+off it says "no website can reach History yet", which the department's own
+website does not depend on. 50 seconds of footage, 54 with the end card.]**
+
+---
+
+## SHORT 8EM: When an Applicant's Physicals Link Stops Working
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "The applicant's copy of the
+page" (2026-12-05), Medical Screening)
+**Audience:** Medical officers and recruitment officers who schedule
+screenings for applicants, and anyone an applicant calls when their link
+does not open
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The applicant's phone, signed out, on the page their
+screening email's button opened: **Physicals**, "Where your physical takes
+place, how to schedule it, and what to bring.", and the office.]**
+
+> "An applicant can't sign in, so the link in their screening email opens
+> their own copy of the Physicals page."
+
+**[0:07 — SCREEN: Scroll past **How to schedule** and **What to bring and how
+to prepare** to **Forms**: the Medical History Questionnaire with a
+**Download** button. No **Edit this page** anywhere.]**
+
+> "The same office and instructions. Forms download straight from the page,
+> and there's no Edit this page button."
+
+**[0:14 — SCREEN: Back to the top of the page.]**
+
+> "The link is personal. It names your department and that applicant, and it
+> works for 90 days from the email."
+
+**[0:20 — SCREEN: Cut: the page reloads with no connection. **Page
+Unavailable**: "The physicals information could not be loaded. Try again in a
+few minutes.", and a **Try again** button.]**
+
+> "If the page can't load, because of a network or server problem, it says
+> Page Unavailable."
+
+**[0:26 — SCREEN: Tap **Try again**; the Physicals page loads again.]**
+
+> "Tap Try again, and the page comes back. A working link is never called
+> dead."
+
+**[0:31 — SCREEN: Cut: the applicant has since been withdrawn. The page
+reloads to **Link No Longer Active**: "This link has expired or is no longer
+active. Contact the department for directions to your physical." No **Try
+again**.]**
+
+> "But once the applicant leaves the pipeline, or Medical Screening is turned
+> off, the link stops working at once."
+
+**[0:38 — SCREEN: Hold on **Link No Longer Active**.]**
+
+> "Every reason shows the same Link No Longer Active page. For an applicant
+> still in the pipeline, a new appointment sends a fresh link."
+
+**Production:** new footage (the page is `ApplicantPhysicalsPage` in
+`frontend/src/modules/medical-screening/pages/`, at `/physicals/:token`, fed
+by `GET /api/public/v1/physicals/{token}`; it shows **Link No Longer Active**
+for a 404, 400 or 422 and **Page Unavailable** with **Try again** for
+anything else, a dropped connection included. The route is
+`backend/app/api/public/screening_info.py`, whose `_organization_for` answers
+one 404 for a forged or expired token, an applicant who is not active, on
+hold or approved, or a department without Medical Screening; the token is
+`screening_info_links.sign`, good for `LINK_LIFETIME`, 90 days.) Not shown:
+the email itself (8DY shows it), the officer withdrawing the applicant or
+switching the module off, or the page before anything is posted.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8em-applicant-physicals-page`).
+Filmed signed out, as the applicant. The page's address is never on screen,
+and the code it is opened with, `EXAMPLE-not-a-real-link.demo-only-0000`, is
+not a token; the capture asserts every read carries it and that the form's
+**Download** link points at the public download route with the same code.
+Nothing on this page writes, so no request body is asserted. What the link
+does over its life is the backend's own decision: `link_checks.py` signs a
+token per case with `screening_info_links.sign` (never printed) and runs it
+through the route's `_organization_for`, and the capture asserts that active,
+on-hold and approved applicants and an 89-day-old link open the page, while
+withdrawn, rejected, inactive and converted applicants, the module switched
+off and a 91-day-old link are each the same `404 Not found`, which is what
+the page is served after the cut. **Page Unavailable** is filmed as an
+aborted request (no connection). The two cuts are reloads made with the
+recording paused, so the app's blank boot screen is not filmed. The closing
+line says "for an applicant still in the pipeline" because the scheduled
+email goes only to an applicant who is active, on hold or approved
+(`ScreeningScheduleNotices`): booking a withdrawn applicant a new appointment
+sends nothing. The callout reads "Their own link · 90 days". 47 seconds of
+narration, 51 with the end card.]**

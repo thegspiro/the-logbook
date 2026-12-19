@@ -489,6 +489,9 @@ the members' page. A record carried across to membership reminds the member.
 <!-- video: 8dy-applicant-screening-email-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8em-applicant-physicals-page-vertical.mp4 -->
+<!-- /video -->
+
 An applicant cannot sign in, so their email's button opens
 `/physicals/<token>`: the same page, headed **Physicals**, with no **Edit
 this page**, and its forms downloadable by the same token.

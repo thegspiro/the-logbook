@@ -2072,13 +2072,17 @@ rules there as well.
 
 #### The History pages _(2026-12-02)_
 
+<!-- video: 8el-public-history-pages-vertical.mp4 -->
+<!-- /video -->
+
 **Show the History pages** opens the website's **Our history** pages: a
 "Today in history" landing page and a page for each part of History that is
 public — the timeline, the honor roll, people, articles, events, photos,
-documents, apparatus and _(2026-12-07)_ stations. What each shows is decided in **History →
-Settings**, under its public website settings, the same switches the portal
-uses. The website's switch can hide History; it cannot show a part History
-has off. While History has no part on, this section says so.
+documents, apparatus and _(2026-12-07)_ stations. What each shows is decided
+in **History → Titles, lists and clearance → Public website**, the same
+switches the portal uses. The website does not need the Public Portal to be on
+_(2026-12-19)_. The website's switch can hide History; it cannot show a part
+History has off. While History has no part on, this section says so.
 
 Only each record's cleared public copy is shown. A draft, a withdrawn
 record, a member-only field or an edit still on the clearance list never

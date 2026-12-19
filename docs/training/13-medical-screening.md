@@ -1022,6 +1022,9 @@ The tab tells you how many files are listed now.
 
 ### The applicant's copy of the page _(2026-12-05)_
 
+<!-- video: 8em-applicant-physicals-page-vertical.mp4 -->
+<!-- /video -->
+
 An applicant has no account, so the scheduled-screening email sends them to a
 public copy of the Physicals page instead. It is headed **Physicals**, "Where
 your physical takes place, how to schedule it, and what to bring.", and shows
@@ -1035,9 +1038,11 @@ with no **Edit this page** button. Its forms download straight from the page.
   turns Medical Screening off.
 - **A link that no longer works** shows **Link No Longer Active**: "This link
   has expired or is no longer active. Contact the department for directions
-  to your physical." Every reason looks the same to the applicant. If the
-  applicant needs the page again, schedule or reschedule their screening to
-  send a new email, or give them the directions yourself.
+  to your physical." Every reason looks the same to the applicant. If an
+  applicant still in the pipeline needs the page again, schedule or reschedule
+  their screening to send a new email, or give them the directions yourself.
+  An applicant who has left the pipeline is sent no email, so give them the
+  directions yourself _(2026-12-19)_.
 - **If the page cannot load** (a network or server problem), it shows **Page
   Unavailable** with **Try again**, so a working link is never called dead.
 - **Before anything is posted**, the applicant reads "The department has not

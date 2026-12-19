@@ -3016,6 +3016,26 @@
       "heading": "## What is on it"
     }
   ],
+  "8el-public-history-pages": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### The History pages _(2026-12-02)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Public website _(2026-11-24)_"
+    }
+  ],
+  "8em-applicant-physicals-page": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### The applicant's copy of the page _(2026-12-05)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 6. The applicant's private link _(2026-12-05)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
