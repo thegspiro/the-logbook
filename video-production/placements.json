@@ -2966,6 +2966,26 @@
       "heading": "## Meeting Attendance Page _(2026-11-13)_"
     }
   ],
+  "8eg-screening-day-of-reminder": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "#### The reminder on the day _(2026-12-07)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 5a. The day-before reminder _(2026-12-05)_"
+    }
+  ],
+  "8eh-applicant-documents": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "#### Documents"
+    },
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "### Day to day"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

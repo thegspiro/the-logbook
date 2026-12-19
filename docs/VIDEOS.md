@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-321 videos, 0 with a link.
+323 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -613,6 +613,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8ef-meeting-attendance-page-vertical.mp4`: Who Came to Meetings, Before the Vote
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Meeting Attendance Page _(2026-11-13)_
   - Placed in [14-elections.md](../docs/training/14-elections.md) › The Meeting Attendance page _(2026-11-13)_
+- `8eg-screening-day-of-reminder-vertical.mp4`: The Reminder on the Day of a Physical
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › The reminder on the day _(2026-12-07)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 5a. The day-before reminder _(2026-12-05)_
+- `8eh-applicant-documents-vertical.mp4`: An Applicant's Documents
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Documents
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Day to day
 - `8f-new-member-vertical.mp4`: Add a New Member
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Adding Members
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor

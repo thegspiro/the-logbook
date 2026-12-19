@@ -445,6 +445,9 @@ scheduled_time_key)` is unique on `screening_schedule_notices`. A new time on
 <!-- video: 8ec-screening-day-before-reminder-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8eg-screening-day-of-reminder-vertical.mp4 -->
+<!-- /video -->
+
 A task (`medical_screening_appointment_reminders`, checked hourly, sending
 between 06:00 and 12:00 department time) emails a
 member or applicant whose screening is **Scheduled** for tomorrow, in the

@@ -706,6 +706,9 @@ already did.
 
 #### The reminder on the day _(2026-12-07)_
 
+<!-- video: 8eg-screening-day-of-reminder-vertical.mp4 -->
+<!-- /video -->
+
 Some appointments never get the day-before reminder: one booked after the
 previous morning's reminders went out, or one they skipped because its
 confirmation had just gone out. Those are emailed on the morning of the
@@ -725,8 +728,9 @@ day-before one.
   Screening Day-Of Reminder** under **Training & Certifications** in
   **Communications → Email Templates**. It is on by default. Switching it off
   does not affect the day-before reminder.
-- If you switch off the day-before reminder but leave this one on, every
-  appointment is reminded on the morning instead.
+- If you switch off the day-before reminder but leave this one on,
+  appointments are reminded on the morning instead, except one booked that
+  same day or one whose time has already passed by the run.
 
 #### The email an applicant gets _(2026-12-05)_
 

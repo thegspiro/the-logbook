@@ -1653,16 +1653,24 @@ More detail is in
 
 #### Documents
 
+<!-- video: 8eh-applicant-documents-vertical.mp4 -->
+<!-- /video -->
+
 The **Documents** area is in the applicant's drawer, below Linked Events.
 
-- **Upload** opens the file picker.
+- **Upload** opens the file picker, and the file is filed as an
+  **Application**. The button is there only when the current stage names no
+  documents of its own _(2026-12-19)_.
 - Each file can be up to **50 MB**. Allowed types are PDF, Word (DOC or DOCX),
   JPEG, PNG, GIF and HEIC. A HEIC photo is kept as a JPEG named `.jpg`
   _(2026-12-09)_, and every photo is kept without the hidden details a phone
   records, such as where it was taken (GIF since 2026-12-09); see
   [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload).
 - If the current stage needs certain documents, there is one button for each
-  one. A green tick shows that document is filed.
+  one instead, and the file is filed under that button's name. A green tick
+  shows that document has been filed **at this stage**. A document of the same
+  name filed at an earlier stage shows no tick and does not count towards this
+  one, so upload it again here _(2026-12-19)_.
 - Each file is listed with its type, its size and the date it arrived. Select
   its name to download it.
 - The bin icon removes a file filed by mistake. The Logbook asks you to confirm
@@ -1670,9 +1678,11 @@ The **Documents** area is in the applicant's drawer, below Linked Events.
 
 ![An applicant's documents — each with its type, size and upload date, and a link that downloads it](./images/01-31-applicant-documents.png)
 
-You can upload and remove documents only for **active** applicants. For a
-withdrawn or rejected applicant, the papers stay readable, because they are
-part of the record of the decision. But you can no longer change them.
+The drawer offers uploading and removing only for **active** applicants. For
+a withdrawn or rejected applicant, the papers stay readable, because they are
+part of the record of the decision, and the drawer no longer offers to change
+them _(2026-12-19: the server does not yet refuse such a change made outside
+the drawer)_.
 
 #### The Action Bar
 

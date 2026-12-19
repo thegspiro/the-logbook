@@ -7432,3 +7432,187 @@ words them; the attendance reason counts the rule's own last 12 meetings of
 any type, whatever period the page shows. The planned "Tap Meetings on a
 row" was heard as "Attack meetings", so the line names the Meetings button
 instead.]**
+
+---
+
+## SHORT 8EG: The Reminder on the Day of a Physical
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "The reminder on the day"
+(2026-12-07), Medical Screening; the sibling of SHORT 8EC)
+**Audience:** Medical officers and secretaries who look after the medical
+screening emails, and members who got a reminder on the morning itself and
+wonder why
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A member's phone, the email "Reminder: your appointment is
+today" from the department to Jordan Avery, received today at 8:20 AM. **Your
+Screening Is Today**, under the **Medical screening** chip.]**
+
+> "A physical booked after yesterday's reminders went out, or confirmed just
+> hours before them, still gets one: on the morning of the appointment."
+
+**[0:08 — SCREEN: "A reminder that your **Annual Physical** is scheduled for
+today, **December 22, 2026 at 1:30 PM**", the **Date** fact, **Where**,
+**Phone** and **Hours** from the Physicals page, and **Open the Information
+Page**.]**
+
+> "It goes out between six and noon department time, says today, and names
+> the screening, the time and the office."
+
+**[0:19 — SCREEN: An officer's phone, **Communications → Email Templates**,
+the **Training & Certifications** group, **Medical Screening Day-Of
+Reminder** selected, just below **Medical Screening Appointment
+Reminder**.]**
+
+> "It has its own template: Email Templates, Training and Certifications,
+> Medical Screening Day-Of Reminder."
+
+**[0:27 — SCREEN: The editor's heading: the template's name and its
+description, "Sent the morning of a medical screening that did not get its
+day-before reminder… Skipped when it was booked that same day or its time has
+already passed…", beside **Reset** and **Active**.]**
+
+> "It is skipped when the appointment was booked that same day, since the
+> confirmation is the reminder, or when its time has passed."
+
+**[0:34 — SCREEN: The same heading, the switch beside **Active**.]**
+
+> "Or for the day-before reasons: no email address, Training and
+> certification reminders off, or an applicant out of the pipeline."
+
+**[0:42 — SCREEN: Tap the switch; **Switch this email off?** "Medical
+Screening Day-Of Reminder will not be sent to anyone until you switch it back
+on." Tap **Switch off**: **Template deactivated** and **Off — not sent**. In
+the list, **Medical Screening Day-Of Reminder** reads **Off** and **Medical
+Screening Appointment Reminder** above it keeps its green dot.]**
+
+> "Each appointment is reminded once. Switch this one off, and the day-before
+> reminder still goes out."
+
+**Production:** new footage (the reminder is the second pass of
+`ScreeningAppointmentReminderService.process_reminders` in
+`backend/app/services/screening_appointment_reminder_service.py`, run by
+`run_medical_screening_appointment_reminders` in `scheduled_tasks.py`, checked
+every hour and sending only from 06:00 to before 12:00 on the department's
+clock (`SEND_FROM_HOUR`, `SEND_UNTIL_HOUR`). The day-of pass takes records
+**Scheduled** for today, skips any whose confirmation for that date went out
+since the department's midnight (`local_day_start_utc`), and any whose time is
+at or before the run's time (`passed_by`); a record with no time is not
+skipped for that. Both passes claim `(record, date)` on
+`screening_appointment_reminder_sends`, so a record the day-before pass
+reminded is not reminded again. The day-before pass skips a confirmation from
+the last 24 hours, which is what leaves an appointment to this one. The
+general skips — no address, **Training and certification reminders** muted,
+an applicant no longer in `OPEN_PROSPECT_STATUSES` — are shared (`_items`,
+`_send_pass`). The template is `DAY_OF_*` in
+`email_templates_medical_screening.py`; `is_switched_off` is asked per
+template type, so each pass has its own switch, which is `PUT
+/email-templates/{id}` with `is_active`.) Not shown: an applicant's copy (the
+same email with their private link, see 8DY), and switching off the
+day-before template, after which every appointment is reminded on the
+morning.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8eg-screening-day-of-reminder`).
+The email is the backend's own, built as for 8EC: `reminder.py` builds the
+context with the service's own `_context` for a member's Annual Physical
+today at 1:30 PM, renders the shipped `DAY_OF_TEMPLATE` default through
+`EmailTemplateService.render_default` (a department with no stored row), then
+the appearance step and CSS inliner `EmailService` applies; the capture
+asserts its subject, greeting, "today", the date and time, the office and the
+link, and that it carries none of a record's status words. The capture's
+clock is 08:20 on the appointment day, inside the window and before 1:30 PM,
+and the inbox header adds a "Received: today, 8:20 AM" line to say so. The
+template's name, description and bodies, and those of the day-before
+template shown beside it, are the shipped `DEFAULT_TEMPLATE_DEFS` entries,
+also from `reminder.py`. The capture asserts that **Switch off** sends exactly
+one `PUT /email-templates/tpl-screening_appointment_day_of` with
+`{is_active: false}`, and that the list then shows this template Off and the
+day-before one still Active. "Just hours before them" stands for the
+day-before pass's 24-hour rule, which 8EC states. The line "Each appointment
+is reminded once" moved from the skip beat to the last one, and the skip
+beats were cut, to bring a first cut of 55 seconds of narration down to 49
+(53 with the end card). The date is on a two-digit day of the month, since
+the email prints `%B %d, %Y`. No QR code is on screen.]**
+
+---
+
+## SHORT 8EH: An Applicant's Documents
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (handbook: Membership, Documents)
+**Audience:** Membership coordinators, applicant case managers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The applicant pipeline on a phone; an applicant on the
+**Background Paperwork** stage is opened, and the drawer scrolls past
+**Linked Events** to **Documents**.]**
+
+> "Tap the applicant to open them, and scroll past Linked Events to Documents."
+
+**[0:08 — SCREEN: "This step needs each of these before it can advance:"
+with a **Photo ID** button and a **Signed Application** button, in place of
+the plain **Upload**.]**
+
+> "This stage needs a photo ID and a signed application, so each has its own
+> button. The button you tap sets the type."
+
+**[0:15 — SCREEN: A driver's license scan already in the list, typed
+**Photo ID**, filed at the first stage; the **Photo ID** button has no
+tick.]**
+
+> "The license filed at the first stage gets no tick here. A required
+> document counts only when it's filed at this stage."
+
+**[0:23 — SCREEN: **Photo ID** tapped, a file chosen; the toast "… filed as
+Photo ID", and the button turns green with a tick.]**
+
+> "Tap Photo ID and choose the file. It's filed as a photo ID, and the button
+> turns green, with a tick."
+
+**[0:29 — SCREEN: The same for **Signed Application**; both buttons
+ticked.]**
+
+> "Do the same for the signed application. Both are ticked now, so the stage
+> is ready to advance."
+
+**[0:36 — SCREEN: The list, newest first: each file's name with a download
+icon, and under it its type, its size and the date it arrived.]**
+
+> "Each file shows its type, its size and the day it arrived. Tap a name to
+> download it."
+
+**[0:41 — SCREEN: The old license scan's bin icon; **Remove this
+document?**, **Remove document**; the toast "Document removed". Both ticks
+stay.]**
+
+> "The old copy isn't needed. Tap its bin icon, then Remove document."
+
+**Production:** new footage
+(`frontend/src/modules/prospective-members/components/ApplicantDocumentsSection.tsx`,
+in `ApplicantDetailDialog` below **Linked Events**). Needs work access to the
+applicant (`prospective_members.manage`, or a case-manager assignment) and an
+**active** applicant; anyone else sees the list without the buttons. Uploads
+are multipart `POST /prospective-members/prospects/{id}/documents` with
+`file`, `document_type` and the current stage as `step_id`; removal is
+`DELETE …/documents/{document_id}`. On a stage that names no documents (any
+other stage type, or a Document Upload stage with none listed) the section
+offers a single **Upload**, which files the document as "Application". The
+tick follows `_advance_prospect_step`: a required type counts only for a
+document whose `step_id` is that stage, compared after NFKC, trimming and
+case-folding.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8eh-applicant-documents`). The
+applicant Jamie Holloway on **Background Paperwork**, a Document Upload stage
+requiring "Photo ID" and "Signed Application", with a Photo ID filed at
+**Application Received** already on the record. The capture asserts each
+upload's multipart body (the file's name, type and size, the button's label
+as `document_type`, and `step-docs` as `step_id`) and that **Remove
+document** deletes only the old scan. The **Before advancing** panel above
+the action bar keeps reading "Upload 2 required documents before advancing"
+after both are filed: it states the stage's rule, not this applicant's
+progress, so the narration takes the ticks as the signal instead. The
+planned opening, "An applicant's papers are kept in their drawer", was heard
+as "and applicants' papers", and "Open the applicant's drawer" as "the
+applicants draw", so the line says "Tap the applicant to open them". 47
+seconds of footage, 51 with the end card.]**
