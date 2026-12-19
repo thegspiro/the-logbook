@@ -4205,6 +4205,9 @@ RSVP note.
 
 ### Requests nobody decides close after seven days _(2026-11-13)_
 
+<!-- video: 8er-undecided-requests-close-vertical.mp4 -->
+<!-- /video -->
+
 A member's request to be excused that nobody has approved or denied by seven
 days after the session closes on its own. Its status becomes **Expired**, the
 session counts as missed, and the member is told in the app and by email. It
@@ -4224,8 +4227,11 @@ saying the officers did not decide.
   date, closes the same way.
 - **Where you see it.** A pending request shows **Closes undecided on** and
   the date and time on the member's **My Waiver Requests** list, in the
-  approver's queue and on the request's own page. Expired requests are listed
-  with the decided ones.
+  approver's queue and on the request's own page (under **If nobody
+  decides**). The time is the department's midnight that ends the seventh
+  day, so a request whose last open day is a Monday reads "Closes undecided
+  on Tuesday … at 12:00 AM" _(2026-12-19)_. Expired requests are listed with
+  the decided ones.
 - **In the annual review** the waiver summary counts them as **expired**, on
   their own, not as denials.
 
@@ -6475,6 +6481,9 @@ later.
 
 ### Removing an Attachment _(2026-11-21)_
 
+<!-- video: 8es-removing-an-attachment-vertical.mp4 -->
+<!-- /video -->
+
 Select the bin icon beside a file, then **Remove file** to confirm (or
 **Keep it** to cancel). The file is deleted; the training record stays.
 
@@ -6494,9 +6503,12 @@ beside a removable file._
   type that is not allowed is refused even if it is renamed.
 - A voided (cancelled) record cannot take a new file: "A voided training
   record can't take new attachments" _(2026-11-20)_.
-- A record's file cannot be removed from this panel. It leaves only through
-  the department's retention period (for a file that came with a
-  self-report), the member's anonymisation or permanent deletion.
+- The certificate that came with an approved self-report, and any file on a
+  voided record, cannot be removed from this panel. They leave only through
+  the department's retention period (for a self-report's file), the member's
+  anonymisation or permanent deletion. Other files can be removed as
+  described in [Removing an Attachment](#removing-an-attachment-2026-11-21)
+  _(2026-12-19)_.
 - A file the retention period or the malware scan removed is listed as a note
   instead of a file — _"Certificate file removed under the department's
   retention policy on_ date _"_, or _"…removed by the malware scan on_ date _:

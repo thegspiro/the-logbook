@@ -13,7 +13,7 @@ training graders; a meeting request reaches ``meeting_attendees`` only when it
 is approved, ``grant_meeting_waiver``). The row, its log and its documents are
 kept like any other closed request.
 
-Driven daily by ``scheduled_tasks.run_attendance_waiver_expiry``, across every
+Driven hourly by ``scheduled_tasks.run_attendance_waiver_expiry``, across every
 department, both workflows.
 """
 

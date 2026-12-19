@@ -25,6 +25,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 <!-- video: 8ep-asking-for-more-information-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8er-undecided-requests-close-vertical.mp4 -->
+<!-- /video -->
+
 - **Training Requirements** — Hours, courses, certifications, shifts, calls,
   skills evaluations, checklists, and knowledge tests with annual, biannual,
   quarterly, monthly or one-time frequencies (plus rolling, certification-period
@@ -543,6 +546,9 @@ forecast print N/A where a requirement does not apply.
   a guessed time.
 
 ### Attachments
+
+<!-- video: 8es-removing-an-attachment-vertical.mp4 -->
+<!-- /video -->
 
 `POST /training/records/{id}/attachments` stores the uploaded file (≤25MB; PDF,
 JPEG, PNG, GIF, WEBP, HEIC converted to JPEG, DOC or DOCX, detected by magic

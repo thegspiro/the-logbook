@@ -8378,3 +8378,169 @@ rather than through the navigation. Cards show only the four-character
 preview the API returns and the unknown card an invented eight-character
 key. The handbook's list of outcomes omits **Already checked out**, which the
 app also shows. 44 seconds of narration, 48 with the end card.]**
+
+---
+
+## SHORT 8ER: When Nobody Decides a Waiver
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Requests nobody decides close
+after seven days" (2026-11-13), Training)
+**Audience:** Officers who decide members' requests to be excused from
+training sessions, and the members who make them
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone, on **Training → Waiver Requests** (**Attendance
+waiver requests**): under **Waiting for a decision (1)**, Taylor Brennan's
+request for Hose Advancement Drill · the date · Family, "Asked …", and
+"Closes undecided on Tuesday, December 22, 2026 at 12:00 AM" above
+**Pending**.]**
+
+> "A request to be excused that nobody decides doesn't wait forever. Waiver
+> Requests shows when each pending one closes undecided."
+
+**[0:08 — SCREEN: Tap the request: "Taylor Brennan asks to be excused",
+**Pending**, with **If nobody decides** and the same "Closes undecided on …"
+among the session, date, asked, waivers used, category and reason.]**
+
+> "On its page, If nobody decides gives the same time: the end of the
+> seventh day after the session, in your department's time zone."
+
+**[0:19 — SCREEN: Signed in as Taylor, **My Training**: open **My Waiver
+Requests**. Hose Advancement Drill, the date · Family, "Closes undecided on
+…", **Pending**.]**
+
+> "The member sees the same line on My Training. A request waiting on their
+> answer to a question closes the same way."
+
+**[0:25 — SCREEN: Taylor's inbox on the morning it closed: "Waiver request closed — Hose
+Advancement Drill", received 12:35 AM. "Your request to be excused from
+"Hose Advancement Drill" on December 14, 2026 was not decided within seven
+days of the session and has closed; the session counts as missed." and
+**View Request**.]**
+
+> "Then it closes. The session counts as missed, and the member is told in
+> the app and by email."
+
+**[0:35 — SCREEN: **My Training → My Waiver Requests** again: the request
+now reads **Expired**, with no closing line.]**
+
+> "It now reads Expired. Nobody can decide it, and the Chief's override
+> applies only to a denial."
+
+**[0:43 — SCREEN: Tap its title: the session's page, where the waiver card
+reads "The deadline to ask about this session has passed." and offers no
+**Request to be excused**.]**
+
+> "On the session's page, the deadline has passed. So answer, confirm or
+> withdraw before it closes."
+
+**Production:** new footage, no writes. `expires_at` is `expires_at_for` in
+`backend/app/services/attendance_waiver_service.py`, worded by
+`closesUndecidedText` (`frontend/src/utils/attendanceWaivers.ts`); the
+closing is `AttendanceWaiverExpiry` in
+`backend/app/services/attendance_waiver_expiry.py`, run hourly.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8er-undecided-requests-close`).
+Nothing is written, and the capture asserts that no request other than a GET
+reaches the API. The session is five days before the capture's morning; the
+closing time is the department's midnight that ends its seventh day after,
+shown as "… at 12:00 AM" on the eighth, and the capture asserts that exact
+text on the queue row, the request's page and My Waiver Requests. Every date
+shown has a two-digit day. The email is not a mock-up: `closed.py` renders it
+with the backend's own `expiry_notice` and `send_waiver_email` (the sweep's
+"View Request" button to the session, finished as `EmailService.send_email`
+finishes every message), with the `.invalid` decoy origin as the link; the
+capture asserts its subject, its one sentence, that the in-app notice carries
+the same words, and that it names no category or reason. After the closing,
+the mocks answer as the sweep leaves the request: **Expired**, no
+`expires_at` (sent for pending requests only), an "Expired undecided" log
+entry with no actor, and an eligibility answer that no longer names the
+request (its live key is cleared), refusing `deadline_passed`. The request's
+own page after closing, and the queue's **Decided and closed** list where an
+expired request moves, are not filmed. The narration avoids saying "My
+Waiver Requests", which the transcriber hears as "my waiver request". 50
+seconds of narration, 54 with the end card.]**
+
+---
+
+## SHORT 8ES: Remove a File From a Training Record
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Removing an Attachment"
+(2026-11-21), Training Record Attachments, Training)
+**Audience:** Members who put the wrong file on a training record, and the
+training officers they ask
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone, on the member's own **Training History**. Tap
+**Files** on the **Hazmat Operations Refresher** record; the **Attachments**
+dialog opens.]**
+
+> "Put the wrong file on a training record? You can take it off again. On
+> your Training History page, tap Files on the record."
+
+**[0:08 — SCREEN: Three files, each with **Download**. Only
+**drill-photo.jpg**, which the member uploaded, has a bin icon.]**
+
+> "A bin icon sits beside each file you may remove. As a member, that is
+> only a file you uploaded yourself."
+
+**[0:14 — SCREEN: **signed-roster.pdf**, uploaded by a training officer: no
+bin.]**
+
+> "The signed roster has no bin, because a training officer uploaded it.
+> Officers can remove any file uploaded to the record."
+
+**[0:21 — SCREEN: **refresher-cert.pdf**, which came with the member's
+approved self-report: no bin.]**
+
+> "The certificate that came with your approved self-report has no bin. The
+> approval rests on it, so it stays."
+
+**[0:29 — SCREEN: Tap the bin beside **drill-photo.jpg**. The dialog reads
+**Remove "drill-photo.jpg"?** — "The file is deleted from this training
+record. The record itself stays." — with **Keep it** and **Remove file**.]**
+
+> "Now tap the bin icon. Then tap Remove file to confirm, or Keep it to
+> cancel."
+
+**[0:34 — SCREEN: Tap **Remove file**. The toast reads **File removed**; the
+list keeps the roster and the certificate. Close the dialog: the record is
+still listed, 8 hrs.]**
+
+> "The file is deleted. The training record stays, with its hours and its
+> other files."
+
+**[0:39 — SCREEN: Tap **Files** on a **voided** Pump Operations Drill record:
+its file with **Download** and no bin, and "This record was voided. It keeps
+the files it has, but takes no new ones."]**
+
+> "Last, a record that was voided keeps all its files. There is no bin on any
+> of them."
+
+**Production:** new footage. The dialog is `RecordAttachmentsModal` in
+`frontend/src/pages/MemberTrainingHistoryPage.tsx`, reached from **Files** on
+`/members/:userId/training`. The bin shows only where the list's
+server-computed `can_remove` is true; the confirmation goes through
+`useConfirm()`, and **Remove file** sends `DELETE
+/api/v1/training/records/{record_id}/attachments/{entry_id}`, then re-reads
+the list. Who may remove what is `_removal_refusal` in
+`backend/app/api/v1/endpoints/training_enhancements.py`: nothing on a voided
+record, never a certificate an approved self-report copied onto the record,
+any other file for **training.manage**, and the record's member only a file
+whose `uploaded_by` is theirs. The removal is written to the audit log by
+ids only. Not shown: an officer's view of another member's record.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8es-removing-an-attachment`).
+Filmed as a member holding **training.view** only, on their own Training
+History; the capture asserts that no **Edit** is offered. The three files
+carry the `can_remove` the server would compute for that member, so the
+officer's rule is narrated over the roster rather than shown from an
+officer's phone. The capture asserts exactly one `DELETE
+/training/records/tr-hazmat/attachments/att-photo` with no body and no query,
+that the list is re-read without the photo and with no bin left, and that the
+voided record's dialog has no bin. The handbook's Edge Cases under the same
+section still say "A record's file cannot be removed from this panel",
+which the 2026-11-21 section above them contradicts. 45 seconds of narration,
+48 with the end card.]**

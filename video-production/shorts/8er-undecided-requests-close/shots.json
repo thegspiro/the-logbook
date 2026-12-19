@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8ER",
+  "title": "When Nobody Decides a Waiver",
+  "callout": "Waiver request → Closes undecided on …",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A request to be excused that nobody decides doesn't wait forever. Waiver Requests shows when each pending one closes undecided.",
+      "caption": "Closes undecided on …"
+    },
+    {
+      "id": "page",
+      "say": "On its page, If nobody decides gives the same time: the end of the seventh day after the session, in your department's time zone.",
+      "caption": "Seven days after the session"
+    },
+    {
+      "id": "member",
+      "say": "The member sees the same line on My Training. A request waiting on their answer to a question closes the same way.",
+      "caption": "My Training → My Waiver Requests"
+    },
+    {
+      "id": "email",
+      "say": "Then it closes. The session counts as missed, and the member is told in the app and by email.",
+      "caption": "The session counts as missed"
+    },
+    {
+      "id": "expired",
+      "say": "It now reads Expired. Nobody can decide it, and the Chief's override applies only to a denial.",
+      "caption": "Expired"
+    },
+    {
+      "id": "session",
+      "say": "On the session's page, the deadline has passed. So answer, confirm or withdraw before it closes.",
+      "caption": "Act before it closes"
+    }
+  ]
+}

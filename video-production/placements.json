@@ -3076,6 +3076,26 @@
       "heading": "## Where cards were tapped _(2026-10-24)_"
     }
   ],
+  "8er-undecided-requests-close": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Requests nobody decides close after seven days _(2026-11-13)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8es-removing-an-attachment": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Removing an Attachment _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Attachments"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
