@@ -81,6 +81,14 @@ describe('PublicWebsiteSettings', () => {
     expect(screen.getByRole('link', { name: /Organization Settings/ })).toHaveAttribute('href', '/settings?tab=forms');
   });
 
+  it('does not say the built-in website needs the portal', async () => {
+    mockGet.mockResolvedValue(settings({ portal_enabled: false }));
+    renderWithRouter(<PublicWebsiteSettings />);
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent(/Your department’s own website does not use the portal/);
+    expect(note).not.toHaveTextContent(/no website can reach History/);
+  });
+
   it('builds an iframe that names only the widget link', () => {
     expect(buildHistoryWidgetSnippet('https://logbook.example.org', TOKEN)).toBe(
       `<iframe src="https://logbook.example.org/embed/history/${TOKEN}" title="Today in history" style="width:100%;height:260px;border:0" loading="lazy"></iframe>`

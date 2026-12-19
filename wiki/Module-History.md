@@ -363,9 +363,15 @@ without new clearance.
 
 ## Public website _(2026-11-24)_
 
-The department's own website reads History through the **Public Portal**
-(`/api/public/v1/history`, with the portal's API key in `X-API-Key`). Only a
-record's cleared public copy is served, never the live record.
+<!-- video: 8el-public-history-pages-vertical.mp4 -->
+<!-- /video -->
+
+The department's built-in website reads History directly
+(`app/services/public_site_history.py`), and any other website reads it
+through the **Public Portal** (`/api/public/v1/history`, with the portal's API
+key in `X-API-Key`), so the portal's switch and key matter only to an outside
+website _(2026-12-19)_. Only a record's cleared public copy is served, never
+the live record.
 
 **Titles, lists and clearance → Public website** (`history.manage` or
 `settings.manage`):

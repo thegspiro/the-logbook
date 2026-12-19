@@ -140,14 +140,17 @@ export const PublicWebsiteSettings: React.FC = () => {
         Public website
       </h2>
       <p className="text-theme-text-secondary text-sm">
-        What your department&rsquo;s own website may show from History, through the Public Portal. Only records
-        published to the public are ever shown, as they were cleared.
+        What may be shown from History on the public website: your department&rsquo;s own website, and any other website
+        through the Public Portal. Only records published to the public are ever shown, as they were cleared.
       </p>
       {!portalReady && (
         <p className="alert-warning rounded-md p-3 text-sm" role="note">
+          {/* The built-in website reads History directly (public_site_history), never
+              through the portal, so only an outside website is cut off here. */}
           {settings.portal_enabled
-            ? 'The Public Portal has no active API key, so no website can reach History yet.'
-            : 'The Public Portal is switched off, so no website can reach History yet.'}{' '}
+            ? 'The Public Portal has no active API key, so no other website can reach History yet.'
+            : 'The Public Portal is switched off, so no other website can reach History yet.'}{' '}
+          Your department&rsquo;s own website does not use the portal.{' '}
           <Link to="/admin/public-portal" className="font-semibold underline">
             Open Public Portal settings
           </Link>

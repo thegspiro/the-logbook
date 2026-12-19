@@ -626,9 +626,9 @@ const PublicWebsiteSettingsPage: React.FC = () => {
           </div>
           <p className="text-theme-text-secondary text-sm">
             Shows the parts of History your department has made public: Today in history, the timeline, the honor roll,
-            people, articles, events, photos, documents and apparatus. Which parts, and which records, is decided in
-            History, and only each record’s cleared public copy is shown. This switch can hide them from the website; it
-            cannot show anything History has not made public.
+            people, articles, events, photos, documents, apparatus and stations. Which parts, and which records, is
+            decided in History, and only each record’s cleared public copy is shown. This switch can hide them from the
+            website; it cannot show anything History has not made public.
           </p>
           {!settings.history_parts_public && (
             <p className="alert-warning rounded-md p-3 text-sm" role="note">
