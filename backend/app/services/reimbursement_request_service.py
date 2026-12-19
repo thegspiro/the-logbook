@@ -19,7 +19,7 @@ other requests, so two submissions cannot both pass a per-year limit
 (pitfall #27).
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Optional
 
@@ -49,9 +49,10 @@ from app.models.reimbursement_request import (
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
-from app.models.user import User
+from app.models.user import Organization, User
 from app.schemas.reimbursement_request import (
     CompletionClaim,
+    CompletionDeadlineExtension,
     ReimbursementTypeCreate,
     ReimbursementTypeUpdate,
 )
@@ -74,6 +75,11 @@ from app.services.reimbursement_request_completion import (
     open_to_claim,
     read_answers,
 )
+from app.services.reimbursement_request_expiry import (
+    extend,
+    extension_refusal,
+    is_past_due,
+)
 from app.services.reimbursement_request_gates import (
     COUNTED_STATUSES,
     GATE_BLOCK,
@@ -94,6 +100,7 @@ from app.services.reimbursement_request_payouts import (
 from app.services.suspension_policy import is_suspended
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
+from app.utils.org_timezone import org_today
 
 ENTITY = ApprovalEntityType.REIMBURSEMENT_REQUEST
 NUMBER_PREFIX = "RR"
@@ -883,6 +890,12 @@ class ReimbursementRequestService:
             raise ValueError(
                 "Only an approved request with no claim waiting can be claimed"
             )
+        if is_past_due(request, await self.today_for(org_id)):
+            # The daily pass has not lapsed it yet; the deadline holds anyway.
+            raise ValueError(
+                "The deadline to send the completion claim has passed. Ask the "
+                "finance office to extend it"
+            )
         answers = read_answers(request.request_type, payload.answers)
         missing = missing_proof(request.request_type, request)
         if missing:
@@ -982,6 +995,44 @@ class ReimbursementRequestService:
         request.completion_return_reason = reason
         await self.db.flush()
         logger.info("Completion claim returned on reimbursement request {}", request.id)
+        return await self._reloaded(request_id, org_id)
+
+    async def today_for(self, org_id: str) -> date:
+        return org_today(await self.db.get(Organization, org_id))
+
+    async def extend_deadline(
+        self,
+        request_id: str,
+        org_id: str,
+        extender_id: str,
+        payload: CompletionDeadlineExtension,
+    ) -> ReimbursementRequest:
+        """Move the completion claim's deadline later, with a reason. Not on
+        a request that pays you: like verifying its claim, the decision is
+        someone else's."""
+        request = await self.get_request(request_id, org_id, for_update=True)
+        if request is None:
+            raise FinanceEntityNotFoundError("Reimbursement request not found")
+        if str(request.requested_by) == extender_id:
+            raise ValueError(
+                "Someone else must extend the deadline on your own request"
+            )
+        refusal = extension_refusal(
+            request, payload.due_on, await self.today_for(org_id)
+        )
+        if refusal:
+            raise ValueError(refusal)
+        extend(
+            request,
+            payload.due_on,
+            payload.reason,
+            extender_id,
+            datetime.now(timezone.utc),
+        )
+        await self.db.flush()
+        logger.info(
+            "Completion deadline extended on reimbursement request {}", request.id
+        )
         return await self._reloaded(request_id, org_id)
 
     # ========================================

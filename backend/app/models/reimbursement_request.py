@@ -87,6 +87,10 @@ class ReimbursementRequestStatus(str, enum.Enum):
     CANCELLED = "cancelled"
     # Every payout stage is paid; the request's hold is used up.
     PAID = "paid"
+    # The completion claim was not sent by the type's deadline after the
+    # course end date (owner decision 2026-12-16): what was still held is
+    # released, and any stage already paid stays paid.
+    EXPIRED = "expired"
 
 
 class CompletionState(str, enum.Enum):
@@ -161,6 +165,13 @@ class ReimbursementRequestType(Base):
         JSON, nullable=False, default=list
     )
     payout_stages: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    # Days after the course end date a member has to send the completion
+    # claim; null means an approval of this type never lapses. Copied onto
+    # each request as a date when it is approved, so a later edit here does
+    # not move a deadline already given to a member.
+    completion_window_days: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -330,6 +341,34 @@ class ReimbursementRequest(Base):
     )
     # Why the last claim was sent back; cleared when the member claims again.
     completion_return_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # The last day to send the completion claim: the course end date plus
+    # the type's window, set at approval. Null when the type has no window
+    # or the request gives no end date, and then it never lapses.
+    completion_due_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # The latest extension a finance manager gave, and why.
+    completion_due_extended_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    completion_due_extended_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_requests_due_extender",
+        ),
+        nullable=True,
+    )
+    completion_due_extension_reason: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True
+    )
+    # The deadline the member was last reminded of. A reminder goes once per
+    # deadline, so an extension, which moves the deadline, arms a new one.
+    completion_reminder_sent_for: Mapped[Optional[date]] = mapped_column(
+        Date, nullable=True
+    )
+    expired_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

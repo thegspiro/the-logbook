@@ -38,6 +38,9 @@ MAX_VENDORS = 50
 MAX_DOCUMENTS = 20
 MAX_COMPLETION_QUESTIONS = 20
 MAX_PAYOUT_STAGES = 10
+# How far ahead a type's completion window or an extended deadline may
+# reach: a bound on the input, not a business rule; no course runs this long.
+MAX_WINDOW_DAYS = 730
 MAX_MONEY = Decimal("9999999999.99")
 
 GateMode = Literal["block", "warn"]
@@ -202,6 +205,9 @@ class _TypeFields(BaseModel):
     payout_stages: Optional[list[PayoutStageDefinition]] = Field(
         None, max_length=MAX_PAYOUT_STAGES
     )
+    # Days after the course end date to send the completion claim; null
+    # means an approval of this type never lapses.
+    completion_window_days: Optional[int] = Field(None, ge=1, le=MAX_WINDOW_DAYS)
 
     @field_validator("preferred_vendors")
     @classmethod
@@ -290,6 +296,7 @@ class ReimbursementTypeResponse(UTCResponseBase):
     gates: dict = {}
     completion_questions: list[dict] = []
     payout_stages: list[dict] = []
+    completion_window_days: Optional[int] = None
     request_count: int = 0
     created_at: datetime
     updated_at: datetime
@@ -401,6 +408,17 @@ class CompletionDecision(BaseModel):
 class CompletionReturn(CompletionDecision):
     """Why a claim goes back to the member, which they are emailed."""
 
+    reason: str = Field(..., min_length=1, max_length=2000)
+
+    _reason = field_validator("reason")(_clean_label)
+
+
+class CompletionDeadlineExtension(BaseModel):
+    """A finance manager's later deadline for the completion claim, and why."""
+
+    model_config = _REQUEST_CONFIG
+
+    due_on: date
     reason: str = Field(..., min_length=1, max_length=2000)
 
     _reason = field_validator("reason")(_clean_label)
@@ -530,6 +548,11 @@ class ReimbursementRequestResponse(UTCResponseBase):
     completion_verified_at: Optional[datetime] = None
     completion_verified_by: Optional[str] = None
     completion_return_reason: Optional[str] = None
+    # The last day to send the completion claim; None when it never lapses.
+    completion_due_on: Optional[date] = None
+    completion_due_extended_at: Optional[datetime] = None
+    completion_due_extension_reason: Optional[str] = None
+    expired_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
     # Detail responses only.
@@ -547,6 +570,8 @@ class ReimbursementRequestResponse(UTCResponseBase):
     missing_proof: list[str] = []
     can_claim: bool = False
     can_verify: bool = False
+    # Whether the viewer may move the claim's deadline later.
+    can_extend_deadline: bool = False
     payouts: list[PayoutStageResponse] = []
     # Whether the viewer may attach a file now.
     can_attach: bool = False

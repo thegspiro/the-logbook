@@ -212,6 +212,22 @@ Nothing blocks a restart.
   re-run changes nothing. `alembic downgrade` drops the three columns and the
   prices entered since.
 
+### Reimbursement request deadlines (2026-12-19)
+
+Nothing blocks a restart.
+
+- **Migration `6c1e0b7d2f94`** adds a nullable `completion_window_days` to
+  `reimbursement_request_types`, the deadline, extension, reminder and
+  `expired_at` columns to `reimbursement_requests` (all nullable, no
+  backfill), and `expired` to the request status. Existing types have no
+  window, so no request already approved starts to lapse on upgrade.
+- **A new daily task**, `reimbursement_request_deadlines`, runs at 08:30
+  department time. A deployment that drives tasks from cron adds
+  `30 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=reimbursement_request_deadlines`.
+- **Downgrade refuses once a request has lapsed.** The previous release has
+  no status for it and would show it as approved, with its budget hold
+  already released. Restore the backup taken before the upgrade instead.
+
 ### Reimbursement request payouts (2026-12-19)
 
 Nothing blocks a restart.

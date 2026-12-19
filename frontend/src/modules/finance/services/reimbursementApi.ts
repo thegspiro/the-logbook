@@ -121,6 +121,15 @@ export const reimbursementRequestService = {
     return response.data;
   },
 
+  /** Move the completion claim's deadline later, with a reason (`finance.manage`). */
+  async extendDeadline(id: string, dueOn: string, reason: string): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/completion/deadline`,
+      { dueOn, reason }
+    );
+    return response.data;
+  },
+
   /** Raise the member's draft expense report for a payout stage. */
   async payStageToMember(id: string, position: number): Promise<ReimbursementPayoutPayment> {
     const response = await api.post<ReimbursementPayoutPayment>(

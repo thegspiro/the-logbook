@@ -58,6 +58,7 @@ from app.schemas.finance import ApprovalRoutePreviewResponse, ApprovalStepRecord
 from app.schemas.reimbursement_request import (
     MAX_PAYOUT_STAGES,
     CompletionClaim,
+    CompletionDeadlineExtension,
     CompletionDecision,
     CompletionReturn,
     GateResultResponse,
@@ -91,6 +92,7 @@ from app.services.reimbursement_request_completion import (
     missing_proof,
     open_to_claim,
 )
+from app.services.reimbursement_request_expiry import held_to_deadline, is_past_due
 from app.services.reimbursement_request_payouts import (
     STATE_READY,
     any_paid_or_paying,
@@ -255,6 +257,10 @@ def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
         completion_verified_at=request.completion_verified_at,
         completion_verified_by=request.completion_verified_by,
         completion_return_reason=request.completion_return_reason,
+        completion_due_on=request.completion_due_on,
+        completion_due_extended_at=request.completion_due_extended_at,
+        completion_due_extension_reason=request.completion_due_extension_reason,
+        expired_at=request.expired_at,
         created_at=request.created_at,
         updated_at=request.updated_at,
     )
@@ -348,10 +354,15 @@ async def _detail(
         (request.request_type.completion_questions if request.request_type else None)
         or []
     )
-    if open_to_claim(request):
+    # Past its deadline, a request waiting for the daily pass to lapse it (or
+    # held open by a payment under way) takes no claim, so none is offered.
+    claimable = open_to_claim(request) and not is_past_due(
+        request, await service.today_for(org_id)
+    )
+    if claimable:
         payload.missing_proof = missing_proof(request.request_type, request)
     payload.can_claim = (
-        open_to_claim(request)
+        claimable
         and may_change
         and await service.may_send_claim(request, str(viewer.id))
     )
@@ -360,6 +371,12 @@ async def _detail(
         and _manages(viewer)
         and not is_suspended(viewer)
         and may_review_claim(request, str(viewer.id))
+    )
+    payload.can_extend_deadline = (
+        held_to_deadline(request)
+        and _manages(viewer)
+        and not is_suspended(viewer)
+        and str(request.requested_by) != str(viewer.id)
     )
     # A held request in a locked year cannot be cancelled: releasing its
     # hold would change a figure the year's sign-off made final.
@@ -398,9 +415,11 @@ async def _payout_views(
     """The request's payout stages as the page shows them, with who may pay
     each now: the member raises their own report for a stage paid to them,
     and the finance office raises the check for one paid to the vendor."""
+    # A lapsed request shows the stages it paid before it lapsed.
     if request.status not in (
         ReimbursementRequestStatus.APPROVED,
         ReimbursementRequestStatus.PAID,
+        ReimbursementRequestStatus.EXPIRED,
     ):
         return []
     stages = planned_stages(request)
@@ -1013,6 +1032,51 @@ async def return_reimbursement_completion(
         raise _service_error(e)
     await db.commit()
     await send_completion_notice(db, returned, RETURNED)
+    return response
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/completion/deadline",
+    response_model=ReimbursementRequestResponse,
+)
+async def extend_reimbursement_completion_deadline(
+    request_id: str,
+    payload: CompletionDeadlineExtension,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Move the completion claim's deadline later, with a reason.
+
+    **Requires permission: finance.manage**
+
+    Only on an approved request with a deadline and no claim sent yet, and
+    not on a request that pays you. The new date must be later than the
+    current deadline and after today.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        extended = await service.extend_deadline(
+            request_id,
+            str(current_user.organization_id),
+            str(current_user.id),
+            payload,
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_deadline_extended",
+            event_category="finance",
+            severity="info",
+            event_data={
+                "request_number": extended.request_number,
+                "due_on": payload.due_on.isoformat(),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = await _detail(service, extended, current_user)
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
     return response
 
 

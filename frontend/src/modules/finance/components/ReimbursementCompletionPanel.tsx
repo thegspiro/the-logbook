@@ -8,10 +8,14 @@
  * proof still missing is its list (`missingProof`), not a rule worked out
  * here (CLAUDE.md pitfall #29). The server also reads each answer against
  * its question's kind; the form only shapes the input for it.
+ *
+ * The claim's deadline (`completionDueOn`) is the server's date, set at
+ * approval from the type's window; a finance manager may move it later
+ * (`canExtendDeadline`). A request that passed it shows as lapsed.
  */
 
 import React, { useId, useState } from 'react';
-import { CheckCircle, ClipboardCheck, Undo2 } from 'lucide-react';
+import { CalendarClock, CheckCircle, ClipboardCheck, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PromptDialog } from '@/components/ux/PromptDialog';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
@@ -19,6 +23,7 @@ import { useTimezone } from '@/hooks/useTimezone';
 import { formatCalendarDate, formatDateTime } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { reimbursementRequestService } from '../services/reimbursementApi';
+import { ReimbursementDeadlineDialog } from './ReimbursementDeadlineDialog';
 import {
   ReimbursementCompletionKind,
   ReimbursementCompletionState,
@@ -57,14 +62,34 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
   );
   const [returning, setReturning] = useState(false);
   const [returnError, setReturnError] = useState<string | null>(null);
+  const [extending, setExtending] = useState(false);
 
+  if (r.status === ReimbursementRequestStatus.EXPIRED) {
+    return (
+      <section className="card p-6" aria-labelledby={`${uid}-heading`}>
+        <h2 id={`${uid}-heading`} className="text-theme-text-primary text-lg font-semibold">
+          Completion
+        </h2>
+        <div className="alert-warning mt-2 text-sm" role="note">
+          <p className="font-medium">This approval lapsed.</p>
+          <p className="mt-0.5">
+            No completion claim was sent by {r.completionDueOn ? formatCalendarDate(r.completionDueOn) : 'the deadline'}
+            , so what was set aside for it on the budget was released. Anything already paid stays paid.
+          </p>
+        </div>
+      </section>
+    );
+  }
   // A paid request keeps its verified claim on show: it is paid only once the
   // claim is verified, and the answers are its record.
   if (r.status !== ReimbursementRequestStatus.APPROVED && r.status !== ReimbursementRequestStatus.PAID) return null;
   const claimed = r.completionState === ReimbursementCompletionState.CLAIMED;
   const verified = r.completionState === ReimbursementCompletionState.VERIFIED;
   const sentBack = r.completionState == null && Boolean(r.completionReturnReason);
-  if (!r.canClaim && !claimed && !verified && !sentBack) return null;
+  // The deadline matters until the first claim is sent; one sent in time and
+  // sent back has met it.
+  const deadline = r.completionClaimNumber === 0 ? (r.completionDueOn ?? null) : null;
+  if (!r.canClaim && !claimed && !verified && !sentBack && !(deadline && r.canExtendDeadline)) return null;
 
   const blankRequired = r.completionQuestions.filter((q) => q.required !== false && !(values[q.label] ?? '').trim());
   const claimBlocked = r.missingProof.length > 0 || blankRequired.length > 0;
@@ -110,6 +135,26 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
       <h2 id={`${uid}-heading`} className="text-theme-text-primary text-lg font-semibold">
         Completion
       </h2>
+
+      {deadline && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+          <p className="text-theme-text-primary flex items-center gap-2">
+            <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Send the completion claim by {formatCalendarDate(deadline)}, or the approval lapses.
+          </p>
+          {r.canExtendDeadline && (
+            <button type="button" onClick={() => setExtending(true)} className="btn-secondary text-sm">
+              Extend deadline
+            </button>
+          )}
+        </div>
+      )}
+      {deadline && r.completionDueExtensionReason && (
+        <p className="text-theme-text-secondary mt-1 text-sm">
+          Extended{r.completionDueExtendedAt ? ` ${formatDateTime(r.completionDueExtendedAt, tz)}` : ''}:{' '}
+          <span className="whitespace-pre-line">{r.completionDueExtensionReason}</span>
+        </p>
+      )}
 
       {verified && (
         <p className="text-theme-text-primary mt-2 flex items-center gap-2 text-sm">
@@ -251,6 +296,17 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
             Send completion claim
           </button>
         </form>
+      )}
+
+      {extending && (
+        <ReimbursementDeadlineDialog
+          request={r}
+          onClose={() => setExtending(false)}
+          onExtended={(next) => {
+            setExtending(false);
+            onChanged(next);
+          }}
+        />
       )}
 
       <PromptDialog

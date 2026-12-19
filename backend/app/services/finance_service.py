@@ -165,6 +165,7 @@ from app.services.grant_charges import (
     remove_finance_spend,
 )
 from app.services.reimbursement_request_budget import hold_on_approval, hold_planned
+from app.services.reimbursement_request_expiry import set_due_on
 from app.services.reimbursement_request_payouts import (
     assert_payable,
     assert_within_stage,
@@ -5778,6 +5779,8 @@ class FinanceService:
             # The stages are fixed now, from the type's plan as it stands.
             await self.db.refresh(entity, ["payouts", "request_type"])
             set_out_payouts(self.db, entity)
+            # The claim's deadline is fixed now too, from the type's window.
+            set_due_on(entity)
         elif entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             entity.status = PurchaseRequestStatus.APPROVED
             # Encumber budget
@@ -7653,14 +7656,25 @@ class FinanceService:
     async def _unsettle_report(self, er: ExpenseReport, org_id: str) -> None:
         """Undo ``_settle_report`` for a report whose check was voided: back to
         approved, its spend reversed and its purchase reopened with its
-        encumbrance, so another check can pay it."""
+        encumbrance, so another check can pay it.
+
+        A report paying a stage of a reimbursement request that has since
+        lapsed is cancelled instead: the lapse closed the request, so no
+        check could pay the report again, and an approved report left behind
+        would wait on the year's sign-off for ever."""
+        stage = None
+        if er.reimbursement_payout_id:
+            stage = await lock_payout(self.db, org_id, er.reimbursement_payout_id)
+        lapsed = (
+            stage is not None and stage[0].status == ReimbursementRequestStatus.EXPIRED
+        )
         deltas: dict[str, list[Decimal]] = {}
         for item in er.line_items:
             if item.budget_id:
                 deltas.setdefault(item.budget_id, [Decimal("0"), Decimal("0")])
                 deltas[item.budget_id][0] -= Decimal(str(item.amount))
                 # Approved again, so committed again.
-                if er.budget_committed_at is not None:
+                if er.budget_committed_at is not None and not lapsed:
                     deltas[item.budget_id][1] += Decimal(str(item.amount))
         reopened: Optional[PurchaseRequest] = None
         if er.purchase_request_id:
@@ -7672,10 +7686,8 @@ class FinanceService:
                 pr.status = reopened_status(pr)
                 pr.paid_at = None
                 reopened = pr
-        if er.reimbursement_payout_id:
-            request, payout = await lock_payout(
-                self.db, org_id, er.reimbursement_payout_id
-            )
+        if stage is not None:
+            request, payout = stage
             if payout.paid_at is not None:
                 if request.budget_id and request.budget_held_at is not None:
                     deltas.setdefault(request.budget_id, [Decimal("0"), Decimal("0")])
@@ -7693,7 +7705,7 @@ class FinanceService:
                 await remove_finance_spend(
                     self.db, org_id, FinanceEntityType.EXPENSE_LINE, item.id
                 )
-                if er.budget_committed_at is not None:
+                if er.budget_committed_at is not None and not lapsed:
                     await self._reserve_grant(
                         item.grant_budget_item_id, Decimal(str(item.amount)), org_id
                     )
@@ -7703,7 +7715,11 @@ class FinanceService:
                     Decimal(str(reopened.estimated_amount)),
                     org_id,
                 )
-        er.status = ExpenseReportStatus.APPROVED
+        if lapsed:
+            er.status = ExpenseReportStatus.CANCELLED
+            er.budget_committed_at = None
+        else:
+            er.status = ExpenseReportStatus.APPROVED
         er.paid_at = None
         er.payment_method = None
         # QuickBooks holds the report's entry under the voided check, whose

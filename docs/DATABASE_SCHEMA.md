@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**466 tables · 7060 columns · 1541 foreign keys**
+**466 tables · 7067 columns · 1542 foreign keys**
 
 ---
 
@@ -784,8 +784,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`reimbursement_request_documents`](#reimbursement_request_documents) | `ReimbursementRequestDocument` | 7 | A file attached to a reimbursement request, under one of its type's |
 | [`reimbursement_request_payouts`](#reimbursement_request_payouts) | `ReimbursementRequestPayout` | 10 | One stage of how an approved request is paid, set out from its type's |
-| [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 16 | A kind of reimbursement a department pre-approves, and its rules. |
-| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 35 | A member's request to be paid back for something they have yet to buy. |
+| [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 17 | A kind of reimbursement a department pre-approves, and its rules. |
+| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 41 | A member's request to be paid back for something they have yet to buy. |
 
 ### Scheduling_Module_Config
 
@@ -11651,6 +11651,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `gates` | JSON | no |  | `dict()` |  |
 | `completion_questions` | JSON | no |  | `list()` |  |
 | `payout_stages` | JSON | no |  | `list()` |  |
+| `completion_window_days` | INTEGER | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
@@ -11687,7 +11688,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `end_date` | DATE | yes |  |  |  |
 | `cost_lines` | JSON | no |  | `list()` |  |
 | `total_amount` | NUMERIC(12, 2) | no |  | `Decimal('0.00')` |  |
-| `status` | ENUM(`draft`, `pending_approval`, `approved`, `denied`, `cancelled`, `paid`) | no |  | `'draft'` |  |
+| `status` | ENUM(`draft`, `pending_approval`, `approved`, `denied`, `cancelled`, `paid`, `expired`) | no |  | `'draft'` |  |
 | `gate_warnings` | JSON | no |  | `list()` |  |
 | `submitted_at` | DATETIME | yes |  |  |  |
 | `approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -11704,6 +11705,12 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `completion_verified_at` | DATETIME | yes |  |  |  |
 | `completion_verified_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `completion_return_reason` | TEXT | yes |  |  |  |
+| `completion_due_on` | DATE | yes |  |  |  |
+| `completion_due_extended_at` | DATETIME | yes |  |  |  |
+| `completion_due_extended_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `completion_due_extension_reason` | TEXT | yes |  |  |  |
+| `completion_reminder_sent_for` | DATE | yes |  |  |  |
+| `expired_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -15531,7 +15538,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (540 references)
+### → `users` (541 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15942,6 +15949,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `reimbursement_request_types` | `created_by` | SET NULL | yes |
 | `reimbursement_requests` | `approved_by` | SET NULL | yes |
 | `reimbursement_requests` | `completion_claimed_by` | SET NULL | yes |
+| `reimbursement_requests` | `completion_due_extended_by` | SET NULL | yes |
 | `reimbursement_requests` | `completion_verified_by` | SET NULL | yes |
 | `reimbursement_requests` | `first_approved_by` | SET NULL | yes |
 | `reimbursement_requests` | `requested_by` | RESTRICT | no |
