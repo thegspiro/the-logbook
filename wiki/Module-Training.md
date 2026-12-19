@@ -22,6 +22,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 <!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ep-asking-for-more-information-vertical.mp4 -->
+<!-- /video -->
+
 - **Training Requirements** — Hours, courses, certifications, shifts, calls,
   skills evaluations, checklists, and knowledge tests with annual, biannual,
   quarterly, monthly or one-time frequencies (plus rolling, certification-period
@@ -123,7 +126,12 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   (**Request to be excused** on the event page; **My Training > My Waiver
   Requests**). Policy at **Training Administration > Settings & Data > Session
   Waivers**; deciders use **Training Administration > Records > Waiver Requests** or
-  `/attendance-waivers/{id}`, which never decides on load. Training officers
+  `/attendance-waivers/{id}`, which never decides on load. A decider can
+  **Ask for more information** instead (`POST /training/waivers/requests/{id}/request-info`,
+  one open question at a time); the request stays pending with a **Waiting on
+  member** badge, the member answers under My Waiver Requests
+  (`.../respond`), and deciding closes an open question _(2026-11-13)_.
+  Training officers
   (`training.manage`) see every request, its status and who decided it,
   latest session first, at **Training Administration > Records > Waiver
   Report**, filtered by session dates and status, with **Export CSV**; neither

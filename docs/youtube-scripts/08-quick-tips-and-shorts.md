@@ -8211,3 +8211,170 @@ the `LOOKUP_MEMBER` branch of `open_prospect_for_staff_entry`, and the card
 renders for `checkPermission('events.manage')` in `EventDetailPage.tsx`. The
 callout reads "Staffing & outreach → Guests → Add guest". 40 seconds of
 narration, 49 with the end card.]**
+
+---
+
+## SHORT 8EP: Ask Before You Decide a Waiver
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Asking a member for more
+information" (2026-11-13), Training)
+**Audience:** Officers who decide members' requests to be excused from
+training sessions
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone, on **Training → Waiver Requests** (**Attendance
+waiver requests**): under **Waiting for a decision (1)**, Riley Okafor's
+request for Ladder Operations Drill · the date · Work, **Pending**. Tap it:
+"Riley Okafor asks to be excused", with the session, date, category and
+reason.]**
+
+> "A request to be excused from training needs one more detail before you
+> decide? In Training, open Waiver Requests and tap the request."
+
+**[0:09 — SCREEN: Scroll to **Ask for more information**, above **Decide**:
+"The request stays pending. The member is told there is a question, by email
+and in the app, and the question itself is shown only here and to them."
+Type the question into **Your question**.]**
+
+> "Under Ask for more information, type your question. It is shown only on
+> the request, to the member and the officers who decide."
+
+**[0:17 — SCREEN: Tap **Ask the member**. The toast "Question sent to the
+member"; the request still reads **Pending**, the notice "Waiting on Riley
+Okafor's answer to the question asked … You can still decide without it.",
+and the question under **Questions and answers**. **Decide** is still
+there.]**
+
+> "Tap the Ask the member button. The request stays pending, and you can
+> still decide without the answer."
+
+**[0:23 — SCREEN: Scroll past **Decide** to **History**: "Asked for more
+information by Alex Tester", with the question.]**
+
+> "Every question and answer stays on the request's page. The member gets an
+> email and a notice, but never the question itself."
+
+**[0:33 — SCREEN: Signed in as Riley, **My Training**: **My Waiver Requests**
+is already open, the request **Pending**, "Alex Tester asked for more
+information before deciding:", the question, and **Your answer** ("Only you
+and the officers who decide your request can read it."). Type the
+answer.]**
+
+> "On My Training, the member finds their waiver requests already open, with
+> the question and a box for the answer."
+
+**[0:41 — SCREEN: Tap **Send answer**. The toast "Answer sent"; the question
+and the answer are listed beneath the request.]**
+
+> "They tap Send answer. Everyone who decides is told, the request is back in
+> their queue, and you may ask again."
+
+**Production:** new footage. An officer who decides training session waiver
+requests by position (no **training.manage**), on a pending request; then the
+member. **Ask the member** posts `POST
+/training/waivers/requests/{id}/request-info` with `{ note }`; **Send
+answer** posts `…/{id}/respond` with `{ note }` (`request_info` and `respond`
+in `backend/app/services/attendance_waiver_service.py`).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ep-asking-for-more-information`).
+The capture asserts that **Ask the member** sends exactly `{ note: <the
+question> }` to `…/request-info`, that **Send answer** sends exactly `{ note:
+<the answer> }` to `…/respond`, and that nothing else is written. The mocks
+answer as the response builder does: after the question the request stays
+pending with `info_requested_at` set, `can_request_info` false and
+`can_decide` still true; for the member `can_respond` is true, which is what
+opens **My Waiver Requests** by itself. The planned shot of the queue's
+**Waiting on member** badge was dropped: on a phone, that badge beside
+**Pending** squeezes the row's name and session to one word a line
+(`RequestRow` in `frontend/src/pages/training/AttendanceWaiverQueuePage.tsx`),
+so the fourth beat shows the request's **History** instead and the narration
+no longer mentions the badge. The email and notice to the member
+(`_notify_member_asked`) and the deciders' notice after the answer
+(`_prompt_deciders(..., answered=True)`) are not filmed; neither carries the
+question or the answer. "My Waiver Requests" in the narration was heard as
+"my waiver request" in most takes, so the line says "their waiver requests"
+and the caption carries the section's name. 47 seconds of narration, 52 with
+the end card.]**
+
+---
+
+## SHORT 8EQ: Who Tapped a Card
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Seeing who tapped a card"
+(2026-10-24), Events & Meetings)
+**Audience:** Officers who manage events, rooms and member ID cards, and are
+asked why a card did not check someone in
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone, on the page of the **Thursday Night Drill**, under
+way at 7:20 PM. Tap the **Attendance (4)** tab and scroll past the roster to
+**Card taps 4**.]**
+
+> "Taylor says their ID card would not check them in at the drill. On the
+> event page, open the Attendance tab and scroll to Card taps."
+
+**[0:08 — SCREEN: The 7:08 PM tap: **Card not active**, Taylor Brooks, ID
+card …7D02, **Check-in station · run by Pat Morgan**. Below it an **Already
+checked in** tap and a **Room kiosk · Training Room** check-in.]**
+
+> "Every card tap for this event is listed, refused ones too. Taylor's card
+> is not active, at the check-in station Pat Morgan ran."
+
+**[0:19 — SCREEN: **Events Admin → Card Check-ins**: the **Outcome**,
+**Reader**, **From** and **To** filters above taps from several events.
+Choose **Card not active** in **Outcome**; the list narrows to Taylor's tap
+and one at the Station 1 Business Meeting.]**
+
+> "For every event at once, Events Admin has Card Check-ins. Filter it by
+> outcome, reader or date."
+
+**[0:25 — SCREEN: **Card Readers**: "2 of 3 rooms have a reader turned on.
+Counts cover the last 7 days." The Training Room card: 23 taps · 2 refused ·
+the last tap, **Reader on** and **Recent taps**.]**
+
+> "Card Readers lists every room, whether its reader is on, and its kiosk
+> taps over the last seven days."
+
+**[0:34 — SCREEN: Tap **Recent taps** on the Training Room: its kiosk taps
+with member, card and event, including a **Refused** tap with no event and an
+**Unknown card**.]**
+
+> "Tap Recent taps to see who tapped at that room, and what happened."
+
+**[0:38 — SCREEN: Tap the Apparatus Bay's **Reader on** switch. It turns to
+**Reader off** with no question asked, and the toast reads "Badge check-in
+turned off".]**
+
+> "The switch beside a room turns its reader off, and the very next tap there
+> is turned away."
+
+**Production:** new footage. The section is `EventCardTapsCard` in
+`frontend/src/components/event-detail/`, rendered on the **Attendance** tab
+only for **events.manage**; it reads `GET /api/v1/nfc-activity/event-taps`
+with the event's id. **Card Check-ins** is `EventCardCheckinsTab`
+(`/events/admin?tab=card_checkins`), the same endpoint with no event id and
+the filters as query parameters. **Card Readers** is `CardReadersPage`
+(`/locations/card-readers`, `GET /nfc-activity/readers` and
+`…/readers/{id}/taps`); whose card a tap was is cleared by the server unless
+the viewer holds **members.manage_id_cards**. The switch is
+`PUT /api/v1/locations/{id}/badge-check-in` (**Write NFC check-in tags for
+rooms**); turning a reader on asks first, turning it off does not. A kiosk
+left running after its room is switched off is answered 403 on its next tap
+(`backend/app/api/public/display.py`). Not shown: turning a reader on, the
+**Only rooms with a reader on** filter, or the date filters in use.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8eq-who-tapped-a-card`).
+Filmed as an officer holding **events.manage**, **locations.manage**,
+**locations.manage_nfc_tags** and **members.manage_id_cards**, with the NFC
+ID Cards integration connected. The capture asserts that the event page's
+section asks for that event's taps (`event_id`, `limit=25`), that choosing
+**Card not active** sends `outcome=card_inactive` with no `event_id`, and
+that the switch sends exactly one `PUT
+/locations/loc-bay/badge-check-in` with `{enabled: false}` and opens no
+dialog. Card Check-ins and Card Readers are opened by address between shots
+rather than through the navigation. Cards show only the four-character
+preview the API returns and the unknown card an invented eight-character
+key. The handbook's list of outcomes omits **Already checked out**, which the
+app also shows. 44 seconds of narration, 48 with the end card.]**

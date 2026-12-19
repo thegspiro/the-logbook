@@ -3056,6 +3056,26 @@
       "heading": "### What gets written"
     }
   ],
+  "8ep-asking-for-more-information": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Asking a member for more information _(2026-11-13)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8eq-who-tapped-a-card": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Seeing who tapped a card _(2026-10-24)_"
+    },
+    {
+      "file": "wiki/Member-ID-Cards.md",
+      "heading": "## Where cards were tapped _(2026-10-24)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

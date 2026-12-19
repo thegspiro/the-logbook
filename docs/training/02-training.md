@@ -4336,11 +4336,14 @@ requests approved".
 
 ### Asking a member for more information _(2026-11-13)_
 
+<!-- video: 8ep-asking-for-more-information-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** anyone who decides a member's request to be excused.
 
 Sometimes a request needs one more detail before you can decide it. On the
-request's page (**Attendance waiver requests**, then the request), use **Ask
-for more information**, type your question and select **Ask the member**.
+request's page (the **Waiver Requests** tab, then the request), use **Ask for
+more information**, type your question and select **Ask the member**.
 
 - The request stays **pending**. The queue shows it with a **Waiting on
   member** badge, and its page says it is waiting on the member's answer.

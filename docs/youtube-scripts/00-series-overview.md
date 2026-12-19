@@ -283,6 +283,8 @@ services.
 | 8em | When an Applicant's Physicals Link Stops Working                                       | Standalone    |
 | 8en | Can't Make Training? Ask to Be Excused                                                 | Standalone    |
 | 8eo | Sign In a Walk-In Yourself                                                             | Standalone    |
+| 8ep | Ask Before You Decide a Waiver                                                         | Standalone    |
+| 8eq | Who Tapped a Card                                                                      | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

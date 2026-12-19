@@ -968,14 +968,19 @@ What matters for events:
 
 ### Seeing who tapped a card _(2026-10-24)_
 
+<!-- video: 8eq-who-tapped-a-card-vertical.mp4 -->
+<!-- /video -->
+
 Every ID-card tap, at a station or a room kiosk, is logged, including the ones
-that were refused. Three places show it:
+that were refused. A kiosk tap made while that room's reader or ID cards are
+switched off is turned away before it reaches the log _(2026-12-19)_. Three
+places show it:
 
 - **On the event page's Attendance tab**, officers who can **Manage all
-  events** see a **Card taps** section: each tap for this event, its outcome (**Checked in**,
-  **Checked out**, **Already checked in**, **Unknown card**, **Card not
-  active**, **Member not active** or **Refused**) and its reader (**Check-in
-  station** or **Room kiosk**).
+  events** see a **Card taps** section: each tap for this event, its outcome
+  (**Checked in**, **Checked out**, **Already checked in**, **Already checked
+  out**, **Unknown card**, **Card not active**, **Member not active** or
+  **Refused**) and its reader (**Check-in station** or **Room kiosk**).
 - **Events Admin → Card Check-ins** lists taps across all events, filterable by
   outcome, reader and date.
 - **Card Readers** (from **Locations**, **Check-In QR Codes** or the command

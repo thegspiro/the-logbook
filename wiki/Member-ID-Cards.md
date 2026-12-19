@@ -298,6 +298,9 @@ backfills existing cards and its downgrade restores them.
 
 ## Where cards were tapped _(2026-10-24)_
 
+<!-- video: 8eq-who-tapped-a-card-vertical.mp4 -->
+<!-- /video -->
+
 Read from the same tap log, seen from the place rather than the card
 (`/api/v1/nfc-activity`, in `UNCACHEABLE_PREFIXES`):
 
