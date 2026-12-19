@@ -659,6 +659,9 @@ totals, donations and restricted-fund balance keep working.
 
 ### Showing a campaign on the public website _(2026-12-05)_
 
+<!-- video: 8ea-campaign-on-public-website-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 If your department uses the Public Website, its Support page can list a

@@ -2906,6 +2906,26 @@
       "heading": "### Signed PDFs for a period"
     }
   ],
+  "8ea-campaign-on-public-website": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Showing a campaign on the public website _(2026-12-05)_"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8eb-voter-rules-by-member-type": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Voter Rules by Member Type _(2026-11-13)_"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Voter Rules by Member Type (Version 2) _(2026-11-13)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

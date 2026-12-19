@@ -251,6 +251,9 @@ Beyond standing, a member may also be restricted by:
 
 ### Voter Rules by Member Type (Version 2) _(2026-11-13)_
 
+<!-- video: 8eb-voter-rules-by-member-type-vertical.mp4 -->
+<!-- /video -->
+
 Since #4265 an election's `eligibility_rules`, and the department's defaults,
 are **version 2** (`{"version": 2, "types": {...}}`), defined in
 `app/services/voter_rules.py`. They replace both the version 1 election-wide

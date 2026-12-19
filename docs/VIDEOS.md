@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-315 videos, 0 with a link.
+317 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -595,6 +595,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election
+- `8ea-campaign-on-public-website-vertical.mp4`: Put a Campaign on Your Website
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Showing a campaign on the public website _(2026-12-05)_
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+- `8eb-voter-rules-by-member-type-vertical.mp4`: Who May Vote, by Member Type
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Voter Rules by Member Type (Version 2) _(2026-11-13)_
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › Voter Rules by Member Type _(2026-11-13)_
 - `8f-new-member-vertical.mp4`: Add a New Member
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Adding Members
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor

@@ -6890,3 +6890,176 @@ listing stands in for a phone's file viewer, which a recording cannot show.
 The narration says "review" for "evaluation" to keep the lines short. The
 **Preparing…** label shows for a moment after the dialog closes, as the
 narration for the next shot begins.]**
+
+---
+
+## SHORT 8EA: Put a Campaign on Your Website
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Showing a campaign on the
+public website" (2026-12-05), Grants & Fundraising)
+**Audience:** Fundraising managers (`fundraising.manage`)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A manager's phone, **Grants & Fundraising → Campaigns**.
+Rescue Equipment Fund, Active, with no **Marked for the public website**
+badge. Tap **Public website** on its card; the dialog **Rescue Equipment Fund
+on the public website** opens.]**
+
+> "Want a fundraising campaign on your department's website? On Campaigns, tap
+> Public website on its card."
+
+**[0:07 — SCREEN: Every box is unticked and **Figures the public may see** is
+greyed out. Tick **Show this campaign on the public website**; the figures
+become available.]**
+
+> "Everything starts off. Tick Show this campaign on the public website, and
+> its name and description are listed."
+
+**[0:13 — SCREEN: Under **Figures the public may see**, tick **Show the goal**
+and **Show the amount raised**. **Show a progress bar** stays unticked.]**
+
+> "Each figure is its own choice. Here we show the goal and the amount raised,
+> and leave the progress bar off."
+
+**[0:21 — SCREEN: Under **Donors**, **Say nothing about donors** is selected.
+Tap **Save**; the message **Campaign is marked for the public website**.]**
+
+> "Under Donors, leave the first choice, which says nothing about donors. Then
+> press Save."
+
+**[0:27 — SCREEN: The card now carries **Marked for the public website** and
+"Its own page on the website: /support/rescue-equipment-fund".]**
+
+> "The card is now marked for the public website, with the address of the
+> campaign's own page."
+
+**[0:32 — SCREEN: The department's public **Support us** page. Under **What
+we are raising for**, Rescue Equipment Fund with its description, "$12,450
+raised of $40,000", no progress bar, and **More about Rescue Equipment
+Fund**. The other, unmarked campaign is not listed.]**
+
+> "Visitors find it on the Support page, under What we are raising for, with
+> only the figures you chose."
+
+**[0:38 — SCREEN: Tap the campaign's name. Its own page: the name, the
+description, the same figure line, and **All the ways to support us**.]**
+
+> "Its name opens that page. Both stay up only while the campaign is Active
+> and the website lists fundraising goals."
+
+**Production:** new footage (`CampaignPublicWebsiteControl` in
+`frontend/src/modules/grants-fundraising/components/`, on each campaign card
+of `CampaignsPage` for `fundraising.manage`; **Save** sends all five choices,
+`publicPageEnabled`, `publicShowGoal`, `publicShowRaised`,
+`publicShowProgress` and `publicDonorDisplay`, in one `PUT
+/grants/campaigns/{id}`. Each defaults to off in `CampaignBase` and the model,
+and the create form sends none of them. The public pages are `support` and
+`support_campaign` in `backend/app/api/public/site.py`, which list a campaign
+only while it is marked, Active, and the website's **Show the Support page**
+and **List fundraising goals** are both on; the figures come from
+`goal_view` in `backend/app/services/public_site_fundraising.py`.
+`publicSlug` is set by the server from the name when the campaign is made and
+is never sent.)
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ea-campaign-on-public-website`).
+The website is already published with **Show the Support page** and **List
+fundraising goals** on, and no donation link, so no **Give with** button
+appears. The capture asserts that **Save** sends exactly `{ publicPageEnabled:
+true, publicShowGoal: true, publicShowRaised: true, publicShowProgress: false,
+publicDonorDisplay: 'off' }`, that the backend's own `CampaignUpdate` accepts
+it with those five fields set, and that nothing else writes. Both public
+pages are the backend's own `/support` and `/support/{slug}` handlers,
+rendered by the short's `campaign_pages.py` for the campaign as saved, with
+the database lookups answered from the capture's data and each listed
+campaign drawn by the service's own `goal_view`; before the save, off camera,
+the Support page is asserted to list no campaign and the campaign's address to
+answer Page not found. The pages are served at the backend's own prefix
+(`/public-site/…`); no address bar is on screen, so no origin is shown. The
+link to the campaign's page is followed after the tap rather than by it. The
+narration says "the first choice, which says nothing about donors" rather than
+the label **Say nothing about donors**, which the voice ran together as
+"saying nothing". The **Donors** choices and name review are covered by short
+8DF.]**
+
+---
+
+## SHORT 8EB: Who May Vote, by Member Type
+
+**Length:** 50 seconds
+**Extracted From:** Script 12, Elections Deep Dive, Who Can Vote (November 2026 insert, #4265 and #4270)
+**Audience:** Secretaries, election administrators
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A draft election's **Eligibility** section on a phone,
+headed **Voter rules by member type**, with **Kind of vote** and one row per
+member type below it.]**
+
+> "Who may vote is set for each member type. In the election's Eligibility
+> section, Voter rules by member type has a row for each."
+
+**[0:08 — SCREEN: The **Regular members** row: **May vote** **Yes**,
+**Waiting period** **No waiting period**, **Meeting attendance** **Not
+required.**; **Add attendance rule** adds **Attendance rule 1**, **Attended a
+number of recent meetings**, **6** out of the last **12** meetings.]**
+
+> "Each row has May vote, a waiting period and meeting attendance. On Regular,
+> tap Add attendance rule: six of the last twelve meetings."
+
+**[0:17 — SCREEN: **Probationary members**: **Waiting period** set to **Wait
+a number of months**; **Months** **12**, **Counted from** **Joining the
+department**.]**
+
+> "Probationary members wait twelve months, counted from joining the
+> department."
+
+**[0:22 — SCREEN: **Honorary members**: **May vote** set to **No**; the
+waiting period and attendance settings disappear.]**
+
+> "Set May vote to No for honorary members, and the rest of their row goes
+> away."
+
+**[0:27 — SCREEN: **Administrative members**, with its note "Applies on top
+of the row for the member's status: administrative members must meet
+both."]**
+
+> "Administrative and social members must meet their class row as well as the
+> row for their status."
+
+**[0:32 — SCREEN: **Why these rules differ from the defaults** filled in;
+**Save voter rules**; the toast **Voter rules saved**.]**
+
+> "These rules differ from Election Settings, so give the reason. Then tap the
+> Save voter rules button."
+
+**[0:40 — SCREEN: The **Voter Eligibility Roster** below, now **5 eligible /
+8 total**, filtered to **Ineligible**: "Honorary members may not vote", the
+probationary member's wait with the date she becomes eligible, and "Attended
+4 of the last 12 meetings; 6 required to vote".]**
+
+> "The roster is checked again. Filter it to Ineligible: each member shows the
+> rule that stops them."
+
+**Production:** new footage (`ElectionEligibilityRulesPanel` and
+`TypeRulesEditor` in `frontend/src/modules/elections/components/`, on an
+election's **Eligibility** section, shown to **elections.manage** while the
+election is a draft or taking nominations. **Save voter rules** sends `PATCH
+/elections/{id}` with `eligibility_rules` and `eligibility_override_reason`;
+the server requires the reason while the rules differ from the kind's
+defaults. Rows and reasons are `backend/app/services/voter_rules.py`:
+`member_row_keys` judges a member by their status row and, when
+administrative or social, their class row too; `row_wait_reason` and
+`attendance_check` word the roster's refusals.) Election Settings' defaults
+and **Kind of vote** are not shown.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8eb-voter-rules-by-member-type`).
+A special-meeting election on a dues increase whose rules, copied from
+Election Settings, let every type vote with no other rule. Three rows are
+changed (Regular, Probationary, Honorary), and the capture asserts the save
+sends exactly those three rows changed, every other row as it was, and the
+reason. **Add attendance rule** starts at 6 of the last 12 and **Counted
+from** at **Joining the department**, so neither is changed on screen. On a
+390px phone the attendance-rule menu beside its delete button shows only
+"Attended a number…". The roster reads "8 eligible / 8 total" for a moment
+after the save, until it is fetched again. The narration says "May vote" and
+lets the voice's "know" for "No" stand, which scores 0.94.]**

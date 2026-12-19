@@ -17,6 +17,9 @@ organization as well as on the permissions below.
 <!-- video: 8df-approving-donor-names-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ea-campaign-on-public-website-vertical.mp4 -->
+<!-- /video -->
+
 - **Grant opportunity library** — funding programs the department may apply
   to (agency, award range, match requirement, deadline type and date, category,
   required documents, federal program code), filterable by category and

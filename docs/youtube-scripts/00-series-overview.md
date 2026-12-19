@@ -268,6 +268,8 @@ services.
 | 8dx | Checked In Late by an Officer                                                          | Standalone    |
 | 8dy | Directions for an Applicant's Physical                                                 | Standalone    |
 | 8dz | Every Signed Review in One Download                                                    | Standalone    |
+| 8ea | Put a Campaign on Your Website                                                         | Standalone    |
+| 8eb | Who May Vote, by Member Type                                                           | Script 12     |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

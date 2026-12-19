@@ -742,6 +742,9 @@ item either, until an officer sets their class.
 
 ### Voter Rules by Member Type _(2026-11-13)_
 
+<!-- video: 8eb-voter-rules-by-member-type-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage elections.
 
 Each election carries its own voter rules. They decide who gets a ballot, who
