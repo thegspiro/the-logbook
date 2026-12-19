@@ -187,6 +187,18 @@ Test Records screen (SKT3-2): paged list, server-side search, date range
 defaulting to twelve months, Export disabled with a reason when the range is
 missing or over 366 days.]**
 
+**[PRODUCTION NOTE — 2026-12-19. Filmed as `16-training-08-test-records`
+(about 1:05), covering this beat, the NFPA line and the Needs Validation
+filter; the Delete / Void / Cancel rows stay with `15-skills-07-withdraw`.
+Differences from the lines above, which the narration follows the app on: the
+tab is **Skills Test Records**, under Training Administration → Evaluations;
+the filter is a **status** filter (All Statuses, Needs Validation, In
+Progress, Completed, Cancelled, Voided), not a result filter; the export takes
+the search, status and date range across every page, not just the page on
+screen, and writes one row per scored step; Export is also disabled when the
+start date is after the end date. The Needs Validation card opens the tab with
+no date range, so Export is disabled there until one is chosen.]**
+
 **[SCREEN: Show filtering and browsing test records]**
 
 > "This is your documentation for NFPA compliance — proof that your members are
@@ -959,6 +971,21 @@ Qualifications".]**
 is shown, its remove button is now **Withdraw**: the card stays on the profile
 marked **Withdrawn**, and only an officer's **Restore** brings it back. Do not
 narrate "remove it" over that button.]**
+
+**[PRODUCTION NOTE — 2026-12-19. Filmed as `16-compliance-06-withdraw`, about
+1:35 on its own, as an officer holding **Manage member profiles** (EMT is a
+built-in qualification, which a training manager alone cannot change). Where
+the app differs from the note above: **Withdraw** and **Restore** are icon
+buttons (the bin, and a circular arrow) whose names show only as their tooltip
+and accessible label, so the take hovers the bin before selecting it. The
+**Withdraw qualification?** dialog has an optional **Reason** and the buttons
+**Keep it** / **Withdraw**; the card then reads "Withdrawn _date_ by _name_:
+_reason_". **Restore qualification?** (**Leave withdrawn** / **Restore**)
+counts the card again only while completed training still supports it, and
+removes it otherwise; editing and saving a withdrawn card also brings it back,
+as a direct entry. An **Entered directly** card keeps **Remove** with no
+reason field and is deleted — unless completed training also supports it, in
+which case a **From a training record** line stays.]**
 
 **EDITOR:** Add 1:45 and re-time Chapters 2–4 and the clip table. Keep Script 15 as the canonical detailed skills-testing demonstration.
 

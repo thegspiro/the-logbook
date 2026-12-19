@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-260 videos, 0 with a link.
+262 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -788,6 +788,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `16-compliance-05-monthly-emails.mp4`: Monthly Training Emails
   - Placed in [02-training.md](../docs/training/02-training.md) › Monthly Training Emails _(2026-12-09)_
   - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › Monthly training emails
+- `16-compliance-06-withdraw.mp4`: Withdrawing a Qualification
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Entering Qualifications Directly
+  - Placed in [02-training.md](../docs/training/02-training.md) › Department Qualifications _(2026-12-11)_
 - `16-reports-00-completion.mp4`: Shift Completion Reports and Skill Scoring
   - Placed in [02-training.md](../docs/training/02-training.md) › Shift Completion Reports
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Shift Completion Reports
@@ -818,3 +821,6 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [02-training.md](../docs/training/02-training.md) › Online Knowledge Tests
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Knowledge Tests
   - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Build and publish a test
+- `16-training-08-test-records.mp4`: Test Records
+  - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Where to find it
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Test History

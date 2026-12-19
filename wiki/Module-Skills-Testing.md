@@ -27,6 +27,9 @@ under **Training Administration → Settings & Data → Practical Skills**.
 
 ## Where to find it
 
+<!-- video: 16-training-08-test-records.mp4 -->
+<!-- /video -->
+
 | Who                 | Where                                                                                                                                                                                                |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every member        | **Training → Skills Testing** (`/training/skills-testing`): **Available Tests** and **My Results** (a finished or voided result opens `/training/my-skill-tests/:testId`; one still running resumes) |

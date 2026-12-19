@@ -1,0 +1,63 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — DECEMBER 2026 INSERT",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 3",
+  "title": "Withdrawing a Qualification",
+  "callout": "Withdraw a card training earned, then restore it",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Two kinds of card",
+      "say": "On a member's profile, the Qualifications card lists what they are cleared for on a shift, and whether each one is in force today."
+    },
+    {
+      "id": "kinds",
+      "say": "Each line says where it came from. EMT came from a training record: Rowan completed a course that certifies it. Driver Operator was entered directly by an officer."
+    },
+    {
+      "id": "open",
+      "section": "Withdraw",
+      "say": "A card from a training record is not removed. Its button is Withdraw. Select it on EMT."
+    },
+    {
+      "id": "dialog",
+      "say": "The dialog says what that means. Rowan will no longer be cleared for the shift seats EMT unlocks. The card stays on the record as withdrawn, and completing the course again will not bring it back."
+    },
+    {
+      "id": "reason",
+      "say": "Give a reason if you like. It is optional, and it is kept on the card."
+    },
+    {
+      "id": "withdrawn",
+      "say": "Select Withdraw. The card now reads Withdrawn, with the date, who withdrew it, and the reason."
+    },
+    {
+      "id": "means",
+      "say": "Shift eligibility counts a withdrawn card on no date, whatever dates it carries. The training record behind it is not changed."
+    },
+    {
+      "id": "restore",
+      "section": "Restore",
+      "say": "Only an officer brings it back. Select Restore. It counts again for as long as Rowan's completed training supports it. If nothing supports it any more, it is removed instead."
+    },
+    {
+      "id": "restored",
+      "say": "Confirm with Restore, and EMT is In force again. Editing a withdrawn card and saving it also brings it back, as a direct entry."
+    },
+    {
+      "id": "manual",
+      "say": "A card entered directly is different. Its button still says Remove, and the dialog asks for no reason."
+    },
+    {
+      "id": "removed",
+      "say": "Remove it, and the entry is deleted. Only if completed training also supports it does a line stay, as one from a training record."
+    }
+  ]
+}

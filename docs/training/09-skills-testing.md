@@ -958,6 +958,9 @@ completed test to see:
 
 ### Test History
 
+<!-- video: 16-training-08-test-records.mp4 -->
+<!-- /video -->
+
 **Skills Test Records** can be filtered by:
 
 - **Status** — In Progress, Completed, Cancelled, Voided, or **Needs

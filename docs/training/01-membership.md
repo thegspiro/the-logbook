@@ -2201,6 +2201,9 @@ A member gets a qualification in one of two ways:
 
 ### Entering Qualifications Directly
 
+<!-- video: 16-compliance-06-withdraw.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage member profiles (the **Manage
 member profiles** permission in Role Management), for any qualification.
 Officers who can manage training can enter only the qualifications your

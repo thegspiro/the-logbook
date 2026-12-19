@@ -2463,5 +2463,25 @@
       "file": "wiki/Module-Elections.md",
       "heading": "### Ballot Definition Rules"
     }
+  ],
+  "16-compliance-06-withdraw": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Entering Qualifications Directly"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Department Qualifications _(2026-12-11)_"
+    }
+  ],
+  "16-training-08-test-records": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Test History"
+    },
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Where to find it"
+    }
   ]
 }

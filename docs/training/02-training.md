@@ -670,6 +670,9 @@ refresher — show a class count and a **Manage classes** action. See
 <!-- video: 16-compliance-04-qualifications.mp4 -->
 <!-- /video -->
 
+<!-- video: 16-compliance-06-withdraw.mp4 -->
+<!-- /video -->
+
 The Logbook comes with a fixed list of qualifications: Firefighter I and II,
 Driver / Operator, EMT, Advanced EMT, Paramedic, Officer in Charge, Driver
 Trainer and Officer Trainer. A department qualification is one you add
