@@ -7724,18 +7724,20 @@ shows no figure and cannot be marked N/A as a whole, and the builder hides
 the comment and data settings it does not use.
 
 On the evaluation, the item lists each goal the member's previous review on
-the same form set ("Goals set in the review for 2025 Annual Review"), and for
+the same form set ("Goals set in the review for" and the period's name), and for
 each one asks for a result: **Met**, **Partly met**, **Not met** or **No
 longer applies** (for a goal an assignment change made moot), with an
-optional **Comment**. You cannot submit your part until every goal has a
+optional **Comment on** that goal. You cannot submit your part until every goal has a
 result. If the item is in the self-evaluation, the member rates them too.
 
 - **The goals are copied into this evaluation** when it is drafted, and copied
-  again by **Update figures** until the evaluator locks their part. After
+  again by **Update figures**, run by the evaluator or a manager, until the
+  evaluator locks their part. After
   that, amending last year's review does not change them.
-- **Everyone who can read this evaluation sees the goals it rates**, including
-  an evaluator who cannot open last year's review (unlike the **Last review**
-  card). The department chose this so the record and its PDF carry the goals
+- **Everyone who reads this evaluation's content sees the goals it rates**,
+  including an evaluator who cannot open last year's review (unlike the **Last
+  review** card). A manager on that permission alone, and a supervisor before
+  the review is released to the member, are not sent them. The department chose this so the record and its PDF carry the goals
   they rate.
 - **The goals and results are printed on the PDF** and covered by the
   signatures, but **do not count toward any grade**.

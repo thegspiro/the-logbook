@@ -299,7 +299,11 @@ export interface ItemAnswer {
   comment?: string | null | undefined;
   example?: string | null | undefined;
   justification?: string | null | undefined;
-  /** A goal-review item's result for each goal the previous review set, keyed by that review's goals item. */
+  /**
+   * A goal-review item's result for each goal the previous review set, keyed
+   * `<goals item>:<goal id>`; an answer saved before 2026-11-22 uses the bare
+   * goals-item key.
+   */
   goal_ratings?: Record<string, GoalRating> | undefined;
   /** A Goals item's goals. An answer saved before goals were a list holds them as `text` instead. */
   goals?: GoalEntry[] | undefined;

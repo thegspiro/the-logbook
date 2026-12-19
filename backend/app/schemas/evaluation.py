@@ -837,7 +837,8 @@ class ItemAnswer(BaseModel):
     specific instance a level requires, ``justification`` the evaluator's
     reason for departing from the score the data suggested, and
     ``goal_ratings`` a goal-review item's result for each goal the previous
-    review set, keyed by that review's goals item, and ``goals`` a Goals
+    review set, keyed ``<goals item>:<goal id>`` (a bare goals-item key only
+    on an answer saved before 2026-11-22), and ``goals`` a Goals
     item's goals.
 
     A Goals item's canonical shape is ``goals``; ``save_part`` turns a
