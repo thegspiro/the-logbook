@@ -157,7 +157,7 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
                 >
                   {seat.isMine ? 'YOU' : memberInitials(seat.member.user_name)}
                 </span>
-                <span className="text-theme-text-primary min-w-0 truncate text-[13px] font-medium">
+                <span className="text-theme-text-primary min-w-0 text-[13px] font-medium break-words">
                   {seat.isMine ? 'You' : (seat.member.user_name ?? 'Assigned member')}
                 </span>
                 <span className="text-theme-text-muted ml-auto shrink-0 text-[11px] font-bold tracking-[0.08em] uppercase">
