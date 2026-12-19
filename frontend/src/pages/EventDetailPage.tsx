@@ -2489,6 +2489,7 @@ export const EventDetailPage: React.FC = () => {
             onOverrideCheckInChange={override.setOverrideCheckIn}
             overrideCheckOut={override.overrideCheckOut}
             onOverrideCheckOutChange={override.setOverrideCheckOut}
+            suggestedCheckOut={override.suggestedCheckOut}
             submitting={override.submitting}
             submitError={override.submitError}
             onSubmit={(e) => {

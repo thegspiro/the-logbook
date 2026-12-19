@@ -15,6 +15,8 @@ interface EventOverrideAttendanceModalProps {
   onOverrideCheckInChange: (value: string) => void;
   overrideCheckOut: string;
   onOverrideCheckOutChange: (value: string) => void;
+  /** The scheduled end, when the member has no check-out; null otherwise. */
+  suggestedCheckOut: string | null;
   submitting: boolean;
   submitError: string | null;
   onSubmit: (e: React.FormEvent) => void;
@@ -28,6 +30,7 @@ const EventOverrideAttendanceModal: React.FC<EventOverrideAttendanceModalProps> 
   onOverrideCheckInChange,
   overrideCheckOut,
   onOverrideCheckOutChange,
+  suggestedCheckOut,
   submitting,
   submitError,
   onSubmit,
@@ -95,6 +98,20 @@ const EventOverrideAttendanceModal: React.FC<EventOverrideAttendanceModalProps> 
             onChange={(val) => onOverrideCheckOutChange(val)}
             className="form-input mt-1 shadow-xs sm:text-sm"
           />
+          {suggestedCheckOut && !overrideCheckOut && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-theme-text-muted text-sm">
+                No check-out recorded. Left empty, they are credited until the event ends.
+              </p>
+              <button
+                type="button"
+                onClick={() => onOverrideCheckOutChange(suggestedCheckOut)}
+                className="touch:min-h-11 text-sm font-medium text-blue-700 underline dark:text-blue-300"
+              >
+                Use the scheduled end
+              </button>
+            </div>
+          )}
         </div>
 
         {overrideCheckIn && overrideCheckOut && (

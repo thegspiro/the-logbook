@@ -30,6 +30,8 @@ export const useOverrideAttendance = ({
   const [editingRsvp, setEditingRsvp] = useState<RSVP | null>(null);
   const [overrideCheckIn, setOverrideCheckIn] = useState('');
   const [overrideCheckOut, setOverrideCheckOut] = useState('');
+  // The scheduled end, offered when the member has no check-out.
+  const [suggestedCheckOut, setSuggestedCheckOut] = useState<string | null>(null);
   // What each box opened with, when that is already the credited time (an
   // override or the member's own tap). Left as it opened, the box is not
   // sent, so the save corrects only what the manager changed. A check-in box
@@ -59,20 +61,18 @@ export const useOverrideAttendance = ({
       setCreditedCheckIn(creditedIn ? checkIn : null);
       // Likewise the credited check-out: a tap after the end is credited to
       // the end, and pre-filling the tap would credit the minutes past it.
-      // With no check-out the box opens on the scheduled end, and that is
-      // what the backend credits anyway, so it is not sent unless changed.
-      // Sending it made fixing only the arrival of a member still at a
-      // running drill store a fixed duration to the scheduled end and show
-      // them as checked out, and the stored minutes outranked an earlier
-      // actual end at finalize.
+      // With no check-out the box opens empty, and empty is not sent: the
+      // backend credits a missing check-out to the event's effective end.
+      // Pre-filling the scheduled end hid that choice. Sent, it froze the
+      // minutes of a member still at a running drill and showed them as
+      // checked out; withheld, it silently dropped a manager's deliberate
+      // check-out at the scheduled end, and a drill that ran late credited
+      // the member to its actual end. The end is offered as a choice instead.
       const creditedOut = rsvp.override_check_out_at || rsvp.credited_check_out_at || rsvp.checked_out_at;
-      const checkOut = creditedOut
-        ? formatForDateTimeInput(creditedOut, timezone)
-        : officialEndTime
-          ? formatForDateTimeInput(officialEndTime, timezone)
-          : '';
+      const checkOut = creditedOut ? formatForDateTimeInput(creditedOut, timezone) : '';
       setOverrideCheckOut(checkOut);
       setCreditedCheckOut(checkOut);
+      setSuggestedCheckOut(!creditedOut && officialEndTime ? formatForDateTimeInput(officialEndTime, timezone) : null);
       setShowOverrideModal(true);
       setSubmitError(null);
     },
@@ -133,6 +133,7 @@ export const useOverrideAttendance = ({
     setOverrideCheckIn,
     overrideCheckOut,
     setOverrideCheckOut,
+    suggestedCheckOut,
     submitting,
     submitError,
     openModal,

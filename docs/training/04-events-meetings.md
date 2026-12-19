@@ -1065,6 +1065,13 @@ the pickers is only the difference between the two times as typed: it is not
 the figure that will be credited, and it can show a negative number for a
 check-out before the check-in, which the save then refuses.
 
+_(2026-12-19)_ For a member with no check-out, the **Check-out Time** box opens
+empty, with "No check-out recorded. Left empty, they are credited until the
+event ends." Leave it empty for someone still there, or to credit them to the
+event's end. Select **Use the scheduled end** (or set a time) for someone who
+left without tapping out: that time is saved as their check-out, so an event
+that ran late does not credit them past it.
+
 #### Members who check in early
 
 Check-in usually opens an hour before the event. So a member can tap their ID

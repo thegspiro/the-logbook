@@ -40,7 +40,10 @@ describe('useOverrideAttendance openModal', () => {
     act(() => result.current.openModal(rsvp()));
 
     expect(result.current.overrideCheckIn).toBe('2030-04-15T18:00');
-    expect(result.current.overrideCheckOut).toBe('2030-04-15T20:00');
+    // A missing check-out opens empty, with the scheduled end offered as a
+    // choice: a filled box read as a check-out the member never had.
+    expect(result.current.overrideCheckOut).toBe('');
+    expect(result.current.suggestedCheckOut).toBe('2030-04-15T20:00');
   });
 
   it('preserves overrides and recorded attendee times ahead of official defaults', () => {
@@ -221,7 +224,7 @@ describe('useOverrideAttendance handleSubmit', () => {
         })
       )
     );
-    expect(result.current.overrideCheckOut).toBe('2030-04-15T21:00');
+    expect(result.current.overrideCheckOut).toBe('');
     act(() => result.current.setOverrideCheckIn('2030-04-15T19:05'));
     await act(async () => {
       await result.current.handleSubmit(submitEvent);
@@ -229,6 +232,39 @@ describe('useOverrideAttendance handleSubmit', () => {
 
     expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
       override_check_in_at: '2030-04-15T19:05:00.000Z',
+    });
+  });
+
+  it('sends a check-out the manager sets to the scheduled end', async () => {
+    // A member who left at the scheduled end without tapping out, at a drill
+    // that ran late: the manager must be able to record the end as their
+    // check-out, or finalize credits them to the later actual end.
+    const { result } = renderHook(() =>
+      useOverrideAttendance({
+        eventId: 'event-1',
+        timezone: 'UTC',
+        officialStartTime: '2030-04-15T19:00:00Z',
+        officialEndTime: '2030-04-15T21:00:00Z',
+        onSuccess: vi.fn().mockResolvedValue(undefined),
+      })
+    );
+
+    act(() =>
+      result.current.openModal(
+        rsvp({
+          checked_in: true,
+          checked_in_at: '2030-04-15T19:00:00Z',
+          credited_check_in_at: '2030-04-15T19:00:00Z',
+        })
+      )
+    );
+    act(() => result.current.setOverrideCheckOut('2030-04-15T21:00'));
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
+      override_check_out_at: '2030-04-15T21:00:00.000Z',
     });
   });
 
