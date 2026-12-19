@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DL",
+  "title": "Admin Hours for Your Physical",
+  "callout": "Physicals → Mark done → Claim the time as admin hours",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want members credited for the time at their physicals? On the Medical Screening Info Page tab, choose a category under Credit physicals to.",
+      "caption": "Info Page → Credit physicals to"
+    },
+    {
+      "id": "save",
+      "say": "Then tap the Save page button. From then on, members are offered the hours.",
+      "caption": "Save page: members are offered the hours"
+    },
+    {
+      "id": "claim",
+      "say": "Now a member who marks their own physical done on the Physicals page can tick Claim the time as admin hours.",
+      "caption": "Mark done → Claim the time as admin hours"
+    },
+    {
+      "id": "times",
+      "say": "They enter when it started and finished, on the day it was done, and tap Mark done.",
+      "caption": "Started 9:30 AM, Finished 10:45 AM"
+    },
+    {
+      "id": "waiting",
+      "say": "The message says their hours are waiting for approval.",
+      "caption": "Your hours are waiting for approval"
+    },
+    {
+      "id": "pending",
+      "say": "The entry lands in Pending Review, like any hours a member types in. It is never approved automatically.",
+      "caption": "Admin Hours → Pending Review"
+    },
+    {
+      "id": "private",
+      "say": "Its description says only Department physical, so the approver never learns which screening it was, or how it went.",
+      "caption": "Only “Department physical”"
+    }
+  ]
+}

@@ -5571,3 +5571,170 @@ which reads the stats again: 32 / 48. **Close election** is asserted to POST
 cut ran 57 seconds; the Live line no longer reads out every row, and the
 closing line no longer adds that closing is final with secret ballots, which
 the confirmation says on screen.]**
+
+---
+
+## SHORT 8DK: When the Skill Sheet Won't Save
+
+**Length:** 44 seconds
+**Extracted From:** Standalone (Handbook 9, When the builder finds a problem,
+2026-11-23)
+**Audience:** Training officers who build skill sheets (**training.manage**)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Skills Testing → **New Template** on a phone, a sheet named
+"Forcible Entry — Inward Door" scrolled to its foot: **Section 2** ("Forcing
+the Door") is collapsed. Tap **Create Template**.]**
+
+> "Tap Create Template with something missing, and nothing is saved yet. The
+> builder shows you every problem instead."
+
+**[0:07 — SCREEN: The page jumps to Section 1's second criterion: an empty
+**Criterion Label** with "Give the criterion a label." under it.]**
+
+> "Each problem is marked on the control it belongs to. This criterion has no
+> label."
+
+**[0:12 — SCREEN: The top of the page: **Fix these and save again**, with
+"Section 1, Criterion 2: Give the criterion a label." and "Section 2,
+Criterion 1: At least one checklist item is required."]**
+
+> "At the top, Fix these and save again lists them all, each named by its
+> section and criterion."
+
+**[0:19 — SCREEN: Tap the second line. The page moves to Section 2, now open,
+its Checklist step's empty **Checklist Items (one per line)** box focused,
+"At least one checklist item is required." under it.]**
+
+> "Tap the second line. Section two was collapsed, but it holds a problem, so
+> it opened by itself."
+
+**[0:25 — SCREEN: Type "Halligan bar" and "Flat-head axe"; the note under the
+box goes. Back up to Section 1, Criterion 2, type "Tries the door before
+forcing it"; its note and the list at the top go.]**
+
+> "Type the checklist items, then the missing label. Each mark clears as you
+> fix it."
+
+**[0:34 — SCREEN: Tap **Create Template**. "Template created", and the page
+becomes **Edit Template** with **Save Draft** and **Publish**.]**
+
+> "Tap Create Template again. With nothing flagged, the sheet is saved as a
+> draft."
+
+**Production:** new footage (`validate` and `showProblems` in
+`frontend/src/pages/SkillTemplateBuilderPage.tsx`, the list is
+`frontend/src/components/ux/ErrorSummary.tsx`; `POST
+/training/skills-testing/templates` in
+`backend/app/api/v1/endpoints/skills_testing.py`, which stores a new
+template as a draft). A new template is not sent until nothing is flagged.
+An existing one saves what it can, which this short does not show: see the
+handbook section for **Template saved, except …**.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dk-skill-sheet-builder-problems`).
+The sheet is built off camera: name, category **Fire Operations**, passing
+percentage 80, Section 1 "Size-Up" with a critical Pass / Fail step "Checks
+the door for heat" and a second step left without a label, and Section 2
+"Forcing the Door" with one Checklist step "Sets up the tools" and no items,
+then collapsed. The first **Create Template** is asserted to send nothing.
+The second is asserted to POST `/training/skills-testing/templates` with
+exactly the builder's payload (both sections, the new label, and
+`checklist_items: ["Halligan bar", "Flat-head axe"]`), and the page moves to
+`/training/skills-testing/templates/tpl-forcible/edit`. On a phone the second
+line of the list wraps, and the middle of the inline link falls beside its
+text, so the capture sets that one link to `inline-block` before tapping it;
+nothing else on the page is changed. The marks are red notes under each
+control; the control itself is not outlined, so the narration says "marked",
+not "outlined in red".]**
+
+---
+
+## SHORT 8DL: Admin Hours for Your Physical
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Hours from a member's own
+physical" (2026-12-07), Admin Reports, and "Booking and marking done your own
+physical", Medical Screening)
+**Audience:** Officers who manage screenings (**medical_screening.manage**) or
+approve admin hours (**admin_hours.manage**), and every member who records
+their own physical
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, **Medical Screening → Info Page** tab,
+scrolled to **Admin hours**: "When a member marks their own physical done,
+they can claim the time they spent as admin hours in this category…" **Credit
+physicals to** reads "Don't offer admin hours". Choose **Health & Wellness**.]**
+
+> "Want members credited for the time at their physicals? On the Medical
+> Screening Info Page tab, choose a category under Credit physicals to."
+
+**[0:07 — SCREEN: Tap **Save page**. "Information page saved".]**
+
+> "Then tap the Save page button. From then on, members are offered the
+> hours."
+
+**[0:15 — SCREEN: A member's phone, the **Physicals** page. **Your
+physicals**: Annual Physical, "Due by" a date three weeks out, with **Set
+date** and **Mark done**; Drug Screening, up to date. Tap **Mark done**. "Mark
+it done", **Date it was done** today. Tick **Claim the time as admin hours**
+("Waits for approval like any hours you enter, and says only 'Department
+physical'.").]**
+
+> "Now a member who marks their own physical done on the Physicals page can
+> tick Claim the time as admin hours."
+
+**[0:20 — SCREEN: **Started** 9:30 AM, **Finished** 10:45 AM. Tap **Mark
+done**.]**
+
+> "They enter when it started and finished, on the day it was done, and tap
+> Mark done."
+
+**[0:27 — SCREEN: "Marked done. Your hours are waiting for approval." Annual
+Physical now reads "Up to date until" a year on.]**
+
+> "The message says their hours are waiting for approval."
+
+**[0:30 — SCREEN: The officer's phone, **Admin Hours**, **Pending Review**
+(1): Riley Brennan — Health & Wellness, today, 1h 15m, Manual, with **Edit**,
+**Approve** and **Deny**.]**
+
+> "The entry lands in Pending Review, like any hours a member types in. It is
+> never approved automatically."
+
+**[0:37 — SCREEN: Hold on the entry's description: "Department physical".]**
+
+> "Its description says only Department physical, so the approver never learns
+> which screening it was, or how it went."
+
+**Production:** new footage (`ScreeningInfoPageForm` and
+`MyScreeningDoneDialog` in `frontend/src/modules/medical-screening/components/`;
+`PendingReviewTab` in `frontend/src/modules/admin-hours/components/`;
+`PUT /medical-screening/info` and `POST
+/medical-screening/my/screenings/{id}/complete` in
+`backend/app/api/v1/endpoints/medical_screening.py`;
+`ScreeningSelfService.mark_done` and `HOURS_DESCRIPTION` in
+`backend/app/services/screening_self_service.py`, which hands the hours to
+`AdminHoursService.create_manual_entry`, where a typed-in entry is always
+pending). **Claim the time as admin hours** shows only while the page names an
+active category. The times are read in the department's timezone and must fall
+on **Date it was done**; the usual admin-hours checks (no overlap, at most 24
+hours, nothing in the future) apply. No screening result appears anywhere.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dl-hours-for-your-physical`).
+One user plays the officer, with **medical_screening.manage** and
+**admin_hours.manage**, and Riley Brennan, an invented member with no
+medical-screening permission, is the member; the officer is not the member
+because an approver cannot approve their own entry. The browser's clock is
+fixed at 2 PM, since a claimed time in the future is refused. **Save page** is
+asserted to PUT `/medical-screening/info` with `admin_hours_category_id:
+"cat-wellness"` and the page's other fields as loaded; the member's
+`my/screenings` then reports `claims_admin_hours: true`, as `list_mine` does.
+**Mark done** is asserted to POST
+`/medical-screening/my/screenings/req-annual-physical/complete` with exactly
+`{ completed_date, hours_start, hours_end }`, the two times as the UTC
+instants of 9:30 and 10:45 AM Central on that day. Pending Review is read
+with `status=pending` (asserted) and the entry is mocked as
+`create_manual_entry` writes it. The member has no booked appointment, so
+**Started** opens empty rather than filled from the booking time. The plan's
+save line gained "From then on, members are offered the hours", which covers
+the cut to the member's phone instead of a silent hold.]**

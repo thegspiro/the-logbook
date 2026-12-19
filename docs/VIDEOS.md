@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-299 videos, 0 with a link.
+301 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -544,6 +544,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8dj-voting-on-a-phone-vertical.mp4`: Run the Vote From Your Phone
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › In-App Ballot
   - Placed in [14-elections.md](../docs/training/14-elections.md) › On a phone, at the meeting _(2026-11-16)_
+- `8dk-skill-sheet-builder-problems-vertical.mp4`: When the Skill Sheet Won't Save
+  - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Building a skill sheet
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › When the builder finds a problem _(2026-11-23)_
+- `8dl-hours-for-your-physical-vertical.mp4`: Admin Hours for Your Physical
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Hours from a member's own physical _(2026-12-07)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4a. Booking and marking done your own _(2026-12-07)_
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election

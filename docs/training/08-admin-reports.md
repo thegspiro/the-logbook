@@ -2374,6 +2374,9 @@ appear, and the QR code still works.
 
 ### Hours from a member's own physical _(2026-12-07)_
 
+<!-- video: 8dl-hours-for-your-physical-vertical.mp4 -->
+<!-- /video -->
+
 If your department wants members credited for time at their physicals, open
 **Administration → Members → Medical Screening → Info Page** and choose a
 category under **Credit physicals to**. A member who then marks their own

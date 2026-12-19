@@ -233,6 +233,9 @@ it is saved, a **Publish** button appears next to **Save Draft**.
 
 ### When the builder finds a problem _(2026-11-23)_
 
+<!-- video: 8dk-skill-sheet-builder-problems-vertical.mp4 -->
+<!-- /video -->
+
 The builder marks every problem on the control it belongs to, and lists them
 all in **Fix these and save again** at the top, each named by where it is —
 for example _"Section 1, Criterion 2: Give the criterion a label."_ A

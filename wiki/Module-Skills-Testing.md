@@ -75,6 +75,9 @@ a disclosure.
 <!-- video: 8co-who-sees-a-sheet-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8dk-skill-sheet-builder-problems-vertical.mp4 -->
+<!-- /video -->
+
 **Training Administration → Evaluations → Skills Test Templates → New Template** (or
 **Add from library** to copy a ready-made starter sheet).
 
