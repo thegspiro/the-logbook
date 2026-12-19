@@ -247,6 +247,9 @@ still names is kept, which the old direct unlink did not check. No migration:
 
 ### Pausing recruitment
 
+<!-- video: 8cc-pause-recruitment-vertical.mp4 -->
+<!-- /video -->
+
 **Pipeline Settings → Pause Recruitment** stops one pipeline taking applicants
 for a while. You choose, each time:
 

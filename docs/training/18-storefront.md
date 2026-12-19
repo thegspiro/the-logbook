@@ -642,6 +642,9 @@ Closing times in these emails use your department's time zone.
 
 ### Cancelling or deleting a window _(2026-12-12)_
 
+<!-- video: 8cr-cancel-or-delete-window-vertical.mp4 -->
+<!-- /video -->
+
 A window you no longer want can be called off from its row. Which button you
 get depends on whether the window ever took an order:
 
@@ -877,12 +880,13 @@ will not be filled:
 1. Type a **Reason for cancelling (shown to the member)** if you want one.
 2. Select **Cancel order**, then **Cancel order** again to confirm. **Keep
    order** backs out.
-3. The member is emailed. A cancelled order cannot be reopened.
+3. The member is emailed (the cancellation notice under **Status changes**,
+   on by default). A cancelled order cannot be reopened.
 
 Cancelling does not refund money. When a payment is already recorded, the
 confirmation says so. After cancelling, use **Record refund** to record the
-money going back. A cancelled order shows the date and reason at the top and
-hides the Payment section (**Mark paid**, **Record payment**, **Waive
+money going back. A cancelled order shows the date and reason in a notice
+below the items and totals, above the remaining actions, and hides the Payment section (**Mark paid**, **Record payment**, **Waive
 payment**), **Change status** and **Balance due**. The **Refund** section
 stays whenever money has been paid.
 
@@ -976,6 +980,9 @@ leaves the order **Paid**. The member sees the amount as **Owed to you** on
 
 ### Recording a refund _(2026-11-18)_
 
+<!-- video: 8dh-record-a-refund-vertical.mp4 -->
+<!-- /video -->
+
 **Refund** is its own section of the order, shown whenever money has been
 paid, cancelled orders included.
 
@@ -986,7 +993,8 @@ paid, cancelled orders included.
 3. Select **Record refund**. The confirmation names the amount and the member;
    confirm with **Refund $…**, or **Not now** to back out.
 
-The member is emailed. A refund records money going back; send the money
+The member is emailed when the store's **Payment receipts** notice is on, as
+it is by default. A refund records money going back; send the money
 itself the way it came in. A refund that leaves the order paid in full (for
 example, refunding only an overpayment) keeps it **Paid**; otherwise it reads
 **Partially paid** or **Refunded**. Before this change, **Refund** was a single

@@ -2253,6 +2253,9 @@ training seats they already hold on future shifts. Move or remove them by hand
 
 #### Trainers for other seats _(2026-12-11)_
 
+<!-- video: 8cp-trainers-for-other-seats-vertical.mp4 -->
+<!-- /video -->
+
 Any seat can have a trainer, not only the driver's and the officer's. Your
 department chooses which qualification makes a member a seat's trainer. That
 qualification is the seat's **trainer card**.
@@ -5132,6 +5135,9 @@ template or vehicle it comes from, first.
 
 #### Seating a member by officer override _(2026-11-05)_
 
+<!-- video: 8di-seat-by-officer-override-vertical.mp4 -->
+<!-- /video -->
+
 A seat of your own that **nothing** grants (no rank, no ticked
 certification, no training program, not an open position) is still eligible
 for nobody, and no member can sign up for it. An officer can now put a member
@@ -5167,6 +5173,9 @@ To stop needing the override, grant the seat: a rank, a certification under
 **Position Names**, or **Open Positions**.
 
 ### Seats that need medical clearance _(2026-12-14)_
+
+<!-- video: 8ce-medical-clearance-seats-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage schedules.
 
@@ -5208,8 +5217,10 @@ requirement that applies to them has nothing to meet and can take the seat.
   they select it.
 - **A scheduling manager assigning** a member who is not cleared gets the
   **Seat by officer override?** window, with _"This member does not currently
-  meet a requirement the department set for the … seat."_ (support code
-  **LB-SCHED-005**) and a required **Reason** (for example, "Chief approved
+  meet a requirement the department set for the … seat. A scheduling manager
+  can seat them anyway with an override and a reason, which is recorded in
+  the audit log."_ (the refusal's support code is **LB-SCHED-005**, which the
+  window itself does not show) and a required **Reason** (for example, "Chief approved
   until the requirement is met"). Select **Assign anyway** to seat them, or
   **Keep the seat open**. The reason goes **only** to the audit log, never on
   the assignment's notes, which the whole crew can read. A member who also
@@ -5333,6 +5344,9 @@ are not shown.
 
 #### Which shifts you can open _(2026-12-15)_
 
+<!-- video: 8cm-shifts-you-can-open-vertical.mp4 -->
+<!-- /video -->
+
 | Who                                                        | Sees on the calendar and lists, and can open                                            |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | **Manage schedules** or **Assign members to shifts**       | Every shift                                                                             |
@@ -5342,7 +5356,9 @@ are not shown.
 - **A member who can assign sees every shift.** Before, someone with **Assign
   members to shifts** but not **Manage schedules** saw only the shifts they
   could sign up for themselves, so they could staff shifts they could not
-  find on the schedule.
+  find on the schedule. The **Open Shifts** tab is the exception: it lists
+  shifts with an open seat you could take yourself, unless you hold **Manage
+  schedules**, which shows every open shift.
 - **A shift's crew, check-in times and calls open only with the shift.** A
   member who cannot open a shift is refused its crew list, attendance and
   calls too, with _"You are not eligible to view this shift"_. Before, those

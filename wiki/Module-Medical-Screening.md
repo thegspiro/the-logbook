@@ -159,6 +159,15 @@ visit, Interior Firefighter $425.50. Billed quarterly."
 
 ### 1a. Duty clearance and standards _(2026-12-14)_
 
+<!-- video: 8cj-required-for-duty-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8cq-daily-clearance-digest-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8db-start-from-a-standard-vertical.mp4 -->
+<!-- /video -->
+
 Owner decisions of 2026-12-14, the first of three changes joining Medical
 Screening to Scheduling.
 
@@ -327,6 +336,12 @@ category (the list could not be loaded)**, not **Don't offer admin hours**.
 
 ### 4a. Booking and marking done your own _(2026-12-07)_
 
+<!-- video: 8cf-book-your-physical-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8dl-hours-for-your-physical-vertical.mp4 -->
+<!-- /video -->
+
 Owner decision 2026-12-07. **Your physicals**, at the top of the Physicals
 page, lists every requirement that applies to the member, graded as the
 Compliance tab grades it: **Up to date until** _date_, **Due by** _date_,
@@ -355,6 +370,9 @@ applicable requirement sees no box.
   is saved. Manual entries are never auto-approved, so an officer reviews it.
 
 ### 4b. What members see of their own _(2026-12-14)_
+
+<!-- video: 8cl-my-screenings-vertical.mp4 -->
+<!-- /video -->
 
 Owner decision 2026-12-14. **Info Page → What members see about their own
 screenings** (`.manage` to change; others see it greyed) sets one of three

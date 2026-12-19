@@ -46,7 +46,7 @@ _rules_ and the member notification inbox are covered under
 | Messages (inbox)            | `/messages`                                   | All members | Authenticated                                                                                                                                                            |
 | Department Messages (admin) | `/communications/messages`                    | Officers    | `notifications.manage`                                                                                                                                                   |
 | Email Templates             | `/communications/email-templates`             | Admins      | `settings.manage` (every backend route it calls also accepts `organization.update_settings`; MSG2-26, owner decision 2026-12-16 to open the screen to it, not yet built) |
-| ↳ **Footers** tab           | `/communications/email-templates?tab=footers` | Admins      | `settings.manage` **or** `organization.update_settings` _(2026-08-10; linkable 2026-08-11)_                                                                              |
+| ↳ **Footers** tab           | `/communications/email-templates?tab=footers` | Admins      | `settings.manage`, as the page; its routes also accept `organization.update_settings` _(2026-08-10; linkable 2026-08-11)_                                                |
 | Suggestions                 | `/suggestions`                                | All members | Authenticated — the **Review** tab appears only for a box's reviewers _(2026-09-23)_                                                                                     |
 | Suggestion Box Management   | `/communications/suggestion-boxes`            | Admins      | `suggestions.manage` — configures boxes, **does not read them** _(2026-09-23)_                                                                                           |
 | Member Emails & Texts       | `/communications/member-emails`               | Admins      | View: `settings.manage`, `organization.update_settings` or `notifications.manage`; make an email required: the first two _(2026-09-28)_                                  |
@@ -765,6 +765,9 @@ in
 [EMAIL_DELIVERABILITY](https://github.com/thegspiro/the-logbook/blob/main/docs/EMAIL_DELIVERABILITY.md#links-inside-emails-2026-09-24).
 
 ## Light or dark mail, and the preview's Appearance switch _(2026-12-13)_
+
+<!-- video: 8bz-dark-mode-email-vertical.mp4 -->
+<!-- /video -->
 
 **Department setting (#5214).** Every email carries a `prefers-color-scheme:
 dark` stylesheet, so a reader whose mail app is in dark mode sees it dark.

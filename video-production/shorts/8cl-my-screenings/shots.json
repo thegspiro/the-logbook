@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CL",
+  "title": "How Much Members See of Their Screenings",
+  "callout": "Medical Screening → Info Page → What members see",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "How much should members see of their own screenings? On the Medical Screening Info Page tab, pick one of three.",
+      "caption": "What members see about their own screenings"
+    },
+    {
+      "id": "standing",
+      "say": "Requirements and due dates is the default. Members see what applies to them and when it is due, and can book or mark it done. Never a result.",
+      "caption": "Requirements and due dates: the default"
+    },
+    {
+      "id": "full",
+      "say": "Choose Full record, and tap Save. It applies to every member at once.",
+      "caption": "Full record → Save"
+    },
+    {
+      "id": "records",
+      "say": "Now Your records also lists their own results, provider and notes. Each time they open it, that is written to the audit log.",
+      "caption": "Your records: their own results"
+    },
+    {
+      "id": "determination",
+      "say": "Or choose Determination only, and save it the same way.",
+      "caption": "Determination only → Save"
+    },
+    {
+      "id": "cleared",
+      "say": "Members then see just whether they are cleared for duty. No dates and no booking: your medical officer does that.",
+      "caption": "Only whether they are cleared for duty"
+    },
+    {
+      "id": "others",
+      "say": "Whichever you choose, no member ever sees anyone else's.",
+      "caption": "Never another member's"
+    }
+  ]
+}

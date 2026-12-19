@@ -163,3 +163,23 @@ describe('EmailTemplatesPage editor layout', () => {
     expect(effect.slice(0, 600)).toContain('}, [draft.isDirty');
   });
 });
+
+/**
+ * A saved email appearance renders the preview again.
+ *
+ * The Footers tab's Light and dark mode card changes what the server sends,
+ * but the Templates tab's preview was rendered before it and only re-renders
+ * when the draft, the template or the preview member changes. Switching to
+ * Always light left the Light/Dark switch over a dark rendering the
+ * department no longer sends, until Refresh was pressed.
+ */
+describe('EmailTemplatesPage preview after an appearance change', () => {
+  it('hears from the appearance card when a choice is saved', () => {
+    expect(source).toMatch(/<EmailAppearanceCard onSaved=\{[^}]+\} \/>/);
+  });
+
+  it('re-renders the preview when the appearance changes', () => {
+    const effect = source.slice(source.indexOf('const previewTimer'), source.indexOf('const handleToggleActive'));
+    expect(effect).toContain('appearanceVersion');
+  });
+});

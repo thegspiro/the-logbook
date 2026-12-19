@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CX",
+  "title": "Using the App With a Screen Reader",
+  "callout": "NVDA, JAWS, VoiceOver and TalkBack",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Using a screen reader? Follow a link to another page, and it reads out the new page's heading, so you know where you are.",
+      "caption": "A new page is read out by its heading"
+    },
+    {
+      "id": "stay",
+      "say": "A link in the menu keeps your place on it, so you can carry on through the menu.",
+      "caption": "A menu link keeps your place"
+    },
+    {
+      "id": "loading",
+      "say": "It waits until the page has finished loading, so you hear the page's name, not Loading.",
+      "caption": "It waits for the page to load"
+    },
+    {
+      "id": "focus",
+      "say": "The link you used went with the old page, so your place moves to the start of the new page's content.",
+      "caption": "Your place moves to the page's content"
+    },
+    {
+      "id": "tabs",
+      "say": "Switching tabs within a page is not a new page, so nothing is announced. The tab itself says that it's selected.",
+      "caption": "Switching tabs: no new page announced"
+    },
+    {
+      "id": "skip",
+      "say": "And Skip to main content is the first thing on every page. It jumps past the menu, straight to the page itself.",
+      "caption": "First stop: Skip to main content"
+    }
+  ]
+}

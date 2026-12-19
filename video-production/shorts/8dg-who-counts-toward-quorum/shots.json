@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DG",
+  "title": "Who Counts Toward Quorum",
+  "callout": "Minutes → Settings → Quorum",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "These draft minutes say quorum met, with nine counted. Who counts is your department's choice.",
+      "caption": "Quorum: Met (9)"
+    },
+    {
+      "id": "roll",
+      "say": "Six were present, one came late, and two left before the vote. Excused members and guests never count.",
+      "caption": "Present always counts"
+    },
+    {
+      "id": "settings",
+      "say": "In minutes settings, open the Quorum section.",
+      "caption": "Settings → Quorum"
+    },
+    {
+      "id": "options",
+      "say": "Members who arrived late or left early count unless you clear them. Proxies count only if you turn on Use proxies.",
+      "caption": "Late and left early count by default"
+    },
+    {
+      "id": "change",
+      "say": "If your bylaws need members in the room for the vote, clear Members who left early count, and tap Save.",
+      "caption": "Members who left early count: off"
+    },
+    {
+      "id": "recount",
+      "say": "A draft is recounted when its attendance is saved. Tap Edit attendance, then Save attendance.",
+      "caption": "Save attendance to recount"
+    },
+    {
+      "id": "result",
+      "say": "Now seven count, and quorum is not met. Adopted minutes keep the quorum they were adopted with.",
+      "caption": "Quorum: Not Met (7)"
+    }
+  ]
+}

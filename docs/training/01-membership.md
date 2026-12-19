@@ -534,13 +534,19 @@ A supervisor is also emailed when a member of their crew asks for time off, and
 can approve or deny the request from Scheduling's requests list alongside the
 scheduling officers. See [Scheduling](./03-scheduling.md).
 
-**Reporting Lines** _(2026-12-16)_. Officers who can manage members can see
-the whole picture at **Administration > Members > Reporting Lines**
-(`/members/admin/reporting-lines`), also reached from **Reporting lines** on
-the Members admin page. It is drawn from each member's **Reports To** as of
+**Reporting Lines** _(2026-12-16)_
+
+<!-- video: 8ch-reporting-lines-vertical.mp4 -->
+<!-- /video -->
+
+Officers who can manage members can see the whole picture at
+**Administration > Members > Reporting Lines**
+(`/members/admin/reporting-lines`), also reached from the **Reporting lines** icon
+button (a small chart, beside the scanner icon under the title) on the Members
+admin page. It is drawn from each member's **Reports To** as of
 today, counting only current (Active or Probationary) members:
 
-- A line opening sentence: "As of (date): _N_ members report to someone, in
+- An opening sentence: "As of (date): _N_ members report to someone, in
   _M_ lines."
 - **Reporting lines** — each line starts at a member with nobody above them
   and at least one report, with their direct reports beneath them ("_n_
@@ -2198,6 +2204,9 @@ A member gets a qualification in one of two ways:
 
 ### Entering Qualifications Directly
 
+<!-- video: 16-compliance-06-withdraw.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage member profiles (the **Manage
 member profiles** permission in Role Management), for any qualification.
 Officers who can manage training can enter only the qualifications your
@@ -2449,6 +2458,9 @@ station. See
 [Member ID Cards](#member-id-cards-and-the-check-in-station).
 
 ### What a Suspension Blocks _(2026-12-16)_
+
+<!-- video: 8cd-suspension-blocks-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage members or the department's
 settings.
@@ -3533,6 +3545,9 @@ cards suspended this way are reactivated. A card an officer suspended, reported
 lost or revoked stays as it is.
 
 ## Hours Board _(2026-12-16)_
+
+<!-- video: 8cy-hours-board-vertical.mp4 -->
+<!-- /video -->
 
 The Hours Board shows each member's hours and calls for the year, side by side.
 Departments use it to pick year-end awards: top responder, most training

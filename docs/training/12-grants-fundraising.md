@@ -631,6 +631,9 @@ did not give for a stated purpose."
 
 ### Removing a campaign entered by mistake _(2026-12-12)_
 
+<!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 Each campaign card has a bin (**Remove campaign**) beside its pencil. It is
@@ -748,6 +751,9 @@ were on the Support page.
 ![Campaign website settings show the amount and progress bar without identifying donors](./images/12-22-campaign-public-website.png)
 
 #### Approving donor names _(2026-12-06)_
+
+<!-- video: 8df-approving-donor-names-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** Manage fundraising
 

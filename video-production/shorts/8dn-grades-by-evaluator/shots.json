@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DN",
+  "title": "Spot the Evaluator Who Grades Everyone the Same",
+  "callout": "All evaluations → Period → Grades by evaluator",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Wondering whether one officer grades everyone the same? On All evaluations, choose a review period under Period.",
+      "caption": "All evaluations → Period"
+    },
+    {
+      "id": "results",
+      "say": "The Period results card shows how many reviews are complete, and how many stand at each grade.",
+      "caption": "Period results: 13 of 14 complete"
+    },
+    {
+      "id": "department",
+      "say": "At its foot sits Grades by evaluator. The first line, Whole department, counts the finalized reviews at each of the five grades.",
+      "caption": "Grades by evaluator → Whole department"
+    },
+    {
+      "id": "evaluators",
+      "say": "Below it, each evaluator has a line of their own, with how many reviews they finalized in brackets.",
+      "caption": "One line per evaluator, count in brackets"
+    },
+    {
+      "id": "spot",
+      "say": "Alex Turner rated all four Outstanding. Jamie Harper grades much harder than everyone else. Worth a word before the results go further.",
+      "caption": "Everyone the same, or much harder?"
+    },
+    {
+      "id": "other",
+      "say": "A review on a weighted percentage form is counted as Not on the five grades.",
+      "caption": "Weighted forms: Not on the five grades"
+    },
+    {
+      "id": "noflag",
+      "say": "Nothing flags an evaluator. The spread is shown, and the reading is yours.",
+      "caption": "Nothing flags an evaluator"
+    }
+  ]
+}

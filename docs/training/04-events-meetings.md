@@ -560,6 +560,9 @@ this change no screen showed it.
 
 #### Who asked to be excused _(2026-12-05)_
 
+<!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+<!-- /video -->
+
 On a training session or business meeting, a **Not Going** line also says
 whether the member asked to be excused and where that stands: **Excuse
 pending**, **Excused**, **Excuse denied** or **Excuse expired** (undecided
@@ -1804,6 +1807,9 @@ lost when you save.
 
 ### Training Credit from Events
 
+<!-- video: 05-officer-06-sign-off.mp4 -->
+<!-- /video -->
+
 Any event with type **Training** credits its attendees' training records when
 its attendance is finalized — however the event was created.
 
@@ -2787,6 +2793,9 @@ cancelled.
 
 ### Postponing an event to a new time _(2026-11-10)_
 
+<!-- video: 8de-postpone-an-event-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** whoever can edit the event (a training officer can
 postpone a Training event).
 
@@ -3346,6 +3355,9 @@ action items — is recorded in the audit log.
 
 ### Who counts toward quorum _(2026-11-06)_
 
+<!-- video: 8dg-who-counts-toward-quorum-vertical.mp4 -->
+<!-- /video -->
+
 Under **Minutes → Settings → Quorum**, a settings administrator chooses:
 
 | Setting                        | Default | Effect                                                         |
@@ -3781,6 +3793,9 @@ granted from the meeting.
 
 ### Business-meeting waiver report _(2026-12-15)_
 
+<!-- video: 8da-meeting-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** members who manage meetings (`meetings.manage`).
 
 **Meeting Attendance → Waiver report** (`/minutes/attendance/waiver-report`)
@@ -3873,6 +3888,9 @@ meeting request.
 
 ### Withdrawing a whole series of meeting requests _(2026-12-15)_
 
+<!-- video: 8cu-withdraw-a-series-vertical.mp4 -->
+<!-- /video -->
+
 Meetings have no list like My Training's, so a series is withdrawn from a
 meeting's page. When the request on that page was made for several meetings
 of a series in one go, and two or more of them are still waiting, the card
@@ -3960,6 +3978,9 @@ many were waived, for example "Attended 4 of 11 meetings counted (the last
 The percentage rule, and this dashboard, are unchanged.
 
 ### Declining a business meeting that counts _(2026-11-30)_
+
+<!-- video: 8dq-decline-a-meeting-vertical.mp4 -->
+<!-- /video -->
 
 Business meetings now work the way training sessions do. Answering **Not
 going** does not excuse you from a meeting. When you could ask to be excused
@@ -4416,6 +4437,9 @@ On the request's page you can also:
 
 ### Entering a request taken by phone _(2026-11-21)_
 
+<!-- video: 8dm-request-taken-by-phone-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events.
 
 Not every group uses the public form. When a request reaches you by phone,
@@ -4429,7 +4453,8 @@ other:
    enough), the **Type of event** and **What they asked for**. The rest is
    optional and matches the public form: **Organization**, **Expected
    audience**, **Age group**, **Dates** (with **Earliest date** and **Latest
-   date**, or a **Timeframe**), **Time of day**, **Where** and **Special
+   date**, or a **Timeframe**), **Time of day**, **Where**, an **Address**
+   (offered unless **Where** is **At our station**) and **Special
    requests**.
 4. Leave **Coordinator** on **Department default**, or choose a current
    member to take it.
@@ -4799,6 +4824,9 @@ child, so think before sharing the printed summary.
 
 ### Signing up to volunteer at an outreach event _(2026-11-22)_
 
+<!-- video: 8dp-volunteer-for-outreach-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** any member, within the sheet's signup rules.
 
 An outreach signup sheet asks what job you will do — tour guide, educator,
@@ -4817,8 +4845,8 @@ There are three places to sign up, and they all work the same way:
   The role is named on each row, so pick the row for the job you want, for
   example a **Tour Guide** seat. A seat for a role marked optional reads
   **Optional position**, and essential roles are listed first. Once you are
-  on the sheet, your row shows **(You)** and **Give up my spot**, which asks
-  you to confirm, and the card reads "You are signed up as Tour Guide. You
+  on the sheet, your row shows **(You)** and **Give up my spot** (on a phone,
+  **Give up**), which asks you to confirm, and the card reads "You are signed up as Tour Guide. You
   can give your spot up above, or from My Shifts." The card is not shown on a
   cancelled event, and offers no seat once the event is over or after you
   hold one. _(Until 2026-11-23 this card listed role counts with a **What
@@ -4947,6 +4975,9 @@ after the sheet's own reminder has gone out is not reminded by the sheet.
 
 ### Volunteer setup time _(2026-12-17)_
 
+<!-- video: 8ca-volunteer-setup-vertical.mp4 -->
+<!-- /video -->
+
 An outreach event has two times. The **start** is what the public and the
 requester are told. **Volunteer Setup** is how long before the start the
 members staffing it should arrive to get ready.
@@ -4973,10 +5004,10 @@ members staffing it should arrive to get ready.
 **What it changes**
 
 - The volunteer signup sheet starts at the arrival time and ends when the
-  event ends, so volunteers are scheduled from setup onwards. **Their hours
-  are still credited from the event's start**, as for any member who checks
-  in early: setup time is not counted on its own. To credit a volunteer's
-  setup, use **Edit Times** on their line of the event's attendance list (see
+  event ends, so volunteers are scheduled from setup onwards. **A volunteer
+  from the signup sheet is credited from the arrival time**, so setup counts
+  toward their hours. Anyone else who comes early, such as a member who RSVP'd
+  without taking a seat, is still credited from the event's start (see
   [Members who check in early](#members-who-check-in-early)).
 - The event page shows "Volunteers arrive at 9:30 AM to set up" under the
   date and time. A request shows **Volunteers arrive** under its confirmed
@@ -5170,6 +5201,9 @@ the event's attendance is finalized: it is a count of the public, not members'
 credited time.
 
 #### Outreach reminders _(2026-12-13)_
+
+<!-- video: 8cw-outreach-reminders-vertical.mp4 -->
+<!-- /video -->
 
 Two reminders keep an outreach event from being short of people beforehand
 or left without its record afterwards. Both are an email and a bell

@@ -656,6 +656,9 @@ Administration's **Create Session** shows them a notice instead of a form.
 
 ### Manager tools on the detail page
 
+<!-- video: 8de-postpone-an-event-vertical.mp4 -->
+<!-- /video -->
+
 **The header** _(2026-11-26)_. For someone holding `events.manage` the header
 carries what the event's phase calls for, and **More** holds the rest:
 
@@ -1685,6 +1688,9 @@ opt-out applies. `GET /member-audience/options` and `POST
 <!-- video: 04-chief-11-analytics.mp4 -->
 <!-- /video -->
 
+<!-- video: 8cw-outreach-reminders-vertical.mp4 -->
+<!-- /video -->
+
 - **`/events/analytics`** (`EventAnalyticsPage`, `analytics.view`) — summary
   cards (total events, RSVPs, check-ins, attendance rate, average check-in
   time), event type distribution chart, monthly trends chart and a top events
@@ -1810,6 +1816,9 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
 
 ## Public Outreach Request Pipeline
 
+<!-- video: 8ca-volunteer-setup-vertical.mp4 -->
+<!-- /video -->
+
 Community members submit event requests (fire safety demos, station tours,
 school visits, CPR classes, etc.) through a public form. Department
 coordinators manage requests through a configurable workflow on the **Outreach
@@ -1841,6 +1850,9 @@ event type is not on it.
 > requesters.
 
 ### Pipeline features
+
+<!-- video: 8dm-request-taken-by-phone-vertical.mp4 -->
+<!-- /video -->
 
 - **Requests taken by phone** _(2026-11-21)_ — **New request** on the
   Outreach Requests tab (or **Log a request** on the Overview) files a request a coordinator took by phone, email or in person
@@ -1911,10 +1923,10 @@ event type is not on it.
   `move_event_staffing`, `sync_staffing_shift_date` and `sheet_owner_times`).
   The event page shows "Volunteers arrive at …", the request shows
   "Volunteers arrive: …", and the volunteer call email adds a **Volunteers
-  arrive** line. The starter templates carry 15 to 60 minutes. Hours are
-  still credited from the event's scheduled start
-  (`outreach_sheet_credit._mirror` clamps a sheet check-in as any early
-  check-in is), so setup time counts only through an **Edit Times** override.
+  arrive** line. The starter templates carry 15 to 60 minutes. A signup-sheet
+  volunteer is credited from the arrival time (`credited_from`, used by
+  `EventService._credited_check_in_time` and `outreach_sheet_credit._mirror`);
+  any other early check-in is still clamped to the scheduled start.
   On an event with a setup time the sheet reminds every volunteer
   (`_reminded_by_event` returns no one), since only its reminder gives the
   arrival time. The field is not offered while creating a recurring series.

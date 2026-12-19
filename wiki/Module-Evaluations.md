@@ -431,6 +431,9 @@ before then it discarded them and saved nothing.
 
 ## Completing an evaluation
 
+<!-- video: 8do-setting-goals-vertical.mp4 -->
+<!-- /video -->
+
 - **The member** fills in the self-evaluation and submits it. The evaluator
   never sees it before it is submitted. If the member misses the deadline and
   the form allows it, the evaluator may go on without it; the record shows it
@@ -502,6 +505,9 @@ On upgrade, an evaluation already waiting on an approval whose only position
 holder is its evaluator stays open until a manager names someone.
 
 ## Handing over open work
+
+<!-- video: 8dr-hand-over-open-work-vertical.mp4 -->
+<!-- /video -->
 
 _(2026-11-21)_ When an evaluator or approver leaves or changes role, an
 `evaluations.manage` holder moves everything they still have open in one
@@ -578,6 +584,9 @@ Your own evaluation is left out of the list and the export.
 ![All evaluations filtered to the 2025 period: the Overall grade column and the Period results card with Grades by evaluator, Export CSV and Download signed PDFs](images/evaluations-conduct-period-results.png)
 
 ### Grades by evaluator
+
+<!-- video: 8dn-grades-by-evaluator-vertical.mp4 -->
+<!-- /video -->
 
 _(2026-11-23)_ At the foot of the **Period results** card, **Grades by
 evaluator** counts the period's finalized reviews at each of the five grades

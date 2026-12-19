@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DO",
+  "title": "Set Goals, Each With Its Own Date",
+  "callout": "Evaluation → Goals item → Add a goal",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Setting goals in an evaluation? The Goals item is a list, each goal with its own target date.",
+      "caption": "Goals for the coming year"
+    },
+    {
+      "id": "refused",
+      "say": "Submit with no goal, and it is refused: Set at least one goal in Goals for the coming year.",
+      "caption": "No goal, no submit"
+    },
+    {
+      "id": "first",
+      "say": "Select Add a goal, and write it in the Goal 1 box.",
+      "caption": "Add a goal → Goal 1"
+    },
+    {
+      "id": "date",
+      "say": "Optionally, set Target date for goal 1.",
+      "caption": "Target date for goal 1 (optional)"
+    },
+    {
+      "id": "second",
+      "say": "Select Add a goal again for each further goal, up to 20.",
+      "caption": "Up to 20 goals"
+    },
+    {
+      "id": "remove",
+      "say": "Remove goal 3 takes one out.",
+      "caption": "Remove goal 3"
+    },
+    {
+      "id": "submit",
+      "say": "Save the draft, then submit. This time it goes through.",
+      "caption": "Save draft → Submit"
+    },
+    {
+      "id": "readers",
+      "say": "Readers see a numbered list, with by and the date on each goal that has one. The PDF prints them the same way.",
+      "caption": "A numbered list, \"(by date)\""
+    }
+  ]
+}

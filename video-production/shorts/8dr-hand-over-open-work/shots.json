@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DR",
+  "title": "Hand Over a Departing Evaluator's Work",
+  "callout": "All evaluations → Hand over work",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "An evaluator is leaving with reviews still open. Move them all at once: on All evaluations, tap Hand over work.",
+      "caption": "All evaluations → Hand over work"
+    },
+    {
+      "id": "pick",
+      "say": "Choose the review period, then whose work to hand over, with a count of what each holds open. Under To, choose who takes it.",
+      "caption": "Review period → Hand over the work of → To"
+    },
+    {
+      "id": "preview",
+      "say": "Tap the Preview button. Nothing changes yet. Each evaluation shows what would move: the evaluator's part, or an approval step.",
+      "caption": "Preview: nothing changes yet"
+    },
+    {
+      "id": "skipped",
+      "say": "One is skipped, and it says why. Marcus is the member being evaluated, so he can't take over his own review.",
+      "caption": "Skipped: the member being evaluated"
+    },
+    {
+      "id": "apply",
+      "say": "Tap Hand over two evaluations, and confirm it's you with your password.",
+      "caption": "Hand over 2 evaluations → Confirm it's you"
+    },
+    {
+      "id": "done",
+      "say": "The work has moved, and Marcus is emailed about any step already waiting on him. Tap Done: he's now the evaluator.",
+      "caption": "Moved · Marcus is emailed"
+    }
+  ]
+}

@@ -560,6 +560,20 @@
       "heading": "### The top of the Training Administration page"
     }
   ],
+  "05-officer-06-sign-off": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Finalizing a Training Session"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Training Credit from Events"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training Sessions & Attendance Credit"
+    }
+  ],
   "07-secretary-00-intro": [],
   "07-secretary-01-minutes": [
     {
@@ -2362,6 +2376,456 @@
       "heading": "## Reimbursement requests"
     }
   ],
+  "8bz-dark-mode-email": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Light and dark mode _(2026-12-13)_"
+    },
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Light or dark mail, and the preview's Appearance switch _(2026-12-13)_"
+    }
+  ],
+  "8ca-volunteer-setup": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Volunteer setup time _(2026-12-17)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Public Outreach Request Pipeline"
+    }
+  ],
+  "8cb-short-links": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Short Links _(2026-12-04)_"
+    },
+    {
+      "file": "wiki/Module-Short-Links.md",
+      "heading": "## Creating a link"
+    }
+  ],
+  "8cc-pause-recruitment": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "### Pausing Recruitment _(2026-12-04)_"
+    },
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "### Pausing recruitment"
+    }
+  ],
+  "8cd-suspension-blocks": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### What a Suspension Blocks _(2026-12-16)_"
+    },
+    {
+      "file": "wiki/Administration-Pages.md",
+      "heading": "## Members settings moved onto the sectioned frame _(2026-09-06 → 09-11)_"
+    }
+  ],
+  "8ce-medical-clearance-seats": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Seats that need medical clearance _(2026-12-14)_"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### Seats that need medical clearance _(2026-12-14)_"
+    }
+  ],
+  "8cf-book-your-physical": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Booking and marking done your own physical _(2026-12-07)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 4a. Booking and marking done your own _(2026-12-07)_"
+    }
+  ],
+  "8cg-excuse-whole-series": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Approving a whole series at once _(2026-12-12)_"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "#### Who asked to be excused _(2026-12-05)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training, compliance and waivers, 2026-11-23"
+    }
+  ],
+  "8ch-reporting-lines": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "**Reporting Lines** _(2026-12-16)_"
+    },
+    {
+      "file": "wiki/Module-Governance-Org-Chart.md",
+      "heading": "# Governance — Organizational Chart"
+    }
+  ],
+  "8ci-waiver-report": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### The Waiver Report _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8cj-required-for-duty": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Required for Duty _(2026-12-14)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 1a. Duty clearance and standards _(2026-12-14)_"
+    }
+  ],
+  "8ck-support-page": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### The Support page _(2026-12-02)_"
+    },
+    {
+      "file": "wiki/Public-Website.md",
+      "heading": "## Setting it up (officers)"
+    }
+  ],
+  "8cl-my-screenings": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### What Members See of Their Own Screenings _(2026-12-14)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 4b. What members see of their own _(2026-12-14)_"
+    }
+  ],
+  "8cm-shifts-you-can-open": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Which shifts you can open _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Signing Up and Eligibility"
+    }
+  ],
+  "8cn-preview-website": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### Previewing the website _(2026-12-10)_"
+    },
+    {
+      "file": "wiki/Public-Website.md",
+      "heading": "## Setting it up (officers)"
+    }
+  ],
+  "8co-who-sees-a-sheet": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "#### Who can see a sheet _(2026-12-12)_"
+    },
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Building a skill sheet"
+    }
+  ],
+  "8cp-trainers-for-other-seats": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Trainers for other seats _(2026-12-11)_"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### The shift detail panel"
+    }
+  ],
+  "8cq-daily-clearance-digest": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Daily Clearance Digest _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 1a. Duty clearance and standards _(2026-12-14)_"
+    }
+  ],
+  "8cr-cancel-or-delete-window": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Cancelling or deleting a window _(2026-12-12)_"
+    }
+  ],
+  "8cs-remove-a-campaign": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Removing a campaign entered by mistake _(2026-12-12)_"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Implementation notes"
+    }
+  ],
+  "8ct-excluded-month-training": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Training done in an excluded month _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Compliance-Configuration.md",
+      "heading": "### Training done in an excluded month"
+    }
+  ],
+  "8cu-withdraw-a-series": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Withdrawing a whole series of meeting requests _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Meeting attendance and waivers"
+    }
+  ],
+  "8cv-elections-on-your-profile": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "#### What a member sees on their own profile _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Election Eligibility on Your Profile _(2026-12-15)_"
+    }
+  ],
+  "8cw-outreach-reminders": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "#### Outreach reminders _(2026-12-13)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Analytics"
+    }
+  ],
+  "8cx-screen-reader": [
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "### Using a screen reader _(2026-12-16)_"
+    }
+  ],
+  "8cy-hours-board": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## Hours Board _(2026-12-16)_"
+    },
+    {
+      "file": "wiki/Module-Hours-Board.md",
+      "heading": "## Who sees what"
+    }
+  ],
+  "8cz-export-audit-log": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Exporting the audit log _(2026-12-13)_"
+    },
+    {
+      "file": "wiki/Security-Audit-Logging.md",
+      "heading": "### Audit Log Export — `session_id` Redaction"
+    }
+  ],
+  "8da-meeting-waiver-report": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Business-meeting waiver report _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Meeting attendance and waivers"
+    }
+  ],
+  "8db-start-from-a-standard": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Starting From a Standard (NFPA 1582) _(2026-12-14)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 1a. Duty clearance and standards _(2026-12-14)_"
+    }
+  ],
+  "8dc-lists-that-fail-to-load": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Lists that fail to load _(2026-12-10)_"
+    },
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "### Planning, compliance and suppliers"
+    }
+  ],
+  "8dd-report-to-google-sheets": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### Sending a report to Google Sheets _(2026-12-13)_"
+    },
+    {
+      "file": "wiki/Integration-Google-Workspace.md",
+      "heading": "## Reports to Google Sheets _(2026-12-12)_"
+    }
+  ],
+  "8de-postpone-an-event": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Postponing an event to a new time _(2026-11-10)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Manager tools on the detail page"
+    }
+  ],
+  "8df-approving-donor-names": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "#### Approving donor names _(2026-12-06)_"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8dg-who-counts-toward-quorum": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Who counts toward quorum _(2026-11-06)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Roll call and quorum"
+    }
+  ],
+  "8dh-record-a-refund": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Recording a refund _(2026-11-18)_"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "### Recording money"
+    },
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "## Cross-Module Connections"
+    }
+  ],
+  "8di-seat-by-officer-override": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Seating a member by officer override _(2026-11-05)_"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### Who may take which seat"
+    }
+  ],
+  "8dj-voting-on-a-phone": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### On a phone, at the meeting _(2026-11-16)_"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### In-App Ballot"
+    }
+  ],
+  "8dk-skill-sheet-builder-problems": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### When the builder finds a problem _(2026-11-23)_"
+    },
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Building a skill sheet"
+    }
+  ],
+  "8dl-hours-for-your-physical": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Hours from a member's own physical _(2026-12-07)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 4a. Booking and marking done your own _(2026-12-07)_"
+    }
+  ],
+  "8dm-request-taken-by-phone": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Entering a request taken by phone _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Pipeline features"
+    }
+  ],
+  "8dn-grades-by-evaluator": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Grades by evaluator _(2026-11-23)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "### Grades by evaluator"
+    }
+  ],
+  "8do-setting-goals": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Setting goals _(2026-11-22)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## Completing an evaluation"
+    }
+  ],
+  "8dp-volunteer-for-outreach": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Signing up to volunteer at an outreach event _(2026-11-22)_"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Community Outreach Signup Sheets"
+    }
+  ],
+  "8dq-decline-a-meeting": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Declining a business meeting that counts _(2026-11-30)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Meeting attendance and waivers"
+    }
+  ],
+  "8dr-hand-over-open-work": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Handing over open work _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## Handing over open work"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
@@ -2434,6 +2898,40 @@
     {
       "file": "wiki/Module-Evaluations.md",
       "heading": "## Drafting evaluations"
+    }
+  ],
+  "12-elections-12-ties": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Tie Handling"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Methods and Conditions"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Ballot Definition Rules"
+    }
+  ],
+  "16-compliance-06-withdraw": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Entering Qualifications Directly"
+    },
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Department Qualifications _(2026-12-11)_"
+    }
+  ],
+  "16-training-08-test-records": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "### Test History"
+    },
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Where to find it"
     }
   ]
 }

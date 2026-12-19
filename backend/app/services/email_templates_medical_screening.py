@@ -41,6 +41,7 @@ from app.services.email_theme import (
     fact,
     facts,
 )
+from app.utils.positions import POSITION_LABELS
 
 _CHIP = "Medical screening"
 
@@ -410,12 +411,15 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
         "info_url": "https://example.org/medical-screening/info",
     },
 }
+# The seat is printed under the label the real digest uses, so the preview an
+# officer checks names it the way the email in their inbox will.
+_SAMPLE_SEAT = f"January 12, 2027 &middot; {POSITION_LABELS['driver']}"
 SAMPLE_CONTEXT[_T.MEDICAL_CLEARANCE_DIGEST.value] = {
     "recipient_name": "Captain Maria Lopez",
     "member_count": "1",
     "window_days": "14",
-    "members_html": facts([[fact("Alex Johnson", "January 12, 2027 &middot; Driver")]]),
-    "members_text": "- Alex Johnson, January 12, 2027, Driver",
+    "members_html": facts([[fact("Alex Johnson", _SAMPLE_SEAT)]]),
+    "members_text": f"- Alex Johnson, January 12, 2027, {POSITION_LABELS['driver']}",
     "screening_url": "https://example.org/medical-screening?tab=compliance",
 }
 SAMPLE_CONTEXT[_T.SCREENING_APPOINTMENT_REMINDER.value] = dict(

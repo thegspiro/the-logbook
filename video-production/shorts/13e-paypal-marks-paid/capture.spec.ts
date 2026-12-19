@@ -14,7 +14,7 @@ import { DUES, NOW, SHORT, mockIntegrations, mockStore, state } from '../../guid
  * itself, then a short payment matched to an order is applied by hand
  * (asserted) and a dues payment with no order is dismissed (asserted). The
  * mocks are Chapter 7's; every name and number is invented. The browser clock
- * is fixed at 7:30 PM on Thursday, September 16, 2027.
+ * is fixed at 7:30 PM on Friday, September 17, 2027.
  */
 
 test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });

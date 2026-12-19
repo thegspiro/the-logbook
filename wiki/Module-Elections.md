@@ -453,6 +453,9 @@ positions after the items too, as voters see them.
 
 ### Election Eligibility on Your Profile _(2026-12-15)_
 
+<!-- video: 8cv-elections-on-your-profile-vertical.mp4 -->
+<!-- /video -->
+
 A member's own profile carries an **Election eligibility** card
 (`ElectionEligibilityCard`, `GET /elections/me/eligibility`) showing whether
 they can typically vote at each kind of meeting: regular business meeting,
@@ -545,6 +548,9 @@ the condition in the same save.
 
 ### Ballot Definition Rules
 
+<!-- video: 12-elections-12-ties.mp4 -->
+<!-- /video -->
+
 Enforced on create and update:
 
 - ballot-item ids match `^[A-Za-z0-9_-]+$` and are unique per ballot;
@@ -575,6 +581,9 @@ Enforced on create and update:
 <!-- /video -->
 
 <!-- video: 12p-merge-write-ins-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 12-elections-12-ties.mp4 -->
 <!-- /video -->
 
 | Setting           | Values                                                               |
@@ -750,6 +759,9 @@ is generated) — and optionally copies accepted candidates.
 <!-- /video -->
 
 ### In-App Ballot
+
+<!-- video: 8dj-voting-on-a-phone-vertical.mp4 -->
+<!-- /video -->
 
 `GET /elections/{id}/ballot` returns every item and position with the
 member's per-item standing; `POST /elections/{id}/ballot` casts the whole

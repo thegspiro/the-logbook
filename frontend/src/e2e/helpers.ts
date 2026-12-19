@@ -7479,5 +7479,18 @@ export async function openNavigation(page: Page) {
   await more.or(navigation).first().waitFor({ state: 'visible' });
   if (await more.isVisible()) {
     await more.click();
+    // The drawer slides in. Until it is visible its buttons are excluded from
+    // role queries, so a following navItem() resolved to the bottom bar's tab
+    // of the same name and the spec tested the bar instead of the drawer.
+    await page.getByRole('navigation', { name: 'Main navigation' }).waitFor({ state: 'visible' });
+    // The drawer's own visibility is not enough: its link buttons inherit the
+    // change through their own transition, and Playwright's WebKit, which can
+    // draw no frame for seconds on a dense page, holds them hidden at the
+    // transition's start while the drawer already reads visible.
+    await page
+      .getByRole('navigation', { name: 'Side navigation' })
+      .getByRole('button')
+      .first()
+      .waitFor({ state: 'visible' });
   }
 }

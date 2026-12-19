@@ -1318,6 +1318,9 @@ to OneDrive is not built.
 
 #### Sending a report to Google Sheets _(2026-12-13)_
 
+<!-- video: 8dd-report-to-google-sheets-vertical.mp4 -->
+<!-- /video -->
+
 When your department's Google Workspace integration has a **Reports folder for
 Google Sheets** (set by an administrator; see
 [Integrations → Google Workspace](./16-integrations.md#google-workspace--member-accounts)), open reports show a
@@ -1721,6 +1724,9 @@ It does not show member, training or event attendance figures. For those, use
 
 ## Short Links _(2026-12-04)_
 
+<!-- video: 8cb-short-links-vertical.mp4 -->
+<!-- /video -->
+
 **Who can use it:** officers with **View the department's short links and
 their click counts** (`links.view`) read the links and their clicks; **Create,
 change and delete short links** (`links.manage`) also makes and changes them.
@@ -1969,9 +1975,15 @@ Logbook.)_
 
 #### Previewing the website _(2026-12-10)_
 
-**Preview website** sits under **Publish the website** on the settings
-screen. It opens the website in a new browser tab, whether or not it is
-published, so you can check how it looks before the public sees it.
+<!-- video: 8cn-preview-website-vertical.mp4 -->
+<!-- /video -->
+
+**Preview website** sits under the **Publish the website** switch, at the top
+of the settings screen in the card headed "The website is set to not
+published" (or "…set to published"). The switch carries no printed label of
+its own; a screen reader announces it as **Publish the website**. It opens
+the website in a new browser tab, whether or not it is published, so you can
+check how it looks before the public sees it.
 
 - **It shows the settings as they were last saved.** Press **Save changes**
   first: while the screen has unsaved changes, the hint beside the button
@@ -2072,6 +2084,9 @@ reaches the website. Recordings and films are listed but not played.
 ![The public Our history page shows a station anniversary and links to the timeline, honor roll and photos](./images/08-145-public-website-history.png)
 
 #### The Support page _(2026-12-02)_
+
+<!-- video: 8ck-support-page-vertical.mp4 -->
+<!-- /video -->
 
 1. Turn on **Show the Support page**.
 2. Type the **Support text**: what gifts pay for, and any other way to give.
@@ -2358,6 +2373,9 @@ Elsewhere, a line says which of the two is missing, **Tap Tag** does not
 appear, and the QR code still works.
 
 ### Hours from a member's own physical _(2026-12-07)_
+
+<!-- video: 8dl-hours-for-your-physical-vertical.mp4 -->
+<!-- /video -->
 
 If your department wants members credited for time at their physicals, open
 **Administration → Members → Medical Screening → Info Page** and choose a
@@ -3154,6 +3172,9 @@ button reports the failure and the reason instead of claiming success.
 
 ### Light and dark mode _(2026-12-13)_
 
+<!-- video: 8bz-dark-mode-email-vertical.mp4 -->
+<!-- /video -->
+
 The **Footers** tab opens with a **Light and dark mode** card. It decides how
 every email your department sends looks in a mail app set to dark mode:
 
@@ -3164,10 +3185,12 @@ every email your department sends looks in a mail app set to dark mode:
 
 - The choice saves as soon as you pick it ("Email appearance saved"); there is
   no **Save** button.
-- Changing it needs **settings.manage** or **organization.update_settings**.
-  Without either, the choices are shown greyed out.
+- Changing it needs **settings.manage**, which the Email Templates page
+  itself requires, so anyone who can open the page can change it.
 - It applies to every email, test sends and the template preview included.
-  Under **Always light** the preview has no **Light** / **Dark** switch.
+  Under **Always light** the preview has no **Light** / **Dark** switch. An
+  open template's preview renders again as soon as the choice saves, so you
+  do not need to press **Refresh** to see it _(2026-12-19)_.
 - Gmail's apps and older Outlook recolour mail themselves, whichever you
   choose. The card says so.
 - Each change is recorded in the audit log as `email_appearance_updated`, with
@@ -3565,6 +3588,9 @@ where.
 ![The audit log filtered to the medical screening category](./images/08-55-audit-medical.png)
 
 ### Exporting the audit log _(2026-12-13)_
+
+<!-- video: 8cz-export-audit-log-vertical.mp4 -->
+<!-- /video -->
 
 **Who sees it:** officers with **audit.export** ("Export audit logs") as well
 as **audit.view**. Without it the button is not shown.

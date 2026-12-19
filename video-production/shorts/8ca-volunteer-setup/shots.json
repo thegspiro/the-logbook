@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CA",
+  "title": "Volunteers Arrive Before the Public",
+  "callout": "Create Event → Volunteer Setup",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The public comes at ten, but your volunteers need to be there first. Start a new event from the Station Tour template.",
+      "caption": "Create Event → Station Tour"
+    },
+    {
+      "id": "setup",
+      "say": "Set the day and the start time. Below the times, Volunteer Setup came from the template. Make it thirty minutes before the start.",
+      "caption": "Volunteer Setup: 30 minutes"
+    },
+    {
+      "id": "hint",
+      "say": "The form says when volunteers arrive. The public is told the start time, and the signup sheet starts at the arrival time.",
+      "caption": "The sheet starts at the arrival time"
+    },
+    {
+      "id": "save",
+      "say": "Scroll down and tap the Create Event button.",
+      "caption": "Create Event"
+    },
+    {
+      "id": "page",
+      "say": "On the event page, under the date and time, it says when volunteers arrive to set up.",
+      "caption": "Volunteers arrive at 9:30 AM"
+    },
+    {
+      "id": "credit",
+      "say": "Volunteers from the signup sheet are credited from that arrival time. Anyone else who comes early still counts from the start.",
+      "caption": "Sheet volunteers count from arrival"
+    }
+  ]
+}

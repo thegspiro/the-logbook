@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CJ",
+  "title": "Which Screenings Decide Who Rides",
+  "callout": "Medical Screening → Requirements",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Which screenings decide who may ride? On the Medical Screening Requirements tab, edit the Annual Physical.",
+      "caption": "Requirements → edit Annual Physical"
+    },
+    {
+      "id": "mark",
+      "say": "Tick Required for duty. A member is cleared only when every marked requirement that applies to them is met.",
+      "caption": "Tick Required for duty"
+    },
+    {
+      "id": "badge",
+      "say": "Save it. The red badge means it decides clearance. The others are still tracked, but never decide it.",
+      "caption": "Red badge: decides clearance"
+    },
+    {
+      "id": "standard",
+      "say": "Or tap Start from a standard, for the parts of the NFPA 1582 annual medical evaluation.",
+      "speak": "Or tap Start from a standard, for the parts of the N.F.P.A. fifteen eighty-two annual medical evaluation.",
+      "caption": "Start from a standard"
+    },
+    {
+      "id": "choose",
+      "say": "Tick the ones you use, and Required for duty where it should decide clearance. Then tap Add two requirements.",
+      "caption": "Tick components, then Add"
+    },
+    {
+      "id": "result",
+      "say": "Each is an ordinary requirement: every twelve months, every member, no grace period. Check it against your version.",
+      "caption": "12 months · every member · no grace period"
+    }
+  ]
+}

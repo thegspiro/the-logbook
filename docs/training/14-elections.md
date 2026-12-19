@@ -147,6 +147,9 @@ the **Results** section shows the results alone.
 
 ### On a phone, at the meeting _(2026-11-16)_
 
+<!-- video: 8dj-voting-on-a-phone-vertical.mp4 -->
+<!-- /video -->
+
 On a phone, the **Overview** for an officer who can manage elections is a
 dashboard for the meeting room. Setting an election up stays a tablet or
 computer task. The dashboard shows:
@@ -885,6 +888,9 @@ in the audit log.
   open election keeps its roll.
 
 #### What a member sees on their own profile _(2026-12-15)_
+
+<!-- video: 8cv-elections-on-your-profile-vertical.mp4 -->
+<!-- /video -->
 
 Every member sees an **Election eligibility** card on their own profile while
 the Elections module is on. Nobody sees it on someone else's profile. It
@@ -1797,6 +1803,9 @@ election, nothing links a vote to a member.
 <!-- video: 12o-tie-rule-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 12-elections-12-ties.mp4 -->
+<!-- /video -->
+
 Each election has a **tie rule**, set under **If the Top Candidates Tie** when
 you create it:
 
@@ -1854,8 +1863,9 @@ beside the notice that the results were not valid.
 **A tied motion fails** _(2026-12-16)_. Under **Declare all tied candidates
 winners**, an Approve or Deny item that ties (5 to 5, say) has no winner: the
 results read _"Tie for (item) — the motion fails; a tied question does not
-carry."_, the emailed report and certified PDF print **Motion failed**, and a
-membership vote marks the applicant not elected. The same goes for a motion
+carry."_, the emailed report prints **Motion failed**, the certified PDF prints
+a tie notice saying the motion fails, and a membership vote marks the applicant
+not elected. The same goes for a motion
 whose own bar is 50% or less, where Approve and Deny could both clear it on an
 even split. Candidate races still seat co-winners. Before, both Approve and
 Deny were marked winners, the report said **Motion passed** and the applicant

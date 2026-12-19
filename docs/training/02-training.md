@@ -670,6 +670,9 @@ refresher — show a class count and a **Manage classes** action. See
 <!-- video: 16-compliance-04-qualifications.mp4 -->
 <!-- /video -->
 
+<!-- video: 16-compliance-06-withdraw.mp4 -->
+<!-- /video -->
+
 The Logbook comes with a fixed list of qualifications: Firefighter I and II,
 Driver / Operator, EMT, Advanced EMT, Paramedic, Officer in Charge, Driver
 Trainer and Officer Trainer. A department qualification is one you add
@@ -2801,6 +2804,9 @@ Both need **Manage training records** and are recorded in the audit log.
 
 ## Finalizing a Training Session
 
+<!-- video: 05-officer-06-sign-off.mp4 -->
+<!-- /video -->
+
 <!-- video: 16-training-01-events.mp4 -->
 <!-- /video -->
 
@@ -3747,6 +3753,9 @@ requirement (**Training Administration → Curriculum → Requirements**), use t
 
 ### Training done in an excluded month _(2026-12-15)_
 
+<!-- video: 8ct-excluded-month-training-vertical.mp4 -->
+<!-- /video -->
+
 When the current month is left out, by the department setting or by a single
 requirement, the department chooses whether training dated in that month
 still counts. The choice is under **Training done in an excluded month**, just
@@ -4270,6 +4279,9 @@ up short, and waiting requests past the 200th could not be reached at all.
 
 ### Approving a whole series at once _(2026-12-12)_
 
+<!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** anyone who decides the member's requests.
 
 When a member asks to be excused from several sessions of one series in one
@@ -4591,6 +4603,9 @@ Overview**. It shows:
 
 ### The Waiver Report _(2026-12-15)_
 
+<!-- video: 8ci-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** training officers (`training.manage`).
 
 **Training Administration → Records → Waiver Report** lists every waiver request in the
@@ -4598,6 +4613,8 @@ department, latest session first: the member, the session and its date, the
 status, when it was asked, and who decided it and when. Filter it by session
 dates and status, and **Export CSV** downloads the same rows, with times on the
 department's clock.
+**Export CSV** is greyed out while no request matches the filters, or while
+the end date is before the start date.
 
 The member's reason and category are not in the report or the file, because
 either can be medical. Open the request from **Waiver Requests** to read them.
@@ -7625,6 +7642,9 @@ the evaluation unless they have another part in it.
 
 ### Handing over open work _(2026-11-21)_
 
+<!-- video: 8dr-hand-over-open-work-vertical.mp4 -->
+<!-- /video -->
+
 When an evaluator or approver leaves the department or changes role, you no
 longer have to reassign their evaluations one at a time. An evaluations
 manager (`evaluations.manage`) hands everything they still have open in one
@@ -7641,7 +7661,8 @@ review period to someone else:
    what would move (**Evaluator**, or the name of an approval or calibration
    step), or **Skipped:** and the reason it cannot move.
 4. Select **Hand over N evaluations** and confirm your identity. The result
-   lists what moved; select **Done**.
+   lists what moved and, still with its reason, anything skipped; select
+   **Done**.
 
 What moves, on evaluations still in progress:
 
@@ -7737,7 +7758,9 @@ On **Evaluations I conduct** / **All evaluations**, a **Period** list beside
 - an **Overall grade** column, filled in for finalized evaluations (blank, —,
   while a review is still in progress, since its grade is not settled);
 - with a period chosen, a **Period results** card: how many of its reviews are
-  complete ("12 of 15 complete") and how many stand at each grade; and
+  complete ("12 of 15 complete") and how many stand at each grade (a review
+  on a form graded as a weighted percentage gets a chip of its own, such as
+  "84% (weighted)"); and
 - **Export CSV** on that card, which downloads the period as
   `evaluation-results.csv`, one row per evaluation with its grade. Each export
   is recorded in the audit log.
@@ -7750,13 +7773,16 @@ both the list and the export.
 
 ### Grades by evaluator _(2026-11-23)_
 
+<!-- video: 8dn-grades-by-evaluator-vertical.mp4 -->
+<!-- /video -->
+
 With a period chosen, a holder of `evaluations.view_all` also sees **Grades by
 evaluator** at the foot of the **Period results** card. The first line,
 **Whole department**, counts the period's finalized reviews at each of the
 five grades (**Unsatisfactory**, **Needs improvement**, **Meets
-expectations**, **Exceeds expectations**, **Outstanding**). Below it, each
-evaluator has a line of their own, with how many reviews they finalized in
-brackets. Use it to spot an evaluator who rates everyone the same, or much
+expectations**, **Exceeds expectations**, **Outstanding**), with the period's
+total in brackets. Below it, each evaluator has a line of their own, with how
+many reviews they finalized in brackets. Use it to spot an evaluator who rates everyone the same, or much
 harder or softer than everyone else, before the results go further.
 
 - The counts come from the same reviews and grades as the list and the CSV, so
@@ -7830,6 +7856,9 @@ is far apart."), and **Show only those** hides the rest.
 - It is not printed on the PDF, which carries both parts in full.
 
 ### Setting goals _(2026-11-22)_
+
+<!-- video: 8do-setting-goals-vertical.mp4 -->
+<!-- /video -->
 
 A **Goals** item is now a list of goals, each with its own target date,
 instead of one box of text.

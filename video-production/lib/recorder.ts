@@ -157,7 +157,15 @@ export async function tap(page: Page, target: Locator): Promise<void> {
   // 11-build-01's Add Phase, 11-build-02's Link Existing).
   box = await holdStill(target);
   if (!box) throw new Error('tap target has no bounding box');
-  if (await covered()) throw new Error('tap target is covered by another element');
+  if (await covered()) {
+    // Name what took the press, so a failure says what to fix.
+    const hit = await target.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return `at y=${Math.round(r.y)} under ${h ? h.outerHTML.slice(0, 200) : 'nothing (off screen)'}`;
+    });
+    throw new Error(`tap target is covered by another element, ${hit}`);
+  }
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   await page.evaluate(([px, py]) => (window as unknown as TapWindow).__videoTap(px ?? 0, py ?? 0), [x, y]);
@@ -339,16 +347,41 @@ export async function centre(page: Page, target: Locator): Promise<void> {
   await holdStill(target);
 }
 
+/** Resolve after the page has drawn two more frames, or after two seconds. */
+async function nextFrames(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const stop = setTimeout(done, 2000);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            clearTimeout(stop);
+            done();
+          })
+        );
+      })
+  );
+}
+
 /**
- * Wait, up to four seconds, until `target` has not moved across four readings
- * 80 ms apart. A long smooth scroll can pause for a frame or two mid-way, so
- * two matching readings were not enough: 11-build-02's press on Link Existing
- * was measured in such a pause and landed on Save draft once the scroll went on.
+ * Wait until `target` has not moved across four readings, each at least 80 ms
+ * and two rendered frames after the last. A long smooth scroll can pause for a
+ * frame or two mid-way, so two matching readings were not enough: 11-build-02's
+ * press on Link Existing was measured in such a pause and landed on Save draft
+ * once the scroll went on.
+ *
+ * The readings wait for frames, not only for the clock, because a smooth
+ * scroll moves only when a frame is drawn. On a tall page of blurred cards at
+ * this scale, on a loaded machine, Chromium drew about three frames a second:
+ * four readings 80 ms apart then all fell between two frames, read a scroll
+ * that had not started yet as finished, and the tap found its target still off
+ * screen (07-secretary-08's officer chip and section tab).
  */
 async function holdStill(target: Locator): Promise<Awaited<ReturnType<Locator['boundingBox']>>> {
   let box = await target.boundingBox();
   for (let i = 0, still = 0; i < 50 && box && still < 4; i += 1) {
     await target.page().waitForTimeout(80);
+    await nextFrames(target.page());
     const again = await target.boundingBox();
     still = again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5 ? still + 1 : 0;
     box = again;

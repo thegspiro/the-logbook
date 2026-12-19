@@ -31,11 +31,17 @@ chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
 - Python 3.12 or newer (the pinned numpy needs it), `ffmpeg` built with `libx264`, `curl`, and `sha256sum`
   or `shasum`.
 - The Inter font installed for the overlays (falls back to DejaVu Sans).
-- For `16-training-04-evaluations` only: a Python with the backend's packages
-  (`backend/requirements.txt`). Its capture grades the sample forms with the
-  backend's own grading code instead of a copy of it. Set
-  `VIDEO_BACKEND_PYTHON` to that interpreter (it defaults to `python3`); a
-  Python without them stops the capture with an error that says so.
+- For the videos that run backend code, a Python with the backend's packages
+  (`backend/requirements.txt`): the guides `04-chief-22-evaluations`,
+  `16-training-04-evaluations` and `16-compliance-05-monthly-emails`, and the
+  shorts `8ck-support-page`, `8cn-preview-website`,
+  `8cq-daily-clearance-digest` and `8cw-outreach-reminders`. Their captures grade
+  forms or render emails and public pages with the backend's own code instead
+  of a copy of it. Set `VIDEO_BACKEND_PYTHON` to that interpreter (it defaults
+  to `python3`; a relative path is read from the directory you run
+  `make-short.sh` in). `make-short.sh` checks it before anything is rendered
+  and stops with an error that says so. `8bz-dark-mode-email` also runs
+  backend code, but only a standard-library file, so any Python 3 does.
 
 Python packages are installed into `build/.venv` on first run, from
 [`requirements.txt`](./requirements.txt). They are not backend dependencies.

@@ -14,6 +14,9 @@ organization as well as on the permissions below.
 
 ## Key Features
 
+<!-- video: 8df-approving-donor-names-vertical.mp4 -->
+<!-- /video -->
+
 - **Grant opportunity library** — funding programs the department may apply
   to (agency, award range, match requirement, deadline type and date, category,
   required documents, federal program code), filterable by category and
@@ -423,6 +426,9 @@ The full column list for each table is in the generated
 | `FundraisingEventStatus` | planning, open, sold_out, completed, cancelled                                                                                          |
 
 ### Implementation notes
+
+<!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+<!-- /video -->
 
 - **`grant_notes.note_metadata`** — the column cannot be named `metadata`
   (it would shadow SQLAlchemy's `Base.metadata`). The API reads and writes it

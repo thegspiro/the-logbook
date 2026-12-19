@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-258 videos, 0 with a link.
+307 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -219,6 +219,10 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Requirements
 - `05-officer-05-bookends.mp4`: Introduction and What's Next
   - Placed in [02-training.md](../docs/training/02-training.md) › The top of the Training Administration page
+- `05-officer-06-sign-off.mp4`: Finalizing a Session with Sign-off
+  - Placed in [02-training.md](../docs/training/02-training.md) › Finalizing a Training Session
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Training Credit from Events
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Sessions & Attendance Credit
 
 ## Member Guide (`06-member-guide.md`)
 
@@ -423,12 +427,147 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8by-reimbursement-vertical.mp4`: Ask Before You Pay for That Class
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Asking for a Reimbursement (members)
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8bz-dark-mode-email-vertical.mp4`: Your Emails Follow Dark Mode
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Light and dark mode _(2026-12-13)_
+  - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Light or dark mail, and the preview's Appearance switch _(2026-12-13)_
 - `8c-shift-swap-vertical.mp4`: Swap a Shift
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Swaps, Trades and Time Off
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Shift Swap Requests
+- `8ca-volunteer-setup-vertical.mp4`: Volunteers Arrive Before the Public
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Public Outreach Request Pipeline
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Volunteer setup time _(2026-12-17)_
+- `8cb-short-links-vertical.mp4`: One Short Link for the Open House Flyer
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Short Links _(2026-12-04)_
+  - Placed in [Module-Short-Links.md](../wiki/Module-Short-Links.md) › Creating a link
+- `8cc-pause-recruitment-vertical.mp4`: Pause Recruitment Without Losing Applicants
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Pausing Recruitment _(2026-12-04)_
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Pausing recruitment
+- `8cd-suspension-blocks-vertical.mp4`: Decide What a Suspension Blocks
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › What a Suspension Blocks _(2026-12-16)_
+  - Placed in [Administration-Pages.md](../wiki/Administration-Pages.md) › Members settings moved onto the sectioned frame _(2026-09-06 → 09-11)_
+- `8ce-medical-clearance-seats-vertical.mp4`: Only Cleared Members in the Firefighter Seat
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Seats that need medical clearance _(2026-12-14)_
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Seats that need medical clearance _(2026-12-14)_
+- `8cf-book-your-physical-vertical.mp4`: Booked Your Physical? Put It In
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Booking and marking done your own physical _(2026-12-07)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4a. Booking and marking done your own _(2026-12-07)_
+- `8cg-excuse-whole-series-vertical.mp4`: One Tap Excuses the Whole Series
+  - Placed in [02-training.md](../docs/training/02-training.md) › Approving a whole series at once _(2026-12-12)_
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who asked to be excused _(2026-12-05)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training, compliance and waivers, 2026-11-23
+- `8ch-reporting-lines-vertical.mp4`: See Who Reports to Whom
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › **Reporting Lines** _(2026-12-16)_
+  - Placed in [Module-Governance-Org-Chart.md](../wiki/Module-Governance-Org-Chart.md) › Governance — Organizational Chart
+- `8ci-waiver-report-vertical.mp4`: Every Waiver Request in One Report
+  - Placed in [02-training.md](../docs/training/02-training.md) › The Waiver Report _(2026-12-15)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
+- `8cj-required-for-duty-vertical.mp4`: Which Screenings Decide Who Rides
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Required for Duty _(2026-12-14)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
+- `8ck-support-page-vertical.mp4`: Turn On the Support Page
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Support page _(2026-12-02)_
+  - Placed in [Public-Website.md](../wiki/Public-Website.md) › Setting it up (officers)
+- `8cl-my-screenings-vertical.mp4`: How Much Members See of Their Screenings
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › What Members See of Their Own Screenings _(2026-12-14)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4b. What members see of their own _(2026-12-14)_
+- `8cm-shifts-you-can-open-vertical.mp4`: Why a Shift Isn't on Your Schedule
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Signing Up and Eligibility
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Which shifts you can open _(2026-12-15)_
+- `8cn-preview-website-vertical.mp4`: Preview Your Website Before It Goes Live
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Previewing the website _(2026-12-10)_
+  - Placed in [Public-Website.md](../wiki/Public-Website.md) › Setting it up (officers)
+- `8co-who-sees-a-sheet-vertical.mp4`: Who Can See a Skill Sheet
+  - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Building a skill sheet
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Who can see a sheet _(2026-12-12)_
+- `8cp-trainers-for-other-seats-vertical.mp4`: A Trainer for Your Rescue Swimmer Seat
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › The shift detail panel
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Trainers for other seats _(2026-12-11)_
+- `8cq-daily-clearance-digest-vertical.mp4`: Who Is Scheduled but Not Cleared
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Daily Clearance Digest _(2026-12-15)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
+- `8cr-cancel-or-delete-window-vertical.mp4`: Cancel a Store Window, or Delete It
+  - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Cancelling or deleting a window _(2026-12-12)_
+- `8cs-remove-a-campaign-vertical.mp4`: Remove a Campaign Entered by Mistake
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Removing a campaign entered by mistake _(2026-12-12)_
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Implementation notes
+- `8ct-excluded-month-training-vertical.mp4`: Training Done This Month, With the Month Left Out
+  - Placed in [02-training.md](../docs/training/02-training.md) › Training done in an excluded month _(2026-12-15)_
+  - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › Training done in an excluded month
+- `8cu-withdraw-a-series-vertical.mp4`: Withdraw the Whole Series at Once
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Withdrawing a whole series of meeting requests _(2026-12-15)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+- `8cv-elections-on-your-profile-vertical.mp4`: Can You Vote? Check Your Profile
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Election Eligibility on Your Profile _(2026-12-15)_
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › What a member sees on their own profile _(2026-12-15)_
+- `8cw-outreach-reminders-vertical.mp4`: Reminders Before and After an Outreach Event
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Analytics
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Outreach reminders _(2026-12-13)_
+- `8cx-screen-reader-vertical.mp4`: Using the App With a Screen Reader
+  - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Using a screen reader _(2026-12-16)_
+- `8cy-hours-board-vertical.mp4`: Who Sees the Hours Board
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Hours Board _(2026-12-16)_
+  - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Who sees what
+- `8cz-export-audit-log-vertical.mp4`: Export the Audit Log
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Exporting the audit log _(2026-12-13)_
+  - Placed in [Security-Audit-Logging.md](../wiki/Security-Audit-Logging.md) › Audit Log Export — `session_id` Redaction
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)
+- `8da-meeting-waiver-report-vertical.mp4`: Every Meeting Waiver in One Report
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver report _(2026-12-15)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+- `8db-start-from-a-standard-vertical.mp4`: Start Your Screenings From NFPA 1582
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Starting From a Standard (NFPA 1582) _(2026-12-14)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
+- `8dc-lists-that-fail-to-load-vertical.mp4`: When a List Won't Load
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Lists that fail to load _(2026-12-10)_
+  - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Planning, compliance and suppliers
+- `8dd-report-to-google-sheets-vertical.mp4`: Send a Report to Google Sheets
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Sending a report to Google Sheets _(2026-12-13)_
+  - Placed in [Integration-Google-Workspace.md](../wiki/Integration-Google-Workspace.md) › Reports to Google Sheets _(2026-12-12)_
+- `8de-postpone-an-event-vertical.mp4`: Postpone an Event, Keep the RSVPs
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager tools on the detail page
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Postponing an event to a new time _(2026-11-10)_
+- `8df-approving-donor-names-vertical.mp4`: Approve Donor Names Before They Go Public
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Approving donor names _(2026-12-06)_
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+- `8dg-who-counts-toward-quorum-vertical.mp4`: Who Counts Toward Quorum
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who counts toward quorum _(2026-11-06)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Roll call and quorum
+- `8dh-record-a-refund-vertical.mp4`: Cancel a Paid Order, Then Record the Refund
+  - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Recording a refund _(2026-11-18)_
+  - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Recording money
+  - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Cross-Module Connections
+- `8di-seat-by-officer-override-vertical.mp4`: Seat a Member by Officer Override
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Who may take which seat
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Seating a member by officer override _(2026-11-05)_
+- `8dj-voting-on-a-phone-vertical.mp4`: Run the Vote From Your Phone
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › In-App Ballot
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › On a phone, at the meeting _(2026-11-16)_
+- `8dk-skill-sheet-builder-problems-vertical.mp4`: When the Skill Sheet Won't Save
+  - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Building a skill sheet
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › When the builder finds a problem _(2026-11-23)_
+- `8dl-hours-for-your-physical-vertical.mp4`: Admin Hours for Your Physical
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Hours from a member's own physical _(2026-12-07)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4a. Booking and marking done your own _(2026-12-07)_
+- `8dm-request-taken-by-phone-vertical.mp4`: A Request Taken by Phone
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Pipeline features
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Entering a request taken by phone _(2026-11-21)_
+- `8dn-grades-by-evaluator-vertical.mp4`: Spot the Evaluator Who Grades Everyone the Same
+  - Placed in [02-training.md](../docs/training/02-training.md) › Grades by evaluator _(2026-11-23)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Grades by evaluator
+- `8do-setting-goals-vertical.mp4`: Set Goals, Each With Its Own Date
+  - Placed in [02-training.md](../docs/training/02-training.md) › Setting goals _(2026-11-22)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Completing an evaluation
+- `8dp-volunteer-for-outreach-vertical.mp4`: Volunteer for an Outreach Event
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Signing up to volunteer at an outreach event _(2026-11-22)_
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Community Outreach Signup Sheets
+- `8dq-decline-a-meeting-vertical.mp4`: Can't Make the Meeting? Ask in the RSVP
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Declining a business meeting that counts _(2026-11-30)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+- `8dr-hand-over-open-work-vertical.mp4`: Hand Over a Departing Evaluator's Work
+  - Placed in [02-training.md](../docs/training/02-training.md) › Handing over open work _(2026-11-21)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Handing over open work
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election
@@ -561,6 +700,10 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Lifecycle Automation
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Reminders & Lifecycle Automation
   - Placed in [14-elections.md](../docs/training/14-elections.md) › The Certified Results Package
+- `12-elections-12-ties.mp4`: Ties: Ranked Choice and Motions
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Methods and Conditions
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Ballot Definition Rules
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › Tie Handling
 - `12a-why-cant-vote-vertical.mp4`: Why Can't This Member Vote?
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Eligibility Roster
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Voter Eligibility & Overrides
@@ -780,6 +923,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `16-compliance-05-monthly-emails.mp4`: Monthly Training Emails
   - Placed in [02-training.md](../docs/training/02-training.md) › Monthly Training Emails _(2026-12-09)_
   - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › Monthly training emails
+- `16-compliance-06-withdraw.mp4`: Withdrawing a Qualification
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Entering Qualifications Directly
+  - Placed in [02-training.md](../docs/training/02-training.md) › Department Qualifications _(2026-12-11)_
 - `16-reports-00-completion.mp4`: Shift Completion Reports and Skill Scoring
   - Placed in [02-training.md](../docs/training/02-training.md) › Shift Completion Reports
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Shift Completion Reports
@@ -810,3 +956,6 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [02-training.md](../docs/training/02-training.md) › Online Knowledge Tests
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Knowledge Tests
   - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Build and publish a test
+- `16-training-08-test-records.mp4`: Test Records
+  - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Where to find it
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Test History

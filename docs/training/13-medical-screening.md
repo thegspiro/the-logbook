@@ -292,6 +292,9 @@ Plan renewals before the due date anyway: the
 
 ### Required for Duty _(2026-12-14)_
 
+<!-- video: 8cj-required-for-duty-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage member medical screenings.
 
 Not every screening decides whether a member may ride. **Required for duty**
@@ -326,6 +329,9 @@ Clearance is used in two places:
   [What Members See of Their Own Screenings](#what-members-see-of-their-own-screenings-2026-12-14).
 
 ### Starting From a Standard (NFPA 1582) _(2026-12-14)_
+
+<!-- video: 8db-start-from-a-standard-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can manage member medical screenings.
 
@@ -806,6 +812,9 @@ phone, the phone and email icons sit level with their links.
 
 ### Booking and marking done your own physical _(2026-12-07)_
 
+<!-- video: 8cf-book-your-physical-vertical.mp4 -->
+<!-- /video -->
+
 **Who can use it:** every signed-in member, for each screening requirement
 that applies to them. It is not limited to physicals: a drug screening or
 fitness test that applies to you is listed too, because some departments
@@ -878,6 +887,9 @@ What happens:
 ![Mark it done for an annual physical with a completion date and admin hours from 9:30 AM to 10:15 AM](./images/13-42-mark-done-dialog-hours.png)
 
 ### What Members See of Their Own Screenings _(2026-12-14)_
+
+<!-- video: 8cl-my-screenings-vertical.mp4 -->
+<!-- /video -->
 
 **Who can change it:** roles that can **manage** member medical screenings.
 Roles that can only view see the choice greyed out.
@@ -1245,6 +1257,9 @@ email once, not three emails on one morning.
   Account → Notifications** gets no screening reminders either.
 
 ### Daily Clearance Digest _(2026-12-15)_
+
+<!-- video: 8cq-daily-clearance-digest-vertical.mp4 -->
+<!-- /video -->
 
 **Who receives it:** every current member who can view medical screening.
 

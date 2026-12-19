@@ -113,6 +113,9 @@ loaded, the page says so with **Try again**, instead of "No pipelines yet".
 
 ### Pausing Recruitment _(2026-12-04)_
 
+<!-- video: 8cc-pause-recruitment-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage prospective members and pipeline
 
 When your department is not taking new members for a while (a full recruit
@@ -138,7 +141,9 @@ department with two pipelines can pause one and leave the other open.
 6. Optionally set **Re-open automatically on**. Left blank, recruitment stays
    paused until someone re-opens it. The date is checked once an hour, so
    recruitment re-opens within the hour after it.
-7. Select **Pause Recruitment**. The confirmation, **Pause recruitment?**,
+7. Optionally set **Keep applications on file for (days)**, from 30 to 730.
+   Left blank, applications kept on file wait until recruitment re-opens.
+8. Select **Pause Recruitment**. The confirmation, **Pause recruitment?**,
    sums up what will happen; select **Pause recruitment** (or **Keep it
    open**). The message **Recruitment paused** confirms it.
 
@@ -158,10 +163,10 @@ passed is still refused.
 
 **What applicants see while it is paused**
 
-| Choice                            | On the public application form                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Keep new applications on file** | A notice above the questions, **Applications are being kept on file**, with your message (or "We are not processing new applications right now. You can still apply: we will keep your application on file and contact you when recruitment re-opens.") and the re-opening date if you set one. After sending: "Thank you. Your application has been received and will be kept on file until recruitment re-opens." |
-| **Close the application form**    | **Applications are closed for now** and your message (or "We are not accepting applications right now. Please check back later.") in place of the questions, and "Applications are expected to re-open on …" if you set a date. Nothing can be sent                                                                                                                                                                 |
+| Choice                            | On the public application form                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Keep new applications on file** | A notice above the questions, **Applications are being kept on file**, with your message (or "We are not processing new applications right now. You can still apply: we will keep your application on file and contact you when recruitment re-opens.") and "Recruitment is expected to re-open on …" if you set a date. After sending: "Thank you. Your application has been received and will be kept on file until recruitment re-opens." |
+| **Close the application form**    | **Applications are closed for now** and your message (or "We are not accepting applications right now. Please check back later.") in place of the questions, and "Applications are expected to re-open on …" if you set a date. Nothing can be sent                                                                                                                                                                                          |
 
 - **Kept on file** applications become applicants on the pipeline's first
   stage, marked **On Hold**. The applicant gets only the **Application
@@ -205,8 +210,12 @@ will be released; select **Re-open recruitment** (or **Stay paused**).
 - If a held application's email address now belongs to another active
   applicant on the pipeline, it stays **On Hold** for you to settle.
 
-Applications kept on file are not deleted after any period, and Auto-Purge
-does not touch them (it deletes only **Inactive** applications).
+Applications kept on file wait until recruitment re-opens unless you set
+**Keep applications on file for (days)**. Past that limit an application
+becomes **Inactive**, not deleted: coordinators are emailed a week ahead and
+can reactivate it afterwards. Once it is Inactive, Auto-Purge can delete it
+like any other inactive application. Applicants already in the pipeline when
+the pause began are not affected by the limit.
 
 ![The Pause Recruitment card shows a paused pipeline, Keep new applications on file selected, a reopening date and a message](./images/15-48-pause-recruitment-card.png)
 

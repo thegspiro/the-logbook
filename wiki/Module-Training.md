@@ -16,6 +16,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 <!-- video: 16-training-05-workflow.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ci-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
 - **Training Requirements** — Hours, courses, certifications, shifts, calls,
   skills evaluations, checklists, and knowledge tests with annual, biannual,
   quarterly, monthly or one-time frequencies (plus rolling, certification-period
@@ -117,7 +120,12 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   (**Request to be excused** on the event page; **My Training > My Waiver
   Requests**). Policy at **Training Administration > Settings & Data > Session
   Waivers**; deciders use **Training Administration > Records > Waiver Requests** or
-  `/attendance-waivers/{id}`, which never decides on load. Optional supporting
+  `/attendance-waivers/{id}`, which never decides on load. Training officers
+  (`training.manage`) see every request, its status and who decided it,
+  latest session first, at **Training Administration > Records > Waiver
+  Report**, filtered by session dates and status, with **Export CSV**; neither
+  the page nor the file carries the reason or category, and each page viewed
+  and each export is audited _(2026-12-15)_. Optional supporting
   documents, emails at each step, a seven-day expiry. Answering Not going to
   a session the member could ask about adds an **Ask to be excused** section
   to the RSVP form, ticked by default, so one **Submit RSVP** saves the
@@ -546,6 +554,9 @@ server-computed `can_remove`; see
 ---
 
 ## Training Sessions & Attendance Credit
+
+<!-- video: 05-officer-06-sign-off.mp4 -->
+<!-- /video -->
 
 <!-- video: 16-training-01-events.mp4 -->
 <!-- /video -->
@@ -1793,6 +1804,9 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
 ---
 
 ## Training, compliance and waivers, 2026-11-23
+
+<!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+<!-- /video -->
 
 Officer guide: [Training & Certification](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md).
 

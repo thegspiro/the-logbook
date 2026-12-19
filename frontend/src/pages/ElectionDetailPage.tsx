@@ -555,6 +555,7 @@ export const ElectionDetailPage: React.FC = () => {
         message: closeMessage,
         confirmLabel: 'Close election',
         cancelLabel: 'Keep it open',
+        variant: 'warning',
       }))
     ) {
       return;

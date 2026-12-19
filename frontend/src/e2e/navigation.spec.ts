@@ -133,8 +133,17 @@ test.describe('Navigation', () => {
       await expect(page.locator('#main-content h1').first()).toHaveText('Events', { timeout: 10000 });
       await expect(announcer).toHaveText('Events', { timeout: 10000 });
       // On a phone the drawer closes with the link inside it; focus must not
-      // be left on <body>, where the next swipe starts from the top.
-      expect(await page.evaluate(() => document.activeElement !== document.body)).toBe(true);
+      // be left on <body>, where the next swipe starts from the top, nor handed
+      // back to "More" in the bottom bar, away from the page that was chosen.
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const active = document.activeElement;
+            if (!active || active === document.body) return 'body';
+            return active.closest('nav[aria-label="Primary"]') ? 'bottom bar' : 'page';
+          })
+        )
+        .toBe('page');
     });
   });
 

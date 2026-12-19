@@ -124,6 +124,9 @@ approved (MM7-8, not yet built).
 
 ## Roll call and quorum
 
+<!-- video: 8dg-who-counts-toward-quorum-vertical.mp4 -->
+<!-- /video -->
+
 Each person on the roll is **present**, **late**, **left early**, **excused**,
 **absent** or a **guest**, and, where the department uses proxies,
 **represented by proxy**. Who counts toward quorum is the department's choice
@@ -329,6 +332,15 @@ default**:
   see; a quoted phrase must match as typed.
 
 ## Meeting attendance and waivers
+
+<!-- video: 8cu-withdraw-a-series-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8da-meeting-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8dq-decline-a-meeting-vertical.mp4 -->
+<!-- /video -->
 
 **Minutes → Attendance** (`/minutes/attendance`, `meetings.manage`) is the
 **Meeting Attendance** dashboard: each current member's attendance over a chosen

@@ -215,6 +215,51 @@ services.
 | 8ax | Turn Off Just the Emails You Don't Need                                                | Script 6      |
 | 8ay | Make an Optional Email Required                                                        | Script 4      |
 | 8az | Your Department Already Has a Compliance Box                                           | Script 7      |
+| 8bz | Your Emails Follow Dark Mode                                                           | Script 7      |
+| 8ca | Volunteers Arrive Before the Public                                                    | Script 4      |
+| 8cb | One Short Link for the Open House Flyer                                                | Standalone    |
+| 8cc | Pause Recruitment Without Losing Applicants                                            | Script 4      |
+| 8cd | Decide What a Suspension Blocks                                                        | Standalone    |
+| 8ce | Only Cleared Members in the Firefighter Seat                                           | Script 6      |
+| 8cf | Booked Your Physical? Put It In                                                        | Standalone    |
+| 8cg | One Tap Excuses the Whole Series                                                       | Script 5      |
+| 8ch | See Who Reports to Whom                                                                | Standalone    |
+| 8ci | Every Waiver Request in One Report                                                     | Script 5      |
+| 8cj | Which Screenings Decide Who Rides                                                      | Standalone    |
+| 8ck | Turn On the Support Page                                                               | Standalone    |
+| 8cl | How Much Members See of Their Screenings                                               | Standalone    |
+| 8cm | Why a Shift Isn't on Your Schedule                                                     | Standalone    |
+| 8cn | Preview Your Website Before It Goes Live                                               | Standalone    |
+| 8co | Who Can See a Skill Sheet                                                              | Standalone    |
+| 8cp | A Trainer for Your Rescue Swimmer Seat                                                 | Standalone    |
+| 8cq | Who Is Scheduled but Not Cleared                                                       | Standalone    |
+| 8cr | Cancel a Store Window, or Delete It                                                    | Script 13     |
+| 8cs | Remove a Campaign Entered by Mistake                                                   | Standalone    |
+| 8ct | Training Done This Month, With the Month Left Out                                      | Script 16     |
+| 8cu | Withdraw the Whole Series at Once                                                      | Standalone    |
+| 8cv | Can You Vote? Check Your Profile                                                       | Script 12     |
+| 8cw | Reminders Before and After an Outreach Event                                           | Script 4      |
+| 8cx | Using the App With a Screen Reader                                                     | Standalone    |
+| 8cy | Who Sees the Hours Board                                                               | Script 4      |
+| 8cz | Export the Audit Log                                                                   | Script 3      |
+| 8da | Every Meeting Waiver in One Report                                                     | Script 7      |
+| 8db | Start Your Screenings From NFPA 1582                                                   | Standalone    |
+| 8dc | When a List Won't Load                                                                 | Standalone    |
+| 8dd | Send a Report to Google Sheets                                                         | Script 4      |
+| 8de | Postpone an Event, Keep the RSVPs                                                      | Script 4      |
+| 8df | Approve Donor Names Before They Go Public                                              | Standalone    |
+| 8dg | Who Counts Toward Quorum                                                               | Standalone    |
+| 8dh | Cancel a Paid Order, Then Record the Refund                                            | Standalone    |
+| 8di | Seat a Member by Officer Override                                                      | Standalone    |
+| 8dj | Run the Vote From Your Phone                                                           | Script 12     |
+| 8dk | When the Skill Sheet Won't Save                                                        | Standalone    |
+| 8dl | Admin Hours for Your Physical                                                          | Standalone    |
+| 8dm | A Request Taken by Phone                                                               | Standalone    |
+| 8dn | Spot the Evaluator Who Grades Everyone the Same                                        | Standalone    |
+| 8do | Set Goals, Each With Its Own Date                                                      | Standalone    |
+| 8dp | Volunteer for an Outreach Event                                                        | Standalone    |
+| 8dq | Can't Make the Meeting? Ask in the RSVP                                                | Standalone    |
+| 8dr | Hand Over a Departing Evaluator's Work                                                 | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
