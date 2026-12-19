@@ -5405,3 +5405,169 @@ was heard as "tax cancel order" even in its best of six takes (0.93), so the
 line says "Press". The cancellation notice sits below the totals and
 **Delivery**, above the order's sections, not at the very top of the dialog as
 the handbook's "shows the date and reason at the top" may suggest.]**
+
+---
+
+## SHORT 8DI: Seat a Member by Officer Override
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Seating a member by officer
+override" (2026-11-05), Scheduling)
+**Audience:** Scheduling officers (**scheduling.manage**)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone. Rescue 1's night shift tonight, its Crew Board:
+Sam Okafor as Driver/Operator, Lee Nakamura as Firefighter, and **Rescue
+Technician — Open position** with an **Assign** button.]**
+
+> "Your department added its own Rescue Technician seat. No rank,
+> certification or training program grants it, so nobody is eligible."
+
+**[0:08 — SCREEN: Tap **Assign** on the open seat. **Assign someone to this
+shift** opens with **Position** reading "Rescue Technician (open)". Type
+"Jordan" into **Search members**, pick Jordan Pike, tap **Assign**.]**
+
+> "On tonight's shift, a scheduling officer assigns a member to that seat
+> anyway."
+
+**[0:16 — SCREEN: The **Seat by officer override?** window: "No rank,
+certification, training program or open position grants the Rescue
+Technician seat, so nobody is eligible for it. A scheduling manager can seat
+this member in it anyway with an override, which is recorded in the audit
+log." A required **Reason** box; **Keep the seat open** / **Assign
+anyway**.]**
+
+> "The assignment is refused. If you can manage schedules, a window asks: Seat
+> by officer override?"
+
+**[0:23 — SCREEN: Type "Only rope-qualified member on tonight" into
+**Reason**; under it, "Saved on the assignment and in the audit log." Tap
+**Assign anyway**. "Member assigned".]**
+
+> "A reason is required. Type it and tap Assign anyway. It is saved on the
+> assignment and in the audit log."
+
+**[0:29 — SCREEN: The Crew Board: Jordan Pike, Rescue Technician, and under
+it "[Seated with officer override] Only rope-qualified member on tonight";
+Confirmed.]**
+
+> "Jordan Pike now holds the Rescue Technician seat. The seat says it was
+> filled by officer override, and gives the reason."
+
+**[0:36 — SCREEN: Hold on the Crew Board.]**
+
+> "The override skips only the eligibility check. The seat limit, leave and
+> other shifts at the same time still apply."
+
+**Production:** new footage (the `PromptDialog` for LB-SCHED-004 in
+`frontend/src/pages/scheduling/ShiftDetailPanel.tsx`;
+`POST /scheduling/shifts/{id}/assignments` with `override_seat_eligibility`
+and `override_reason`, gated by `_seat_override_requested` in
+`backend/app/api/v1/endpoints/scheduling.py`, the refusal and waiver in
+`_validate_assignment_candidate` in
+`backend/app/services/scheduling_service.py`). Needs **scheduling.manage**: a
+delegated assigner or the shift officer sees only the refusal. The seat is a
+department seat under **Position Names** with no certification ticked; a
+built-in seat, or a department seat something grants, never offers the
+override.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8di-seat-by-officer-override`).
+The department seat is `rescue_tech`, labelled "Rescue Technician", served in
+the shift settings' `customPositions`. The first **Assign** is asserted to
+POST `/scheduling/shifts/shift-rescue1-night/assignments` with Jordan and
+`position: "rescue_tech"` and no override; the mock answers it with the
+service's 400 and LB-SCHED-004. **Assign anyway** is asserted to resend it
+with `override_seat_eligibility: true` and `override_reason: "Only
+rope-qualified member on tonight"`, and without either medical-clearance
+override field. The mock stores the notes `_seat_override_notes` writes,
+"[Seated with officer override] Only rope-qualified member on tonight", and
+the GET that refreshes the crew afterwards is asserted to return them; the
+Crew Board shows them under Jordan's seat. The officer reaches the form
+from the open seat's own **Assign** button rather than the **Assign someone**
+link below the board; both open the same form.]**
+
+---
+
+## SHORT 8DJ: Run the Vote From Your Phone
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "On a phone, at the meeting"
+(2026-11-16), Elections)
+**Audience:** Officers who run elections (**elections.manage**), and every
+member who votes in the app
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An open election, "2027 Officer Election", on an officer's
+phone. The dashboard reads "31 / 48 members have voted" over a turnout bar,
+"1h 20m remaining", and one full-width **Close Election** button.]**
+
+> "At the meeting, an open election on an officer's phone is a dashboard: how
+> many have voted, and the time left."
+
+**[0:07 — SCREEN: **Live**, **Results** and **More** across the screen, and
+the Live list: **Resend ballot emails**, **Remind non-voters**, **Record paper
+ballots**, **Check members in**, **Extend voting**.]**
+
+> "The Live list holds tonight's jobs, from ballot emails to extending the
+> vote."
+
+**[0:12 — SCREEN: Tap **More**. Every section is listed (Ballot, Candidates,
+Eligibility, Attendance, Overrides, Proxy Voting, Cast Vote, Integrity &
+Audit) with **Details and all controls** at the foot. Tap **Cast Vote**.]**
+
+> "More lists every section. Officers vote too, so tap Cast Vote."
+
+**[0:18 — SCREEN: **Cast Your Vote**: Fire Chief, Dana Whitaker or Chris
+Okafor, or Abstain. Pick Dana Whitaker and tap **Cast Ballot**. "Cast your
+ballot": "Fire Chief: Dana Whitaker. Votes cannot be changed once cast…"
+**Change ballot** / **Cast ballot**. Tap **Cast ballot**.]**
+
+> "Pick a name for Fire Chief, tap Cast Ballot, and confirm. A vote cannot be
+> changed."
+
+**[0:24 — SCREEN: "Ballot recorded. 1 vote(s) cast, 0 item(s) left open."
+"You have already voted in this election." and the **Vote Receipt** hash.]**
+
+> "Your vote receipt shows just this once. Save it to check that your vote was
+> counted."
+
+**[0:31 — SCREEN: Back to the dashboard: "32 / 48 members have voted".]**
+
+> "The count goes up. It refreshes every fifteen seconds, and never shows who
+> is winning."
+
+**[0:36 — SCREEN: Tap **Close Election**. "Close election": "…Because ballots
+are anonymous, closing is final…" **Keep it open** / **Close election**. Tap
+**Close election**.]**
+
+> "When the room has voted, tap Close Election and confirm."
+
+**[0:42 — SCREEN: "Election closed", and the **Results** section: Fire Chief,
+Dana Whitaker, Winner, 19 votes, 59.4%; Chris Okafor 13 votes, 40.6%.]**
+
+> "The results open, ready to read out to the meeting."
+
+**Production:** new footage (`ElectionPhoneDashboard` in
+`frontend/src/modules/elections/components/`, its rows built in
+`frontend/src/pages/ElectionDetailPage.tsx`; the ballot is
+`frontend/src/components/ElectionBallot.tsx`; `GET /elections/{id}/stats`,
+`POST /elections/{id}/ballot` and `POST /elections/{id}/close` in
+`backend/app/api/v1/endpoints/elections.py`). The dashboard is a phone's
+Overview for roles that can manage elections, below 768px; **Cast Vote** is
+open to every member while voting is open. **Remind non-voters** shows once
+ballots have been emailed; it and **Record paper ballots** also follow their
+switches in Election Settings, both on by default.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dj-voting-on-a-phone`). One open
+election, one ballot item (Fire Chief, two candidates), ballots already
+emailed, voting from 7 to 9 PM with the browser's clock fixed at 7:40 PM.
+**Cast ballot** is asserted to POST `/elections/election-2027/ballot` with
+exactly `{ votes: [{ ballot_item_id: "item-chief", choice: "cand-dana" }] }`,
+and the mocked answer carries the service's message and one receipt hash (a
+made-up one). Returning with the browser's Back button remounts the dashboard,
+which reads the stats again: 32 / 48. **Close election** is asserted to POST
+`/elections/election-2027/close` with no body, and the page moves to
+`/elections/election-2027/results`, as `handleCloseElection` does. A first
+cut ran 57 seconds; the Live line no longer reads out every row, and the
+closing line no longer adds that closing is final with secret ballots, which
+the confirmation says on screen.]**

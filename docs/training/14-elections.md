@@ -147,6 +147,9 @@ the **Results** section shows the results alone.
 
 ### On a phone, at the meeting _(2026-11-16)_
 
+<!-- video: 8dj-voting-on-a-phone-vertical.mp4 -->
+<!-- /video -->
+
 On a phone, the **Overview** for an officer who can manage elections is a
 dashboard for the meeting room. Setting an election up stays a tablet or
 computer task. The dashboard shows:

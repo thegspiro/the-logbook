@@ -760,6 +760,9 @@ is generated) — and optionally copies accepted candidates.
 
 ### In-App Ballot
 
+<!-- video: 8dj-voting-on-a-phone-vertical.mp4 -->
+<!-- /video -->
+
 `GET /elections/{id}/ballot` returns every item and position with the
 member's per-item standing; `POST /elections/{id}/ballot` casts the whole
 ballot atomically in the same shape as the emailed ballot. With

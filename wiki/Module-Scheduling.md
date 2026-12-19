@@ -209,6 +209,9 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
 
 ### Who may take which seat
 
+<!-- video: 8di-seat-by-officer-override-vertical.mp4 -->
+<!-- /video -->
+
 `get_eligible_positions` resolves the seats a member may take:
 
 1. A member whose account is not active is eligible for nothing.

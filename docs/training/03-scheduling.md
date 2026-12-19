@@ -5135,6 +5135,9 @@ template or vehicle it comes from, first.
 
 #### Seating a member by officer override _(2026-11-05)_
 
+<!-- video: 8di-seat-by-officer-override-vertical.mp4 -->
+<!-- /video -->
+
 A seat of your own that **nothing** grants (no rank, no ticked
 certification, no training program, not an open position) is still eligible
 for nobody, and no member can sign up for it. An officer can now put a member

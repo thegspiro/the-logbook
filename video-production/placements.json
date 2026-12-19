@@ -2726,6 +2726,26 @@
       "heading": "## Cross-Module Connections"
     }
   ],
+  "8di-seat-by-officer-override": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Seating a member by officer override _(2026-11-05)_"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### Who may take which seat"
+    }
+  ],
+  "8dj-voting-on-a-phone": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### On a phone, at the meeting _(2026-11-16)_"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### In-App Ballot"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

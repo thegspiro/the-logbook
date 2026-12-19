@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-297 videos, 0 with a link.
+299 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -538,6 +538,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Recording a refund _(2026-11-18)_
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Recording money
   - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Cross-Module Connections
+- `8di-seat-by-officer-override-vertical.mp4`: Seat a Member by Officer Override
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Who may take which seat
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Seating a member by officer override _(2026-11-05)_
+- `8dj-voting-on-a-phone-vertical.mp4`: Run the Vote From Your Phone
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › In-App Ballot
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › On a phone, at the meeting _(2026-11-16)_
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election
