@@ -911,8 +911,7 @@ const ImportMembers: React.FC = () => {
         toast.success(`File checked: ${report.total} ${report.total === 1 ? 'member' : 'members'} ready to import.`);
       } else if (report.valid.length === 0) {
         toast.error(
-          `No rows can be imported — all ${report.total} have problems. Download the error report for the reason on each row.`,
-          { duration: 8000 }
+          `No rows can be imported — all ${report.total} have problems. Download the error report for the reason on each row.`
         );
       } else {
         toast(

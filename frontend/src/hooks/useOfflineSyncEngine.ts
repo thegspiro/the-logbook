@@ -109,9 +109,7 @@ export async function drainSkillsTests(): Promise<void> {
     }
     for (const failed of result.failed) {
       await useSkillsTestingStore.getState().handleSynced(failed.testId, null, false);
-      toast.error(`Not accepted: ${failed.label}. ${asSentence(failed.message)} It is still saved on this device.`, {
-        duration: 10_000,
-      });
+      toast.error(`Not accepted: ${failed.label}. ${asSentence(failed.message)} It is still saved on this device.`);
     }
   } catch {
     // Retried on the next trigger.
@@ -136,8 +134,7 @@ async function drainShiftReportQueue(): Promise<void> {
     }
     for (const refused of result.refused) {
       toast.error(
-        `Shift report for ${refused.shiftDate} was not accepted: ${asSentence(refused.message)} It is still saved on this device.`,
-        { duration: 10_000 }
+        `Shift report for ${refused.shiftDate} was not accepted: ${asSentence(refused.message)} It is still saved on this device.`
       );
     }
   } catch {
@@ -185,14 +182,11 @@ async function reportBackgroundSync(summary: BackgroundSyncSummary): Promise<voi
   }
   for (const refused of summary.shiftReportsRefused) {
     toast.error(
-      `Shift report for ${refused.shiftDate} was not accepted: ${asSentence(refused.message)} It is still saved on this device.`,
-      { duration: 10_000 }
+      `Shift report for ${refused.shiftDate} was not accepted: ${asSentence(refused.message)} It is still saved on this device.`
     );
   }
   for (const failed of skillsFailed) {
-    toast.error(`Not accepted: ${failed.label}. ${asSentence(failed.message)} It is still saved on this device.`, {
-      duration: 10_000,
-    });
+    toast.error(`Not accepted: ${failed.label}. ${asSentence(failed.message)} It is still saved on this device.`);
   }
   if (summary.shiftReportsSynced > 0) window.dispatchEvent(new Event(SHIFT_REPORTS_SYNCED_EVENT));
   try {

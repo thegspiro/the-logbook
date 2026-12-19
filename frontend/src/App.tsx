@@ -13,6 +13,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Update notification — detects new deployments while the user is active
 import { UpdateNotification } from './components/UpdateNotification';
+import { AppToast } from './components/AppToast';
 import { RouteAnnouncer } from './components/RouteAnnouncer';
 import { RouteTitleManager } from './components/RouteTitleManager';
 
@@ -244,8 +245,11 @@ function App() {
                         secondary: 'var(--toast-icon-secondary)',
                       },
                     },
+                    // An error stays until it is closed: a magnifier user
+                    // can miss a timed one entirely. See AppToast.
                     error: {
                       className: 'app-toast app-toast--error',
+                      duration: Infinity,
                       ariaProps: {
                         role: 'alert',
                         'aria-live': 'assertive',
@@ -256,7 +260,9 @@ function App() {
                       },
                     },
                   }}
-                />
+                >
+                  {(t) => <AppToast toast={t} />}
+                </Toaster>
               </div>
             </BrowserRouter>
           </StepUpProvider>
