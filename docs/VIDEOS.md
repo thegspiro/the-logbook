@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-295 videos, 0 with a link.
+297 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -531,6 +531,13 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8df-approving-donor-names-vertical.mp4`: Approve Donor Names Before They Go Public
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Approving donor names _(2026-12-06)_
   - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+- `8dg-who-counts-toward-quorum-vertical.mp4`: Who Counts Toward Quorum
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who counts toward quorum _(2026-11-06)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Roll call and quorum
+- `8dh-record-a-refund-vertical.mp4`: Cancel a Paid Order, Then Record the Refund
+  - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Recording a refund _(2026-11-18)_
+  - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Recording money
+  - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Cross-Module Connections
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election

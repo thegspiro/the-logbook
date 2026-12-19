@@ -435,6 +435,9 @@ discovers at pickup.
 <!-- video: 13h-record-how-paid-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8dh-record-a-refund-vertical.mp4 -->
+<!-- /video -->
+
 | Action         | Endpoint                            | Effect                                                                                                                                                                         |
 | -------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Mark paid      | `POST /store/orders/{id}/mark-paid` | Settles the whole remaining balance, reading the amount off the order                                                                                                          |

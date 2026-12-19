@@ -910,6 +910,9 @@ return reminders can also be run on demand with
 
 ## Cross-Module Connections
 
+<!-- video: 8dh-record-a-refund-vertical.mp4 -->
+<!-- /video -->
+
 - **Scheduling** — shift check-in and the shift detail panel link to My
   Checklists; shift templates name the checklists their shifts carry;
   outstanding end-of-shift checks gate finalizing a shift.

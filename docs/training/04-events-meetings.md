@@ -3355,6 +3355,9 @@ action items — is recorded in the audit log.
 
 ### Who counts toward quorum _(2026-11-06)_
 
+<!-- video: 8dg-who-counts-toward-quorum-vertical.mp4 -->
+<!-- /video -->
+
 Under **Minutes → Settings → Quorum**, a settings administrator chooses:
 
 | Setting                        | Default | Effect                                                         |

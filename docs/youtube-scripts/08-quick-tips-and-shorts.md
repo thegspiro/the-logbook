@@ -5244,3 +5244,164 @@ showed a waiting row's **Approve** and **Decline** buttons beside the name on a
 phone, squeezing "Free pizza for B shift" to a few letters a line; the row now
 wraps the buttons under the name, fixed in the same change, and the short was
 filmed again.]**
+
+---
+
+## SHORT 8DG: Who Counts Toward Quorum
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Who counts toward quorum"
+(2026-11-06), Events & Meetings)
+**Audience:** Secretaries who manage minutes and can change settings
+(**Manage minutes** and **Manage settings**)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Draft minutes of a business meeting on a phone. Under the
+meeting times: **Quorum: Met (9)**.]**
+
+> "These draft minutes say quorum met, with nine counted. Who counts is your
+> department's choice."
+
+**[0:06 — SCREEN: **Attendance (11)**: "6 present · 1 late · 2 left early · 1
+excused · 1 guest", and the chips: Drew Patel · Late, Jamie Collins and Taylor
+Quinn · Left early, Pat Delgado · Excused, Dana Whitfield · Guest.]**
+
+> "Six were present, one came late, and two left before the vote. Excused
+> members and guests never count."
+
+**[0:12 — SCREEN: **Minutes Settings** opens on **Attendance**; tap the
+**Quorum** section: "Who counts toward quorum".]**
+
+> "In minutes settings, open the Quorum section."
+
+**[0:15 — SCREEN: Three switches: **Members who arrived late count** and
+**Members who left early count** ticked, **Use proxies** clear, each with its
+help line.]**
+
+> "Members who arrived late or left early count unless you clear them. Proxies
+> count only if you turn on Use proxies."
+
+**[0:25 — SCREEN: Clear **Members who left early count**, tap **Save**:
+"Quorum setting saved".]**
+
+> "If your bylaws need members in the room for the vote, clear Members who
+> left early count, and tap Save."
+
+**[0:30 — SCREEN: Back on the draft, still **Met (9)**. Tap **Edit
+attendance**, then **Save attendance**: "Attendance saved".]**
+
+> "A draft is recounted when its attendance is saved. Tap Edit attendance,
+> then Save attendance."
+
+**[0:38 — SCREEN: **Quorum: Not Met (7)**.]**
+
+> "Now seven count, and quorum is not met. Adopted minutes keep the quorum
+> they were adopted with."
+
+**Production:** new footage (2026-11-05/06, `QuorumCountingPanel` on
+`MinutesSettingsPage`, `AttendancePanel` and the quorum line in
+`MinutesDetailPage`; the switches are the `minutes` section of
+`PATCH /organization/settings`, read back by `GET /minutes-records/settings`;
+`GET /minutes-records/{id}/quorum` runs `QuorumService.calculate_quorum` with
+`quorum_counting_in` from `backend/app/utils/minutes_settings.py`). Changing
+the switches needs **settings.manage**; anyone who manages minutes can read
+them. The quorum rule itself (eight members) is the department's quorum
+configuration and is not shown.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dg-who-counts-toward-quorum`).
+**Save** is asserted to PATCH `/organization/settings` with exactly
+`{ minutes: { quorum_counts_late: true, quorum_counts_left_early: false,
+proxy_attendance: false } }`: every switch the panel owns, not only the one
+changed. Back on the draft the stored **Met (9)** stands until the roll is
+saved again: **Save attendance** is asserted to PUT the same eleven lines
+unchanged and then to send one `GET /minutes-records/{id}/quorum`, the only
+place the screens ask for a recount, after which the page reads **Not Met
+(7)**. The recount is mocked the way `QuorumService.calculate_quorum` counts
+(present always; late and left early unless switched off; never excused,
+absent or a guest) against a count rule of eight. The quorum section is
+reached by its tab in **Minutes Settings**, which opens on **Attendance**. The
+first take reloaded the page between screens and showed the blank boot
+screen; the navigation is now in-app. The hook and the last two lines were
+shortened from the plan to bring the short under fifty seconds.]**
+
+## SHORT 8DH: Cancel a Paid Order, Then Record the Refund
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Cancelling an order"
+(2026-11-14) and "Recording a refund" (2026-11-18), Department Store)
+**Audience:** Store managers and quartermasters (**storefront.manage**)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The store console's **Orders** tab on a phone. ORD-2027-0051
+— Jamie Ortiz, one item, $42.40, badged **Paid** and **Paid**.]**
+
+> "A member paid for a hoodie the vendor no longer makes. Cancel the order
+> first, then record the refund."
+
+**[0:06 — SCREEN: Tap **Manage**. The order: Station Hoodie — L, Total $42.40,
+Paid $42.40, Method Cash. Scroll to **Cancel order** at the bottom and type
+"The vendor discontinued this hoodie" into **Reason for cancelling (shown to
+the member)**.]**
+
+> "Open the order. At the bottom, under Cancel order, type a reason. The member
+> is shown it."
+
+**[0:12 — SCREEN: Press **Cancel order**. The confirmation, "Cancel
+ORD-2027-0051?": "The order is cancelled and cannot be reopened, and the member
+is told why. $42.40 has been recorded on this order. Cancelling does not refund
+it — use Refund to record the money going back." **Keep order** / **Cancel
+order**.]**
+
+> "Press Cancel order. The confirmation warns that cancelling does not refund
+> the money already recorded."
+
+**[0:18 — SCREEN: Confirm. "ORD-2027-0051 cancelled". The order now reads
+"Cancelled … — The vendor discontinued this hoodie. $42.40 is still recorded as
+paid; use Refund to record it going back." with the **Refund** section below
+it; **Payment** and **Change status** are gone.]**
+
+> "Confirm, and the member is emailed. The payment section is gone, but the
+> refund section stays."
+
+**[0:24 — SCREEN: **Refund**: "$42.40 has been paid.", **Amount to refund**
+reading 42.40. Type "Full refund, handed back in cash" into **Refund reason
+(shown to the member)**.]**
+
+> "Amount to refund starts at everything paid. Change it for a part refund, and
+> type a reason for the member."
+
+**[0:30 — SCREEN: Tap **Record refund**. "Refund $42.40 to Jamie Ortiz?":
+"Records $42.40 going back to the member, who is emailed the reason. Send the
+money itself the way it came in." **Not now** / **Refund $42.40**.]**
+
+> "Tap Record refund. The confirmation names the amount and the member."
+
+**[0:34 — SCREEN: Tap **Refund $42.40**. "Refund recorded"; the order's badges
+read **Cancelled** and **Refunded**, Paid $0.00.]**
+
+> "Confirm, and the order reads Refunded. This only records the money going
+> back. Hand it back the way it came in."
+
+**Production:** new footage (`OrderDetailModal` in
+`frontend/src/modules/storefront/components/`; `POST /store/orders/{id}/cancel`
+and `POST /store/orders/{id}/refund` in
+`backend/app/api/v1/endpoints/storefront.py`, the rules in `cancel_order` and
+`refund_order` in `backend/app/services/storefront_service.py`). Needs
+**storefront.manage**, and a manager cannot refund their own order. The emails
+follow the store's **Status changes** (the cancellation) and **Payment
+receipts** (the refund) notification switches, both on by default. No payment
+provider appears: the order was paid in cash.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dh-record-a-refund`). Built on
+Chapter 6's store mocks with one added order, ORD-2027-0051 (Jamie Ortiz, $42.40
+cash, status Paid). **Cancel order** is asserted to POST
+`/store/orders/o51/cancel` with exactly `{ reason: "The vendor discontinued
+this hoodie", notifyMember: true }`, and **Refund $42.40** to POST
+`/store/orders/o51/refund` with exactly `{ amount: 42.4, reason: "Full refund,
+handed back in cash", notifyMember: true }`; the mocked answers follow the
+service (cancelling leaves the amount paid alone; refunding all of it makes the
+payment status Refunded while the order stays Cancelled). "Tap Cancel order"
+was heard as "tax cancel order" even in its best of six takes (0.93), so the
+line says "Press". The cancellation notice sits below the totals and
+**Delivery**, above the order's sections, not at the very top of the dialog as
+the handbook's "shows the date and reason at the top" may suggest.]**

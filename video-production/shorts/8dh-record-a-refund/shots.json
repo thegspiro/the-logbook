@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DH",
+  "title": "Cancel a Paid Order, Then Record the Refund",
+  "callout": "Order → Cancel order → Refund → Record refund",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member paid for a hoodie the vendor no longer makes. Cancel the order first, then record the refund.",
+      "caption": "Cancel, then refund"
+    },
+    {
+      "id": "reason",
+      "say": "Open the order. At the bottom, under Cancel order, type a reason. The member is shown it.",
+      "caption": "A reason the member sees"
+    },
+    {
+      "id": "warns",
+      "say": "Press Cancel order. The confirmation warns that cancelling does not refund the money already recorded.",
+      "caption": "Cancelling does not refund"
+    },
+    {
+      "id": "cancelled",
+      "say": "Confirm, and the member is emailed. The payment section is gone, but the refund section stays.",
+      "caption": "Refund stays"
+    },
+    {
+      "id": "amount",
+      "say": "Amount to refund starts at everything paid. Change it for a part refund, and type a reason for the member.",
+      "caption": "Starts at everything paid"
+    },
+    {
+      "id": "asks",
+      "say": "Tap Record refund. The confirmation names the amount and the member.",
+      "caption": "Names the amount and member"
+    },
+    {
+      "id": "done",
+      "say": "Confirm, and the order reads Refunded. This only records the money going back. Hand it back the way it came in.",
+      "caption": "Return it the way it came"
+    }
+  ]
+}
