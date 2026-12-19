@@ -1022,6 +1022,10 @@ class EvaluationViewer(BaseModel):
     # The member, on their finalized evaluation, inside the response window,
     # before their response is submitted.
     can_respond: bool = False
+    # False for a holder of evaluations.manage alone, who runs the steps, and a
+    # supervisor before release: neither is sent the written parts, and the
+    # screen says so rather than calling an empty page "nothing submitted".
+    reads_content: bool = True
 
 
 class AmendmentResponse(BaseModel):

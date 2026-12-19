@@ -467,6 +467,9 @@ export interface EvaluationViewer {
   /** A holder of evaluations.manage, on an evaluation in progress not their
    * own: may name who acts on an approval or calibration step not yet done. */
   can_assign_steps?: boolean | undefined;
+  /** False for a holder of evaluations.manage alone, and for a supervisor
+   * before release: neither is sent the written parts. */
+  reads_content?: boolean | undefined;
 }
 
 /** A finalized evaluation reopened as a new revision, and why. */
