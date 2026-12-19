@@ -4499,3 +4499,167 @@ waiting period reads "Waiting period: complete" like a served one, so nothing
 on screen marks it. The privacy line is narrated over **Special meeting**
 because nothing on the card itself shows who else can see it. Runs 51
 seconds with the end card.]**
+
+---
+
+## SHORT 8CW: Reminders Before and After an Outreach Event
+
+**Length:** 50 seconds
+**Extracted From:** Script 4, Event Settings (Outreach reminders, 2026-12-13)
+**Audience:** Event managers, Community Outreach Managers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Events Administration → **Event settings**, the section
+strip scrolled across to **Outreach Reminders**, tapped.]**
+
+> "Two reminders keep outreach events staffed and closed out. In Event
+> Settings, tap Outreach Reminders."
+
+**[0:07 — SCREEN: The section's lead: "Sent by email and in the app to an
+outreach event's organizer and alternate, and to every Community Outreach
+Manager. Each event is reminded about once."]**
+
+> "Each emails and notifies the organizer, the alternate, and every Community
+> Outreach Manager."
+
+**[0:14 — SCREEN: **Roles still open**, switched on: "Before the event, if
+its signup sheet still has open seats in roles marked essential." **When**
+3, "days before the event", "Default 3 days."]**
+
+> "The first goes three days before, while essential volunteer roles on the
+> signup sheet are still open."
+
+**[0:20 — SCREEN: **When** changed to 5, then a tap outside the box.]**
+
+> "Change When to five, and leave the box. It saves itself."
+
+**[0:25 — SCREEN: **Close-out**: "After the event, if its guest headcount or
+"How it went" has not been recorded." **When** 1, "days after the event",
+"Default 1 day."]**
+
+> "Close-out goes the morning after, while the guest headcount or How it went
+> is missing."
+
+**[0:30 — SCREEN: The **Close-out** switch turned off; its **When** box goes.
+**Roles still open** stays on.]**
+
+> "Or switch one off."
+
+**[0:34 — SCREEN: Communications → **Email Templates**, **Outreach Roles
+Still Open** picked under Events & Scheduling (below **Outreach Close-out
+Reminder**), its description, then its **Preview** tab.]**
+
+> "Its wording is in Email Templates, under Outreach Roles Still Open."
+
+**[0:42 — SCREEN: The preview: **Volunteer Roles Still Open**, **Still
+needed** "2 x Educator, 1 x Greeter".]**
+
+> "It names the roles still needed."
+
+**[0:45 — SCREEN: Down the preview to **Open the Event**.]**
+
+> "A member who turns off Event officer duties gets only the bell."
+
+**Production:** new footage (2026-12-13 reminders). Needs **events.manage**
+for Event settings and **settings.manage** for Email Templates. Both
+reminders start switched on at the defaults (three days before, one day
+after). The preview is the backend's own sample for this template. Every
+name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cw-outreach-reminders`). The
+narration was cut from the first plan to bring the short near fifty
+seconds: the line on what each reminder does is shortened, and "the button
+opens the event" was dropped, so the closing line plays over **Open the
+Event**. "Roles still open" said on its own was heard as "rolls" in every
+take, so the third line calls it "the first" and the switch's label carries
+the name. The planned header pill (**All changes saved**) is checked but not
+held on, as it sits above the fold. Each write is asserted: leaving **When**
+PATCHes `/events/settings` with the whole `outreach_reminders` block and
+`unfilled_roles_days_before: 5`, and the switch then sends the same block
+with `closeout_enabled: false`. The template list, description and preview
+are the backend's own (`reminder.py`, `DEFAULT_TEMPLATE_DEFS` and
+`live_sample_context` rendered as `preview_email_template` renders them),
+so the greeting is the signed-in officer's full name and the date is three
+days out; a real reminder greets by first name. Not shown, but true and
+left to the handbook: only recipients who can manage events are asked
+(failing the organizer and alternate, the event's creator), optional roles,
+drafts and cancelled events never trigger the first reminder, and the
+close-out looks back only 14 days. The opt-out is **Event officer
+duties** in the member's email preferences, narrated rather than shown.
+Runs 54 seconds with the end card.]**
+---
+
+## SHORT 8CX: Using the App With a Screen Reader
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (Getting Started, "Using a screen reader",
+2026-12-16)
+**Audience:** All members, especially those who use NVDA, JAWS, VoiceOver or
+TalkBack
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The dashboard on a phone. A panel along the foot of the
+screen reads **Announced** and **Focus**, both empty. Tap **Events** in the
+bottom bar; **Announced** reads "Events".]**
+
+> "Using a screen reader? Follow a link to another page, and it reads out the
+> new page's heading, so you know where you are."
+
+**[0:07 — SCREEN: The bottom bar's **Events** outlined; **Focus** reads
+"Events, button".]**
+
+> "A link in the menu keeps your place on it, so you can carry on through the
+> menu."
+
+**[0:11 — SCREEN: Tap **Monthly Business Meeting** in the list. The page
+shows the placeholder title **Event** and "Loading event details..."; nothing
+is announced. Then the meeting's own title, and **Announced** reads "Monthly
+Business Meeting".]**
+
+> "It waits until the page has finished loading, so you hear the page's name,
+> not Loading."
+
+**[0:18 — SCREEN: The page's content outlined; **Focus** reads "Main
+content".]**
+
+> "The link you used went with the old page, so your place moves to the start
+> of the new page's content."
+
+**[0:23 — SCREEN: Tap the **Attendance (3)** tab. **Focus** reads
+"Attendance (3), tab, selected"; **Announced** stays empty.]**
+
+> "Switching tabs within a page is not a new page, so nothing is announced.
+> The tab itself says that it's selected."
+
+**[0:33 — SCREEN: The dashboard, freshly loaded. The first Tab brings **Skip
+to main content** down from the top of the screen; Enter, and the page's
+content is outlined.]**
+
+> "And Skip to main content is the first thing on every page. It jumps past
+> the menu, straight to the page itself."
+
+**Production:** new footage (2026-12-16 route announcer, `RouteAnnouncer`,
+and the skip link in `frontend/index.html`). A video cannot play a screen
+reader's speech, so the capture draws its own panel: **Announced** copies the
+text of the app's live region (`data-testid="route-announcer"`), and
+**Focus** outlines the focused element and names it. Any member can film it;
+the Attendance tab needs **events.manage**. Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cx-screen-reader`). The panel
+and the orange focus outline are the capture's, not the app's: **Announced**
+shows only what the app's live region holds (the capture empties the row
+before each tap, so a row left at "—" means nothing was announced), and the
+**Focus** wording ("Events, button", "Attendance (3), tab, selected", "Main
+content") is the overlay's, built from the element's role and text in the
+manner of a screen reader rather than any one reader's speech. The keyboard's
+Tab and Enter stand in for a reader's swipe and double tap; no screen reader
+ran. The meeting's record is held back by the capture so the loading state is
+on screen long enough to see. The handbook's phone-menu example is not
+filmed. While filming, a link in the **More** drawer did not move your place
+to the page's content: the drawer's focus trap (`useFocusTrap`) returned focus
+to **More**, and `RouteAnnouncer` only moves a focus that fell to the page
+body. That was fixed in the same change (the drawer no longer hands focus back
+after a page is chosen), but the footage uses the event row, which does what
+the handbook describes either way. "A link in the menu"
+is the phone's bottom bar, which stays on screen as the handbook's side menu
+does on a larger one. Runs 45 seconds with the end card.]**

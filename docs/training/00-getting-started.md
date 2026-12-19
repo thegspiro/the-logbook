@@ -231,6 +231,9 @@ and drop-down lists also close when you click away.
 
 ### Using a screen reader _(2026-12-16)_
 
+<!-- video: 8cx-screen-reader-vertical.mp4 -->
+<!-- /video -->
+
 When you follow a link to another page, a screen reader (NVDA, JAWS,
 VoiceOver or TalkBack) now reads out the new page's heading, so you know the
 page has changed and where you are. It waits until the page has finished

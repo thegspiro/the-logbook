@@ -2606,6 +2606,22 @@
       "heading": "### Election Eligibility on Your Profile _(2026-12-15)_"
     }
   ],
+  "8cw-outreach-reminders": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "#### Outreach reminders _(2026-12-13)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Analytics"
+    }
+  ],
+  "8cx-screen-reader": [
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "### Using a screen reader _(2026-12-16)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

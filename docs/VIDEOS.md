@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-285 videos, 0 with a link.
+287 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -499,6 +499,11 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8cv-elections-on-your-profile-vertical.mp4`: Can You Vote? Check Your Profile
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Election Eligibility on Your Profile _(2026-12-15)_
   - Placed in [14-elections.md](../docs/training/14-elections.md) › What a member sees on their own profile _(2026-12-15)_
+- `8cw-outreach-reminders-vertical.mp4`: Reminders Before and After an Outreach Event
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Analytics
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Outreach reminders _(2026-12-13)_
+- `8cx-screen-reader-vertical.mp4`: Using the App With a Screen Reader
+  - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Using a screen reader _(2026-12-16)_
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)

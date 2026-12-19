@@ -1685,6 +1685,9 @@ opt-out applies. `GET /member-audience/options` and `POST
 <!-- video: 04-chief-11-analytics.mp4 -->
 <!-- /video -->
 
+<!-- video: 8cw-outreach-reminders-vertical.mp4 -->
+<!-- /video -->
+
 - **`/events/analytics`** (`EventAnalyticsPage`, `analytics.view`) — summary
   cards (total events, RSVPs, check-ins, attendance rate, average check-in
   time), event type distribution chart, monthly trends chart and a top events

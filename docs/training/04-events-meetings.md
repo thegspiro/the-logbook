@@ -5183,6 +5183,9 @@ credited time.
 
 #### Outreach reminders _(2026-12-13)_
 
+<!-- video: 8cw-outreach-reminders-vertical.mp4 -->
+<!-- /video -->
+
 Two reminders keep an outreach event from being short of people beforehand
 or left without its record afterwards. Both are an email and a bell
 notification with a link to the event, and both go to the event's organizer
