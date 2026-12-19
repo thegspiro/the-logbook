@@ -415,4 +415,23 @@ describe('ShiftDetailPanel crew roster row on a phone', () => {
     expect(seat).toContainElement(name);
     expect(seat).toHaveClass('flex-wrap');
   });
+
+  it("shows a seat holder's notes, which is where an officer override is recorded", async () => {
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValue([
+      {
+        id: 'a-1',
+        user_id: 'user-2',
+        shift_id: 'shift-1',
+        position: 'driver',
+        status: 'assigned',
+        user_name: 'Jordan Pike',
+        notes: '[Seated with officer override] Only rope-qualified member on tonight',
+      },
+    ] as never);
+    const seated = { ...shift, apparatus_positions: [{ position: 'driver', required: true }] };
+    renderWithRouter(<ShiftDetailPanel shift={seated as never} onClose={vi.fn()} />);
+
+    const seat = await screen.findByTestId('crew-board-seat');
+    expect(seat).toHaveTextContent('[Seated with officer override] Only rope-qualified member on tonight');
+  });
 });

@@ -150,6 +150,13 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
                   Training
                 </span>
               )}
+              {/* The crew reads a seat's notes here, and an officer override
+                  is recorded in them (SEAT_OVERRIDE_NOTE in
+                  scheduling_service.py): a department seat always lands on
+                  this board, so the roster rows that show notes never would. */}
+              {assignment.notes && (
+                <p className="text-theme-text-muted mt-0.5 text-xs wrap-break-word">{assignment.notes}</p>
+              )}
             </div>
           </>
         ) : (
