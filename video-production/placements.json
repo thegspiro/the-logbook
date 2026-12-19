@@ -2786,6 +2786,26 @@
       "heading": "### Grades by evaluator"
     }
   ],
+  "8do-setting-goals": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Setting goals _(2026-11-22)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## Completing an evaluation"
+    }
+  ],
+  "8dp-volunteer-for-outreach": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Signing up to volunteer at an outreach event _(2026-11-22)_"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Community Outreach Signup Sheets"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

@@ -5907,3 +5907,152 @@ since the page writes nothing. The evaluator names changed from the first
 draft, whose surnames the voice check misheard. The **Period results** chips
 count the weighted review under its own label, "84% (weighted)", beside the
 five grades; the spread puts it under **Not on the five grades**.]**
+
+## SHORT 8DO: Set Goals, Each With Its Own Date
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Setting goals" (2026-11-22),
+Training)
+**Audience:** Evaluators writing a member's evaluation
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An evaluator's phone, a member's annual evaluation, **Your
+evaluation**. **Strengths** is written; below it **Goals for the coming
+year** ("Specific goals, agreed with the member.") holds nothing but the **Add
+a goal** button.]**
+
+> "Setting goals in an evaluation? The Goals item is a list, each goal with
+> its own target date."
+
+**[0:07 — SCREEN: Tap **Submit**, then **Submit** in "Submit the
+evaluation?". An error notice: "Fix the following: Set at least one goal in
+'Goals for the coming year'." Close it.]**
+
+> "Submit with no goal, and it is refused: Set at least one goal in Goals for
+> the coming year."
+
+**[0:15 — SCREEN: Tap **Add a goal**. A **Goal 1** box appears; type "Earn
+Driver Operator certification."]**
+
+> "Select Add a goal, and write it in the Goal 1 box."
+
+**[0:20 — SCREEN: **Target date for goal 1 (optional)**: June 30 next year.]**
+
+> "Optionally, set Target date for goal 1."
+
+**[0:23 — SCREEN: **Add a goal** again: **Goal 2**, "Lead two hose drills.",
+no date. Then a third, "Mentor a recruit."]**
+
+> "Select Add a goal again for each further goal, up to 20."
+
+**[0:31 — SCREEN: Tap **Remove goal 3**. Two goals remain.]**
+
+> "Remove goal 3 takes one out."
+
+**[0:34 — SCREEN: **Save draft** ("Saved"), then **Submit** and confirm.
+"Submitted".]**
+
+> "Save the draft, then submit. This time it goes through."
+
+**[0:39 — SCREEN: The submitted **Evaluation**, read-only. Under **Goals for
+the coming year**: "1. Earn Driver Operator certification. (by Jun 30,
+2027)" and "2. Lead two hose drills."]**
+
+> "Readers see a numbered list, with by and the date on each goal that has
+> one. The PDF prints them the same way."
+
+**Production:** new footage (`renderGoals` in
+`frontend/src/modules/reports/components/evaluations/EvaluationForm.tsx`,
+on `EvaluationDetailPage`; `completeness_errors`, `as_goal_list` and
+`submit_part` in `backend/app/services/evaluation_service.py`; the goal line
+in `backend/app/services/evaluation_document_service.py`). An empty Goals item
+is refused at submit, not at save; a goal left blank is dropped when the part
+is saved.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8do-setting-goals`). The form is
+cut down to the annual starter's **Strengths** and **Goals for the coming
+year**, with their starter labels and help text, on a form with no overall
+grade, so the Goals item is the only thing Submit can refuse. The evaluator's
+draft is already saved with Strengths written, and the member's
+self-evaluation is in, so the evaluator is not held for it. Every content
+answer is the backend's own, run by `goals_backend.py`: the save keeps what
+`as_goal_list` keeps, the submit runs `submit_part`'s checks over the saved
+part, and the refusal is worded as the endpoint words it, which prefixes
+"Fix the following:" to the handbook's message. The capture asserts the PUT
+carries both goals as typed (goal 2's date null, the removed goal gone) and
+that the only writes are that PUT and the two submits. The error notice stays
+until closed (the app's toasts keep errors on screen), so it is closed on
+camera. The PDF is not shown; its "(by date)" line is checked in the code.]**
+
+## SHORT 8DP: Volunteer for an Outreach Event
+
+**Length:** 40 seconds
+**Extracted From:** Standalone (the handbook's "Signing up to volunteer at an
+outreach event" (2026-11-22), Events & Meetings)
+**Audience:** Any member
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A member's phone, the **Events** page. The **Spring Open
+House** card, a Public Education event on a Saturday at Station 2, carries
+**Volunteers needed · 3 open**.]**
+
+> "The spring open house still needs help. On the Events page, its card says
+> Volunteers needed, three open."
+
+**[0:07 — SCREEN: Tap the card. The event opens on its **Staffing &
+outreach** tab, at the **Volunteer staffing** card.]**
+
+> "Now tap the card, and the event opens at its Volunteer staffing card."
+
+**[0:12 — SCREEN: The card reads "Essential 1/3 · 1 of 4 signed up" and **3
+open**. One row per seat: Jordan Reyes holds a **Tour Guide** seat; a second
+**Tour Guide** and an **Educator** read **Open position**, a **Greeter** reads
+**Optional position**, each with **Sign up**.]**
+
+> "Each row is one seat, named by its job. Here a tour guide, an educator and
+> a greeter are still open. The greeter is optional."
+
+**[0:20 — SCREEN: Tap **Sign up** on the **Educator** row. The toast reads
+"Signed up as Educator."]**
+
+> "Pick the job you want, and tap the Sign up button on its row."
+
+**[0:24 — SCREEN: The Educator row now reads **Sam Ito (You)**, with **Give
+up** and **Offer**; every other **Sign up** button is gone, and the count reads
+**2 open**. Below the seats: "You are signed up as Educator. You can give your
+spot up above, or from My Shifts."]**
+
+> "Your name takes the seat. Below the seats, it says you are signed up as
+> Educator, and you can give the spot up here or from My Shifts."
+
+**[0:32 — SCREEN: Back on **Events**, the Spring Open House card reads
+**You're going** and **Volunteers needed · 2 open**.]**
+
+> "Back on the Events page, the badge now counts just two seats open."
+
+**Production:** new footage (the badge in `EventListCard`
+(`frontend/src/components/events/`), from the list's `volunteer_seats_open`,
+counted by `open_volunteer_seats` in
+`backend/app/services/event_staffing_service.py`; the whole card links to
+`/events/{id}?tab=staffing` while seats are open. The member's **Volunteer
+staffing** card is `EventVolunteerSignupCard` around `VolunteerSeatBoard` in
+`frontend/src/components/event-detail/`, read from `GET
+/events/{id}/staffing/seats`; **Sign up** posts `{ outreach_role }` to `POST
+/scheduling/shifts/{id}/signup`, which `signup_for_shift` in
+`backend/app/api/v1/endpoints/scheduling.py` lands confirmed and marks the
+member going). Short 8CA covers the organizer's side, the sheet's setup time;
+this one is the member's signup.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dp-volunteer-for-outreach`).
+The member holds **events.view**, **scheduling.view** and **scheduling.swap**
+(so their own seat offers **Offer**, as every member's does by default) and
+cannot manage events or assign seats. On a phone the seat buttons read **Sign
+up** and **Give up**; **Sign myself up** and **Give up my spot** are the wider
+screens' labels. The capture asserts the signup posts `{ "outreach_role":
+"educator" }` to the sheet's signup endpoint and that it is the only write.
+The badge's drop is real app behaviour: a scheduling write invalidates the
+cached event list (`RELATED_PREFIXES` in `frontend/src/utils/apiCache.ts`), so
+Events reads the list again and the mocked count, one seat fewer, shows **2
+open**. The member is named Sam Ito, a short name on purpose: at 390px the seat
+row truncates the holder's name to fit **Give up** and **Offer**, and the
+fixture user's "Alex Tester" lost its **(You)** to the ellipsis.]**

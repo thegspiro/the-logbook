@@ -342,6 +342,9 @@ seat active and the designation in place.
 
 ## Community Outreach Signup Sheets
 
+<!-- video: 8dp-volunteer-for-outreach-vertical.mp4 -->
+<!-- /video -->
+
 A station tour or school visit is staffed from the schedule on a **community
 outreach signup sheet** — an open-to-all shift a public request or an outreach
 event opens, whose seats are **roles** (Tour Guide, Educator) rather than

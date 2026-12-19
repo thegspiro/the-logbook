@@ -7853,6 +7853,9 @@ is far apart."), and **Show only those** hides the rest.
 
 ### Setting goals _(2026-11-22)_
 
+<!-- video: 8do-setting-goals-vertical.mp4 -->
+<!-- /video -->
+
 A **Goals** item is now a list of goals, each with its own target date,
 instead of one box of text.
 

@@ -431,6 +431,9 @@ before then it discarded them and saved nothing.
 
 ## Completing an evaluation
 
+<!-- video: 8do-setting-goals-vertical.mp4 -->
+<!-- /video -->
+
 - **The member** fills in the self-evaluation and submits it. The evaluator
   never sees it before it is submitted. If the member misses the deadline and
   the form allows it, the evaluator may go on without it; the record shows it

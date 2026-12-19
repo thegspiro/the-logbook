@@ -4821,6 +4821,9 @@ child, so think before sharing the printed summary.
 
 ### Signing up to volunteer at an outreach event _(2026-11-22)_
 
+<!-- video: 8dp-volunteer-for-outreach-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** any member, within the sheet's signup rules.
 
 An outreach signup sheet asks what job you will do — tour guide, educator,
@@ -4839,8 +4842,8 @@ There are three places to sign up, and they all work the same way:
   The role is named on each row, so pick the row for the job you want, for
   example a **Tour Guide** seat. A seat for a role marked optional reads
   **Optional position**, and essential roles are listed first. Once you are
-  on the sheet, your row shows **(You)** and **Give up my spot**, which asks
-  you to confirm, and the card reads "You are signed up as Tour Guide. You
+  on the sheet, your row shows **(You)** and **Give up my spot** (on a phone,
+  **Give up**), which asks you to confirm, and the card reads "You are signed up as Tour Guide. You
   can give your spot up above, or from My Shifts." The card is not shown on a
   cancelled event, and offers no seat once the event is over or after you
   hold one. _(Until 2026-11-23 this card listed role counts with a **What
