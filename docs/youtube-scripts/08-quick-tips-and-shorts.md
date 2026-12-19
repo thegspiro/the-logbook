@@ -2229,6 +2229,15 @@ a Training event whose session does not require training-officer approval;
 otherwise the toast reads "Waiting for training officer approval". Never show an
 approval-link URL on screen.
 
+**[PRODUCTION NOTE — 2026-12-19, re-filmed (`8bd-finalize-drill`) for the
+empty check-out box. **Edit Times** now opens a member with no check-out on an
+empty **Check-out Time** box ("No check-out recorded. Left empty, they are
+credited until the event ends."), whose AM/PM starts on AM, so the capture
+picks 8 and then PM; the time lands on the check-in's date. The check-in box
+is left as it opened, so the save is asserted to send only
+`override_check_out_at`, 8:00 PM on the drill's day. The narration is
+unchanged.]**
+
 ---
 
 ## SHORT 8BE: Your Public Form Asks Visitors to Sign In
@@ -6710,3 +6719,174 @@ to send only `override_check_in_at` (7:15 PM), with no `override_check_out_at`.
 Morgan's line then reads **In: 7:15 PM (times edited)** and stays **Checked
 In**, with no check-out or duration. Nothing else is written, and no QR code
 is on screen.]**
+
+---
+
+## SHORT 8DY: Directions for an Applicant's Physical
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "The email an applicant gets"
+and "The applicant's copy of the page" (2026-12-05), Medical Screening)
+**Audience:** Medical officers with `medical_screening.manage` who schedule
+screenings for applicants in the membership pipeline
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, **Medical Screening** on the **Records**
+tab, no records yet. Tap **Add Record**.]**
+
+> "An applicant can't sign in, but they still need directions to their
+> physical. On the Records tab, tap Add Record."
+
+**[0:07 — SCREEN: **Add Screening Record**. Under **Record is for**, tap
+**Prospect**, pick **Taylor Brooks**, and set **Linked Requirement** to
+**Annual Physical** (Screening Type follows to **Physical Exam**).]**
+
+> "Choose Prospect, and pick the applicant. Then link the Annual Physical."
+
+**[0:11 — SCREEN: **Status** stays **Scheduled**. **Scheduled Date** a Tuesday
+over a week out; **Appointment time** 9 : 30 AM.]**
+
+> "Leave the status on Scheduled. Set a date, today or later, and the
+> appointment time."
+
+**[0:17 — SCREEN: **Email the applicant a confirmation** is ticked. Tap **Add
+Record**. **Record created**; the list shows Taylor Brooks's Physical Exam,
+**Scheduled**.]**
+
+> "Email the applicant a confirmation is ticked. Tap the Add Record button."
+
+**[0:25 — SCREEN: The applicant's phone, the email: "Your appointment is
+scheduled for December 29, 2026 at 9:30 AM", with `appointment.ics` attached.
+**Your Screening Is Scheduled**: the Annual Physical, the date, and the
+office's address, phone and hours.]**
+
+> "The applicant gets the Medical Screening Scheduled email. It names the
+> screening, the date and the office, but never a result, a status or a note."
+
+**[0:35 — SCREEN: Tap **Open the Information Page**; under it, "Or open this
+link:" and the private `/physicals/…` link. The page opens: **Physicals**,
+"Where your physical takes place, how to schedule it, and what to bring."]**
+
+> "Tap Open the Information Page. It opens the applicant's own private copy of
+> the Physicals page."
+
+**[0:41 — SCREEN: The office, **How to schedule**, **What to bring and how to
+prepare**, and **Forms** with a **Download** button. No **Edit this page**.]**
+
+> "The same office, instructions and forms, with nothing to edit. The link
+> stops working if they leave the pipeline."
+
+**Production:** new footage (the dialog is `ScreeningRecordForm` in
+`frontend/src/modules/medical-screening/components/`, whose **Email the
+applicant a confirmation** box is shown when the save would send one, and sends
+`notify_member: false` only when cleared; **Add Record** is
+`POST /medical-screening/records`. The email is `ScreeningScheduleNotices` in
+`backend/app/services/screening_schedule_notice_service.py`, which emails an
+applicant still active, on hold or approved at the address on their
+application, once per date and time, with a link signed by
+`screening_info_links.page_url`. The page is `ApplicantPhysicalsPage`, at
+`/physicals/:token`, fed by `GET /api/public/v1/physicals/{token}`.) Not shown:
+the day-before reminder, a link that has stopped working, or a member's record.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dy-applicant-screening-email`).
+The officer holds **medical_screening.view** and **.manage**; the picker lists
+two members and two open prospects, all invented. The narration says "Choose
+Prospect" rather than "Under Record is for, choose Prospect" ("is for" was
+heard as "is four"); the caption names the field. The capture asserts that
+**Add Record** sends exactly one `POST /medical-screening/records` with
+`{prospect_id, screening_type: "physical_exam", status: "scheduled",
+requirement_id, scheduled_date, scheduled_time: "09:30"}` and no
+`notify_member`, so the server's default, send, applies. The email is the
+backend's own: `notice.py` renders the shipped `screening_scheduled` default
+through `EmailTemplateService.render_default` with the context the sender
+builds for an applicant (`appointment_when`, `office_details`, the applicant's
+first name), then the appearance step and CSS inliner `EmailService` applies;
+the capture asserts its subject, greeting, date, office and link, and that it
+carries none of the record's status words. Its link is the `.invalid` decoy
+origin with the code `EXAMPLE-not-a-real-link.demo-only-0000`, which is not a
+token, and the inbox around it is a plain header with the From, To and the
+`appointment.ics` attachment. The email's button does not navigate; the
+capture opens `/physicals/` with that code off camera, signed out, and asserts
+the public request carries it. The date is chosen on a two-digit day of the
+month: the email prints dates with `%B %d, %Y`, so a date such as the 5th reads
+"January 05". No QR code is on screen.]**
+
+---
+
+## SHORT 8DZ: Every Signed Review in One Download
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Downloading a period's signed
+PDFs" (2026-11-22), Training)
+**Audience:** Officers who can view all evaluations (`evaluations.view_all`)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, **All evaluations**, with **Show** and
+**Period** above the list. Under **Period**, choose this year's annual
+reviews.]**
+
+> "An auditor wants every signed review from last year. On All evaluations,
+> choose the period."
+
+**[0:06 — SCREEN: The **Period results** card: "0 of 2 complete", **Export
+CSV**, and beside it **Download signed PDFs**, greyed out.]**
+
+> "Beside Export CSV sits Download signed PDFs. This year has nothing
+> finalized yet, so it's greyed out."
+
+**[0:14 — SCREEN: Choose last year's annual reviews. "4 of 5 complete", and
+**Download signed PDFs** is enabled.]**
+
+> "Last year has four finalized reviews, so it's ready."
+
+**[0:18 — SCREEN: Tap **Download signed PDFs**. **Confirm it's you** opens; the
+password is typed as dots, then **Confirm**. The button reads **Preparing…**.]**
+
+> "Tap it, and confirm it's you with your password. It reads Preparing while
+> the zip is built."
+
+**[0:23 — SCREEN: The saved file, `evaluation-pdfs.zip`, opened in a file
+listing: four PDFs.]**
+
+> "You get one zip, with the signed PDF of every finalized review in the
+> period."
+
+**[0:28 — SCREEN: The entries, each _Member - Form - period end.pdf_; Blair
+Okafor's reads "Driver_Operator Review", the form's "/" replaced.]**
+
+> "Each file is named for the member, the form and the period's end. Your own
+> review is left out."
+
+**[0:35 — SCREEN: The listing stays.]**
+
+> "Each is the copy as signed, without any response added later. Every
+> download is recorded in the audit log."
+
+**Production:** new footage (**Download signed PDFs** on the **Period
+results** card of `EvaluationListPage` in
+`frontend/src/modules/reports/pages/`, shown to `evaluations.view_all` once a
+period is chosen and disabled while no listed row is finalized; it calls `GET
+/evaluations/export-pdfs?period_id=…` and saves the blob as
+`evaluation-pdfs.zip`. The endpoint requires `evaluations.view_all` and a
+re-verified session (`require_stepup`), audits
+`evaluation_period_pdfs_exported` with the count, and is built by
+`EvaluationDocumentService.period_bundle` in
+`backend/app/services/evaluation_document_service.py`.) **NOT INCLUDED.txt**
+(a PDF missing from storage) is not shown.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dz-period-signed-pdfs`). The
+officer holds **evaluations.view_all** only, with no second factor and no
+passkey, so **Confirm it's you** asks for the password; an invented one is
+typed and shows only as dots. The first `GET /evaluations/export-pdfs` is
+refused the way `require_stepup` refuses (403, `LB-AUTH-013`); the capture
+asserts `POST /auth/step-up` carries `{ password }`, that the repeated
+download carries exactly `period_id` of last year's period, and that nothing
+else writes. The served zip is laid out by the short's `pdfs_backend.py`
+with the service's own `_bundle_name` and ordering (finalized rows only, by
+member name), and its entries hold placeholder bytes, not rendered PDFs; the
+browser is asserted to save `evaluation-pdfs.zip` with exactly those bytes,
+and the listing on screen is the names read back out of the saved file. That
+listing stands in for a phone's file viewer, which a recording cannot show.
+The narration says "review" for "evaluation" to keep the lines short. The
+**Preparing…** label shows for a moment after the dialog closes, as the
+narration for the next shot begins.]**

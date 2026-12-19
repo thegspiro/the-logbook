@@ -722,6 +722,9 @@ day-before one.
 
 #### The email an applicant gets _(2026-12-05)_
 
+<!-- video: 8dy-applicant-screening-email-vertical.mp4 -->
+<!-- /video -->
+
 A prospect's record works the same way: saving it as **Scheduled** for today
 or later emails the applicant the same **Medical Screening Scheduled**
 confirmation. Until 2026-12-05 only members were emailed.

@@ -7802,6 +7802,9 @@ harder or softer than everyone else, before the results go further.
 
 ### Downloading a period's signed PDFs _(2026-11-22)_
 
+<!-- video: 8dz-period-signed-pdfs-vertical.mp4 -->
+<!-- /video -->
+
 Beside **Export CSV** on the **Period results** card, a holder of
 `evaluations.view_all` can select **Download signed PDFs**. It downloads
 `evaluation-pdfs.zip`, holding the signed PDF of every finalized evaluation in
@@ -7817,8 +7820,12 @@ the period, for your records or an auditor.
   without any response the member added afterwards. Open the evaluation to
   download the copy with the response.
 - Files are named _Member - Form - period end.pdf_. Characters that cannot go
-  in a file name are replaced with `_`.
-- The zip holds the evaluations the list shows you, so your own is left out.
+  in a file name are replaced with `_`, and a second file of the same name gets
+  " (2)".
+- The zip holds every finalized evaluation in the period that you may read,
+  whatever **Show** is set to, so your own is left out. The button counts the
+  list as filtered, so it can be greyed out under a filter that hides every
+  finalized one.
 - If a PDF cannot be read from storage, it is named in a **NOT INCLUDED.txt**
   file inside the zip instead of the download failing. Tell your system
   administrator if you see one.

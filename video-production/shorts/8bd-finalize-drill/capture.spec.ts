@@ -1,15 +1,31 @@
 import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn, TEST_USER } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
+import {
+  SCALE,
+  SCREEN,
+  ZONE,
+  centre,
+  choose,
+  prepare,
+  recordShots,
+  settle,
+  tap,
+  zoneDay,
+  zoned,
+} from '../../lib/recorder';
 
 /**
  * Short 8BD — "Did the Drill Count? Finalize It".
  *
  * On a phone, as the training officer: last night's Training event, ended,
  * attendance not yet finalized, six members checked in. One left an hour
- * early: Edit Times on her row sets her check-out to 8:00 PM
- * (`PATCH /events/{id}/rsvps/{user}/override`, asserted). Then Finalize
+ * early: Edit Times on her row sets her check-out to 8:00 PM. The check-out
+ * box opens empty, so the hour and PM are both picked (the period defaults to
+ * AM, and 8 AM is before her check-in); the time lands on the check-in's date.
+ * The check-in box is left as it opened, so the
+ * `PATCH /events/{id}/rsvps/{user}/override` is asserted to carry only
+ * `override_check_out_at`. Then Finalize
  * Attendance, through its confirmation; the toast reports the training records
  * completed, built from the finalize response (`toastTrainingCredit`).
  */
@@ -68,15 +84,18 @@ const MEMBERS = [
 // Mirrors the backend: a member who only checked in has no duration until
 // Finalize computes one (scheduled start to scheduled end here), and an
 // edited time is kept as an override whose duration the PATCH derives from
-// the submitted check-in and check-out.
+// the submitted check-in and check-out. A corrected check-out alone stores no
+// minutes: it is credited from the credited check-in (override_span).
 const overrideFor = (id: string) => {
   if (id !== 'u-priya' || !override) return {};
   const inAt = override['override_check_in_at'] as string | undefined;
   const outAt = override['override_check_out_at'] as string | undefined;
+  const minutes = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 60000);
   return {
     override_check_in_at: inAt,
     override_check_out_at: outAt,
-    override_duration_minutes: inAt && outAt ? Math.round((Date.parse(outAt) - Date.parse(inAt)) / 60000) : undefined,
+    override_duration_minutes: inAt && outAt ? minutes(inAt, outAt) : undefined,
+    credited_duration_minutes: outAt ? minutes(inAt ?? START, outAt) : undefined,
   };
 };
 
@@ -194,14 +213,18 @@ test('capture 8bd-finalize-drill', async ({ page }) => {
       await dialog.waitFor();
       const out = dialog.locator('#override_check_out').locator('xpath=..');
       const hour = out.getByRole('combobox', { name: 'Check-out time hour' });
-      await tap(page, hour);
-      await hour.selectOption({ label: '8' });
+      // The box opens empty, and its period on AM.
+      if ((await hour.inputValue()) !== '') throw new Error('the check-out box did not open empty');
+      await choose(page, hour, '8');
+      await page.waitForTimeout(300);
+      await choose(page, out.getByRole('combobox', { name: 'Check-out time AM/PM' }), 'PM');
       await page.waitForTimeout(500);
       await tap(page, dialog.getByRole('button', { name: 'Save Times' }));
       await seen(page.getByText('Attendance times updated')).waitFor();
       if (!override) throw new Error('the corrected time was not sent');
-      if (!override['override_check_in_at'] || !override['override_check_out_at'])
-        throw new Error('the correction did not carry both times');
+      const sent = JSON.stringify(override);
+      const want = JSON.stringify({ override_check_out_at: zoned(DAY, 20, 0).toISOString() });
+      if (sent !== want) throw new Error(`the correction sent ${sent}, not ${want}`);
     });
     await shot('finalize', async () => {
       await centre(page, finalize);

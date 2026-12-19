@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-313 videos, 0 with a link.
+315 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -586,6 +586,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8dx-checked-in-after-the-start-vertical.mp4`: Checked In Late by an Officer
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager check-in and monitoring
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Members an officer checks in after the start _(2026-11-17)_
+- `8dy-applicant-screening-email-vertical.mp4`: Directions for an Applicant's Physical
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › The email an applicant gets _(2026-12-05)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 6. The applicant's private link _(2026-12-05)_
+- `8dz-period-signed-pdfs-vertical.mp4`: Every Signed Review in One Download
+  - Placed in [02-training.md](../docs/training/02-training.md) › Downloading a period's signed PDFs _(2026-11-22)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Signed PDFs for a period
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election

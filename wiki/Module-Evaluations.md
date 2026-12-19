@@ -605,6 +605,9 @@ itself (owner decision 2026-11-22). Needs `evaluations.view_all`
 
 ### Signed PDFs for a period
 
+<!-- video: 8dz-period-signed-pdfs-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-22)_ Beside **Export CSV**, **Download signed PDFs** downloads
 `evaluation-pdfs.zip` with the signed PDF of every finalized evaluation in the
 period — the copy as signed, without any later member response. It needs

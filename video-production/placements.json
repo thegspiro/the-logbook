@@ -2886,6 +2886,26 @@
       "heading": "### Manager check-in and monitoring"
     }
   ],
+  "8dy-applicant-screening-email": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "#### The email an applicant gets _(2026-12-05)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 6. The applicant's private link _(2026-12-05)_"
+    }
+  ],
+  "8dz-period-signed-pdfs": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Downloading a period's signed PDFs _(2026-11-22)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "### Signed PDFs for a period"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
