@@ -7616,3 +7616,169 @@ planned opening, "An applicant's papers are kept in their drawer", was heard
 as "and applicants' papers", and "Open the applicant's drawer" as "the
 applicants draw", so the line says "Tap the applicant to open them". 47
 seconds of footage, 51 with the end card.]**
+
+---
+
+## SHORT 8EI: Donor Names Waiting for Review
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (handbook: Grants & Fundraising, When names are
+waiting)
+**Audience:** Fundraising managers, department treasurers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Grants & Fundraising → **Campaigns** on a phone. The note
+at the top: "3 donor names are waiting for review in 2 campaigns. A name is
+not shown on the public website until it is approved: open **Public
+website** on a campaign marked below."]**
+
+> "A donor's name waits for review before your public website shows it. The
+> Campaigns page says how many are waiting, and in how many campaigns."
+
+**[0:09 — SCREEN: The Rescue Equipment Fund card, **Marked for the public
+website**, with an amber **2 names to review** badge beside its **Public
+website** button.]**
+
+> "Each of those campaigns has a badge beside its Public website button, like
+> two names to review."
+
+**[0:16 — SCREEN: **Public website** opens "Rescue Equipment Fund on the
+public website"; under **Names to review**, "2 names are waiting for
+review.", Marcus Bell **Approved**, Lena Alvarez and The Whitfield Family
+**Waiting for review**.]**
+
+> "Open Public website, and the names are listed under Names to review, each
+> waiting for a decision."
+
+**[0:23 — SCREEN: **Approve** on Lena Alvarez; her row turns **Approved**
+and the status reads "1 name is waiting for review."]**
+
+> "Approve a name, and the decision is saved as soon as you make it."
+
+**[0:27 — SCREEN: **Cancel** closes the dialog; the badge now reads **1 name
+to review**.]**
+
+> "Close the dialog, and the count has dropped: one name left on this
+> campaign."
+
+**[0:34 — SCREEN: That morning's email, "3 donor names are waiting for
+review", to a fundraising manager: Rescue Equipment Fund: 2 waiting, Station 2
+Turnout Gear: 1 waiting.]**
+
+> "Once a day, fundraising managers also get an email with the count on each
+> campaign. It never names a donor."
+
+**[0:40 — SCREEN: The email's **Open Campaigns** button.]**
+
+> "It is sent only when something new is waiting, so an unchanged backlog is
+> not repeated. It is part of Grants and fundraising reminders."
+
+**Production:** new footage. Needs **fundraising.manage** (the note, the
+badges and the review list are not shown without it) and a campaign that is
+Active, marked for the public website and set to **Show the names you have
+approved**, with completed, non-anonymous gifts carrying a name. The email is
+the daily `grant_reminders` task's names notice
+(`_public_name_notices` in
+`backend/app/services/grant_reminder_notifications.py`).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ei-donor-names-waiting`). Two
+Active campaigns marked for the website and showing approved names: Rescue
+Equipment Fund with two names waiting and one approved, Station 2 Turnout
+Gear with one waiting. The capture asserts **Approve** sends exactly
+`{name: "Lena Alvarez", decision: "approved"}` to that gift, once, that the
+backend's own `CampaignPublicNameDecision` accepts it, and that the page reads
+`GET /grants/public-names/waiting` again afterwards. The email is the
+backend's own `_public_name_notices`, run for three mornings: the first sends
+one email to the manager who has Grants and fundraising reminders on and none
+to the one who switched it off; the second, with nothing new, sends none; the
+third, after one more gift, sends "4 donor names are waiting for review". No
+donor name is in the email or in its sent-log. The email shown is that
+morning's, before the approval, so it still reads 3. The email preferences
+screen is named in the narration and caption rather than filmed. 49 seconds
+of footage, 53 with the end card.]**
+
+---
+
+## SHORT 8EJ: Every Firehouse, Past and Present
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (handbook: Membership, Stations, 2026-12-07)
+**Audience:** Department historians, anyone holding `history.manage`
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Department History** on a phone; the **Stations** card
+in the sections list is tapped, and **Stations** lists four firehouses.]**
+
+> "Every fire station your department has ever had can have its own page. In
+> History, tap Stations."
+
+**[0:06 — SCREEN: "Hose House" typed into **Search** ("Name, number,
+street"); only **Central Station**, which went by Hose House No. 1 until
+1948, is left.]**
+
+> "Search by name, number or street. It also finds a station by the names it
+> went by before."
+
+**[0:12 — SCREEN: Search cleared; **Open during** set to **the 1920s**,
+leaving **Market Street Firehouse** (1889–1923, Sold) and **Central
+Station** (1912–present, Still a fire station).]**
+
+> "Open during narrows the list to the stations that were open in one
+> decade."
+
+**[0:17 — SCREEN: **Add a station**; **Name** "Westfield Station",
+**Number** "Station 4", **Address** "400 Example Avenue", **Opened** 1962
+(Year only), **What became of it** set to **Still a fire station**.]**
+
+> "To add one, tap Add a station. Only the name is required. Fill in what
+> you know, like its number, its address and the year it opened."
+
+**[0:29 — SCREEN: **Names over time** → **Add a name**; **Name 1** filled
+with "Westfield Hose Company", **From** 1962, **To** 1975.]**
+
+> "Under Names over time, tap Add a name for each earlier name, with the year
+> it began and the year it ended."
+
+**[0:38 — SCREEN: **Add station**; the toast "Station added as a draft", and
+the station's page with its **Draft** badge.]**
+
+> "Tap the Add station button. The new station starts as a draft."
+
+**[0:43 — SCREEN: The page's **Names over time**, then the **Publication**
+panel with **Publish to members**.]**
+
+> "Members can't open its page until you publish it. When it's ready, tap
+> Publish to members."
+
+**Production:** new footage
+(`frontend/src/modules/history/pages/HistoryStationListPage.tsx`,
+`HistoryStationFormPage.tsx` and `HistoryStationPage.tsx`). Adding needs
+`history.manage`; **Publish to members** needs `history.publish`. Search
+(`GET /history/stations/browse?search=…`) covers the name, number, address,
+description, current use and every name over time; **Open during**
+(`decade=`) keeps a station opened by the decade's end and not closed before
+it began, and one with no closing date only if it is still a fire station or
+opened during that decade (`_open_in_decade` in
+`backend/app/services/history_station_service.py`). The form makes the
+station by name first (`POST /history/stations` with `{name}`), then sends its
+details (`PUT /history/stations/{id}`), which is why a refused detail still
+leaves a named draft. With the Facilities module on, a **Start from a
+Facilities record** card sits above the form; this short leaves Facilities off.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ej-history-stations`). Four
+invented stations, a historian holding `history.view`, `history.manage` and
+`history.publish`, and the Facilities module off. The browse mock filters
+the way `list_stations` does, and the capture asserts the query each search
+and filter sends, the create body (`{"name": "Westfield Station"}`) and the
+whole `PUT` body: the number, the address, `opened_date` "1962-01-01" at year
+precision, `fate` "in_use", the cleared fields as `null`, one name over time
+from 1962-01-01 to 1975-01-01, and `edit_kind` "minor" (the form's default;
+the server records a reader-visible change as substantial whatever is sent).
+**What became of it** is set on camera but not named in the narration, which
+already runs past the line. The planned "with the years from and to" was
+heard as "from into", so the line says "the year it began and the year it
+ended"; "Every firehouse" was heard as "Every fighthouse" in the finished
+render, so the opening says "fire station", and "like the number, the
+address" as "they'd address", so that line says "its number, its address".
+49 seconds of footage, 53 with the end card.]**
+

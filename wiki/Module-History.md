@@ -303,6 +303,9 @@ the timeline or in "Today in history".
 
 ## Stations _(2026-12-07)_
 
+<!-- video: 8ej-history-stations-vertical.mp4 -->
+<!-- /video -->
+
 **Stations** (`/history/stations`) holds the department's firehouses, past and
 present. The old managed list of station names became these records in place:
 every entry kept its id, so every event and unit number kept its station.

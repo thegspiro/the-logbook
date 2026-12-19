@@ -276,6 +276,8 @@ services.
 | 8ef | Who Came to Meetings, Before the Vote                                                  | Standalone    |
 | 8eg | The Reminder on the Day of a Physical                                                  | Standalone    |
 | 8eh | An Applicant's Documents                                                               | Standalone    |
+| 8ei | Donor Names Waiting for Review                                                         | Standalone    |
+| 8ej | Every Firehouse, Past and Present                                                      | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

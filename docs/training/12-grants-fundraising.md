@@ -801,6 +801,9 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
 
 #### When names are waiting _(2026-12-07)_
 
+<!-- video: 8ei-donor-names-waiting-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 A new gift's name does not reach the website until someone approves it, so

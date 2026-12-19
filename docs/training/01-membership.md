@@ -4084,6 +4084,9 @@ Articles are not placed on the timeline or in **Today in history**.
 
 ### Stations _(2026-12-07)_
 
+<!-- video: 8ej-history-stations-vertical.mp4 -->
+<!-- /video -->
+
 **Stations** keeps the department's firehouses, past and present. Until now a
 station was only a name on a list, used by events and unit numbers. Each
 station is now a record with its own page. Every member reads the published
@@ -4096,9 +4099,10 @@ events and unit numbers keep their station, and its name still shows on them.
 But each one starts as a **Draft**, so members cannot open a station's page
 until the historian publishes it.
 
-**Finding a station.** Open **History → Stations**. Search by name, number or
-street (**Search** also finds a station by its earlier names). Narrow the
-list with **Open during** (a decade). The archive's keepers also have a
+**Finding a station.** Open **History → Stations**. Search by name, number,
+street, description or what the building is used for today (**Search** also
+finds a station by its earlier names). Narrow the list with **Open during**
+(a decade). The archive's keepers also have a
 **Publication** filter and see a **Retired** badge on retired stations.
 
 **To add a station** (needs `history.manage`):

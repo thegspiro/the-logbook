@@ -1,7 +1,7 @@
 /**
- * The department's stations, past and present, oldest opened first. Search
- * covers the name, number, address, names over time, description and what
- * the building is used for today. Members see what is published; the
+ * The department's stations, past and present, in the order set on Titles and
+ * Clearance (then by name). Search covers the name, number, address, names
+ * over time, description and what the building is used for today. Members see what is published; the
  * archive's keepers also see drafts.
  */
 import React, { useEffect, useMemo, useState } from 'react';

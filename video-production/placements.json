@@ -2986,6 +2986,26 @@
       "heading": "### Day to day"
     }
   ],
+  "8ei-donor-names-waiting": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "#### When names are waiting _(2026-12-07)_"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Reminders"
+    }
+  ],
+  "8ej-history-stations": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Stations _(2026-12-07)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Stations _(2026-12-07)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
