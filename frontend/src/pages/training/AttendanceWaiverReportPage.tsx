@@ -19,8 +19,11 @@ import { Download, FileSpreadsheet } from 'lucide-react';
 import { EmptyState, Pagination } from '../../components/ux';
 import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 import { SkeletonCard } from '../../components/ux/Skeleton';
-import { ATTENDANCE_WAIVER_STATUS_COLORS, ATTENDANCE_WAIVER_STATUS_LABELS } from '../../constants/enums';
-import type { AttendanceWaiverStatus } from '../../constants/enums';
+import {
+  ATTENDANCE_WAIVER_STATUS_COLORS,
+  ATTENDANCE_WAIVER_STATUS_LABELS,
+  AttendanceWaiverStatus,
+} from '../../constants/enums';
 import { useTimezone } from '../../hooks/useTimezone';
 import type { AttendanceWaiverReportFilters, AttendanceWaiverReportRow } from '../../types/attendanceWaiver';
 import type { PageHeaderProps } from '../../components/layout/SectionPageHeader';
@@ -35,7 +38,10 @@ const STATUS_OPTIONS = Object.entries(ATTENDANCE_WAIVER_STATUS_LABELS) as [Atten
 
 const statusText = (row: AttendanceWaiverReportRow): string => {
   const label = ATTENDANCE_WAIVER_STATUS_LABELS[row.status] ?? row.status;
-  return row.chief_override ? `${label} (Chief override)` : label;
+  // Mirrors status_label in backend/app/services/attendance_waiver_report.py,
+  // which the CSV export uses: the override describes an approval, and a voided
+  // one keeps the flag after it no longer applies.
+  return row.status === AttendanceWaiverStatus.APPROVED && row.chief_override ? `${label} (Chief override)` : label;
 };
 
 const ReportRow: React.FC<{ row: AttendanceWaiverReportRow; timezone: string }> = ({ row, timezone }) => (
