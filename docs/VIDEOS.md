@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-291 videos, 0 with a link.
+293 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -519,6 +519,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8db-start-from-a-standard-vertical.mp4`: Start Your Screenings From NFPA 1582
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Starting From a Standard (NFPA 1582) _(2026-12-14)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
+- `8dc-lists-that-fail-to-load-vertical.mp4`: When a List Won't Load
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Lists that fail to load _(2026-12-10)_
+  - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Planning, compliance and suppliers
+- `8dd-report-to-google-sheets-vertical.mp4`: Send a Report to Google Sheets
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Sending a report to Google Sheets _(2026-12-13)_
+  - Placed in [Integration-Google-Workspace.md](../wiki/Integration-Google-Workspace.md) › Reports to Google Sheets _(2026-12-12)_
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election

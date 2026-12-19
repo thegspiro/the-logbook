@@ -4958,3 +4958,136 @@ says "version" rather than the window's "edition": the transcriber heard
 "edition" as "addition". The new cards' badges are on screen only briefly,
 because the edit opens straight from the refetched list. Runs 51 seconds with
 the end card.]**
+
+---
+
+## SHORT 8DC: When a List Won't Load
+
+**Length:** 35 seconds
+**Extracted From:** Standalone (Handbook 05, Lists that fail to load, 2026-12-10)
+**Audience:** Members, quartermasters
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Inventory → **My Issued Gear** on a phone. Where the tiles
+and lists would be, a red notice: "Internal server error (Error code:
+LB-SYS-001, reference …)" with **Try again**.]**
+
+> "When your issued gear can't load, the page now says so, instead of showing
+> an empty list."
+
+**[0:06 — SCREEN: The notice centred: the reason, the error code and the
+reference, and **Try again**.]**
+
+> "The reason is shown where the list would be, with an error code and a
+> reference for your IT team."
+
+**[0:11 — SCREEN: Hold on the notice. No "Nothing has been issued to you
+yet." and no tiles.]**
+
+> "Before, a failed load said nothing had been issued to you, and showed zero
+> on every tile."
+
+**[0:17 — SCREEN: Tap **Try again**.]**
+
+> "Tap Try again to ask the server once more."
+
+**[0:20 — SCREEN: The page loads: tiles **Issued to me** 3, **Temporary
+loans** 1, **Pending requests** 0; **Issued to Me** lists Portable Radio,
+Structural Helmet and Turnout Coat; scroll to **Active Temporary Loans**,
+Spare Flashlight.]**
+
+> "This time your gear loads: your coat, helmet and radio, and the flashlight
+> on loan."
+
+**[0:26 — SCREEN: Hold on the loaded page.]**
+
+> "Vendors, write-offs, gear requests and the other inventory lists work the
+> same way."
+
+**Production:** new footage (2026-12-10, `LoadErrorAlert` in
+`frontend/src/modules/inventory/components/LoadErrorAlert.tsx`, used by
+`MyEquipmentPage` and twelve other inventory screens;
+`GET /inventory/users/{id}/inventory`; the 500 body from
+`unhandled_exception_handler` in `backend/main.py`). Needs only the
+Inventory module. No real member, serial or reference is shown.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dc-lists-that-fail-to-load`).
+The member's inventory request is answered as the backend answers an
+unhandled fault (500, `detail` "Internal server error", `code` LB-SYS-001, a
+16-hex `reference`), so the notice reads exactly as `getErrorMessage` builds
+it. **Try again** is asserted to send one more GET to the same member's
+inventory, answered this time with three assigned items and one loan; the
+page sends no writes. The "before" beat is narrated over the notice: the old
+empty state is not filmed. The first take showed the page header's count
+reading "(0 items)" beside the notice; the header now gives no count until the
+inventory has loaded, fixed in the same change, and the short was filmed
+again. Runs 35 seconds with the end card.]**
+
+---
+
+## SHORT 8DD: Send a Report to Google Sheets
+
+**Length:** 45 seconds
+**Extracted From:** Script 4, Chapter 7 (Generating Reports), and the
+handbook's "Sending a report to Google Sheets" (2026-12-13)
+**Audience:** Officers who run reports (**reports.view**), and the
+administrators who connect Google Workspace
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Reports** on a phone, the **Member Roster** card and its
+**Generate Report** button.]**
+
+> "Need a report in a spreadsheet the whole crew can open? Once an
+> administrator sets a reports folder on the Google Workspace integration,
+> reports can go straight to Google Sheets."
+
+**[0:10 — SCREEN: Tap **Generate Report**. The Member Roster opens with
+**CSV**, **Excel**, **PDF** and, after them, **Google Sheets**.]**
+
+> "Generate the Member Roster. After CSV, Excel and PDF, there is a Google
+> Sheets button."
+
+**[0:17 — SCREEN: Tap **Google Sheets**: a spinner, then "Report saved to the
+department's Google Drive".]**
+
+> "Tap it. Nothing downloads. The report goes to the department's shared drive
+> as a sheet, named after the report and the date."
+
+**[0:25 — SCREEN: **Open the sheet** beside the buttons.]**
+
+> "Open the sheet appears beside the buttons. It opens the sheet in a new
+> tab."
+
+**[0:30 — SCREEN: The roster's members, with their emails.]**
+
+> "Anyone with access to that shared drive can read the sheet, whatever they
+> can see here. Send only what they may see."
+
+**[0:37 — SCREEN: Close the report and generate it again: the link is gone,
+**Google Sheets** is offered again.]**
+
+> "Each tap makes a new sheet, and each one is recorded in the audit log. If
+> an error shows, check the folder before you try again."
+
+**Production:** new footage (2026-12-12/13, `ExportControls`;
+`GET /reports/google-sheets/status` and `POST /reports/export/google-sheets`
+in `backend/app/api/v1/endpoints/reports.py`, the upload in
+`backend/app/services/google_sheets_export.py`). Needs **reports.view**, plus
+**members.view** for the roster. No real Google account, folder, spreadsheet
+id or link is shown, and the link is never followed.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dd-report-to-google-sheets`).
+The status endpoint is answered `{ available: true }`, as the backend answers
+once the integration names a reports folder; the Integrations page itself is
+not filmed. **Google Sheets** is asserted to POST
+`/reports/export/google-sheets` with exactly `{ report_type: "member_roster" }`
+(the request that produced the report, never its rows), and the page then
+shows the toast and **Open the sheet**. The page renders that link only for a
+`docs.google.com/spreadsheets/d/<id>/edit` address, so the mocked response
+carries that shape with an id Drive never issued; once the link is asserted to
+carry it, its address is swapped for a decoy on an `.invalid` host, so the
+anchor on screen leads nowhere. The last beat closes the report and generates
+it again, and asserts the link is gone (the handbook's "Opening another report
+clears the link"). On a phone the four buttons and **Open the sheet** wrap
+over three rows, with the report's close button on a row of its own. Runs 50
+seconds with the end card.]**

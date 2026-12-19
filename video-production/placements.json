@@ -2662,6 +2662,26 @@
       "heading": "### 1a. Duty clearance and standards _(2026-12-14)_"
     }
   ],
+  "8dc-lists-that-fail-to-load": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Lists that fail to load _(2026-12-10)_"
+    },
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "### Planning, compliance and suppliers"
+    }
+  ],
+  "8dd-report-to-google-sheets": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### Sending a report to Google Sheets _(2026-12-13)_"
+    },
+    {
+      "file": "wiki/Integration-Google-Workspace.md",
+      "heading": "## Reports to Google Sheets _(2026-12-12)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

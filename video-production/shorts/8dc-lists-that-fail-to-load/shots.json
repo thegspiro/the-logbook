@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DC",
+  "title": "When a List Won't Load",
+  "callout": "Inventory → My Issued Gear → Try again",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "When your issued gear can't load, the page now says so, instead of showing an empty list.",
+      "caption": "A failed load says so"
+    },
+    {
+      "id": "reason",
+      "say": "The reason is shown where the list would be, with an error code and a reference for your IT team.",
+      "speak": "The reason is shown where the list would be, with an error code and a reference for your I.T. team.",
+      "caption": "Error code and reference for IT"
+    },
+    {
+      "id": "before",
+      "say": "Before, a failed load said nothing had been issued to you, and showed zero on every tile.",
+      "caption": "Before: an empty list and zeros"
+    },
+    {
+      "id": "retry",
+      "say": "Tap Try again to ask the server once more.",
+      "caption": "Try again"
+    },
+    {
+      "id": "loaded",
+      "say": "This time your gear loads: your coat, helmet and radio, and the flashlight on loan.",
+      "caption": "Your gear, as on file"
+    },
+    {
+      "id": "other",
+      "say": "Vendors, write-offs, gear requests and the other inventory lists work the same way.",
+      "caption": "Other inventory lists too"
+    }
+  ]
+}

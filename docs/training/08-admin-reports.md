@@ -1318,6 +1318,9 @@ to OneDrive is not built.
 
 #### Sending a report to Google Sheets _(2026-12-13)_
 
+<!-- video: 8dd-report-to-google-sheets-vertical.mp4 -->
+<!-- /video -->
+
 When your department's Google Workspace integration has a **Reports folder for
 Google Sheets** (set by an administrator; see
 [Integrations → Google Workspace](./16-integrations.md#google-workspace--member-accounts)), open reports show a

@@ -4212,6 +4212,9 @@ do not know them.
 
 ### Lists that fail to load _(2026-12-10)_
 
+<!-- video: 8dc-lists-that-fail-to-load-vertical.mp4 -->
+<!-- /video -->
+
 When one of these screens cannot load its list, it now shows the reason with
 **Try again** where the list would be. Before, a failed load showed the
 screen's empty state, and often its "create the first one" button, which

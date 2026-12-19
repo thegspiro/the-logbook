@@ -275,6 +275,9 @@ every screen. Some screens still use older wording: the expanded row on
 
 ### Planning, compliance and suppliers
 
+<!-- video: 8dc-lists-that-fail-to-load-vertical.mp4 -->
+<!-- /video -->
+
 - **Inventory Impact Planner** — scoping tool for a prospective new issue
   (see [Impact Planner](#impact-planner))
 - **Reorder Requests** — workflow (pending → approved → ordered → partially
