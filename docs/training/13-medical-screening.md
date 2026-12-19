@@ -330,6 +330,9 @@ Clearance is used in two places:
 
 ### Starting From a Standard (NFPA 1582) _(2026-12-14)_
 
+<!-- video: 8db-start-from-a-standard-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage member medical screenings.
 
 Instead of typing each requirement, you can start from the components of the

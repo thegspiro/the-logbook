@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-289 videos, 0 with a link.
+291 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -513,6 +513,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)
+- `8da-meeting-waiver-report-vertical.mp4`: Every Meeting Waiver in One Report
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver report _(2026-12-15)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+- `8db-start-from-a-standard-vertical.mp4`: Start Your Screenings From NFPA 1582
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Starting From a Standard (NFPA 1582) _(2026-12-14)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election

@@ -3787,6 +3787,9 @@ granted from the meeting.
 
 ### Business-meeting waiver report _(2026-12-15)_
 
+<!-- video: 8da-meeting-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** members who manage meetings (`meetings.manage`).
 
 **Meeting Attendance → Waiver report** (`/minutes/attendance/waiver-report`)

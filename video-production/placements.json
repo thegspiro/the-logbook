@@ -2642,6 +2642,26 @@
       "heading": "### Audit Log Export — `session_id` Redaction"
     }
   ],
+  "8da-meeting-waiver-report": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Business-meeting waiver report _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Meeting attendance and waivers"
+    }
+  ],
+  "8db-start-from-a-standard": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Starting From a Standard (NFPA 1582) _(2026-12-14)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 1a. Duty clearance and standards _(2026-12-14)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

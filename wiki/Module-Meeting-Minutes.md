@@ -333,6 +333,9 @@ default**:
 <!-- video: 8cu-withdraw-a-series-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8da-meeting-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
 **Minutes → Attendance** (`/minutes/attendance`, `meetings.manage`) is the
 **Meeting Attendance** dashboard: each current member's attendance over a chosen
 period, waived meetings and meetings during leave, and a **Voting** column.

@@ -4800,3 +4800,161 @@ variant of the message ("...severity and category do.") and the refusal of a
 second export are said, not shown. The export's own entry appears on the page
 after **Reset**; as the wiki notes, it is sealed after the export and so is
 not in the file just saved. Runs 48 seconds with the end card.]**
+
+---
+
+## SHORT 8DA: Every Meeting Waiver in One Report
+
+**Length:** 45 seconds
+**Extracted From:** Script 7, Chapter 3 (Attendance Tracking), and the
+handbook's "Business-meeting waiver report" (2026-12-15)
+**Audience:** Secretaries and officers who manage meetings
+(**meetings.manage**)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Meeting Attendance** on a phone, with **Waiver
+requests**, **Waiver report** and **Waiver settings** under the page title.]**
+
+> "Who asked to be excused from a business meeting, and what came of it? On
+> Meeting Attendance, Waiver requests lists the ones you can decide. Waiver
+> report lists them all."
+
+**[0:10 — SCREEN: Tap **Waiver report**. **Waiver request report** opens:
+eight requests, latest meeting first, each with the member, the meeting, its
+date and start, a status badge, when it was asked, and who decided it and
+when. One reads **Approved (Chief override)**.]**
+
+> "Open the Waiver report. The latest meeting comes first. Each row is the
+> member, the meeting and its date, the status, when they asked, and who
+> decided it and when."
+
+**[0:19 — SCREEN: The count line above the list: "8 requests. The reason and
+category stay on each request."]**
+
+> "The reason and the category are left out, because either can be medical.
+> They stay on the request page."
+
+**[0:25 — SCREEN: Set **Meeting from** about two months back and **Status**
+to **Approved**; the list narrows to three.]**
+
+> "Narrow it by meeting dates and by status. Here, the approved requests from
+> the last two months."
+
+**[0:32 — SCREEN: Tap **Export CSV**. The saved file,
+`meeting-waiver-requests.csv`, opened: the header row, then the same three
+requests with their times.]**
+
+> "Press Export CSV. The file holds the same rows, with times on the
+> department's clock."
+
+**[0:38 — SCREEN: Back on the report, the three approved requests.]**
+
+> "Each page of the report you view, and each export, is recorded in the
+> audit log."
+
+**Production:** new footage (2026-12-15 report, `MeetingWaiverReportPage` on
+the shared `AttendanceWaiverReportPage`; `GET /meetings/waiver-requests/report`
+and `/report/export` in
+`backend/app/api/v1/endpoints/meeting_waiver_requests.py`, rows and file from
+`backend/app/services/attendance_waiver_report.py`). Needs **meetings.manage**
+and the Minutes module. The training version of the same screen is SHORT 8CI.
+Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8da-meeting-waiver-report`). The
+officer starts on **Meeting Attendance** (`/minutes/attendance`) rather than
+on Minutes; the callout names the path. "Press Export CSV" is said rather
+than "Tap", which the voice heard as "tax". The capture asserts the report's
+reads are `GET /meetings/waiver-requests/report` with only `skip` and `limit`,
+then exactly `date_from` and `status=approved` (plus `skip` and `limit`) after
+filtering, and that **Export CSV** sends `GET …/report/export` with the same
+two filters and no paging. The report makes no writes, so there is no request
+body to assert; the downloaded file is asserted to be exactly the bytes
+served. Those are laid out as `export_chunks` writes them (the header row
+`Member,Session,Session date,Session start,Status,Submitted,Decided by,Decided`,
+times as `YYYY-MM-DD HH:MM` on the department's clock, CRLF line ends). The
+browser saves the file as `meeting-waiver-requests.csv`, not the server's
+`meeting_waiver_requests.csv`. The file viewer is drawn by the capture over the
+app, standing in for a phone's. The audit line is said, not shown. On a phone
+the **Approved (Chief override)** badge squeezes that row's text into a narrow
+column. Runs 48 seconds with the end card.]**
+
+---
+
+## SHORT 8DB: Start Your Screenings From NFPA 1582
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (Handbook 13, Starting From a Standard (NFPA 1582), 2026-12-14)
+**Audience:** Medical officers, chiefs
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Medical Screening, **Requirements** tab, with **Start from a
+standard** and **Add Requirement** under the title. Tap **Start from a
+standard**.]**
+
+> "No need to type every screening requirement. On the Requirements tab, tap
+> Start from a standard."
+
+**[0:05 — SCREEN: The **Start from a standard** window: **NFPA 1582 annual
+medical evaluation**, its note, and the components, each with its screening
+type and "every 12 months".]**
+
+> "It lists the parts of the NFPA 1582 annual medical evaluation, each every
+> twelve months."
+
+**[0:12 — SCREEN: **Hearing (audiometry)** and **Electrocardiogram (ECG)**,
+added earlier, ticked, greyed out and marked "already added", with no
+**Required for duty** box.]**
+
+> "The two already added are greyed out, so they cannot be added twice."
+
+**[0:17 — SCREEN: Tap **Choose all**; the other eleven are ticked. Untick
+**Chest X-ray**, whose description reads "Performed as clinically indicated
+rather than every year".]**
+
+> "Tap Choose all, then untick the Chest X-ray. It is done when clinically
+> indicated, not every year."
+
+**[0:24 — SCREEN: Tick **Required for duty** beside **Physical examination**,
+then **Add 10 requirements**; "Added 10 requirements from NFPA 1582".]**
+
+> "Tick Required for duty on the physical examination, then tap Add ten
+> requirements."
+
+**[0:31 — SCREEN: The list now carries the new requirements, each badged
+**NFPA 1582**; **Physical examination** also **Required for duty**. Edit it:
+**Grace Period (days past expiration)** reads 0 and **Standard** reads NFPA
+1582. Type 30, **Save Changes**, "Requirement updated".]**
+
+> "Each one starts with no grace period. Edit one to allow thirty days, and
+> save."
+
+**[0:40 — SCREEN: **Start from a standard** again: the note "Check each
+against the edition your department follows and adjust intervals to match
+it.", twelve components "already added", and **Chest X-ray** the only one
+left.]**
+
+> "The list is a summary, not the standard's text. Check each one against the
+> version your department follows."
+
+**Production:** new footage (2026-12-14, `AdoptStandardDialog`;
+`GET /medical-screening/standards` and
+`POST /medical-screening/standards/nfpa_1582/adopt` in
+`backend/app/api/v1/endpoints/medical_screening.py`, components in
+`backend/app/services/screening_standards.py`). Needs
+**medical_screening.manage**. Follows on from 8CJ, which added the ECG and
+hearing components. No member, record or result is shown.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8db-start-from-a-standard`). The
+department opens where 8CJ left it (Drug Screening plus the ECG and hearing
+components), so the window shows two components already added. The standards
+list is served exactly as `list_standards` builds it; **Add 10 requirements**
+is asserted to POST the ten remaining components other than Chest X-ray, in
+the standard's order, with `required_for_duty` true on Physical examination
+only, and the mocked response builds each requirement as `adopt_components`
+does (12 months, every member, active, grace period 0, Standard "NFPA 1582").
+The edit is asserted to PUT every field the form owns with
+`grace_period_days` 30 and `standard_reference` "NFPA 1582". The closing line
+says "version" rather than the window's "edition": the transcriber heard
+"edition" as "addition". The new cards' badges are on screen only briefly,
+because the edit opens straight from the refetched list. Runs 51 seconds with
+the end card.]**

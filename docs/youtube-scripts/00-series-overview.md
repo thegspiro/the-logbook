@@ -242,6 +242,8 @@ services.
 | 8cx | Using the App With a Screen Reader                                                     | Standalone    |
 | 8cy | Who Sees the Hours Board                                                               | Script 4      |
 | 8cz | Export the Audit Log                                                                   | Script 3      |
+| 8da | Every Meeting Waiver in One Report                                                     | Script 7      |
+| 8db | Start Your Screenings From NFPA 1582                                                   | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
