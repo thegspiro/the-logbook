@@ -264,6 +264,8 @@ services.
 | 8dt | Members' Requests, Kept Off the Screen                                                 | Standalone    |
 | 8du | See a Member's Reviews Over the Years                                                  | Standalone    |
 | 8dv | Write Up How an Outreach Event Went                                                    | Standalone    |
+| 8dw | When the Only Captain Wrote the Review                                                 | Standalone    |
+| 8dx | Checked In Late by an Officer                                                          | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

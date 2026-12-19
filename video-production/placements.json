@@ -2866,6 +2866,26 @@
       "heading": "## Analytics"
     }
   ],
+  "8dw-naming-who-takes-a-step": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Naming who takes a step _(2026-11-16)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## Naming who takes a step"
+    }
+  ],
+  "8dx-checked-in-after-the-start": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "#### Members an officer checks in after the start _(2026-11-17)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Manager check-in and monitoring"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

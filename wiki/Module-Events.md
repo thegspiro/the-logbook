@@ -843,6 +843,9 @@ scheduled start it was.
 <!-- video: 04-chief-13-monitoring.mp4 -->
 <!-- /video -->
 
+<!-- video: 8dx-checked-in-after-the-start-vertical.mp4 -->
+<!-- /video -->
+
 - The check-in modal on the detail page lists all active members
   (`GET /events/{id}/eligible-members`) and checks them in
   (`POST /events/{id}/check-in`); its buttons are named "Check in {name}", and

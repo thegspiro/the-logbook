@@ -7612,6 +7612,9 @@ from then on read "Page X of Y".
 
 ### Naming who takes a step _(2026-11-16)_
 
+<!-- video: 8dw-naming-who-takes-a-step-vertical.mp4 -->
+<!-- /video -->
+
 Because the evaluator can no longer calibrate or approve their own evaluation,
 a small department can end up with nobody eligible for a step: the only Captain
 wrote the evaluation, and the approval step is the Captain's. An evaluations
@@ -7629,8 +7632,10 @@ The step then reads **Assigned to** _name_. That person is the only one who can
 complete the step on this evaluation, in place of the position's holders (or,
 for calibration, the `evaluations.view_all` holders). They can read the
 evaluation as an approver does, and are emailed straight away if the step is
-already open. To hand the step back, choose **No one named** and select **Hand
-back**. Each change is recorded in the audit log. An amendment starts its new
+already open. To hand the step back, choose **No one named** (it reads "No one
+named: the holders of the step's position", or for calibration "anyone who may
+read every evaluation") and select **Hand back**, which asks you to confirm
+your identity in the same way. Each change is recorded in the audit log. An amendment starts its new
 revision with no one named. A position holder replaced by a name no longer sees
 the evaluation unless they have another part in it.
 

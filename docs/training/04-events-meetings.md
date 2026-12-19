@@ -1080,9 +1080,14 @@ happens:
 
 #### Members an officer checks in after the start _(2026-11-17)_
 
-When an officer, or the event's organizer or alternate, checks someone in from
-**Check In Members** (the **Check In** button beside the title; before
-check-in opens, **More → Check In Members**) after the event has started, the member is credited from
+<!-- video: 8dx-checked-in-after-the-start-vertical.mp4 -->
+<!-- /video -->
+
+When an officer (or, on a Training event, a holder of `training.manage`), or
+the event's organizer or alternate, checks someone in from **Check In
+Members** (the **Check In** button beside the title, under it on a phone;
+before check-in opens, **More → Check In Members**) or with the **Check In**
+on a member's line under **Attendance** after the event has started, the member is credited from
 the **scheduled start**, not from the moment of the click. Working down the
 list ten minutes in used to cost everyone near the bottom ten minutes they were
 present for. An officer checking someone in is vouching that they were there.

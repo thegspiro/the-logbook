@@ -6540,3 +6540,171 @@ The narration says "check off" rather than the handbook's "tick", which the
 transcriber heard as "take". The handbook's other two photo choices, and
 **Not recorded**, the select's empty default, are not shown; the same item
 typed twice being added together is not shown.]**
+
+## SHORT 8DW: When the Only Captain Wrote the Review
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Naming who takes a step"
+(2026-11-16), Training)
+**Audience:** Evaluations managers (`evaluations.manage`)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A manager's phone, Jordan Reyes's **Annual Member
+Evaluation**, evaluator Dana Whitfield. Scroll to **Steps**: **Evaluator**
+and **Lieutenant approval** read **Done**; **Captain approval** reads **In
+progress**.]**
+
+> "Your only Captain wrote this review, and an evaluator never approves their
+> own. So who signs the Captain approval?"
+
+**[0:07 — SCREEN: Only **Captain approval** offers **Assign**. Tap it.]**
+
+> "As an evaluations manager, open the evaluation. Under Steps, the approval
+> still waiting has an Assign button. Tap it."
+
+**[0:15 — SCREEN: **Who takes "Captain approval"**: "The person you name is
+the only one who can complete this step on this evaluation, in place of the
+holders of the step's position."]**
+
+> "Whoever you name is the only one who can complete this step, in place of
+> the position's holders."
+
+**[0:20 — SCREEN: "The member and the evaluator cannot be named, and nobody
+signs two approvals on one evaluation…" **Completed by** still on **No one
+named**; the button reads **Hand back**, greyed.]**
+
+> "The member and the evaluator can't be named. Nor can Ruth, who signed the
+> Lieutenant approval."
+
+**[0:25 — SCREEN: Under **Completed by** choose **Marcus Bell**; the button
+now reads **Assign**. Tap it. **Confirm it's you** opens; the password is
+typed as dots, then **Confirm**.]**
+
+> "Under Completed by, choose Marcus, then tap the Assign button, and confirm
+> it's you with your password."
+
+**[0:32 — SCREEN: Toast **Step assigned**. **Captain approval** reads
+**Assigned to Marcus Bell**, with **Change**.]**
+
+> "The step reads Assigned to Marcus Bell. The step is already open, so he's
+> emailed now, and the change goes in the audit log."
+
+**[0:40 — SCREEN: Tap **Change**, choose **No one named**, tap **Hand
+back**. Toast **Step handed back**; the step shows **Assign** again.]**
+
+> "To hand it back, tap Change, choose No one named, and tap Hand back."
+
+**Production:** new footage (`AssignStepDialog` and `StepList` in
+`frontend/src/modules/reports/components/evaluations/`, on
+`EvaluationDetailPage` when `viewer.can_assign_steps`; the dialog reads `GET
+/evaluations/{id}/steps/{key}/assignee-candidates` and sends `{ assignee_id }`
+(or `null` to hand back) to `PUT /evaluations/{id}/steps/{key}/assignee`,
+which needs a re-verified session (`require_stepup`), is settled by
+`assign_step` in `backend/app/services/evaluation_service.py` and audited as
+`evaluation_step_assigned`). Calibration steps, the named person's own view
+and email, and amendments clearing the name are not shown.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dw-naming-who-takes-a-step`).
+The manager holds **evaluations.manage** and **evaluations.view_all**:
+`evaluations.manage` alone does not read the evaluation's content, and the
+page would then say "Nothing has been submitted yet." above a step list whose
+**Evaluator** step reads **Done**. With `view_all` the page also shows
+**Review history** ("No other finalized reviews of this member."). The
+manager has no second factor and no passkey, so **Confirm it's you** asks for
+the password; an invented one is typed and shows only as dots. The
+**Completed by** list is the roster less whoever `_excluded_from` names for
+the step, worked out by the backend's own code in `assign_backend.py`: Jordan
+Reyes (the member), Dana Whitfield (the evaluator) and Ruth Okafor (who
+signed the Lieutenant approval) are left out. The native list is not drawn on
+a phone recording, so the narration names the exclusions over the dialog's
+own sentence about them; the capture asserts the options. The first `PUT
+.../assignee` is refused the way `require_stepup` refuses (403,
+`LB-AUTH-013`); the capture asserts `POST /auth/step-up` carries `{ password
+}`, that the repeated request carries `{ "assignee_id": "u-bell" }`, and that
+**Hand back** sends `{ "assignee_id": null }` with no second prompt while the
+session is still confirmed. Every body served and sent is checked against
+`EvaluationDetail`, `AssigneeCandidates` and `StepAssignment`, and nothing
+else writes. The narration says "the Assign button": "Assign" on its own was
+heard as "a sign".]**
+
+---
+
+## SHORT 8DX: Checked In Late by an Officer
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Members an officer checks in
+after the start" (2026-11-17), Events & Meetings)
+**Audience:** Officers with `events.manage`, and event organizers and
+alternates, who check the crew in from **Check In Members**
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, the **Thursday Night Drill** page
+(Training), scheduled 7:00–9:00 PM; it is 7:20. The officer is checked in
+themselves. Tap **Check In** under the title.]**
+
+> "The drill started at seven, and you're still checking the crew in. On the
+> event page, tap Check In under the title."
+
+**[0:07 — SCREEN: The **Check In Members** dialog. Its text: "Check in members
+who are at the event. Anyone you check in after it starts is credited from the
+scheduled start; use Edit Times for someone who arrived late."]**
+
+> "The dialog says it plainly. Anyone you check in after it starts is credited
+> from the scheduled start."
+
+**[0:13 — SCREEN: Tap **Check In** beside Jordan Reyes. **Member checked in.**
+Jordan's row reads **✓ Checked in at 7:00 PM** and **Checked In**.]**
+
+> "Next, tap Check In beside Jordan Reyes. It's twenty past seven, but the line
+> reads checked in at seven."
+
+**[0:21 — SCREEN: Tap **Done**, then the **Attendance (5)** tab. Jordan's line
+reads **In: 7:00 PM**, with no **(times edited)**.]**
+
+> "Now tap Done. On the Attendance tab, Jordan's line is not marked times
+> edited. You're vouching that they were there."
+
+**[0:28 — SCREEN: Morgan Lee's line, **In: 7:00 PM**. Tap **⋮ → Edit Times**.
+**Edit Attendance Times** opens with the check-in on 7:00 PM. Set the minutes
+to 15 and tap **Save Times**. **Attendance times updated**; Morgan's line reads
+**In: 7:15 PM** and **(times edited)**.]**
+
+> "Morgan Lee really did arrive late. In that line's menu, tap Edit Times. It
+> opens on the start. Set seven fifteen, and tap Save Times."
+
+**[0:39 — SCREEN: Sam Porter's line, **In: 7:12 PM**, a check-in Sam made on
+their own.]**
+
+> "A member who checks in on their own still counts from their own tap. Sam
+> Porter checked in at twelve past."
+
+**Production:** new footage (the dialog is `EventCheckInModal` in
+`frontend/src/components/event-detail/`, opened by the header's **Check In**
+in `EventDetailPage.tsx`, which joins the header once the event has started;
+before check-in opens it is **More → Check In Members**. **Check In** sends
+`POST /events/{id}/check-in` with `{ user_id }`; `check_in_attendee` in
+`backend/app/services/event_service.py` stores `checked_in_at` as the
+scheduled start when the click lands after it, with no override, so the
+Attendance tab's line in `EventRSVPSection.tsx` carries no "(times edited)".
+**Edit Times** is `EventOverrideAttendanceModal` with `useOverrideAttendance`,
+saved by `PATCH /events/{id}/rsvps/{user_id}/override`.) The audit log entry
+that keeps the click time (`event_checkin`) is not shown, nor is a member who
+turned up early.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dx-checked-in-after-the-start`).
+The officer holds **events.view**, **events.edit** and **events.manage** and is
+checked in at the drill, so the header shows **You're checked in** and only one
+**Check In** (otherwise the officer's own green **Check In** link to the QR
+check-in page sits beside the one that opens the dialog, under the same name).
+The narration says "under the title" rather than the handbook's "beside the
+title": on a phone the button sits on a row below it. The capture asserts the
+dialog's full description, that **Check In** beside Jordan Reyes sends exactly
+one `POST /events/evt-thursday-drill/check-in` with `{"user_id": "u-reyes"}`,
+and that the row then reads 7:00 PM with no "(times edited)"; the mock answers
+as `check_in_attendee` does after the start. **Edit Times** for Morgan Lee
+opens on 7:00 PM, as asserted; its **Check-out Time** box opens on the
+scheduled end, 9:00 PM, and is left untouched, so **Save Times** is asserted
+to send only `override_check_in_at` (7:15 PM), with no `override_check_out_at`.
+Morgan's line then reads **In: 7:15 PM (times edited)** and stays **Checked
+In**, with no check-out or duration. Nothing else is written, and no QR code
+is on screen.]**

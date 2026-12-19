@@ -479,6 +479,9 @@ released to them. It is not on the PDF, which carries both parts in full.
 
 ## Naming who takes a step
 
+<!-- video: 8dw-naming-who-takes-a-step-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-16)_ Refusing the evaluator at calibration and approval would stall
 an evaluation where the evaluator is the only holder of the step's position —
 a department whose only Captain wrote it, say. So an `evaluations.manage`

@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-311 videos, 0 with a link.
+313 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -580,6 +580,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8dv-outreach-close-out-vertical.mp4`: Write Up How an Outreach Event Went
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Analytics
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Recording how it went _(2026-11-21)_
+- `8dw-naming-who-takes-a-step-vertical.mp4`: When the Only Captain Wrote the Review
+  - Placed in [02-training.md](../docs/training/02-training.md) › Naming who takes a step _(2026-11-16)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Naming who takes a step
+- `8dx-checked-in-after-the-start-vertical.mp4`: Checked In Late by an Officer
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager check-in and monitoring
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Members an officer checks in after the start _(2026-11-17)_
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election
