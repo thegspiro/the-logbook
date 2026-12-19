@@ -94,6 +94,43 @@ describe('TypeRulesEditor', () => {
       expect(senior?.attendance).toHaveLength(1);
       expect(lastSent().types?.regular?.attendance).toEqual([]);
     });
+
+    it('drops a half-typed count when the row it inherits from changes', async () => {
+      const user = userEvent.setup();
+      render(
+        <Harness
+          initial={{
+            version: 2,
+            attendance: { mode: 'none' },
+            types: {
+              regular: {
+                may_vote: true,
+                wait: null,
+                attendance: [
+                  { mode: 'count', min_meetings: 2, of_last_meetings: 2, meeting_types: ['business'] },
+                  { mode: 'count', min_meetings: 6, of_last_meetings: 12, meeting_types: ['training'] },
+                ],
+              },
+            },
+          }}
+        />
+      );
+      // Held back on the tier: 3 is more than the 2 looked back over.
+      const businessAttended = within(row('Senior')).getAllByLabelText('Meetings attended')[0] as HTMLElement;
+      await user.clear(businessAttended);
+      await user.type(businessAttended, '3');
+
+      await user.click(
+        within(row('Regular')).getByRole('button', { name: 'Remove attendance rule 1 for Regular members' })
+      );
+      const trainingLookBack = within(row('Senior')).getAllByLabelText('Out of the last')[0] as HTMLElement;
+      await user.clear(trainingLookBack);
+      await user.type(trainingLookBack, '10');
+
+      expect(lastSent().types?.senior?.attendance).toEqual([
+        { mode: 'count', min_meetings: 6, of_last_meetings: 10, meeting_types: ['training'] },
+      ]);
+    });
   });
 
   it('gives a class row a grammatical note whatever the type is called', () => {

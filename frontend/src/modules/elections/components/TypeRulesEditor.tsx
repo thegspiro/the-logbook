@@ -63,11 +63,22 @@ export const TypeRulesEditor: React.FC<TypeRulesEditorProps> = ({
 
   const types = value.types ?? {};
   const labelOf = (key: string) => rows.find((row) => row.key === key)?.label ?? key;
-  const setRule = (key: string, rule: TypeRule) => onChange({ ...value, version: 2, types: { ...types, [key]: rule } });
-
   const dropDrafts = (prefix: string) => {
     setDrafts((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !id.startsWith(prefix))));
     setPairErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !id.startsWith(prefix))));
+  };
+
+  const setRule = (key: string, rule: TypeRule) => {
+    // An unset tier shows the rule of the row it counts as, and its drafts
+    // are keyed by position in that rule's attendance list. When that row
+    // changes, a half-typed number could land on a different rule than the
+    // one it was typed against, so it is discarded.
+    for (const dependent of rows) {
+      if (dependent.counts_as === key && dependent.key !== key && !types[dependent.key]) {
+        dropDrafts(`${idPrefix}-${dependent.key}-`);
+      }
+    }
+    onChange({ ...value, version: 2, types: { ...types, [key]: rule } });
   };
 
   const renderAttendanceRule = (row: VoterRow, rule: TypeRule, att: AttendanceRule, index: number) => {
