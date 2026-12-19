@@ -7169,7 +7169,7 @@ class FinanceService:
         request, payout = await lock_payout(
             self.db, org_id, er.reimbursement_payout_id or ""
         )
-        assert_payable(request, payout)
+        await assert_payable(self.db, org_id, request, payout)
         if any(item.budget_id != request.budget_id for item in er.line_items):
             raise ReimbursementLinkError(
                 f"Every line of this report must charge the budget line "
@@ -7470,7 +7470,7 @@ class FinanceService:
             request, payout = await lock_payout(
                 self.db, org_id, er.reimbursement_payout_id
             )
-            assert_payable(request, payout)
+            await assert_payable(self.db, org_id, request, payout)
             if request.budget_id and request.budget_held_at is not None:
                 deltas.setdefault(request.budget_id, [Decimal("0"), Decimal("0")])
                 deltas[request.budget_id][1] -= Decimal(str(payout.amount))
@@ -7851,6 +7851,12 @@ class FinanceService:
     async def submit_check_request(
         self, cr_id: str, org_id: str, requester_id: Optional[str] = None
     ) -> CheckRequest:
+        # A check paying a reimbursement request's stage is refused here, not
+        # only at issue, when the stage can no longer be paid (the request
+        # cancelled since the draft was raised): otherwise it would go
+        # through approval to a check nobody can issue. Request before
+        # check, as issue_check locks them.
+        stage = await self._lock_check_payout(cr_id, org_id)
         cr = await self.get_check_request(
             cr_id, org_id, for_update=True, restrict_to_user=requester_id
         )
@@ -7865,6 +7871,15 @@ class FinanceService:
         )
         if cr.is_advance:
             await assert_no_overdue(self.db, org_id, cr.requested_by)
+        if stage is not None:
+            request, payout = stage
+            await assert_payable(self.db, org_id, request, payout)
+            assert_within_stage(payout, Decimal(cr.amount), "check")
+            if cr.budget_id != request.budget_id:
+                raise ReimbursementLinkError(
+                    "This check must charge the budget line reimbursement "
+                    f"request {request.request_number} holds."
+                )
 
         await self._route_check_request(cr, org_id)
         await self.db.flush()
@@ -8011,7 +8026,7 @@ class FinanceService:
             # is the spend, and the stage's amount leaves the request's hold
             # in the same change (reimbursement_request_payouts).
             request, payout = stage
-            assert_payable(request, payout)
+            await assert_payable(self.db, org_id, request, payout)
             assert_within_stage(payout, Decimal(cr.amount), "check")
             if cr.budget_id != request.budget_id:
                 raise ReimbursementLinkError(

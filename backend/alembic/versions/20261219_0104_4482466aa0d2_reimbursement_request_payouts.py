@@ -29,6 +29,11 @@ database (pitfall #26); ``create_all`` then builds them from the models,
 which already declare all of this. Each step is also guarded on its result,
 so a re-run changes nothing.
 
+**Downgrade** refuses once any stage is paid (``_refuse_paid_stages``): the
+old schema cannot represent a hold that a payment has partly released.
+Before then it drops the links, the table and the column, and sets any
+``paid`` request back to ``approved`` before narrowing the status enum.
+
 **Downgrade** drops the links, the payouts table and the plan column, and
 narrows the status back. A ``paid`` request becomes ``approved`` first, so
 no row holds a value the narrower column refuses; which of its stages were
@@ -184,7 +189,33 @@ def upgrade() -> None:
     _upgrade_links()
 
 
+def _refuse_paid_stages() -> None:
+    """Stop before changing anything once a stage has been paid.
+
+    A paid stage has already moved money on its budget line: the payment
+    spent its amount and released the stage from the request's hold. The
+    previous schema has no record of that release, and computes a request's
+    hold from its whole total, so cancelling it afterwards would release the
+    paid part a second time and take it from other commitments on the line.
+    There is no shape in the old schema that keeps those figures right, so
+    an installation that has paid a stage restores the backup taken before
+    the upgrade instead (docs/UPGRADING.md).
+    """
+    if not _has_table(PAYOUTS):
+        return
+    paid = op.get_bind().scalar(
+        sa.text(f"SELECT COUNT(*) FROM {PAYOUTS} WHERE paid_at IS NOT NULL")
+    )
+    if paid:
+        raise RuntimeError(
+            f"{paid} reimbursement payout stage(s) are paid; downgrading would "
+            "leave their budget lines wrong. Restore the database backup taken "
+            "before this upgrade instead."
+        )
+
+
 def downgrade() -> None:
+    _refuse_paid_stages()
     for table, fk_name in LINKS:
         if not _has_table(table) or LINK_COLUMN not in _columns(table):
             continue

@@ -1118,8 +1118,10 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
   (amount = share of the total, rounded half up, the last stage taking the
   remainder), so editing the type later does not change an approved request;
   one approved before payouts existed is set out the first time it is read.
-  A stage is payable when the request is `approved`, its year is not a draft,
-  and, for `after = completion`, the claim is verified.
+  A stage is payable when the request is `approved`, its year is not a draft
+  (whether or not a line has been chosen yet), and, for `after = completion`,
+  the claim is verified. A plan with a stage paid only to the vendor needs
+  the vendor named before the request can be submitted.
   - **To the member**: `POST …/{id}/payouts/{position}/expense-report`
     (the requester, with `finance.request`) creates a draft expense report
     linked by `expense_reports.reimbursement_payout_id`, with one line for the
@@ -1129,18 +1131,29 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
   - **To the vendor**: `POST …/{id}/payouts/{position}/check-request`
     (`finance.manage`, and only when the request names a vendor) creates a
     draft check request to the vendor, linked by
-    `check_requests.reimbursement_payout_id`, on the request's line.
+    `check_requests.reimbursement_payout_id`, on the request's line. The
+    stage is checked again when the check is submitted and when it is
+    issued, so a check for a request cancelled meanwhile is refused before
+    it reaches approval.
   - Only one live report or check per stage. Paying the report, or issuing
     the check, spends its amount and releases the stage's whole amount from
     the request's hold in one `_mutate_budget` call; voiding reverses both and
-    unpays the stage. When the last stage is paid the request is `paid`
-    (counted by the eligibility limits like `approved`). A request with a
+    unpays the stage. Once every stage is paid and the completion claim is
+    verified (whichever comes last) the request is `paid`, counted by the
+    eligibility limits like `approved`; stages paid on approval leave the
+    claim to come. A request with a
     stage paid or being paid can no longer be cancelled. The line's activity
     lists a request's amount less what its stages have paid, so the payment
     itself is not counted twice.
   - The detail response's `payouts` carry each stage's `state` (`paid`,
     `in_progress`, `ready`, `awaiting_completion`, `awaiting_budget`,
-    `closed`), the paying record, and `can_pay_member` / `can_pay_vendor`.
+    `closed`), the paying record (only to a viewer its own page opens for:
+    the member and finance managers for a report, finance-wide readers for a
+    check), and `can_pay_member` / `can_pay_vendor`.
+  - The cancel check and the last-stage check read the stages and the
+    linked reports and checks with locking reads, under the request lock, so
+    a payment that committed while they waited is seen.
+  - Downgrade refuses once any stage is paid (see `docs/UPGRADING.md`).
   - Not built yet: stages placed on different fiscal years (every stage draws
     on the request's own year), and an approved, unpaid request holding the
     year's lock back.

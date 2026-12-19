@@ -1724,8 +1724,10 @@ stands: **Ready to pay**, **Waits for the verified completion claim**,
   by check**. A check request to the request's vendor opens for the stage's
   amount; attach the invoice and submit it as any check request.
 
-Each stage can have one report or check at a time. When the last stage is
-paid, the request shows **Paid**. Once any stage is paid or being paid, the
+Each stage can have one report or check at a time. When every stage is paid
+and the completion claim is verified, the request shows **Paid**. If the type
+pays a stage only to the vendor, name the vendor or school before you submit
+the request. Once any stage is paid or being paid, the
 request can no longer be cancelled. Every stage is paid from the request's own
 budget year for now.
 

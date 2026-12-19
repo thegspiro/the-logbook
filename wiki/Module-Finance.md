@@ -326,7 +326,8 @@ school tuition, say. Numbered `RR-2026-0001`.
   section the member selects **Claim this payment** (an expense report for
   the stage) and a finance manager **Pay the vendor by check** (a check
   request). Each is approved and paid as usual, from the request's own budget
-  hold; the last stage paid marks the request **Paid**, and a request with a
+  hold; once every stage is paid and completion is verified the request is
+  **Paid**, and a request with a
   stage paid or being paid can no longer be cancelled.
 - **Not built yet:** stages on different budget years, expiry and service
   commitments.

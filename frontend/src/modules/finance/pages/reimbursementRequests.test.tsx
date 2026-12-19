@@ -640,6 +640,20 @@ describe('the completion claim', () => {
     expect(await screen.findByText(/^Verified/)).toBeInTheDocument();
   });
 
+  it('keeps the verified claim on show once the request is paid', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({
+        status: 'paid',
+        canClaim: false,
+        completionState: 'verified',
+        completionVerifiedAt: '2026-06-01T12:00:00Z',
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText(/^Verified/)).toBeInTheDocument();
+  });
+
   it('leaves a changed question blank rather than seeding it with an answer of another kind', async () => {
     api.getRequest.mockResolvedValue(
       approved({

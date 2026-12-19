@@ -83,8 +83,11 @@ from app.services.reimbursement_request_gates import (
 from app.services.reimbursement_request_payouts import (
     any_paid_or_paying,
     assert_payable,
+    close_if_settled,
     live_payment_for,
+    lock_stages,
     pays_member,
+    pays_only_vendor,
     pays_vendor,
     set_out_payouts,
 )
@@ -778,6 +781,11 @@ class ReimbursementRequestService:
             raise ValueError(
                 list_within_detail_limit("Attach ", missing, " before submitting")
             )
+        if pays_only_vendor(request_type) and not (request.vendor or "").strip():
+            raise ValueError(
+                "Name the vendor or school before submitting: part of this "
+                "request is paid to them directly"
+            )
         results = await evaluate_gates(
             self.db, request_type.gates or {}, request, request.requester
         )
@@ -951,6 +959,10 @@ class ReimbursementRequestService:
         request.completion_state = CompletionState.VERIFIED
         request.completion_verified_at = datetime.now(timezone.utc)
         request.completion_verified_by = verifier_id
+        # Stages paid on approval may all be paid already; the request
+        # closes now that its claim is checked.
+        await lock_stages(self.db, org_id, request)
+        close_if_settled(request)
         await self.db.flush()
         logger.info("Completion verified on reimbursement request {}", request.id)
         return await self._reloaded(request_id, org_id)
@@ -999,7 +1011,7 @@ class ReimbursementRequestService:
         if payout is None:
             raise FinanceEntityNotFoundError("Payout stage not found")
         await self.db.refresh(payout)
-        assert_payable(request, payout)
+        await assert_payable(self.db, org_id, request, payout)
         await self.finance.require_year_accepts(request.fiscal_year_id, org_id)
         existing = await live_payment_for(self.db, org_id, payout.id)
         if existing:

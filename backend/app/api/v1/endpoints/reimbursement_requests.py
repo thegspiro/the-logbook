@@ -94,6 +94,7 @@ from app.services.reimbursement_request_payouts import (
     pays_vendor,
     planned_stages,
     stage_state,
+    year_has_started,
 )
 from app.services.reimbursement_request_service import (
     OPEN_STATUSES,
@@ -393,11 +394,16 @@ async def _payout_views(
         service.db, org_id, [str(p.id) for p in stages if p.id]
     )
     is_member = str(request.requested_by) == str(viewer.id)
+    year_started = await year_has_started(service.db, org_id, request)
     views = []
     for payout in stages:
         payment = payments.get(str(payout.id)) if payout.id else None
+        shown = payment if payment and _may_open(viewer, payment, is_member) else None
         state = stage_state(
-            request, payout, payment is not None and payout.paid_at is None
+            request,
+            payout,
+            payment is not None and payout.paid_at is None,
+            year_started,
         )
         ready = state == STATE_READY and may_change
         views.append(
@@ -409,10 +415,10 @@ async def _payout_views(
                 payee=payout.payee.value,
                 paid_at=payout.paid_at,
                 state=state,
-                payment_kind=payment["kind"] if payment else None,
-                payment_id=payment["id"] if payment else None,
-                payment_number=payment["number"] if payment else None,
-                payment_status=payment["status"] if payment else None,
+                payment_kind=shown["kind"] if shown else None,
+                payment_id=shown["id"] if shown else None,
+                payment_number=shown["number"] if shown else None,
+                payment_status=shown["status"] if shown else None,
                 can_pay_member=ready and is_member and pays_member(payout),
                 can_pay_vendor=(
                     ready
@@ -423,6 +429,17 @@ async def _payout_views(
             )
         )
     return views
+
+
+def _may_open(viewer: User, payment: dict, is_member: bool) -> bool:
+    """Whether the page may name the report or check paying a stage: only
+    to a viewer its own page would open for. A report is read by its
+    submitter (the member, who raised it) and finance managers; a check by
+    anyone with finance-wide reads. Anyone else sees only that the stage is
+    being paid."""
+    if payment["kind"] == "expense_report":
+        return is_member or _manages(viewer)
+    return _sees_all(viewer)
 
 
 async def _readable_request(

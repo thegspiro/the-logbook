@@ -8,7 +8,10 @@ paid, and paying it moves the stage's amount from held to spent, so the
 line counts it once.
 """
 
+import importlib.util
 from decimal import Decimal
+from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from sqlalchemy import select
@@ -31,6 +34,7 @@ from app.models.reimbursement_request import (
 from app.services.documents_service import DocumentsService
 from app.services.finance_service import FinanceService
 from app.services.reimbursement_request_payouts import stage_amounts
+from app.services.reimbursement_request_service import ReimbursementRequestService
 from tests.test_finance_budget_owners import _org, _position, _user, _year
 from tests.test_reimbursement_requests import RR, _client, _file, _get, _submit, _type
 
@@ -269,8 +273,72 @@ class TestPayingTheVendor:
         assert stage.paid_at is not None
         detail = (await _get(db_session, dept["alice"], filed["id"])).json()
         assert detail["payouts"][0]["state"] == "paid"
-        assert detail["payouts"][0]["paymentNumber"].startswith("CK")
         assert detail["canCancel"] is False
+        officer = (await _get(db_session, dept["chief"], filed["id"])).json()
+        assert officer["payouts"][0]["paymentNumber"].startswith("CK")
+
+    async def test_the_member_is_not_shown_a_check_they_cannot_open(
+        self, db_session, dept
+    ):
+        filed = await _approved(db_session, dept)
+        await _vendor_check(db_session, dept, filed["id"], 1)
+
+        stage = (await _get(db_session, dept["alice"], filed["id"])).json()["payouts"][
+            0
+        ]
+        assert stage["state"] == "in_progress"
+        assert stage["paymentKind"] is None
+        assert stage["paymentId"] is None
+        assert stage["paymentNumber"] is None
+        assert stage["paymentStatus"] is None
+
+    async def test_a_check_for_a_cancelled_request_is_refused_at_submit(
+        self, db_session, dept
+    ):
+        filed = await _approved(db_session, dept)
+        resp = await _pay(
+            db_session, dept["treasurer"], filed["id"], 1, "check-request"
+        )
+        assert resp.status_code == 200, resp.text
+        check_id = resp.json()["id"]
+        check = await _reread(db_session, CheckRequest, check_id)
+        check.receipt_document_id = (await _receipt(db_session, dept)).id
+        await db_session.flush()
+        async with _client(db_session, dept["alice"]) as client:
+            cancelled = await client.post(
+                f"/finance/reimbursement-requests/{filed['id']}/cancel"
+            )
+        assert cancelled.status_code == 200, cancelled.text
+
+        with pytest.raises(ValueError, match="Only an approved"):
+            await FinanceService(db_session).submit_check_request(
+                check_id, dept["org_id"]
+            )
+        assert (await _reread(db_session, CheckRequest, check_id)).status.value == (
+            "draft"
+        )
+
+    async def test_a_vendor_only_plan_needs_the_vendor_named_to_submit(
+        self, db_session, dept
+    ):
+        request_type = await _type(
+            db_session,
+            dept,
+            payoutStages=[
+                {
+                    "label": "Tuition",
+                    "share": "100",
+                    "after": "approval",
+                    "payee": "vendor",
+                }
+            ],
+        )
+        filed = await _file(db_session, dept, request_type["id"], vendor=None)
+
+        resp = await _submit(db_session, dept["alice"], filed["id"])
+
+        assert resp.status_code == 400, resp.text
+        assert "Name the vendor or school" in resp.json()["detail"]
 
     async def test_voiding_the_check_holds_the_stage_again(self, db_session, dept):
         filed = await _approved(db_session, dept)
@@ -418,6 +486,124 @@ class TestCancelling:
         assert resp.status_code == 200, resp.text
         line = await _line(db_session, dept)
         assert line.amount_encumbered == Decimal("0.00")
+
+
+class TestClosing:
+    async def test_stages_paid_before_completion_leave_the_claim_open(
+        self, db_session, dept
+    ):
+        filed = await _approved(
+            db_session,
+            dept,
+            stages=[
+                {
+                    "label": "Tuition",
+                    "share": "100",
+                    "after": "approval",
+                    "payee": "vendor",
+                }
+            ],
+        )
+        check_id = await _vendor_check(db_session, dept, filed["id"], 1)
+        await FinanceService(db_session).issue_check(
+            check_id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+        )
+        request = await _reread(db_session, ReimbursementRequest, filed["id"])
+        assert request.status == ReimbursementRequestStatus.APPROVED
+
+        request.completion_state = CompletionState.CLAIMED
+        request.completion_claimed_by = dept["alice"].id
+        request.completion_claim_number = 1
+        await db_session.flush()
+        await ReimbursementRequestService(db_session).verify_completion(
+            filed["id"], dept["org_id"], dept["treasurer"].id, 1
+        )
+
+        request = await _reread(db_session, ReimbursementRequest, filed["id"])
+        assert request.status == ReimbursementRequestStatus.PAID
+
+
+class TestADraftYear:
+    async def test_nothing_is_paid_before_the_year_starts(self, db_session, dept):
+        year = _year(
+            dept["org_id"], "FY2027", FiscalYearStatus.DRAFT, dept["chief"].id, 2027
+        )
+        db_session.add(year)
+        await db_session.flush()
+        request_type = await _type(
+            db_session,
+            dept,
+            payoutStages=[
+                {
+                    "label": "Deposit",
+                    "share": "100",
+                    "after": "approval",
+                    "payee": "vendor",
+                }
+            ],
+        )
+        filed = await _file(
+            db_session,
+            dept,
+            request_type["id"],
+            vendor="County EMS",
+            fiscalYearId=year.id,
+        )
+        submitted = await _submit(db_session, dept["alice"], filed["id"])
+        assert submitted.status_code == 200, submitted.text
+        async with _client(db_session, dept["chief"]) as client:
+            approved = await client.post(
+                f"/finance/approvals/manual/{RR.value}/{filed['id']}/approve", json={}
+            )
+        assert approved.status_code == 204, approved.text
+        request = await _reread(db_session, ReimbursementRequest, filed["id"])
+        assert request.budget_id is None
+
+        resp = await _pay(
+            db_session, dept["treasurer"], filed["id"], 1, "check-request"
+        )
+
+        assert resp.status_code == 400, resp.text
+        assert "has not started" in resp.json()["detail"]
+        stage = (await _get(db_session, dept["treasurer"], filed["id"])).json()[
+            "payouts"
+        ][0]
+        assert stage["state"] == "awaiting_budget"
+        assert stage["canPayVendor"] is False
+
+
+def _migration():
+    path = (
+        Path(__file__).parents[1]
+        / "alembic/versions/20261219_0104_4482466aa0d2_reimbursement_request_payouts.py"
+    )
+    spec = importlib.util.spec_from_file_location("rr_payouts_migration", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class TestDowngrade:
+    def test_it_refuses_once_a_stage_is_paid(self, monkeypatch):
+        migration = _migration()
+        bind = MagicMock()
+        bind.scalar.return_value = 1
+        monkeypatch.setattr(migration, "_has_table", lambda table: True)
+        monkeypatch.setattr(migration.op, "get_bind", lambda: bind, raising=False)
+
+        with pytest.raises(RuntimeError, match="Restore the database backup"):
+            migration.downgrade()
+
+    def test_it_goes_ahead_while_nothing_is_paid(self, monkeypatch):
+        migration = _migration()
+        bind = MagicMock()
+        bind.scalar.return_value = 0
+        monkeypatch.setattr(migration, "_has_table", lambda table: True)
+        monkeypatch.setattr(migration.op, "get_bind", lambda: bind, raising=False)
+
+        migration._refuse_paid_stages()
 
 
 class TestTheLinesListing:

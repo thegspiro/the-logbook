@@ -27,7 +27,8 @@ releases the stage's whole amount from the hold, in one budget change, so
 the line never counts both and a full line is not refused for briefly doing
 so. A stage paid for less than its amount gives the rest back to the line;
 the report or check cannot ask for more than the stage holds. When every
-stage is paid the request is ``paid``. Voiding the check (or the report's
+stage is paid and the completion claim is verified the request is ``paid``
+(``close_if_settled``). Voiding the check (or the report's
 check) reverses it: the stage is unpaid again and its amount held again.
 
 **Lock order.** Request, then stage, then report, then check: the order the
@@ -39,7 +40,7 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.finance import (
@@ -47,6 +48,8 @@ from app.models.finance import (
     CheckRequestStatus,
     ExpenseReport,
     ExpenseReportStatus,
+    FiscalYear,
+    FiscalYearStatus,
 )
 from app.models.reimbursement_request import (
     CompletionState,
@@ -84,6 +87,15 @@ def plan_for(request_type: Optional[ReimbursementRequestType]) -> list[dict]:
     """The type's stages, or the one default stage when it sets none."""
     stages = list((request_type.payout_stages if request_type else None) or [])
     return stages or [dict(DEFAULT_STAGE)]
+
+
+def pays_only_vendor(request_type: Optional[ReimbursementRequestType]) -> bool:
+    """Whether the type's plan has a stage only the vendor can be paid: a
+    request of it must name the vendor, or that stage has no one to pay."""
+    return any(
+        stage.get("payee") == PayoutPayee.VENDOR.value
+        for stage in plan_for(request_type)
+    )
 
 
 def stage_amounts(total: Decimal, shares: list[Decimal]) -> list[Decimal]:
@@ -137,17 +149,22 @@ def stage_state(
     request: ReimbursementRequest,
     payout: ReimbursementRequestPayout,
     linked: bool,
+    year_started: bool,
 ) -> str:
     """Where one stage stands. ``linked`` says a live report or check is
-    paying it."""
+    paying it; ``year_started`` that the request's fiscal year is past
+    draft (``year_has_started``)."""
     if payout.paid_at is not None:
         return STATE_PAID
     if request.status != ReimbursementRequestStatus.APPROVED:
         return STATE_CLOSED
     if linked:
         return STATE_IN_PROGRESS
-    if request.budget_id and request.budget_held_at is None:
-        # Planned against a draft year: nothing is held to pay it from yet.
+    if not year_started or (request.budget_id and request.budget_held_at is None):
+        # Planned against a draft year: nothing is held to pay it from yet,
+        # whether or not a line has been chosen. A payment made now would
+        # charge no line, and the year's start would then hold the whole
+        # total again.
         return STATE_AWAITING_BUDGET
     if (
         payout.after == PayoutAfter.COMPLETION
@@ -306,6 +323,45 @@ async def live_payment_for(
     return str(check) if check else None
 
 
+async def year_has_started(
+    db: AsyncSession, org_id: str, request: ReimbursementRequest
+) -> bool:
+    """Whether the request's fiscal year is past draft, read under a share
+    lock so a year being started meanwhile is seen as it commits."""
+    status = await db.scalar(
+        select(FiscalYear.status)
+        .where(
+            FiscalYear.id == request.fiscal_year_id,
+            FiscalYear.organization_id == org_id,
+        )
+        .with_for_update(read=True)
+    )
+    return status is not None and status != FiscalYearStatus.DRAFT
+
+
+async def lock_stages(
+    db: AsyncSession, org_id: str, request: ReimbursementRequest
+) -> list[ReimbursementRequestPayout]:
+    """The request's stages as committed, locked, written over the loaded
+    ones. The caller holds the request lock. A plain refresh would read the
+    transaction's snapshot, which can predate a payment committed while the
+    caller waited for that lock."""
+    await db.refresh(request, ["payouts"])
+    return list(
+        (
+            await db.scalars(
+                select(ReimbursementRequestPayout)
+                .where(
+                    ReimbursementRequestPayout.request_id == request.id,
+                    ReimbursementRequestPayout.organization_id == org_id,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+    )
+
+
 async def lock_payout(
     db: AsyncSession, org_id: str, payout_id: str
 ) -> tuple[ReimbursementRequest, ReimbursementRequestPayout]:
@@ -332,20 +388,20 @@ async def lock_payout(
             .execution_options(populate_existing=True)
         )
     ).scalar_one()
-    await db.refresh(request, ["payouts"])
-    payout = (
-        await db.execute(
-            select(ReimbursementRequestPayout)
-            .where(ReimbursementRequestPayout.id == payout_id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-    ).scalar_one()
+    # Every sibling stage current, not only this one: the last-stage check
+    # in ``mark_paid`` reads them all.
+    current = await lock_stages(db, org_id, request)
+    payout = next((p for p in current if str(p.id) == str(payout_id)), None)
+    if payout is None:
+        raise ReimbursementLinkError("That payout stage no longer exists.")
     return request, payout
 
 
-def assert_payable(
-    request: ReimbursementRequest, payout: ReimbursementRequestPayout
+async def assert_payable(
+    db: AsyncSession,
+    org_id: str,
+    request: ReimbursementRequest,
+    payout: ReimbursementRequestPayout,
 ) -> None:
     """Refuse paying a stage that is not ready (see ``stage_state``)."""
     if payout.paid_at is not None:
@@ -354,7 +410,9 @@ def assert_payable(
         raise ReimbursementLinkError(
             "Only an approved reimbursement request can be paid."
         )
-    if request.budget_id and request.budget_held_at is None:
+    if not await year_has_started(db, org_id, request) or (
+        request.budget_id and request.budget_held_at is None
+    ):
         raise ReimbursementLinkError(
             "This request is planned against a fiscal year that has not "
             "started, so nothing is held to pay it from yet."
@@ -387,7 +445,21 @@ def mark_paid(
     caller releases the stage's amount from the hold in the same budget
     change as the spend."""
     payout.paid_at = paid_at
-    if all(p.paid_at is not None for p in request.payouts):
+    close_if_settled(request)
+
+
+def close_if_settled(request: ReimbursementRequest) -> None:
+    """Mark the request paid once every stage is paid and its completion
+    claim is verified. Both, not either: stages paid on approval can all be
+    paid before the course ends, and a paid request takes no claim, so
+    closing it then would strand the claim still to come or waiting to be
+    checked. Verifying the claim calls this too, for that case."""
+    if (
+        request.status == ReimbursementRequestStatus.APPROVED
+        and request.completion_state == CompletionState.VERIFIED
+        and request.payouts
+        and all(p.paid_at is not None for p in request.payouts)
+    ):
         request.status = ReimbursementRequestStatus.PAID
 
 
@@ -404,45 +476,66 @@ def mark_unpaid(
 async def any_paid_or_paying(db: AsyncSession, org_id: str, request_id: str) -> bool:
     """Whether a stage is paid, or a submitted report or check is paying one:
     the request can no longer be cancelled then. A draft report does not
-    count, as a forgotten draft does not hold a purchase open."""
+    count, as a forgotten draft does not hold a purchase open.
+
+    Called with the request locked. Every read here locks what it reads, so
+    it answers from the committed rows rather than the transaction's
+    snapshot, which can predate a payment that committed while the caller
+    waited for the request lock; cancelling on that stale answer would
+    release the whole hold after the payment had already released its
+    stage."""
     paid = await db.scalar(
-        select(func.count(ReimbursementRequestPayout.id)).where(
+        select(ReimbursementRequestPayout.id)
+        .where(
             ReimbursementRequestPayout.request_id == request_id,
             ReimbursementRequestPayout.organization_id == org_id,
             ReimbursementRequestPayout.paid_at.is_not(None),
         )
+        .limit(1)
+        .with_for_update()
     )
     if paid:
         return True
-    linked = await linked_payout_ids(db, org_id, request_id)
-    if not linked:
-        return False
-    beyond_draft = await db.scalar(
-        select(func.count(ExpenseReport.id)).where(
+    stage_ids = select(ReimbursementRequestPayout.id).where(
+        ReimbursementRequestPayout.request_id == request_id,
+        ReimbursementRequestPayout.organization_id == org_id,
+    )
+    report = await db.scalar(
+        select(ExpenseReport.id)
+        .where(
             ExpenseReport.organization_id == org_id,
-            ExpenseReport.reimbursement_payout_id.in_(linked),
+            ExpenseReport.reimbursement_payout_id.in_(stage_ids),
             ExpenseReport.status.in_(LIVE_REPORT_STATUSES),
             ExpenseReport.status != ExpenseReportStatus.DRAFT,
         )
+        .limit(1)
+        .with_for_update()
     )
-    checks = await db.scalar(
-        select(func.count(CheckRequest.id)).where(
+    if report:
+        return True
+    check = await db.scalar(
+        select(CheckRequest.id)
+        .where(
             CheckRequest.organization_id == org_id,
-            CheckRequest.reimbursement_payout_id.in_(linked),
+            CheckRequest.reimbursement_payout_id.in_(stage_ids),
             CheckRequest.status.in_(LIVE_CHECK_STATUSES),
             CheckRequest.status != CheckRequestStatus.DRAFT,
         )
+        .limit(1)
+        .with_for_update()
     )
-    return bool(beyond_draft or checks)
+    return check is not None
 
 
 __all__ = [
     "assert_payable",
     "assert_within_stage",
+    "close_if_settled",
     "any_paid_or_paying",
     "linked_payout_ids",
     "live_payment_for",
     "lock_payout",
+    "lock_stages",
     "mark_paid",
     "mark_unpaid",
     "outstanding_hold",
@@ -450,9 +543,11 @@ __all__ = [
     "planned_stages",
     "paid_total",
     "pays_member",
+    "pays_only_vendor",
     "pays_vendor",
     "plan_for",
     "set_out_payouts",
     "stage_amounts",
     "stage_state",
+    "year_has_started",
 ]
