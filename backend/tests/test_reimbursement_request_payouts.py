@@ -62,11 +62,15 @@ async def dept(db_session):
     treasurer = await _position(
         db_session, org_id, "Treasurer", ["finance.request", "finance.manage"]
     )
+    lieutenant = await _position(
+        db_session, org_id, "Lieutenant", ["finance.request", "finance.approve"]
+    )
     people = {
         "alice": await _user(db_session, org_id, "alice", [member]),
         "chief": await _user(db_session, org_id, "chief", [officer]),
         "treasurer": await _user(db_session, org_id, "treasurer", [treasurer]),
         "deputy": await _user(db_session, org_id, "deputy", [treasurer]),
+        "lieutenant": await _user(db_session, org_id, "lieutenant", [lieutenant]),
     }
     year = _year(org_id, "FY2026", FiscalYearStatus.ACTIVE, people["chief"].id, 2026)
     training = BudgetCategory(organization_id=org_id, name="Training")
@@ -486,6 +490,69 @@ class TestCancelling:
         assert resp.status_code == 200, resp.text
         line = await _line(db_session, dept)
         assert line.amount_encumbered == Decimal("0.00")
+
+
+class TestWhatThePageShows:
+    async def test_the_hold_shown_is_what_is_left_after_a_stage_is_paid(
+        self, db_session, dept
+    ):
+        filed = await _approved(db_session, dept)
+        before = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert before["budgetHold"] == "held"
+        assert Decimal(str(before["budgetAmountHeld"])) == Decimal("1000.00")
+
+        check_id = await _vendor_check(db_session, dept, filed["id"], 1)
+        await FinanceService(db_session).issue_check(
+            check_id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+        )
+
+        after = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert after["budgetHold"] == "held"
+        assert Decimal(str(after["budgetAmountHeld"])) == Decimal("600.00")
+
+    async def test_nothing_is_shown_held_once_every_stage_is_paid(
+        self, db_session, dept
+    ):
+        filed = await _approved(
+            db_session,
+            dept,
+            stages=[
+                {
+                    "label": "Tuition",
+                    "share": "100",
+                    "after": "approval",
+                    "payee": "vendor",
+                }
+            ],
+        )
+        check_id = await _vendor_check(db_session, dept, filed["id"], 1)
+        await FinanceService(db_session).issue_check(
+            check_id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+        )
+
+        detail = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert detail["status"] == "approved"
+        assert detail["budgetHold"] is None
+        assert detail["budgetAmountHeld"] is None
+
+    async def test_an_approver_of_the_check_is_shown_its_number(self, db_session, dept):
+        filed = await _approved(db_session, dept)
+        resp = await _pay(
+            db_session, dept["treasurer"], filed["id"], 1, "check-request"
+        )
+        assert resp.status_code == 200, resp.text
+        check_id = resp.json()["id"]
+        check = await _reread(db_session, CheckRequest, check_id)
+        check.receipt_document_id = (await _receipt(db_session, dept)).id
+        await db_session.flush()
+        await FinanceService(db_session).submit_check_request(check_id, dept["org_id"])
+
+        viewed = await _get(db_session, dept["lieutenant"], filed["id"])
+
+        assert viewed.status_code == 200, viewed.text
+        stage = viewed.json()["payouts"][0]
+        assert stage["paymentId"] == check_id
+        assert stage["paymentNumber"].startswith("CK")
 
 
 class TestClosing:

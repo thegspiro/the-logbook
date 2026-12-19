@@ -41,7 +41,12 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import safe_error_detail
-from app.models.finance import ApprovalEntityType, FiscalYearStatus
+from app.models.finance import (
+    ApprovalEntityType,
+    CheckRequestStatus,
+    ExpenseReportStatus,
+    FiscalYearStatus,
+)
 from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestDocument,
@@ -89,6 +94,7 @@ from app.services.reimbursement_request_completion import (
 from app.services.reimbursement_request_payouts import (
     STATE_READY,
     any_paid_or_paying,
+    outstanding_hold,
     payments_by_stage,
     pays_member,
     pays_vendor,
@@ -363,6 +369,15 @@ async def _detail(
         and request.fiscal_year.is_locked
     )
     payload.payouts = await _payout_views(service, request, viewer, may_change)
+    if payload.budget_hold == "held":
+        # Each paid stage released its amount from the hold, so what the line
+        # still holds is the total less those (reimbursement_request_payouts);
+        # once nothing is left, the request holds nothing.
+        held = outstanding_hold(request)
+        if held > 0:
+            payload.budget_amount_held = held
+        else:
+            payload.budget_hold = None
     payload.can_cancel = (
         request.status in OPEN_STATUSES
         and may_change
@@ -398,7 +413,9 @@ async def _payout_views(
     views = []
     for payout in stages:
         payment = payments.get(str(payout.id)) if payout.id else None
-        shown = payment if payment and _may_open(viewer, payment, is_member) else None
+        shown = (
+            payment if payment and await _may_open(service, viewer, payment) else None
+        )
         state = stage_state(
             request,
             payout,
@@ -431,15 +448,35 @@ async def _payout_views(
     return views
 
 
-def _may_open(viewer: User, payment: dict, is_member: bool) -> bool:
+async def _may_open(
+    service: ReimbursementRequestService, viewer: User, payment: dict
+) -> bool:
     """Whether the page may name the report or check paying a stage: only
-    to a viewer its own page would open for. A report is read by its
-    submitter (the member, who raised it) and finance managers; a check by
-    anyone with finance-wide reads. Anyone else sees only that the stage is
-    being paid."""
-    if payment["kind"] == "expense_report":
-        return is_member or _manages(viewer)
-    return _sees_all(viewer)
+    to a viewer its own page would open for, by the same rule that page
+    applies (``_readable_expense_report`` and ``get_check_request`` in
+    endpoints/finance.py). A report: its submitter, a finance manager, or
+    one of its approvers. A check: its requester, a finance-wide reader, or
+    one of its approvers. Anyone else sees only that the stage is being
+    paid."""
+    if payment["owner"] == str(viewer.id):
+        return True
+    report = payment["kind"] == "expense_report"
+    if _manages(viewer) if report else _sees_all(viewer):
+        return True
+    draft = (
+        ExpenseReportStatus.DRAFT.value if report else CheckRequestStatus.DRAFT.value
+    )
+    return await service.finance.reviews_entity(
+        viewer,
+        (
+            ApprovalEntityType.EXPENSE_REPORT
+            if report
+            else ApprovalEntityType.CHECK_REQUEST
+        ),
+        payment["id"],
+        str(viewer.organization_id),
+        submitted=payment["status"] != draft,
+    )
 
 
 async def _readable_request(

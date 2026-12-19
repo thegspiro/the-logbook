@@ -505,6 +505,10 @@ class ReimbursementRequestResponse(UTCResponseBase):
     # line; "planned" while an approved request waits for its draft year to
     # start; None before approval, or with no line to hold on.
     budget_hold: Optional[str] = None
+    # What the line still holds for a "held" request, on the detail view
+    # only: the total less every stage paid, each of which released its
+    # amount. A request with nothing left held reports no hold.
+    budget_amount_held: Optional[Decimal] = None
     budget_held_at: Optional[datetime] = None
     status: str
     gate_warnings: list[dict] = []

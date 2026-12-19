@@ -215,7 +215,8 @@ async def payments_by_stage(
     db: AsyncSession, org_id: str, payout_ids: list[str]
 ) -> dict[str, dict]:
     """For each stage, the report or check paying it or that paid it:
-    ``{"kind", "id", "number", "status"}``. A stage is paid by one record at
+    ``{"kind", "id", "number", "status", "owner"}``, ``owner`` being the
+    report's submitter or the check's requester. A stage is paid by one record at
     a time, so the newest live one is the one to show."""
     if not payout_ids:
         return {}
@@ -226,6 +227,7 @@ async def payments_by_stage(
             ExpenseReport.id,
             ExpenseReport.report_number,
             ExpenseReport.status,
+            ExpenseReport.submitted_by,
         )
         .where(
             ExpenseReport.organization_id == org_id,
@@ -234,7 +236,7 @@ async def payments_by_stage(
         )
         .order_by(ExpenseReport.created_at.desc(), ExpenseReport.id)
     )
-    for payout_id, record_id, number, status in reports.all():
+    for payout_id, record_id, number, status, owner in reports.all():
         found.setdefault(
             str(payout_id),
             {
@@ -242,6 +244,7 @@ async def payments_by_stage(
                 "id": str(record_id),
                 "number": number,
                 "status": status.value,
+                "owner": str(owner),
             },
         )
     checks = await db.execute(
@@ -250,6 +253,7 @@ async def payments_by_stage(
             CheckRequest.id,
             CheckRequest.request_number,
             CheckRequest.status,
+            CheckRequest.requested_by,
         )
         .where(
             CheckRequest.organization_id == org_id,
@@ -258,7 +262,7 @@ async def payments_by_stage(
         )
         .order_by(CheckRequest.created_at.desc(), CheckRequest.id)
     )
-    for payout_id, record_id, number, check_status in checks.all():
+    for payout_id, record_id, number, check_status, owner in checks.all():
         found.setdefault(
             str(payout_id),
             {
@@ -266,6 +270,7 @@ async def payments_by_stage(
                 "id": str(record_id),
                 "number": number,
                 "status": check_status.value,
+                "owner": str(owner),
             },
         )
     return found
