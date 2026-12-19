@@ -33,6 +33,21 @@ const fallbackFor = (opener: HTMLElement | null): HTMLElement | null => {
 };
 
 /**
+ * The topmost open trap's container, or null when no trap is open, and the
+ * control in it that should take focus. For a control outside every dialog —
+ * a toaster notice — that has to give focus back: <main> is behind the dialog,
+ * and the trap only wraps Tab from its own edges, so focus left there would
+ * walk the page under the dialog.
+ */
+export function topmostTrapContainer(): HTMLElement | null {
+  return activeTraps[activeTraps.length - 1]?.container ?? null;
+}
+
+export function firstControlIn(container: HTMLElement): HTMLElement {
+  return container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? container;
+}
+
+/**
  * Custom hook to trap focus within a container element
  * Useful for modals, mobile menus, and other overlay elements
  *

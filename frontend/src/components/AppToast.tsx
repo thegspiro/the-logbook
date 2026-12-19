@@ -2,6 +2,8 @@ import React from 'react';
 import { ToastBar, toast as toastApi, type Toast } from 'react-hot-toast';
 import { X } from 'lucide-react';
 
+import { firstControlIn, topmostTrapContainer } from '../hooks/useFocusTrap';
+
 /**
  * The last control outside the toaster that focus came from, shared by every
  * notice. Moving from one notice's button to another's must not replace it
@@ -34,11 +36,19 @@ const rememberWhereFocusCameFrom = (from: EventTarget | null) => {
  */
 export const AppToast: React.FC<{ toast: Toast }> = ({ toast }) => {
   // Closing a notice by keyboard puts focus back where it came from — in a
-  // dialog, back inside the dialog — rather than dropping it to <body>. When
-  // that control has gone, the main region takes it, as RouteAnnouncer does.
-  const close = () => {
+  // dialog, back inside the dialog — rather than dropping it to <body>. Only
+  // when the button held focus: Safari does not focus a button it is clicked,
+  // and a pointer user's focus is wherever they left it, so moving it then
+  // would only take it somewhere they did not choose. When the control has
+  // gone, the open dialog takes focus, and with none open the main region, as
+  // RouteAnnouncer does.
+  const close = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const heldFocus = document.activeElement === event.currentTarget;
     toastApi.dismiss(toast.id);
-    const target = returnFocusTo?.isConnected ? returnFocusTo : document.getElementById('main-content');
+    if (!heldFocus) return;
+    const dialog = topmostTrapContainer();
+    const remembered = returnFocusTo?.isConnected && (!dialog || dialog.contains(returnFocusTo)) ? returnFocusTo : null;
+    const target = remembered ?? (dialog ? firstControlIn(dialog) : document.getElementById('main-content'));
     target?.focus();
   };
 

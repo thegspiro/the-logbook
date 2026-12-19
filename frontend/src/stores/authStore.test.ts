@@ -680,6 +680,9 @@ describe('authStore', () => {
       localStorage.setItem('has_session', '1');
       localStorage.setItem('device_member_id', 'u1');
       mockGetCurrentUser.mockResolvedValue(fakeUser);
+      await act(async () => {
+        await getState().loadUser();
+      });
       mockToastRemove.mockClear();
 
       await act(async () => {
@@ -687,6 +690,27 @@ describe('authStore', () => {
       });
 
       expect(mockToastRemove).not.toHaveBeenCalled();
+    });
+
+    it('removes open notices when another tab signed in as someone else', async () => {
+      // The other tab rewrites the device record before this tab refreshes,
+      // so the record already names the new member: only this tab knows its
+      // notices were raised for the previous one.
+      localStorage.setItem('has_session', '1');
+      localStorage.setItem('device_member_id', 'someone-else');
+      mockGetCurrentUser.mockResolvedValue({ ...fakeUser, id: 'someone-else' });
+      await act(async () => {
+        await getState().loadUser();
+      });
+      localStorage.setItem('device_member_id', 'u1');
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      mockToastRemove.mockClear();
+
+      await act(async () => {
+        await getState().loadUser();
+      });
+
+      expect(mockToastRemove).toHaveBeenCalledWith();
     });
 
     it('removes open notices when a different member is now signed in', async () => {

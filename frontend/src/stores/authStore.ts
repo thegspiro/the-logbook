@@ -240,8 +240,17 @@ export const markSignInPending = (): void => {
  * Removed, not dismissed: a dismissed notice lingers through its exit
  * animation.
  */
+/**
+ * The member this tab's open notices were raised for. Kept per tab, not read
+ * from the device record in localStorage: another tab signing in as someone
+ * else rewrites that record first, so this tab's next loadUser would find it
+ * already matching the new member and keep the old member's notices.
+ */
+let noticesBelongTo: string | null = null;
+
 const removeOpenNotices = (): void => {
   toast.remove();
+  noticesBelongTo = null;
 };
 
 const claimDeviceForMember = async (userId: string | undefined): Promise<void> => {
@@ -277,7 +286,8 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   // Only at a sign-in or a change of member: loadUser also runs this to
   // refresh the member already signed in (after a profile save, say), and
   // that must not take the notice the save just raised.
-  if (fresh || previous !== userId) removeOpenNotices();
+  if (fresh || previous !== userId || noticesBelongTo !== userId) removeOpenNotices();
+  noticesBelongTo = userId;
   // After the purge, which keeps each examiner's unsent skills evaluations:
   // the member signing in gets their own back, and none of anyone else's.
   await releaseHeldWorkFor(userId);
