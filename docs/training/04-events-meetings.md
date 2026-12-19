@@ -4135,9 +4135,12 @@ Their own requests work differently:
 - If no alternate is named, or the named member is no longer a current member,
   the Chief or President cannot file the request. They are told why, and should
   ask an officer to name an alternate.
+- A member who holds both offices is decided by anyone else who holds either
+  one. Nobody decides their own request, so naming the Chief or the President
+  as the alternate does not help them _(2026-12-19)_.
 
-The alternate is set on **Waiver settings**, with the rest of the meeting
-policy.
+The alternate is set on **Meeting Waiver Requests** (the breadcrumb reads
+**Waiver settings**), with the rest of the meeting policy.
 
 ---
 

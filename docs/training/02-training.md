@@ -4480,6 +4480,11 @@ own requests work differently:
   the Chief or President cannot file the request. The session page tells them
   why: "No one can decide this request: your department has no President and
   no alternate is named in the waiver settings. Ask an officer to name one."
+- A member who holds both offices is decided by anyone else who holds either
+  one, and goes to the alternate only when nobody else does.
+- Nobody decides their own request, so naming the Chief or the President as
+  the alternate does not help them: the session page says the alternate named
+  is the member themselves, and to name someone else _(2026-12-19)_.
 
 To name the alternate:
 
