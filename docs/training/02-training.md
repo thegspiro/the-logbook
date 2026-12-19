@@ -4661,7 +4661,7 @@ from **Who decides**: ticking a position here does not let its holders approve
 or deny anything.
 
 When a request is approved, not approved, or approved by the Chief on review,
-everyone holding a ticked position gets a notification and an email saying who
+everyone holding a ticked position gets a notification in the app saying who
 asked, for which session and date, and the outcome. Each person gets one
 notice, however many ticked positions they hold. The member who asked and the
 officer who decided are not copied, and neither is anyone whose account is no
@@ -4683,14 +4683,16 @@ longer current.
   will be decided again."_ No email, and nobody decided it, so the officer who
   approved hears too if they hold a ticked position. The member is not
   copied: they get their own notice.
-- **Email.** The copy is sent under the **Training officer duties** email setting, so
-  an officer who turned that off still sees it in the app.
+- **Email** _(corrected 2026-12-19)_. The copy is a notice in the app only. To
+  email the decision to the same people, add their positions to the **CC
+  positions** of the **Training Waiver Decided** email template in
+  Communications.
 - **A position that was deleted** after being ticked is listed as "no longer
   exists" and is removed the next time you save.
 
-Business-meeting requests carry the same setting in their own policy (sent
-under **Event officer duties** email), set on **Meeting Attendance → Waiver
-settings**.
+Business-meeting requests carry the same setting in their own policy, set on
+**Meeting Waiver Requests** (the breadcrumb reads **Waiver settings**); an
+emailed copy comes from the **Meeting Waiver Decided** template's CC positions.
 
 ---
 
