@@ -834,7 +834,9 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     }
     if (path !== '#') {
       void navigate(path);
-      choseDestination.current = mobileMenuOpen;
+      // RouteAnnouncer moves focus to the new page only when the path changes,
+      // so for the page already open the drawer must still hand focus back.
+      choseDestination.current = mobileMenuOpen && (path.split(/[?#]/)[0] ?? path) !== location.pathname;
       setMobileMenuOpen(false);
     }
   };

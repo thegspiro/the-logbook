@@ -115,5 +115,25 @@ describe('the phone drawer', () => {
       expect(document.body).toHaveFocus();
       more.remove();
     });
+
+    it('goes back to "More" after choosing the page already open', async () => {
+      // RouteAnnouncer acts only on a change of path, so choosing the current
+      // page again gives it nothing to do: the drawer has to hand focus back
+      // itself, or it is left on <body>.
+      window.history.pushState({}, '', '/events?tab=upcoming');
+      try {
+        renderNav();
+        const more = openFromMore();
+        const events = within(drawer()).getByRole('button', { name: 'Events' });
+        events.focus();
+        fireEvent.click(events);
+        await settle();
+        expect(isOpen()).toBe(false);
+        expect(more).toHaveFocus();
+        more.remove();
+      } finally {
+        window.history.pushState({}, '', '/');
+      }
+    });
   });
 });
