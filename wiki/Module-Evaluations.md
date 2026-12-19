@@ -465,6 +465,9 @@ before then it discarded them and saved nothing.
 
 ## Self-evaluation beside the evaluation
 
+<!-- video: 8ed-self-evaluation-beside-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-22)_ Once the member has submitted their self-evaluation, the
 evaluation page shows a **Self-evaluation beside the evaluation** card: each
 rated item the member answered, with **Self:** and **Evaluator:** ratings side

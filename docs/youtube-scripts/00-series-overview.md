@@ -270,6 +270,8 @@ services.
 | 8dz | Every Signed Review in One Download                                                    | Standalone    |
 | 8ea | Put a Campaign on Your Website                                                         | Standalone    |
 | 8eb | Who May Vote, by Member Type                                                           | Script 12     |
+| 8ec | The Reminder the Day Before a Physical                                                 | Standalone    |
+| 8ed | Their Self-Evaluation Beside Your Ratings                                              | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

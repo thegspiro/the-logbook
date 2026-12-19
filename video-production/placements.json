@@ -2926,6 +2926,26 @@
       "heading": "### Voter Rules by Member Type (Version 2) _(2026-11-13)_"
     }
   ],
+  "8ec-screening-day-before-reminder": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "#### The reminder the day before _(2026-12-05)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 5a. The day-before reminder _(2026-12-05)_"
+    }
+  ],
+  "8ed-self-evaluation-beside": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Self-evaluation beside the evaluation _(2026-11-22)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## Self-evaluation beside the evaluation"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

@@ -442,6 +442,9 @@ scheduled_time_key)` is unique on `screening_schedule_notices`. A new time on
 
 ### 5a. The day-before reminder _(2026-12-05)_
 
+<!-- video: 8ec-screening-day-before-reminder-vertical.mp4 -->
+<!-- /video -->
+
 A task (`medical_screening_appointment_reminders`, checked hourly, sending
 between 06:00 and 12:00 department time) emails a
 member or applicant whose screening is **Scheduled** for tomorrow, in the

@@ -665,6 +665,9 @@ no office posted, the email gives only the screening, the date and the link.
 
 #### The reminder the day before _(2026-12-05)_
 
+<!-- video: 8ec-screening-day-before-reminder-vertical.mp4 -->
+<!-- /video -->
+
 Once a day, in the morning (between 06:00 and noon on your department's
 clock, since 2026-12-09), The Logbook emails every member and applicant whose
 screening is **Scheduled** for the next day, in your department's timezone. The subject is

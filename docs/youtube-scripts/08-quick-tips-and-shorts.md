@@ -7063,3 +7063,191 @@ from** at **Joining the department**, so neither is changed on screen. On a
 "Attended a number…". The roster reads "8 eligible / 8 total" for a moment
 after the save, until it is fetched again. The narration says "May vote" and
 lets the voice's "know" for "No" stand, which scores 0.94.]**
+
+---
+
+## SHORT 8EC: The Reminder the Day Before a Physical
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "The reminder the day before"
+(2026-12-05), Medical Screening)
+**Audience:** Medical officers and secretaries who look after the medical
+screening emails, and members who wonder why one did or did not arrive
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A member's phone, the email "Reminder: your appointment is
+tomorrow" from the department to Jordan Avery. **Your Screening Is
+Tomorrow**, under the **Medical screening** chip.]**
+
+> "A medical screening tomorrow? The morning before, between six and noon
+> department time, a reminder goes out."
+
+**[0:07 — SCREEN: "A reminder that your **Annual Physical** is scheduled for
+tomorrow, **December 22, 2026 at 9:30 AM**", the **Date** fact, and **Where**,
+**Phone** and **Hours** from the Physicals page.]**
+
+> "It names the screening, the date and time, and the office. Never a result."
+
+**[0:12 — SCREEN: **Open the Information Page**, and under it "Or open this
+link:" with the members' `/medical-screening/info` link.]**
+
+> "Applicants still in the pipeline get it too. Their button opens their own
+> private Physicals page."
+
+**[0:21 — SCREEN: An officer's phone, **Communications → Email Templates**,
+the **Training & Certifications** group, **Medical Screening Appointment
+Reminder** selected.]**
+
+> "Its wording is in Email Templates, Training and Certifications: Medical
+> Screening Appointment Reminder."
+
+**[0:27 — SCREEN: The editor's heading: the template's name and its
+description, "…Skipped when the confirmation went out in the last 24 hours,
+which leaves it to the day-of reminder…", beside **Reset** and **Active**.]**
+
+> "It is skipped when the confirmation went out in the last twenty four hours,
+> when a member has no email address or has turned off Training and
+> certification reminders, or when an applicant has left the pipeline."
+
+**[0:40 — SCREEN: Tap **Default CC / BCC Recipients**: "This email names a
+member's medical screening, so it goes to the member alone and is never
+copied to anyone."]**
+
+> "It goes once per appointment date, and it is never copied to anyone."
+
+**[0:44 — SCREEN: Tap the switch beside **Active**; **Switch this email
+off?** "Medical Screening Appointment Reminder will not be sent to anyone
+until you switch it back on." Tap **Switch off**: **Template deactivated**,
+and **Off — not sent**.]**
+
+> "Switch it off, and nobody gets it, applicants included."
+
+**Production:** new footage (the reminder is
+`ScreeningAppointmentReminderService` in
+`backend/app/services/screening_appointment_reminder_service.py`, run by the
+`medical_screening_appointment_reminders` task in `scheduled_tasks.py`, checked
+every hour and sending only from 06:00 to before 12:00 on the department's
+clock (`SEND_FROM_HOUR`, `SEND_UNTIL_HOUR`). It emails a current member's
+record unless the member has no address or has muted
+`EmailKind.TRAINING_REMINDERS`, and an applicant's while they are active, on
+hold or approved (`OPEN_PROSPECT_STATUSES`), with their signed private link;
+it skips a record whose confirmation for that date went out in the last 24
+hours, claims `(record, date)` on `screening_appointment_reminder_sends`, sends
+without a `db` so no message-history copy is kept, and is never copied
+(`RECIPIENT_ONLY_TYPES`). The template is `APPOINTMENT_*` in
+`email_templates_medical_screening.py`; the switch is `PUT
+/email-templates/{id}` with `is_active`.) Not shown: an applicant's copy of
+the email, the day-of reminder, or the member's own email choices.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ec-screening-day-before-reminder`).
+The email comes first and is the backend's own: `reminder.py` builds the
+context with the service's own `_context` for a member's Annual Physical
+tomorrow at 9:30 AM, renders the shipped default through
+`EmailTemplateService.render_default` (a department with no stored row), then
+the appearance step and CSS inliner `EmailService` applies; the capture
+asserts its subject, greeting, "tomorrow", the date and time, the office and
+the link, and that it carries none of a record's status words. The inbox is a
+plain header (subject, From, To) with no attachment, since the reminder
+carries no calendar invite. The button carries the members' Physicals page on
+the `.invalid` decoy origin and does not navigate. An applicant's email is
+described, not shown: its only difference is the private link (see 8DY). The
+template's name, description and bodies are the shipped
+`DEFAULT_TEMPLATE_DEFS` entry, also from `reminder.py`. The capture asserts
+that **Switch off** sends exactly one `PUT
+/email-templates/tpl-screening_appointment_reminder` with `{is_active:
+false}`. The date is on a two-digit day of the month, since the email prints
+`%B %d, %Y` and a date such as the 5th reads "January 05". "Twenty four hours"
+is spoken in words; the caption carries "24 hours" and that such an
+appointment is reminded on the day instead. At 52 seconds it runs two seconds
+over the plan, for the skip line, which names all four reasons. No QR code is
+on screen.]**
+
+---
+
+## SHORT 8ED: Their Self-Evaluation Beside Your Ratings
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Self-evaluation beside the
+evaluation" (2026-11-22), Training)
+**Audience:** Officers who write members' evaluations
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The evaluator's phone, an evaluation in progress: **Jordan
+Reyes**, "Annual Member Evaluation · 2026 annual reviews (Jan 1, 2026 – Dec
+31, 2026) · Evaluator: Pat Delgado", and **Your evaluation** with "All changes
+saved".]**
+
+> "Writing a member's evaluation? Once they submit their self-evaluation, you
+> can see the two side by side."
+
+**[0:07 — SCREEN: Scroll below the form to the **Self-evaluation beside the
+evaluation** card. "Knowledge of equipment — **Self:** Exceeds expectations,
+**Evaluator:** Exceeds expectations".]**
+
+> "Below your form is Self-evaluation beside the evaluation. Each rated item
+> shows Self, their rating, and Evaluator, yours."
+
+**[0:15 — SCREEN: **Teamwork** with a **Far apart** badge (Self: Outstanding,
+Evaluator: Meets expectations); **Physical fitness** without one (Meets
+expectations / Needs improvement, one level apart); **Completed required
+training** with **Far apart** (Self: Meets, Evaluator: Does not meet).]**
+
+> "Far apart marks a gap of two levels or more on a scale, or opposite answers
+> on meets. Those are the points to talk through."
+
+**[0:22 — SCREEN: The line under the heading: "2 items are 2 or more levels
+apart, or opposite on meets / does not meet." Tap **Show only those**: the
+two Far apart items remain.]**
+
+> "The line under the heading counts them, and Show only those hides the
+> rest."
+
+**[0:27 — SCREEN: Untick **Show only those**. In the form, rate **Teamwork**
+Exceeds expectations and **Completed required training** Meets; the status
+reads "Unsaved changes". Back at the card, Teamwork reads Evaluator: Exceeds
+expectations.]**
+
+> "Change a rating, and the card follows it right away, before you save."
+
+**[0:34 — SCREEN: The line reads "No rated item is far apart."; no badge and
+no **Show only those** remain. Tap **Save draft**: "Saved", "All changes
+saved".]**
+
+> "With no gap left, it reads No rated item is far apart. Save your draft
+> when you're ready."
+
+**[0:42 — SCREEN: The card again, every item Self beside Evaluator.]**
+
+> "The member sees this card only once your ratings are released to them."
+
+**Production:** new footage (`SelfComparisonPanel` in
+`frontend/src/modules/reports/components/evaluations/`, drawn by
+`EvaluationDetailPage` under the evaluator's form, or above the read-only
+parts, when the page holds a **submitted** self-evaluation and an evaluator's
+part: the evaluator's live draft while they edit it, otherwise the part the
+server sent. Its rows come from `compareSelfEvaluation` in
+`frontend/src/modules/reports/utils/evaluationRecord.ts`: every labeled-scale,
+numeric-scale and meets item included in the self-evaluation, far apart at
+`SELF_COMPARISON_GAP` (2) levels or on opposite meets answers, never when
+either side is unrated or not applicable. What each viewer receives is
+decided by `EvaluationService` in `backend/app/services/evaluation_service.py`
+(the evaluation detail's `visible_parts`): the self-evaluation reaches anyone
+other than the member who reads the record's content only once it is
+submitted, and the evaluator's part reaches the member only once the review
+is released to them (`_released_to_member`). The card is hidden on a form
+with no rated item in the self-evaluation, and it is not on the PDF.)
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ed-self-evaluation-beside`).
+The viewer is the evaluator with a saved draft on a form of three five-level
+scales and one meets item, every item in the self-evaluation and the form
+taking no overall grade. The year follows the clock. The form is validated as
+`TemplateDefinition` and both parts with the backend's own `shape_errors`;
+every detail served is checked against `EvaluationDetail`, and the one write,
+`PUT /evaluations/{id}/parts/evaluator`, is checked against `PartWrite` and
+asserted to carry exactly the four revised ratings (a tapped level is sent
+with `na: false`). **Show only those** is unticked on screen before the
+ratings change: left ticked, the toggle disappears once nothing is far apart
+and the card lists no item until one is far apart again or the page is
+reloaded. The narration
+says "opposite answers on meets" where the card says "opposite on meets /
+does not meet".]**

@@ -7853,6 +7853,9 @@ finalized review reads "No other finalized reviews of this member."
 
 ### Self-evaluation beside the evaluation _(2026-11-22)_
 
+<!-- video: 8ed-self-evaluation-beside-vertical.mp4 -->
+<!-- /video -->
+
 Once the member has submitted their self-evaluation, the evaluation page shows
 a **Self-evaluation beside the evaluation** card. It lists each rated item the
 member answered in their self-evaluation, with **Self:** their rating and
