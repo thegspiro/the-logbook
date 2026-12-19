@@ -5738,3 +5738,172 @@ with `status=pending` (asserted) and the entry is mocked as
 **Started** opens empty rather than filled from the booking time. The plan's
 save line gained "From then on, members are offered the hours", which covers
 the cut to the member's phone instead of a silent hold.]**
+
+---
+
+## SHORT 8DM: A Request Taken by Phone
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Entering a request taken by
+phone" (2026-11-21), Events & Meetings)
+**Audience:** Officers who work outreach requests (**events.manage**)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, **Events Administration → Outreach
+Requests**: "Requests from the community, grouped by what needs doing next",
+with a request **In progress** and one **Scheduled**. Tap **New request**.
+The **New request** dialog opens: "For a request that came in by phone, email
+or in person. It goes on the board like one from the public form."]**
+
+> "A group called instead of using the public form? On the Outreach Requests
+> tab, tap the New request button."
+
+**[0:07 — SCREEN: **How it came in** already reads **Phone call** (the other
+choices are Email, In person and Other). Type **Requester name** Priya Nair,
+**Organization** Oakville Public Library and **Phone** (555) 555-0137. Leave
+**Email** empty.]**
+
+> "How it came in is already Phone call. Type the requester's name, their
+> organization, and the phone number they gave."
+
+**[0:15 — SCREEN: **Type of event**: Fire Safety Demo. **What they asked
+for**: "A fire safety talk for the summer reading club: children aged 6 to 10
+and a few parents." **Expected audience**: 25.]**
+
+> "Choose the type of event, note what they asked for, and how many people to
+> expect."
+
+**[0:22 — SCREEN: Scroll to **Handling**: **Coordinator** on **Department
+default**; **Email the requester a confirmation** unticked and greyed: "Needs
+an email address. Without one, copy the status link from the request and send
+it yourself."]**
+
+> "With no email, the requester's confirmation can't be ticked. You will send
+> them the status link yourself."
+
+**[0:28 — SCREEN: Tap **Add request**. "Request from Priya Nair added." The
+request's own page opens. Under **Contact**: Priya Nair, Oakville Public
+Library, "Came in by: Phone call", **No email given** and the phone number.
+**Comments & Activity**: "Submitted — Entered by Dana Whitfield from a phone
+call", then "Assigned to Casey Morgan".]**
+
+> "Tap the Add request button. The request's own page opens, and says it came
+> in by phone call."
+
+**[0:34 — SCREEN: Tap **Outreach Requests** in the trail. The board now leads
+with **Needs a reply** (1): Oakville Public Library, Fire Safety Demo · Priya
+Nair, today, "Next: Reply to the requester and start work", Casey Morgan.]**
+
+> "Back on the board, it waits under Needs a reply, and is worked like any
+> request from the public form."
+
+**Production:** new footage (`NewRequestDialog` in
+`frontend/src/pages/event-requests/`, opened from `EventRequestsTab`, which
+also draws the request's page; `POST /event-requests`,
+`create_staff_event_request` in
+`backend/app/api/v1/endpoints/event_requests.py`, with
+`EventRequestStaffCreate` in `backend/app/schemas/event_request.py`). A phone
+or an email is enough; without an email the requester gets no email at all
+and the confirmation box cannot be ticked. Left on **Department default**,
+the request goes to the department's default coordinator, as a public one
+does. Entry works while **Accept Public Requests** is off, has no CAPTCHA or
+daily limit, and flags a date inside the minimum lead time as short notice
+rather than refusing it.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dm-request-taken-by-phone`).
+Dana Whitfield, an invented officer with **events.manage**, enters the call;
+the board already holds two invented requests, one **In progress** and one
+**Scheduled**, so the new one is alone under **Needs a reply**. **Add
+request** is asserted to POST `/event-requests` with exactly `{ source:
+"phone", contact_name, contact_phone, organization_name, outreach_type:
+"fire_safety_demo", description, date_flexibility: "flexible",
+preferred_time_of_day: "flexible", audience_size: 25, venue_preference:
+"their_location", notify_requester: false }`: no `contact_email` and no
+`assigned_to`, since the dialog omits a blank email and **Department default**.
+The mock answers as `create_staff_event_request` does, with the default
+coordinator (Casey Morgan) applied and the activity "Entered by Dana Whitfield
+from a phone call". A Station Tour was drafted first and became a **Fire
+Safety Demo** at the library, because **Where** defaults to "At their
+location" and the short leaves it there. The way back to the board is the
+**Outreach Requests** crumb in the request page's trail. The phone number is
+555-01xx.]**
+
+---
+
+## SHORT 8DN: Spot the Evaluator Who Grades Everyone the Same
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Grades by evaluator"
+(2026-11-23) and "Period results and export", Training)
+**Audience:** Chiefs and officers who hold **evaluations.view_all**
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, **All evaluations**: "Every evaluation in
+the department, and where each one stands." **Show** reads All, **Period**
+reads All periods. Choose last year's period, "2025 annual reviews".]**
+
+> "Wondering whether one officer grades everyone the same? On All evaluations,
+> choose a review period under Period."
+
+**[0:07 — SCREEN: The **Period results** card: "13 of 14 complete", **Export
+CSV**, **Download signed PDFs**, and a count under each grade the period's
+reviews stand at.]**
+
+> "The Period results card shows how many reviews are complete, and how many
+> stand at each grade."
+
+**[0:13 — SCREEN: At the foot of the card, **Grades by evaluator**. **Whole
+department (13)**: Unsatisfactory 1, Needs improvement 2, Meets expectations
+3, Exceeds expectations 2, Outstanding 4, Not on the five grades 1.]**
+
+> "At its foot sits Grades by evaluator. The first line, Whole department,
+> counts the finalized reviews at each of the five grades."
+
+**[0:21 — SCREEN: Below it, one line per evaluator, by name: Alex Turner (4),
+Jamie Harper (4), Pat Delgado (5).]**
+
+> "Below it, each evaluator has a line of their own, with how many reviews
+> they finalized in brackets."
+
+**[0:28 — SCREEN: Alex Turner: Outstanding 4, every other grade 0. Then Jamie
+Harper: Unsatisfactory 1, Needs improvement 2, Meets expectations 1,
+Outstanding 0.]**
+
+> "Alex Turner rated all four Outstanding. Jamie Harper grades much harder
+> than everyone else. Worth a word before the results go further."
+
+**[0:36 — SCREEN: Pat Delgado's line ends **Not on the five grades** 1: a
+Probationary Review on a weighted form, whose overall reads "84%
+(weighted)".]**
+
+> "A review on a weighted percentage form is counted as Not on the five
+> grades."
+
+**[0:41 — SCREEN: Back up to the **Grades by evaluator** heading. No badge or
+warning on any line.]**
+
+> "Nothing flags an evaluator. The spread is shown, and the reading is yours."
+
+**Production:** new footage (`GradeSpreadPanel` in
+`frontend/src/modules/reports/components/evaluations/`, drawn by
+`EvaluationListPage` inside **Period results** only for
+**evaluations.view_all** with a period chosen; `GET /evaluations/grade-spread`
+in `backend/app/api/v1/endpoints/evaluations.py`, counted by
+`EvaluationService.grade_spread` in
+`backend/app/services/evaluation_service.py` from the same rows as the list and
+the CSV, finalized reviews only, under the evaluator each stands under today,
+with a grade outside `OVERALL_LEVELS` counted as `other`). The section is hidden
+until the period has a finalized review, and **Not on the five grades** shows
+only on a line that has one. The viewer's own evaluation is left out.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dn-grades-by-evaluator`). The
+officer holds **evaluations.view_all** alone, so the header offers no drafting.
+Last year's period holds 14 invented reviews, 13 finalized; two in-progress
+reviews this year give **Period** a second choice. The grade spread is mocked
+the way `grade_spread` counts it, and the capture asserts it is read with
+`period_id` of the period chosen (the dev build reads it twice, as React's
+strict mode mounts effects twice) and that nothing but GETs reach the API,
+since the page writes nothing. The evaluator names changed from the first
+draft, whose surnames the voice check misheard. The **Period results** chips
+count the weighted review under its own label, "84% (weighted)", beside the
+five grades; the spread puts it under **Not on the five grades**.]**

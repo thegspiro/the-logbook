@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-301 videos, 0 with a link.
+303 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -550,6 +550,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8dl-hours-for-your-physical-vertical.mp4`: Admin Hours for Your Physical
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Hours from a member's own physical _(2026-12-07)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4a. Booking and marking done your own _(2026-12-07)_
+- `8dm-request-taken-by-phone-vertical.mp4`: A Request Taken by Phone
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Pipeline features
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Entering a request taken by phone _(2026-11-21)_
+- `8dn-grades-by-evaluator-vertical.mp4`: Spot the Evaluator Who Grades Everyone the Same
+  - Placed in [02-training.md](../docs/training/02-training.md) › Grades by evaluator _(2026-11-23)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Grades by evaluator
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election

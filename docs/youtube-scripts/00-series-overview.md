@@ -254,6 +254,8 @@ services.
 | 8dj | Run the Vote From Your Phone                                                           | Script 12     |
 | 8dk | When the Skill Sheet Won't Save                                                        | Standalone    |
 | 8dl | Admin Hours for Your Physical                                                          | Standalone    |
+| 8dm | A Request Taken by Phone                                                               | Standalone    |
+| 8dn | Spot the Evaluator Who Grades Everyone the Same                                        | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

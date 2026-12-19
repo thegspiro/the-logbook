@@ -2766,6 +2766,26 @@
       "heading": "### 4a. Booking and marking done your own _(2026-12-07)_"
     }
   ],
+  "8dm-request-taken-by-phone": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Entering a request taken by phone _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Pipeline features"
+    }
+  ],
+  "8dn-grades-by-evaluator": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Grades by evaluator _(2026-11-23)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "### Grades by evaluator"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

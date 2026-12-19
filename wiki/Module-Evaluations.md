@@ -579,6 +579,9 @@ Your own evaluation is left out of the list and the export.
 
 ### Grades by evaluator
 
+<!-- video: 8dn-grades-by-evaluator-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-23)_ At the foot of the **Period results** card, **Grades by
 evaluator** counts the period's finalized reviews at each of the five grades
 (Unsatisfactory to Outstanding): one line for the **Whole department**, then

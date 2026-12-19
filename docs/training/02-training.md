@@ -7754,7 +7754,9 @@ On **Evaluations I conduct** / **All evaluations**, a **Period** list beside
 - an **Overall grade** column, filled in for finalized evaluations (blank, —,
   while a review is still in progress, since its grade is not settled);
 - with a period chosen, a **Period results** card: how many of its reviews are
-  complete ("12 of 15 complete") and how many stand at each grade; and
+  complete ("12 of 15 complete") and how many stand at each grade (a review
+  on a form graded as a weighted percentage gets a chip of its own, such as
+  "84% (weighted)"); and
 - **Export CSV** on that card, which downloads the period as
   `evaluation-results.csv`, one row per evaluation with its grade. Each export
   is recorded in the audit log.
@@ -7767,13 +7769,16 @@ both the list and the export.
 
 ### Grades by evaluator _(2026-11-23)_
 
+<!-- video: 8dn-grades-by-evaluator-vertical.mp4 -->
+<!-- /video -->
+
 With a period chosen, a holder of `evaluations.view_all` also sees **Grades by
 evaluator** at the foot of the **Period results** card. The first line,
 **Whole department**, counts the period's finalized reviews at each of the
 five grades (**Unsatisfactory**, **Needs improvement**, **Meets
-expectations**, **Exceeds expectations**, **Outstanding**). Below it, each
-evaluator has a line of their own, with how many reviews they finalized in
-brackets. Use it to spot an evaluator who rates everyone the same, or much
+expectations**, **Exceeds expectations**, **Outstanding**), with the period's
+total in brackets. Below it, each evaluator has a line of their own, with how
+many reviews they finalized in brackets. Use it to spot an evaluator who rates everyone the same, or much
 harder or softer than everyone else, before the results go further.
 
 - The counts come from the same reviews and grades as the list and the CSV, so

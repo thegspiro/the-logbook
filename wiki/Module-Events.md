@@ -1851,6 +1851,9 @@ event type is not on it.
 
 ### Pipeline features
 
+<!-- video: 8dm-request-taken-by-phone-vertical.mp4 -->
+<!-- /video -->
+
 - **Requests taken by phone** _(2026-11-21)_ — **New request** on the
   Outreach Requests tab (or **Log a request** on the Overview) files a request a coordinator took by phone, email or in person
   (`POST /event-requests`, `events.manage`). It records **How it came in**,

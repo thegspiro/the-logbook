@@ -4434,6 +4434,9 @@ On the request's page you can also:
 
 ### Entering a request taken by phone _(2026-11-21)_
 
+<!-- video: 8dm-request-taken-by-phone-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events.
 
 Not every group uses the public form. When a request reaches you by phone,
@@ -4447,7 +4450,8 @@ other:
    enough), the **Type of event** and **What they asked for**. The rest is
    optional and matches the public form: **Organization**, **Expected
    audience**, **Age group**, **Dates** (with **Earliest date** and **Latest
-   date**, or a **Timeframe**), **Time of day**, **Where** and **Special
+   date**, or a **Timeframe**), **Time of day**, **Where**, an **Address**
+   (offered unless **Where** is **At our station**) and **Special
    requests**.
 4. Leave **Coordinator** on **Department default**, or choose a current
    member to take it.
