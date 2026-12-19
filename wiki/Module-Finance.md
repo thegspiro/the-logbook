@@ -319,8 +319,17 @@ school tuition, say. Numbered `RR-2026-0001`.
   completion claim**. Finance managers are emailed; one other than the member
   and whoever sent the claim selects **Verify claim**, or **Send back** with a reason the member is
   emailed, after which the member can fix it and claim again.
-- **Not built yet:** paying the member. Payout, expiry and service
-  commitments are planned.
+- **Payouts:** a type's **Payout plan** splits a request into stages, each a
+  share of the total (adding up to 100%), paid **Once approved** or **Once
+  completion is verified**, to the member, the vendor or either; with no plan
+  it is one payment after completion. On an approved request's **Payouts**
+  section the member selects **Claim this payment** (an expense report for
+  the stage) and a finance manager **Pay the vendor by check** (a check
+  request). Each is approved and paid as usual, from the request's own budget
+  hold; the last stage paid marks the request **Paid**, and a request with a
+  stage paid or being paid can no longer be cancelled.
+- **Not built yet:** stages on different budget years, expiry and service
+  commitments.
 - A member withdraws a draft or cancels their own pending or approved request;
   a finance manager can cancel anyone's. A file on a submitted request cannot
   be deleted from Documents.

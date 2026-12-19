@@ -1600,18 +1600,19 @@ card showing what it is **Paid from**, who it is **Approved by**, its
 **Costs** and **Documents**, any limits, and how many requests were filed
 under it. Select **Add type** and fill in:
 
-| Field                    | What it does                                                                                                                                                                                                                                                               |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name** (required)      | Such as "EMT school". Two types cannot share a name                                                                                                                                                                                                                        |
-| **What it covers**       | Shown to members on the request form                                                                                                                                                                                                                                       |
-| **Offered to members**   | Untick to stop offering the type. Requests already filed keep it                                                                                                                                                                                                           |
-| **Budget category**      | The category it is paid from                                                                                                                                                                                                                                               |
-| **Approval chain**       | **Default** uses the chain for reimbursement requests at the request's amount. Only a chain whose **Applies To** is Reimbursement Requests can be chosen                                                                                                                   |
-| **Cost lines**           | What a request is broken into, such as Tuition and Books. Tick **Required** on a line every request must price. Leave empty to let members name their own                                                                                                                  |
-| **Preferred vendors**    | One per line                                                                                                                                                                                                                                                               |
-| **Documents**            | What a member attaches before submitting, such as a course syllabus or a price quote. **Required**, and **Only for other vendors** to ask for it only when the member names a vendor that is not preferred                                                                 |
-| **Eligibility**          | Limits on who may ask and how much (below)                                                                                                                                                                                                                                 |
-| **Completion questions** | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate |
+| Field                    | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name** (required)      | Such as "EMT school". Two types cannot share a name                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **What it covers**       | Shown to members on the request form                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Offered to members**   | Untick to stop offering the type. Requests already filed keep it                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Budget category**      | The category it is paid from                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Approval chain**       | **Default** uses the chain for reimbursement requests at the request's amount. Only a chain whose **Applies To** is Reimbursement Requests can be chosen                                                                                                                                                                                                                                                                                                                                 |
+| **Cost lines**           | What a request is broken into, such as Tuition and Books. Tick **Required** on a line every request must price. Leave empty to let members name their own                                                                                                                                                                                                                                                                                                                                |
+| **Preferred vendors**    | One per line                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Documents**            | What a member attaches before submitting, such as a course syllabus or a price quote. **Required**, and **Only for other vendors** to ask for it only when the member names a vendor that is not preferred                                                                                                                                                                                                                                                                               |
+| **Eligibility**          | Limits on who may ask and how much (below)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Completion questions** | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate                                                                                                                                                                                                               |
+| **Payout plan**          | How an approved request is paid. Each stage has a name, a share of the total in percent, when it is paid (**Once approved** or **Once completion is verified**) and who it pays (**The member**, **The vendor** or **Member or vendor**). The shares must add up to 100%. With no stages, the request is paid in one payment once completion is verified. For example: _Enrollment_, 50%, once approved, to the vendor; _Certification_, 50%, once completion is verified, to the member |
 
 Each limit is off until ticked. **When a request is over it** chooses **Stop it
 being submitted** or **Let it through and tell the approvers**:
@@ -1706,7 +1707,27 @@ The finance office is emailed to check it. While it waits, the section says
 _"waiting for the finance office to verify it"_ and shows your answers. If it
 is sent back, you are emailed the reason, the section shows _"Your last claim
 was sent back:"_ with it, and your answers are filled in again to fix and
-send. Nothing is paid yet: payouts are a later change.
+send.
+
+### Getting Paid (members and finance managers)
+
+An approved request's page has a **Payouts** section listing each stage of
+the type's payout plan, its amount, when it is paid, who it pays and where it
+stands: **Ready to pay**, **Waits for the verified completion claim**,
+**Being paid** (with a link to the report or check), or **Paid**.
+
+- **Paid to you:** select **Claim this payment** on a stage that is ready. An
+  expense report opens with one line for the stage's amount on the request's
+  budget line. Attach your receipt and submit it; it is approved and paid by
+  check like any expense report. It cannot ask for more than the stage.
+- **Paid to the school or vendor** (finance managers): select **Pay the vendor
+  by check**. A check request to the request's vendor opens for the stage's
+  amount; attach the invoice and submit it as any check request.
+
+Each stage can have one report or check at a time. When the last stage is
+paid, the request shows **Paid**. Once any stage is paid or being paid, the
+request can no longer be cancelled. Every stage is paid from the request's own
+budget year for now.
 
 ### Verifying a Completion Claim (finance managers)
 

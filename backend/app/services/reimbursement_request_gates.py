@@ -55,10 +55,12 @@ GATE_NAMES = (
     GATE_MAX_REQUESTS_PER_YEAR,
 )
 
-# A request that is asking for money: counted against the per-year limits.
+# A request that is asking for money, or was paid it: counted against the
+# per-year limits.
 COUNTED_STATUSES = (
     ReimbursementRequestStatus.PENDING_APPROVAL,
     ReimbursementRequestStatus.APPROVED,
+    ReimbursementRequestStatus.PAID,
 )
 
 _STATUS_LABELS = {

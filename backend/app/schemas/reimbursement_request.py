@@ -37,10 +37,13 @@ MAX_COST_LINES = 20
 MAX_VENDORS = 50
 MAX_DOCUMENTS = 20
 MAX_COMPLETION_QUESTIONS = 20
+MAX_PAYOUT_STAGES = 10
 MAX_MONEY = Decimal("9999999999.99")
 
 GateMode = Literal["block", "warn"]
 CompletionKind = Literal["yes_no", "number", "date"]
+PayoutAfterValue = Literal["approval", "completion"]
+PayoutPayeeValue = Literal["member", "vendor", "either"]
 
 
 def _clean_label(value: str) -> str:
@@ -99,6 +102,21 @@ class CompletionQuestionDefinition(BaseModel):
     # A file must be attached under this question's label before the claim
     # can be sent: a certificate, a transcript.
     proof_required: bool = False
+
+    _label = field_validator("label")(_clean_label)
+
+
+class PayoutStageDefinition(BaseModel):
+    """A stage of the payout plan: a share of the request's total, paid
+    once the request is approved or once its completion claim is verified,
+    to the member, the vendor or either."""
+
+    model_config = _REQUEST_CONFIG
+
+    label: str = Field(..., max_length=200)
+    share: Decimal = Field(..., gt=0, le=100, decimal_places=2)
+    after: PayoutAfterValue = "completion"
+    payee: PayoutPayeeValue = "either"
 
     _label = field_validator("label")(_clean_label)
 
@@ -180,6 +198,10 @@ class _TypeFields(BaseModel):
     completion_questions: Optional[list[CompletionQuestionDefinition]] = Field(
         None, max_length=MAX_COMPLETION_QUESTIONS
     )
+    # Empty: one payment of the whole, after completion, to either payee.
+    payout_stages: Optional[list[PayoutStageDefinition]] = Field(
+        None, max_length=MAX_PAYOUT_STAGES
+    )
 
     @field_validator("preferred_vendors")
     @classmethod
@@ -209,6 +231,20 @@ class _TypeFields(BaseModel):
     def _questions(cls, value):
         if value is not None:
             _unique([question.label for question in value], "Question")
+        return value
+
+    @field_validator("payout_stages")
+    @classmethod
+    def _stages(cls, value):
+        if not value:
+            return value
+        _unique([stage.label for stage in value], "Payout stage")
+        total = sum((stage.share for stage in value), Decimal("0"))
+        if total != Decimal("100"):
+            raise ValueError(
+                f"The payout stages' shares add up to {total}%; they must "
+                "add up to 100%"
+            )
         return value
 
     @field_validator("description", "budget_category_id", "approval_chain_id")
@@ -253,6 +289,7 @@ class ReimbursementTypeResponse(UTCResponseBase):
     documents: list[dict] = []
     gates: dict = {}
     completion_questions: list[dict] = []
+    payout_stages: list[dict] = []
     request_count: int = 0
     created_at: datetime
     updated_at: datetime
@@ -369,6 +406,41 @@ class CompletionReturn(CompletionDecision):
     _reason = field_validator("reason")(_clean_label)
 
 
+class PayoutStageResponse(UTCResponseBase):
+    """One payout stage of an approved request, with where it stands
+    (``reimbursement_request_payouts.stage_state``) and the report or check
+    paying it, if any."""
+
+    model_config = _RESPONSE_CONFIG
+
+    position: int
+    label: str
+    amount: Decimal
+    after: str
+    payee: str
+    paid_at: Optional[datetime] = None
+    state: str
+    # "expense_report" or "check_request", with its id and number.
+    payment_kind: Optional[str] = None
+    payment_id: Optional[str] = None
+    payment_number: Optional[str] = None
+    payment_status: Optional[str] = None
+    # Whether the viewer may raise the report (to the member) or the check
+    # (to the vendor) for this stage now.
+    can_pay_member: bool = False
+    can_pay_vendor: bool = False
+
+
+class PayoutPaymentResponse(BaseModel):
+    """The draft report or check just raised for a stage, to open next."""
+
+    model_config = _RESPONSE_CONFIG
+
+    kind: Literal["expense_report", "check_request"]
+    id: str
+    number: str
+
+
 class GateResultResponse(BaseModel):
     model_config = _RESPONSE_CONFIG
 
@@ -471,6 +543,7 @@ class ReimbursementRequestResponse(UTCResponseBase):
     missing_proof: list[str] = []
     can_claim: bool = False
     can_verify: bool = False
+    payouts: list[PayoutStageResponse] = []
     # Whether the viewer may attach a file now.
     can_attach: bool = False
     can_edit: bool = False

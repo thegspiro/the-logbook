@@ -1,0 +1,437 @@
+"""Paying an approved reimbursement request, stage by stage.
+
+Owner decisions of 2026-12-16 (thread "Add pre-approved reimbursement
+requests to finance"): payout is one payment or several stages, to the
+member or the school, each through the expense report and check path
+Finance already has. The request's hold stays on its line until a stage is
+paid, and paying it moves the stage's amount from held to spent, so the
+line counts it once.
+"""
+
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import select
+
+from app.models.document import Document
+from app.models.finance import (
+    ApprovalEntityType,
+    Budget,
+    BudgetCategory,
+    CheckRequest,
+    ExpenseReport,
+    FiscalYearStatus,
+)
+from app.models.reimbursement_request import (
+    CompletionState,
+    ReimbursementRequest,
+    ReimbursementRequestPayout,
+    ReimbursementRequestStatus,
+)
+from app.services.documents_service import DocumentsService
+from app.services.finance_service import FinanceService
+from app.services.reimbursement_request_payouts import stage_amounts
+from tests.test_finance_budget_owners import _org, _position, _user, _year
+from tests.test_reimbursement_requests import RR, _client, _file, _get, _submit, _type
+
+pytestmark = pytest.mark.integration
+
+STAGES = [
+    {"label": "Deposit", "share": "40", "after": "approval", "payee": "vendor"},
+    {"label": "Balance", "share": "60", "after": "completion", "payee": "member"},
+]
+
+
+@pytest.fixture
+async def dept(db_session):
+    """A member, an officer who approves, two Treasurers (one raises a check,
+    the other issues it), an active FY2026, a Training category and a
+    $5,000 Training line."""
+    org_id = await _org(db_session, "rr-payouts")
+    member = await _position(db_session, org_id, "Member", ["finance.request"])
+    officer = await _position(
+        db_session,
+        org_id,
+        "Officer",
+        ["finance.request", "finance.view", "finance.approve"],
+    )
+    treasurer = await _position(
+        db_session, org_id, "Treasurer", ["finance.request", "finance.manage"]
+    )
+    people = {
+        "alice": await _user(db_session, org_id, "alice", [member]),
+        "chief": await _user(db_session, org_id, "chief", [officer]),
+        "treasurer": await _user(db_session, org_id, "treasurer", [treasurer]),
+        "deputy": await _user(db_session, org_id, "deputy", [treasurer]),
+    }
+    year = _year(org_id, "FY2026", FiscalYearStatus.ACTIVE, people["chief"].id, 2026)
+    training = BudgetCategory(organization_id=org_id, name="Training")
+    db_session.add_all([year, training])
+    await db_session.flush()
+    line = Budget(
+        organization_id=org_id,
+        fiscal_year_id=year.id,
+        category_id=training.id,
+        amount_budgeted=Decimal("5000.00"),
+        created_by=people["treasurer"].id,
+    )
+    db_session.add(line)
+    await db_session.flush()
+    return {
+        "org_id": org_id,
+        "fy_id": year.id,
+        "category_id": training.id,
+        "line_id": line.id,
+        **people,
+    }
+
+
+async def _reread(db, model, row_id):
+    return (
+        await db.execute(
+            select(model)
+            .where(model.id == row_id)
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+
+
+async def _line(db, dept) -> Budget:
+    return await _reread(db, Budget, dept["line_id"])
+
+
+async def _approved(db, dept, *, stages=None, amount="1000.00", vendor="County EMS"):
+    request_type = await _type(
+        db, dept, payoutStages=STAGES if stages is None else stages
+    )
+    filed = await _file(db, dept, request_type["id"], amount=amount, vendor=vendor)
+    submitted = await _submit(db, dept["alice"], filed["id"])
+    assert submitted.status_code == 200, submitted.text
+    async with _client(db, dept["chief"]) as client:
+        resp = await client.post(
+            f"/finance/approvals/manual/{RR.value}/{filed['id']}/approve", json={}
+        )
+    assert resp.status_code == 204, resp.text
+    return filed
+
+
+async def _verified(db, request_id):
+    request = await _reread(db, ReimbursementRequest, request_id)
+    request.completion_state = CompletionState.VERIFIED
+    await db.flush()
+
+
+async def _receipt(db, dept) -> Document:
+    folder = await DocumentsService(db).ensure_finance_receipts_folder(dept["org_id"])
+    document = Document(
+        organization_id=dept["org_id"],
+        folder_id=folder.id,
+        name="Receipt",
+        file_name="receipt.pdf",
+    )
+    db.add(document)
+    await db.flush()
+    return document
+
+
+async def _pay(db, user, request_id, position, kind):
+    async with _client(db, user) as client:
+        return await client.post(
+            f"/finance/reimbursement-requests/{request_id}/payouts/{position}/{kind}"
+        )
+
+
+async def _member_report_paid(db, dept, request_id, position):
+    """The member raises the stage's report, attaches the receipt and submits
+    it; the officer approves it and the Treasurer marks it paid."""
+    resp = await _pay(db, dept["alice"], request_id, position, "expense-report")
+    assert resp.status_code == 200, resp.text
+    report_id = resp.json()["id"]
+    finance = FinanceService(db)
+    report = await finance.get_expense_report(report_id, dept["org_id"])
+    receipt = await _receipt(db, dept)
+    for item in report.line_items:
+        item.receipt_document_id = receipt.id
+    await db.flush()
+    await finance.submit_expense_report(report_id, dept["org_id"], dept["alice"].id)
+    await finance.manual_approve(
+        ApprovalEntityType.EXPENSE_REPORT,
+        report_id,
+        dept["chief"].id,
+        org_id=dept["org_id"],
+    )
+    await finance.mark_expense_paid(
+        report_id, dept["org_id"], "cash", acted_by=dept["treasurer"].id
+    )
+    return report_id
+
+
+async def _vendor_check(db, dept, request_id, position):
+    """The Treasurer raises the stage's check, attaches the invoice and
+    submits it, and the officer approves it."""
+    resp = await _pay(db, dept["treasurer"], request_id, position, "check-request")
+    assert resp.status_code == 200, resp.text
+    check_id = resp.json()["id"]
+    check = await _reread(db, CheckRequest, check_id)
+    check.receipt_document_id = (await _receipt(db, dept)).id
+    await db.flush()
+    finance = FinanceService(db)
+    await finance.submit_check_request(check_id, dept["org_id"])
+    await finance.manual_approve(
+        ApprovalEntityType.CHECK_REQUEST,
+        check_id,
+        dept["chief"].id,
+        org_id=dept["org_id"],
+    )
+    return check_id
+
+
+class TestStageAmounts:
+    def test_the_stages_add_up_to_the_total(self):
+        assert stage_amounts(
+            Decimal("100.00"), [Decimal("33.33")] * 2 + [Decimal("33.34")]
+        ) == [Decimal("33.33"), Decimal("33.33"), Decimal("33.34")]
+        amounts = stage_amounts(Decimal("1000.01"), [Decimal("50"), Decimal("50")])
+        assert sum(amounts) == Decimal("1000.01")
+
+
+class TestThePlan:
+    async def test_shares_must_add_up_to_100(self, db_session, dept):
+        async with _client(db_session, dept["treasurer"]) as client:
+            resp = await client.post(
+                "/finance/reimbursement-types",
+                json={
+                    "name": "Half plan",
+                    "payoutStages": [{"label": "Deposit", "share": "50"}],
+                },
+            )
+        assert resp.status_code == 422, resp.text
+        assert "add up to 100%" in resp.text
+
+    async def test_approval_sets_out_the_stages(self, db_session, dept):
+        filed = await _approved(db_session, dept)
+        stages = (
+            (
+                await db_session.execute(
+                    select(ReimbursementRequestPayout)
+                    .where(ReimbursementRequestPayout.request_id == filed["id"])
+                    .order_by(ReimbursementRequestPayout.position)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert [(s.label, s.amount) for s in stages] == [
+            ("Deposit", Decimal("400.00")),
+            ("Balance", Decimal("600.00")),
+        ]
+        detail = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert [p["state"] for p in detail["payouts"]] == [
+            "ready",
+            "awaiting_completion",
+        ]
+        assert [p["canPayMember"] for p in detail["payouts"]] == [False, False]
+        manager = (await _get(db_session, dept["treasurer"], filed["id"])).json()
+        assert [p["canPayVendor"] for p in manager["payouts"]] == [True, False]
+
+    async def test_no_plan_is_one_payment_after_completion(self, db_session, dept):
+        filed = await _approved(db_session, dept, stages=[])
+        detail = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert [(p["label"], p["after"], p["payee"]) for p in detail["payouts"]] == [
+            ("Payment", "completion", "either")
+        ]
+
+
+class TestPayingTheVendor:
+    async def test_issuing_the_check_moves_the_stage_from_held_to_spent(
+        self, db_session, dept
+    ):
+        filed = await _approved(db_session, dept)
+        line = await _line(db_session, dept)
+        assert line.amount_encumbered == Decimal("1000.00")
+
+        check_id = await _vendor_check(db_session, dept, filed["id"], 1)
+        await FinanceService(db_session).issue_check(
+            check_id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+        )
+
+        line = await _line(db_session, dept)
+        assert line.amount_encumbered == Decimal("600.00")
+        assert line.amount_spent == Decimal("400.00")
+        stage = (
+            await db_session.execute(
+                select(ReimbursementRequestPayout).where(
+                    ReimbursementRequestPayout.request_id == filed["id"],
+                    ReimbursementRequestPayout.position == 1,
+                )
+            )
+        ).scalar_one()
+        assert stage.paid_at is not None
+        detail = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert detail["payouts"][0]["state"] == "paid"
+        assert detail["payouts"][0]["paymentNumber"].startswith("CK")
+        assert detail["canCancel"] is False
+
+    async def test_voiding_the_check_holds_the_stage_again(self, db_session, dept):
+        filed = await _approved(db_session, dept)
+        check_id = await _vendor_check(db_session, dept, filed["id"], 1)
+        finance = FinanceService(db_session)
+        await finance.issue_check(
+            check_id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+        )
+        await finance.void_check(check_id, dept["org_id"])
+
+        line = await _line(db_session, dept)
+        assert line.amount_encumbered == Decimal("1000.00")
+        assert line.amount_spent == Decimal("0.00")
+        detail = (await _get(db_session, dept["treasurer"], filed["id"])).json()
+        assert detail["payouts"][0]["state"] == "ready"
+
+    async def test_a_stage_cannot_be_paid_twice_at_once(self, db_session, dept):
+        filed = await _approved(db_session, dept)
+        first = await _pay(
+            db_session, dept["treasurer"], filed["id"], 1, "check-request"
+        )
+        assert first.status_code == 200, first.text
+        second = await _pay(
+            db_session, dept["treasurer"], filed["id"], 1, "check-request"
+        )
+        assert second.status_code == 400, second.text
+        assert "already paying" in second.json()["detail"]
+
+    async def test_a_member_cannot_raise_the_vendor_check(self, db_session, dept):
+        filed = await _approved(db_session, dept)
+        resp = await _pay(db_session, dept["alice"], filed["id"], 1, "check-request")
+        assert resp.status_code == 403, resp.text
+
+    async def test_a_check_raised_for_more_than_the_stage_is_not_issued(
+        self, db_session, dept
+    ):
+        filed = await _approved(db_session, dept)
+        check_id = await _vendor_check(db_session, dept, filed["id"], 1)
+        check = await _reread(db_session, CheckRequest, check_id)
+        check.amount = Decimal("450.00")
+        await db_session.flush()
+        with pytest.raises(ValueError, match="more than 'Deposit' holds"):
+            await FinanceService(db_session).issue_check(
+                check_id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+            )
+
+
+class TestPayingTheMember:
+    async def test_a_completion_stage_waits_for_the_verified_claim(
+        self, db_session, dept
+    ):
+        filed = await _approved(db_session, dept)
+        resp = await _pay(db_session, dept["alice"], filed["id"], 2, "expense-report")
+        assert resp.status_code == 400, resp.text
+        assert "completion claim is verified" in resp.json()["detail"]
+
+    async def test_paying_the_last_stage_closes_the_request(self, db_session, dept):
+        filed = await _approved(db_session, dept)
+        check_id = await _vendor_check(db_session, dept, filed["id"], 1)
+        await FinanceService(db_session).issue_check(
+            check_id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+        )
+        await _verified(db_session, filed["id"])
+        detail = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert detail["payouts"][1]["canPayMember"] is True
+
+        await _member_report_paid(db_session, dept, filed["id"], 2)
+
+        line = await _line(db_session, dept)
+        assert line.amount_encumbered == Decimal("0.00")
+        assert line.amount_spent == Decimal("1000.00")
+        request = await _reread(db_session, ReimbursementRequest, filed["id"])
+        assert request.status == ReimbursementRequestStatus.PAID
+
+    async def test_only_the_member_raises_their_report(self, db_session, dept):
+        filed = await _approved(db_session, dept, stages=[])
+        await _verified(db_session, filed["id"])
+        resp = await _pay(
+            db_session, dept["treasurer"], filed["id"], 1, "expense-report"
+        )
+        assert resp.status_code == 400, resp.text
+        assert "Only the member" in resp.json()["detail"]
+
+    async def test_a_report_for_more_than_the_stage_is_refused(self, db_session, dept):
+        filed = await _approved(db_session, dept, stages=[])
+        await _verified(db_session, filed["id"])
+        resp = await _pay(db_session, dept["alice"], filed["id"], 1, "expense-report")
+        report_id = resp.json()["id"]
+        finance = FinanceService(db_session)
+        report = await finance.get_expense_report(report_id, dept["org_id"])
+        receipt = await _receipt(db_session, dept)
+        for item in report.line_items:
+            item.receipt_document_id = receipt.id
+            item.amount = Decimal("1500.00")
+        report.total_amount = Decimal("1500.00")
+        await db_session.flush()
+        with pytest.raises(ValueError, match="more than 'Payment' holds"):
+            await finance.submit_expense_report(
+                report_id, dept["org_id"], dept["alice"].id
+            )
+
+    async def test_the_report_does_not_commit_the_line_twice(self, db_session, dept):
+        filed = await _approved(db_session, dept, stages=[])
+        await _verified(db_session, filed["id"])
+        resp = await _pay(db_session, dept["alice"], filed["id"], 1, "expense-report")
+        report_id = resp.json()["id"]
+        finance = FinanceService(db_session)
+        report = await finance.get_expense_report(report_id, dept["org_id"])
+        receipt = await _receipt(db_session, dept)
+        for item in report.line_items:
+            item.receipt_document_id = receipt.id
+        await db_session.flush()
+        await finance.submit_expense_report(report_id, dept["org_id"], dept["alice"].id)
+        await finance.manual_approve(
+            ApprovalEntityType.EXPENSE_REPORT,
+            report_id,
+            dept["chief"].id,
+            org_id=dept["org_id"],
+        )
+        line = await _line(db_session, dept)
+        assert line.amount_encumbered == Decimal("1000.00")
+        report = await _reread(db_session, ExpenseReport, report_id)
+        assert report.budget_committed_at is None
+
+
+class TestCancelling:
+    async def test_a_request_being_paid_cannot_be_cancelled(self, db_session, dept):
+        filed = await _approved(db_session, dept)
+        await _vendor_check(db_session, dept, filed["id"], 1)
+        async with _client(db_session, dept["alice"]) as client:
+            resp = await client.post(
+                f"/finance/reimbursement-requests/{filed['id']}/cancel"
+            )
+        assert resp.status_code == 400, resp.text
+        assert "paid or being paid" in resp.json()["detail"]
+
+    async def test_a_draft_report_does_not_stop_a_cancel(self, db_session, dept):
+        filed = await _approved(db_session, dept, stages=[])
+        await _verified(db_session, filed["id"])
+        await _pay(db_session, dept["alice"], filed["id"], 1, "expense-report")
+        async with _client(db_session, dept["alice"]) as client:
+            resp = await client.post(
+                f"/finance/reimbursement-requests/{filed['id']}/cancel"
+            )
+        assert resp.status_code == 200, resp.text
+        line = await _line(db_session, dept)
+        assert line.amount_encumbered == Decimal("0.00")
+
+
+class TestTheLinesListing:
+    async def test_a_partly_paid_request_lists_what_it_still_holds(
+        self, db_session, dept
+    ):
+        filed = await _approved(db_session, dept)
+        check_id = await _vendor_check(db_session, dept, filed["id"], 1)
+        finance = FinanceService(db_session)
+        await finance.issue_check(
+            check_id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+        )
+        listing = await finance.list_budget_transactions(
+            dept["line_id"], dept["org_id"], 50, 0
+        )
+        held = [r for r in listing["items"] if r["kind"] == "reimbursement_request"]
+        assert [Decimal(str(r["amount"])) for r in held] == [Decimal("600.00")]

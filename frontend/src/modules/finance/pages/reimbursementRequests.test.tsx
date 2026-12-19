@@ -14,6 +14,11 @@
  * - An approved request takes the member's completion claim, with the
  *   type's answers and the server's list of proof still missing; the finance
  *   office verifies it or sends it back with a reason.
+ * - An approved request lists its payout stages; the member raises an
+ *   expense report for a stage paid to them and the finance office a check
+ *   request for one paid to the vendor, each only where the server offers it.
+ * - The type dialog sends its payout plan, and refuses shares that do not add
+ *   up to 100%.
  * - The type settings page says when the dialog's chain and category lists
  *   failed to load, and holds editing until a retry loads them; a refusal
  *   (no finance.view) is the intended "None"/"Default" and says nothing.
@@ -40,6 +45,8 @@ const api = vi.hoisted(() => ({
   claimCompletion: vi.fn(),
   verifyCompletion: vi.fn(),
   returnCompletion: vi.fn(),
+  payStageToMember: vi.fn(),
+  payStageToVendor: vi.fn(),
   routePreview: vi.fn(),
   budgetOptions: vi.fn(),
   navigate: vi.fn(),
@@ -61,6 +68,8 @@ vi.mock('../services/reimbursementApi', () => ({
     claimCompletion: (...args: unknown[]) => api.claimCompletion(...args) as unknown,
     verifyCompletion: (...args: unknown[]) => api.verifyCompletion(...args) as unknown,
     returnCompletion: (...args: unknown[]) => api.returnCompletion(...args) as unknown,
+    payStageToMember: (...args: unknown[]) => api.payStageToMember(...args) as unknown,
+    payStageToVendor: (...args: unknown[]) => api.payStageToVendor(...args) as unknown,
     cancel: vi.fn(),
     attach: vi.fn(),
     removeAttachment: vi.fn(),
@@ -118,6 +127,7 @@ const EMT: ReimbursementRequestTypeRecord = {
   documents: [{ label: 'Price comparison', required: true, non_preferred_only: true }],
   gates: {},
   completionQuestions: [],
+  payoutStages: [],
   requestCount: 0,
   createdAt: '2026-12-01T00:00:00Z',
   updatedAt: '2026-12-01T00:00:00Z',
@@ -158,6 +168,7 @@ const request = (over: Partial<ReimbursementRequestRecord> = {}): ReimbursementR
   completionClaimNumber: 0,
   completionQuestions: [],
   missingProof: [],
+  payouts: [],
   canClaim: false,
   canVerify: false,
   canAttach: true,
@@ -678,7 +689,174 @@ describe('the completion claim', () => {
   });
 });
 
+describe('the payouts', () => {
+  const stage = (over: Partial<ReimbursementRequestRecord['payouts'][number]> = {}) => ({
+    position: 0,
+    label: 'Deposit',
+    amount: '480.00',
+    after: 'approval' as const,
+    payee: 'vendor' as const,
+    paidAt: null,
+    state: 'ready' as const,
+    paymentKind: null,
+    paymentId: null,
+    paymentNumber: null,
+    paymentStatus: null,
+    canPayMember: false,
+    canPayVendor: false,
+    ...over,
+  });
+  const approved = (payouts: ReimbursementRequestRecord['payouts']) =>
+    request({ status: 'approved', canEdit: false, canSubmit: false, payouts });
+
+  it('lists each stage with where it stands, and links the record paying it', async () => {
+    api.getRequest.mockResolvedValue(
+      approved([
+        stage({
+          state: 'in_progress',
+          paymentKind: 'check_request',
+          paymentId: 'ck-1',
+          paymentNumber: 'CK-2026-0002',
+        }),
+        stage({
+          position: 1,
+          label: 'Balance',
+          amount: '720.00',
+          after: 'completion',
+          payee: 'member',
+          state: 'awaiting_completion',
+        }),
+      ])
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    const panel = await screen.findByRole('region', { name: 'Payouts' });
+    expect(within(panel).getByText('Deposit')).toBeInTheDocument();
+    expect(within(panel).getByText('Waits for the verified completion claim')).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: 'CK-2026-0002' })).toHaveAttribute(
+      'href',
+      '/finance/check-requests/ck-1'
+    );
+    expect(within(panel).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it("raises the member's expense report for a stage paid to them, and opens it", async () => {
+    api.getRequest.mockResolvedValue(
+      approved([stage({ position: 1, label: 'Balance', payee: 'member', canPayMember: true })])
+    );
+    api.payStageToMember.mockResolvedValue({ kind: 'expense_report', id: 'er-9', number: 'ER-2026-0009' });
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Claim this payment' }));
+
+    await waitFor(() => expect(api.navigate).toHaveBeenCalledWith('/finance/expenses/er-9'));
+    expect(api.payStageToMember).toHaveBeenCalledWith('rr-1', 1);
+    expect(api.payStageToVendor).not.toHaveBeenCalled();
+  });
+
+  it('raises a check request to the vendor for the finance office, and opens it', async () => {
+    api.getRequest.mockResolvedValue(approved([stage({ canPayVendor: true })]));
+    api.payStageToVendor.mockResolvedValue({ kind: 'check_request', id: 'ck-3', number: 'CK-2026-0003' });
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Pay the vendor by check' }));
+
+    await waitFor(() => expect(api.navigate).toHaveBeenCalledWith('/finance/check-requests/ck-3'));
+    expect(api.payStageToVendor).toHaveBeenCalledWith('rr-1', 0);
+  });
+
+  it('shows no payouts on a request that is not approved', async () => {
+    api.getRequest.mockResolvedValue(request());
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await screen.findByRole('heading', { name: /EMT-Basic course/ });
+    expect(screen.queryByRole('region', { name: 'Payouts' })).not.toBeInTheDocument();
+  });
+});
+
 describe('the type dialog', () => {
+  it('sends the payout plan it lists, each share to two places', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={onSaved} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add a stage' }));
+    await user.type(screen.getByLabelText('Stage 1'), 'Enrollment');
+    const firstShare = screen.getByLabelText('Share of the total for stage 1, in percent');
+    await user.clear(firstShare);
+    await user.type(firstShare, '50');
+    await user.selectOptions(screen.getByLabelText('When stage 1 is paid'), 'approval');
+    await user.selectOptions(screen.getByLabelText('Who stage 1 pays'), 'vendor');
+    await user.click(screen.getByRole('button', { name: 'Add a stage' }));
+    await user.type(screen.getByLabelText('Stage 2'), 'Certification');
+    await user.type(screen.getByLabelText('Share of the total for stage 2, in percent'), '50');
+    await user.selectOptions(screen.getByLabelText('Who stage 2 pays'), 'member');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith(
+      't-emt',
+      expect.objectContaining({
+        payoutStages: [
+          { label: 'Enrollment', share: '50.00', after: 'approval', payee: 'vendor' },
+          { label: 'Certification', share: '50.00', after: 'completion', payee: 'member' },
+        ],
+      })
+    );
+  });
+
+  it('refuses shares that do not add up to 100%', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={vi.fn()} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add a stage' }));
+    await user.type(screen.getByLabelText('Stage 1'), 'Deposit');
+    await user.click(screen.getByRole('button', { name: 'Add a stage' }));
+    await user.type(screen.getByLabelText('Stage 2'), 'Balance');
+    await user.type(screen.getByLabelText('Share of the total for stage 2, in percent'), '33.33');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    expect(await screen.findByText('The shares must add up to 100%.')).toBeInTheDocument();
+    expect(api.updateType).not.toHaveBeenCalled();
+  });
+
+  it('keeps a saved plan, and sends it back unchanged', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    const planned = {
+      ...EMT,
+      payoutStages: [
+        { label: 'Deposit', share: '33.33', after: 'approval' as const, payee: 'vendor' as const },
+        { label: 'Balance', share: '66.67', after: 'completion' as const, payee: 'either' as const },
+      ],
+    };
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={planned} categories={[]} chains={[]} onClose={vi.fn()} onSaved={onSaved} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith(
+      't-emt',
+      expect.objectContaining({ payoutStages: planned.payoutStages })
+    );
+  });
+
   it('sends the completion questions it lists', async () => {
     api.updateType.mockResolvedValue(EMT);
     const onSaved = vi.fn();

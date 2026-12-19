@@ -15,6 +15,11 @@
  * - Completion questions are what the member answers once the course is done
  *   (`app/services/reimbursement_request_completion.py`); one may ask for a
  *   file as proof.
+ * - The payout plan splits an approved request into stages, each a share of
+ *   the total paid once approved or once completion is verified, to the
+ *   member, the vendor or either (`app/services/reimbursement_request_payouts.py`).
+ *   A type with no plan pays in one stage after completion; the shares are
+ *   checked to add up to 100 here for a prompt answer, and again by the server.
  */
 
 import React, { useId, useMemo, useState } from 'react';
@@ -31,6 +36,10 @@ import {
   REIMBURSEMENT_GATEABLE_STATUSES,
   ReimbursementCompletionKind,
   ReimbursementGateMode,
+  REIMBURSEMENT_PAYOUT_AFTER_LABELS,
+  REIMBURSEMENT_PAYOUT_PAYEE_LABELS,
+  ReimbursementPayoutAfter,
+  ReimbursementPayoutPayee,
   type ApprovalChain,
   type BudgetCategory,
   type ReimbursementGatesPayload,
@@ -49,6 +58,8 @@ const MAX_VENDORS = 50;
 const QUESTION_MAX = 200;
 const MAX_QUESTIONS = 20;
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
+const STAGE_MAX = 200;
+const MAX_STAGES = 10;
 
 interface LineDraft {
   label: string;
@@ -64,6 +75,12 @@ interface QuestionDraft {
   kind: ReimbursementCompletionKind;
   required: boolean;
   proofRequired: boolean;
+}
+interface StageDraft {
+  label: string;
+  share: string;
+  after: ReimbursementPayoutAfter;
+  payee: ReimbursementPayoutPayee;
 }
 interface GateDraft {
   on: boolean;
@@ -126,6 +143,19 @@ function kindOf(value: unknown): ReimbursementCompletionKind {
     : ReimbursementCompletionKind.YES_NO;
 }
 
+function afterOf(value: unknown): ReimbursementPayoutAfter {
+  return value === ReimbursementPayoutAfter.APPROVAL ? value : ReimbursementPayoutAfter.COMPLETION;
+}
+
+function payeeOf(value: unknown): ReimbursementPayoutPayee {
+  return value === ReimbursementPayoutPayee.MEMBER || value === ReimbursementPayoutPayee.VENDOR
+    ? value
+    : ReimbursementPayoutPayee.EITHER;
+}
+
+/** Hundredths of a percent, so 33.33 + 33.33 + 33.34 adds up exactly. */
+const shareHundredths = (share: string): number => Math.round(Number(share) * 100);
+
 function modeOf(value: unknown): ReimbursementGateMode {
   return value === ReimbursementGateMode.WARN ? ReimbursementGateMode.WARN : ReimbursementGateMode.BLOCK;
 }
@@ -165,6 +195,14 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
       kind: kindOf(question.kind),
       required: question.required !== false,
       proofRequired: Boolean(question.proof_required),
+    }))
+  );
+  const [stages, setStages] = useState<StageDraft[]>(
+    (existing?.payoutStages ?? []).map((stage) => ({
+      label: stage.label,
+      share: String(Number(stage.share)),
+      after: afterOf(stage.after),
+      payee: payeeOf(stage.payee),
     }))
   );
   const statusStored = storedGates.allowed_statuses;
@@ -215,6 +253,13 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
     const questionLabels = questions.map((q) => q.label.trim());
     if (questionLabels.some((l) => !l)) next.questions = 'Word every question, or remove the empty one.';
     else if (seen(questionLabels)) next.questions = 'A question is asked twice.';
+    const stageLabels = stages.map((st) => st.label.trim());
+    if (stageLabels.some((l) => !l)) next.stages = 'Name every payout stage, or remove the empty one.';
+    else if (seen(stageLabels)) next.stages = 'A payout stage is listed twice.';
+    else if (stages.some((st) => !AMOUNT_PATTERN.test(st.share.trim()) || Number(st.share) <= 0))
+      next.stages = 'Give each stage a share such as 50 or 33.33.';
+    else if (stages.length > 0 && stages.reduce((sum, st) => sum + shareHundredths(st.share.trim()), 0) !== 10000)
+      next.stages = 'The shares must add up to 100%.';
     if (vendorList.length > MAX_VENDORS) next.vendors = `List up to ${String(MAX_VENDORS)} vendors.`;
     else if (vendorList.some((v) => v.length > VENDOR_MAX)) next.vendors = 'Keep each vendor to 300 characters.';
     else if (seen(vendorList)) next.vendors = 'A vendor is listed twice.';
@@ -281,6 +326,12 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
         kind: q.kind,
         required: q.required,
         proofRequired: q.proofRequired,
+      })),
+      payoutStages: stages.map((st) => ({
+        label: st.label.trim(),
+        share: Number(st.share.trim()).toFixed(2),
+        after: st.after,
+        payee: st.payee,
       })),
     };
     setSaving(true);
@@ -646,6 +697,120 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
             </button>
           )}
           {fieldError('questions')}
+        </fieldset>
+
+        <fieldset className="space-y-2">
+          <legend className="form-label">Payout plan</legend>
+          <p className="text-theme-text-secondary text-xs">
+            How an approved request is paid, such as 50% to the school on enrollment and 50% to the member once
+            certified. With no stages, it is paid in one payment once completion is verified.
+          </p>
+          {stages.map((stage, index) => (
+            <div key={`stage-${String(index)}`} className="flex flex-wrap items-center gap-3">
+              <label htmlFor={`${uid}-stage-${String(index)}`} className="sr-only">
+                Stage {index + 1}
+              </label>
+              <input
+                id={`${uid}-stage-${String(index)}`}
+                type="text"
+                value={stage.label}
+                maxLength={STAGE_MAX}
+                onChange={(e) =>
+                  setStages((prev) => prev.map((st, i) => (i === index ? { ...st, label: e.target.value } : st)))
+                }
+                className="form-input min-w-0 flex-1 basis-40"
+              />
+              <label htmlFor={`${uid}-stage-share-${String(index)}`} className="sr-only">
+                Share of the total for stage {index + 1}, in percent
+              </label>
+              <div className="flex items-center gap-1">
+                <input
+                  id={`${uid}-stage-share-${String(index)}`}
+                  type="text"
+                  inputMode="decimal"
+                  value={stage.share}
+                  onChange={(e) =>
+                    setStages((prev) => prev.map((st, i) => (i === index ? { ...st, share: e.target.value } : st)))
+                  }
+                  className="form-input w-20"
+                />
+                <span className="text-theme-text-secondary text-sm" aria-hidden="true">
+                  %
+                </span>
+              </div>
+              <label htmlFor={`${uid}-stage-after-${String(index)}`} className="sr-only">
+                When stage {index + 1} is paid
+              </label>
+              <select
+                id={`${uid}-stage-after-${String(index)}`}
+                value={stage.after}
+                onChange={(e) =>
+                  setStages((prev) =>
+                    prev.map((st, i) => (i === index ? { ...st, after: afterOf(e.target.value) } : st))
+                  )
+                }
+                className="form-input w-52"
+              >
+                {Object.entries(REIMBURSEMENT_PAYOUT_AFTER_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <label htmlFor={`${uid}-stage-payee-${String(index)}`} className="sr-only">
+                Who stage {index + 1} pays
+              </label>
+              <select
+                id={`${uid}-stage-payee-${String(index)}`}
+                value={stage.payee}
+                onChange={(e) =>
+                  setStages((prev) =>
+                    prev.map((st, i) => (i === index ? { ...st, payee: payeeOf(e.target.value) } : st))
+                  )
+                }
+                className="form-input w-44"
+              >
+                {Object.entries(REIMBURSEMENT_PAYOUT_PAYEE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  touch();
+                  setStages((prev) => prev.filter((_, i) => i !== index));
+                }}
+                className="btn-icon text-theme-text-secondary hover:text-theme-text-primary"
+                aria-label={`Remove stage ${stage.label || String(index + 1)}`}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+          {stages.length < MAX_STAGES && (
+            <button
+              type="button"
+              onClick={() => {
+                touch();
+                setStages((prev) => [
+                  ...prev,
+                  {
+                    label: '',
+                    share: prev.length === 0 ? '100' : '',
+                    after: ReimbursementPayoutAfter.COMPLETION,
+                    payee: ReimbursementPayoutPayee.EITHER,
+                  },
+                ]);
+              }}
+              className="btn-secondary inline-flex items-center gap-1.5 text-sm"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add a stage
+            </button>
+          )}
+          {fieldError('stages')}
         </fieldset>
 
         <fieldset className="space-y-3">
