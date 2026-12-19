@@ -1188,6 +1188,12 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
     `{due_on, reason}`, audited) moves the deadline later, to after today and
     within 730 days, while no claim has been sent. Not on your own request.
     A lapsed request is not revived; it is filed again.
+  - A lapsed request still counts toward the per-year limits for what it
+    paid before it lapsed (and as one request if it paid anything). A check
+    voided afterwards on a member's report for one of its stages cancels the
+    report rather than reopening it, since nothing could pay it again.
+  - Past the deadline, the detail view offers no claim (`can_claim`) even
+    while the request waits for the daily pass.
   - Downgrade refuses once any request has lapsed (see `docs/UPGRADING.md`).
 - **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
   `GET /finance/reimbursement-types` (`finance.request`, `.view` or

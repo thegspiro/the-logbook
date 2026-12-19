@@ -56,7 +56,7 @@ from app.services.finance_reimbursement import (
     LIVE_CHECK_STATUSES,
     LIVE_REPORT_STATUSES,
 )
-from app.services.reimbursement_request_payouts import outstanding_hold
+from app.services.reimbursement_request_payouts import lock_stages, outstanding_hold
 from app.utils.org_timezone import org_today
 
 if TYPE_CHECKING:
@@ -146,7 +146,12 @@ async def lapse(
     if not is_past_due(request, today):
         return False
     org_id = str(request.organization_id)
-    unpaid = [str(p.id) for p in request.payouts if p.paid_at is None]
+    # The stages as committed, locked: the loaded ones come from this
+    # transaction's snapshot, which can predate a void that unpaid a stage
+    # (and held its amount again) while this waited for the request lock.
+    # Releasing from the stale rows would leave that amount held for ever.
+    stages = await lock_stages(finance.db, org_id, request)
+    unpaid = [str(p.id) for p in stages if p.paid_at is None]
     if unpaid and await _payment_under_way(finance.db, org_id, unpaid):
         logger.info(
             "Reimbursement request {} is past its deadline with a payment "

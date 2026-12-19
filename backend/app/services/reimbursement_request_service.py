@@ -19,7 +19,7 @@ other requests, so two submissions cannot both pass a per-year limit
 (pitfall #27).
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Optional
 
@@ -890,7 +890,7 @@ class ReimbursementRequestService:
             raise ValueError(
                 "Only an approved request with no claim waiting can be claimed"
             )
-        if is_past_due(request, await self._today(org_id)):
+        if is_past_due(request, await self.today_for(org_id)):
             # The daily pass has not lapsed it yet; the deadline holds anyway.
             raise ValueError(
                 "The deadline to send the completion claim has passed. Ask the "
@@ -997,7 +997,7 @@ class ReimbursementRequestService:
         logger.info("Completion claim returned on reimbursement request {}", request.id)
         return await self._reloaded(request_id, org_id)
 
-    async def _today(self, org_id: str):
+    async def today_for(self, org_id: str) -> date:
         return org_today(await self.db.get(Organization, org_id))
 
     async def extend_deadline(
@@ -1017,7 +1017,9 @@ class ReimbursementRequestService:
             raise ValueError(
                 "Someone else must extend the deadline on your own request"
             )
-        refusal = extension_refusal(request, payload.due_on, await self._today(org_id))
+        refusal = extension_refusal(
+            request, payload.due_on, await self.today_for(org_id)
+        )
         if refusal:
             raise ValueError(refusal)
         extend(

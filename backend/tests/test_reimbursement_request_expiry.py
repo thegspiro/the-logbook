@@ -15,7 +15,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from sqlalchemy import select
 
-from app.models.finance import FiscalYear
+from app.models.finance import (
+    ApprovalEntityType,
+    ExpenseReport,
+    ExpenseReportStatus,
+    FiscalYear,
+)
 from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestStatus,
@@ -256,10 +261,123 @@ class TestLapsing:
     async def test_a_claim_after_the_deadline_is_refused(self, db_session, dept):
         filed = await _approved(db_session, dept, ended_days_ago=100, window=90)
 
+        detail = (await _get(db_session, dept["alice"], filed["id"])).json()
+        assert detail["canClaim"] is False
+
         resp = await _claim(db_session, dept["alice"], filed["id"])
 
         assert resp.status_code == 400, resp.text
         assert "deadline" in resp.text
+
+
+MEMBER_DEPOSIT = [
+    {"label": "Deposit", "share": "40", "after": "approval", "payee": "member"},
+    {"label": "Balance", "share": "60", "after": "completion", "payee": "member"},
+]
+
+
+async def _member_deposit_by_check(db, dept, request_id) -> tuple[str, str]:
+    """The member claims the deposit on an expense report, the officer
+    approves it, and the Treasurer pays it by an issued check."""
+    async with _client(db, dept["alice"]) as client:
+        resp = await client.post(
+            f"/finance/reimbursement-requests/{request_id}/payouts/1/expense-report"
+        )
+    assert resp.status_code == 200, resp.text
+    report_id = resp.json()["id"]
+    finance = FinanceService(db)
+    report = await finance.get_expense_report(report_id, dept["org_id"])
+    receipt = await _receipt(db, dept)
+    for item in report.line_items:
+        item.receipt_document_id = receipt.id
+    await db.flush()
+    await finance.submit_expense_report(report_id, dept["org_id"], dept["alice"].id)
+    await finance.manual_approve(
+        ApprovalEntityType.EXPENSE_REPORT,
+        report_id,
+        dept["chief"].id,
+        org_id=dept["org_id"],
+    )
+    check = await finance.request_reimbursement_check(report_id, dept["org_id"])
+    await finance.manual_approve(
+        ApprovalEntityType.CHECK_REQUEST,
+        check.id,
+        dept["chief"].id,
+        org_id=dept["org_id"],
+    )
+    await finance.issue_check(
+        check.id, dept["org_id"], "2001", acted_by=dept["deputy"].id
+    )
+    return report_id, check.id
+
+
+class TestAfterALapse:
+    async def test_a_voided_check_closes_the_report_rather_than_reopening_it(
+        self, db_session, dept
+    ):
+        filed = await _approved(
+            db_session, dept, ended_days_ago=100, window=90, stages=MEMBER_DEPOSIT
+        )
+        report_id, check_id = await _member_deposit_by_check(
+            db_session, dept, filed["id"]
+        )
+        await _run(db_session, dept)
+        before = await _line(db_session, dept)
+        assert before.amount_encumbered == Decimal("0.00")
+        assert before.amount_spent == Decimal("400.00")
+
+        await FinanceService(db_session).void_check(check_id, dept["org_id"])
+
+        report = await _reread(db_session, ExpenseReport, report_id)
+        assert report.status == ExpenseReportStatus.CANCELLED
+        line = await _line(db_session, dept)
+        assert line.amount_spent == Decimal("0.00")
+        assert line.amount_encumbered == Decimal("0.00")
+        request = await _reread(db_session, ReimbursementRequest, filed["id"])
+        assert request.status == ReimbursementRequestStatus.EXPIRED
+
+    async def test_what_it_paid_still_counts_toward_the_yearly_limit(
+        self, db_session, dept
+    ):
+        gates = {"maxPerMemberPerYear": {"value": "1200.00", "mode": "block"}}
+        request_type = await _type(
+            db_session,
+            dept,
+            name="Capped school",
+            completionWindowDays=90,
+            payoutStages=VENDOR_DEPOSIT,
+            gates=gates,
+        )
+        end = await _today(db_session, dept) - timedelta(days=100)
+        first = await _file(
+            db_session,
+            dept,
+            request_type["id"],
+            amount="1000.00",
+            vendor="County EMS",
+            endDate=end.isoformat(),
+        )
+        assert (
+            await _submit(db_session, dept["alice"], first["id"])
+        ).status_code == 200
+        async with _client(db_session, dept["chief"]) as client:
+            approved = await client.post(
+                f"/finance/approvals/manual/{RR.value}/{first['id']}/approve", json={}
+            )
+        assert approved.status_code == 204, approved.text
+        check_id = await _vendor_check(db_session, dept, first["id"], 1)
+        await FinanceService(db_session).issue_check(
+            check_id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+        )
+        await _run(db_session, dept)
+
+        second = await _file(
+            db_session, dept, request_type["id"], amount="900.00", vendor="County EMS"
+        )
+        resp = await _submit(db_session, dept["alice"], second["id"])
+
+        # $400 paid before the lapse plus $900 is over the $1,200 limit.
+        assert resp.status_code == 400, resp.text
 
 
 class TestTheReminder:

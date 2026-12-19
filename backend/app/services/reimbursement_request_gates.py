@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.reimbursement_request import (
     ReimbursementRequest,
+    ReimbursementRequestPayout,
     ReimbursementRequestStatus,
 )
 from app.models.user import User, UserStatus
@@ -123,7 +124,36 @@ async def _year_totals(
             .with_for_update()
         )
     ).one()
-    return Decimal(str(row[0])), int(row[1])
+    # A lapsed request counts for what it paid before it lapsed, and as one
+    # request if it paid anything: that money left the department whatever
+    # became of the rest.
+    lapsed = (
+        await db.execute(
+            select(
+                func.coalesce(func.sum(ReimbursementRequestPayout.amount), 0),
+                func.count(func.distinct(ReimbursementRequest.id)),
+            )
+            .join(
+                ReimbursementRequestPayout,
+                ReimbursementRequestPayout.request_id == ReimbursementRequest.id,
+            )
+            .where(
+                ReimbursementRequest.organization_id == request.organization_id,
+                ReimbursementRequest.requested_by == request.requested_by,
+                ReimbursementRequest.request_type_id == request.request_type_id,
+                ReimbursementRequest.fiscal_year_id == request.fiscal_year_id,
+                ReimbursementRequest.status == ReimbursementRequestStatus.EXPIRED,
+                ReimbursementRequest.id != request.id,
+                ReimbursementRequestPayout.organization_id == request.organization_id,
+                ReimbursementRequestPayout.paid_at.is_not(None),
+            )
+            .with_for_update()
+        )
+    ).one()
+    return (
+        Decimal(str(row[0])) + Decimal(str(lapsed[0])),
+        int(row[1]) + int(lapsed[1]),
+    )
 
 
 async def evaluate_gates(

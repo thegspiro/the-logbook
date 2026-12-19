@@ -92,7 +92,7 @@ from app.services.reimbursement_request_completion import (
     missing_proof,
     open_to_claim,
 )
-from app.services.reimbursement_request_expiry import held_to_deadline
+from app.services.reimbursement_request_expiry import held_to_deadline, is_past_due
 from app.services.reimbursement_request_payouts import (
     STATE_READY,
     any_paid_or_paying,
@@ -354,10 +354,15 @@ async def _detail(
         (request.request_type.completion_questions if request.request_type else None)
         or []
     )
-    if open_to_claim(request):
+    # Past its deadline, a request waiting for the daily pass to lapse it (or
+    # held open by a payment under way) takes no claim, so none is offered.
+    claimable = open_to_claim(request) and not is_past_due(
+        request, await service.today_for(org_id)
+    )
+    if claimable:
         payload.missing_proof = missing_proof(request.request_type, request)
     payload.can_claim = (
-        open_to_claim(request)
+        claimable
         and may_change
         and await service.may_send_claim(request, str(viewer.id))
     )
