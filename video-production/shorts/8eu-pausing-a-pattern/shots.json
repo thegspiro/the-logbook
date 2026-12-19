@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EU",
+  "title": "Pause a Shift Pattern",
+  "callout": "Shift Patterns → Pause",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Need a shift pattern to stop making shifts for a while? Open it on Shift Patterns, and tap Pause.",
+      "caption": "Shift Patterns → Pause"
+    },
+    {
+      "id": "paused",
+      "say": "The pattern now reads Paused. It makes no new shifts, by schedule or by hand, so Generate is turned off. The shifts it already made stay.",
+      "caption": "Paused: no new shifts"
+    },
+    {
+      "id": "resume",
+      "say": "When you need it again, tap Resume.",
+      "caption": "Resume"
+    },
+    {
+      "id": "held",
+      "say": "This pattern has stopped for a different reason. Its template was deactivated, so the pattern makes no shifts until the template is back.",
+      "caption": "Template inactive"
+    },
+    {
+      "id": "templates",
+      "say": "Go to Shift Templates. The inactive template has a Reactivate button. Tap it.",
+      "caption": "Shift Templates → Reactivate"
+    },
+    {
+      "id": "back",
+      "say": "Back on Shift Patterns, the warning is gone, and the pattern can make shifts again.",
+      "caption": "The pattern generates again"
+    }
+  ]
+}

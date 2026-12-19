@@ -4386,6 +4386,9 @@ you to fill.
 
 #### Pausing a pattern and reactivating a template _(2026-10-25)_
 
+<!-- video: 8eu-pausing-a-pattern-vertical.mp4 -->
+<!-- /video -->
+
 - **Pause** on a pattern stops it generating shifts, by schedule or by hand;
   **Resume** starts it again. Manual **Generate** is disabled on a paused
   pattern, or on one whose template is deactivated.

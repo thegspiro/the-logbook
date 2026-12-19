@@ -1261,6 +1261,9 @@ nothing to check rather than reporting every shift closed out or fully crewed.
 
 ### Shift Planning
 
+<!-- video: 8eu-pausing-a-pattern-vertical.mp4 -->
+<!-- /video -->
+
 One screen with three routed sections — staffing gaps, templates, patterns — in
 the order the work happens. The gaps view lists every short shift over a date
 range with the assignment on the row. What counts as short comes from

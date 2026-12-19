@@ -3096,6 +3096,30 @@
       "heading": "### Attachments"
     }
   ],
+  "8et-requests-from-the-chief": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Requests from the Chief or the President _(2026-11-13)_"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Requests from the Chief or the President _(2026-11-13)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8eu-pausing-a-pattern": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Pausing a pattern and reactivating a template _(2026-10-25)_"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### Shift Planning"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

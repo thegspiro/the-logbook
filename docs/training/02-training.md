@@ -4465,6 +4465,9 @@ longer the member's reason, documents or anyone else's notes.
 
 ### Requests from the Chief or the President _(2026-11-13)_
 
+<!-- video: 8et-requests-from-the-chief-vertical.mp4 -->
+<!-- /video -->
+
 **Who can set this up:** training officers with `training.manage`.
 
 The Chief and the President can decide any member's request to be excused

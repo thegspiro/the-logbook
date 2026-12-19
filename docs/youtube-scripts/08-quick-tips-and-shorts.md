@@ -8544,3 +8544,168 @@ voided record's dialog has no bin. The handbook's Edge Cases under the same
 section still say "A record's file cannot be removed from this panel",
 which the 2026-11-21 section above them contradicts. 45 seconds of narration,
 48 with the end card.]**
+
+---
+
+## SHORT 8ET: When the Chief Asks to Be Excused
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Requests from the Chief or
+the President" (2026-11-13), Training, and its meeting counterpart in Events
+& Meetings)
+**Audience:** Training officers who set up session waiver requests, and the
+Chief and President whose own requests they route
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone, signed in as the Chief, on the **Ladder
+Operations Drill** session page: **Training**, **Mandatory**, **Counts toward
+attendance**.]**
+
+> "The Chief and the President can decide anyone's request to be excused
+> from training, but not their own."
+
+**[0:06 — SCREEN: Scroll down past the date and location to the waiver card.]**
+
+> "The Chief's request goes to the President, and the President's goes to
+> the Chief. The positions under Who decides don't decide either one."
+
+**[0:13 — SCREEN: The card reads "No one can decide this request: your
+department has no President and no alternate is named in the waiver
+settings. Ask an officer to name one." There is no **Request to be
+excused**.]**
+
+> "With no President and no alternate named, the Chief can't ask at all. The
+> session page says why."
+
+**[0:22 — SCREEN: Signed in as a training officer: **Training
+Administration**, **Settings & Data** selected, **Session Waivers**
+selected.]**
+
+> "To fix it, a training officer opens Session Waivers, under Training
+> Administration, Settings and Data."
+
+**[0:29 — SCREEN: Scroll to **The Chief's and President's own requests**.
+In **Who decides the Chief's or President's own request when the other
+office is vacant**, change **No one named** to **Marcus Ellery**.]**
+
+> "Under the Chief's and President's own requests, choose who decides when
+> the other office is vacant."
+
+**[0:35 — SCREEN: Tap **Save**. The toast reads **Waiver request settings
+saved**; beside the button, **No unsaved changes**.]**
+
+> "Then tap the Save button. If that member later leaves, the settings warn
+> you to choose someone else."
+
+**[0:44 — SCREEN: Back as the Chief on the same session page: "This session
+counts toward your attendance requirement. Can't make it? Ask to be
+excused.", **Ask by …** and **Request to be excused**.]**
+
+> "Now the Chief can ask to be excused, and the alternate decides."
+
+**Production:** new footage. The routing is `_officer_route` in
+`backend/app/services/attendance_waiver_service.py`: a Chief's request to the
+current President holders, a President's to the Chief holders, the policy's
+`chief_alternate_user_id` when that office has nobody but the requester (and
+only while they are a current member), and otherwise nobody, in which case
+eligibility refuses with `no_decider` and the sentence from
+`_no_decider_refusal`, which `AttendanceWaiverCard` shows. The setting is the
+last card of `frontend/src/pages/training/SessionWaiverSettingsPanel.tsx`,
+saved whole through `PUT /api/v1/training/waivers/requests/policy`; its
+choices and the lapsed-alternate warning come from `GET
+.../policy/alternate`. Not shown: the meeting workflow's same setting on
+**Waiver settings**, and the Chief's override of a denial, which the President
+does not have.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8et-requests-from-the-chief`).
+The Chief is filmed with **events.view** and **training.view** only, the
+officer with **training.manage**; between them the capture changes who
+`/auth/me` returns, off camera. The officer's screen is opened straight on
+`/training/admin?page=settings&tab=session-waivers` rather than tapped
+through the hub, so the narration names the place instead of the taps; the
+capture asserts both hub tabs are selected. The capture asserts the select
+lists **No one named** and then exactly the current members the endpoint
+returned, and that **Save** sends one `PUT
+/training/waivers/requests/policy` whose body is the whole stored policy with
+only `chief_alternate_user_id` changed, and that nothing else is written. The
+planned line about the Chief alone approving a denied request (the President
+cannot) and "Only current members are listed" were cut for length. 45
+seconds of narration, 53 with the end card.]**
+
+---
+
+## SHORT 8EU: Pause a Shift Pattern
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "Pausing a pattern and
+reactivating a template" (2026-10-25) and "Pausing a pattern" (2026-10-24),
+Scheduling)
+**Audience:** Scheduling officers who run shift patterns
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on Scheduling Administration → **Shift Patterns**.
+The **A/B/C 24/48 Rotation** pattern is open; tap **Pause**. The toast reads
+"Pattern paused — it generates no new shifts until resumed".]**
+
+> "Need a shift pattern to stop making shifts for a while? Open it on Shift
+> Patterns, and tap Pause."
+
+**[0:06 — SCREEN: The row reads **Paused**; both **Generate** buttons are
+disabled; **Resume** sits where **Pause** was.]**
+
+> "The pattern now reads Paused. It makes no new shifts, by schedule or by
+> hand, so Generate is turned off. The shifts it already made stay."
+
+**[0:15 — SCREEN: Tap **Resume**. The toast reads "Pattern resumed", and
+**Generate Shifts** is enabled again.]**
+
+> "When you need it again, tap Resume."
+
+**[0:17 — SCREEN: The **Weekend Reserve Cover** pattern, its **Generate**
+disabled, and under it "Template inactive — this pattern is not generating
+shifts (Reserve Engine Crew). Reactivate the template, or point the pattern
+at another one."]**
+
+> "This pattern has stopped for a different reason. Its template was
+> deactivated, so the pattern makes no shifts until the template is back."
+
+**[0:25 — SCREEN: Tap **Shift Templates** in the page strip. The **Reserve
+Engine Crew** card is marked **Inactive**; tap **Reactivate**. The toast
+reads ""Reserve Engine Crew" is active again. Patterns using it generate
+shifts again."]**
+
+> "Go to Shift Templates. The inactive template has a Reactivate button. Tap
+> it."
+
+**[0:38 — SCREEN: Tap **Shift Patterns** in the strip. **Weekend Reserve
+Cover** has no warning, and its **Generate** is enabled.]**
+
+> "Back on Shift Patterns, the warning is gone, and the pattern can make
+> shifts again."
+
+**Production:** new footage. Needs **scheduling.manage**. The screens are
+`PatternsTab` (`frontend/src/pages/scheduling/PatternsTab.tsx`) and
+`ShiftTemplatesPage` (`frontend/src/pages/ShiftTemplatesPage.tsx`), the
+**Shift Patterns** and **Shift Templates** sections of Shift Planning
+(`/scheduling/admin/planning/patterns` and `…/templates`). **Pause** and
+**Resume** send `PATCH /api/v1/scheduling/patterns/{id}` with `is_active`;
+**Reactivate** appears only on an inactive template and sends `PATCH
+/api/v1/scheduling/templates/{id}` with `is_active: true`. A paused pattern,
+or one naming an inactive template, is refused by `POST
+/scheduling/patterns/{id}/generate` with a 409 and skipped by the daily
+`shift_pattern_generation` task (`auto_generate_shifts_for_org` in
+`backend/app/services/scheduling_service.py`), which runs only where
+automatic generation is switched on. The list's `inactive_templates`, from
+`inactive_templates_by_pattern`, is what puts up the warning and disables
+**Generate**.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8eu-pausing-a-pattern`). The
+capture asserts exactly three writes, in order: `PATCH
+/scheduling/patterns/pat-abc` with `{ is_active: false }`, the same with `{
+is_active: true }`, and `PATCH /scheduling/templates/tpl-reserve` with `{
+is_active: true }`; the mock then recomputes the pattern's
+`inactive_templates` as the server would. The handbook's "generates nothing
+on the nightly run" is narrated as "by schedule": the run is daily at 04:00
+UTC and only for a department with automatic generation on. How the template
+came to be inactive (deleting a template still in use deactivates it) was
+cut for length. 43 seconds of narration, 47 with the end card.]**

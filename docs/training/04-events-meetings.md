@@ -4121,6 +4121,9 @@ a link to the meeting's page.
 
 ### Requests from the Chief or the President _(2026-11-13)_
 
+<!-- video: 8et-requests-from-the-chief-vertical.mp4 -->
+<!-- /video -->
+
 When members ask to be excused from a business meeting, the Chief and the
 President can decide any member's request, alongside the positions the
 Secretary chose.

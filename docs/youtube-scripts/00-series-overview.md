@@ -287,6 +287,8 @@ services.
 | 8eq | Who Tapped a Card                                                                      | Standalone    |
 | 8er | When Nobody Decides a Waiver                                                           | Standalone    |
 | 8es | Remove a File From a Training Record                                                   | Standalone    |
+| 8et | When the Chief Asks to Be Excused                                                      | Standalone    |
+| 8eu | Pause a Shift Pattern                                                                  | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
