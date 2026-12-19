@@ -479,9 +479,10 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
             icon: Users,
             // users.view holders (e.g. the quartermaster) get this group for
             // the ID scanner, and members.check_in holders for the Check-In
-            // Station; the manage-only entries below stay gated, and the group
-            // still hides when none of its rows is visible.
-            anyPermission: ['users.view', 'members.manage', 'members.check_in'],
+            // Station, and members.manage_id_cards holders for ID Cards; the
+            // manage-only entries below stay gated, and the group still hides
+            // when none of its rows is visible.
+            anyPermission: ['users.view', 'members.manage', 'members.check_in', 'members.manage_id_cards'],
             subItems: [
               ...(isModuleOn('prospective_members')
                 ? [

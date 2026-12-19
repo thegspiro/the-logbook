@@ -337,10 +337,12 @@ only, so they look the same on a black-only ribbon as on a colour one.
 
 ### Managing NFC ID Cards for the Department _(2026-10-25)_
 
-If your department issues NFC ID cards, **Members → Member ID Cards**
-(`/members/admin/id-cards`) is the one page for all of them. It needs the
-**Manage ID cards** permission alone, so a card clerk who cannot edit the
-roster can still use it. When NFC ID cards are off, the page says so at the
+If your department issues NFC ID cards, **ID Cards** under **Members** in the
+Administration menu (`/members/admin/id-cards`, also the **Member ID cards**
+button on Members Administration) is the one page for all of them. It needs
+the **Manage ID cards** permission alone, so a card clerk who cannot edit the
+roster can still use it, and finds it in the menu _(2026-12-19: before this
+the menu entry was hidden from a clerk with no other members permission)_. When NFC ID cards are off, the page says so at the
 top and tells you where to turn them on.
 
 | Tab          | What it is for                                                                                                                                                                                   |
@@ -350,8 +352,9 @@ top and tells you where to turn them on.
 | **Tap log**  | Every tap at a station or room kiosk, including refusals. Filter it, page through it, or download it as a CSV. A card the system does not know is kept only as an unreadable hash.               |
 | **Settings** | How long taps are kept. The default is 24 months; you can choose 3 to 84. Older taps are deleted each night.                                                                                     |
 
-When a member moves to a status whose taps are already refused (for example
-retired or dropped), their active cards are suspended automatically and marked
+When a member moves to a status whose taps are already refused (inactive,
+suspended, dropped or archived — not retired or on leave, whose cards keep
+working), their active cards are suspended automatically and marked
 as suspended by the system. If the member returns, only those cards come back;
 a card an officer suspended or reported lost stays that way.
 

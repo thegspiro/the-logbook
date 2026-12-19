@@ -254,3 +254,47 @@ describe('a check-in station operator can find the station', () => {
     expect(screen.queryByRole('button', { name: /Check-In Station/ })).not.toBeInTheDocument();
   });
 });
+
+describe('an ID card clerk can find the ID Cards page', () => {
+  beforeEach(() => {
+    mockCheckPermission.mockReset();
+    // The card grant alone: the route admits it, so the menu has to as well.
+    mockCheckPermission.mockImplementation((permission: string) => permission === 'members.manage_id_cards');
+    connectedIntegrations.add(NFC_ID_CARDS_INTEGRATION);
+  });
+
+  it('offers ID Cards in the side navigation, and nothing else in the Members group', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
+
+    expect(screen.getByText('Administration')).toBeInTheDocument();
+    const group = screen.getAllByRole('button', { name: /^Members/ }).find((b) => b.hasAttribute('aria-expanded'));
+    expect(group, 'no Members group in the Administration section').toBeDefined();
+    await user.click(group as HTMLElement);
+
+    expect(screen.getByRole('button', { name: /ID Cards/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Check-In Station/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Members Administration/ })).not.toBeInTheDocument();
+  });
+
+  it('offers ID Cards in the top navigation', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<TopNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(OPEN_MOBILE_NAV_EVENT));
+    });
+
+    const trigger = screen.getAllByRole('button', { name: 'Admin' })[0];
+    expect(trigger, 'no Admin group for the card clerk').toBeDefined();
+    await user.click(trigger as HTMLElement);
+
+    expect(screen.getByRole('link', { name: /ID Cards/ })).toHaveAttribute('href', '/members/admin/id-cards');
+  });
+
+  it('does not open the Administration section where the department issues no cards', () => {
+    connectedIntegrations.clear();
+    renderWithRouter(<SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
+
+    expect(screen.queryByText('Administration')).not.toBeInTheDocument();
+  });
+});
