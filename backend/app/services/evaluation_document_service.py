@@ -228,6 +228,15 @@ _GOAL_RESULTS = {
 # form, and an earlier review that set no goals.
 _NO_EARLIER_GOALS = "There are no goals from an earlier review on this form."
 
+# The preview's wording for the same case, word for word what the form shows
+# (EvaluationForm): its badge as the label, its sentence as the text. A preview
+# is read beside the form, so the two must not describe the item differently.
+_NOT_ASKED = "Not asked on this review"
+_NOTHING_TO_RATE = (
+    "There are no goals from an earlier review on this form, so there is "
+    "nothing to rate here."
+)
+
 
 def _goal_review_answer(
     answer: Optional[ItemAnswer], frozen: Optional[Dict[str, Any]]
@@ -352,7 +361,7 @@ def _preview_answer(
             )
         )
         if goals is not None and not goals:
-            notes.append(("For this member", _NO_EARLIER_GOALS))
+            notes.append((_NOT_ASKED, _NOTHING_TO_RATE))
         for goal in goals or []:
             notes.append((str(goal.get("label") or "Goal"), str(goal.get("text"))))
     if figure is not None:
