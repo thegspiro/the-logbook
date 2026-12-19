@@ -17,6 +17,90 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **This pass's own PR, not yet open at the time of this edit — see below.**
+PR #5445 (Feature 07, Users & organizations, pass 22) merged into `main` as
+`183d09280e`. Confirmed via a fresh `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` run at this
+iteration's start, filtered to `claude/security-review-*` heads, returning
+zero results, and via `gh api repos/thegspiro/the-logbook/pulls/5445`
+(`state: closed, merged: true`). Row 07 was still `✅ (pending this PR's
+merge)` in the table, so this edit corrects it to plain `✅`.
+
+**Watchdog pickup:** this iteration ran in an isolated git worktree,
+dispatched by the parent watchdog session (the dedicated
+`/loop 30m /security-review` session was reported unreachable, consistent
+with every prior pickup in this log). Row 08 (Membership pipeline) was
+confirmed the next `⬜` row on a freshly fetched `origin/main` and flipped to
+`🔄`, now `✅ (pending this PR's merge)`.
+
+This iteration worked **08 (Membership pipeline), pass 23**. Baseline:
+`4c7d394d01` (PR #5112's merge, pass 22's own head). Head: `origin/main` at
+the start of this iteration (`9292589c9e`, PR #5447's merge). 1953 commits
+between them. Scope-file diff across the feature's established scope: 28
+files, 854 insertions, 192 deletions — a real delta. 15 non-merge commits
+carry it, read in full via `git show`; 14 were already reviewed elsewhere
+(their own PR's review, app-review pass 9, or another security-review
+feature's pass) or are pure cleanup/CSS/docs with no new security surface.
+Route count re-enumerated by independent AST walk: **67**, unchanged.
+`check_route_permissions.py --strict`: 366 total application routes, 0
+errors, 0 warnings — unchanged, no new route this pass.
+
+**1 fixed: MP-35 (LOW).** `require_interview_access`
+(`app/api/prospect_access.py`) and `block_self_interview_access`
+(`app/api/prospect_privacy.py`) each resolved `ProspectInterview` by a bare
+id with no organization filter — a Pitfall #14a gap (the model carries no
+`organization_id` of its own and the required pattern is to resolve through
+the owning, already-org-scoped parent). A coordinator holding both
+`prospective_members.manage` and `prospective_members.view_all` (a routine
+grant pairing) could get the `require_interview_access` dependency to admit
+them for another organization's interview id, because that dependency's
+`can_see`/`can_manage` checks are permission flags on the caller, not a
+property of the resolved row. This did not reach actual cross-org read or
+write: the endpoint's own service call (`MembershipPipelineService.
+get_interview`) already joins the owning prospect and filters
+`organization_id` correctly, so the mutation itself always failed — the
+observable, pre-fix effect was a different error code (400 instead of 404)
+confirming existence of an id with no entitlement, not any content
+exposure. Both lookups now join the owning `ProspectiveMember` and filter
+`organization_id` directly, closing the gap at the same layer as the
+feature's other by-id guards. New regression test:
+`tests/test_prospect_self_access.py::TestInterviewRouteGuard::
+test_another_orgs_interview_is_not_reachable_by_id`, run red against the
+pre-fix code and green after. 0 new OPEN/FLAGGED findings beyond this.
+MP-10 (listing half) and MP-22 (the one remaining
+`purge_inactive_prospects` site) both re-confirmed OPEN, unchanged, owner-
+accepted; MP-22's `delete_prospect_document` half was independently
+resolved within this pass's own diff window (PR #5243, 2026-12-14, already
+reflected in `docs/KNOWN_LIMITATIONS.md`) and is now marked ✅ there. Full
+write-up: [`MP-08-membership-pipeline.md`](./MP-08-membership-pipeline.md)'s
+**Pass 23** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(CI's pinned 7.4.1/26.10.1/9.0.2, already installed matching); migration
+chain single-headed (922 revisions, head `243018e18e8f`);
+`generate_schema_docs.py --check` clean; `check_route_permissions.py
+--strict` (366 routes, 0 errors, 0 warnings); scoped backend tests (`-k
+"membership_pipeline or recruitment_pause or candidate or applicant or
+prospect"`, 996 passed, 1 pre-existing environment-only skip, 0 failed);
+frontend typecheck and lint both clean (a fresh `npm ci` from the repo root
+populated `node_modules` first, no lockfile change).
+
+**Next feature:** 09 (Medical screening (PHI)) — ⬜, once this PR merges.
+
+**PR (this pass, pass 23):** branch
+`claude/security-review-membership-pipeline-p23` (the plain
+`claude/security-review-membership-pipeline` name, and the `-p22` variant,
+have both merged before for this same feature, so per CLAUDE.md Pitfall #24
+this pass used a new pass-numbered name). The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 07, Users & organizations,
+pass 22, PR #5445, merged), preserved for history</summary>
+
+**This pass's own PR, not yet open at the time of this edit — see below.**
 PR #5442 (Feature 06, Elections & ballots, pass 22) merged into `main` as
 `3fe3f5c028`. Confirmed via a fresh `gh api
 "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` run at this

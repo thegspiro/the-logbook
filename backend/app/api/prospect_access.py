@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user, user_has_permission
 from app.core.database import get_db
-from app.models.membership_pipeline import ProspectInterview
+from app.models.membership_pipeline import ProspectInterview, ProspectiveMember
 from app.models.user import User
 from app.services.prospect_access import (
     MANAGE_PERMISSIONS,
@@ -109,9 +109,20 @@ async def require_interview_access(
 ) -> ProspectAccess:
     """Editing or deleting an interview: a manager who can see the applicant
     may change any of its interviews; anyone else only their own, and only
-    while they are still assigned to the applicant."""
+    while they are still assigned to the applicant.
+
+    Resolved through its owning prospect's organization_id (ProspectInterview
+    carries none of its own, CLAUDE.md Pitfall #14a) so this dependency's own
+    lookup cannot see another organization's interview at all, rather than
+    relying only on the org-scoped service call the endpoint makes afterward.
+    """
     interview = await db.scalar(
-        select(ProspectInterview).where(ProspectInterview.id == str(interview_id))
+        select(ProspectInterview)
+        .join(ProspectiveMember, ProspectInterview.prospect_id == ProspectiveMember.id)
+        .where(
+            ProspectInterview.id == str(interview_id),
+            ProspectiveMember.organization_id == current_user.organization_id,
+        )
     )
     if interview is None:
         raise HTTPException(
