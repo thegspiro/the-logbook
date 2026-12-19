@@ -337,6 +337,9 @@ only, so they look the same on a black-only ribbon as on a colour one.
 
 ### Managing NFC ID Cards for the Department _(2026-10-25)_
 
+<!-- video: 8ey-managing-id-cards-vertical.mp4 -->
+<!-- /video -->
+
 If your department issues NFC ID cards, **ID Cards** under **Members** in the
 Administration menu (`/members/admin/id-cards`, also the **Member ID cards**
 button on Members Administration) is the one page for all of them. It needs

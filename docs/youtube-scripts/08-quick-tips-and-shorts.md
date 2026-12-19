@@ -8869,3 +8869,191 @@ offers **Finalize Attendance** instead, and **End Event** is named only in
 the 0:24 line's screen direction. **Reopen Attendance**, the edit page's
 locked type and the **This and all future events** refusal were cut for
 length. 45 seconds of narration, 49 with the end card.]**
+
+## SHORT 8EX: Copy Waiver Decisions to Your Captains
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Copying Waiver Request
+Decisions to Positions" (2026-11-13), Training)
+**Audience:** Training officers; captains and other officers who want to know
+how requests to be excused end
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **Training Administration**, **Settings & Data**
+selected and its **Session Waivers** tab open, for a training officer
+(**training.manage**). The page's heading reads **Session waiver
+requests**.]**
+
+> "Your captains can be told how each request to be excused from training
+> ends, without deciding it."
+
+**[0:06 — SCREEN: Hold on the two selected tabs, **Settings & Data** and
+**Session Waivers**.]**
+
+> "A training officer opens Session Waivers, under Training Administration,
+> Settings and Data."
+
+**[0:12 — SCREEN: Scroll to **Copy decisions to**: "Everyone holding a chosen
+position is told when a request is approved or not approved …", then
+**Training Officer**, **Captain** and **Lieutenant**, all unticked. Tick
+**Captain**.]**
+
+> "Under Copy decisions to, tick the positions to inform, like Captain."
+
+**[0:17 — SCREEN: Scroll up to **Who decides**: **Training Officer** ticked,
+**Captain** not. Back down to **Copy decisions to**.]**
+
+> "This is separate from Who decides. Ticking a position here doesn't let
+> anyone approve or deny."
+
+**[0:23 — SCREEN: Tap **Save**. The toast reads "Waiver request settings
+saved"; beside the button, "No unsaved changes".]**
+
+> "Then tap the Save button."
+
+**[0:28 — SCREEN: Signed in as Captain Taylor Brennan, **Notifications**, **My
+Notifications** tab, one unread: "Waiver request approved — Jordan Okafor,
+Hose Advancement Drill". Tap it open: "Jordan Okafor's request to be excused
+from "Hose Advancement Drill" on December 24, 2026 was approved."]**
+
+> "When a request is approved or not, each captain gets one notice: who
+> asked, which session, and the outcome."
+
+**[0:34 — SCREEN: The opened notice: its sentence, the date and time it was
+sent under the **Event** label, and **View Event** and **Pin**. No reason, no
+category.]**
+
+> "It never shows the member's reason, the category, or the note from the
+> officer who decided."
+
+**[0:43 — SCREEN: Back on **Session Waivers** as the training officer,
+**Captain** now ticked under **Copy decisions to**, its paragraph ending "The
+copy is an in-app notice; to email it too, add the positions to the Training
+Waiver Decided email template's CC positions."]**
+
+> "The copy arrives in the app. For an email as well, add the positions to
+> the Training Waiver Decided template."
+
+**Production:** new footage. `SessionWaiverSettingsPanel`
+(`frontend/src/pages/training/SessionWaiverSettingsPanel.tsx`) is the
+**Session Waivers** tab of **Settings & Data** on Training Administration
+(`?page=settings&tab=session-waivers`); its **Copy decisions to** card ticks
+positions into `cc_position_ids`, a list apart from **Who decides**
+(`approver_position_ids`), and **Save** sends the whole policy to
+`PUT /training/waivers/requests/policy`, which replaces it. After a final
+decision (approved, not approved, or the Chief's override)
+`AttendanceWaiverService._copy_decision`
+(`backend/app/services/attendance_waiver_service.py`) writes one in-app
+notice (category `attendance_waiver_cc`) to each current holder of a ticked
+position, leaving out the member and the decider: the subject "Waiver request
+approved — <member>, <session>", the sentence "<member>'s request to be
+excused from "<session>" on <date> was approved.", and a link to the
+session's event page, never the reason, category or note. It sends no email:
+`AttendanceWaiverEmails._copies` mails copies only to the **Training Waiver
+Decided** template's own CC addresses and CC positions.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed
+(`8ex-copying-decisions-to-positions`). The capture asserts exactly one
+write: `PUT /training/waivers/requests/policy` with the stored policy whole
+and only `cc_position_ids` changed, to `["pos-captain"]`. The captain's notice
+is mocked in the wording `_copy_decision` builds for an approval; the
+decision itself is not filmed. The handbook says the copy is "a notification
+and an email" sent "under the **Training officer duties** email setting"; the
+code and the settings screen say it is an in-app notice only, with email
+coming from the decided template's CC positions, so the short follows the
+code. The capture asserts the notice is labelled **Event** and the settings
+text names the **Training Waiver Decided** email template (both fixed in
+a57825408f, before the final render). The
+undone-approval notice, the deleted-position note and the business-meeting
+twin on **Meeting Attendance → Waiver settings** were cut for length. 45
+seconds of narration, 53 with the end card.]**
+
+## SHORT 8EY: Manage Every ID Card at Once
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "Managing NFC ID Cards for the
+Department" (2026-10-25), Membership)
+**Audience:** Card clerks and officers who issue NFC ID cards
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **ID Cards** (Members › ID Cards), for a member
+who holds **members.manage_id_cards**. The **Cards** tab is selected, beside
+**Coverage**, **Tap log** and **Settings**; the search box reads "Member,
+label or last 4". Scroll to Dana Smith's card: **Active**, last used this
+morning.]**
+
+> "Every ID card in your department is on one page. Under Members, open ID
+> Cards, and each card shows its status."
+
+**[0:08 — SCREEN: Tick Riya Patel's and Jordan Lee's cards. A bar appears:
+**2 selected**, **Suspend**, **Reactivate**, **Report lost**, **Revoke** and
+**Clear selection**. Scroll to Sam Ortiz's **Lost** card, whose box is
+greyed out.]**
+
+> "Tick several cards, and a bar offers Suspend, Reactivate, Report lost and
+> Revoke. A lost card can't be ticked."
+
+**[0:15 — SCREEN: Tap **Suspend**. The toast reads "2 cards updated" and both
+cards now read **Suspended**.]**
+
+> "Tap the Suspend button, and both cards stop working at once. Each card is
+> checked on its own, so one refusal doesn't stop the rest."
+
+**[0:25 — SCREEN: **Clear selection**, then Chris Reyes's card: **Suspended**,
+"Holder left — returns if they rejoin".]**
+
+> "When a member is dropped, their cards are suspended for them. If they
+> rejoin, only those cards come back."
+
+**[0:31 — SCREEN: The **Coverage** tab: "Treat a card as unused after 180
+days", "2 of 7 current members have a working card", and **Current members
+without a working card** with an **Issue card** button on each row, Riya
+Patel and Jordan Lee among them.]**
+
+> "Coverage lists current members without a working card, each with an Issue
+> card button. The two you just suspended are here now."
+
+**[0:39 — SCREEN: **Cards held by former members**: Chris Reyes, Dropped
+voluntary. Tap **Revoke**; **Revoke this card?** offers **Keep them** and
+**Revoke**. Tap **Revoke**: the toast reads "1 revoked" and the list reads
+**None**, "No leaver still holds a card."]**
+
+> "Cards held by former members already fail at every reader. Revoke closes
+> the record for good."
+
+**[0:45 — SCREEN: **Active cards not used in 180 days**: Morgan Kim, last
+used in June.]**
+
+> "And the last list finds active cards nobody has tapped in 180 days."
+
+**Production:** new footage. `MemberIdCardsAdminPage`
+(`frontend/src/modules/membership/pages/MemberIdCardsAdminPage.tsx`) is
+routed at `/members/admin/id-cards` behind **members.manage_id_cards** alone
+and is listed as **ID Cards** in the Members navigation group (and as
+**Member ID cards** on Members Administration) while the NFC ID Cards
+integration is on. `CardRosterTab` lets only active and suspended cards be
+ticked and sends every bulk action as `POST /nfc-tags/bulk-status`; the
+server (`NfcCardAdminService.bulk_update_status`) applies the lifecycle rules
+card by card and returns refusals under `failed` while the rest still change.
+A card that is not active is refused at every reader (`resolve_tag`, "Card
+not active"). `nfc_card_status_sync` suspends a member's active cards when
+they become Inactive, Suspended, Dropped (either kind) or Archived and flags
+them `autoSuspended`; returning restores only those. `CoverageTab` reads
+`GET /nfc-tags/coverage`, which counts a current member (active or
+probationary) as covered only with an **active** card.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ey-managing-id-cards`). The
+capture asserts exactly two writes, both `POST /nfc-tags/bulk-status`:
+`{ tag_ids: ["c-patel", "c-lee"], status: "suspended", revoked_reason:
+"Suspended by an officer" }` and `{ tag_ids: ["c-reyes"], status: "revoked",
+revoked_reason: "Holder is no longer a member" }`. The coverage mock is
+computed from the same card state, so the two suspended members appear in
+**Current members without a working card**, as the server would list them.
+The selection stays after **Suspend** (suspended cards can still be ticked),
+so **Clear selection** is tapped at the start of the 0:25 shot. No refusal is
+staged: the "one refusal doesn't stop the rest" line is narrated from the
+endpoint's behaviour, not shown. The **Tap log** and **Settings** tabs are
+left to SHORT 8EQ and the IT Manager guide's ID cards chapter. The handbook's
+example of an automatically suspended status, "retired", is wrong (a retired
+or on-leave member keeps a working card, `BLOCKED_MEMBER_STATUSES`), so the
+short says "dropped". 50 seconds of narration, 55 with the end card.]**

@@ -291,6 +291,8 @@ services.
 | 8eu | Pause a Shift Pattern                                                                  | Standalone    |
 | 8ev | Find the Requests You Decide                                                           | Standalone    |
 | 8ew | Run Your Own Event's Attendance                                                        | Standalone    |
+| 8ex | Copy Waiver Decisions to Your Captains                                                 | Standalone    |
+| 8ey | Manage Every ID Card at Once                                                           | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

@@ -287,6 +287,9 @@ roster can reach it. Four tabs:
 
 ### Leavers' cards suspend themselves
 
+<!-- video: 8ey-managing-id-cards-vertical.mp4 -->
+<!-- /video -->
+
 Moving a member to Inactive, Suspended, Dropped (either kind) or Archived
 suspends their active cards and flags them `auto_suspended`; returning
 restores only those. The set is the same one the tap-time refusal reads

@@ -4651,6 +4651,9 @@ log.
 
 ### Copying Waiver Request Decisions to Positions _(2026-11-13)_
 
+<!-- video: 8ex-copying-decisions-to-positions-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** training officers (`training.manage`).
 
 A department can have other officers told how each waiver request ends without
