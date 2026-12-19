@@ -4692,6 +4692,14 @@ to complete.
 - A shift that has already started is skipped.
 - A shift with nobody on it yet is not counted as reminded. A member added
   later, still before the start, gets the reminder.
+- _(2026-12-14)_ A community outreach signup sheet is reminded per
+  volunteer. One who takes a seat after the sheet's reminder went out is
+  reminded on the next check, once, and nobody already reminded is told
+  again. A volunteer who takes a seat less than an hour before the start
+  gets the signup confirmation and no reminder. _(2026-12-18)_ The
+  addresses copied on reminders are sent the full roster again whenever a
+  volunteer has joined since their last copy, including one who joined in
+  the last hour. They are not told when a volunteer leaves.
 - **The CC addresses get one roster per shift** _(2026-12-16)_. Each address
   in **CC additional email addresses** gets a single email for the shift,
   titled "Shift Roster" (or your department's own word for a shift), with the
