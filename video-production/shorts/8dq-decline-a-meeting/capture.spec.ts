@@ -324,7 +324,9 @@ test('capture 8dq-decline-a-meeting', async ({ page }) => {
 
     await shot('section', async () => {
       await expect(ask).toBeChecked();
-      const cap = section.getByText('You have used 1 of 3 waivers for 2026 (2 left). Only approved requests count.');
+      const cap = section.getByText(
+        `You have used 1 of 3 waivers for ${iso(MEETING_DAY).slice(0, 4)} (2 left). Only approved requests count.`
+      );
       await expect(cap).toBeVisible();
       await expect(
         section.getByText(/Not going does not excuse you: this meeting counts toward your attendance/)
