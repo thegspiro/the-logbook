@@ -1727,6 +1727,9 @@ It does not show member, training or event attendance figures. For those, use
 
 ## Short Links _(2026-12-04)_
 
+<!-- video: 8cb-short-links-vertical.mp4 -->
+<!-- /video -->
+
 **Who can use it:** officers with **View the department's short links and
 their click counts** (`links.view`) read the links and their clicks; **Create,
 change and delete short links** (`links.manage`) also makes and changes them.

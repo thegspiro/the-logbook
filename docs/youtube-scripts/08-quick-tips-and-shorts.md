@@ -2970,3 +2970,147 @@ is credited from the arrival time (`credited_from` in
 held to the start. The training guide's "What it changes" bullet and
 `wiki/Module-Events.md` said the opposite and were corrected with this
 short.]**
+
+---
+
+## SHORT 8CB: One Short Link for the Open House Flyer
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (Short Links, 2026-12-04, #4924)
+**Audience:** Communications officers / PIOs, community outreach managers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Short Links** (`/links`), one older link already listed
+with its clicks; tap **New link**.]**
+
+> "Put a short, easy address on your open house flyer. Open Short Links, and
+> tap the New link button."
+
+**[0:07 — SCREEN: The **New short link** dialog; the sign-up address pasted
+into **Goes to**, its hint "You can change it later without reprinting the
+short link" beneath.]**
+
+> "In Goes to, paste the long sign-up address. You can change it later
+> without reprinting the flyer."
+
+**[0:13 — SCREEN: **Label** (only your department sees it) typed as "Open
+house flyer".]**
+
+> "The Label is only for your department. Call it Open house flyer."
+
+**[0:17 — SCREEN: **Short name** typed letter by letter as `open-house`; the
+hint under it turns into "Your link will be
+https://logbook.oakville-fire.invalid/go/open-house".]**
+
+> "Now type a Short name. Under the box, the finished address appears as you
+> type. Choose it with care, because it can't be changed later."
+
+**[0:25 — SCREEN: **Expires** left blank; **Create link**; the **Link
+created** toast.]**
+
+> "Leave Expires blank to keep the link going, and tap Create link."
+
+**[0:30 — SCREEN: The list, the new **Open house flyer** card on top: **On**,
+its short address, where it goes, **0 clicks**.]**
+
+> "The new link is On, and starts at zero clicks. Each person who opens it
+> adds one, and tapping its name opens the click report."
+
+**[0:38 — SCREEN: Scrolled so the older link's **212 clicks** shows too.]**
+
+> "Don't see Short Links? It's off until an administrator turns it on, under
+> Organization Settings, Modules."
+
+**Production:** new footage. Needs **links.manage** (Communications Officer /
+PIO and Community Outreach Manager carry it) and the **Short Links** module on
+(**Organization Settings → Modules → Additional Modules**, `settings.manage`).
+The short address is built from the address the app is open at, so on camera
+it must read as the department's own `.invalid` stand-in, never the machine
+filming it. Keep the **QR code** button unpressed.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cb-short-links`). Filmed as
+planned. The capture asserts that **Create link** sends exactly
+`destination_url`, `title` and `code` (`open-house`): a blank **Expires** is
+left out of the request, not sent empty. The click count is people only — a
+chat app's link preview or a crawler is filed as an automated visit and does
+not add to it (`record_click` in
+`backend/app/services/short_link_service.py`) — hence "each person who opens
+it". The module step is spoken over the list rather than filmed. The QR code
+dialog is not opened, so no code appears.]**
+
+---
+
+## SHORT 8CC: Pause Recruitment Without Losing Applicants
+
+**Length:** 50 seconds
+**Extracted From:** Script 4, Prospective Members Pipeline (Pausing
+Recruitment, 2026-12-04)
+**Audience:** Membership and recruitment officers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Prospective Members → **Pipeline Settings**; the pipeline
+is picked from the list and the page scrolls to the **Pause Recruitment**
+card.]**
+
+> "Not taking new members for a while? Pause recruitment instead of taking
+> your form down. In Pipeline Settings, find the Pause Recruitment card."
+
+**[0:08 — SCREEN: **New applications during the pause**: **Keep new
+applications on file** (selected) and **Close the application form**, each
+with its explanation. **Close the application form** is selected.]**
+
+> "Choose what happens to new applications: keep them on file, or close the
+> application form. We'll close it."
+
+**[0:15 — SCREEN: **Also put applicants already in the pipeline on hold**,
+reading "3 applicants in progress now. On hold, they cannot be moved and get
+no reminders until recruitment re-opens." It is ticked.]**
+
+> "Tick the box to put the three applicants already in progress on hold too.
+> They can't be moved, and get no reminders."
+
+**[0:22 — SCREEN: **Message on the application form** filled in ("Our spring
+recruit class is full. Applications open again in March."), **Pause
+Recruitment**, the **Pause recruitment?** confirmation, **Pause
+recruitment**; the toast **Recruitment paused** and the card's **Recruitment
+is paused since …** notice with 3 applicants on hold.]**
+
+> "Type the message the form will show. Then tap the Pause Recruitment
+> button, and confirm."
+
+**[0:30 — SCREEN: The public Membership Application: **Applications are
+closed for now** and the department's message, with no questions and no
+Submit button.]**
+
+> "Now the application form says applications are closed for now, and shows
+> your message."
+
+**[0:39 — SCREEN: Back on the card, **Re-open Recruitment**; the **Re-open
+recruitment?** confirmation says 3 held applicants will be released and
+emailed; **Re-open recruitment**; the toast "Recruitment re-opened. Held
+applicants are being released."]**
+
+> "To resume, tap the Re-open Recruitment button. Everyone on hold goes back
+> to active, and gets an email."
+
+**Production:** new footage (Pausing Recruitment, 2026-12-04). Needs
+**Manage prospective members and pipeline** (`prospective_members.manage`)
+and a pipeline that is not a template; the card is not drawn for a template.
+The capture asserts the pause request body (`mode: "closed"`,
+`freeze_applicants: true`, the message, no re-opening date, no retention
+limit) and the re-open request.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cc-pause-recruitment`).
+Pipeline Settings opens on its pipeline list with nothing selected, so the
+pipeline is tapped first (the handbook's step 1, "choose the pipeline").
+The optional **Re-open automatically on** date and **Keep applications on
+file for (days)** limit are left blank and not narrated. The public form is
+reached by a cut, with no address on screen; the officer's toast is hidden
+for that shot. "Gets an email" is the **Recruitment Re-opened** template,
+which a department can switch off under Email Templates; an applicant whose
+status an officer changed during the pause is not brought back. "Re-open"
+was heard as "re-hope" in six takes, so the voice reads "reopen" (`speak`).
+What each choice does was checked in `RecruitmentPauseService.pause`
+(the freeze moves every Active applicant to On Hold, marked `in_progress`)
+and `MembershipPipelineService.create_prospect` (a closed pipeline refuses a
+new application).]**

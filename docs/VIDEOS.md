@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-264 videos, 0 with a link.
+266 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -436,6 +436,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8ca-volunteer-setup-vertical.mp4`: Volunteers Arrive Before the Public
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Public Outreach Request Pipeline
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Volunteer setup time _(2026-12-17)_
+- `8cb-short-links-vertical.mp4`: One Short Link for the Open House Flyer
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Short Links _(2026-12-04)_
+  - Placed in [Module-Short-Links.md](../wiki/Module-Short-Links.md) › Creating a link
+- `8cc-pause-recruitment-vertical.mp4`: Pause Recruitment Without Losing Applicants
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Pausing Recruitment _(2026-12-04)_
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Pausing recruitment
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)

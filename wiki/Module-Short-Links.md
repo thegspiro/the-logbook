@@ -10,8 +10,8 @@ is no subscription, and a link cannot be withdrawn or redirected by a company
 the department has no contract with. The short address is on the department's
 own domain, so members and the public can see who it belongs to.
 
-The module is **off by default**. Switch it on under **Settings → Modules →
-Short Links**. Added 2026-12-04.
+The module is **off by default**. Switch it on under **Organization Settings →
+Modules → Additional Modules**, where it is listed as **Short Links**. Added 2026-12-04.
 
 ---
 
@@ -30,6 +30,9 @@ Short Links**. Added 2026-12-04.
   [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md#short-links-a-new-module-a-go-location-and-a-daily-clean-up-task-2026-12-04).
 
 ## Creating a link
+
+<!-- video: 8cb-short-links-vertical.mp4 -->
+<!-- /video -->
 
 Open **Short Links** in the navigation (`/links`) and choose **New link**.
 A member-facing walkthrough is in

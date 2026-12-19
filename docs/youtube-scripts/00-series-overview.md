@@ -217,6 +217,8 @@ services.
 | 8az | Your Department Already Has a Compliance Box                                           | Script 7      |
 | 8bz | Your Emails Follow Dark Mode                                                           | Script 7      |
 | 8ca | Volunteers Arrive Before the Public                                                    | Script 4      |
+| 8cb | One Short Link for the Open House Flyer                                                | Standalone    |
+| 8cc | Pause Recruitment Without Losing Applicants                                            | Script 4      |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

@@ -2396,6 +2396,26 @@
       "heading": "## Public Outreach Request Pipeline"
     }
   ],
+  "8cb-short-links": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "## Short Links _(2026-12-04)_"
+    },
+    {
+      "file": "wiki/Module-Short-Links.md",
+      "heading": "## Creating a link"
+    }
+  ],
+  "8cc-pause-recruitment": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "### Pausing Recruitment _(2026-12-04)_"
+    },
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "### Pausing recruitment"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
