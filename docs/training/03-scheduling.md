@@ -5338,6 +5338,9 @@ are not shown.
 
 #### Which shifts you can open _(2026-12-15)_
 
+<!-- video: 8cm-shifts-you-can-open-vertical.mp4 -->
+<!-- /video -->
+
 | Who                                                        | Sees on the calendar and lists, and can open                                            |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | **Manage schedules** or **Assign members to shifts**       | Every shift                                                                             |
@@ -5347,7 +5350,9 @@ are not shown.
 - **A member who can assign sees every shift.** Before, someone with **Assign
   members to shifts** but not **Manage schedules** saw only the shifts they
   could sign up for themselves, so they could staff shifts they could not
-  find on the schedule.
+  find on the schedule. The **Open Shifts** tab is the exception: it lists
+  shifts with an open seat you could take yourself, unless you hold **Manage
+  schedules**, which shows every open shift.
 - **A shift's crew, check-in times and calls open only with the shift.** A
   member who cannot open a shift is refused its crew list, attendance and
   calls too, with _"You are not eligible to view this shift"_. Before, those

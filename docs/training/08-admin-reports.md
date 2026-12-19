@@ -1972,9 +1972,15 @@ Logbook.)_
 
 #### Previewing the website _(2026-12-10)_
 
-**Preview website** sits under **Publish the website** on the settings
-screen. It opens the website in a new browser tab, whether or not it is
-published, so you can check how it looks before the public sees it.
+<!-- video: 8cn-preview-website-vertical.mp4 -->
+<!-- /video -->
+
+**Preview website** sits under the **Publish the website** switch, at the top
+of the settings screen in the card headed "The website is set to not
+published" (or "…set to published"). The switch carries no printed label of
+its own; a screen reader announces it as **Publish the website**. It opens
+the website in a new browser tab, whether or not it is published, so you can
+check how it looks before the public sees it.
 
 - **It shows the settings as they were last saved.** Press **Save changes**
   first: while the screen has unsaved changes, the hint beside the button

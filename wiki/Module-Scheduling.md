@@ -154,6 +154,9 @@ An empty department's board says shifts have not been published yet.
 
 ## Signing Up and Eligibility
 
+<!-- video: 8cm-shifts-you-can-open-vertical.mp4 -->
+<!-- /video -->
+
 ### Signing up
 
 <!-- video: 8ah-claim-shift-vertical.mp4 -->
@@ -1604,7 +1607,9 @@ owner's 2026-12-15 decisions are in
 under "Scheduling — Found by the Line-by-Line Review, Pass 10".
 
 **Who can open a shift** (#5257). `scheduling.manage` and `scheduling.assign`
-see every shift on the calendar and lists; the outreach manager's
+see every shift on the calendar and lists (except `GET /shifts/open`, which
+gives the department-wide view to `scheduling.manage` alone and everyone else
+the shifts with a seat they could claim); the outreach manager's
 `scheduling.assign_outreach` sees every signup sheet. Anyone else sees a
 shift they hold a seat on, are the officer of, or could sign up for. A
 shift's crew, attendance and calls answer only for a shift the caller can

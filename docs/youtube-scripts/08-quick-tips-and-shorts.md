@@ -3681,3 +3681,307 @@ PayPal link (refused, 422); the second carrying `enabled`, `show_support` and
 message does not have, and the form also lists it under "These could not be
 saved". The boxes' own hints show the app's example addresses at PayPal,
 Venmo and Zeffy.]**
+
+---
+
+## SHORT 8CL: How Much Members See of Their Screenings
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (Handbook 13, What Members See of Their Own Screenings, 2026-12-14)
+**Audience:** Medical officers, chiefs, members
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Medical Screening, **Info Page** tab, as a medical officer:
+the card **What members see about their own screenings**, its sentence
+"Applies to each member's dashboard and physicals page. It never shows one
+member anything about another.", and the three choices, **Requirements and
+due dates** selected.]**
+
+> "How much should members see of their own screenings? On the Medical
+> Screening Info Page tab, pick one of three."
+
+**[0:06 — SCREEN: A member's **Physicals** page. **Your physicals**: "You are
+cleared for duty.", **Annual Physical** and **Drug Screening**, each "Up to
+date until …" with **Set date** and **Mark done**. No record or result.]**
+
+> "Requirements and due dates is the default. Members see what applies to them
+> and when it is due, and can book or mark it done. Never a result."
+
+**[0:15 — SCREEN: Back on the officer's card: tap **Full record**, then
+**Save**; "Saved what members see".]**
+
+> "Choose Full record, and tap Save. It applies to every member at once."
+
+**[0:20 — SCREEN: The member's **Physicals** page again. Under the same list,
+**Your records**: "Annual Physical — Passed", "Completed … — expires … —
+Oakville Occupational Health", "Fit for full duty. No restrictions." and a
+note; "Drug Screening — Passed" below it.]**
+
+> "Now Your records also lists their own results, provider and notes. Each
+> time they open it, that is written to the audit log."
+
+**[0:28 — SCREEN: The officer's card: tap **Determination only**, then
+**Save**; "Saved what members see".]**
+
+> "Or choose Determination only, and save it the same way."
+
+**[0:33 — SCREEN: The member's **Physicals** page: **Your physicals** holds
+only "You are cleared for duty." No requirement, no date, no button.]**
+
+> "Members then see just whether they are cleared for duty. No dates and no
+> booking: your medical officer does that."
+
+**[0:40 — SCREEN: The officer's card, its sentence "It never shows one member
+anything about another."]**
+
+> "Whichever you choose, no member ever sees anyone else's."
+
+**Production:** new footage, cutting between a medical officer (needs
+**medical_screening.manage** to change the choice; **.view** alone shows it
+greyed out) and an ordinary member with no medical-screening permission. The
+Annual Physical is marked Required for duty, so the duty line shows at every
+level; with no marked requirement applying, **Determination only** shows the
+member no box at all. Short 8CF covers booking and marking done, and 8CJ
+**Required for duty**, so neither is repeated. Every name, date and result is
+invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cl-my-screenings`). Runs 48
+seconds with the end card. The Full record line carries "It applies to every
+member at once" (the setting is one per department) so the save and the cut
+to the member's page fit inside it. Each cut between the officer and the member is a
+reload made off camera while the previous screen holds. The member's records
+come from `GET /medical-screening/my/records`, which the mocked server answers
+with 403 unless the level is Full record, as `list_my_records` does; the
+capture asserts the member's page reads it under Full record and not under
+the other two, and that under Determination only the box has no list item and
+no button. It asserts two writes: `PUT /medical-screening/settings` with
+exactly `{ "member_view": "full" }`, then exactly `{ "member_view":
+"determination" }`, each answered "Saved what members see". The audit-log
+claim is narrated from `list_my_records` (`medical_screening.my_records_viewed`),
+not shown.]**
+
+---
+
+## SHORT 8CM: Why a Shift Isn't on Your Schedule
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (Handbook 3, Which shifts you can open, 2026-12-15)
+**Audience:** Every member; scheduling officers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A firefighter's **Schedule** tab: **Shift Scheduling**,
+then the week board, Engine 1 every day and no Rescue 1.]**
+
+> "Not every shift in the department is on your schedule. You see the ones
+> you're allowed to open."
+
+**[0:05 — SCREEN: The week board's legend, **You're on it** among the
+colours.]**
+
+> "That's a shift you hold a seat on, one you're the named officer of, or one
+> with a seat you could sign up for."
+
+**[0:12 — SCREEN: Wednesday tapped: Engine 1 with both Firefighter seats
+filled, an **Open seat** for **Driver/Operator**, and "The open seats need a
+qualification you do not hold yet."]**
+
+> "Wednesday is here because it has Firefighter seats. The only open seat is
+> Driver Operator, and you aren't cleared for that."
+
+**[0:19 — SCREEN: Thursday tapped: an open **Firefighter** seat; **Take a
+seat on this shift**; "Seat claimed." and **You're on the roster**.]**
+
+> "Thursday has an open Firefighter seat. Tap Take a seat on this shift, and
+> it's yours."
+
+**[0:25 — SCREEN: **My Shifts** → **Past**: a Rescue 1 shift the member
+checked in to, **12h credited**.]**
+
+> "Checking in doesn't open a shift. In My Shifts, under Past, your hours
+> still count."
+
+**[0:31 — SCREEN: Its details: "You are not eligible to view this shift",
+**Crew** "Not loaded", "The crew could not be loaded, so who is on this shift
+is not shown." and "The calls could not be loaded, so the calls logged on this
+shift are not shown."]**
+
+> "But if you couldn't have signed up for it, its crew isn't shown."
+
+**[0:39 — SCREEN: An officer holding **Assign members to shifts** on the same
+week: Saturday shows Engine 1 and Rescue 1, Rescue 1 reading "You are not
+cleared for any seat on this shift."; its **Shift details** with **Assign
+someone**.]**
+
+> "Officers who can assign members see every shift, like Rescue 1, so they can
+> staff seats they couldn't take themselves."
+
+**Production:** new footage (#5257). The member holds only **scheduling.view**
+and is cleared for Firefighter alone; the officer holds **scheduling.view**
+and **scheduling.assign**, not **scheduling.manage**. Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cm-shifts-you-can-open`). Runs
+52 seconds with the end card. The rule is the backend's
+(`_member_visible_shifts` and `get_member_visible_shifts`, eligibility from
+`ShiftEligibilityService.get_eligible_positions_bulk`), so the capture serves
+the member's week without Rescue 1 and the officer's with it, and answers the
+bulk eligibility check with Firefighter for Engine 1 and nothing for Rescue 1.
+Wednesday stays on the member's week although its only open seat is the
+driver's: eligibility is intersected with the shift's seats whether or not
+they are filled. The check-in shift's detail, crew, attendance and calls each
+answer 403 "You are not eligible to view this shift", as `_visible_shift`
+does. The panel shows that once as a single toast, reads **Crew** "Not
+loaded", and says the calls could not be loaded, with no **Log Call**; the
+capture asserts all four. The check-in line is split in two shots so the
+narration runs while My Shifts and the details load. Rescue 1's apparatus
+brings no riding positions, so its details show a plain **Crew Roster** with
+**Assign someone** rather than a crew board, then the sign-up note naming
+rank, qualifications and completed training. The capture asserts one write:
+`POST /scheduling/shifts/<Thursday's Engine 1>/signup` with `{ "position":
+"firefighter" }`.]**
+
+---
+
+## SHORT 8CN: Preview Your Website Before It Goes Live
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (Handbook 8, Previewing the website, 2026-12-10)
+**Audience:** Chiefs, officers who run the department's public website
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Public Website** settings (`/admin/public-website`), the
+website not published: the card headed "The website is set to not
+published", its switch off, and **Preview website** under it with the hint
+"See the website as a visitor would, whether or not it is published. Only
+members who manage the website can open it."]**
+
+> "Want to check your public website before anyone else can see it? In Public
+> Website settings, Preview website sits right under the switch that publishes
+> it."
+
+**[0:09 — SCREEN: **Tagline** changed from "Serving Oakville since 1952" to
+"Neighbors serving neighbors"; back at the button, the hint now reads "The
+preview shows the settings as they were last saved, not the changes on this
+screen."]**
+
+> "Change the tagline, and the hint beside the button changes. The preview
+> shows the settings as they were last saved."
+
+**[0:16 — SCREEN: **Save changes**; "Saved. The website is not
+published."]**
+
+> "So press Save changes first. The website itself stays switched off."
+
+**[0:22 — SCREEN: **Preview website** pressed. The website's home page opens:
+the department's name and the new tagline.]**
+
+> "Now press Preview website. Your home page opens in a new tab, with the new
+> tagline, whether or not the website is published."
+
+**[0:31 — SCREEN: The band across the top: "Preview of the website. The
+website is switched off, so the public cannot see any of it."]**
+
+> "A band across the top says it is a preview, and that the public cannot see
+> any of it while the website is switched off."
+
+**[0:38 — SCREEN: The menu reads **Home**, **About**, **Contact**, with no
+page that is switched off; **About** is followed and opens inside the
+preview, the band still across its top.]**
+
+> "Links between pages stay inside the preview. Pages you switched off are
+> left out, just as they would be on the live site."
+
+**Production:** new footage. Needs **settings.manage** and the Public
+Information module. The preview shows the settings as last saved; only the
+website's own Publish switch is set aside. Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cn-preview-website`). Runs 50
+seconds with the end card. The switch has no visible label: "Publish the
+website" is its accessible name only, so the narration calls it "the switch
+that publishes it". A recording follows one browser tab, so the capture
+answers the app's `window.open('', '_blank')` with the same window and
+`openPreview` then points it at `/api/v1/public-site/preview/` exactly as it
+would the new tab; on screen the settings page is replaced by the preview. The
+capture asserts that the tab was asked for as `('', '_blank')`, that the app
+made its one `GET /public-site/settings` before the preview loaded, and one
+write: `PUT /public-site/settings` with `enabled: false` and `tagline:
+"Neighbors serving neighbors"`. Every previewed page comes from the backend's
+own code (`preview_site.py` beside the capture): each request passes the
+preview's own dependency (`_previewing`) and the website's own `_site`, which
+sets the Publish switch aside for a preview, and is the handler's output with
+its headers, including the preview's `Content-Security-Policy`. Events and
+News are off, so the menu holds Home, About and Contact. No address is shown
+on screen.]**
+
+---
+
+## SHORT 8CO: Who Can See a Skill Sheet
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (Handbook 9, Who can see a sheet, 2026-12-12)
+**Audience:** Training officers; members tested on a restricted sheet
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A training officer on **Edit Template** for a published
+pump-operations sheet: **Template Settings**, **Visibility** reading **All
+Members**, and its hint "Controls who can see this test. Officers always have
+full access."]**
+
+> "Who can see a skill sheet? That's Visibility. All Members, the default,
+> shows it to every member. Officers always see every sheet."
+
+**[0:08 — SCREEN: **Visibility** changed to **Officers Only**.]**
+
+> "Officers Only keeps it to training officers. A member never sees it, even
+> when they are the one being tested."
+
+**[0:15 — SCREEN: **Visibility** changed to **Assigned Members Only**.]**
+
+> "Assigned Members Only also shows it to the candidate: any member tested on
+> this sheet, whatever that test's status."
+
+**[0:22 — SCREEN: Down past the sections, **Save Changes**; "Template
+updated".]**
+
+> "Scroll down and tap the Save Changes button."
+
+**[0:26 — SCREEN: A member with no training permission who was the candidate
+on a test from the sheet: **Skills Testing** lists it; tapping it opens the
+start screen on **Practice Run**, with themselves under **Select
+Candidates**.]**
+
+> "This member was tested on it, so it's on their Skills Testing page, and
+> they can run a practice test on themselves."
+
+**[0:35 — SCREEN: They remove themselves and pick a colleague. A warning
+appears: "This skill sheet is for assigned members only, so only an officer
+can test someone else on it. You can still practise it yourself."]**
+
+> "But they can't pass it on. Choose a colleague as the candidate, and only an
+> officer can test someone else on this sheet."
+
+**[0:42 — SCREEN: Another member's **Skills Testing** page, without the
+sheet.]**
+
+> "Every other member below officer never sees the sheet at all."
+
+**Production:** new footage (owner decision of 2026-12-12). The officer holds
+**training.manage**; both members hold only **training.view**. The member
+lists follow `list_templates` (`_assigned_template_ids` in
+`backend/app/api/v1/endpoints/skills_testing.py`): an assigned-only sheet
+appears for a member a skills test names as the candidate, whatever that
+test's status, and for no other member below officer. Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8co-who-sees-a-sheet`). Runs 53
+seconds with the end card. The builder's three options are **All Members**,
+**Officers Only** and **Assigned Members Only**, under the hint "Controls who
+can see this test. Officers always have full access."; a published sheet's
+save button at the foot of the form is **Save Changes**. The capture asserts
+one write: `PUT /training/skills-testing/templates/<sheet>` with `visibility:
+"assigned_only"` (and the sheet's other settings unchanged). The member half
+is one fixture user whose `/auth/me` loses **training.manage** off camera,
+not a second sign-in. Tapping the sheet opens the start screen at once, so the
+list shows only briefly. **Begin Practice** is disabled while the warning
+shows, which is asserted rather than filmed (it sits below **Notes**), and no
+test is created. The read-only **View** page names the third option **Assigned
+Only** and the templates list badges it **Assigned**, not the builder's
+**Assigned Members Only**.]**

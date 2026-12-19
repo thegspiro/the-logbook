@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-274 videos, 0 with a link.
+278 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -467,6 +467,18 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8ck-support-page-vertical.mp4`: Turn On the Support Page
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Support page _(2026-12-02)_
   - Placed in [Public-Website.md](../wiki/Public-Website.md) › Setting it up (officers)
+- `8cl-my-screenings-vertical.mp4`: How Much Members See of Their Screenings
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › What Members See of Their Own Screenings _(2026-12-14)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4b. What members see of their own _(2026-12-14)_
+- `8cm-shifts-you-can-open-vertical.mp4`: Why a Shift Isn't on Your Schedule
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Signing Up and Eligibility
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Which shifts you can open _(2026-12-15)_
+- `8cn-preview-website-vertical.mp4`: Preview Your Website Before It Goes Live
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Previewing the website _(2026-12-10)_
+  - Placed in [Public-Website.md](../wiki/Public-Website.md) › Setting it up (officers)
+- `8co-who-sees-a-sheet-vertical.mp4`: Who Can See a Skill Sheet
+  - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Building a skill sheet
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Who can see a sheet _(2026-12-12)_
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)

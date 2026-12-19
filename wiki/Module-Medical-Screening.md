@@ -362,6 +362,9 @@ applicable requirement sees no box.
 
 ### 4b. What members see of their own _(2026-12-14)_
 
+<!-- video: 8cl-my-screenings-vertical.mp4 -->
+<!-- /video -->
+
 Owner decision 2026-12-14. **Info Page → What members see about their own
 screenings** (`.manage` to change; others see it greyed) sets one of three
 levels for the whole department. It never shows one member another's.

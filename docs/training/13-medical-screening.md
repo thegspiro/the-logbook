@@ -885,6 +885,9 @@ What happens:
 
 ### What Members See of Their Own Screenings _(2026-12-14)_
 
+<!-- video: 8cl-my-screenings-vertical.mp4 -->
+<!-- /video -->
+
 **Who can change it:** roles that can **manage** member medical screenings.
 Roles that can only view see the choice greyed out.
 

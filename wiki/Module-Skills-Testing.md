@@ -58,6 +58,9 @@ Training Administration is `/training/admin`, which requires `training.manage`.
 | Delete an **official** result                               | Nobody — it is voided instead                                               |
 | Set the department's disclosure defaults                    | `training.manage` or `training.configure`                                   |
 
+A member starts a test only on a sheet they can see, and on an **Assigned
+Members Only** sheet, below officer, only with themselves as the candidate.
+
 A member who opens a test they are not party to gets **"not found"**, not
 "forbidden": telling someone a record exists that they may not read is itself
 a disclosure.
@@ -69,14 +72,18 @@ a disclosure.
 <!-- video: 15-skills-01-sheet.mp4 -->
 <!-- /video -->
 
+<!-- video: 8co-who-sees-a-sheet-vertical.mp4 -->
+<!-- /video -->
+
 **Training Administration → Evaluations → Skills Test Templates → New Template** (or
 **Add from library** to copy a ready-made starter sheet).
 
 1. **Template settings** — name, category, visibility (**All Members**,
    **Officers Only** or **Assigned Members Only** — a member sees an
-   assigned-only sheet once a skills test on it names them as the candidate;
-   before 2026-12-12 it behaved as **Officers Only**), description, optional
-   **Global Time Limit (minutes)**, **Passing Percentage (%)**, optional
+   assigned-only sheet once a skills test on it names them as the candidate,
+   and below officer may start a test on it only with themselves as the
+   candidate; before 2026-12-12 it behaved as **Officers Only**), description,
+   optional **Global Time Limit (minutes)**, **Passing Percentage (%)**, optional
    **Valid for (months)** (1–120), tags, and two scoring switches:
    - **Require all critical criteria to pass** — any failed critical step fails
      the test whatever the score.

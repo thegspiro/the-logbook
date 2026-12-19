@@ -2500,6 +2500,46 @@
       "heading": "## Setting it up (officers)"
     }
   ],
+  "8cl-my-screenings": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### What Members See of Their Own Screenings _(2026-12-14)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 4b. What members see of their own _(2026-12-14)_"
+    }
+  ],
+  "8cm-shifts-you-can-open": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Which shifts you can open _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Signing Up and Eligibility"
+    }
+  ],
+  "8cn-preview-website": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### Previewing the website _(2026-12-10)_"
+    },
+    {
+      "file": "wiki/Public-Website.md",
+      "heading": "## Setting it up (officers)"
+    }
+  ],
+  "8co-who-sees-a-sheet": [
+    {
+      "file": "docs/training/09-skills-testing.md",
+      "heading": "#### Who can see a sheet _(2026-12-12)_"
+    },
+    {
+      "file": "wiki/Module-Skills-Testing.md",
+      "heading": "## Building a skill sheet"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
