@@ -775,6 +775,14 @@ certain meeting types.
 - **A tier row not set yet** reads _"Not set yet, so these members are judged
   by the (status) row"_. It follows the status the tier's **Counts as** names.
   Change anything on it to give the tier its own rules.
+- **May vote set to No** hides the rest of the row: a type that may not vote
+  has no waiting period or attendance to meet.
+- **Counted from** starts at **Joining the department** when you add a waiting
+  period.
+- **The election's own Eligibility section** _(2026-12-19)_ lists the same rows,
+  in the same order and with your tiers' names, as Election Settings. Before
+  that it listed only the types the election's rules already named, so a tier
+  added later had no row there and the "Not set yet" note never appeared.
 
 **Where they come from.** A new election copies the rules for its **Kind of
 vote** from

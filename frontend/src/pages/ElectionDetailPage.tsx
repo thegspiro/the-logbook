@@ -2047,6 +2047,7 @@ export const ElectionDetailPage: React.FC = () => {
                   <ElectionEligibilityRulesPanel
                     key={`${election.status}:${election.meeting_kind ?? MeetingKind.REGULAR}:${JSON.stringify(election.eligibility_rules ?? null)}`}
                     election={election}
+                    voterRows={eligibilitySettings?.voter_rows}
                     onUpdate={(updated) => {
                       setElection(updated);
                       setRosterVersion((v) => v + 1);
