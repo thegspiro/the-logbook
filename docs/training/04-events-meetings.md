@@ -300,9 +300,9 @@ Your dietary restrictions and accessibility needs live on your profile, under
 Every RSVP form starts with them, and whatever you send on an RSVP becomes the
 saved value; clearing a box on an RSVP clears it on your profile too. Only an
 RSVP of **Going** or **Maybe** sends them, and dietary restrictions only where
-the event asks. The copy on your profile is encrypted at rest; the copy kept
-with each RSVP is not (whether to encrypt it too is an open decision, EV-32 in
-`docs/KNOWN_LIMITATIONS.md`). Both are shown only to the people running
+the event asks. Both copies are encrypted at rest: the one on your profile
+and the one kept with each RSVP _(2026-12-18, EV-32 in
+`docs/KNOWN_LIMITATIONS.md`)_. Both are shown only to the people running
 an event you RSVP **Going** or **Maybe** to (never to other members), and
 removed if your account is anonymized. _(2026-12-03)_ **Event Needs** says this in a note
 headed **Shared with the people running an event**, and adds that both boxes
