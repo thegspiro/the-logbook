@@ -1024,9 +1024,9 @@ lifecycle change.
 
 Approval asked for **before** a member spends, to be paid back later (EMT
 school, say). Five planned changes: the first covered request types, filing
-and approval; the second (2026-12-18) the budget hold. Completion, payout,
-expiry and service commitments are not built, so an approved request pays
-nothing yet.
+and approval; the second (2026-12-18) the budget hold; the third, in parts,
+the completion claim (2026-12-18), then payout and expiry. Payout, expiry and
+service commitments are not built, so an approved request pays nothing yet.
 
 - **Models** (`app/models/reimbursement_request.py`, migration
   `5999bec5c672`, three new tables): `ReimbursementRequestType` (name unique
@@ -1086,14 +1086,39 @@ nothing yet.
   - The line's activity lists a held request as `reimbursement_request`,
     encumbered. An approved request does not yet hold the year's lock back:
     nothing pays it until the payout change.
+- **Completion claim** (`app/services/reimbursement_request_completion.py`,
+  migration `243018e18e8f`; owner decisions 2026-12-16). A type's
+  `completion_questions` are `[{label, kind: yes_no | number | date,
+required, proof_required}]`. Once approved, the member answers them
+  (`POST …/{id}/completion`); each answer is read against its kind (`yes` /
+  `no`, a number up to 1,000,000 with four decimals, an ISO date) and stored
+  with the question's label and kind, so a later edit to the type does not
+  rewrite it. A question with `proof_required` needs a file attached after
+  approval under its label (`ReimbursementRequestDocument.for_completion`); a
+  filing document of the same name does not count. The request stays
+  `approved`; `completion_state` is `claimed`, then `verified` by anyone with
+  `finance.manage` (`…/completion/verify`), or back to null with
+  `completion_return_reason` (`…/completion/return`), after which the member
+  may fix it and claim again. Neither the member nor whoever sent the claim
+  (`completion_claimed_by`, which may be a finance manager claiming for the
+  member) verifies or returns it, and a decision carries the
+  `completion_claim_number` the reviewer read, so a page left open on an
+  earlier claim is refused rather than deciding the new one. A manager may
+  claim for a member only while another finance manager could check it. A
+  claim emails the other `finance.manage` holders (`FINANCE_DUTIES`); a verification or
+  return emails the member (`FINANCE_REQUESTS`). The detail response carries
+  `can_claim`, `can_verify`, `can_attach`, `missing_proof` and each file's
+  `can_remove`, which the page shows rather than works out. The type's own
+  completion approval chain (the plan's other option) is not built.
 - **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
   `GET /finance/reimbursement-types` (`finance.request`, `.view` or
   `.manage`), `POST`/`PUT`/`DELETE` (`finance.manage`; delete is 409 while
   requests use the type); `GET /finance/reimbursement-requests` (a caller
   without `finance.view`/`.manage` sees only their own), create, update
   (draft only), submit, cancel (requester while open, or `finance.manage`),
-  attach (requester while draft or pending; `finance.manage` while open) and
-  detach (draft only).
+  attach (requester while draft or pending, or approved with no claim sent;
+  `finance.manage` while open), detach (draft only, or proof before the claim
+  is sent) and the three completion endpoints above.
 - **Documents**: a file attached to a request past draft cannot be deleted
   from Documents ("This document is attached to reimbursement request …,
   which is past draft; the request keeps it as its record, so it cannot be

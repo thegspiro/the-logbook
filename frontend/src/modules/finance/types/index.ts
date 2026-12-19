@@ -2308,6 +2308,51 @@ export interface ReimbursementDocumentDefinition {
   nonPreferredOnly: boolean;
 }
 
+export const ReimbursementCompletionKind = {
+  YES_NO: 'yes_no',
+  NUMBER: 'number',
+  DATE: 'date',
+} as const;
+export type ReimbursementCompletionKind =
+  (typeof ReimbursementCompletionKind)[keyof typeof ReimbursementCompletionKind];
+
+export const REIMBURSEMENT_COMPLETION_KIND_LABELS: Record<ReimbursementCompletionKind, string> = {
+  yes_no: 'Yes or no',
+  number: 'Number',
+  date: 'Date',
+};
+
+/** A question asked when the member claims the course is done. */
+export interface ReimbursementCompletionQuestionDefinition {
+  label: string;
+  kind: ReimbursementCompletionKind;
+  required: boolean;
+  /** A file must be attached under this question's label before the claim is sent. */
+  proofRequired: boolean;
+}
+
+/** As a type stores it: snake_case. */
+export interface ReimbursementStoredCompletionQuestion {
+  label: string;
+  kind: ReimbursementCompletionKind;
+  required?: boolean;
+  proof_required?: boolean;
+}
+
+/** One answer as a claim stores it: `yes`/`no`, a number or an ISO date, as text. */
+export interface ReimbursementCompletionAnswer {
+  label: string;
+  kind: ReimbursementCompletionKind;
+  value: string | null;
+}
+
+export const ReimbursementCompletionState = {
+  CLAIMED: 'claimed',
+  VERIFIED: 'verified',
+} as const;
+export type ReimbursementCompletionState =
+  (typeof ReimbursementCompletionState)[keyof typeof ReimbursementCompletionState];
+
 export interface ReimbursementGate<T> {
   value: T;
   mode: ReimbursementGateMode;
@@ -2346,6 +2391,7 @@ export interface ReimbursementRequestTypeRecord {
   /** Stored snake_case: `{label, required, non_preferred_only}`. */
   documents: { label: string; required?: boolean; non_preferred_only?: boolean }[];
   gates: ReimbursementStoredGates;
+  completionQuestions: ReimbursementStoredCompletionQuestion[];
   /** Requests filed under it; reported to `finance.manage` only. */
   requestCount: number;
   createdAt: string;
@@ -2363,6 +2409,7 @@ export interface ReimbursementTypePayload {
   preferredVendors?: string[];
   documents?: ReimbursementDocumentDefinition[];
   gates?: ReimbursementGatesPayload | null;
+  completionQuestions?: ReimbursementCompletionQuestionDefinition[];
 }
 
 export interface ReimbursementCostLine {
@@ -2379,11 +2426,15 @@ export interface ReimbursementGateResult {
 export interface ReimbursementAttachment {
   id: string;
   label?: string | null;
+  /** Proof for the completion claim, added after approval. */
+  forCompletion: boolean;
   documentId: string;
   fileName?: string | null;
   fileUrl: string;
   uploadedBy?: string | null;
   createdAt: string;
+  /** Whether the viewer may take it off the request now. */
+  canRemove: boolean;
 }
 
 export interface MemberYearRequest {
@@ -2435,6 +2486,18 @@ export interface ReimbursementRequestRecord {
   firstApprovedBy?: string | null;
   firstApprovedAt?: string | null;
   denialReason?: string | null;
+  /** `claimed` while finance checks the claim, `verified` once it has; null before a claim or after one is sent back. */
+  completionState?: ReimbursementCompletionState | null;
+  completionAnswers: ReimbursementCompletionAnswer[];
+  completionClaimedAt?: string | null;
+  /** Who sent the claim: the member, or a finance manager for them. */
+  completionClaimedBy?: string | null;
+  /** Which claim this is; a verify or send-back names the one read. */
+  completionClaimNumber: number;
+  completionVerifiedAt?: string | null;
+  completionVerifiedBy?: string | null;
+  /** Why the last claim was sent back. */
+  completionReturnReason?: string | null;
   createdAt: string;
   updatedAt: string;
   // Detail responses only.
@@ -2450,6 +2513,14 @@ export interface ReimbursementRequestRecord {
   otherRequestsThisYear: MemberYearRequest[];
   approvalSteps: ApprovalStepRecord[];
   awaitingSecondApproval: boolean;
+  /** The type's questions as they stand, for the claim form. */
+  completionQuestions: ReimbursementStoredCompletionQuestion[];
+  /** Questions that need proof and have no file yet. */
+  missingProof: string[];
+  canClaim: boolean;
+  canVerify: boolean;
+  /** Whether the viewer may attach a file now. */
+  canAttach: boolean;
   canEdit: boolean;
   canSubmit: boolean;
   canCancel: boolean;

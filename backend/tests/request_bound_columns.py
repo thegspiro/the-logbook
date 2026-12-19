@@ -386,6 +386,8 @@ COLUMN_BACKED = [
     "app.schemas.org_chart:OrgChartNodeMove.position=InventoryItemPin.position",
     # app.schemas.organization
     "app.schemas.organization:MembershipTier.sort_order=AdminHoursCategory.sort_order",
+    # app.schemas.reimbursement_request
+    "app.schemas.reimbursement_request:CompletionDecision.claim_number=ReimbursementRequest.completion_claim_number",
     # app.schemas.reports
     "app.schemas.reports:SavedReportCreate.schedule_day=SavedReport.schedule_day",
     "app.schemas.reports:SavedReportUpdate.schedule_day=SavedReport.schedule_day",

@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.api.dependencies import PaginationParams
+from app.api.dependencies import PaginationParams, user_has_permission
 from app.core.utils import list_within_detail_limit
 from app.models.finance import (
     ApprovalChain,
@@ -38,6 +38,7 @@ from app.models.finance import (
     FiscalYear,
 )
 from app.models.reimbursement_request import (
+    CompletionState,
     ReimbursementRequest,
     ReimbursementRequestDocument,
     ReimbursementRequestStatus,
@@ -45,9 +46,11 @@ from app.models.reimbursement_request import (
 )
 from app.models.user import User
 from app.schemas.reimbursement_request import (
+    CompletionClaim,
     ReimbursementTypeCreate,
     ReimbursementTypeUpdate,
 )
+from app.services.finance_approver_matching import ApproverDirectory
 from app.services.finance_budget_access import assert_may_charge
 from app.services.finance_service import (
     FinanceEntityNotFoundError,
@@ -59,12 +62,20 @@ from app.services.reimbursement_request_budget import (
     release_hold,
     settle_line,
 )
+from app.services.reimbursement_request_completion import (
+    awaiting_verification,
+    may_review_claim,
+    missing_proof,
+    open_to_claim,
+    read_answers,
+)
 from app.services.reimbursement_request_gates import (
     COUNTED_STATUSES,
     GATE_BLOCK,
     GateResult,
     evaluate_gates,
 )
+from app.services.suspension_policy import is_suspended
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 
@@ -296,6 +307,11 @@ class ReimbursementRequestService:
             data["preferred_vendors"] = list(payload.preferred_vendors or [])
         if "gates" in data:
             data["gates"] = payload.gates.stored() if payload.gates else {}
+        if "completion_questions" in data:
+            data["completion_questions"] = [
+                question.model_dump()
+                for question in (payload.completion_questions or [])
+            ]
         return data
 
     async def create_type(
@@ -313,6 +329,7 @@ class ReimbursementRequestService:
             documents=data.pop("documents", []),
             preferred_vendors=data.pop("preferred_vendors", []),
             gates=data.pop("gates", {}),
+            completion_questions=data.pop("completion_questions", []),
             **data,
         )
         self.db.add(request_type)
@@ -804,6 +821,134 @@ class ReimbursementRequestService:
         return cancelled
 
     # ========================================
+    # Completion claim
+    # ========================================
+
+    async def _reloaded(self, request_id: str, org_id: str) -> ReimbursementRequest:
+        found = await self.get_request(request_id, org_id)
+        if found is None:
+            raise RuntimeError("Reimbursement request not found after the change")
+        return found
+
+    async def claim_completion(
+        self,
+        request_id: str,
+        org_id: str,
+        payload: CompletionClaim,
+        claimer_id: str,
+        *,
+        requester_scope: Optional[str],
+    ) -> ReimbursementRequest:
+        """The member says the course is done, with the type's answers and
+        proof. A claim sent back may be made again. A finance manager may
+        claim for the member, and is then recorded as the claim's author."""
+        request = await self.get_request(
+            request_id, org_id, for_update=True, restrict_to_user=requester_scope
+        )
+        if request is None:
+            _raise_not_found("Reimbursement request", requester_scope)
+        if not open_to_claim(request):
+            raise ValueError(
+                "Only an approved request with no claim waiting can be claimed"
+            )
+        answers = read_answers(request.request_type, payload.answers)
+        missing = missing_proof(request.request_type, request)
+        if missing:
+            raise ValueError(
+                list_within_detail_limit(
+                    "Attach proof for ", missing, " before you send the claim"
+                )
+            )
+        if not await self.may_send_claim(request, claimer_id):
+            # Neither the member nor the sender may decide the claim, so a
+            # claim sent for the member with nobody else to check it would
+            # wait for ever: the member could not replace it, and the sender
+            # could not decide it. The member's own claim the sender can.
+            raise ValueError(
+                "No other finance manager can check a claim you send for this "
+                "member. Ask the member to send it themselves"
+            )
+        request.completion_answers = answers
+        request.completion_state = CompletionState.CLAIMED
+        request.completion_claimed_at = datetime.now(timezone.utc)
+        request.completion_claimed_by = claimer_id
+        request.completion_claim_number = (request.completion_claim_number or 0) + 1
+        request.completion_return_reason = None
+        await self.db.flush()
+        logger.info("Completion claimed on reimbursement request {}", request.id)
+        return await self._reloaded(request_id, org_id)
+
+    async def may_send_claim(
+        self, request: ReimbursementRequest, claimer_id: str
+    ) -> bool:
+        """Whether this person's claim could be decided by someone: always
+        for the member, and for anyone claiming on the member's behalf only
+        while a current finance manager other than the two of them exists.
+        The detail's ``can_claim`` reads this too."""
+        if str(claimer_id) == str(request.requested_by):
+            return True
+        directory = ApproverDirectory(self.db, str(request.organization_id))
+        excluded = {str(request.requested_by), str(claimer_id)}
+        return any(
+            str(m.id) not in excluded
+            and not is_suspended(m)
+            and user_has_permission(m, "finance.manage")
+            for m in await directory.active_members()
+        )
+
+    async def _claimed(
+        self, request_id: str, org_id: str, reviewer_id: str, claim_number: int
+    ) -> ReimbursementRequest:
+        """The waiting claim, locked, for a reviewer who is neither the
+        member nor the claim's author, and who read this claim rather than
+        an earlier one: both checks run under the row lock, so a claim sent
+        again while the reviewer looked is refused, not decided unread."""
+        request = await self.get_request(request_id, org_id, for_update=True)
+        if request is None:
+            raise FinanceEntityNotFoundError("Reimbursement request not found")
+        if not awaiting_verification(request):
+            raise ValueError("This request has no completion claim waiting")
+        if request.completion_claim_number != claim_number:
+            raise ValueError(
+                "This claim was sent again after you opened it. Reload the "
+                "request and review the new claim"
+            )
+        if not may_review_claim(request, reviewer_id):
+            raise ValueError("Someone else must review a completion claim you made")
+        return request
+
+    async def verify_completion(
+        self, request_id: str, org_id: str, verifier_id: str, claim_number: int
+    ) -> ReimbursementRequest:
+        """Accept the claim. Neither the member nor whoever sent the claim
+        can verify it, even with the manage grant: the check is someone
+        else's."""
+        request = await self._claimed(request_id, org_id, verifier_id, claim_number)
+        request.completion_state = CompletionState.VERIFIED
+        request.completion_verified_at = datetime.now(timezone.utc)
+        request.completion_verified_by = verifier_id
+        await self.db.flush()
+        logger.info("Completion verified on reimbursement request {}", request.id)
+        return await self._reloaded(request_id, org_id)
+
+    async def return_completion(
+        self,
+        request_id: str,
+        org_id: str,
+        reviewer_id: str,
+        reason: str,
+        claim_number: int,
+    ) -> ReimbursementRequest:
+        """Send the claim back to the member with a reason. Their answers
+        stay on the request to start the next claim from."""
+        request = await self._claimed(request_id, org_id, reviewer_id, claim_number)
+        request.completion_state = None
+        request.completion_return_reason = reason
+        await self.db.flush()
+        logger.info("Completion claim returned on reimbursement request {}", request.id)
+        return await self._reloaded(request_id, org_id)
+
+    # ========================================
     # Attachments
     # ========================================
 
@@ -817,6 +962,8 @@ class ReimbursementRequestService:
         attachment = ReimbursementRequestDocument(
             request_id=request.id,
             label=label,
+            # After approval a file can only be for the completion claim.
+            for_completion=request.status == ReimbursementRequestStatus.APPROVED,
             document_id=document_id,
             uploaded_by=uploaded_by,
         )

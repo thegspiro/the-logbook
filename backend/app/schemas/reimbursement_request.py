@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from pydantic.alias_generators import to_camel
 
 from app.schemas.base import UTCResponseBase
+from app.schemas.column_bounds import INT32_MAX
 from app.schemas.finance import ApprovalStepRecordResponse
 from app.services.reimbursement_request_gates import GATEABLE_STATUSES
 
@@ -35,9 +36,11 @@ _REQUEST_CONFIG = ConfigDict(
 MAX_COST_LINES = 20
 MAX_VENDORS = 50
 MAX_DOCUMENTS = 20
+MAX_COMPLETION_QUESTIONS = 20
 MAX_MONEY = Decimal("9999999999.99")
 
 GateMode = Literal["block", "warn"]
+CompletionKind = Literal["yes_no", "number", "date"]
 
 
 def _clean_label(value: str) -> str:
@@ -81,6 +84,21 @@ class DocumentDefinition(BaseModel):
     required: bool = True
     # Asked for only when the member picks a vendor off the preferred list.
     non_preferred_only: bool = False
+
+    _label = field_validator("label")(_clean_label)
+
+
+class CompletionQuestionDefinition(BaseModel):
+    """A question the member answers when they claim the course is done."""
+
+    model_config = _REQUEST_CONFIG
+
+    label: str = Field(..., max_length=200)
+    kind: CompletionKind
+    required: bool = True
+    # A file must be attached under this question's label before the claim
+    # can be sent: a certificate, a transcript.
+    proof_required: bool = False
 
     _label = field_validator("label")(_clean_label)
 
@@ -159,6 +177,9 @@ class _TypeFields(BaseModel):
         None, max_length=MAX_DOCUMENTS
     )
     gates: Optional[TypeGates] = None
+    completion_questions: Optional[list[CompletionQuestionDefinition]] = Field(
+        None, max_length=MAX_COMPLETION_QUESTIONS
+    )
 
     @field_validator("preferred_vendors")
     @classmethod
@@ -181,6 +202,13 @@ class _TypeFields(BaseModel):
     def _documents(cls, value):
         if value is not None:
             _unique([doc.label for doc in value], "Document")
+        return value
+
+    @field_validator("completion_questions")
+    @classmethod
+    def _questions(cls, value):
+        if value is not None:
+            _unique([question.label for question in value], "Question")
         return value
 
     @field_validator("description", "budget_category_id", "approval_chain_id")
@@ -224,6 +252,7 @@ class ReimbursementTypeResponse(UTCResponseBase):
     preferred_vendors: list[str] = []
     documents: list[dict] = []
     gates: dict = {}
+    completion_questions: list[dict] = []
     request_count: int = 0
     created_at: datetime
     updated_at: datetime
@@ -293,6 +322,53 @@ class ReimbursementRequestUpdate(_RequestFields):
         return None if value is None else _clean_label(value)
 
 
+class CompletionAnswer(BaseModel):
+    """One answer, as text: ``yes`` or ``no``, a number, or an ISO date,
+    read against the question's kind by the service. Null or blank leaves
+    an optional question unanswered."""
+
+    model_config = _REQUEST_CONFIG
+
+    label: str = Field(..., max_length=200)
+    value: Optional[str] = Field(None, max_length=40)
+
+    _label = field_validator("label")(_clean_label)
+
+    @field_validator("value")
+    @classmethod
+    def _blank_to_none(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
+class CompletionClaim(BaseModel):
+    model_config = _REQUEST_CONFIG
+
+    answers: list[CompletionAnswer] = Field(
+        default_factory=list, max_length=MAX_COMPLETION_QUESTIONS
+    )
+
+
+class CompletionDecision(BaseModel):
+    """A reviewer's decision on a claim names the claim they read
+    (``completion_claim_number`` on the request), so a page left open on an
+    earlier claim cannot decide the member's corrected one."""
+
+    model_config = _REQUEST_CONFIG
+
+    claim_number: int = Field(..., ge=1, le=INT32_MAX)
+
+
+class CompletionReturn(CompletionDecision):
+    """Why a claim goes back to the member, which they are emailed."""
+
+    reason: str = Field(..., min_length=1, max_length=2000)
+
+    _reason = field_validator("reason")(_clean_label)
+
+
 class GateResultResponse(BaseModel):
     model_config = _RESPONSE_CONFIG
 
@@ -306,11 +382,14 @@ class ReimbursementAttachmentResponse(UTCResponseBase):
 
     id: str
     label: Optional[str] = None
+    for_completion: bool = False
     document_id: str
     file_name: Optional[str] = None
     file_url: str = ""
     uploaded_by: Optional[str] = None
     created_at: datetime
+    # Whether the viewer may take it off the request now (detail only).
+    can_remove: bool = False
 
 
 class MemberYearRequestResponse(UTCResponseBase):
@@ -363,6 +442,18 @@ class ReimbursementRequestResponse(UTCResponseBase):
     first_approved_by: Optional[str] = None
     first_approved_at: Optional[datetime] = None
     denial_reason: Optional[str] = None
+    # "claimed" while the finance office checks the member's completion
+    # claim, "verified" once it has; None before a claim, or after one was
+    # sent back (completion_return_reason says why).
+    completion_state: Optional[str] = None
+    completion_answers: list[dict] = []
+    completion_claimed_at: Optional[datetime] = None
+    completion_claimed_by: Optional[str] = None
+    # Which claim this is; a verify or send-back names it.
+    completion_claim_number: int = 0
+    completion_verified_at: Optional[datetime] = None
+    completion_verified_by: Optional[str] = None
+    completion_return_reason: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     # Detail responses only.
@@ -374,6 +465,14 @@ class ReimbursementRequestResponse(UTCResponseBase):
     other_requests_this_year: list[MemberYearRequestResponse] = []
     approval_steps: list[ApprovalStepRecordResponse] = []
     awaiting_second_approval: bool = False
+    # The type's questions as they stand, for the claim form.
+    completion_questions: list[dict] = []
+    # Questions that need proof and have no file yet.
+    missing_proof: list[str] = []
+    can_claim: bool = False
+    can_verify: bool = False
+    # Whether the viewer may attach a file now.
+    can_attach: bool = False
     can_edit: bool = False
     can_submit: bool = False
     can_cancel: bool = False

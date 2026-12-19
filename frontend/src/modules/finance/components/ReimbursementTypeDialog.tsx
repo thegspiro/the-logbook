@@ -12,6 +12,9 @@
  * - The approval chain is optional: without one, the request goes to the
  *   department's chain for reimbursement requests at its amount, or to a
  *   finance approver by hand.
+ * - Completion questions are what the member answers once the course is done
+ *   (`app/services/reimbursement_request_completion.py`); one may ask for a
+ *   file as proof.
  */
 
 import React, { useId, useMemo, useState } from 'react';
@@ -24,7 +27,9 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
 import { reimbursementTypeService } from '../services/reimbursementApi';
 import {
+  REIMBURSEMENT_COMPLETION_KIND_LABELS,
   REIMBURSEMENT_GATEABLE_STATUSES,
+  ReimbursementCompletionKind,
   ReimbursementGateMode,
   type ApprovalChain,
   type BudgetCategory,
@@ -41,6 +46,8 @@ const VENDOR_MAX = 300;
 const MAX_LINES = 20;
 const MAX_DOCS = 20;
 const MAX_VENDORS = 50;
+const QUESTION_MAX = 200;
+const MAX_QUESTIONS = 20;
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 interface LineDraft {
@@ -51,6 +58,12 @@ interface DocDraft {
   label: string;
   required: boolean;
   nonPreferredOnly: boolean;
+}
+interface QuestionDraft {
+  label: string;
+  kind: ReimbursementCompletionKind;
+  required: boolean;
+  proofRequired: boolean;
 }
 interface GateDraft {
   on: boolean;
@@ -107,6 +120,12 @@ const NUMBER_GATES: {
   },
 ];
 
+function kindOf(value: unknown): ReimbursementCompletionKind {
+  return value === ReimbursementCompletionKind.NUMBER || value === ReimbursementCompletionKind.DATE
+    ? value
+    : ReimbursementCompletionKind.YES_NO;
+}
+
 function modeOf(value: unknown): ReimbursementGateMode {
   return value === ReimbursementGateMode.WARN ? ReimbursementGateMode.WARN : ReimbursementGateMode.BLOCK;
 }
@@ -138,6 +157,14 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
       label: doc.label,
       required: doc.required !== false,
       nonPreferredOnly: Boolean(doc.non_preferred_only),
+    }))
+  );
+  const [questions, setQuestions] = useState<QuestionDraft[]>(
+    (existing?.completionQuestions ?? []).map((question) => ({
+      label: question.label,
+      kind: kindOf(question.kind),
+      required: question.required !== false,
+      proofRequired: Boolean(question.proof_required),
     }))
   );
   const statusStored = storedGates.allowed_statuses;
@@ -185,6 +212,9 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
     const docLabels = docs.map((d) => d.label.trim());
     if (docLabels.some((l) => !l)) next.docs = 'Name every document, or remove the empty one.';
     else if (seen(docLabels)) next.docs = 'A document is listed twice.';
+    const questionLabels = questions.map((q) => q.label.trim());
+    if (questionLabels.some((l) => !l)) next.questions = 'Word every question, or remove the empty one.';
+    else if (seen(questionLabels)) next.questions = 'A question is asked twice.';
     if (vendorList.length > MAX_VENDORS) next.vendors = `List up to ${String(MAX_VENDORS)} vendors.`;
     else if (vendorList.some((v) => v.length > VENDOR_MAX)) next.vendors = 'Keep each vendor to 300 characters.';
     else if (seen(vendorList)) next.vendors = 'A vendor is listed twice.';
@@ -246,6 +276,12 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
         nonPreferredOnly: d.nonPreferredOnly,
       })),
       gates: gatesPayload(),
+      completionQuestions: questions.map((q) => ({
+        label: q.label.trim(),
+        kind: q.kind,
+        required: q.required,
+        proofRequired: q.proofRequired,
+      })),
     };
     setSaving(true);
     try {
@@ -516,6 +552,100 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
             </button>
           )}
           {fieldError('docs')}
+        </fieldset>
+
+        <fieldset className="space-y-2">
+          <legend className="form-label">Completion questions</legend>
+          <p className="text-theme-text-secondary text-xs">
+            What the member answers once the course is done, such as Passed the course or Attendance %. Proof asks for a
+            file, such as a certificate.
+          </p>
+          {questions.map((question, index) => (
+            <div key={`question-${String(index)}`} className="flex flex-wrap items-center gap-3">
+              <label htmlFor={`${uid}-question-${String(index)}`} className="sr-only">
+                Question {index + 1}
+              </label>
+              <input
+                id={`${uid}-question-${String(index)}`}
+                type="text"
+                value={question.label}
+                maxLength={QUESTION_MAX}
+                onChange={(e) =>
+                  setQuestions((prev) => prev.map((q, i) => (i === index ? { ...q, label: e.target.value } : q)))
+                }
+                className="form-input min-w-0 flex-1 basis-48"
+              />
+              <label htmlFor={`${uid}-question-kind-${String(index)}`} className="sr-only">
+                Answer for question {index + 1}
+              </label>
+              <select
+                id={`${uid}-question-kind-${String(index)}`}
+                value={question.kind}
+                onChange={(e) =>
+                  setQuestions((prev) => prev.map((q, i) => (i === index ? { ...q, kind: kindOf(e.target.value) } : q)))
+                }
+                className="form-input w-36"
+              >
+                {Object.entries(REIMBURSEMENT_COMPLETION_KIND_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="form-checkbox"
+                  checked={question.required}
+                  onChange={(e) =>
+                    setQuestions((prev) => prev.map((q, i) => (i === index ? { ...q, required: e.target.checked } : q)))
+                  }
+                />
+                Required
+              </label>
+              <label className="text-theme-text-primary touch:min-h-11 flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="form-checkbox"
+                  checked={question.proofRequired}
+                  onChange={(e) =>
+                    setQuestions((prev) =>
+                      prev.map((q, i) => (i === index ? { ...q, proofRequired: e.target.checked } : q))
+                    )
+                  }
+                />
+                Proof
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  touch();
+                  setQuestions((prev) => prev.filter((_, i) => i !== index));
+                }}
+                className="btn-icon text-theme-text-secondary hover:text-theme-text-primary"
+                aria-label={`Remove question ${question.label || String(index + 1)}`}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+          {questions.length < MAX_QUESTIONS && (
+            <button
+              type="button"
+              onClick={() => {
+                touch();
+                setQuestions((prev) => [
+                  ...prev,
+                  { label: '', kind: ReimbursementCompletionKind.YES_NO, required: true, proofRequired: false },
+                ]);
+              }}
+              className="btn-secondary inline-flex items-center gap-1.5 text-sm"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add a question
+            </button>
+          )}
+          {fieldError('questions')}
         </fieldset>
 
         <fieldset className="space-y-3">
