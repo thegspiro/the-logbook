@@ -53,6 +53,31 @@ describe('AppToast', () => {
     expect(save).toHaveFocus();
   });
 
+  it('puts focus back on the page after closing two notices one after the other', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Save</button>
+        <Toaster toastOptions={{ error: { duration: Infinity } }}>{(t) => <AppToast toast={t} />}</Toaster>
+      </>
+    );
+    act(() => {
+      toast.error('First problem');
+      toast.error('Second problem');
+    });
+    await screen.findByText('Second problem');
+
+    const save = screen.getByRole('button', { name: 'Save' });
+    save.focus();
+    await user.tab();
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(save).toHaveFocus();
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(save).toHaveFocus();
+  });
+
   it('keeps the close button out of the announced text', async () => {
     renderToaster();
     act(() => {

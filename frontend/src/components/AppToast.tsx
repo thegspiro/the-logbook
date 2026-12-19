@@ -1,6 +1,18 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { ToastBar, toast as toastApi, type Toast } from 'react-hot-toast';
 import { X } from 'lucide-react';
+
+/**
+ * The last control outside the toaster that focus came from, shared by every
+ * notice. Moving from one notice's button to another's must not replace it
+ * with the first button, or closing the second notice and then the first
+ * would hand focus back to a button that is already gone.
+ */
+let returnFocusTo: HTMLElement | null = null;
+
+const rememberWhereFocusCameFrom = (from: EventTarget | null) => {
+  if (from instanceof HTMLElement && !from.closest('[data-rht-toaster]')) returnFocusTo = from;
+};
 
 /**
  * One notice in the app's toaster. An error carries a close button because it
@@ -21,14 +33,13 @@ import { X } from 'lucide-react';
  * Inside a dialog, useFocusTrap adds the button to the Tab cycle.
  */
 export const AppToast: React.FC<{ toast: Toast }> = ({ toast }) => {
-  // Where focus came from, so closing the notice by keyboard puts it back —
-  // in a dialog, back inside the dialog — rather than dropping it to <body>.
-  const returnFocusTo = useRef<HTMLElement | null>(null);
-
+  // Closing a notice by keyboard puts focus back where it came from — in a
+  // dialog, back inside the dialog — rather than dropping it to <body>. When
+  // that control has gone, the main region takes it, as RouteAnnouncer does.
   const close = () => {
-    const target = returnFocusTo.current;
     toastApi.dismiss(toast.id);
-    if (target?.isConnected) target.focus();
+    const target = returnFocusTo?.isConnected ? returnFocusTo : document.getElementById('main-content');
+    target?.focus();
   };
 
   return (
@@ -40,9 +51,7 @@ export const AppToast: React.FC<{ toast: Toast }> = ({ toast }) => {
           {toast.type === 'error' && (
             <button
               type="button"
-              onFocus={(event) => {
-                returnFocusTo.current = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
-              }}
+              onFocus={(event) => rememberWhereFocusCameFrom(event.relatedTarget)}
               onClick={close}
               className="btn-icon text-theme-text-secondary hover:bg-theme-surface-hover focus-visible:ring-theme-focus-ring bg-theme-surface-modal sticky top-0 -me-1 shrink-0 self-start focus-visible:ring-2 focus-visible:outline-hidden"
               aria-label="Close this notice"

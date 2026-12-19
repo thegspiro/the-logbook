@@ -274,7 +274,10 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   // logout misses, where the new member's first poll failing would leave the
   // previous member's count on screen.
   useNotificationCountStore.getState().clear();
-  removeOpenNotices();
+  // Only at a sign-in or a change of member: loadUser also runs this to
+  // refresh the member already signed in (after a profile save, say), and
+  // that must not take the notice the save just raised.
+  if (fresh || previous !== userId) removeOpenNotices();
   // After the purge, which keeps each examiner's unsent skills evaluations:
   // the member signing in gets their own back, and none of anyone else's.
   await releaseHeldWorkFor(userId);

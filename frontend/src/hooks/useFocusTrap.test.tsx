@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { StrictMode, useState } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -112,6 +112,30 @@ describe('useFocusTrap', () => {
       expect(screen.getByRole('button', { name: 'Close this notice' })).toHaveFocus();
       await user.tab({ shift: true });
       expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus();
+    });
+
+    it('skips a notice pushed below the screen', async () => {
+      const user = userEvent.setup();
+      render(
+        <>
+          <Harness />
+          <div data-rht-toaster="">
+            <button type="button">Close this notice</button>
+            <button type="button">Close the hidden notice</button>
+          </div>
+        </>
+      );
+      const hidden = screen.getByRole('button', { name: 'Close the hidden notice' });
+      vi.spyOn(hidden, 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: window.innerHeight + 40, width: 40, height: 40 })
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await user.tab();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Close this notice' })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     });
   });
 

@@ -97,9 +97,15 @@ export function useFocusTrap<T extends HTMLElement>(isActive: boolean) {
     // join the end of the cycle — the trap still keeps focus off the page
     // behind — and only for the topmost trap, so nested dialogs do not both
     // move focus on one Tab.
+    // A notice pushed below the screen by a tall one above it is left out:
+    // the toaster's stack does not scroll, so a Tab stop there would close a
+    // notice nobody can see. It moves up into reach once the one above closes.
     const getNoticeButtons = (): HTMLElement[] =>
       activeTraps[activeTraps.length - 1] === trap
-        ? Array.from(document.querySelectorAll<HTMLElement>(NOTICE_BUTTON_SELECTOR))
+        ? Array.from(document.querySelectorAll<HTMLElement>(NOTICE_BUTTON_SELECTOR)).filter((button) => {
+            const box = button.getBoundingClientRect();
+            return box.top < window.innerHeight;
+          })
         : [];
 
     // Handle tab key press

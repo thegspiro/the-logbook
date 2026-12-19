@@ -674,6 +674,34 @@ describe('authStore', () => {
       expect(state.isLoading).toBe(false);
     });
 
+    it('keeps open notices when it refreshes the member already signed in', async () => {
+      // loadUser also runs after a profile save: the error that save raised
+      // must still be on screen afterwards.
+      localStorage.setItem('has_session', '1');
+      localStorage.setItem('device_member_id', 'u1');
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      mockToastRemove.mockClear();
+
+      await act(async () => {
+        await getState().loadUser();
+      });
+
+      expect(mockToastRemove).not.toHaveBeenCalled();
+    });
+
+    it('removes open notices when a different member is now signed in', async () => {
+      localStorage.setItem('has_session', '1');
+      localStorage.setItem('device_member_id', 'someone-else');
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      mockToastRemove.mockClear();
+
+      await act(async () => {
+        await getState().loadUser();
+      });
+
+      expect(mockToastRemove).toHaveBeenCalledWith();
+    });
+
     it('migrates legacy access_token to has_session flag', async () => {
       localStorage.setItem('access_token', 'legacy-token');
       localStorage.setItem('refresh_token', 'legacy-refresh');
