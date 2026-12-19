@@ -57,6 +57,16 @@ describe('global toast presentation', () => {
     expect(stylesheet).toContain('.app-toast--warning');
   });
 
+  it('caps a notice at the screen and lets it scroll, so its close button stays reachable', () => {
+    const toastRule = /\.app-toast \{([\s\S]*?)\n\}/.exec(stylesheet)?.[1] ?? '';
+    expect(toastRule).toMatch(/max-height:\s*calc\(100dvh - 1rem - env\(safe-area-inset-top\)\)\s*!important/);
+    expect(toastRule).toMatch(/overflow-y:\s*auto/);
+    expect(toastRule).toMatch(/align-items:\s*safe center\s*!important/);
+    expect(stylesheet).toMatch(
+      /\.app-toast \{\s*max-height:\s*calc\(\s*100dvh - var\(--mobile-header-height\)[\s\S]*?var\(--bottom-nav-height, 0px\) - 1rem\s*\)\s*!important/
+    );
+  });
+
   it('keeps an error on screen until it is closed', () => {
     expect(app).toMatch(/error:\s*\{\s*className:\s*'app-toast app-toast--error',\s*duration:\s*Infinity,/);
     expect(app).toMatch(/\{\(t\) => <AppToast toast=\{t\} \/>\}/);

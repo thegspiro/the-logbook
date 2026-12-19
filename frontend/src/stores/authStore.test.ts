@@ -45,6 +45,20 @@ vi.mock('../services/apiClient', () => ({
   clearTempAccessToken: (...args: unknown[]) => mockClearTempAccessToken(...args) as unknown,
 }));
 
+const mockToastRemove = vi.fn();
+
+vi.mock('react-hot-toast', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-hot-toast')>();
+  return {
+    ...actual,
+    toast: Object.assign(actual.toast, {
+      remove: (...args: unknown[]) => {
+        mockToastRemove(...args);
+      },
+    }),
+  };
+});
+
 // ---- Import store AFTER mocks are in place ----
 import { lockedUntilFor, markSignInPending, useAuthStore } from './authStore';
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
@@ -427,6 +441,20 @@ describe('authStore', () => {
       expect(localStorage.getItem('has_session')).toBeNull();
       expect(getState().user).toBeNull();
       expect(getState().isAuthenticated).toBe(false);
+    });
+
+    it('removes open notices, which can name other members, before the next member signs in', async () => {
+      // An error notice stays until it is closed, and the toaster outlives the
+      // session: a failed election package's recipients would otherwise be on
+      // screen for whoever sits down next at a shared station computer.
+      useAuthStore.setState({ user: fakeUser, isAuthenticated: true });
+      mockToastRemove.mockClear();
+
+      await act(async () => {
+        await getState().endSessionLocally();
+      });
+
+      expect(mockToastRemove).toHaveBeenCalledWith();
     });
 
     it('drops the unread badge, which belongs to the member signing out', async () => {

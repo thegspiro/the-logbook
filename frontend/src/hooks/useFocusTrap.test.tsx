@@ -74,6 +74,47 @@ describe('useFocusTrap', () => {
     expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
   });
 
+  describe('with an error notice open in the toaster', () => {
+    // An error notice stays until it is closed, and the toaster sits outside
+    // every dialog; a keyboard user in a dialog must still be able to reach
+    // the notice's close button.
+    const withNotice = () =>
+      render(
+        <>
+          <Harness />
+          <div data-rht-toaster="">
+            <button type="button">Close this notice</button>
+          </div>
+        </>
+      );
+
+    it('reaches the notice after the last control, then wraps back into the dialog', async () => {
+      const user = userEvent.setup();
+      withNotice();
+
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Close this notice' })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    });
+
+    it('reaches the notice backwards from the first control', async () => {
+      const user = userEvent.setup();
+      withNotice();
+
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await user.tab({ shift: true });
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(screen.getByRole('button', { name: 'Close this notice' })).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus();
+    });
+  });
+
   it('includes an iframe in the trap only when it explicitly opts in', async () => {
     const user = userEvent.setup();
     function FrameDialog() {
