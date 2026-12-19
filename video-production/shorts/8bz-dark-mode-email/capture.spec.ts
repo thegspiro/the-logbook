@@ -183,18 +183,19 @@ test('capture 8bz-dark-mode-email', async ({ page }) => {
 
     await shot('light', async () => {
       await centre(page, always);
+      const before = state.previews.length;
       await tap(page, always);
       await expect(page.getByText('Email appearance saved')).toBeVisible();
       expect(state.puts).toEqual([{ appearance: 'light' }]);
       await expect(always).toBeChecked();
+      // The save renders the open template's preview again, from here on the
+      // Footers tab, so nothing needs refreshing once the pane is reopened.
+      await expect.poll(() => state.previews.length).toBeGreaterThan(before);
+      expect(state.previews.at(-1)).toBe(`${REMINDER.id}:light`);
     });
 
     await shot('noswitch', async () => {
-      // Saving the appearance renders the preview again on its own, so no
-      // Refresh is pressed: the switch is gone when the pane is opened.
-      const before = state.previews.length;
       await openPreview();
-      await expect.poll(() => state.previews.length).toBeGreaterThan(before);
       await expect(switcher).toHaveCount(0);
       expect(state.previews.at(-1)).toBe(`${REMINDER.id}:light`);
     });
