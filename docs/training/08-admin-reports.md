@@ -748,10 +748,7 @@ and permissions, is on the **Role Management** screen.
 > coordinator already existed. Decide who should hold which, and move members
 > and permissions by hand.
 
-> **Screenshot needed** — Role Management with the **Review position
-> permissions** notice: **Member: storefront.view, storefront.order** with
-> **Review permissions** beside it. Save as
-> `images/08-205-review-position-permissions.png`.
+![Role Management with the Review position permissions notice above the list: Member: storefront.view, storefront.order, with Review permissions beside it](./images/08-205-review-position-permissions.png)
 
 > **Positions with "all of a module" access.** A position can hold access to
 > everything (the IT Manager), or everything in one module — the kind of grant
@@ -1212,10 +1209,7 @@ run again for an earlier period can read differently from a copy you kept.
   account's creation date always, so an imported roster showed the import day
   for everyone.
 
-> **Screenshot needed** — The Inventory Status report: the **Total Items**,
-> **Low Stock**, **Assigned** and **Total Value** cards, and rows including an
-> assigned individual item (**Assigned** 1, **Available** 0) and a lot-stocked
-> supply. Save as `images/08-206-inventory-status-report.png`.
+![The Inventory Status report: the Total Items, Low Stock, Assigned and Total Value cards above rows that include Bag Valve Mask, stocked in lots, and Bunker Coat, an assigned item reading Assigned 1 and Available 0](./images/08-206-inventory-status-report.png)
 
 On **Certification Expiration**, the colour of **Days Left** now follows the
 status beside it (expired, expiring soon), which uses the department's

@@ -72,10 +72,7 @@ who holds only **Issue and revoke Claude MCP service keys** sees the Claude
 service key panel on the page, and not the list of integrations or their
 settings.
 
-> **Screenshot needed** — Integrations opened by someone who holds only
-> **Issue and revoke Claude MCP service keys**: the Claude service key panel,
-> with no integration cards. Save as
-> `images/16-39-integrations-key-manager-only.png`.
+![Integrations as a member who holds only Issue and revoke Claude MCP service keys: one Claude (MCP) card and the Claude (MCP) service key panel open beneath it, with no other integration cards](./images/16-39-integrations-key-manager-only.png)
 
 The page shows:
 

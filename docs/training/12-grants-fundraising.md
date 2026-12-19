@@ -406,10 +406,7 @@ Finance row has no **Edit** or **Delete**; it changes only through its Finance
 request. Changing it through the API is refused with _"This spending was
 recorded by (request) (number); change it there."_
 
-> **Screenshot needed** — a grant's **Expenditures** tab with one row whose
-> **Source** is **Finance** and a request number link, beside a hand-entered
-> row reading **Recorded outside Finance** with its **Edit** and **Delete**
-> buttons. Save as `images/12-29-expenditures-source.png`.
+![Expenditures tab of the Fire Prevention & Safety Grant with two rows: one whose Source is Finance with the purchase request number as a link, and one entered by hand reading Recorded outside Finance with Edit and Delete buttons](./images/12-29-expenditures-source.png)
 
 ![Grant application budget tab with budgeted, spent, and remaining columns](./images/12-06-application-budget-tab.png)
 

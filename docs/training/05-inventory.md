@@ -1224,11 +1224,7 @@ a reason for the substitution override". The reason is kept in the audit log
 with the issue. Without the override, an item outside the request is refused
 with "Selected substitute is incompatible with the requested item/category".
 
-> **Screenshot needed** — The fulfil dialog for an approved request with
-> **Override requested item/category compatibility** ticked: the **Item to
-> fulfill with** list showing other inventory, the **Substitution
-> justification (required)** box filled in, and **Fulfill Request**. Save as
-> `images/05-166-fulfill-substitution-override.png`.
+![Fulfill: Portable Radio with Override requested item/category compatibility ticked: a spare radio chosen under Item to fulfill with and marked substitution, the Substitution justification (required) box filled in, and Fulfill Request](./images/05-166-fulfill-substitution-override.png)
 
 **If the fulfilment fails.** The issue, the notice to the member and the
 request's change to **Issued** are saved together. If any part fails, none of

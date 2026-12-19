@@ -390,11 +390,7 @@ so the item's own rule (…) will be removed." **Switch and remove it**
 changes the type and clears the rule in one save; **Keep Approve / Deny**
 leaves the item as it was.
 
-> **Screenshot needed** — A ranked-choice election's **Ballot** section, one
-> **Candidate Selection** card expanded: the note "Decided by instant runoff:
-> the candidate holding a majority of the ballots still counted wins, so this
-> race cannot set its own victory condition." where **Override election
-> default** would be. Save as `images/14-41-ranked-race-no-override.png`.
+![The Ballot section of a ranked-choice election with the Fire Chief race expanded: under Approval Rules the note that the race is decided by instant runoff and cannot set its own victory condition, where Override election default would be](./images/14-41-ranked-race-no-override.png)
 
 **A question turned into a race needs a position** _(2026-12-16)_. On an
 election with positions, a **Candidate Selection** card has a **Position**
@@ -404,11 +400,7 @@ this race fills." The picker leaves out positions another item already
 takes: by its **Position**, or by its title when it is a race with no
 position.
 
-> **Screenshot needed** — A draft election with positions, **Ballot**
-> section: a **Candidate Selection** card expanded with its **Position**
-> picker on **Select position...** and the hint "Candidates are nominated for
-> a position. Pick the one this race fills." beneath it. Save as
-> `images/14-42-race-position-picker.png`.
+![A draft election's Ballot section with a Candidate Selection item expanded: its Position picker on Select position... and, beneath it, Candidates are nominated for a position. Pick the one this race fills.](./images/14-42-race-position-picker.png)
 
 **How the ballot saves** _(2026-12-16)_. Each change on the **Ballot**
 section is saved as you make it, one save at a time and in the order you made
@@ -922,11 +914,7 @@ still change the answer. A secretary looking at their own profile sees both
 this card and the **Voting eligibility** card, and saving an override there
 refreshes this one.
 
-> **Screenshot needed** — A member's own profile, **Election eligibility**
-> card: Member type and Since, **Regular business meeting** marked
-> **Eligible** with its attendance line and **Positions you can vote on**, and
-> **Bylaws amendment** marked **Not eligible**. Save as
-> `images/14-40-my-election-eligibility.png`.
+![The Election eligibility card on a member's own profile: Member type and Since, Regular business meeting marked Eligible with its attendance line and Positions you can vote on, and Bylaws amendment marked Not eligible](./images/14-40-my-election-eligibility.png)
 
 ### Voter Overrides
 
@@ -1428,12 +1416,7 @@ threshold, and one-choice, one-seat races, still work without it. Before, a
 missing count was estimated from the largest tally, which made a bar easier
 to clear than the room had made it.
 
-> **Screenshot needed** — **Record Paper Ballots** on an **Approval Voting**
-> election whose race is decided by **Majority Required (>50%)**: counts
-> entered, **Physical ballots in this stack** blank, and the refusal "(race)
-> is decided by a share of ballots cast: enter the number of physical
-> ballots in this stack" shown in the dialog. Save as
-> `images/14-43-paper-ballot-count-required.png`.
+![Record Paper Ballots on an approval-voting race decided by a majority: a count beside each candidate, Physical ballots in this stack left blank, and the refusal that the race is decided by a share of ballots cast, so the number of physical ballots in the stack must be entered](./images/14-43-paper-ballot-count-required.png)
 
 **An Approve / Deny item's answers must fit the stack** _(2026-12-16)_. One
 sheet answers a motion once, so a motion's Approve and Deny together cannot be
@@ -1878,11 +1861,7 @@ even split. Candidate races still seat co-winners. Before, both Approve and
 Deny were marked winners, the report said **Motion passed** and the applicant
 was marked elected.
 
-> **Screenshot needed** — A closed election's **Results** with a motion tied
-> 5 to 5 under **Declare all tied candidates winners**: the banner "Tie for
-> (item) — the motion fails; a tied question does not carry." and neither
-> Approve nor Deny marked as winner. Save as
-> `images/14-44-tied-motion-fails.png`.
+![A closed election's results with a motion tied five votes to five: the notice that the motion fails because a tied question does not carry, and Approve and Deny each marked Tied with neither marked the winner](./images/14-44-tied-motion-fails.png)
 
 > **Check it yourself (ELEC2-40, partly built):** under **Hold a runoff
 > round**, **Revote at the meeting** or **Chair decides per bylaws**, a tied

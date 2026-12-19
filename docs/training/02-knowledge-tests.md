@@ -175,10 +175,7 @@ The test grade stands even when the score is not recorded on a linked requiremen
 3. Select **Submit answers** and confirm. If no response needs an officer, the score is available immediately. Otherwise the attempt reads **Awaiting officer review**; the score and requirement credit are pending.
 4. Return to the test card to open the result. If the test was set to **Show correct answers after grading**, the final result can show the key and explanations. Members are not given the keys during an attempt.
 
-> **Screenshot needed** — Training → **Knowledge Tests** as a member: one
-> test card reading **Retake cooldown** with its **Next eligible** time, and
-> another reading **Officer unlock needed** under a **Not passed** result.
-> Save as `images/02-254-knowledge-test-retake-states.png`.
+![Knowledge Tests as a member: Hose Loads and Deployment Quiz reading Retake cooldown with its Next eligible time, and Pump Operations Written Review reading Officer unlock needed, each under a Not passed result](./images/02-254-knowledge-test-retake-states.png)
 
 ## Grade an attempt
 
@@ -187,10 +184,7 @@ The test grade stands even when the score is not recorded on a linked requiremen
 
 Open **Training Administration → Evaluations → Knowledge Tests → Grading Queue**. It lists the attempts awaiting review, oldest first; pick a test under **Filter by test** to see every attempt on it instead. Select **Review attempt** on the member's row. Submitted open-ended responses and evidence need an officer’s grade; short text, fill-in-the-blank and numeric questions can also be configured to hold an answer for review instead of finalizing its automatic grade.
 
-> **Screenshot needed** — Knowledge Tests → **Grading Queue** with a test
-> picked under **Filter by test**: one attempt reading **Pending review** with
-> **Review attempt**, and a graded one with **Review attempt** and **Unlock
-> retake**. Save as `images/02-255-knowledge-grading-queue.png`.
+![The Grading Queue filtered to Engine 4 Training and EMS Review: a Pending review attempt with Review attempt, and a graded attempt with Review attempt and Unlock retake](./images/02-255-knowledge-grading-queue.png)
 
 Read the rubric, inspect the answer or evidence, select **Enter grade**, enter points up to the question’s maximum, and add feedback as needed. To change a question the system graded, select **Override automatic grade** and explain why. Officers cannot grade their own attempts: the dialog reads “You cannot grade your own attempt.” **Save draft** keeps your work and leaves the attempt pending. **Finalize attempt** confirms the grade once every pending answer has a score; the final percentage, result and eligible requirement credit then become available.
 
