@@ -3546,6 +3546,9 @@ lost or revoked stays as it is.
 
 ## Hours Board _(2026-12-16)_
 
+<!-- video: 8cy-hours-board-vertical.mp4 -->
+<!-- /video -->
+
 The Hours Board shows each member's hours and calls for the year, side by side.
 Departments use it to pick year-end awards: top responder, most training
 hours, and so on. It is **off until your department turns it on**.

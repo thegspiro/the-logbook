@@ -4663,3 +4663,140 @@ after a page is chosen), but the footage uses the event row, which does what
 the handbook describes either way. "A link in the menu"
 is the phone's bottom bar, which stays on screen as the handbook's side menu
 does on a larger one. Runs 45 seconds with the end card.]**
+
+---
+
+## SHORT 8CY: Who Sees the Hours Board
+
+**Length:** 50 seconds
+**Extracted From:** Script 4, Year-End Awards: The Hours Board (guide 01,
+"Hours Board", 2026-12-16)
+**Audience:** Chiefs and membership officers; all members
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Members Admin → Settings → **Hours Board**. **Show the
+board** ("Adds "Hours Board" to the menu for every member.") turned on.]**
+
+> "The Hours Board is off until your department turns it on. In Members
+> Settings, turn on Show the board, and it's added to the menu for every
+> member."
+
+**[0:08 — SCREEN: **Lists** → **Add list**. The new list's **List name** set
+to "Officers"; under **Rank**, **Captain** and **Lieutenant** ticked.]**
+
+> "Each list is a tab on the board. Add a list, name it Officers, and tick the
+> ranks it covers, Captain and Lieutenant."
+
+**[0:16 — SCREEN: The Officers list's **Who can see it** reading **Leadership
+only**, and beneath it "Leadership means members who manage settings or the
+roster, or who can run reports."]**
+
+> "A new list starts as Leadership only. That means members who manage
+> settings or the roster, or who can run reports."
+
+**[0:24 — SCREEN: **More** → **Hours Board**. The board's tabs: **All
+Members**, and **Officers** with a **Leadership only** badge, opened.]**
+
+> "Open Hours Board from the menu. Leadership sees that tab, marked Leadership
+> only, beside the list every member can see."
+
+**[0:34 — SCREEN: The same board as an ordinary member: no tabs, no **Board
+settings**, one list of cards with the member's own card marked **You**.]**
+
+> "An ordinary member sees only the lists open to every member, with
+> everyone's hours and calls, and their own row marked You."
+
+**[0:42 — SCREEN: The gold place, Dana Smith, Captain, and her figures.]**
+
+> "The board shows names, ranks and figures, never contact details."
+
+**Production:** new footage. Needs **members.manage** or **settings.manage**
+for the settings; the second view is a member with none of
+**settings.manage**, **members.manage** or **reports.view**. Companion to
+8BW, which ranks the board; this one is about who sees which list. Every name
+and figure is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cy-hours-board`). Filmed as
+planned. Each change is saved as it is made, with the whole section in one
+`PUT /hours-board/settings` (asserted: `enabled: true` with the built-in All
+Members list; the new list first as "Untitled list", **Leadership only**,
+then as Officers with ranks `captain` and `lieutenant`). The member's view is
+the same fixture account reloaded without a leadership permission, and the
+board is mocked to answer as `GET /hours-board` does for that viewer (the
+leadership list left out, so a single list shows with no tabs). On a phone
+each member's row is a card, so "row marked You" is the card's **You**
+badge. A suspended member, who cannot open the board, is not shown. Runs 51
+seconds with the end card.]**
+
+---
+
+## SHORT 8CZ: Export the Audit Log
+
+**Length:** 45 seconds
+**Extracted From:** Script 3, Chapter 5 (Audit Logs), and the handbook's
+"Exporting the audit log" (2026-12-13)
+**Audience:** Officers and IT administrators who hold **Export audit logs**
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Audit Log** on a phone, **Export** beside **Refresh**
+under the page title.]**
+
+> "Need a copy of the audit log for an auditor? Officers who can export audit
+> logs see an Export button beside Refresh."
+
+**[0:08 — SCREEN: Set **Severity** to **Warning** and **Category** to
+**authentication**; the list narrows to the failed sign-ins and the lockout.
+The search box above them.]**
+
+> "Set a severity or a category first if you only want part of it. The search
+> box is not applied to the file."
+
+**[0:14 — SCREEN: Tap **Export**. **Confirm it's you** opens; type the
+authenticator code and tap **Confirm**.]**
+
+> "Tap Export. If you have not confirmed it's you in the last ten minutes,
+> enter your authenticator code."
+
+**[0:21 — SCREEN: "Audit log exported." at the top of the screen.]**
+
+> "The file is saved, and a message says Audit log exported."
+
+**[0:25 — SCREEN: The saved file, `audit-log-<date>.json`, opened: the
+header with the filters, then each entry with its `chain_seq`,
+`previous_hash`, `current_hash` and `signing_key_id`.]**
+
+> "The file is for checking the log, not for reading. Each entry carries its
+> tamper check hashes, so an auditor can prove offline that nothing was
+> changed or removed."
+
+**[0:35 — SCREEN: The end of the file, `total_entries`. Back on the page, tap
+**Reset**; the log now opens with **audit_log_exported**, a Warning in
+security.]**
+
+> "There is no cap on the number of entries, and only one export runs at a
+> time per department. Each export is recorded in the log as well."
+
+**Production:** new footage (2026-12-13 Export button, `AuditLogPage`;
+`GET /security/audit-log/export/file` in
+`backend/app/api/v1/endpoints/security_monitoring.py`). Needs **audit.view**
+and **audit.export**, and a member with an authenticator app so the step-up
+asks for a code. Every name, id and address is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cz-export-audit-log`). The
+officer goes straight to `/admin/audit-log` rather than through **More** ›
+**Organization Settings** › **Audit Log**; the callout names that path. The
+export is answered first as `require_stepup` answers a session that has not
+re-verified, so the **Confirm it's you** box appears and the shared client
+repeats the export once the code is accepted; the capture asserts the
+step-up's body is the code alone and that the repeated request carries
+exactly `severity=warning` and `event_category=authentication`, nothing for
+the search box. The file is mocked in the server's own layout (header,
+entries in chain order as `serialize_row` plus `username` and the session
+fingerprint, then `total_entries`), and the downloaded bytes are asserted to
+be what was served. The file viewer is drawn by the capture over the app,
+standing in for a phone's, and shows the same document indented; the hashes
+and key ids are invented and would not verify. The handbook's search-box
+variant of the message ("...severity and category do.") and the refusal of a
+second export are said, not shown. The export's own entry appears on the page
+after **Reset**; as the wiki notes, it is sealed after the export and so is
+not in the file just saved. Runs 48 seconds with the end card.]**

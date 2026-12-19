@@ -2622,6 +2622,26 @@
       "heading": "### Using a screen reader _(2026-12-16)_"
     }
   ],
+  "8cy-hours-board": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## Hours Board _(2026-12-16)_"
+    },
+    {
+      "file": "wiki/Module-Hours-Board.md",
+      "heading": "## Who sees what"
+    }
+  ],
+  "8cz-export-audit-log": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Exporting the audit log _(2026-12-13)_"
+    },
+    {
+      "file": "wiki/Security-Audit-Logging.md",
+      "heading": "### Audit Log Export — `session_id` Redaction"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

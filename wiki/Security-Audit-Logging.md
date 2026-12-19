@@ -161,6 +161,9 @@ database: **`AUDIT_LOG_LEGACY_MAX_ID`** (default `0`).
 
 ### Audit Log Export — `session_id` Redaction
 
+<!-- video: 8cz-export-audit-log-vertical.mp4 -->
+<!-- /video -->
+
 **Administration → Audit Log** offers **Export** to members holding
 `audit.export`. It saves `GET /api/v1/security/audit-log/export/file`, which
 carries the same records and controls as the route above, without its

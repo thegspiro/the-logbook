@@ -240,6 +240,8 @@ services.
 | 8cv | Can You Vote? Check Your Profile                                                       | Script 12     |
 | 8cw | Reminders Before and After an Outreach Event                                           | Script 4      |
 | 8cx | Using the App With a Screen Reader                                                     | Standalone    |
+| 8cy | Who Sees the Hours Board                                                               | Script 4      |
+| 8cz | Export the Audit Log                                                                   | Script 3      |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

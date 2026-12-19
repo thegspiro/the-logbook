@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CY",
+  "title": "Who Sees the Hours Board",
+  "callout": "Members Admin → Settings → Hours Board",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "switch",
+      "say": "The Hours Board is off until your department turns it on. In Members Settings, turn on Show the board, and it's added to the menu for every member.",
+      "caption": "Show the board: on"
+    },
+    {
+      "id": "list",
+      "say": "Each list is a tab on the board. Add a list, name it Officers, and tick the ranks it covers, Captain and Lieutenant.",
+      "caption": "Add list → Officers"
+    },
+    {
+      "id": "leadership",
+      "say": "A new list starts as Leadership only. That means members who manage settings or the roster, or who can run reports.",
+      "caption": "New lists start as Leadership only"
+    },
+    {
+      "id": "officer",
+      "say": "Open Hours Board from the menu. Leadership sees that tab, marked Leadership only, beside the list every member can see.",
+      "caption": "Officers · Leadership only"
+    },
+    {
+      "id": "member",
+      "say": "An ordinary member sees only the lists open to every member, with everyone's hours and calls, and their own row marked You.",
+      "caption": "Your own row is marked You"
+    },
+    {
+      "id": "figures",
+      "say": "The board shows names, ranks and figures, never contact details.",
+      "caption": "Names, ranks and figures only"
+    }
+  ]
+}

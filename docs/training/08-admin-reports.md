@@ -3583,6 +3583,9 @@ where.
 
 ### Exporting the audit log _(2026-12-13)_
 
+<!-- video: 8cz-export-audit-log-vertical.mp4 -->
+<!-- /video -->
+
 **Who sees it:** officers with **audit.export** ("Export audit logs") as well
 as **audit.view**. Without it the button is not shown.
 

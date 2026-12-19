@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-287 videos, 0 with a link.
+289 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -504,6 +504,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Outreach reminders _(2026-12-13)_
 - `8cx-screen-reader-vertical.mp4`: Using the App With a Screen Reader
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Using a screen reader _(2026-12-16)_
+- `8cy-hours-board-vertical.mp4`: Who Sees the Hours Board
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Hours Board _(2026-12-16)_
+  - Placed in [Module-Hours-Board.md](../wiki/Module-Hours-Board.md) › Who sees what
+- `8cz-export-audit-log-vertical.mp4`: Export the Audit Log
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Exporting the audit log _(2026-12-13)_
+  - Placed in [Security-Audit-Logging.md](../wiki/Security-Audit-Logging.md) › Audit Log Export — `session_id` Redaction
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)
