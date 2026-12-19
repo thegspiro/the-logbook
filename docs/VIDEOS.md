@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-262 videos, 0 with a link.
+264 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -427,9 +427,15 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8by-reimbursement-vertical.mp4`: Ask Before You Pay for That Class
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Asking for a Reimbursement (members)
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8bz-dark-mode-email-vertical.mp4`: Your Emails Follow Dark Mode
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Light and dark mode _(2026-12-13)_
+  - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Light or dark mail, and the preview's Appearance switch _(2026-12-13)_
 - `8c-shift-swap-vertical.mp4`: Swap a Shift
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Swaps, Trades and Time Off
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Shift Swap Requests
+- `8ca-volunteer-setup-vertical.mp4`: Volunteers Arrive Before the Public
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Public Outreach Request Pipeline
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Volunteer setup time _(2026-12-17)_
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)

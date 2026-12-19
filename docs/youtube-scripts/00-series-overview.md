@@ -215,6 +215,8 @@ services.
 | 8ax | Turn Off Just the Emails You Don't Need                                                | Script 6      |
 | 8ay | Make an Optional Email Required                                                        | Script 4      |
 | 8az | Your Department Already Has a Compliance Box                                           | Script 7      |
+| 8bz | Your Emails Follow Dark Mode                                                           | Script 7      |
+| 8ca | Volunteers Arrive Before the Public                                                    | Script 4      |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

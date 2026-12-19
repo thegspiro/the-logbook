@@ -4964,6 +4964,9 @@ after the sheet's own reminder has gone out is not reminded by the sheet.
 
 ### Volunteer setup time _(2026-12-17)_
 
+<!-- video: 8ca-volunteer-setup-vertical.mp4 -->
+<!-- /video -->
+
 An outreach event has two times. The **start** is what the public and the
 requester are told. **Volunteer Setup** is how long before the start the
 members staffing it should arrive to get ready.
@@ -4994,10 +4997,10 @@ members staffing it should arrive to get ready.
 **What it changes**
 
 - The volunteer signup sheet starts at the arrival time and ends when the
-  event ends, so volunteers are scheduled from setup onwards. **Their hours
-  are still credited from the event's start**, as for any member who checks
-  in early: setup time is not counted on its own. To credit a volunteer's
-  setup, use **Edit Times** on their line of the event's attendance list (see
+  event ends, so volunteers are scheduled from setup onwards. **A volunteer
+  from the signup sheet is credited from the arrival time**, so setup counts
+  toward their hours. Anyone else who comes early, such as a member who RSVP'd
+  without taking a seat, is still credited from the event's start (see
   [Members who check in early](#members-who-check-in-early)).
 - The event page shows "Volunteers arrive at 9:30 AM to set up" under the
   date and time. A request shows **Volunteers arrive** under its confirmed

@@ -1806,6 +1806,9 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
 
 ## Public Outreach Request Pipeline
 
+<!-- video: 8ca-volunteer-setup-vertical.mp4 -->
+<!-- /video -->
+
 Community members submit event requests (fire safety demos, station tours,
 school visits, CPR classes, etc.) through a public form. Department
 coordinators manage requests through a configurable workflow on the **Outreach
@@ -1907,10 +1910,10 @@ event type is not on it.
   `move_event_staffing`, `sync_staffing_shift_date` and `sheet_owner_times`).
   The event page shows "Volunteers arrive at …", the request shows
   "Volunteers arrive: …", and the volunteer call email adds a **Volunteers
-  arrive** line. The starter templates carry 15 to 60 minutes. Hours are
-  still credited from the event's scheduled start
-  (`outreach_sheet_credit._mirror` clamps a sheet check-in as any early
-  check-in is), so setup time counts only through an **Edit Times** override.
+  arrive** line. The starter templates carry 15 to 60 minutes. A signup-sheet
+  volunteer is credited from the arrival time (`credited_from`, used by
+  `EventService._credited_check_in_time` and `outreach_sheet_credit._mirror`);
+  any other early check-in is still clamped to the scheduled start.
   On an event with a setup time the sheet reminds every volunteer
   (`_reminded_by_event` returns no one), since only its reminder gives the
   arrival time. The field is not offered while creating a recurring series.

@@ -2853,3 +2853,120 @@ payback: completion and payout are not built yet.
 **Submit for Approval** sits in the page header, so the reason it is
 blocked ("Before this can be submitted:") is listed _below_ the disabled
 button, not above it.]**
+
+---
+
+## SHORT 8BZ: Your Emails Follow Dark Mode
+
+**Length:** 50 seconds
+**Extracted From:** Script 7
+**Audience:** Secretaries, administrative officers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Communications → **Email Templates** → the **Footers** tab,
+the **Light and dark mode** card at its top.]**
+
+> "Some members read their email in dark mode. You decide what they see. In
+> Email Templates, open the Footers tab."
+
+**[0:07 — SCREEN: The two choices, **Follow the reader's device** selected,
+**Always light** below it.]**
+
+> "Follow the reader's device is the default, and it's recommended. A phone in
+> dark mode gets the email dark. Everyone else gets it light."
+
+**[0:15 — SCREEN: Templates → a template → **Preview**. Above the subject,
+**Appearance:** **Dark**, the email repainted dark; then **Light**.]**
+
+> "To check both, open a template's preview. Above the subject, switch
+> Appearance to Dark to see what a dark-mode reader gets, then back to Light."
+
+**[0:24 — SCREEN: Back on the card, its note: "Gmail's apps and older Outlook
+recolour mail themselves, whichever you choose."]**
+
+> "One catch: the Gmail apps, and older versions of Outlook, change the colors
+> themselves, whichever you choose."
+
+**[0:33 — SCREEN: Tap **Always light**; the "Email appearance saved" toast.
+There is no Save button.]**
+
+> "Want one look for everyone? Pick Always light. It saves the moment you tap
+> it."
+
+**[0:38 — SCREEN: The template's preview; the **Appearance** switch is gone.]**
+
+> "Back on the preview, the Light and Dark switch is gone: there is no dark
+> version left to check."
+
+**Production:** new footage (#5214). Needs **settings.manage**, which the
+Email Templates page itself requires. The preview starts on the app's own
+theme, so in Light the first press is **Dark**.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8bz-dark-mode-email`). Filmed
+on a phone with Event Reminder. The first take found that picking **Always
+light** did not re-render a preview already loaded, so the **Appearance**
+switch stayed over the earlier rendering until **Refresh** was pressed. The
+app was fixed to render the preview again when the choice saves, and the
+short was re-filmed without the Refresh step. The card's own note spells it "recolour"; the narration says
+"change the colors".]**
+
+---
+
+## SHORT 8CA: Volunteers Arrive Before the Public
+
+**Length:** 45 seconds
+**Extracted From:** Script 4, Event Templates (December 2026 insert, #5409)
+**Audience:** Event managers, community outreach coordinators
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Events Administration → **Create Event**, **Start from a
+Template** set to **Station Tour**.]**
+
+> "The public comes at ten, but your volunteers need to be there first. Start
+> a new event from the Station Tour template."
+
+**[0:07 — SCREEN: The start moved to a Saturday at 10:00 AM (the end follows
+to 11:00 AM); **Volunteer Setup**, below the times, changed from **15 minutes
+before the start** to **30 minutes before the start**.]**
+
+> "Set the day and the start time. Below the times, Volunteer Setup came from
+> the template. Make it thirty minutes before the start."
+
+**[0:14 — SCREEN: The hint under it: "Volunteers arrive at 9:30 AM. The
+public is told the start time, and the volunteer signup sheet starts at the
+arrival time."]**
+
+> "The form says when volunteers arrive. The public is told the start time,
+> and the signup sheet starts at the arrival time."
+
+**[0:22 — SCREEN: Past the **Volunteer Sign-Up** roles the template filled,
+**Create Event**.]**
+
+> "Scroll down and tap the Create Event button."
+
+**[0:29 — SCREEN: The event page, **Date & Time**, and beneath it "Volunteers
+arrive at 9:30 AM to set up".]**
+
+> "On the event page, under the date and time, it says when volunteers arrive
+> to set up."
+
+**[0:34 — SCREEN: Hold on the same line.]**
+
+> "Volunteers from the signup sheet are credited from that arrival time.
+> Anyone else who comes early still counts from the start."
+
+**Production:** new footage (#5409, crediting #5437). Needs **events.manage**
+and an outreach template with a setup time (the Station Tour starter carries
+15 minutes). The field appears only for an event type that can have a
+volunteer signup sheet, and not while creating a recurring series.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ca-volunteer-setup`). The
+template-picker label is **Start from a Template**, and **Volunteer Setup**
+sits under the _end_ date and time, not beside the start. The closing line
+does not use the planned "hours are still credited from the event's start;
+use Edit Times to credit setup": since #5437 a volunteer on the signup sheet
+is credited from the arrival time (`credited_from` in
+`backend/app/utils/volunteer_setup.py`), and only other early arrivals are
+held to the start. The training guide's "What it changes" bullet and
+`wiki/Module-Events.md` said the opposite and were corrected with this
+short.]**

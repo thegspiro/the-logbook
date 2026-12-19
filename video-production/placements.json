@@ -2376,6 +2376,26 @@
       "heading": "## Reimbursement requests"
     }
   ],
+  "8bz-dark-mode-email": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Light and dark mode _(2026-12-13)_"
+    },
+    {
+      "file": "wiki/Module-Communications.md",
+      "heading": "## Light or dark mail, and the preview's Appearance switch _(2026-12-13)_"
+    }
+  ],
+  "8ca-volunteer-setup": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Volunteer setup time _(2026-12-17)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Public Outreach Request Pipeline"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

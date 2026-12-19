@@ -3160,6 +3160,9 @@ button reports the failure and the reason instead of claiming success.
 
 ### Light and dark mode _(2026-12-13)_
 
+<!-- video: 8bz-dark-mode-email-vertical.mp4 -->
+<!-- /video -->
+
 The **Footers** tab opens with a **Light and dark mode** card. It decides how
 every email your department sends looks in a mail app set to dark mode:
 
@@ -3170,10 +3173,12 @@ every email your department sends looks in a mail app set to dark mode:
 
 - The choice saves as soon as you pick it ("Email appearance saved"); there is
   no **Save** button.
-- Changing it needs **settings.manage** or **organization.update_settings**.
-  Without either, the choices are shown greyed out.
+- Changing it needs **settings.manage**, which the Email Templates page
+  itself requires, so anyone who can open the page can change it.
 - It applies to every email, test sends and the template preview included.
-  Under **Always light** the preview has no **Light** / **Dark** switch.
+  Under **Always light** the preview has no **Light** / **Dark** switch. An
+  open template's preview renders again as soon as the choice saves, so you
+  do not need to press **Refresh** to see it _(2026-12-19)_.
 - Gmail's apps and older Outlook recolour mail themselves, whichever you
   choose. The card says so.
 - Each change is recorded in the audit log as `email_appearance_updated`, with
