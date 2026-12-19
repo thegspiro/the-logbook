@@ -423,9 +423,12 @@ demolished, put to another use, a museum, not known), what it is used for
 today, a description, the source and research notes. Its **names over time**
 (`history_station_names`) are earlier and later names and numbers, each with
 its own dates; search finds the station by any of them. Changing anything a
-reader sees, the names over time included, is substantial. A span is refused
-only when no reading of its dates fits: "closed in 1972" may follow "opened
-15 June 1972" (the same rule now holds for apparatus service, unit numbers,
+reader sees, the names over time included, is substantial. The source and the
+research notes are not: a public station's source is shown by name, and a
+change to it reaches the public copy at once, without clearance, as for
+photos, documents, apparatus and events (owner decision, 2026-12-18). A span
+is refused only when no reading of its dates fits: "closed in 1972" may
+follow "opened 15 June 1972" (the same rule now holds for apparatus service, unit numbers,
 service periods and held titles, on the service-period save as well as in
 the request schema). Both timelines put such a closing (or an apparatus
 leaving service) after its opening: an end milestone sorts at its record's
