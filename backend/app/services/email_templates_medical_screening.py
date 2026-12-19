@@ -307,7 +307,7 @@ _T = EmailTemplateType
 
 TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
     _T.SCREENING_SCHEDULED.value: [
-        {"name": "recipient_name", "description": "The member"},
+        {"name": "recipient_name", "description": "The member or applicant"},
         {
             "name": "screening_name",
             "description": "The screening requirement, e.g. Annual Physical",
@@ -332,7 +332,13 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
             "name": "office_details_text",
             "description": "The same block for the plain-text version",
         },
-        {"name": "info_url", "description": "Link to the physicals information page"},
+        {
+            "name": "info_url",
+            "description": (
+                "Link to the physicals information page, or an applicant's "
+                "private page"
+            ),
+        },
     ],
     _T.SCREENING_EXPIRY_REMINDER.value: [
         {"name": "recipient_name", "description": "The member"},
@@ -463,10 +469,11 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         "html": SCHEDULED_HTML,
         "text": SCHEDULED_TEXT,
         "description": (
-            "Sent to a member when an officer schedules their medical "
-            "screening, or moves it to a new date. Links to the physicals "
-            "information page. Names the screening and the date only, and is "
-            "never copied to anyone."
+            "Sent to a member or applicant when an officer schedules their "
+            "medical screening, or moves it to a new date. Links to the "
+            "physicals information page; an applicant's links to their "
+            "private physicals page. Names the screening and the date only, "
+            "and is never copied to anyone."
         ),
     },
     {

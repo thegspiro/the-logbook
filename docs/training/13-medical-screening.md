@@ -740,6 +740,10 @@ confirmation. Until 2026-12-05 only members were emailed.
   [The applicant's copy of the page](#the-applicants-copy-of-the-page-2026-12-05).
 - **Everything else is as for a member:** once per date, email only, never
   copied to anyone, and never naming a result, status or note.
+- **The label on the templates screen** _(2026-12-19)_: if your department
+  had this template before 2026-12-19, its description still says "Sent to a
+  member when an officer schedules…". That text is only a label; applicants
+  are emailed all the same.
 - **The day before, they are reminded** _(2026-12-07)_, with the same private
   link. See [The reminder the day before](#the-reminder-the-day-before-2026-12-05).
 
