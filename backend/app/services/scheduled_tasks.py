@@ -168,6 +168,9 @@ Recommended crontab (add to host or container cron):
 
 # Daily at 8:25 AM — email quarterly statements for cash advances on the periodic method
 25 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=advance_statements
+
+# Daily at 8:30 AM — lapse reimbursement requests past their completion deadline; remind members 14 days before it
+30 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=reimbursement_request_deadlines
 -----------------------------------------------------
 """
 
@@ -519,6 +522,18 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "08:20",
         "cron": "20 8 * * *",
+    },
+    "reimbursement_request_deadlines": {
+        "description": (
+            "Lapse approved reimbursement requests whose completion claim was "
+            "not sent by the deadline after the course end date, releasing "
+            "what they still hold on the budget, and email the member 14 days "
+            "before the deadline (once per request and deadline — safe to run "
+            "more than once a day)"
+        ),
+        "frequency": "daily",
+        "recommended_time": "08:30",
+        "cron": "30 8 * * *",
     },
     "advance_statements": {
         "description": (
@@ -9116,6 +9131,18 @@ async def run_grant_reminders(db: AsyncSession) -> Dict[str, Any]:
     return await _for_each_org(db, "grant_reminders", send_grant_reminders)
 
 
+async def run_reimbursement_request_deadlines(db: AsyncSession) -> Dict[str, Any]:
+    """Lapse reimbursement requests past their completion deadline and remind
+    members before it.
+
+    Email only (CLAUDE.md pitfall #18). Why a second run changes nothing is
+    in ``reimbursement_request_expiry.run_for_org``.
+    """
+    from app.services.reimbursement_request_expiry import run_for_org
+
+    return await _for_each_org(db, "reimbursement_request_deadlines", run_for_org)
+
+
 async def run_advance_statements(db: AsyncSession) -> Dict[str, Any]:
     """Email quarterly statements for cash advances on the periodic method.
 
@@ -9860,6 +9887,7 @@ TASK_RUNNERS = {
     "evaluation_due_notices": run_evaluation_due_notices,
     "grant_reminders": run_grant_reminders,
     "advance_statements": run_advance_statements,
+    "reimbursement_request_deadlines": run_reimbursement_request_deadlines,
 }
 
 # Interval (in seconds) at which each task auto-runs in the in-process
@@ -10007,6 +10035,9 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "grant_reminders": 86400,
     # Daily; idempotent per (advance, quarter) through a unique row.
     "advance_statements": 86400,
+    # Daily; a lapsed request is no longer approved, and a reminder records
+    # the deadline it was sent for (reimbursement_request_expiry).
+    "reimbursement_request_deadlines": 86400,
     # Weekly
     "struggling_member_check": 604800,
     "enrollment_deadline_warnings": 604800,

@@ -341,7 +341,12 @@ school tuition, say. Numbered `RR-2026-0001`.
   hold; once every stage is paid and completion is verified the request is
   **Paid**, and a request with a
   stage paid or being paid can no longer be cancelled.
-- **Not built yet:** stages on different budget years, expiry and service
+- **Completion deadline:** a type can set days after the course end date to
+  send the completion claim. The member is emailed 14 days before the last
+  day; with no claim sent by then the request **Lapses**, its budget hold is
+  released and anything already paid stays paid. A finance manager can
+  **Extend deadline** with a reason before a claim is sent.
+- **Not built yet:** stages on different budget years and service
   commitments.
 - A member withdraws a draft or cancels their own pending or approved request;
   a finance manager can cancel anyone's. A file on a submitted request cannot

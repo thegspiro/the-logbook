@@ -1029,8 +1029,8 @@ lifecycle change.
 Approval asked for **before** a member spends, to be paid back later (EMT
 school, say). Five planned changes: the first covered request types, filing
 and approval; the second (2026-12-18) the budget hold; the third, in parts,
-the completion claim (2026-12-18), payouts (2026-12-19), then expiry.
-Expiry and service commitments are not built.
+the completion claim (2026-12-18), payouts (2026-12-19) and expiry
+(2026-12-19). Service commitments are not built.
 
 - **Models** (`app/models/reimbursement_request.py`, migration
   `5999bec5c672`, three new tables): `ReimbursementRequestType` (name unique
@@ -1165,6 +1165,30 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
   - Not built yet: stages placed on different fiscal years (every stage draws
     on the request's own year), and an approved, unpaid request holding the
     year's lock back.
+- **Expiry** (`app/services/reimbursement_request_expiry.py`, migration
+  `6c1e0b7d2f94`; owner decisions 2026-12-16). A type's
+  `completion_window_days` (null: never lapses) is added to the request's end
+  date at approval and fixed as `completion_due_on`; a request with no end
+  date has no deadline.
+  - **What meets it** is sending the completion claim. A claim sent in time
+    and then sent back still met it (`completion_claim_number` > 0); the
+    member's payment requests for completion stages follow the finance
+    office's verification, so they are not held to the date.
+  - **Lapsing**: the daily `reimbursement_request_deadlines` task (08:30
+    department time) makes an approved request past its deadline with no
+    claim sent `expired`, releases what it still holds (its total less the
+    stages paid), and emails the member. Paid stages stay paid. A request
+    with a submitted payment under way, or held in a locked year, is left and
+    tried again the next day. A claim sent after the deadline, before the
+    task has run, is refused.
+  - **Reminder**: emailed to the member from 14 days before the deadline,
+    once per deadline (`completion_reminder_sent_for`), so an extension arms
+    a new one. Both emails are `FINANCE_REQUESTS`, email only.
+  - **Extension**: `POST …/{id}/completion/deadline` (`finance.manage`,
+    `{due_on, reason}`, audited) moves the deadline later, to after today and
+    within 730 days, while no claim has been sent. Not on your own request.
+    A lapsed request is not revived; it is filed again.
+  - Downgrade refuses once any request has lapsed (see `docs/UPGRADING.md`).
 - **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
   `GET /finance/reimbursement-types` (`finance.request`, `.view` or
   `.manage`), `POST`/`PUT`/`DELETE` (`finance.manage`; delete is 409 while
@@ -1173,8 +1197,8 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
   (draft only), submit, cancel (requester while open, or `finance.manage`),
   attach (requester while draft or pending, or approved with no claim sent;
   `finance.manage` while open), detach (draft only, or proof before the claim
-  is sent), the three completion endpoints and the two payout endpoints
-  above.
+  is sent), the three completion endpoints, the deadline extension and the
+  two payout endpoints above.
 - **Documents**: a file attached to a request past draft cannot be deleted
   from Documents ("This document is attached to reimbursement request …,
   which is past draft; the request keeps it as its record, so it cannot be

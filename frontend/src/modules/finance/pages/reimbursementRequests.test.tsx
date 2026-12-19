@@ -45,6 +45,7 @@ const api = vi.hoisted(() => ({
   claimCompletion: vi.fn(),
   verifyCompletion: vi.fn(),
   returnCompletion: vi.fn(),
+  extendDeadline: vi.fn(),
   payStageToMember: vi.fn(),
   payStageToVendor: vi.fn(),
   routePreview: vi.fn(),
@@ -68,6 +69,7 @@ vi.mock('../services/reimbursementApi', () => ({
     claimCompletion: (...args: unknown[]) => api.claimCompletion(...args) as unknown,
     verifyCompletion: (...args: unknown[]) => api.verifyCompletion(...args) as unknown,
     returnCompletion: (...args: unknown[]) => api.returnCompletion(...args) as unknown,
+    extendDeadline: (...args: unknown[]) => api.extendDeadline(...args) as unknown,
     payStageToMember: (...args: unknown[]) => api.payStageToMember(...args) as unknown,
     payStageToVendor: (...args: unknown[]) => api.payStageToVendor(...args) as unknown,
     cancel: vi.fn(),
@@ -171,6 +173,7 @@ const request = (over: Partial<ReimbursementRequestRecord> = {}): ReimbursementR
   payouts: [],
   canClaim: false,
   canVerify: false,
+  canExtendDeadline: false,
   canAttach: true,
   canEdit: true,
   canSubmit: true,
@@ -719,6 +722,86 @@ describe('the completion claim', () => {
   });
 });
 
+describe('the completion deadline', () => {
+  const approved = (over: Partial<ReimbursementRequestRecord> = {}) =>
+    request({
+      status: 'approved',
+      canEdit: false,
+      canSubmit: false,
+      canClaim: true,
+      completionDueOn: '2027-08-28',
+      ...over,
+    });
+
+  it('tells the member the last day to claim', async () => {
+    api.getRequest.mockResolvedValue(approved());
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText('Send the completion claim by Aug 28, 2027, or the approval lapses.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Extend deadline' })).not.toBeInTheDocument();
+  });
+
+  it('drops the deadline once a claim has been sent', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({ canClaim: false, completionState: 'claimed', completionClaimNumber: 1 })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByRole('heading', { name: 'Completion' })).toBeInTheDocument();
+    expect(screen.queryByText(/or the approval lapses/)).not.toBeInTheDocument();
+  });
+
+  it('lets a finance manager extend it with a reason', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false, canExtendDeadline: true }));
+    api.extendDeadline.mockResolvedValue(
+      approved({
+        canClaim: false,
+        canExtendDeadline: true,
+        completionDueOn: '2027-10-01',
+        completionDueExtensionReason: 'Clinicals ran late',
+      })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Extend deadline' }));
+    await user.type(screen.getByLabelText(/New last day/), '2027-10-01');
+    await user.type(screen.getByLabelText(/Reason/), 'Clinicals ran late');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Extend deadline' }));
+
+    await waitFor(() => expect(api.extendDeadline).toHaveBeenCalledWith('rr-1', '2027-10-01', 'Clinicals ran late'));
+    expect(
+      await screen.findByText('Send the completion claim by Oct 1, 2027, or the approval lapses.')
+    ).toBeInTheDocument();
+  });
+
+  it('shows the server refusing the date on the field', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false, canExtendDeadline: true }));
+    api.extendDeadline.mockRejectedValue(new Error('The new deadline must be later than the current one'));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Extend deadline' }));
+    await user.type(screen.getByLabelText(/New last day/), '2027-01-01');
+    await user.type(screen.getByLabelText(/Reason/), 'Typo');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Extend deadline' }));
+
+    expect(await screen.findByText('The new deadline must be later than the current one')).toBeInTheDocument();
+  });
+
+  it('says a lapsed request was released', async () => {
+    api.getRequest.mockResolvedValue(
+      request({ status: 'expired', canEdit: false, canSubmit: false, canCancel: false, completionDueOn: '2027-08-28' })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('This approval lapsed.')).toBeInTheDocument();
+    expect(screen.getByText(/No completion claim was sent by Aug 28, 2027/)).toBeInTheDocument();
+  });
+});
+
 describe('the payouts', () => {
   const stage = (over: Partial<ReimbursementRequestRecord['payouts'][number]> = {}) => ({
     position: 0,
@@ -840,6 +923,53 @@ describe('the type dialog', () => {
         ],
       })
     );
+  });
+
+  it('sends the completion deadline, and a cleared one as null', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={{ ...EMT, completionWindowDays: 60 }}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+        />
+      </ConfirmProvider>
+    );
+
+    const days = screen.getByLabelText(/Completion deadline/);
+    expect(days).toHaveValue('60');
+    await user.clear(days);
+    await user.type(days, '90');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(api.updateType).toHaveBeenLastCalledWith('t-emt', expect.objectContaining({ completionWindowDays: 90 }));
+
+    await user.clear(days);
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
+    expect(api.updateType).toHaveBeenLastCalledWith('t-emt', expect.objectContaining({ completionWindowDays: null }));
+  });
+
+  it('refuses a deadline out of range', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={vi.fn()} />
+      </ConfirmProvider>
+    );
+
+    await user.type(screen.getByLabelText(/Completion deadline/), '0');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    expect(
+      await screen.findByText('Enter a whole number of days from 1 to 730, or leave it blank.')
+    ).toBeInTheDocument();
+    expect(api.updateType).not.toHaveBeenCalled();
   });
 
   it('refuses shares that do not add up to 100%', async () => {

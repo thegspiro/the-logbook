@@ -20,6 +20,9 @@
  *   member, the vendor or either (`app/services/reimbursement_request_payouts.py`).
  *   A type with no plan pays in one stage after completion; the shares are
  *   checked to add up to 100 here for a prompt answer, and again by the server.
+ * - The completion deadline is days after the course end date to send the
+ *   completion claim; blank means an approval never lapses
+ *   (`app/services/reimbursement_request_expiry.py`).
  */
 
 import React, { useId, useMemo, useState } from 'react';
@@ -55,6 +58,8 @@ const VENDOR_MAX = 300;
 const MAX_LINES = 20;
 const MAX_DOCS = 20;
 const MAX_VENDORS = 50;
+/** The server's bound (`MAX_WINDOW_DAYS`), checked here for a prompt answer. */
+const MAX_WINDOW_DAYS = 730;
 const QUESTION_MAX = 200;
 const MAX_QUESTIONS = 20;
 const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
@@ -206,6 +211,9 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
     }))
   );
   const statusStored = storedGates.allowed_statuses;
+  const [windowDays, setWindowDays] = useState(
+    existing?.completionWindowDays == null ? '' : String(existing.completionWindowDays)
+  );
   const [statusGate, setStatusGate] = useState<StatusGateDraft>({
     on: Boolean(statusStored),
     mode: modeOf(statusStored?.mode),
@@ -260,6 +268,9 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
       next.stages = 'Give each stage a share such as 50 or 33.33.';
     else if (stages.length > 0 && stages.reduce((sum, st) => sum + shareHundredths(st.share.trim()), 0) !== 10000)
       next.stages = 'The shares must add up to 100%.';
+    const windowText = windowDays.trim();
+    if (windowText && (!/^\d+$/.test(windowText) || Number(windowText) < 1 || Number(windowText) > MAX_WINDOW_DAYS))
+      next.windowDays = `Enter a whole number of days from 1 to ${String(MAX_WINDOW_DAYS)}, or leave it blank.`;
     if (vendorList.length > MAX_VENDORS) next.vendors = `List up to ${String(MAX_VENDORS)} vendors.`;
     else if (vendorList.some((v) => v.length > VENDOR_MAX)) next.vendors = 'Keep each vendor to 300 characters.';
     else if (seen(vendorList)) next.vendors = 'A vendor is listed twice.';
@@ -333,6 +344,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
         after: st.after,
         payee: st.payee,
       })),
+      completionWindowDays: windowDays.trim() ? Number(windowDays.trim()) : null,
     };
     setSaving(true);
     try {
@@ -698,6 +710,24 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
           )}
           {fieldError('questions')}
         </fieldset>
+
+        <FormField
+          id={`${uid}-window`}
+          label="Completion deadline (days)"
+          hint="Days after the course end date to send the completion claim. The member is emailed 14 days before; after it the approval lapses and its budget hold is released. Leave blank for no deadline."
+          error={errors.windowDays}
+        >
+          {(field) => (
+            <input
+              {...field}
+              type="text"
+              inputMode="numeric"
+              value={windowDays}
+              onChange={(e) => setWindowDays(e.target.value)}
+              className="form-input w-28"
+            />
+          )}
+        </FormField>
 
         <fieldset className="space-y-2">
           <legend className="form-label">Payout plan</legend>

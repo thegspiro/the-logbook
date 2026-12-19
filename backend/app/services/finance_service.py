@@ -165,6 +165,7 @@ from app.services.grant_charges import (
     remove_finance_spend,
 )
 from app.services.reimbursement_request_budget import hold_on_approval, hold_planned
+from app.services.reimbursement_request_expiry import set_due_on
 from app.services.reimbursement_request_payouts import (
     assert_payable,
     assert_within_stage,
@@ -5778,6 +5779,8 @@ class FinanceService:
             # The stages are fixed now, from the type's plan as it stands.
             await self.db.refresh(entity, ["payouts", "request_type"])
             set_out_payouts(self.db, entity)
+            # The claim's deadline is fixed now too, from the type's window.
+            set_due_on(entity)
         elif entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             entity.status = PurchaseRequestStatus.APPROVED
             # Encumber budget
