@@ -336,7 +336,10 @@ export const ShiftCallsSection: React.FC<ShiftCallsSectionProps> = ({ shiftId, c
 
   // Adding and editing need both the permission and the department's mode;
   // deleting needs only the permission (see the docblock).
-  const canWrite = canManage && canLog && !loadFailed;
+  // Not gated on the load: listing calls needs a scheduling grant, but the
+  // shift's named officer may log one without it, so a refused list must not
+  // take away a write the server allows.
+  const canWrite = canManage && canLog;
 
   // Nothing to show and nothing that could be added: a count-only department
   // should not carry an empty "Calls" heading on every shift panel it opens.

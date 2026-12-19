@@ -316,8 +316,15 @@ describe('ShiftCallsSection — a load that failed', () => {
     renderSection({ canLog: true });
     expect(await screen.findByText(/calls could not be loaded/i)).toBeInTheDocument();
     expect(screen.queryByText('No calls logged for this shift.')).not.toBeInTheDocument();
-    // Logging a call onto a list it could not read would only be refused too.
-    expect(screen.queryByRole('button', { name: /log call/i })).not.toBeInTheDocument();
+  });
+
+  // Reading and writing are authorized differently: the list needs a
+  // scheduling grant, while logging a call also admits the shift's named
+  // officer. A refused list says nothing about whether a write is allowed.
+  it('still offers Log Call to someone who may write', async () => {
+    renderSection({ canManage: true, canLog: true });
+    expect(await screen.findByText(/calls could not be loaded/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /log call/i })).toBeInTheDocument();
   });
 
   it('still says so in a department that no longer logs calls', async () => {
