@@ -358,10 +358,7 @@ How it behaves:
   refusal could leave the rest unseated and show the officer an error for a
   shift that had in fact been created.
 
-> **Screenshot needed** — the **Give up this shift** dialog on a date that
-> belongs to a standing series, with **Also remove me from the rest of this
-> standing series** ticked and its line "Ends the series and gives up its
-> remaining dates." Save as `images/03-640-give-up-end-standing-series.png`.
+![The Give up this shift dialog on a date in a standing series: the warning that the crew drops by one, and Also remove me from the rest of this standing series ticked above Ends the series and gives up its remaining dates](./images/03-640-give-up-end-standing-series.png)
 
 ![The Add a standing shift dialog on a Tuesday night shift: every week, the horizon left at its default a year out, a preview of the dates it will claim, and the dialog's own action row in frame](./images/19-36-standing-shift-dialog.png)
 
@@ -2133,10 +2130,7 @@ outreach time is credited through the event, not the sheet.
 A cancelled shift keeps its **Shift Officer**, as a record of who was running
 it.
 
-> **Screenshot needed** — Shift Details on a shift one member has checked in
-> to, after **Cancel shift**: the confirmation still open and the error toast
-> "Unable to cancel shift. This shift has attendance recorded for …". Save as
-> `images/03-650-cancel-shift-attendance-refused.png`.
+![Shift Details after Cancel shift on a shift one member has checked in to: the confirmation still open, and the error Unable to cancel shift. This shift has attendance recorded for the member, with what to do instead](./images/03-650-cancel-shift-attendance-refused.png)
 
 #### Pass-down notes for the next crew
 
@@ -4692,6 +4686,14 @@ to complete.
 - A shift that has already started is skipped.
 - A shift with nobody on it yet is not counted as reminded. A member added
   later, still before the start, gets the reminder.
+- _(2026-12-14)_ A community outreach signup sheet is reminded per
+  volunteer. One who takes a seat after the sheet's reminder went out is
+  reminded on the next check, once, and nobody already reminded is told
+  again. A volunteer who takes a seat less than an hour before the start
+  gets the signup confirmation and no reminder. _(2026-12-18)_ The
+  addresses copied on reminders are sent the full roster again whenever a
+  volunteer has joined since their last copy, including one who joined in
+  the last hour. They are not told when a volunteer leaves.
 - **The CC addresses get one roster per shift** _(2026-12-16)_. Each address
   in **CC additional email addresses** gets a single email for the shift,
   titled "Shift Roster" (or your department's own word for a shift), with the
@@ -5742,7 +5744,7 @@ platoon (see
 ### Part 1: Creating the Shift Template
 
 Capt. Reilly goes to **Administration → Scheduling Administration → Shift Planning →
-Templates** and selects **Create Template**.
+Templates** and selects **New Template**.
 
 | Field                           | Value                                       |
 | ------------------------------- | ------------------------------------------- |
@@ -5751,18 +5753,22 @@ Templates** and selects **Create Template**.
 | **Vehicle**                     | Engine 1                                    |
 | **Starts at**                   | 07:00                                       |
 | **Ends at**                     | 07:00 (next day)                            |
-| **Total hours on duty**         | 24                                          |
 | **Smallest crew that can run**  | 4                                           |
 | **Crew Positions**              | 1 Officer, 1 Driver/Operator, 2 Firefighter |
 
-He saves it. The template is now in the list and can be reused for any
-24-hour shift at Station 1.
+Under the two times the form reads _"7:00 AM to 7:00 AM — 24 hours, a full
+day."_ It works the length out from the times, so there is no hours box to
+fill in. (**Total hours on duty** appears only when you tick **This shift runs
+longer than the times above**, for a 48-hour tour.)
+
+He selects **Create Template**. The template is now in the list and can be
+reused for any 24-hour shift at Station 1.
 
 ---
 
 ### Part 2: Generating the April Schedule
 
-Next he opens **Shift Planning → Patterns** and starts a new pattern. He
+Next he opens **Shift Planning → Patterns** and selects **New Pattern**. He
 chooses **Manual Setup** and fills in:
 
 | Field                | Value                                |
@@ -5808,17 +5814,20 @@ Because the members already belong to platoons, each generated shift is
 already staffed with its platoon. Anyone on approved time off or leave that
 day is left off, and their seat stays open.
 
-Every member is placed in a **Firefighter** seat. So Capt. Reilly opens the
-first A Platoon shift (April 1) from the calendar and changes positions on the
-crew list:
+Each member is placed in the first seat they are cleared for. So Lt. Davis,
+who is cleared for the officer's seat, is in **Officer**, and a firefighter
+who is not cleared to drive is in a **Firefighter** seat. A member who cannot
+be seated is left off, and the message after generating names them and says
+why.
 
-1. **Lt. Davis** to **Officer**.
-2. **FF Carter** to **Driver/Operator**.
-3. FF Nguyen and FF Patel stay as **Firefighter**.
+Capt. Reilly opens the first A Platoon shift (April 1) from the calendar to
+check it. To move someone, he selects the pencil beside their position on the
+crew list.
 
-He does the same on the other shifts. The **Readiness** line shows **4 of 4
-positions filled**. If a seat were empty it would read, for example, **3 of 4
-positions filled — running short**.
+The **Crew** box at the top reads **4 assigned / 4 positions**. If a seat
+were empty it would read **3 assigned / 4 positions**, and the **Crew Board**
+heading would show **1 open**. (The **Readiness** line, with _"4 of 4
+positions filled"_, appears on the day of the shift, not before it.)
 
 To fill an empty seat, he uses **Assign someone** on that seat.
 

@@ -447,7 +447,7 @@ all read `getEventUrgency`, so they agree.
   or one of only spaces, is not a request anywhere: not in the count or
   filter, not as **Has a request** or in the row menu, not in the export's
   warning, columns or audit count (`standingRequests` in `eventHelpers.ts`,
-  the same rule in SQL for `record_attendance_export`).
+  the same rule in `record_attendance_export`, in Python since 2026-12-18).
 - **Keeping the answers current, and for how long** _(2026-12-07)_. Saving
   **Event Needs** updates the member's RSVPs to events not yet over
   (accessibility needs everywhere, a dietary answer only where the event
@@ -458,6 +458,10 @@ all read `getEventUrgency`, so they agree.
   kept. **Export CSV** first records the export
   (`POST /events/{id}/rsvps/export-record`, audit event
   `event_attendance_exported`) and makes no file if that fails.
+- **Encrypted at rest** _(2026-12-18)_. The two answers on an RSVP are stored
+  as AES-256-GCM ciphertext (`EncryptedText`), like the profile's copies. The
+  database cannot compare or trim them, so code counts and filters them after
+  reading; only `IS NULL` works in SQL.
 - **Declining a session that counts** _(2026-11-29, #4771; 2026-11-30,
   #4788, #4801; reworked 2026-12-05, #4958)_. On a training session or
   business meeting whose waiver eligibility answer is `allowed`, the RSVP

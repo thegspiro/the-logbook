@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.audit import log_audit_event
 from app.core.security import email_fingerprints
@@ -441,7 +442,9 @@ class FundraisingService:
         self, donation_id: str, organization_id: str
     ) -> Optional[Donation]:
         result = await self.db.execute(
-            select(Donation).where(
+            select(Donation)
+            # present_donation reads the donor's anonymous flag.
+            .options(selectinload(Donation.donor)).where(
                 Donation.id == donation_id,
                 Donation.organization_id == organization_id,
             )
@@ -459,7 +462,13 @@ class FundraisingService:
         skip: int = 0,
         limit: int = 100,
     ) -> List[Donation]:
-        query = select(Donation).where(Donation.organization_id == organization_id)
+        query = (
+            select(Donation)
+            # present_donation reads the donor's anonymous flag.
+            .options(selectinload(Donation.donor)).where(
+                Donation.organization_id == organization_id
+            )
+        )
         if campaign_id:
             query = query.where(Donation.campaign_id == campaign_id)
         if donor_id:
@@ -1092,6 +1101,8 @@ class FundraisingService:
         # Recent donations
         recent_result = await self.db.execute(
             select(Donation)
+            # present_donation reads the donor's anonymous flag.
+            .options(selectinload(Donation.donor))
             .where(
                 Donation.organization_id == organization_id,
                 Donation.payment_status == PaymentStatus.COMPLETED.value,

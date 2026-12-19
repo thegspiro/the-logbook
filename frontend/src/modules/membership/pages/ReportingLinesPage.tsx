@@ -16,8 +16,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, ChevronDown, ChevronRight, Network } from 'lucide-react';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
-import { EmptyState, SkeletonCard } from '../../../components/ux';
 import { useRanks } from '../../../hooks/useRanks';
+import { EmptyState, SkeletonCard } from '../../../components/ux';
 import { memberStatusService } from '../../../services/api';
 import type { ReportingLineMember } from '../../../types/user';
 import { formatCalendarDate } from '../../../utils/dateFormatting';
@@ -28,13 +28,12 @@ const plural = (count: number, one: string, many: string): string => `${count} $
 
 type FormatRank = (code: string | null | undefined) => string;
 
-// `rank` arrives as the stored code (`fire_chief`); the department's own
-// wording comes from its rank ladder, as on every other page that shows one.
 const MemberLine: React.FC<{ member: ReportingLineMember; formatRank: FormatRank; showSince?: boolean }> = ({
   member,
   formatRank,
   showSince = true,
 }) => {
+  // The roster stores a rank's code; the department's name for it is on the ladder.
   const details = [formatRank(member.rank), member.station].filter(Boolean).join(' · ');
   return (
     <div className="min-w-0">
@@ -114,13 +113,11 @@ const Branch: React.FC<BranchProps> = ({ node, collapsed, onToggle, formatRank }
 };
 
 const ReportingLinesPage: React.FC = () => {
-  // Inactive ranks included: a member can still hold a rank the department has
-  // since retired from its ladder.
-  const { formatRank } = useRanks(false);
   const [members, setMembers] = useState<ReportingLineMember[]>([]);
   const [asOf, setAsOf] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const { formatRank } = useRanks();
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
 
   const load = useCallback(async () => {

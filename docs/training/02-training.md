@@ -3154,10 +3154,7 @@ table with every requirement.
 
 ![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 44 of 24 hours, Not recorded, 0 of 1 shifts](./images/02-66-compliance-matrix.png)
 
-> **Screenshot needed** — the Compliance Matrix with an **Exempt** group
-> below the others: an exempt member with real figures and the grey
-> **Exempt** badge, and the summary line reading "… tracked members …, 1
-> exempt". Save as `images/02-251-compliance-matrix-exempt-group.png`.
+![The Compliance Matrix with an Exempt group below the others: Jonah Whitfield's detail with his requirement figures and the grey Exempt badge, and the summary line counting 21 tracked members and 1 exempt](./images/02-251-compliance-matrix-exempt-group.png)
 
 > **Hint:** Use this view for yearly reporting, and to find members who need
 > attention before compliance deadlines.
@@ -3787,10 +3784,7 @@ count toward an annual, quarterly or every-two-years total until the month
 closes _(2026-12-14)_. Before, it was added to the total anyway, although the
 requirement was graded as of the end of last month.
 
-> **Screenshot needed** — Compliance Settings, Thresholds tab: the
-> **Training done in an excluded month** choice under **Evaluation Period**,
-> with **Waits until the month closes (default)** selected. Save as
-> `images/02-250-training-done-in-excluded-month.png`.
+![Compliance Settings, Thresholds tab: Training done in an excluded month under Evaluation Period, with Waits until the month closes (default) selected](./images/02-250-training-done-in-excluded-month.png)
 
 Since 2026-11-21 two more places follow the setting. The member training
 report's requirement progress used to always count the current month; it now
@@ -4083,10 +4077,7 @@ Member withdrew their requests to be excused from 3 sessions of "Ladder
 Drill": November 20, November 27 and December 4, 2026."_ A toast then says
 how many were withdrawn.
 
-> **Screenshot needed** — My Training, **My Waiver Requests**: a series line
-> reading "Ladder Drill series · 3 sessions" with its three waiting requests
-> beneath and the **Withdraw all** button. Save as
-> `images/02-240-my-waiver-requests-series-withdraw-all.png`.
+![My Waiver Requests on My Training: a line reading Ladder Drill series · 3 sessions with its three waiting requests beneath and the Withdraw all button](./images/02-240-my-waiver-requests-series-withdraw-all.png)
 
 **Supporting documents.** A request can carry up to three documents (PDF,
 JPEG, PNG or HEIC, 10 MB each), filed with the request or added while it is
@@ -4335,11 +4326,7 @@ requests approved".
 
 ![After approving a series, one Company Drill request remains pending because the member reached the waiver cap](./images/02-213-waiver-series-left-waiting.png)
 
-> **Screenshot needed** — the waiver queue with a series that runs past the
-> loaded list: the line reading "… · 2 shown", the note "More sessions of this
-> series are further down the queue. Approve all covers only the sessions
-> shown." and the **Show all sessions** button. Save as
-> `images/02-242-waiver-series-show-all-sessions.png`.
+![The waiver queue with a Company Drill series reading 2 shown, the note that more sessions are further down the queue and Approve all covers only the sessions shown, and the Show all sessions button](./images/02-242-waiver-series-show-all-sessions.png)
 
 ### Asking a member for more information _(2026-11-13)_
 
@@ -4631,10 +4618,7 @@ either can be medical. Open the request from **Waiver Requests** to read them.
 Each page of the report you view, and each export, is recorded in the audit
 log.
 
-> **Screenshot needed** — Training Administration → Records → **Waiver Report**: the
-> date and **Status** filters, **Export CSV**, and a few rows with members,
-> sessions, statuses and deciders. Save as
-> `images/02-241-waiver-report.png`.
+![Training Administration, Records, Waiver Report: the session date and Status filters, Export CSV, and rows listing members, sessions, statuses and who decided each](./images/02-241-waiver-report.png)
 
 ### Copying Waiver Request Decisions to Positions _(2026-11-13)_
 
@@ -4726,10 +4710,7 @@ requirements, so this progress is not held against them or counted in the
 department's figures."_ Before, the card showed the note in place of any
 figures. The figures are there the day the exemption ends.
 
-> **Screenshot needed** — a former member's profile compliance card reading
-> **Not a Current Member** with "Their requirements are graded as of …, their
-> last day of service." above a real requirements met figure. Save as
-> `images/02-252-profile-card-former-member-graded.png`.
+![A former member's profile: the Compliance Summary card badged Not a Current Member, saying their requirements are graded as of their last day of service, above their requirements met, hours and certification figures](./images/02-252-profile-card-former-member-graded.png)
 
 The expiring-certificate figure is shown for information and does not set the
 colour. An expired certificate lowers the standing when a requirement grades
@@ -5938,11 +5919,7 @@ rows above it in the file:
   review: Already recorded for 2025-03-14 with 2 hours; this row has 3"_.
   It is left out unless you tick **Import anyway** on that row.
 
-> **Screenshot needed** — the Import History preview with the **Needs
-> Review** filter selected: a row reading "Needs review: Already recorded for
-> … with 2 hours; this row has 3" and its **Import anyway** box, and the
-> filter row showing **Already Recorded** with a count. Save as
-> `images/02-253-historical-import-needs-review.png`.
+![The Import History preview with Needs Review selected: a row reading Needs review: Already recorded with 2 hours; this row has 3, its Import anyway box, and the filter row showing Already Recorded (2)](./images/02-253-historical-import-needs-review.png)
 
 After the import, the result lists each row left out under **Skipped**, with
 its reason. Uploading the same file a second time therefore imports nothing
@@ -7752,14 +7729,15 @@ result. If the item is in the self-evaluation, the member rates them too.
   signatures, but **do not count toward any grade**.
 - When the previous review set no goals, or there is no previous review, the
   item reads "There are no goals from an earlier review on this form, so there
-  is nothing to rate here." and asks for nothing.
+  is nothing to rate here." and asks for nothing. It is set apart in a
+  dashed, shaded box marked **Not asked on this review**.
 - The builder's preview follows the member picked under **Figures from**: it
   shows the goals that member's last finalized review on this form set, or the
   sentence above when there is none, as on a first review. With sample
   figures it shows one example goal. A form that has not been saved yet has no
   earlier reviews, so every member shows the sentence.
 
-![Preview with Delia Okonkwo chosen under Figures from; Last year's goals explains that there is nothing to rate on a first review](./images/02-197-evaluation-preview-goal-review-member.png)
+![Preview with Delia Okonkwo chosen under Figures from; Last year's goals sits in a dashed box marked Not asked on this review and explains that there is nothing to rate on a first review](./images/02-197-evaluation-preview-goal-review-member.png)
 
 ### Period results and export _(2026-11-20)_
 

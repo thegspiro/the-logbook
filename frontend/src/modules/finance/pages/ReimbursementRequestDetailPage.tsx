@@ -36,6 +36,7 @@ import { ManualApprovalPanel } from '../components/ManualApprovalPanel';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { ApprovalStepActions } from '../components/ApprovalStepActions';
 import { ReimbursementCompletionPanel } from '../components/ReimbursementCompletionPanel';
+import { ReimbursementPayoutsPanel } from '../components/ReimbursementPayoutsPanel';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
@@ -79,11 +80,12 @@ const Detail: React.FC<{ label: string; children: React.ReactNode }> = ({ label,
 /**
  * Where an approved request stands on its line, as the server reports it
  * (`budgetHold`, reimbursement_request_budget.py): held in an active or
- * closing year, planned while its draft year has yet to start.
+ * closing year, planned while its draft year has yet to start. The amount
+ * held is the server's too: paid stages have released theirs.
  */
 const budgetHoldText = (r: ReimbursementRequestRecord): string =>
   r.budgetHold === 'held'
-    ? `${formatCurrency(r.totalAmount)} is held on this line.`
+    ? `${formatCurrency(r.budgetAmountHeld ?? r.totalAmount)} is held on this line.`
     : `Planned for ${r.fiscalYearName ?? 'its budget year'}: held on this line when that year starts.`;
 
 const ReimbursementRequestDetailPage: React.FC = () => {
@@ -504,6 +506,8 @@ const ReimbursementRequestDetailPage: React.FC = () => {
       </section>
 
       <ReimbursementCompletionPanel key={`${r.id}-${r.updatedAt}`} request={r} onChanged={setRequest} />
+
+      <ReimbursementPayoutsPanel request={r} />
 
       {r.otherRequestsThisYear.length > 0 && (
         <section className="card p-6" aria-labelledby="rr-others-heading">

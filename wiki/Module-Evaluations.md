@@ -357,7 +357,9 @@ With a member chosen it shows the goals that member's last finalized review on
 this form set, as a new evaluation would copy them, or "There are no goals
 from an earlier review on this form" when there is none, as on a member's
 first review. The PDF prints the same. _(2026-12-18)_ On the form that item
-sits in a shaded, dashed box marked **Not asked on this review**. Sample figures keep one example goal.
+sits in a shaded, dashed box marked **Not asked on this review**, and the
+preview PDF prints that label with the form's sentence, "… so there is nothing
+to rate here." Sample figures keep one example goal.
 A form that has not been saved has no earlier reviews, so it shows no goals
 for any member.
 

@@ -13,6 +13,7 @@ import { createApiClient } from '../../../utils/createApiClient';
 import { fetchFile, type DownloadedFile } from '../../../utils/fileDownload';
 import type {
   ApprovalRoutePreview,
+  ReimbursementPayoutPayment,
   ReimbursementRequestCreatePayload,
   ReimbursementRequestRecord,
   ReimbursementRequestTypeRecord,
@@ -116,6 +117,31 @@ export const reimbursementRequestService = {
     const response = await api.post<ReimbursementRequestRecord>(
       `/finance/reimbursement-requests/${id}/completion/return`,
       { reason, claimNumber }
+    );
+    return response.data;
+  },
+
+  /** Move the completion claim's deadline later, with a reason (`finance.manage`). */
+  async extendDeadline(id: string, dueOn: string, reason: string): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/completion/deadline`,
+      { dueOn, reason }
+    );
+    return response.data;
+  },
+
+  /** Raise the member's draft expense report for a payout stage. */
+  async payStageToMember(id: string, position: number): Promise<ReimbursementPayoutPayment> {
+    const response = await api.post<ReimbursementPayoutPayment>(
+      `/finance/reimbursement-requests/${id}/payouts/${String(position)}/expense-report`
+    );
+    return response.data;
+  },
+
+  /** Raise a draft check request to the vendor for a payout stage. */
+  async payStageToVendor(id: string, position: number): Promise<ReimbursementPayoutPayment> {
+    const response = await api.post<ReimbursementPayoutPayment>(
+      `/finance/reimbursement-requests/${id}/payouts/${String(position)}/check-request`
     );
     return response.data;
   },

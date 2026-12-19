@@ -417,10 +417,7 @@ costs. Nothing is charged from them yet."_
 A priced requirement shows a line on the **Requirements** tab, such as
 _"Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."_
 
-> **Screenshot needed** — the requirement form's **Cost** section: a cost per
-> visit, two position prices and **Billing** set to Quarterly, with the
-> forecast note above them. Save as
-> `images/13-51-requirement-cost-section.png`.
+![Cost section of the screening requirement form: the note that Finance uses these prices to forecast screening costs and nothing is charged from them yet, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly](./images/13-51-requirement-cost-section.png)
 
 ---
 
@@ -1297,10 +1294,7 @@ someone who can view medical screening may change it."_ A link in one of
 these templates may point only to The Logbook itself, an email address or a
 phone number.
 
-> **Screenshot needed** — the Medical Clearance Digest email as received:
-> the greeting, the list of members with their shift date and seat, and the
-> **Open Medical Screening** button. Save as
-> `images/13-50-medical-clearance-digest-email.png`.
+![Medical Clearance Digest email at phone width: the subject Scheduled members who need medical clearance (3), the heading Medical Clearance for Upcoming Shifts, a greeting to the recipient, three members each with a shift date and seat, and the Open Medical Screening button](./images/13-50-medical-clearance-digest-email.png)
 
 ---
 

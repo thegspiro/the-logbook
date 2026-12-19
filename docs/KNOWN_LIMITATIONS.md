@@ -305,8 +305,8 @@ notification. The owner chose, on 2026-12-11:
   rollback alert, for example) links to its template only; changing who gets it
   is a code change.
 - **Sensitive messages are counted but not attributed.** Any email template
-  type or in-app category with the word `evaluation`, `screening`, `medical` or
-  `leave` in its key (`open_ended_leave_digest` included) shows a total and names no member, in either view. If one of those is
+  type or in-app category with the word `evaluation`, `screening`, `medical`,
+  `leave` or `waiver` in its key (`open_ended_leave_digest` included; waivers by owner decision, 2026-12-18) shows a total and names no member, in either view. If one of those is
   what floods an officer's inbox, this tab will not show it against them; the
   History tab still lists each send.
 - **Outside addresses are one count per message**, never listed.
@@ -323,11 +323,26 @@ What the report does and does not count, settled in review on 2026-12-11:
 - **Template tests are left out** ("Send Test to Me", and the store
   settings' "Send this to me", recognised by their `[TEST]` subject and the
   sender they record). They stay in History.
-- **In-app subject lines need `notifications.manage` as well.** They are the
-  department-wide notification log's, which is gated on that permission; a
-  viewer with only `settings.manage` sees categories, counts and recipients and
-  a line saying why the subjects are missing. **Owner decision pending:**
-  whether `settings.manage` alone should show them.
+- **In-app subject lines are shown with `settings.manage` alone** (owner
+  decision, 2026-12-14). The notification Send Log shows the same subject
+  lines department-wide only with `notifications.manage`, so this tab is a
+  second, deliberate way to read them. Between 2026-12-11 and that decision
+  the tab also asked for `notifications.manage`.
+- **Only categories read and found safe list their subject lines** (owner
+  decision, 2026-12-18). A subject is free text, and many name a member
+  ("Member archived: …"), quote a record (an action item's first 80
+  characters, which may come from a closed session) or say how one member's
+  request was decided. `SUBJECT_SAFE_CATEGORIES` in
+  `recipient_report_service.py` names the categories whose subject is fixed
+  wording, a count or a date; every other category, a notification with no
+  category, and any category added later still shows its count, recipients
+  and positions, with the note "Subject lines are not shown for this
+  notification…". `tests/test_recipient_subject_categories.py` fails on a
+  category the code writes that nobody has decided on. **Held back for now,
+  and the owner's to release:** subjects that are an event's title
+  (`event_reminder`, `event_validation`, `series_end_reminder` and the like)
+  and a department message's title. They are hidden because a title is typed
+  by a person, not because one was found to be restricted.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming
@@ -656,15 +671,12 @@ An installation can now publish a website for its department's community
   (2026-12-09) exists only while the campaign is listed: a completed campaign
   has no page to look back on (owner decision). Its address cannot be chosen
   or changed; it is cut from the name the campaign was first given.
-- **Open, for the owner: a named gift from an anonymous donor still shows its
-  `donor_name` to view-only members** (found in review, 2026-12-09; older
-  than that review). `present_donation` hides a gift's identity from a
-  `fundraising.view` caller when the gift itself is marked anonymous, and does
-  not look at whether the linked donor asked to be. The wording a donor asked
-  to be shown under (`public_name_requested`) does not share the gap: no
-  view-only caller is sent it at all. Closing it for `donor_name` means
-  loading each gift's donor wherever gifts are listed; the decision is whether
-  a donor's flag should hide every gift of theirs from view-only members. ✅ **Owner decision 2026-12-16: a donor's anonymous flag hides every gift of theirs from view-only members.** Recorded, not yet built.
+- **A gift from an anonymous donor is shown to view-only members without its
+  donor** (owner decision 2026-12-16; built 2026-12-18). A donor's anonymous
+  flag hides every gift of theirs from a `fundraising.view` caller, whether
+  or not the gift itself was marked anonymous: the name, email, donor and
+  pledge links are withheld and the gift reads as anonymous. The amount, date
+  and campaign stay, and `fundraising.manage` sees the gift as recorded.
 - **A news post is a title and plain text** (2026-11-30): no pictures and
   no formatting. The RSS feed (2026-12-09) carries each post's opening lines,
   not its whole text, and exists only once the website's address is set. A published post can be given a time to appear
@@ -1175,10 +1187,11 @@ stands.
   from an RSVP 30 days after its event ends (one period for every
   department, not a setting); saving Event Needs updates the member's RSVPs
   to events not yet over; and an attendance export is written to the audit
-  log before the file is made. Still as it was: the RSVP's copies are plain
-  `String(500)` columns, while the profile's are `EncryptedText`. Encrypting
-  them needs a migration over existing rows and was not part of these
-  decisions.
+  log before the file is made. The RSVP's copies were plain `String(500)` columns then,
+  while the profile's were `EncryptedText`.
+  **Owner decision of 2026-12-14:** encrypt them too. Since migration
+  `447f2eb8d66f` both are `EncryptedText`, and the rows already stored were
+  encrypted in place (EV-32, closed).
 
   **Correction (2026-12-05, security review EV-16 pass 19):** "They are
   encrypted" above is true only of the profile mirror
@@ -1193,7 +1206,8 @@ stands.
   it is about who may read the data over the API, not about storage — but it
   was reasoned about on an inaccurate premise for the specific columns it
   touches. See `docs/security-review/EV-16-events-requests.md` (EV-32) for
-  the open owner decision on whether to encrypt them too.
+  the finding. Closed 2026-12-18: the owner decided to encrypt them, and
+  migration `447f2eb8d66f` does.
 
 - **The Medical Screening documents folder is never created for an existing
   department** (#4863). The folder is added only to `SYSTEM_FOLDERS`
@@ -3495,11 +3509,31 @@ Left as they are, and worth knowing:
       and the event is still on ("Volunteer Seat Cancelled"), not that the
       event was. They are also all told when an event is cancelled with
       notices off, or deleted.
-    - **Open:** a volunteer who signs up after the sheet's own reminder has
-      gone out is not reminded by it. The reminder job stamps a shift once,
-      for duty shifts and sheets alike, as it did before this change. They
-      still get the signup confirmation. Reminding per member on a sheet is
-      a separate change awaiting the owner's decision.
+    - **Late sign-ups (owner decisions, 2026-12-14).** A volunteer who
+      takes a seat after the sheet's own reminder has gone out is reminded
+      by the next run of the job (it runs every 30 minutes), once. This
+      covers a self sign-up, a member an officer adds, and a seat picked up
+      through a swap or an offer. Nobody already reminded is messaged again
+      when somebody joins. A volunteer who takes a seat less than an hour
+      before the sheet starts is not reminded at all, on the first reminder
+      or a later one: the signup confirmation is all they get. A department
+      that has switched assignment notices off sends no confirmation, so
+      there the last-hour volunteer is still reminded. The hour is
+      measured from when the seat was taken, so a seat picked up through a
+      swap or an offer, which keeps the time the seat was first filled, can
+      still be reminded inside it. A duty shift is unchanged: it is
+      reminded once, and a member added afterwards is not.
+    - **The roster copy for late volunteers (owner decisions,
+      2026-12-18).** The addresses copied on reminders get the roster with
+      the sheet's first reminder. When a later run of the job finds a
+      volunteer their last copy did not list, they are sent the full roster
+      again, once per run however many joined. That includes a volunteer who
+      joined in the last hour and gets no reminder: the copy is how the
+      department keeps its headcount. They are not told when a volunteer
+      leaves. A sheet whose first reminder sent no copy (nobody copied at
+      the time, emails off, or every volunteer already reminded by the
+      event) gets no follow-up either. A duty shift's copy is still sent
+      once.
     - The two notices are separate email preferences ("Event changes and
       cancellations", "Shift notices"). A volunteer who turned off the
       event one gets the event's bell entry and no email for it.

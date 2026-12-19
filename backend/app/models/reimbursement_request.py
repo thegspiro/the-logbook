@@ -26,6 +26,11 @@ one stored shape (CLAUDE.md pitfall #20):
   | "date", "required": bool, "proof_required": bool}]``: what the member
   answers when they claim the course is done, and whether each answer needs
   a file to back it.
+* ``payout_stages`` -- ``[{"label": str, "share": "50.00", "after":
+  "approval" | "completion", "payee": "member" | "vendor" | "either"}]``:
+  how an approved request is paid, as shares of its total that add up to 100.
+  Empty means one payment of the whole, after the completion claim is
+  verified, to the member or the vendor.
 
 A request's ``cost_lines`` are ``[{"label": str, "amount": "12.34"}]`` and
 its ``total_amount`` is their sum, worked out by the service. Its
@@ -80,6 +85,12 @@ class ReimbursementRequestStatus(str, enum.Enum):
     APPROVED = "approved"
     DENIED = "denied"
     CANCELLED = "cancelled"
+    # Every payout stage is paid; the request's hold is used up.
+    PAID = "paid"
+    # The completion claim was not sent by the type's deadline after the
+    # course end date (owner decision 2026-12-16): what was still held is
+    # released, and any stage already paid stays paid.
+    EXPIRED = "expired"
 
 
 class CompletionState(str, enum.Enum):
@@ -88,6 +99,24 @@ class CompletionState(str, enum.Enum):
 
     CLAIMED = "claimed"
     VERIFIED = "verified"
+
+
+class PayoutAfter(str, enum.Enum):
+    """When a payout stage may be paid: once the request is approved (a
+    deposit to the school at enrolment), or once its completion claim is
+    verified."""
+
+    APPROVAL = "approval"
+    COMPLETION = "completion"
+
+
+class PayoutPayee(str, enum.Enum):
+    """Who a payout stage pays: the member, through an expense report and
+    reimbursement check, or the vendor, through a check request."""
+
+    MEMBER = "member"
+    VENDOR = "vendor"
+    EITHER = "either"
 
 
 class ReimbursementRequestType(Base):
@@ -134,6 +163,14 @@ class ReimbursementRequestType(Base):
     gates: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     completion_questions: Mapped[list] = mapped_column(
         JSON, nullable=False, default=list
+    )
+    payout_stages: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    # Days after the course end date a member has to send the completion
+    # claim; null means an approval of this type never lapses. Copied onto
+    # each request as a date when it is approved, so a later edit here does
+    # not move a deadline already given to a member.
+    completion_window_days: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
     )
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -304,6 +341,34 @@ class ReimbursementRequest(Base):
     )
     # Why the last claim was sent back; cleared when the member claims again.
     completion_return_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # The last day to send the completion claim: the course end date plus
+    # the type's window, set at approval. Null when the type has no window
+    # or the request gives no end date, and then it never lapses.
+    completion_due_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # The latest extension a finance manager gave, and why.
+    completion_due_extended_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    completion_due_extended_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_requests_due_extender",
+        ),
+        nullable=True,
+    )
+    completion_due_extension_reason: Mapped[Optional[str]] = mapped_column(
+        Text, nullable=True
+    )
+    # The deadline the member was last reminded of. A reminder goes once per
+    # deadline, so an extension, which moves the deadline, arms a new one.
+    completion_reminder_sent_for: Mapped[Optional[date]] = mapped_column(
+        Date, nullable=True
+    )
+    expired_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -329,6 +394,12 @@ class ReimbursementRequest(Base):
         back_populates="request",
         cascade="all, delete-orphan",
         order_by="ReimbursementRequestDocument.created_at",
+    )
+    payouts: Mapped[list["ReimbursementRequestPayout"]] = relationship(
+        "ReimbursementRequestPayout",
+        back_populates="request",
+        cascade="all, delete-orphan",
+        order_by="ReimbursementRequestPayout.position",
     )
 
     __table_args__ = (
@@ -390,3 +461,63 @@ class ReimbursementRequestDocument(Base):
         "ReimbursementRequest", back_populates="attachments"
     )
     document: Mapped["Document"] = relationship("Document", foreign_keys=[document_id])
+
+
+class ReimbursementRequestPayout(Base):
+    """One stage of how an approved request is paid, set out from its type's
+    payout plan when it is approved, so a later change to the plan does not
+    rewrite what was approved.
+
+    A stage is paid by an expense report (to the member) or a check request
+    (to the vendor) that names it (``reimbursement_payout_id`` on each). The
+    request's hold on its budget line stays in place until a stage is paid;
+    paying it releases the stage's amount in the same budget change that
+    spends the report's lines or the check, so the money is counted once
+    (app/services/reimbursement_request_payouts.py).
+    """
+
+    __tablename__ = "reimbursement_request_payouts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    request_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey(
+            "reimbursement_requests.id",
+            ondelete="CASCADE",
+            name="fk_reimbursement_payouts_request",
+        ),
+        nullable=False,
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    label: Mapped[str] = mapped_column(String(200), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    after: Mapped[PayoutAfter] = mapped_column(
+        SQLEnum(PayoutAfter, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+    )
+    payee: Mapped[PayoutPayee] = mapped_column(
+        SQLEnum(PayoutPayee, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+    )
+    paid_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    request: Mapped["ReimbursementRequest"] = relationship(
+        "ReimbursementRequest", back_populates="payouts"
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "request_id", "position", name="uq_reimbursement_payouts_position"
+        ),
+    )

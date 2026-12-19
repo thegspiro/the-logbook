@@ -974,8 +974,11 @@ it cannot disagree with what was actually sent.
 - **Two kinds of message.** _Email_ is read from the sent-email log, grouped by
   template. _In-app notifications_ is read from the notification log, grouped
   by category, with the subject lines inside each category. The subject lines
-  are shown only to a viewer who also holds `notifications.manage`, the
-  permission the department-wide Send Log is gated on.
+  need no permission beyond `settings.manage` (owner decision, 2026-12-14),
+  but only categories whose subject is fixed wording, a count or a date list
+  them (owner decision, 2026-12-18). A category whose subject can name a
+  member or quote a record shows its count, recipients and positions with
+  "Subject lines are not shown for this notification…" in place of the list.
 - **Two views.** _By message_ lists each message with how many were sent, the
   members who received it and the positions those members held. _By position_
   lists each position with its current holders and everything they received.
@@ -990,17 +993,17 @@ it cannot disagree with what was actually sent.
 
 What it does and does not count:
 
-| Case                                    | How it is shown                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------ |
-| A member in To                          | Counted once per message                                                                   |
-| A member in CC or BCC                   | Counted once per email sent: a send to 40 members with one CC is 40 emails to that CC      |
-| A template test ("Send Test to Me")     | Not counted                                                                                |
-| An address that is not a member         | One "Not matched to a member" count per message; the address is never listed               |
-| A failed send                           | Not counted; a bulk send that partly failed counts every address it tried                  |
-| Evaluation, medical screening, leave    | Counted in the totals; no recipient, position or subject is shown, in either view          |
-| A message not sent in the period        | Not listed                                                                                 |
-| A position that changed hands           | Credited only with what was sent while each member held it, from the position term history |
-| A current holder's messages as a member | Counted under their position: the log records who received a message, not why              |
+| Case                                         | How it is shown                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A member in To                               | Counted once per message                                                                   |
+| A member in CC or BCC                        | Counted once per email sent: a send to 40 members with one CC is 40 emails to that CC      |
+| A template test ("Send Test to Me")          | Not counted                                                                                |
+| An address that is not a member              | One "Not matched to a member" count per message; the address is never listed               |
+| A failed send                                | Not counted; a bulk send that partly failed counts every address it tried                  |
+| Evaluation, medical screening, leave, waiver | Counted in the totals; no recipient, position or subject is shown, in either view          |
+| A message not sent in the period             | Not listed                                                                                 |
+| A position that changed hands                | Credited only with what was sent while each member held it, from the position term history |
+| A current holder's messages as a member      | Counted under their position: the log records who received a message, not why              |
 
 Opening the report writes a `recipient_report_viewed` audit event. What the
 log cannot show is listed under "Email Recipients Tab" in

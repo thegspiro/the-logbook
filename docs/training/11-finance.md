@@ -1542,9 +1542,7 @@ spending. Do not also record it by hand on the grant.
 - A purchase request or check request charged to a grant shows **Paid from
   grant** with the grant and line on its page.
 
-> **Screenshot needed** — New Purchase Request with **Paid from grant** set to
-> a grant and **Grant budget line** chosen, the **Budget** box gone. Save as
-> `images/11-35-paid-from-grant-picker.png`.
+![New Purchase Request for a thermal imaging camera with Paid from grant set to Fire Prevention & Safety Grant and Grant budget line set to Thermal imaging cameras (4) (Equipment); the form has no Budget box](./images/11-35-paid-from-grant-picker.png)
 
 ### What happens on the grant
 
@@ -1609,18 +1607,20 @@ card showing what it is **Paid from**, who it is **Approved by**, its
 **Costs** and **Documents**, any limits, and how many requests were filed
 under it. Select **Add type** and fill in:
 
-| Field                    | What it does                                                                                                                                                                                                                                                               |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name** (required)      | Such as "EMT school". Two types cannot share a name                                                                                                                                                                                                                        |
-| **What it covers**       | Shown to members on the request form                                                                                                                                                                                                                                       |
-| **Offered to members**   | Untick to stop offering the type. Requests already filed keep it                                                                                                                                                                                                           |
-| **Budget category**      | The category it is paid from                                                                                                                                                                                                                                               |
-| **Approval chain**       | **Default** uses the chain for reimbursement requests at the request's amount. Only a chain whose **Applies To** is Reimbursement Requests can be chosen                                                                                                                   |
-| **Cost lines**           | What a request is broken into, such as Tuition and Books. Tick **Required** on a line every request must price. Leave empty to let members name their own                                                                                                                  |
-| **Preferred vendors**    | One per line                                                                                                                                                                                                                                                               |
-| **Documents**            | What a member attaches before submitting, such as a course syllabus or a price quote. **Required**, and **Only for other vendors** to ask for it only when the member names a vendor that is not preferred                                                                 |
-| **Eligibility**          | Limits on who may ask and how much (below)                                                                                                                                                                                                                                 |
-| **Completion questions** | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate |
+| Field                          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name** (required)            | Such as "EMT school". Two types cannot share a name                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **What it covers**             | Shown to members on the request form                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Offered to members**         | Untick to stop offering the type. Requests already filed keep it                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Budget category**            | The category it is paid from                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Approval chain**             | **Default** uses the chain for reimbursement requests at the request's amount. Only a chain whose **Applies To** is Reimbursement Requests can be chosen                                                                                                                                                                                                                                                                                                                                 |
+| **Cost lines**                 | What a request is broken into, such as Tuition and Books. Tick **Required** on a line every request must price. Leave empty to let members name their own                                                                                                                                                                                                                                                                                                                                |
+| **Preferred vendors**          | One per line                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Documents**                  | What a member attaches before submitting, such as a course syllabus or a price quote. **Required**, and **Only for other vendors** to ask for it only when the member names a vendor that is not preferred                                                                                                                                                                                                                                                                               |
+| **Eligibility**                | Limits on who may ask and how much (below)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Completion questions**       | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate                                                                                                                                                                                                               |
+| **Payout plan**                | How an approved request is paid. Each stage has a name, a share of the total in percent, when it is paid (**Once approved** or **Once completion is verified**) and who it pays (**The member**, **The vendor** or **Member or vendor**). The shares must add up to 100%. With no stages, the request is paid in one payment once completion is verified. For example: _Enrollment_, 50%, once approved, to the vendor; _Certification_, 50%, once completion is verified, to the member |
+| **Completion deadline (days)** | Days after the course end date the member has to send the completion claim. The member is emailed 14 days before the last day; after it the approval lapses and what was set aside for it on the budget is released. Leave blank for no deadline                                                                                                                                                                                                                                         |
 
 Each limit is off until ticked. **When a request is over it** chooses **Stop it
 being submitted** or **Let it through and tell the approvers**:
@@ -1644,11 +1644,7 @@ were filed under."_ Untick **Offered to members** instead. A draft of a type
 no longer offered cannot be submitted (_"EMT school is no longer offered;
 choose another type"_).
 
-> **Screenshot needed** — **Add a reimbursement type** for "EMT school": a
-> budget category, cost lines Tuition and Books, a preferred vendor, a
-> document marked **Only for other vendors**, and two eligibility limits, one
-> set to **Stop it being submitted**. Save as
-> `images/11-36-reimbursement-type-dialog.png`.
+![Add a reimbursement type filled in for EMT school: budget category Training & Certification, cost lines Tuition (required) and Books, preferred vendor Oakville Community College, documents Course syllabus and Price quote with Price quote marked Only for other vendors, and two eligibility limits: 12 months of membership set to Let it through and tell the approvers, and $1,500.00 per request set to Stop it being submitted](./images/11-36-reimbursement-type-dialog.png)
 
 ### Asking for a Reimbursement (members)
 
@@ -1689,10 +1685,7 @@ set to tell the approvers is listed under _"Its approvers will be told:"_; once
 submitted, the request keeps that list under _"When it was submitted, its
 approvers were told:"_.
 
-> **Screenshot needed** — a draft reimbursement request's page with **Before
-> this can be submitted:** listing a missing document and a limit, **Submit for
-> Approval** disabled, and the **Files** section. Save as
-> `images/11-37-reimbursement-request-blocked.png`.
+![A member's draft reimbursement request for an EMT-Basic course, $2,000.00. Before this can be submitted: lists Attach Course syllabus and that one request of this type may ask for up to $1,500.00 while this one asks for $2,000.00; Submit for Approval is disabled, and the Files section below has nothing attached](./images/11-37-reimbursement-request-blocked.png)
 
 **Withdrawing.** **Withdraw Request** closes your draft (_"Withdraw this
 request?"_). After submitting, **Cancel Request** closes it for good, while it
@@ -1721,7 +1714,48 @@ The finance office is emailed to check it. While it waits, the section says
 _"waiting for the finance office to verify it"_ and shows your answers. If it
 is sent back, you are emailed the reason, the section shows _"Your last claim
 was sent back:"_ with it, and your answers are filled in again to fix and
-send. Nothing is paid yet: payouts are a later change.
+send.
+
+### Getting Paid (members and finance managers)
+
+An approved request's page has a **Payouts** section listing each stage of
+the type's payout plan, its amount, when it is paid, who it pays and where it
+stands: **Ready to pay**, **Waits for the verified completion claim**,
+**Being paid** (with a link to the report or check), or **Paid**.
+
+- **Paid to you:** select **Claim this payment** on a stage that is ready. An
+  expense report opens with one line for the stage's amount on the request's
+  budget line. Attach your receipt and submit it; it is approved and paid by
+  check like any expense report. It cannot ask for more than the stage.
+- **Paid to the school or vendor** (finance managers): select **Pay the vendor
+  by check**. A check request to the request's vendor opens for the stage's
+  amount; attach the invoice and submit it as any check request.
+
+Each stage can have one report or check at a time. When every stage is paid
+and the completion claim is verified, the request shows **Paid**. If the type
+pays a stage only to the vendor, name the vendor or school before you submit
+the request. Once any stage is paid or being paid, the
+request can no longer be cancelled. Every stage is paid from the request's own
+budget year for now.
+
+### The Completion Deadline
+
+If the request type sets a **Completion deadline**, an approved request's
+**Completion** section says _"Send the completion claim by …, or the approval
+lapses."_ The date is the course end date plus the type's days, fixed when the
+request is approved. You are emailed _"Completion claim due soon"_ 14 days
+before it.
+
+Sending the claim by that day meets the deadline, even if the claim is sent
+back for a fix afterwards. If no claim is sent by then, the next morning the
+request shows **Lapsed**: what was set aside for it on the budget is released,
+anything already paid stays paid, and you are emailed _"Reimbursement approval
+lapsed"_. A lapsed request cannot be claimed or paid; file a new one.
+
+**Finance managers** can select **Extend deadline** on the request before a
+claim is sent, choose a **New last day** and give a **Reason**. The new day
+must be later than the current one and after today. You cannot extend the
+deadline on your own request.
 
 ### Verifying a Completion Claim (finance managers)
 
@@ -2259,11 +2293,7 @@ can be chosen; a chosen category that has since closed is shown as closed until
 you choose another, or **None**. Nothing is charged to the category: the
 setting only tells the report which budget to show.
 
-> **Screenshot needed** — **Finance > Reports > Screening costs** for the
-> current year: **Expected**, **Booked / due** and **Budget** with the
-> over-budget line, the by-month table with one month marked after the year
-> ends, and the by-requirement table. Save as
-> `images/11-38-screening-costs-report.png`.
+![Screening costs for the current budget year: Expected, Booked / due and Budget, with Expected costs exceed the budget under a Medical Screenings budget; the by-month table with January marked After the year ends, not in this year's total, and a Total for the year; and the by-requirement table with each requirement's visits and cost](./images/11-38-screening-costs-report.png)
 
 ### Running budget vs actual for a meeting
 
@@ -2482,11 +2512,7 @@ fundraising permission can still keep them. A finance manager who can open the
 grant can also set them from the **Posting accounts** button, and the class
 from the **Class** column, on the grant's **Budget** tab.
 
-> **Screenshot needed** — **Finance › QuickBooks Export**, **Grant accounts**:
-> two grants' lines, one marked **Missing account**, the
-> "1 grant line is missing an account." notice, and the **Edit accounts** and
-> **Record outside spending** buttons. Save as
-> `images/11-39-grant-accounts.png`.
+![Grant accounts on the QuickBooks Export settings: each awarded grant's budget lines with their expense and offset accounts, one line marked Missing account under the notice 1 grant line is missing an account., and an Edit accounts and a Record outside spending button on every line](./images/11-39-grant-accounts.png)
 
 ### The File
 

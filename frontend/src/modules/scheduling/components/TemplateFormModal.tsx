@@ -934,7 +934,6 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                       value={formData.end_time_of_day}
                       onChange={(e) => {
                         edited('end');
-                        edited('end');
                         setFormData((prev) => ({ ...prev, end_time_of_day: e.target.value }));
                       }}
                       className="form-input"

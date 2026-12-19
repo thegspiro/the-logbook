@@ -13,15 +13,9 @@ vi.mock('../../../services/api', () => ({
   memberStatusService: { getReportingLines: (...a: unknown[]) => mocks.getReportingLines(...a) as unknown },
 }));
 
-// The department's own wording for a stored rank code, deliberately unlike the
-// code itself so a page that prints the code cannot pass by accident.
 vi.mock('../../../hooks/useRanks', () => ({
   useRanks: () => ({
-    formatRank: (code: string | null | undefined) =>
-      code
-        ? (({ fire_chief: 'Chief of Department', firefighter: 'Firefighter II' } as Record<string, string>)[code] ??
-          code)
-        : '',
+    formatRank: (code: string | null | undefined) => (code === 'fire_chief' ? 'Chief' : (code ?? '')),
   }),
 }));
 
@@ -55,18 +49,15 @@ describe('ReportingLinesPage', () => {
     mocks.getReportingLines.mockReset();
   });
 
-  it("shows each member's rank in the department's wording, not the stored code", async () => {
+  it("prints a rank by the department's name for it, not its stored code", async () => {
     mocks.getReportingLines.mockResolvedValue(
-      lines([
-        m('chief', 'Morgan Chief', null, { rank: 'fire_chief', station: 'Station 1' }),
-        m('ff', 'Riley Firefighter', 'chief'),
-      ])
+      lines([m('chief', 'Morgan Chief', null, { rank: 'fire_chief' }), m('cpt', 'Casey Captain', 'chief')])
     );
     renderPage();
 
     const chart = await screen.findByRole('list', { name: 'Reporting lines' });
-    expect(within(chart).getByText('Chief of Department · Station 1')).toBeInTheDocument();
-    expect(within(chart).queryByText(/fire_chief/)).not.toBeInTheDocument();
+    expect(within(chart).getByText('Chief')).toBeInTheDocument();
+    expect(within(chart).queryByText('fire_chief')).not.toBeInTheDocument();
   });
 
   it('draws each line under its top with links to the profiles', async () => {

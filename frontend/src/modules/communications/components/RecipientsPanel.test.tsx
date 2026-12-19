@@ -35,6 +35,7 @@ const report = (overrides: Partial<RecipientReport> = {}): RecipientReport => ({
       key: 'shift_decline',
       label: 'Shift Decline Notice',
       sensitive: false,
+      subjects_hidden: false,
       total: 300,
       member_count: 2,
       non_member_count: 4,
@@ -50,6 +51,7 @@ const report = (overrides: Partial<RecipientReport> = {}): RecipientReport => ({
       key: 'member_dropped',
       label: 'Member Dropped',
       sensitive: false,
+      subjects_hidden: false,
       total: 14,
       member_count: 1,
       non_member_count: 0,
@@ -62,6 +64,7 @@ const report = (overrides: Partial<RecipientReport> = {}): RecipientReport => ({
       key: 'evaluation_overdue',
       label: 'Evaluation Overdue',
       sensitive: true,
+      subjects_hidden: false,
       total: 7,
       member_count: 0,
       non_member_count: 0,
@@ -156,8 +159,34 @@ describe('RecipientsPanel', () => {
     expect(await screen.findByText('Evaluation Overdue')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Evaluation Overdue/ })).not.toBeInTheDocument();
     expect(
-      screen.getByText('Recipients are not shown for evaluation, medical screening and leave messages.')
+      screen.getByText('Recipients are not shown for evaluation, medical screening, leave and waiver messages.')
     ).toBeInTheDocument();
+  });
+
+  it('says when a notification lists its recipients but not its subject lines', async () => {
+    const messages = report().messages.map((m) => ({ ...m, subjects_hidden: m.key === 'shift_decline' }));
+    mockRecipients.mockResolvedValue(report({ messages }));
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(await screen.findByRole('button', { name: /Shift Decline Notice/ }));
+
+    expect(screen.getByText('Rosa Alvarez')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Subject lines are not shown for this notification because they can name a member or quote a record.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing about subject lines for a message that hides none', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(await screen.findByRole('button', { name: /Shift Decline Notice/ }));
+
+    expect(screen.getByText('Rosa Alvarez')).toBeInTheDocument();
+    expect(screen.queryByText(/Subject lines are not shown/)).not.toBeInTheDocument();
   });
 
   it('lists positions with their holders, and names earlier holders counted under one', async () => {
@@ -167,7 +196,9 @@ describe('RecipientsPanel', () => {
     const chief = await screen.findByRole('button', { name: /Chief/ });
     expect(within(chief).getByText(/Held by Rosa Alvarez/)).toBeInTheDocument();
     expect(within(chief).getByText(/214 emails received/)).toBeInTheDocument();
-    expect(screen.getByText(/7 evaluation, medical screening and leave emails are left out/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/7 evaluation, medical screening, leave and waiver emails are left out/)
+    ).toBeInTheDocument();
     await user.click(chief);
 
     expect(screen.getByRole('list', { name: 'Messages received as Chief' })).toBeInTheDocument();
@@ -210,21 +241,6 @@ describe('RecipientsPanel', () => {
         .getAllByRole('option')
         .map((o) => o.textContent)
     ).toEqual(['Last 7 days', 'Last 30 days', 'Last 45 days']);
-  });
-
-  it('says why in-app subject lines are missing when they were withheld', async () => {
-    mockRecipients.mockResolvedValue(report({ channel: 'in_app', subjects_withheld: true }));
-    renderPanel('?tab=recipients&channel=in_app');
-
-    expect(await screen.findByText(/Subject lines are left out/)).toBeInTheDocument();
-  });
-
-  it('says nothing about subject lines when they were included', async () => {
-    mockRecipients.mockResolvedValue(report({ channel: 'in_app' }));
-    renderPanel('?tab=recipients&channel=in_app');
-
-    await screen.findByRole('link', { name: 'Notification rules' });
-    expect(screen.queryByText(/Subject lines are left out/)).not.toBeInTheDocument();
   });
 
   it('filters rows by a member name', async () => {

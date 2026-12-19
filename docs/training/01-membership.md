@@ -568,10 +568,7 @@ reads **No reporting lines yet**. This is not the same as **Governance →
 Organizational Chart**, which leadership draws by hand and every member can
 see.
 
-> **Screenshot needed** — Reporting Lines: the opening sentence, a line
-> starting at the Chief with two captains beneath, one branch folded, and the
-> **Not in a reporting line** list. Save as
-> `images/01-101-reporting-lines.png`.
+![Reporting Lines page: the opening sentence, a line starting at Chief Dana Ruiz with Captain Owen Kittredge's three members shown and Captain Sofia Marchetti's branch folded, and the Not in a reporting line list](./images/01-101-reporting-lines.png)
 
 **Shift & Call History** _(2026-11-04)_. The profile shows the member's hours,
 calls and outside-agency hours by month, year and all time (the same figures My
@@ -2505,10 +2502,7 @@ Only **Suspended** is affected. Inactive, On Leave, Retired, Dropped and
 Archived members keep every restriction. A suspended member's ID cards stay
 suspended even when the events switch is on.
 
-> **Screenshot needed** — Members Admin → Settings, **Suspension** section: the three
-> switches **Suspended members may sign in**, **Suspended members may attend
-> training and events** and **Suspended members may be scheduled for shifts**,
-> one turned on. Save as `images/01-100-suspension-settings.png`.
+![Members settings, Suspension: the three switches for what a suspended member may still do, with Suspended members may attend training and events turned on](./images/01-100-suspension-settings.png)
 
 > **What if you don't want probationary members signing themselves up for
 > shifts?** In Scheduling settings, add Probationary under **Excluded from
@@ -3586,11 +3580,7 @@ member's hours and calls, for awards". Every change saves as you make it.
 To turn the board off again, turn off **Show the board**. The menu item goes
 away for everyone. Nothing about members' hours changes.
 
-> **Screenshot needed** — Members Admin → Settings, **Hours Board** section:
-> **Show the board** turned on, **Time frame** set to a year starting January
-> 1, **Columns** with the first five ticked, and **Order** set to **Highest
-> first**, ranked by **Total hours** with **Medals for the top three**. Save as
-> `images/01-110-hours-board-settings.png`.
+![Members settings, Hours Board: Show the board turned on, the time frame a year from January 1, the first five columns ticked, and the order Highest first, ranked by Total hours with medals for the top three](./images/01-110-hours-board-settings.png)
 
 ### Setting Up Lists
 
@@ -3622,10 +3612,7 @@ If a rank or position a list uses is later deleted, it stays ticked on the
 list, marked "(no longer offered)" for a rank or "A position that was removed",
 so you can untick it. Renaming a rank's code carries the lists along with it.
 
-> **Screenshot needed** — Members Admin → Settings → Hours Board, the
-> **Lists** part: **All Members** and an "Officers" list set to **Leadership
-> only**, with two ranks ticked under **Rank**, and the **Add list** button.
-> Save as `images/01-111-hours-board-lists.png`.
+![Hours Board settings, Lists: All Members and Firefighters shown to every member, an Officers list set to Leadership only with the Captain and Lieutenant ranks ticked, and the Add list button](./images/01-111-hours-board-lists.png)
 
 ### Reading the Board
 
@@ -3652,14 +3639,9 @@ period.
 
 On a phone, each member's row becomes a card.
 
-> **Screenshot needed** — Hours Board page as an ordinary member, with the
-> board on: two list tabs, the totals cards, and the table ranked by **Total
-> hours** with gold, silver and bronze places and the member's own row marked
-> **You**. Save as `images/01-112-hours-board-page.png`.
+![The Hours Board as an ordinary member: the All Members and Firefighters tabs, the totals cards, and the table ranked by Total hours with gold, silver and bronze places and the member's own row marked You](./images/01-112-hours-board-page.png)
 
-> **Screenshot needed** — Hours Board page on a phone (390px): the same list
-> shown as cards, one per member. Save as
-> `images/01-113-hours-board-phone.png`.
+![The Hours Board on a phone: the same list as cards, one per member, each with its place and figures](./images/01-113-hours-board-phone.png)
 
 ### What Counts
 

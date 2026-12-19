@@ -27,8 +27,8 @@ from app.schemas.grant import DonationResponse, DonorResponse
 # The permission that sees through the flag; the endpoint layer checks it.
 MANAGE_PERMISSION = "fundraising.manage"
 
-# Cleared on an anonymous donation for a view-only caller.
-# The pledge names its donor, so the link is identity too.
+# Cleared for a view-only caller on a gift that is anonymous or whose donor
+# is. The pledge names its donor, so the link is identity too.
 DONATION_IDENTITY_FIELDS = (
     "donor_name",
     "donor_email",
@@ -79,12 +79,19 @@ def present_donation(donation: Any, can_see_identity: bool) -> DonationResponse:
         return response
     # A named donor's address is contact detail even when the gift is not
     # anonymous; the name stays, as the donor list shows it. The wording asked
-    # for on the website goes too: a gift that is not itself anonymous may
-    # belong to a donor who is, which this record does not say, and only the
-    # people who record gifts and review names have a use for it.
+    # for on the website goes too: only the people who record gifts and
+    # review names have a use for it.
     update: dict[str, Any] = {"donor_email": None, "public_name_requested": None}
-    if response.is_anonymous:
+    # Owner decision, 2026-12-16: a donor's anonymous flag hides every gift
+    # of theirs, marked anonymous or not. ``donation.donor`` is read here, so
+    # a query that feeds this must load it (selectinload): one that does not
+    # raises MissingGreenlet instead of showing the name.
+    donor = donation.donor
+    if response.is_anonymous or (donor is not None and donor.is_anonymous):
         update = {field: None for field in DONATION_IDENTITY_FIELDS}
+        # Told as anonymous, so the caller has no "donor unknown" gift from
+        # which to tell an anonymous donor's gifts apart.
+        update["is_anonymous"] = True
     masked: DonationResponse = response.model_copy(update=update)
     return masked
 

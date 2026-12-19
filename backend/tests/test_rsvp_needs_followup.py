@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 
 from app.api.v1.endpoints.events import record_attendance_export
 from app.api.v1.endpoints.users import set_my_event_needs
@@ -433,6 +433,99 @@ class TestRecordingAnExport:
             )
 
         assert missing.value.status_code == 404
+
+
+async def _stored(db, event_id, user_id):
+    """The two answers as the database holds them, not as the model reads them."""
+    return (
+        await db.execute(
+            text(
+                "SELECT dietary_restrictions, accessibility_needs FROM event_rsvps "
+                "WHERE event_id = :event AND user_id = :user"
+            ),
+            {"event": event_id, "user": user_id},
+        )
+    ).one()
+
+
+@pytest.mark.integration
+class TestAnswersAreCiphertextAtRest:
+    """EV-32 (owner decision 2026-12-14): the RSVP's copies are encrypted like
+    the profile's, on every path that writes them."""
+
+    async def test_an_answer_given_on_an_rsvp_is_stored_encrypted(
+        self, db_session, dept
+    ):
+        await _seat(
+            db_session,
+            dept.org,
+            dept.banquet,
+            dept.member,
+            dietary="Coeliac",
+            access="Ramp",
+        )
+
+        dietary, access = await _stored(db_session, dept.banquet, dept.member)
+
+        assert dietary.startswith("$gcm2$")
+        assert access.startswith("$gcm2$")
+        assert "Coeliac" not in dietary
+        assert "Ramp" not in access
+        assert await _needs(db_session, dept.banquet, dept.member) == (
+            "Coeliac",
+            "Ramp",
+        )
+
+    async def test_the_profile_save_writes_ciphertext_to_upcoming_rsvps(
+        self, db_session, dept
+    ):
+        await _seat(db_session, dept.org, dept.banquet, dept.member)
+
+        await _save(
+            db_session, dept, dietary_restrictions="Vegan", accessibility_needs="Ramp"
+        )
+
+        dietary, access = await _stored(db_session, dept.banquet, dept.member)
+        assert dietary.startswith("$gcm2$")
+        assert access.startswith("$gcm2$")
+        assert await _needs(db_session, dept.banquet, dept.member) == ("Vegan", "Ramp")
+
+    async def test_a_row_written_before_the_upgrade_still_reads(self, db_session, dept):
+        await _seat(db_session, dept.org, dept.banquet, dept.member)
+        await db_session.execute(
+            text(
+                "UPDATE event_rsvps SET accessibility_needs = 'Ramp' "
+                "WHERE event_id = :event AND user_id = :user"
+            ),
+            {"event": dept.banquet, "user": dept.member},
+        )
+
+        assert await _needs(db_session, dept.banquet, dept.member) == (None, "Ramp")
+
+    async def test_a_blank_answer_is_not_counted_in_the_export_record(
+        self, db_session, dept
+    ):
+        # A blank is encrypted like any other text, so the database cannot
+        # tell it from an answer; the count has to read it.
+        await db_session.execute(
+            update(Event)
+            .where(Event.id == dept.banquet)
+            .values(organizer_id=dept.member)
+        )
+        await _seat(db_session, dept.org, dept.banquet, dept.other, dietary="   ")
+        host = await load(db_session, dept.member)
+
+        await record_attendance_export(dept.banquet, db=db_session, current_user=host)
+
+        entry = (
+            await db_session.execute(
+                select(AuditLog).where(
+                    AuditLog.event_type == "event_attendance_exported",
+                    AuditLog.user_id == dept.member,
+                )
+            )
+        ).scalar_one()
+        assert entry.event_data["rsvps_with_needs"] == 0
 
 
 @pytest.mark.unit
