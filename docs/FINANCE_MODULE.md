@@ -1151,9 +1151,13 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
     itself is not counted twice.
   - The detail response's `payouts` carry each stage's `state` (`paid`,
     `in_progress`, `ready`, `awaiting_completion`, `awaiting_budget`,
-    `closed`), the paying record (only to a viewer its own page opens for:
-    the member and finance managers for a report, finance-wide readers for a
-    check), and `can_pay_member` / `can_pay_vendor`.
+    `closed`), the paying record (only to a viewer its own page opens for, by
+    that page's rule: a report's submitter, a finance manager or one of its
+    approvers; a check's requester, a finance-wide reader or one of its
+    approvers), and `can_pay_member` / `can_pay_vendor`.
+  - `budget_amount_held` on the detail view is what the line still holds:
+    the total less every paid stage. A request with nothing left held reports
+    no `budget_hold`.
   - The cancel check and the last-stage check read the stages and the
     linked reports and checks with locking reads, under the request lock, so
     a payment that committed while they waited is seen.

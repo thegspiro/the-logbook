@@ -478,6 +478,22 @@ describe("the request's page", () => {
     expect(screen.getByText('$1,200.00 is held on this line.')).toBeInTheDocument();
   });
 
+  it('says what is still held once part of the request is paid', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        status: 'approved',
+        budgetId: 'b-1',
+        budgetName: 'Training',
+        budgetHold: 'held',
+        budgetAmountHeld: '720.00',
+        canEdit: false,
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('$720.00 is held on this line.')).toBeInTheDocument();
+  });
+
   it('says an approved request in a draft year is planned until the year starts', async () => {
     api.getRequest.mockResolvedValue(
       request({

@@ -2558,6 +2558,8 @@ export interface ReimbursementRequestRecord {
    * request waits for its draft year to start; null otherwise.
    */
   budgetHold?: ReimbursementBudgetHold | null;
+  /** What the line still holds for a held request: the total less the stages paid. */
+  budgetAmountHeld?: number | string | null;
   budgetHeldAt?: string | null;
   status: ReimbursementRequestStatus;
   /** Warn gates the request failed when it was submitted. */
