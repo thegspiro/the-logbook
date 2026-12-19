@@ -197,6 +197,41 @@ describe('useOverrideAttendance handleSubmit', () => {
     });
   });
 
+  it('sends only the corrected arrival for a member still checked in', async () => {
+    // A 19:00-21:00 drill, still running: the member tapped in at 19:20 and
+    // has not checked out, so the check-out box opens on the scheduled end.
+    // Sending that untouched 21:00 stored a fixed duration and showed the
+    // member as checked out while the drill was still going.
+    const { result } = renderHook(() =>
+      useOverrideAttendance({
+        eventId: 'event-1',
+        timezone: 'UTC',
+        officialStartTime: '2030-04-15T19:00:00Z',
+        officialEndTime: '2030-04-15T21:00:00Z',
+        onSuccess: vi.fn().mockResolvedValue(undefined),
+      })
+    );
+
+    act(() =>
+      result.current.openModal(
+        rsvp({
+          checked_in: true,
+          checked_in_at: '2030-04-15T19:20:00Z',
+          credited_check_in_at: '2030-04-15T19:20:00Z',
+        })
+      )
+    );
+    expect(result.current.overrideCheckOut).toBe('2030-04-15T21:00');
+    act(() => result.current.setOverrideCheckIn('2030-04-15T19:05'));
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
+      override_check_in_at: '2030-04-15T19:05:00.000Z',
+    });
+  });
+
   it('saves nothing when no time was changed', async () => {
     const onSuccess = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useOverrideAttendance({ eventId: 'event-1', timezone: 'UTC', onSuccess }));
@@ -210,7 +245,11 @@ describe('useOverrideAttendance handleSubmit', () => {
     expect(result.current.showOverrideModal).toBe(false);
   });
 
-  it('records the suggested event times for a member with no taps', async () => {
+  it('checks in a member with no taps from the suggested start, leaving the check-out open', async () => {
+    // The suggested check-in is what checks the member in, so it is sent. The
+    // suggested check-out is not: the backend credits a missing check-out to
+    // the event's effective end, so sending the scheduled end would only
+    // freeze the minutes and show the member as checked out mid-event.
     const { result } = renderHook(() =>
       useOverrideAttendance({
         eventId: 'event-1',
@@ -228,7 +267,6 @@ describe('useOverrideAttendance handleSubmit', () => {
 
     expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
       override_check_in_at: '2030-04-15T18:00:00.000Z',
-      override_check_out_at: '2030-04-15T20:00:00.000Z',
     });
   });
 });
