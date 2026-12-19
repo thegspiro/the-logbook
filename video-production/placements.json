@@ -2846,6 +2846,26 @@
       "heading": "### Manager tools on the detail page"
     }
   ],
+  "8du-review-history": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Review history _(2026-11-23)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## Review history"
+    }
+  ],
+  "8dv-outreach-close-out": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "#### Recording how it went _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Analytics"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

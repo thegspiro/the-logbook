@@ -7821,7 +7821,11 @@ the period, for your records or an auditor.
 
 ### Review history _(2026-11-23)_
 
-The **Last review** card shows one year back. For a holder of
+<!-- video: 8du-review-history-vertical.mp4 -->
+<!-- /video -->
+
+The **Last review** card shows only the review before this one, on the same
+form. For a holder of
 `evaluations.view_all`, the evaluation page also shows a **Review history**
 card below it, listing every other finalized review of the member, newest
 first and on any form. Each entry gives the review period (select it to open

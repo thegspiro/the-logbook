@@ -616,6 +616,9 @@ evaluations the list is showing, though the zip itself ignores that filter.
 
 ## Review history
 
+<!-- video: 8du-review-history-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-23)_ For an `evaluations.view_all` holder, the evaluation page shows
 a **Review history** card below **Last review**: every other finalized review
 of the member, newest first and on any form, each with its period (a link to

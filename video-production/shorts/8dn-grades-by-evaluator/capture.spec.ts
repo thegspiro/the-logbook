@@ -97,7 +97,7 @@ function summary(row: Row, period: typeof LAST_PERIOD) {
     period_start: period.start,
     period_end: period.end,
     template_name: row.form ?? 'Annual Member Evaluation',
-    kind: row.form ? 'probationary' : 'annual',
+    kind: row.form ? 'interim' : 'annual',
     status: finalized ? 'finalized' : 'in_progress',
     current_step: finalized ? null : 'Evaluator',
     current_step_due: finalized ? null : `${period === LAST_PERIOD ? THIS : String(YEAR + 1)}-01-31`,

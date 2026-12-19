@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-309 videos, 0 with a link.
+311 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -574,6 +574,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8dt-requests-on-the-attendance-list-vertical.mp4`: Members' Requests, Kept Off the Screen
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager tools on the detail page
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Members' requests on the attendance list _(2026-12-03)_
+- `8du-review-history-vertical.mp4`: See a Member's Reviews Over the Years
+  - Placed in [02-training.md](../docs/training/02-training.md) › Review history _(2026-11-23)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Review history
+- `8dv-outreach-close-out-vertical.mp4`: Write Up How an Outreach Event Went
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Analytics
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Recording how it went _(2026-11-21)_
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election

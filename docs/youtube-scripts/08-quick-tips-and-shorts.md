@@ -6373,3 +6373,170 @@ downloaded `Awards_Dinner_attendance.csv` carries the three requests in its
 Casey's old answer. The browser saves the file without showing it, so no path
 appears. **Don't export** is named but not tapped, and **Print Roster** is
 not opened.]**
+
+## SHORT 8DU: See a Member's Reviews Over the Years
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "Review history" (2026-11-23),
+Training)
+**Audience:** Chiefs and officers who hold **evaluations.view_all**
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, a finalized evaluation: **Casey
+Morgan**, "Annual Member Evaluation · 2025 annual reviews (Jan 1, 2025 – Dec
+31, 2025) · Evaluator: Pat Delgado", **Download PDF**, "This evaluation is
+complete."]**
+
+> "How has a member done over the years? If you can view all evaluations,
+> open one of their reviews."
+
+**[0:06 — SCREEN: Scroll past the record to the **Last review** card: "2024
+annual reviews, Jan 1, 2024 – Dec 31, 2024", **Overall:** Exceeds
+expectations, **Open the last review**. The **Review history** card begins
+below it.]**
+
+> "The Last review card shows the review before this one, on the same form.
+> Below it sits Review history."
+
+**[0:12 — SCREEN: **Review history**, four entries: 2024 annual reviews,
+Driver ride-alongs, summer 2024, 2023 annual reviews, and Jan 1, 2023 – Jun
+30, 2023 (a review with no period name is listed by its dates). The 2025
+review on screen is not among them.]**
+
+> "It lists every other finalized review of this member, newest first, and on
+> any form."
+
+**[0:18 — SCREEN: The first entry: the period **2024 annual reviews** as a
+link, "Annual Member Evaluation", **Overall:** Exceeds expectations.]**
+
+> "Each one gives the review period, the form's name, and Overall, with the
+> grade that stood."
+
+**[0:25 — SCREEN: **Driver ride-alongs, summer 2024**, "Driver Ride-Along
+Review", **Overall:** No overall result.]**
+
+> "A form without an overall grade reads No overall result."
+
+**[0:29 — SCREEN: 2023 annual reviews, **Overall:** Meets expectations; then
+Jan 1, 2023 – Jun 30, 2023, "Probationary Review", **Overall:** 87.5%
+(weighted).]**
+
+> "Grades from different forms sit side by side. This member started on a
+> probationary form, so read them with that in mind."
+
+**[0:38 — SCREEN: Tap **Jan 1, 2023 – Jun 30, 2023**. The probationary review
+opens: "Probationary Review · One-off (Jan 1, 2023 – Jun 30, 2023)", "Weighted
+overall: 87.5%". Scroll to its **Review history**: 2025 annual reviews first,
+then the rest.]**
+
+> "Tap a period to open that review. Its own history lists the rest, last
+> year's included."
+
+**Production:** new footage (`ReviewHistoryPanel` in
+`frontend/src/modules/reports/components/evaluations/`, drawn by
+`EvaluationDetailPage` under **Last review** (`PreviousReviewPanel`) only when
+the viewer holds **evaluations.view_all**; `GET /evaluations/{id}/history` in
+`backend/app/api/v1/endpoints/evaluations.py`, which requires that permission,
+listed by `EvaluationService.review_history` in
+`backend/app/services/evaluation_service.py`: the member's finalized reviews
+other than this one, by period end, newest first, each read as the viewer
+could open it (one they could not is left out), the result worded by
+`standing_overall` as the conduct list and the Last review card word it).
+**Last review** is the member's latest finalized review on the same form whose
+period ended before this one. The card is not on the PDF. A member with no
+other finalized review reads "No other finalized reviews of this member."
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8du-review-history`). The
+officer holds **evaluations.view_all** alone and is neither the member nor the
+evaluator, so the record is read-only. The years follow the clock (last
+year's review is the one opened). Each form is validated as
+`TemplateDefinition` and each result is worded by the backend's own
+`standing_overall` (`history_backend.py`), and every detail and history body
+served is checked against `EvaluationDetail` and `List[ReviewHistoryEntry]`.
+The capture asserts each history read names the review on screen and that
+nothing but GETs reach the API, since the card writes nothing. The plan's
+"one year back" for **Last review** is narrated as "the review before this
+one, on the same form", which is what `_previous_evaluation_id` picks. The
+opened probationary review has no earlier review on its form, so it shows no
+**Last review** card. "A review you could not open yourself is left out" and
+the empty-history line are not shown.]**
+
+## SHORT 8DV: Write Up How an Outreach Event Went
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Recording how it went"
+(2026-11-21) and its "Do not publish photos" (2026-12-12), Events & Meetings)
+**Audience:** Officers with `events.manage` who run community outreach events
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, the **Maple Street Preschool Station
+Tour** page (Public Education), held yesterday morning. Tap the **Staffing &
+outreach** tab.]**
+
+> "The preschool tour is over, so record how it went. On the event page, tap
+> the Staffing and outreach tab."
+
+**[0:07 — SCREEN: **Guest headcount · Not recorded** with **Record
+headcount**, and under it **How it went · Not written up** with **Write it
+up**. Tap **Write it up**; the card opens.]**
+
+> "Under Guest headcount, the How it went line says Not written up. Tap Write
+> it up."
+
+**[0:12 — SCREEN: Type into **Outcome and follow-ups**: "Twenty-two kids, four
+teachers. They asked us back in the spring."]**
+
+> "Under Outcome and follow-ups, say how it went, and anything you promised,
+> like a return visit."
+
+**[0:17 — SCREEN: **Apparatus that attended** lists Engine 1, Ladder 2 and
+Medic 3. Tick Engine 1 and Medic 3.]**
+
+> "Under Apparatus that attended, check off each unit that went."
+
+**[0:22 — SCREEN: Under **Materials handed out**, tap **Add an item**, type
+Smoke alarms, 40; tap it again, Coloring books, 60.]**
+
+> "Under Materials handed out, tap Add an item for each kind, with how many.
+> Forty smoke alarms, and sixty coloring books."
+
+**[0:33 — SCREEN: **Photos** set to **Photos taken, without consent — do not
+publish**.]**
+
+> "Under Photos, say whether any were taken, and whether the host agreed.
+> Here, the host did not."
+
+**[0:39 — SCREEN: Tap **Save close-out**. **Close-out saved.** The page
+scrolls to the header, where an amber **Do not publish photos** badge sits
+beside Public Education.]**
+
+> "Tap Save close-out. The event's header now shows Do not publish photos, for
+> whoever posts the department's pictures."
+
+**Production:** new footage (the card is `EventOutreachCloseoutCard` in
+`frontend/src/components/event-detail/`, folded by `FoldedCard` under **Guest
+headcount** on the **Staffing & outreach** tab of `EventDetailPage.tsx`, both
+on `can_record_guest_headcount`, which `guest_headcount_offered` in
+`backend/app/api/v1/endpoints/events.py` grants for `events.manage` on an
+outreach event that has started and is not cancelled. The apparatus list is
+`GET /scheduling/apparatus-options`; the save is
+`PUT /events/{id}/outreach-closeout`, which sends every field and is settled
+by `set_outreach_closeout` in `community_engagement_service.py`. The badge is
+`NoPhotoConsentBadge`.) The Outreach Impact totals and its CSV columns are
+not shown.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dv-outreach-close-out`). The
+officer holds **events.view** and **events.manage**; the tour started at 9:30
+the day before, and nothing is recorded yet, so both lines are folded. The
+capture asserts that **How it went** sits below **Guest headcount**, that the
+three units are offered, and that **Save close-out** sends exactly one `PUT
+/events/evt-preschool-tour/outreach-closeout` with the outcome note,
+`apparatus_ids` of Engine 1 and Medic 3 in the order ticked, `materials` of
+Smoke alarms 40 and Coloring books 60, and `photos: "not_consented"`; nothing
+else is written. The mock answers with the event as saved, and the badge in
+the header is asserted on screen. On a 390px phone the chosen **Photos** label
+is cut short by the select's width ("Photos taken, without consent — d").
+The narration says "check off" rather than the handbook's "tick", which the
+transcriber heard as "take". The handbook's other two photo choices, and
+**Not recorded**, the select's empty default, are not shown; the same item
+typed twice being added together is not shown.]**

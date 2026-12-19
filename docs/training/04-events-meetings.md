@@ -5255,6 +5255,9 @@ preferences; the notification still arrives.
 
 #### Recording how it went _(2026-11-21)_
 
+<!-- video: 8dv-outreach-close-out-vertical.mp4 -->
+<!-- /video -->
+
 Under **Guest headcount** on the **Staffing & outreach** tab, an outreach
 event that has started carries a **How it went** line, for the same officers. Select **Write it up** to open
 the card (it shows in full once something is saved), fill in what you know and select
@@ -5270,6 +5273,7 @@ attendance is finalized included.
 - **Photos** — **No photos were taken**, **Photos taken, with the host's
   consent**, or **Photos taken, without consent — do not publish**, so whoever
   posts to the department's social media knows which pictures they may use.
+  The box starts at **Not recorded** until you choose one.
 
 **Outreach Impact** totals **Materials handed out** across the period
 you chose, in its own card under the figures, and **Export CSV** gains three
