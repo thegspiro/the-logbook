@@ -246,6 +246,9 @@ seat in an 8-second notice.
 
 ### Seats that need medical clearance _(2026-12-14)_
 
+<!-- video: 8ce-medical-clearance-seats-vertical.mp4 -->
+<!-- /video -->
+
 Owner decisions of 2026-12-14. **Scheduling Settings → General → Medical
 clearance** marks the seat types a member must be **cleared for duty** in
 [Medical Screening](Module-Medical-Screening#1a-duty-clearance-and-standards-2026-12-14)

@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-266 videos, 0 with a link.
+268 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -442,6 +442,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8cc-pause-recruitment-vertical.mp4`: Pause Recruitment Without Losing Applicants
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Pausing Recruitment _(2026-12-04)_
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Pausing recruitment
+- `8cd-suspension-blocks-vertical.mp4`: Decide What a Suspension Blocks
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › What a Suspension Blocks _(2026-12-16)_
+  - Placed in [Administration-Pages.md](../wiki/Administration-Pages.md) › Members settings moved onto the sectioned frame _(2026-09-06 → 09-11)_
+- `8ce-medical-clearance-seats-vertical.mp4`: Only Cleared Members in the Firefighter Seat
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Seats that need medical clearance _(2026-12-14)_
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Seats that need medical clearance _(2026-12-14)_
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)

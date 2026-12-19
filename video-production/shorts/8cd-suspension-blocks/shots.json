@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CD",
+  "title": "Decide What a Suspension Blocks",
+  "callout": "Members Admin → Settings → Suspension",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "By default, a suspended member can't sign in, attend training and events, or be put on shifts. You can relax each one.",
+      "caption": "A suspension blocks everything"
+    },
+    {
+      "id": "section",
+      "say": "This is Members Settings, under Suspension. It has three switches, and each one stays off until you turn it on.",
+      "caption": "Members Settings → Suspension"
+    },
+    {
+      "id": "events",
+      "say": "Turn on Suspended members may attend training and events. Now they can RSVP, be added by an officer, and check in.",
+      "speak": "Turn on Suspended members may attend training and events. Now they can R S V P, be added by an officer, and check in.",
+      "caption": "Training and events: on"
+    },
+    {
+      "id": "saved",
+      "say": "There's no Save button. Each switch saves the moment you flip it.",
+      "caption": "All changes saved"
+    },
+    {
+      "id": "signin",
+      "say": "Signing in is read only. They see their own records, and their positions and rank give them nothing until the suspension ends.",
+      "caption": "Sign-in: their own records only"
+    },
+    {
+      "id": "shifts",
+      "say": "Leave the shifts switch off, and suspending a member hands their future shifts back to the roster.",
+      "caption": "Shifts off: their seats are released"
+    }
+  ]
+}

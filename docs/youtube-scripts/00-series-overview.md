@@ -219,6 +219,8 @@ services.
 | 8ca | Volunteers Arrive Before the Public                                                    | Script 4      |
 | 8cb | One Short Link for the Open House Flyer                                                | Standalone    |
 | 8cc | Pause Recruitment Without Losing Applicants                                            | Script 4      |
+| 8cd | Decide What a Suspension Blocks                                                        | Standalone    |
+| 8ce | Only Cleared Members in the Firefighter Seat                                           | Script 6      |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

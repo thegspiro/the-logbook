@@ -3114,3 +3114,145 @@ What each choice does was checked in `RecruitmentPauseService.pause`
 (the freeze moves every Active applicant to On Hold, marked `in_progress`)
 and `MembershipPipelineService.create_prospect` (a closed pipeline refuses a
 new application).]**
+
+---
+
+## SHORT 8CD: Decide What a Suspension Blocks
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (What a Suspension Blocks, 2026-12-16, #5328)
+**Audience:** Membership officers, Chiefs
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Members Admin → Settings → **Suspension**
+(`/members/admin/settings/suspension`): "What a suspended member may still
+do. Everything is blocked unless you allow it here." The section strip slides
+to the current **Suspension** tab.]**
+
+> "By default, a suspended member can't sign in, attend training and events,
+> or be put on shifts. You can relax each one."
+
+**[0:08 — SCREEN: The three switches, all off: **Suspended members may sign
+in**, **Suspended members may attend training and events**, **Suspended
+members may be scheduled for shifts**.]**
+
+> "This is Members Settings, under Suspension. It has three switches, and
+> each one stays off until you turn it on."
+
+**[0:15 — SCREEN: **Suspended members may attend training and events** is
+turned on; its description reads "They can RSVP, be added by an officer and
+check in. When off, they can still decline."]**
+
+> "Turn on Suspended members may attend training and events. Now they can
+> RSVP, be added by an officer, and check in."
+
+**[0:23 — SCREEN: The page header's **All changes saved**.]**
+
+> "There's no Save button. Each switch saves the moment you flip it."
+
+**[0:27 — SCREEN: **Suspended members may sign in**, still off, and its
+description.]**
+
+> "Signing in is read only. They see their own records, and their positions
+> and rank give them nothing until the suspension ends."
+
+**[0:34 — SCREEN: **Suspended members may be scheduled for shifts**, still
+off.]**
+
+> "Leave the shifts switch off, and suspending a member hands their future
+> shifts back to the roster."
+
+**Production:** new footage (#5328). Needs **members.manage** (or
+**settings.manage** / **organization.update_settings**, which the endpoint
+also accepts). The capture asserts the one write: `PATCH
+/organization/settings/suspension` with all three switches,
+`{may_sign_in: false, may_attend_events: true, may_work_shifts: false}`.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cd-suspension-blocks`). The
+settings screens confirm a save with the header pill **All changes saved**,
+not a toast (`useSettingsAutosave` toasts only a failure), so that is what is
+shown. Suspending a member (**Change status** on their profile, **New
+Status** Suspended) is not filmed; the hook names what a suspension blocks
+instead. On a phone the section strip opens at its start with the current
+**Suspension** tab off its right edge; the capture scrolls it into view.
+Every claim was checked in `backend/app/services/suspension_policy.py`
+(`may_sign_in`, `may_attend_events`, `may_work_shifts`, the read-only
+`SUSPENDED_MEMBER_PERMISSIONS` and `SUSPENDED_WRITE_ENDPOINTS`) and
+`member_shift_release_service.py` (future seats released unless the shifts
+switch is on). "Members Settings" is heard as "member settings"; the line
+still scores 0.95. RSVP is spelt out for the voice (`speak`).]**
+
+---
+
+## SHORT 8CE: Only Cleared Members in the Firefighter Seat
+
+**Length:** 55 seconds
+**Extracted From:** Script 6, Scheduling Settings (Seats that need medical clearance, 2026-12-14)
+**Audience:** Scheduling officers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Scheduling Settings → **General**, scrolled down past
+**Seat trainers** to the **Medical clearance** card.]**
+
+> "Some seats should go only to members who are cleared for duty. In
+> Scheduling Settings, General, find the Medical clearance card."
+
+**[0:08 — SCREEN: **Enforcement**: **Off** (selected, "Nobody is checked."),
+**Warn**, **Block**. **Block** is selected.]**
+
+> "Enforcement starts at Off. Warn lets anyone take the seat. Choose Block, so
+> a member who is not cleared cannot."
+
+**[0:15 — SCREEN: "No seat is marked, so nobody is checked yet." under the
+seat list; then **Firefighter** ticked under **Seats that need clearance**,
+and the line goes.]**
+
+> "With no seat ticked, nobody is checked yet. Under Seats that need
+> clearance, tick Firefighter."
+
+**[0:22 — SCREEN: The **Save Settings** bar at the foot of General; "Settings
+saved".]**
+
+> "Scroll down and tap the Save Settings button."
+
+**[0:28 — SCREEN: Engine 1's day shift, the open **Firefighter** seat,
+**Assign**; Jordan Pike picked and **Assign** tapped.]**
+
+> "On a shift, an officer assigns a member who is not cleared to the
+> Firefighter seat."
+
+**[0:39 — SCREEN: **Seat by officer override?**: "This member does not
+currently meet a requirement the department set for the Firefighter seat. A
+scheduling manager can seat them anyway with an override and a reason, which
+is recorded in the audit log."]**
+
+> "The seat is refused. A scheduling manager can seat them anyway, with a
+> reason."
+
+**[0:44 — SCREEN: **Reason** typed ("Chief approved until the requirement is
+met"), the hint "Saved in the audit log only, not on the assignment.",
+**Assign anyway**; "Member assigned" and Jordan Pike in the Firefighter
+seat.]**
+
+> "Type the reason and tap Assign anyway. It goes to the audit log only, never
+> on the notes the crew reads."
+
+**Production:** new footage. The officer holds **Manage schedules** and
+**Assign members to shifts** but not medical screening view, so no
+**Medically cleared** badge is shown and nothing on screen is a medical
+detail: only whether the member meets the seat's requirement.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ce-medical-clearance-seats`).
+Runs 55 seconds with the end card, a little over the 35–50 planned. The
+override window's text is the backend's whole refusal
+(`_medical_clearance_refusal` in `scheduling_service.py`, raised as
+`LB-SCHED-005` for an officer who sent no override), which goes on past the
+sentence the handbook quotes: "… A scheduling manager can seat them anyway
+with an override and a reason, which is recorded in the audit log." The
+capture asserts the save (`PUT /scheduling/shift-settings` with
+`medicalClearanceEnforcement: "block"` and
+`medicalClearancePositions: ["firefighter"]`, everything else at the
+defaults), the first assignment sent with no override, and the second with
+`override_medical_clearance: true` and the reason. Warn is named but not
+filmed: what it shows is visible only to people who can view medical
+screening.]**

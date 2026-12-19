@@ -5166,6 +5166,9 @@ To stop needing the override, grant the seat: a rank, a certification under
 
 ### Seats that need medical clearance _(2026-12-14)_
 
+<!-- video: 8ce-medical-clearance-seats-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage schedules.
 
 Your department can require a member to be **medically cleared for duty**
@@ -5206,8 +5209,10 @@ requirement that applies to them has nothing to meet and can take the seat.
   they select it.
 - **A scheduling manager assigning** a member who is not cleared gets the
   **Seat by officer override?** window, with _"This member does not currently
-  meet a requirement the department set for the … seat."_ (support code
-  **LB-SCHED-005**) and a required **Reason** (for example, "Chief approved
+  meet a requirement the department set for the … seat. A scheduling manager
+  can seat them anyway with an override and a reason, which is recorded in
+  the audit log."_ (the refusal's support code is **LB-SCHED-005**, which the
+  window itself does not show) and a required **Reason** (for example, "Chief approved
   until the requirement is met"). Select **Assign anyway** to seat them, or
   **Keep the seat open**. The reason goes **only** to the audit log, never on
   the assignment's notes, which the whole crew can read. A member who also

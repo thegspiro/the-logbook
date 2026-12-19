@@ -2456,6 +2456,9 @@ station. See
 
 ### What a Suspension Blocks _(2026-12-16)_
 
+<!-- video: 8cd-suspension-blocks-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage members or the department's
 settings.
 
