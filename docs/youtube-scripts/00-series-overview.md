@@ -221,6 +221,8 @@ services.
 | 8cc | Pause Recruitment Without Losing Applicants                                            | Script 4      |
 | 8cd | Decide What a Suspension Blocks                                                        | Standalone    |
 | 8ce | Only Cleared Members in the Firefighter Seat                                           | Script 6      |
+| 8cf | Booked Your Physical? Put It In                                                        | Standalone    |
+| 8cg | One Tap Excuses the Whole Series                                                       | Script 5      |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

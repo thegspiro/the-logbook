@@ -3256,3 +3256,150 @@ defaults), the first assignment sent with no override, and the second with
 `override_medical_clearance: true` and the reason. Warn is named but not
 filmed: what it shows is visible only to people who can view medical
 screening.]**
+
+---
+
+## SHORT 8CF: Booked Your Physical? Put It In
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (Handbook 13, Booking and marking done your own physical, 2026-12-07)
+**Audience:** Every member
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The **Physicals** page, **Your physicals** at the top: "You
+are not cleared for duty. Contact your medical officer to arrange what is
+due.", **Annual Physical** "Not up to date", **Drug Screening** "Up to date
+until …", each with **Set date** and **Mark done**.]**
+
+> "Have a physical coming up? Put it in yourself. At the top of the Physicals
+> page is a list of each requirement that applies to you."
+
+**[0:08 — SCREEN: **Set date** on Annual Physical; **Set your appointment**,
+**Date** set to a Tuesday a few days out, **Time** 9:30 AM.]**
+
+> "Next to your annual physical, tap Set date. Enter the date of the
+> appointment, and the time if you have one."
+
+**[0:15 — SCREEN: **Email me a confirmation with a calendar invite**, ticked;
+**Save appointment**; "Appointment saved. A confirmation is on its way."]**
+
+> "Leave the email box ticked to get a confirmation with a calendar invite,
+> then tap the Save appointment button."
+
+**[0:23 — SCREEN: Annual Physical: "Booked for Tue, … at 9:30 AM", the
+button now **Change date**.]**
+
+> "It now shows as booked, and a reminder comes the day before."
+
+**[0:27 — SCREEN: After the visit: **Mark done**; **Mark it done**, "Annual
+Physical. It counts right away, and your officers can see you recorded it.",
+**Date it was done** filled with the booked date; **Mark done**; "Marked
+done."]**
+
+> "After the visit, tap Mark done. The date it was done comes from your
+> booking. Tap Mark done again to save it."
+
+**[0:36 — SCREEN: Annual Physical: "Up to date until" a year after the
+visit; the booking is gone.]**
+
+> "It counts toward your requirement right away, and your officers can see you
+> recorded it yourself."
+
+**[0:41 — SCREEN: The duty line at the top of the box, unchanged: "You are not
+cleared for duty. …"]**
+
+> "But it does not clear you for duty until an officer who manages screenings
+> checks and saves the record."
+
+**Production:** new footage. An ordinary member with no medical-screening
+permission, in a department on the default **Requirements and due dates**
+view, with Annual Physical marked **Required for duty** and lapsed. No
+results, providers or medical detail appear: the page shows none under that
+view.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cf-book-your-physical`). The
+page is `/medical-screening/info` (the navigation's **Physicals**), not
+`/physicals/`, which is the applicant's private link. Runs 47 seconds with the
+end card. The capture asserts the booking (`PUT
+/medical-screening/my/screenings/{id}/appointment` with exactly
+`{scheduled_date, scheduled_time: "09:30", notify: true}`) and the
+completion (`POST …/complete` with exactly `{completed_date}`, the booked
+date, since the department offers no admin hours). Between the two the
+browser's clock moves to the afternoon of the appointment, because **Mark
+done** refuses a future date and fills **Date it was done** from a booking
+only once that day has come. The closing line follows `duty_clearance` in
+`medical_screening_service.py`, which leaves a `self_recorded` record out
+until someone who can manage screenings saves it (2026-12-14); the compliance
+grade counts it at once, so the row reads "Up to date" while the duty line
+still reads "not cleared". The **Self-recorded** badge itself is on the
+officers' screens, not the member's, so it is narrated rather than shown. The
+opening line is reworded from "Booked your physical?", which the voice said as
+"Book to your physical".]**
+
+---
+
+## SHORT 8CG: One Tap Excuses the Whole Series
+
+**Length:** 49 seconds
+**Extracted From:** Script 5, attendance waivers (December 2026 insert;
+`training/02-training.md`, "Approving a whole series at once")
+**Audience:** Training officers, and anyone who decides members' requests to be
+excused
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Attendance waiver requests** (`/attendance-waivers`), the
+**Training sections** strip with **Waiver Requests** open and a count of 4.]**
+
+> "A member asked to be excused from three drills at once. In Training, open
+> Waiver Requests."
+
+**[0:06 — SCREEN: **Waiting for a decision (4)**. One line reads "Sam Member ·
+Company Drill series · 3 sessions" with **Approve all**; under it the three
+requests, earliest session first, each **Pending**. A request from another
+member sits on its own row below.]**
+
+> "Under Waiting for a decision, the three requests share one line: the
+> member, the series, and three sessions, earliest first."
+
+**[0:15 — SCREEN: Scroll through the three rows; each opens its own request
+page.]**
+
+> "Each one still opens its own page. There is no deny all, because every
+> denial needs its own reason."
+
+**[0:22 — SCREEN: Tap **Approve all**. The confirmation **Approve all 3
+requests?**, with **Go back** and **Approve all**.]**
+
+> "Tap the Approve all button. You confirm first. Each request is checked as
+> if you approved it alone."
+
+**[0:28 — SCREEN: Tap **Approve all** in the dialog. The toast "3 requests
+approved"; the list reloads to **Waiting for a decision (1)** and the strip's
+count drops to 1.]**
+
+> "Tap Approve all. The toast says three requests approved, and the member gets
+> one notice and one email for the series."
+
+**[0:38 — SCREEN: The first Company Drill's event page, **Attendance** tab:
+Sam Member's row reads **Excused** beside **Not Going**.]**
+
+> "Open the first drill's Attendance tab. Sam is Not Going, and the badge
+> beside the name now says Excused."
+
+**Production:** new footage (the series grouping of 2026-12-12). No
+permission is needed for the queue: the server lists the requests the viewer
+may decide. The attendance list needs someone who manages the event. Every
+name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cg-excuse-whole-series`). Runs
+49 seconds with the end card. The queue is `/attendance-waivers`, reached from
+the **Training sections** strip's **Waiver Requests** (shown only to someone
+who decides requests, with the waiting count). The capture asserts the
+approval: one `POST /training/waivers/requests/series/{batch}/approve` with
+exactly `{request_ids: [...]}`, the three ids in session order and no `note`.
+The confirmation's own text is longer than planned: it says only the listed
+requests are approved and that the member is told once. The closing line was
+first "On the drill's attendance list, the member's Not Going now reads
+Excused"; the voice dropped both possessives (0.83 after six takes), so it now
+names the tab and the member. The attendance list is the event page's
+**Attendance** tab, not a separate page.]**

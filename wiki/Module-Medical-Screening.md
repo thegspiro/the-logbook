@@ -327,6 +327,9 @@ category (the list could not be loaded)**, not **Don't offer admin hours**.
 
 ### 4a. Booking and marking done your own _(2026-12-07)_
 
+<!-- video: 8cf-book-your-physical-vertical.mp4 -->
+<!-- /video -->
+
 Owner decision 2026-12-07. **Your physicals**, at the top of the Physicals
 page, lists every requirement that applies to the member, graded as the
 Compliance tab grades it: **Up to date until** _date_, **Due by** _date_,

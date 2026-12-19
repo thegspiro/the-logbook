@@ -809,6 +809,9 @@ phone, the phone and email icons sit level with their links.
 
 ### Booking and marking done your own physical _(2026-12-07)_
 
+<!-- video: 8cf-book-your-physical-vertical.mp4 -->
+<!-- /video -->
+
 **Who can use it:** every signed-in member, for each screening requirement
 that applies to them. It is not limited to physicals: a drug screening or
 fitness test that applies to you is listed too, because some departments

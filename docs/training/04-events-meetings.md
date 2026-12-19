@@ -560,6 +560,9 @@ this change no screen showed it.
 
 #### Who asked to be excused _(2026-12-05)_
 
+<!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+<!-- /video -->
+
 On a training session or business meeting, a **Not Going** line also says
 whether the member asked to be excused and where that stands: **Excuse
 pending**, **Excused**, **Excuse denied** or **Excuse expired** (undecided

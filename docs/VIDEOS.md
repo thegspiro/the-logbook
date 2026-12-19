@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-268 videos, 0 with a link.
+270 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -448,6 +448,13 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8ce-medical-clearance-seats-vertical.mp4`: Only Cleared Members in the Firefighter Seat
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Seats that need medical clearance _(2026-12-14)_
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Seats that need medical clearance _(2026-12-14)_
+- `8cf-book-your-physical-vertical.mp4`: Booked Your Physical? Put It In
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Booking and marking done your own physical _(2026-12-07)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 4a. Booking and marking done your own _(2026-12-07)_
+- `8cg-excuse-whole-series-vertical.mp4`: One Tap Excuses the Whole Series
+  - Placed in [02-training.md](../docs/training/02-training.md) › Approving a whole series at once _(2026-12-12)_
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who asked to be excused _(2026-12-05)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training, compliance and waivers, 2026-11-23
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)

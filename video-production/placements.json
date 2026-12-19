@@ -2436,6 +2436,30 @@
       "heading": "### Seats that need medical clearance _(2026-12-14)_"
     }
   ],
+  "8cf-book-your-physical": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Booking and marking done your own physical _(2026-12-07)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 4a. Booking and marking done your own _(2026-12-07)_"
+    }
+  ],
+  "8cg-excuse-whole-series": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Approving a whole series at once _(2026-12-12)_"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "#### Who asked to be excused _(2026-12-05)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training, compliance and waivers, 2026-11-23"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

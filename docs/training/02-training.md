@@ -4285,6 +4285,9 @@ up short, and waiting requests past the 200th could not be reached at all.
 
 ### Approving a whole series at once _(2026-12-12)_
 
+<!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** anyone who decides the member's requests.
 
 When a member asks to be excused from several sessions of one series in one

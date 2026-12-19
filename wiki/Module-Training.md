@@ -1797,6 +1797,9 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
 
 ## Training, compliance and waivers, 2026-11-23
 
+<!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+<!-- /video -->
+
 Officer guide: [Training & Certification](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md).
 
 **Training setup forms follow "save with an error"** (#4609, #4604, #4605;
