@@ -1,0 +1,55 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Toaster, toast } from 'react-hot-toast';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { AppToast } from './AppToast';
+
+function renderToaster() {
+  return render(
+    <Toaster toastOptions={{ duration: 4000, error: { duration: Infinity } }}>{(t) => <AppToast toast={t} />}</Toaster>
+  );
+}
+
+describe('AppToast', () => {
+  afterEach(() => {
+    act(() => {
+      toast.remove();
+    });
+  });
+
+  it('gives an error a close button that removes it', async () => {
+    renderToaster();
+    act(() => {
+      toast.error('Could not save the event');
+    });
+
+    expect(await screen.findByText('Could not save the event')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close this notice' }));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+    });
+    expect(screen.queryByText('Could not save the event')).not.toBeInTheDocument();
+  });
+
+  it('keeps the close button out of the announced text', async () => {
+    renderToaster();
+    act(() => {
+      toast.error('Could not save the event');
+    });
+
+    const message = await screen.findByText('Could not save the event');
+    expect(message).toHaveAttribute('role', 'status');
+    expect(message).not.toHaveTextContent('Close');
+  });
+
+  it('gives a success notice no close button', async () => {
+    renderToaster();
+    act(() => {
+      toast.success('Saved');
+    });
+
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close this notice' })).not.toBeInTheDocument();
+  });
+});

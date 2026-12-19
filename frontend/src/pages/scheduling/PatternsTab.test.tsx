@@ -340,8 +340,7 @@ describe('PatternsTab', () => {
     expect(mockGenerate).toHaveBeenCalledWith('pat-1', { start_date: '2026-10-01', end_date: '2026-10-31' });
     expect(mockToastSuccess).toHaveBeenCalledWith('Generated 11 shifts');
     expect(mockToastError).toHaveBeenCalledWith(
-      'One driver seat was left unfilled: 2026-10-04: driver seat left unfilled (no EVOC level for Engine 1)',
-      { duration: 8000 }
+      'One driver seat was left unfilled: 2026-10-04: driver seat left unfilled (no EVOC level for Engine 1)'
     );
   });
 

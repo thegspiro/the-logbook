@@ -2159,8 +2159,7 @@ describe('EventDetailPage', () => {
 
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
-          'No time to credit for: Sam Lee, Ana Ortiz — reopen attendance, set their times with Edit Times, then finalize again',
-          expect.objectContaining({ duration: expect.any(Number) as unknown })
+          'No time to credit for: Sam Lee, Ana Ortiz — reopen attendance, set their times with Edit Times, then finalize again'
         )
       );
       expect(toast.success).toHaveBeenCalledWith('Attendance finalized. 1 training record completed');
@@ -2177,8 +2176,7 @@ describe('EventDetailPage', () => {
 
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith(
-          'No time to credit for: A One, B Two, C Three, D Four, E Five and 2 more — reopen attendance, set their times with Edit Times, then finalize again',
-          expect.anything()
+          'No time to credit for: A One, B Two, C Three, D Four, E Five and 2 more — reopen attendance, set their times with Edit Times, then finalize again'
         )
       );
     });
@@ -2226,8 +2224,7 @@ describe('EventDetailPage', () => {
           )
         );
         expect(toast.error).toHaveBeenCalledWith(
-          'No time to credit for: Sam Lee — reopen attendance, set their times with Edit Times, then finalize again',
-          expect.anything()
+          'No time to credit for: Sam Lee — reopen attendance, set their times with Edit Times, then finalize again'
         );
         await waitFor(() => expect(mockCardProps).toHaveBeenLastCalledWith(expect.objectContaining({ refreshKey: 1 })));
       });

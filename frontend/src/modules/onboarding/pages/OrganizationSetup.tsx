@@ -695,8 +695,7 @@ const OrganizationSetup: React.FC = () => {
         toast.error(
           nonEmptyMessages.length > 0
             ? `Fix ${nonEmptyMessages.length} error${nonEmptyMessages.length === 1 ? '' : 's'}:\n• ${nonEmptyMessages.join('\n• ')}`
-            : 'Fix the highlighted fields and try again.',
-          { duration: 8000 } // Longer duration for multiple errors
+            : 'Fix the highlighted fields and try again.'
         );
       }
       setFailedSubmitCount((count) => count + 1);

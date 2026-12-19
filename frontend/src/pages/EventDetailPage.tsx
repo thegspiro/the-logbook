@@ -239,10 +239,7 @@ const toastTrainingCredit = (result: TrainingCreditReport, lead: string): boolea
         ? `${named.join(', ')}${unnamed > 0 ? ` and ${unnamed} more` : ''}`
         : pluralize(uncredited, 'member');
     toast.error(
-      `No time to credit for: ${who} — reopen attendance, set their times with Edit Times, then finalize again`,
-      {
-        duration: 10000,
-      }
+      `No time to credit for: ${who} — reopen attendance, set their times with Edit Times, then finalize again`
     );
   }
   return true;
