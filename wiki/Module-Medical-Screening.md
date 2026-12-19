@@ -159,6 +159,9 @@ visit, Interior Firefighter $425.50. Billed quarterly."
 
 ### 1a. Duty clearance and standards _(2026-12-14)_
 
+<!-- video: 8cj-required-for-duty-vertical.mp4 -->
+<!-- /video -->
+
 Owner decisions of 2026-12-14, the first of three changes joining Medical
 Screening to Scheduling.
 

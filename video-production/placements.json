@@ -2480,6 +2480,26 @@
       "heading": "## Key Features"
     }
   ],
+  "8cj-required-for-duty": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Required for Duty _(2026-12-14)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 1a. Duty clearance and standards _(2026-12-14)_"
+    }
+  ],
+  "8ck-support-page": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### The Support page _(2026-12-02)_"
+    },
+    {
+      "file": "wiki/Public-Website.md",
+      "heading": "## Setting it up (officers)"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

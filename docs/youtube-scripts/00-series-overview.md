@@ -225,6 +225,8 @@ services.
 | 8cg | One Tap Excuses the Whole Series                                                       | Script 5      |
 | 8ch | See Who Reports to Whom                                                                | Standalone    |
 | 8ci | Every Waiver Request in One Report                                                     | Script 5      |
+| 8cj | Which Screenings Decide Who Rides                                                      | Standalone    |
+| 8ck | Turn On the Support Page                                                               | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

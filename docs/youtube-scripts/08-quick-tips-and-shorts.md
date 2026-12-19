@@ -3530,3 +3530,154 @@ capture asserts the report's last read is `GET
 CSV** is greyed out while no request matches. The browser saves the file as
 `session-waiver-requests.csv`, not the server's
 `training_waiver_requests.csv`.]**
+
+---
+
+## SHORT 8CJ: Which Screenings Decide Who Rides
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (Handbook 13, Required for Duty and Starting From a Standard (NFPA 1582), 2026-12-14)
+**Audience:** Medical officers, chiefs
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Medical Screening, **Requirements** tab: **Annual
+Physical** and **Drug Screening**, both **Active**, neither marked. Tap the
+pencil beside **Annual Physical**.]**
+
+> "Which screenings decide who may ride? On the Medical Screening Requirements
+> tab, edit the Annual Physical."
+
+**[0:07 — SCREEN: **Edit Screening Requirement**, scrolled to **Required for
+duty** and its hint: "A member is cleared for duty only when every
+requirement marked this way, and that applies to their positions, is up to
+date." The box is ticked.]**
+
+> "Tick Required for duty. A member is cleared only when every marked
+> requirement that applies to them is met."
+
+**[0:13 — SCREEN: **Save Changes**; "Requirement updated", and the red
+**Required for duty** badge beside **Active** on Annual Physical. Drug
+Screening has none.]**
+
+> "Save it. The red badge means it decides clearance. The others are still
+> tracked, but never decide it."
+
+**[0:20 — SCREEN: **Start from a standard**; the window of the same name,
+**NFPA 1582 annual medical evaluation**, its note ("A summary of the
+components … Check each against the edition your department follows …"),
+**Choose all**, **Clear** and the first components.]**
+
+> "Or tap Start from a standard, for the parts of the NFPA 1582 annual medical
+> evaluation."
+
+**[0:27 — SCREEN: **Hearing (audiometry)** ticked; **Electrocardiogram
+(ECG)** ticked, then its **Required for duty**; **Add 2 requirements**.]**
+
+> "Tick the ones you use, and Required for duty where it should decide
+> clearance. Then tap Add two requirements."
+
+**[0:39 — SCREEN: "Added 2 requirements from NFPA 1582"; the list now ends
+with **Hearing (audiometry)** (**NFPA 1582**) and **Electrocardiogram
+(ECG)** (**Required for duty**, **NFPA 1582**), each "— Every 12
+months".]**
+
+> "Each is an ordinary requirement: every twelve months, every member, no
+> grace period. Check it against your version."
+
+**Production:** new footage. Needs **medical_screening.manage** (the list and
+the standards window open on **.view**; the buttons and the save need
+**.manage**). No member, record or result is on screen. Short 8CE covers what
+Scheduling does with clearance, and 8CF a member's own self-recorded
+physical, so neither is repeated here.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cj-required-for-duty`). Runs 51
+seconds with the end card; the component ticks run about six seconds past
+their line. The opening question replaces the planned "Not every screening
+decides …", and "Requirements you leave unmarked" became "The others", which
+the transcriber heard as "A marked ones". The form's hint says "up to date"
+where the narration says "met", which is what `duty_clearance` grades
+(grace periods included). The window lists every component with its type,
+"every 12 months" and a one-line description; the Chest X-ray's description
+says it is done as clinically indicated, though it too is offered at 12
+months. The list shows neither grace period nor positions, so "every member,
+no grace period" is narrated from `adopt_components` (`applies_to_roles`
+None, `grace_period_days` 0), not read off the screen. The capture asserts
+**Save Changes** sends `PUT /medical-screening/requirements/{id}` with every
+field the form owns, `required_for_duty: true` and explicit nulls for the
+blank ones, and that **Add 2 requirements** sends `POST
+/medical-screening/standards/nfpa_1582/adopt` with exactly
+`[{key: "nfpa1582.hearing", required_for_duty: false}, {key:
+"nfpa1582.ecg", required_for_duty: true}]`, in the standard's order rather
+than the order ticked.]**
+
+---
+
+## SHORT 8CK: Turn On the Support Page
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (Public Website Support page, 2026-12-02; fundraising goals, 2026-12-05)
+**Audience:** Chiefs, officers who run the department's public website, fundraising managers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Public Website** settings (`/admin/public-website`), the
+website already published. Scroll to the **Support page** card and turn on
+**Show the Support page**.]**
+
+> "Want your community to help pay for gear? In Public Website settings, find
+> the Support page and turn on Show the Support page."
+
+**[0:08 — SCREEN: **Support text** typed in two paragraphs: what gifts pay
+for, and the pancake breakfast.]**
+
+> "Type the Support text: what gifts pay for, and any other way to give."
+
+**[0:14 — SCREEN: The **PayPal link**, **Venmo link** and **Zeffy link**
+boxes. An address on example.org is typed into **PayPal link** and **Save
+changes** is pressed; the box is refused with "Enter the address of your
+PayPal page, starting with https://paypal.com."]**
+
+> "Next come boxes for PayPal, Venmo and Zeffy. Each takes your department's
+> own page at that service. An address anywhere else is refused when you
+> save."
+
+**[0:23 — SCREEN: The PayPal box emptied; the error goes.]**
+
+> "Each saved link becomes a Give with button. Leave a box empty, and no
+> button is shown for it."
+
+**[0:29 — SCREEN: **Fundraising goals**, **List fundraising goals** turned
+on; **Save changes**; "Saved. The website is published."]**
+
+> "Turn on List fundraising goals, then press Save changes."
+
+**[0:35 — SCREEN: The public **Support us** page as a visitor sees it: the
+Support text, then **What we are raising for** with one campaign, "$7,800
+raised of $12,000", its progress bar and "65% of the goal".]**
+
+> "Visitors now find Support us in the menu, with your words, and each
+> campaign marked for the website, showing the figures it chooses."
+
+**Production:** new footage. Needs **settings.manage** and the Public
+Information module. A campaign is listed only while the Grants & Fundraising
+module is on, the campaign is marked for the public website and is Active,
+and **List fundraising goals** is on. Every name and figure is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ck-support-page`). Runs 48
+seconds with the end card. No donation link is saved on camera: the server
+accepts only an `https` address on the provider's own domain (`paypal.com` or
+`paypal.me`, `venmo.com`, `zeffy.com`), and the footage shows no address at a
+real payment service, so the short demonstrates the refusal with an
+example.org address and saves with every box empty. The visitor's page
+therefore has the text and the goal and no **Give with** button. The
+narration speaks "Zeffy" as "Zeff-ee". Both server answers come from the
+backend's own code (`support_page.py` beside the capture): every PUT is
+checked by `PublicSiteSettingsUpdate` and refused in the shape `main.py`'s
+validation handler sends, and the visitor's page is the `/support` handler's
+own output with the website's stylesheet. The capture asserts two PUTs: the
+first carrying `show_support: true`, the Support text and the example.org
+PayPal link (refused, 422); the second carrying `enabled`, `show_support` and
+`show_fundraising` all true, the same text, and `paypal_url`, `venmo_url` and
+`zeffy_url` all null. The box's error ends in a full stop the server's
+message does not have, and the form also lists it under "These could not be
+saved". The boxes' own hints show the app's example addresses at PayPal,
+Venmo and Zeffy.]**

@@ -84,6 +84,9 @@ hero photographs: the owner chose fixed sections with switches.
 
 ## Setting it up (officers)
 
+<!-- video: 8ck-support-page-vertical.mp4 -->
+<!-- /video -->
+
 Open **Administration → Organization Settings → Public Website**
 (`/admin/public-website`). It needs **settings.manage**.
 

@@ -292,6 +292,9 @@ Plan renewals before the due date anyway: the
 
 ### Required for Duty _(2026-12-14)_
 
+<!-- video: 8cj-required-for-duty-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage member medical screenings.
 
 Not every screening decides whether a member may ride. **Required for duty**

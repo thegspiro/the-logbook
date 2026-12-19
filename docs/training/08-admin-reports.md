@@ -2082,6 +2082,9 @@ reaches the website. Recordings and films are listed but not played.
 
 #### The Support page _(2026-12-02)_
 
+<!-- video: 8ck-support-page-vertical.mp4 -->
+<!-- /video -->
+
 1. Turn on **Show the Support page**.
 2. Type the **Support text**: what gifts pay for, and any other way to give.
 3. Paste the address of your department's own page at any of **PayPal**,
