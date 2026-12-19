@@ -1046,6 +1046,9 @@ very visitors the page exists for. The backing endpoints are
 
 ### What gets written
 
+<!-- video: 8eo-signing-in-a-walk-in-vertical.mp4 -->
+<!-- /video -->
+
 | Record                     | When                                                                                                                          |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `event_external_attendees` | Always. `source = 'kiosk_qr'`, distinguishing a self-recorded sign-in from one a staff member typed in                        |

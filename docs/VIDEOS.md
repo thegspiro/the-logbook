@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-328 videos, 0 with a link.
+330 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -634,6 +634,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8em-applicant-physicals-page-vertical.mp4`: When an Applicant's Physicals Link Stops Working
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › The applicant's copy of the page _(2026-12-05)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 6. The applicant's private link _(2026-12-05)_
+- `8en-asking-to-be-excused-vertical.mp4`: Can't Make Training? Ask to Be Excused
+  - Placed in [02-training.md](../docs/training/02-training.md) › Asking to be excused from a training session _(2026-11-11)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
+- `8eo-signing-in-a-walk-in-vertical.mp4`: Sign In a Walk-In Yourself
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › What gets written
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Signing in a walk-in yourself _(2026-10-25)_
 - `8f-new-member-vertical.mp4`: Add a New Member
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Adding Members
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor

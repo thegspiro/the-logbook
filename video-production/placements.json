@@ -3036,6 +3036,26 @@
       "heading": "### 6. The applicant's private link _(2026-12-05)_"
     }
   ],
+  "8en-asking-to-be-excused": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Asking to be excused from a training session _(2026-11-11)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8eo-signing-in-a-walk-in": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Signing in a walk-in yourself _(2026-10-25)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### What gets written"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

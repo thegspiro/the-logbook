@@ -1185,13 +1185,22 @@ leaked before the event.
 
 ### Signing in a walk-in yourself _(2026-10-25)_
 
+<!-- video: 8eo-signing-in-a-walk-in-vertical.mp4 -->
+<!-- /video -->
+
 On the event page's **Staffing & outreach** tab, the **Guests** card has
 **Add guest** (first and last name
 required; email and phone optional), which adds and signs in the guest in one
 step, and **Sign in** on any listed guest who has not signed in. At an event
 that feeds the pipeline, a walk-in with an email who is not already an
 applicant gets an application opened, marked as entered by staff. A member
-account is left alone.
+account is left alone, and no application is opened while recruitment is
+closed to new applicants. The first and last names become the application's
+name.
+
+Only officers who can manage events (**events.manage**) see the **Guests**
+card. An event's organizer and alternate run its members' attendance but not
+its guests _(2026-12-19)_.
 
 ![The Guests card on the Fall Recruitment Open House's page: Add guest beside the heading, the note that guests are not counted in attendance, and four guests signed in at the kiosk, each with email, phone and sign-in time](./images/04-95-event-guests-card.png)
 
@@ -1643,7 +1652,7 @@ event. Two more groups now do too, without that permission.
 **The organizer and alternate run their own event's attendance.** On the event
 page they see the **Attendance** tab with the attendance list, the counts in
 the summary strip, and the **Check In** button beside the title, which opens
-**Check In Members**. They can add and check in members,
+**Check In Members**. They can add and check in members (not guests),
 **Remove** them, and use **Edit Times**. Two limits apply:
 
 - **You cannot record your own attendance** at an event you organize. You are

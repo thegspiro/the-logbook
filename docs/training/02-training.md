@@ -3905,6 +3905,9 @@ This one page covers:
 
 ### Asking to be excused from a training session _(2026-11-11)_
 
+<!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
+<!-- /video -->
+
 A member can ask to be excused from one training session that counts toward
 their session-attendance requirement. An approved request takes that session
 out of both what they attended and what was held, so missing it does not

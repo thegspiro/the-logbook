@@ -19,6 +19,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 <!-- video: 8ci-waiver-report-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
+<!-- /video -->
+
 - **Training Requirements** — Hours, courses, certifications, shifts, calls,
   skills evaluations, checklists, and knowledge tests with annual, biannual,
   quarterly, monthly or one-time frequencies (plus rolling, certification-period

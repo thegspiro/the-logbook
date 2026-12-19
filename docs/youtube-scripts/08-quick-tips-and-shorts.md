@@ -8046,3 +8046,168 @@ email goes only to an applicant who is active, on hold or approved
 (`ScreeningScheduleNotices`): booking a withdrawn applicant a new appointment
 sends nothing. The callout reads "Their own link · 90 days". 47 seconds of
 narration, 51 with the end card.]**
+
+---
+
+## SHORT 8EN: Can't Make Training? Ask to Be Excused
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Asking to be excused from a
+training session" (2026-11-11), Training)
+**Audience:** Members who will miss a training session that counts toward
+their attendance requirement
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A training session's event page (Vehicle Extrication
+Drill). Under **Date & Time** and **Location**, the card: "This session
+counts toward your attendance requirement. Can't make it? Ask to be
+excused.", "Ask by …" (the session's start), "You have used 1 of 3 waivers
+for 2026 (2 left).", and **Request to be excused**.]**
+
+> "Can't make a training session that counts toward your requirement? Open
+> its page. The card says when to ask by, and how many waivers you have
+> left."
+
+**[0:08 — SCREEN: Tap **Request to be excused**. The **Ask to be excused**
+dialog: what an approval does, when requests close, the waiver count, then
+**Reason category** and **Explanation**, both required.]**
+
+> "Tap Request to be excused. The form asks only for what your department
+> asks for."
+
+**[0:14 — SCREEN: **Reason category** set to Work; the **Explanation** typed
+in, with its hint "Seen only by you and the officers who decide requests.";
+below it **Supporting document (optional)**.]**
+
+> "Pick a reason category and write a short explanation. Here, a supporting
+> document is optional."
+
+**[0:21 — SCREEN: Tap **Send request**. The toast "Request sent".]**
+
+> "When it's ready, tap the Send request button. Only you and the officers
+> who decide can see what you wrote."
+
+**[0:27 — SCREEN: The card now reads "You asked to be excused from this
+session on … It is waiting for a decision.", with **Withdraw request**.]**
+
+> "The officers your department chose to decide get a notice and an email.
+> With none chosen, it goes to the Chief. Until then, you can withdraw it."
+
+**[0:39 — SCREEN: **My Training**, **My Waiver Requests** opened: Vehicle
+Extrication Drill, the date · Work, "Closes undecided on …", **Pending**.]**
+
+> "On My Training, My Waiver Requests lists it as pending. If nobody decides
+> it by seven days after the session, it closes undecided."
+
+**Production:** new footage. A member with no events or training management
+permissions, on a training session the waiver policy covers
+(`GET /training/waivers/requests/eligibility` allowed), with a reason category
+and explanation required, documents optional and a limit of three a calendar
+year.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8en-asking-to-be-excused`). The
+capture asserts **Send request** posts `POST /training/waivers/requests` as
+JSON with exactly `{ event_id, category, reason }` (no document chosen, so no
+multipart upload) and that nothing else is written. "Tap Send request" was
+heard as "tax and request" in every take, so the line says "tap the Send
+request button". "Get a notice and an email" simplifies the routing in
+`backend/app/docs/TRAINING_WAIVERS.md`: the deciders' in-app notice is
+always written (`_prompt_deciders` in `attendance_waiver_service.py`), but an
+approver can switch the _Training Waiver Requested_ email off under _Training
+officer duties_; and "with none chosen, it goes to the Chief" leaves out the
+last step (failing a Chief, the training managers) and the same fallback
+when the chosen positions are vacant. **My Waiver Requests** is a collapsed
+section on My Training and is opened on camera. The closing date shown is
+the server's `expires_at`, mocked as the end of the seventh day after the
+session in the department's timezone. 41 seconds of narration, 52 with the
+end card.]**
+
+---
+
+## SHORT 8EO: Sign In a Walk-In Yourself
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Signing in a walk-in
+yourself" (2026-10-25), Events & Meetings)
+**Audience:** Officers who manage events and work the door at a recruitment
+open house or interest night
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone, on the page of the **Spring Recruitment Open
+House**, which started an hour ago. Tap the **Staffing & outreach** tab.]**
+
+> "At a recruitment open house, the kiosk sends first-time visitors to staff.
+> Sign them in yourself: on the event page, open Staffing and outreach."
+
+**[0:09 — SCREEN: The **Guests (3)** card: "People who are not members.
+Guests are not counted in attendance. 2 signed in." Two applicants signed in
+at the kiosk, and Jordan Ellis, entered earlier, **Not signed in** with a
+**Sign in** button.]**
+
+> "The Guests card lists everyone who signed in. Guests are not counted in
+> member attendance."
+
+**[0:14 — SCREEN: Tap **Add guest**. The dialog: "With an email, a visitor
+who is not yet an applicant gets an application opened in the prospective
+members pipeline." Type **Sam** and **Walker** into **First name** and **Last
+name**, both marked required.]**
+
+> "Tap Add guest. First and last name are required."
+
+**[0:18 — SCREEN: Type sam.walker@example.com into **Email** and 555-0142
+into **Phone**.]**
+
+> "Email and phone are optional. With an email, a visitor who isn't an
+> applicant yet gets an application opened."
+
+**[0:25 — SCREEN: Tap **Add and sign in**. The toast: "Sam Walker signed in
+and linked to their application." The card reads **Guests (4)**, 3 signed in,
+and Sam Walker's row is signed in at 11:00 AM.]**
+
+> "Tap Add and sign in. They are added and signed in at once, and their
+> application is marked as entered by staff."
+
+**[0:32 — SCREEN: Jordan Ellis's **Sign in** button. Tap it: "Jordan Ellis
+signed in."]**
+
+> "A guest entered earlier who hasn't signed in has a Sign in button of their
+> own."
+
+**[0:37 — SCREEN: Hold on the card, now 4 signed in.]**
+
+> "A member's email opens no application. And only officers who manage events
+> see this card."
+
+**Production:** new footage (the card is `EventGuestsCard` and the dialog
+`AddGuestModal`, both in `frontend/src/components/event-detail/`, on the
+event page's **Staffing & outreach** tab, shown only with **events.manage**.
+**Add and sign in** posts `POST /api/v1/events/{id}/external-attendees`
+(`name` as first and last name joined, `email` and `phone` when given) and
+then `PATCH …/external-attendees/{attendee_id}/check-in`; **Sign in** on a
+listed guest is the second call alone. Both endpoints require
+**events.manage**. At an event with **Add guests to the prospective members
+pipeline**, the check-in runs `open_prospect_for_staff_entry` in
+`backend/app/services/guest_check_in_service.py`: an active applicant with
+that email is linked, a member account is left alone, and anyone else with an
+email and a first and last name gets an application with source
+`staff_entry`.) Not shown: the kiosk sending the visitor to staff (04-chief-21
+shows it), the application in the pipeline, or a member's email being
+entered.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8eo-signing-in-a-walk-in`).
+Filmed as an officer with only **events.view** and **events.manage**, so the
+Prospective Members card on the same tab does not render and the Guests card
+is the first thing on it. The capture asserts that **Add and sign in** sends
+one `POST` with exactly `{name: "Sam Walker", email:
+"sam.walker@example.com", phone: "555-0142"}` and one `PATCH` to that row's
+`/check-in` with no body, and that Jordan Ellis's **Sign in** sends one
+`PATCH` with no body. The check-in mock answers with a `prospect_id` for a
+guest with an email, as the server does at this event, which is what gives
+Sam the "linked to their application" toast and Jordan, who has no email, the
+plain "signed in." one. The event's **Guest Check-In** card further down the
+tab shows a decoy QR code, and its link the `.invalid` address; neither is
+dwelt on. The closing line's two claims are not filmed: a member's email is
+the `LOOKUP_MEMBER` branch of `open_prospect_for_staff_entry`, and the card
+renders for `checkPermission('events.manage')` in `EventDetailPage.tsx`. The
+callout reads "Staffing & outreach → Guests → Add guest". 40 seconds of
+narration, 49 with the end card.]**
