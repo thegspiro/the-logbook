@@ -251,6 +251,26 @@ finalization was skipped and each download failed. The record's and the
 preview's text tables now break inside such a paragraph (`split_rows` on
 `padded` and `ruled_table`), and still break between rows wherever they can.
 
+**A sign-off or amendment row across pages** _(2026-12-18)_: the Signatures
+and Amendments tables break a row only when it is too tall for any page. Such
+a row starts beside its step and signer (or revision and author), and each
+later page of it repeats them, marked "(continued)", so a loose page of a
+refusal reason still says whose it is. A row that fits a page is never
+broken: where it does not fit the foot of one, it moves to the next. Before
+this, a table running past a page cut such a row in two under a second set of
+column headings (`_RowNamingTable` in `election_pdf_style.py`).
+
+**A record's section across pages** _(2026-12-18)_: a section of the signed
+record that fits a page stays on one. One that does not (a long form section,
+a summary with a long comment, many signatures, a long reason) runs on, and
+each later page it reaches begins with the section's heading marked
+"(continued)", as the preview's do. This covers every section: Details,
+Figures, each form section, Summary, Signatures, Amendments and the member's
+written response. The preview's own Summary and Signatures get the same.
+The note printed under the Signatures and Amendments tables is part of its
+section: when the table ends at the foot of a page, the note starts the next
+one under the continued heading.
+
 Every page carries a "PREVIEW – NOT A RECORD" banner, footer and diagonal
 mark, the document has no record fingerprint, it is not PDF/A and nothing is
 stored. Whose figures it may carry is the on-screen preview's rule (owner
