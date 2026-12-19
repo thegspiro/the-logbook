@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DQ",
+  "title": "Can't Make the Meeting? Ask in the RSVP",
+  "callout": "RSVP → Not Going → Ask to be excused",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "This business meeting counts toward your meeting attendance. Answering Not going on its own will not excuse you.",
+      "caption": "This meeting counts"
+    },
+    {
+      "id": "decline",
+      "say": "Tap RSVP Now, and choose Not Going.",
+      "caption": "RSVP Now → Not Going"
+    },
+    {
+      "id": "section",
+      "say": "The form now adds Ask to be excused, ticked to start with. It shows the waivers you have left, two of three this year.",
+      "caption": "Ask to be excused · ticked"
+    },
+    {
+      "id": "reason",
+      "say": "Pick a reason category, and type a short explanation. Only the officers who decide it will see it.",
+      "caption": "Reason category + explanation"
+    },
+    {
+      "id": "submit",
+      "say": "Then one tap on Submit RSVP saves your answer and sends the request.",
+      "caption": "One Submit RSVP, two things sent"
+    },
+    {
+      "id": "waiting",
+      "say": "The page now says you asked to be excused, and the request is waiting for a decision.",
+      "caption": "Waiting for a decision"
+    },
+    {
+      "id": "going",
+      "say": "Change your mind and pick Going, and the form warns that your request will be withdrawn when you save.",
+      "caption": "Going → request withdrawn"
+    }
+  ]
+}

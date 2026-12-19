@@ -6056,3 +6056,159 @@ Events reads the list again and the mocked count, one seat fewer, shows **2
 open**. The member is named Sam Ito, a short name on purpose: at 390px the seat
 row truncates the holder's name to fit **Give up** and **Offer**, and the
 fixture user's "Alex Tester" lost its **(You)** to the ellipsis.]**
+
+## SHORT 8DQ: Can't Make the Meeting? Ask in the RSVP
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Declining a business meeting
+that counts" (2026-11-30), Events & Meetings)
+**Audience:** Any member
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A member's phone, the **Monthly Business Meeting** page
+(Business Meeting, Mandatory, Counts toward attendance). The waiver card reads
+"This meeting counts toward your meeting attendance. Can't make it? Ask to be
+excused.", the deadline, "You have used 1 of 3 waivers for 2026 (2 left).",
+and **Request to be excused**.]**
+
+> "This business meeting counts toward your meeting attendance. Answering Not
+> going on its own will not excuse you."
+
+**[0:06 — SCREEN: Tap **RSVP Now**. The RSVP form opens; tap **Not
+Going**.]**
+
+> "Tap RSVP Now, and choose Not Going."
+
+**[0:10 — SCREEN: The form adds an **Ask to be excused** section: "Not going
+does not excuse you: this meeting counts toward your attendance unless an
+officer approves a request.", **Ask to be excused from this meeting** ticked,
+"You have used 1 of 3 waivers for 2026 (2 left). Only approved requests
+count.", then **Reason category** and **Explanation**, both required. No
+document field: meeting requests take none.]**
+
+> "The form now adds Ask to be excused, ticked to start with. It shows the
+> waivers you have left, two of three this year."
+
+**[0:18 — SCREEN: Choose **Work** as the reason category and type the
+explanation; its hint reads "Seen only by you and the officers who decide
+requests."]**
+
+> "Pick a reason category, and type a short explanation. Only the officers who
+> decide it will see it."
+
+**[0:25 — SCREEN: Tap **Submit RSVP**. Two toasts: "RSVP submitted
+successfully" and "Request sent".]**
+
+> "Then one tap on Submit RSVP saves your answer and sends the request."
+
+**[0:30 — SCREEN: The waiver card now reads "You asked to be excused from this
+meeting on … It is waiting for a decision.", with **Withdraw request**; **Your
+RSVP** shows **Not Going**.]**
+
+> "The page now says you asked to be excused, and the request is waiting for a
+> decision."
+
+**[0:35 — SCREEN: Tap **Update RSVP**; the form opens at **Not Going**. Tap
+**Going**: the note reads "Your request to be excused from this meeting will
+be withdrawn when you save." The member does not save.]**
+
+> "Change your mind and pick Going, and the form warns that your request will
+> be withdrawn when you save."
+
+**Production:** new footage (the waiver card is `AttendanceWaiverCard` with
+`MEETING_WAIVER_WORKFLOW`, from `GET /meetings/waiver-requests/eligibility`;
+the form is `EventRSVPModal` with `ExcuseRequestFields`, driven by
+`useRSVPForm`, whose `askToBeExcused` starts ticked. **Submit RSVP** posts the
+RSVP to `POST /events/{id}/rsvp` and then the request to `POST
+/meetings/waiver-requests`; a later **Going** withdraws a pending request in
+`_withdraw_excuse_requests` in `backend/app/services/event_service.py`). Short
+8CU covers withdrawing a whole series of meeting requests; this one is the
+single decline.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dq-decline-a-meeting`). The
+member holds **events.view** and **meetings.view** and decides no requests.
+The mocked meeting policy takes requests until the meeting starts, caps them
+at three a calendar year (one used), and requires a reason category (Work,
+Illness or injury, Family, Travel) and an explanation. The capture asserts
+**Submit RSVP** sends exactly two writes in order: `POST /events/{id}/rsvp`
+with `{ "status": "not_going", "guest_count": 0, "notes": null }` (no needs
+fields, since a member not going is not asked them), then `POST
+/meetings/waiver-requests` with `{ event_id, category: "Work", reason }`.
+The last shot is not saved, so no withdrawal is sent; the narration says the
+request "will be withdrawn when you save", as the form does. When **Going** is
+tapped the form grows (Accessibility Needs and the note appear), so the touch
+marker fades over the row below the one tapped.]**
+
+## SHORT 8DR: Hand Over a Departing Evaluator's Work
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Handing over open work"
+(2026-11-21), Training)
+**Audience:** Evaluations managers (`evaluations.manage`)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A manager's phone, **All evaluations**, listing this year's
+annual reviews. Jordan Reyes's card shows **Evaluator** Dana Whitfield. Tap
+**Hand over work**.]**
+
+> "An evaluator is leaving with reviews still open. Move them all at once: on
+> All evaluations, tap Hand over work."
+
+**[0:07 — SCREEN: **Hand over open work**. Choose the **Review period** (this
+year's annual reviews), then under **Hand over the work of** choose **Dana
+Whitfield (3 evaluations)** (Ruth Okafor (2 evaluations) is the other choice),
+then under **To** choose **Marcus Bell**.]**
+
+> "Choose the review period, then whose work to hand over, with a count of
+> what each holds open. Under To, choose who takes it."
+
+**[0:15 — SCREEN: Tap **Preview**. "From Dana Whitfield to Marcus Bell. A
+draft the evaluator started stays for Marcus Bell to finish." Jordan Reyes
+reads **Evaluator**; Lena Fontaine reads **Captain approval**.]**
+
+> "Tap the Preview button. Nothing changes yet. Each evaluation shows what
+> would move: the evaluator's part, or an approval step."
+
+**[0:23 — SCREEN: The third row, Marcus Bell: "Skipped: They are the member
+being evaluated."]**
+
+> "One is skipped, and it says why. Marcus is the member being evaluated, so
+> he can't take over his own review."
+
+**[0:31 — SCREEN: Tap **Hand over 2 evaluations**. **Confirm it's you** opens;
+the password is typed as dots, then **Confirm**.]**
+
+> "Tap Hand over two evaluations, and confirm it's you with your password."
+
+**[0:37 — SCREEN: "Handed the work below from Dana Whitfield to Marcus Bell.
+They have been emailed about any step already open." Tap **Done**; Jordan
+Reyes's card now shows **Evaluator** Marcus Bell.]**
+
+> "The work has moved, and Marcus is emailed about any step already waiting on
+> him. Tap Done: he's now the evaluator."
+
+**Production:** new footage (`ReassignWorkDialog` in
+`frontend/src/modules/reports/components/evaluations/`, opened by **Hand over
+work** on `EvaluationListPage` for `evaluations.manage`; it reads `GET
+/evaluations/periods/{id}/reassign-options` and `/reassign-preview` and posts
+`{ from_user_id, to_user_id }` to `POST /evaluations/periods/{id}/reassign`,
+which needs a re-verified session (`require_stepup`) and is decided by
+`reassignment_plan` in `backend/app/services/evaluation_service.py`, the same
+computation as the preview). The deleted-account choice (2026-12-07) is not
+shown.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8dr-hand-over-open-work`). The
+manager holds **evaluations.manage** and **evaluations.conduct**, has no
+second factor and no passkey, so **Confirm it's you** asks for the password;
+an invented one is typed and shows only as dots. The holder counts and the
+preview rows are worked out in the capture the way `reassignment_options` and
+`reassignment_plan` do: Dana is the evaluator, not yet submitted, on Jordan
+Reyes's and Marcus Bell's reviews and is named on Lena Fontaine's **Captain
+approval**, so she holds three; Marcus's own review is skipped with
+`_reassignment_problem`'s reason. The first `POST .../reassign` is refused
+the way `require_stepup` refuses (403, `LB-AUTH-013`); the capture asserts
+`POST /auth/step-up` carries `{ password }`, that the repeated request carries
+`{ "from_user_id": "u-whitfield", "to_user_id": "u-bell" }`, and that nothing
+else writes. The list behind the dialog reloads as soon as the work moves
+(`onReassigned`), so Jordan Reyes's card already reads Marcus Bell under the
+result; **Done** only closes the dialog.]**

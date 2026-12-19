@@ -2806,6 +2806,26 @@
       "heading": "## Community Outreach Signup Sheets"
     }
   ],
+  "8dq-decline-a-meeting": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Declining a business meeting that counts _(2026-11-30)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Meeting attendance and waivers"
+    }
+  ],
+  "8dr-hand-over-open-work": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Handing over open work _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## Handing over open work"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

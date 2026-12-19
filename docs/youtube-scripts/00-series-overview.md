@@ -258,6 +258,8 @@ services.
 | 8dn | Spot the Evaluator Who Grades Everyone the Same                                        | Standalone    |
 | 8do | Set Goals, Each With Its Own Date                                                      | Standalone    |
 | 8dp | Volunteer for an Outreach Event                                                        | Standalone    |
+| 8dq | Can't Make the Meeting? Ask in the RSVP                                                | Standalone    |
+| 8dr | Hand Over a Departing Evaluator's Work                                                 | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

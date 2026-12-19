@@ -3979,6 +3979,9 @@ The percentage rule, and this dashboard, are unchanged.
 
 ### Declining a business meeting that counts _(2026-11-30)_
 
+<!-- video: 8dq-decline-a-meeting-vertical.mp4 -->
+<!-- /video -->
+
 Business meetings now work the way training sessions do. Answering **Not
 going** does not excuse you from a meeting. When you could ask to be excused
 from it (the meeting's page offers **Request to be excused**: the waiver

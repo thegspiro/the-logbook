@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-305 videos, 0 with a link.
+307 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -562,6 +562,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8dp-volunteer-for-outreach-vertical.mp4`: Volunteer for an Outreach Event
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Signing up to volunteer at an outreach event _(2026-11-22)_
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Community Outreach Signup Sheets
+- `8dq-decline-a-meeting-vertical.mp4`: Can't Make the Meeting? Ask in the RSVP
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Declining a business meeting that counts _(2026-11-30)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+- `8dr-hand-over-open-work-vertical.mp4`: Hand Over a Departing Evaluator's Work
+  - Placed in [02-training.md](../docs/training/02-training.md) › Handing over open work _(2026-11-21)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Handing over open work
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election

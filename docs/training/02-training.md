@@ -7642,6 +7642,9 @@ the evaluation unless they have another part in it.
 
 ### Handing over open work _(2026-11-21)_
 
+<!-- video: 8dr-hand-over-open-work-vertical.mp4 -->
+<!-- /video -->
+
 When an evaluator or approver leaves the department or changes role, you no
 longer have to reassign their evaluations one at a time. An evaluations
 manager (`evaluations.manage`) hands everything they still have open in one
@@ -7658,7 +7661,8 @@ review period to someone else:
    what would move (**Evaluator**, or the name of an approval or calibration
    step), or **Skipped:** and the reason it cannot move.
 4. Select **Hand over N evaluations** and confirm your identity. The result
-   lists what moved; select **Done**.
+   lists what moved and, still with its reason, anything skipped; select
+   **Done**.
 
 What moves, on evaluations still in progress:
 

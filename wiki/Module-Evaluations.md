@@ -506,6 +506,9 @@ holder is its evaluator stays open until a manager names someone.
 
 ## Handing over open work
 
+<!-- video: 8dr-hand-over-open-work-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-21)_ When an evaluator or approver leaves or changes role, an
 `evaluations.manage` holder moves everything they still have open in one
 review period to someone else, instead of one evaluation at a time:
