@@ -8,7 +8,7 @@
  * the drawer are what is asserted.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { renderWithRouter } from '../../test/utils';
 import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
 
@@ -79,5 +79,41 @@ describe('the phone drawer', () => {
     pressMore();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(isOpen()).toBe(false);
+  });
+
+  describe('where focus goes when the drawer closes', () => {
+    const openFromMore = () => {
+      const more = document.createElement('button');
+      more.textContent = 'More';
+      document.body.appendChild(more);
+      more.focus();
+      pressMore();
+      return more;
+    };
+    const settle = () => act(async () => await Promise.resolve());
+
+    it('goes back to "More" when the drawer is closed without choosing a page', async () => {
+      renderNav();
+      const more = openFromMore();
+      fireEvent.keyDown(document, { key: 'Escape' });
+      await settle();
+      expect(more).toHaveFocus();
+      more.remove();
+    });
+
+    it('is not handed back to "More" after choosing a page', async () => {
+      // RouteAnnouncer moves focus that has fallen to <body> to the new page's
+      // main region. Restoring it to "More" left a screen reader on the bottom
+      // bar, not at the start of the page the member asked for.
+      renderNav();
+      const more = openFromMore();
+      const events = within(drawer()).getByRole('button', { name: 'Events' });
+      events.focus();
+      fireEvent.click(events);
+      await settle();
+      expect(isOpen()).toBe(false);
+      expect(document.body).toHaveFocus();
+      more.remove();
+    });
   });
 });

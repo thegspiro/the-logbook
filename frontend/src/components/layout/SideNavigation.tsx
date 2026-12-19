@@ -164,7 +164,12 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedMenus, setExpandedMenus] = useState<string[]>(['Settings']);
-  const sideNavRef = useFocusTrap<HTMLElement>(mobileMenuOpen);
+  // Set when the drawer closes because a page was chosen, so focus is not
+  // handed back to "More": RouteAnnouncer then moves it to the new page.
+  const choseDestination = useRef(false);
+  const sideNavRef = useFocusTrap<HTMLElement>(mobileMenuOpen, {
+    shouldRestoreFocus: () => !choseDestination.current,
+  });
   const navListRef = useRef<HTMLElement>(null);
   const expandButtonRef = useRef<HTMLButtonElement>(null);
   const collapseButtonRef = useRef<HTMLButtonElement>(null);
@@ -194,7 +199,10 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
   // closes it: the bar sits above the drawer's backdrop, so an open-only
   // listener left "More" dead while the drawer was up (as TopNavigation found).
   useEffect(() => {
-    const toggle = () => setMobileMenuOpen((open) => !open);
+    const toggle = () => {
+      choseDestination.current = false;
+      setMobileMenuOpen((open) => !open);
+    };
     window.addEventListener(OPEN_MOBILE_NAV_EVENT, toggle);
     return () => window.removeEventListener(OPEN_MOBILE_NAV_EVENT, toggle);
   }, []);
@@ -826,6 +834,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     }
     if (path !== '#') {
       void navigate(path);
+      choseDestination.current = mobileMenuOpen;
       setMobileMenuOpen(false);
     }
   };

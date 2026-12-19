@@ -7479,5 +7479,9 @@ export async function openNavigation(page: Page) {
   await more.or(navigation).first().waitFor({ state: 'visible' });
   if (await more.isVisible()) {
     await more.click();
+    // The drawer slides in. Until it is visible its buttons are excluded from
+    // role queries, so a following navItem() resolved to the bottom bar's tab
+    // of the same name and the spec tested the bar instead of the drawer.
+    await page.getByRole('navigation', { name: 'Main navigation' }).waitFor({ state: 'visible' });
   }
 }
