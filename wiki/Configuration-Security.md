@@ -1,5 +1,8 @@
 # Security Configuration
 
+<!-- video: 03-admin-04-security.mp4 -->
+<!-- /video -->
+
 Configure security settings for The Logbook, including authentication, encryption, session management, and security features aligned with HIPAA requirements.
 
 ---
@@ -194,6 +197,9 @@ A proxy you run yourself needs its own limits sized the same way. See
 ---
 
 ## Brute-Force Controls _(2026-08-17)_
+
+<!-- video: 03-admin-14-brute-force.mp4 -->
+<!-- /video -->
 
 Five controls layer on top of each other. They are not interchangeable — each
 covers a gap the others leave open, so collapsing two of them into one
@@ -503,6 +509,9 @@ header.
 ---
 
 ## Database & Redis TLS Verification _(updated 2026-08)_
+
+<!-- video: 01-install-05-tls-upgrades.mp4 -->
+<!-- /video -->
 
 `DB_SSL` / `REDIS_SSL` enable TLS for the database and Redis connections. If they
 are enabled **without** the corresponding CA path set, the connection is

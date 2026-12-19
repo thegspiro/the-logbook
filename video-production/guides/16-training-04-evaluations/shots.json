@@ -1,0 +1,48 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — MEMBER PERFORMANCE EVALUATIONS",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 2",
+  "title": "Member Performance Evaluations",
+  "callout": "Graded by section · grade ranges · the evaluator can regrade, with a reason",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "starters",
+      "section": "Templates & periods",
+      "say": "Skills tests check a skill. A probationary or annual review checks the person, and it lives under Reports, Evaluations. Templates and periods offers three ready-made forms to start from. The Annual Member Evaluation covers training, operational performance, professionalism and development."
+    },
+    {
+      "id": "create",
+      "say": "Start from it, and the new template takes the starter's name and description. Create it, and the builder opens on its first draft. You build the form once, then draft a review for each member in a review period."
+    },
+    {
+      "id": "workflow",
+      "section": "Workflow",
+      "say": "Workflow and deadlines lists each person's part, in turn: the member's self-evaluation, the evaluator, then the member's acknowledgement. You can add a calibration or an approval step. A finalized review becomes a PDF, and the member has thirty days to write a response."
+    },
+    {
+      "id": "weights",
+      "section": "Graded by section",
+      "say": "Back on Sections and items, each section carries a weight in the overall. Operational performance counts for forty-five percent, and the section weights add up to a hundred. Development has no weight, because written goals are not graded."
+    },
+    {
+      "id": "grades",
+      "say": "Set the overall rating to Graded by section, and the form stops giving you one muddy percentage. Each rating sits on a one-to-five scale and each section gets a score. The grade ranges turn that score into a grade: Outstanding, Exceeds, Meets, Needs improvement."
+    },
+    {
+      "id": "meets",
+      "section": "Preview",
+      "say": "The preview shows the form as an evaluator would see it, with sample figures. Rate every item Meets expectations, and every section, and the overall grade, read as Meets. Not as failing."
+    },
+    {
+      "id": "regrade",
+      "say": "The evaluator can give a section, or the whole evaluation, a different grade. A reason is required, and the record keeps both: the calculated grade and the evaluator's."
+    }
+  ]
+}

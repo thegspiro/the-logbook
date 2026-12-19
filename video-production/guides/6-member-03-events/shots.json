@@ -29,6 +29,10 @@
       "say": "Some drills carry the Counts toward attendance badge, beside Mandatory. Your department grades a training requirement on how many of these you attend, so turning up is what counts."
     },
     {
+      "id": "volunteers",
+      "say": "If an outreach event still needs help, its card says Volunteers needed, and how many spots are open. Tap it, and you land right on the signup sheet."
+    },
+    {
       "id": "calendar",
       "say": "Switch to the calendar to see the month at a glance, then back to the list."
     },

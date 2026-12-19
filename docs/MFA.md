@@ -22,6 +22,9 @@ works on this site.
 
 ### Enrollment (My Account → Security)
 
+<!-- video: 8g-two-factor-vertical.mp4 -->
+<!-- /video -->
+
 1. The member opens **My Account → Security → Authenticator app** and selects
    **Enable two-factor authentication**.
 2. The backend generates a secret and an `otpauth://` provisioning URI

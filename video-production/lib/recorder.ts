@@ -269,6 +269,12 @@ export async function decoyOrigin(page: Page, shown = SHOWN_ORIGIN): Promise<voi
         },
       });
     }
+    // React writes a read-only input's first value as its value attribute,
+    // which never passes through the property setter above.
+    const setAttribute = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (name: string, v: string) {
+      setAttribute.call(this, name, name === 'value' && typeof v === 'string' ? swap(v) : v);
+    };
     const scrub = () => {
       const body = document.body;
       if (!body) return;
@@ -446,7 +452,12 @@ export async function recordShots(
     await refuseOrigin('after its action');
     index += 1;
     // A still per shot, for reviewing a capture without playing the video.
-    await page.screenshot({ path: join(stillsDir, `${index}-${id}.png`), scale: 'css' });
+    // Taken off camera: while Chromium renders the still at CSS scale, the
+    // screencast sends frames at that size too, and the compositor drew each
+    // one as the page shrunk into a corner on black.
+    await offCamera(async () => {
+      await page.screenshot({ path: join(stillsDir, `${index}-${id}.png`), scale: 'css' });
+    });
     const hold = (durations[id] ?? 0) + GAP - (Date.now() - t0) / 1000;
     if (hold > 0) await page.waitForTimeout(hold * 1000);
     await refuseOrigin('by the end of its hold');

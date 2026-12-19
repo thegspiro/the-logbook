@@ -717,6 +717,13 @@ showing a share sitting exactly on a bar it only reached by rounding is
 dated. Optional line: "A two-thirds bar means two-thirds of the votes — the
 percentage on screen is never rounded up onto it."]**
 
+**[PRODUCTION NOTE — 2026-12-18. Re-rendered for #5249: `12-elections-06-results`,
+`12-elections-07-runoffs`, `12-elections-08-auditing`,
+`12-elections-11-automation` and short `12q-certified-results` had rounded
+each share, so two votes of three read 66.67%. They now cut it as the server
+does, 66.66%, and the supermajority bar in their mock data is judged on the
+votes. No narration changed.]**
+
 **[PRODUCTION NOTE — 2026-12-16. Since #5299 the rule for a tie for last
 place in an earlier ranked round is the department's choice, under **Election
 Settings → Defaults → Ranked choice: if candidates tie for last in a round**,

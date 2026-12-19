@@ -1,0 +1,32 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BY",
+  "title": "Ask Before You Pay for That Class",
+  "callout": "Finance → My Reimbursement Requests",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "list",
+      "say": "Want the department to cover EMT school? Ask before you pay. Under Finance, open My Reimbursement Requests.",
+      "caption": "Finance → My Reimbursement Requests"
+    },
+    {
+      "id": "form",
+      "say": "Start a new request. Pick the type, the school and the costs, then save the draft.",
+      "caption": "New Reimbursement Request"
+    },
+    {
+      "id": "submit",
+      "say": "Attach the course outline, then Submit for Approval. It goes to the approval chain set for that type.",
+      "caption": "Attach a file → Submit for Approval"
+    },
+    {
+      "id": "blocked",
+      "say": "If you are over a limit your department set, the page tells you before you submit.",
+      "caption": "Limits are shown before you submit"
+    }
+  ]
+}

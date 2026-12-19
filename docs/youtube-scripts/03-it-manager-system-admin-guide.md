@@ -770,6 +770,33 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 > Administration header, with a trail back to Integrations; an opened import is
 > titled with its file name. Re-record if the top of the page is in frame.
 
+> **Production note:** (2026-12-18) Recorded as
+> `03-admin-16-historical-import`, which follows the app, not the narration
+> below:
+>
+> - The card is at the top of the **Integrations** page, not the dashboard.
+> - Shift and on-call rows do not become one batch a month. They go to review
+>   in batches of whole months, packed to about 5,000 rows each, so the demo
+>   file's 7,360 rows make two.
+> - "Admin Hrs" is not recognised from the header, so the video sets it to
+>   administrative hours and selects **Save and re-sort**.
+> - The drills step and the undo order are filmed as the app runs them. The
+>   training's undo reads "Undo the company drills step first: it builds on
+>   the training" until the drills are undone.
+> - Undoing the training lists the records it kept by course and date.
+>
+> Filming found four bugs, all fixed with tests:
+>
+> - The **Send to shift review** confirmation counted the training and admin
+>   rows as shift rows.
+> - A step's **Undo this step** did not appear after a commit until the page
+>   was reloaded.
+> - The row count on the import list and in the upload toast printed without
+>   digit grouping.
+> - Four confirmations that delete nothing (importing training or
+>   administrative hours, sending shifts to review, marking leftovers
+>   reviewed) were drawn as deletions, with a red trash-can icon.
+
 > "At the top of the dashboard there's a card you'll use once, and it matters:
 > **Historical Data Import**. It brings in the hours members logged in your
 > previous system — shifts on a unit, on-call time, training, and administrative
@@ -806,6 +833,21 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 Chapter 7.]**
 
 ### SALESFORCE SERVICE-ACCOUNT SYNC (22:30 – 24:30)
+
+> **Production note:** (2026-12-18) Recorded as `03-admin-17-salesforce`.
+> Differences from the script:
+>
+> - Salesforce Setup's Connected App policies are not filmed, because they are
+>   another company's site. The narration names the Run As user and its
+>   permissions instead.
+> - Readiness and Preview are on the **Sync** panel, which opens from the
+>   connected card's **Sync** button, not from the connect form. The video
+>   checks readiness twice: first with the `Logbook_*__c` fields missing on
+>   Event and Task, then after they were created.
+> - Connecting asks for the step-up code first.
+> - The org address is `oakvillefd.my.salesforce.com`. The schema accepts only
+>   `https://…salesforce.com` hosts, and this one belongs to no org. The
+>   connection is mocked, as `SCREENSHOT_CURRENCY.md` explains.
 
 **[SCREEN: Open the Salesforce card. Highlight Instance URL, Client ID, Client
 Secret, Refresh Token, sync direction, readiness, and preview controls.]**
@@ -845,6 +887,21 @@ member preview.]**
 > applying an incomplete result set."
 
 ### EMAIL CONFIGURATION (24:30 – 25:30)
+
+> **Production note:** (2026-12-18) Recorded in two videos.
+> `03-admin-06-integrations` has the link-address card, the SMTP presets,
+> "Not configured" and Test Connection. `03-admin-18-email-methods` has the rest:
+>
+> - Gmail's **Service account**, with an invented key file, its client ID and
+>   the three steps, the master-key warning, Test Connection, and a save. Saving
+>   a service account asks for the step-up code first, which the script does
+>   not mention.
+> - The Cloudflare fields and their Test Connection. The video does not save
+>   Cloudflare: Oakville stays on Gmail.
+> - "Sending a test email" is Email Templates' **Send Test to Me**. Test
+>   Connection on Settings → Email sends nothing on any platform.
+> - The Twilio, ballot-email and deployment-wide Cloudflare beats are not
+>   filmed: they are environment settings, not on this screen.
 
 > "If you didn't set up email during onboarding, this is where you do it. Go
 > to **Administration > Organization Settings**, click the **Email** tab, and
@@ -1035,6 +1092,13 @@ notices are left out. A test ballot is no longer counted as a real ballot.
 Footage of the By position view recorded before this date may show lower
 counts; re-record if the Chief's row is in frame.]**
 
+**[PRODUCTION NOTE 2026-12-18: filmed as `03-admin-19-recipients`, after the
+#5259 change, so the Fire Chief's counts include every send. The position is
+named "Fire Chief" on screen, as the seeded position is, and the message opened
+under By message is Training Approval Request, because the script names no
+message. The "Change it in:" line there carries both links: Template and copies
+(CC) and Member Emails & Texts.]**
+
 ### CALENDAR SYNC (25:30 – 26:00)
 
 > "The calendar sync integration lets members export their events and shifts
@@ -1135,6 +1199,16 @@ department's logo on both.]**
 **[SCREEN: Show Sentry configuration fields]**
 
 **[CALLOUT: "Sentry is optional — useful for diagnosing issues in production"]**
+
+**[PRODUCTION NOTE — 2026-12-18. Web Push and this section are recorded together
+as `03-admin-21-push-sentry`, as title cards: none of these settings has a
+screen in the app. Two differences from the script. Sentry covers the
+**backend only** — the frontend has no Sentry client, so "frontend and backend
+errors" is not narrated — and the video adds the BAA rule from
+`wiki/Configuration-Environment.md`: keep Sentry off without a signed Business
+Associate Agreement. The "we replaced all three copies on 2026-08-08" history of
+the VAPID one-liner is left out; the video says to use the script and why. The
+two-phones icon shot is a card listing the icon paths instead.]**
 
 **[TRANSITION: Monitoring section]**
 
@@ -1617,6 +1691,16 @@ turned off.]**
 > the change rather than locking the department out — but you don't want to
 > discover that on the day your only admin retires."
 
+**[PRODUCTION NOTE — 2026-12-18. These three beats are current behaviour, not
+upgrade history. The screening beat is filmed in `04-chief-18-admin-numbers`:
+without `medical_screening.view` the card shows a dash (not "unknown"). The
+eligibility rule is filmed in `04-chief-06-scheduling`, where approving an
+exchange stops on a member not cleared for the Driver Operator seat. The
+last-administrator refusal is filmed in `03-admin-03-positions` (shots
+`last-admin`, `last-admin-why`): taking IT Manager off the only member holding
+`*` is refused, which `app/services/admin_continuity_service.py` does as well as
+refusing to leave nobody with `members.manage`.]**
+
 ### THE SEPTEMBER 6 UPGRADE: TWO MODULES CHANGED ADDRESS (ADDED 2026-09-06)
 
 **[SCREEN: Terminal — backup, `alembic heads`, `alembic upgrade head`]**
@@ -1716,6 +1800,13 @@ Before, a wildcard position opened with empty boxes, so footage of
 `inventory.*` with nothing ticked is out of date. Say: "untick the checklist
 boxes, and the wildcard becomes the other Inventory permissions".]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `03-admin-24-wildcard`. The
+Inventory group also lists the three `storefront.*` permissions, which
+`inventory.*` does not cover, so the group's own box shows a dash rather than a
+tick. The capture opens with the step-up already confirmed, so no "Confirm it's
+you" dialog is filmed; the Quartermaster's `inventory.check_manage` is shown
+without its September 30 date.]**
+
 ### GMAIL AND MICROSOFT 365 EMAIL NEVER WORKED (ADDED 2026-09-06)
 
 **[SCREEN: Settings → Email, Gmail selected]**
@@ -1759,6 +1850,17 @@ boxes, and the wildcard becomes the other Inventory permissions".]**
 > the tenant ID, the application ID and a client secret, the `SMTP.SendAsApp`
 > application permission, and `SendAs` on the sending mailbox. Nothing changes
 > for a working app-password setup until you choose to move."
+
+**[PRODUCTION NOTE — 2026-12-18. The Microsoft 365 half is filmed as
+`03-admin-20-microsoft-365`, as the form now stands. App registration (OAuth)
+is marked Recommended and App Password is marked "Basic auth — retiring". The
+form's own warning gives the deadline: disabled by default for existing
+tenants at the end of December 2026, and not offered to tenants created after
+that. The video adds a step the script leaves out: an Exchange administrator
+registers the application's service principal in Exchange Online PowerShell.
+It shows Test Connection refused with the backend's message for a token that
+Exchange rejected, then passing once SendAs is granted. The Gmail half and the
+removed OAuth fields are release history and are not filmed.]**
 
 ### CLAUDE (MCP): AN INTEGRATION THAT IS OFF (ADDED 2026-09-06)
 
@@ -1944,6 +2046,16 @@ written."]**
 
 > "What I'd actually do is tell whoever handles separations where the reports
 > live now, and have a think about who's been able to read them until today."
+
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `03-admin-23-folder-rights`,
+"Who Opens the Built-in Folders", as the app now stands rather than as an
+upgrade. The folder is named Member Separations and opens to members who can
+manage member profiles, not to leadership in general: the Treasurer, who
+manages documents, does not see it. The video shows the Fire Chief's thirteen
+folders, the letter in Member Separations, each folder's read-only Module
+rights in Manage folder, the Treasurer's view with Finance and without
+Member Separations, and a firefighter's ten. The migration that moved the
+reports out of Reports is release history and is not filmed.]**
 
 #### 3. PUBLISHED EVENT-REQUEST FORMS KEEP WORKING
 
@@ -2147,6 +2259,15 @@ production ends up running a development value with nothing saying so."]**
 tell viewers to compare. The sign-in limits are an open decision in
 KNOWN_LIMITATIONS: the sixth member to sign in at one station within a minute
 is refused.]**
+
+**[PRODUCTION NOTE — 2026-12-18. "Ask Before You Restart" and this section are
+recorded together as `03-admin-22-preflight`, as title cards. The refusal card
+is real `python -m app.preflight` output from a production configuration with
+rate limiting off. One correction: the `--compose docker-compose.prod.yml` form
+above does not work as written — the path is read inside the container, so the
+file has to be mounted, and the production override alone does not hold the
+backend's `environment:` block. The video uses the mounted form from
+`docs/UPGRADING.md` ("Find the gaps before an upgrade gates on them").]**
 
 ### UPDATING THE LOGBOOK (31:30 – 33:00)
 

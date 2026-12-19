@@ -154,6 +154,12 @@ end."
 
 ## Viewing and RSVPing to Events
 
+<!-- video: 6-member-03-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 8a-rsvp-vertical.mp4 -->
+<!-- /video -->
+
 **On leave** _(2026-12-01)_. If you are on an approved leave of absence on
 the day of a training session or business meeting, the app shows **On leave**
 instead of asking whether you are going. On the Events list the card shows the
@@ -363,6 +369,9 @@ for all of them. **Not now** saves nothing, so you can answer the sessions you
 are ready for one at a time.
 
 ### Who's going, RSVP and the waitlist
+
+<!-- video: 8au-whos-going-vertical.mp4 -->
+<!-- /video -->
 
 **Who's going.** A member can see a **Who's going** list on an event — names
 and going status only — when the department allows it. Contact details, notes,
@@ -679,6 +688,9 @@ they leave. The usual way is a QR code shown at the door.
 
 ### For Officers (Setting Up Check-In)
 
+<!-- video: 8d-qr-check-in-vertical.mp4 -->
+<!-- /video -->
+
 1. Open the event page.
 2. Select **More**, then **View QR Code**. An organizer who does not manage
    events has no More menu and finds **View QR Code** beside the title. It is
@@ -977,6 +989,9 @@ cards** (see [Membership](./01-membership.md#the-member-id-cards-page)).
 
 ### Monitoring Check-Ins
 
+<!-- video: 04-chief-13-monitoring.mp4 -->
+<!-- /video -->
+
 Officers can watch check-ins as they happen. On the event page, open **More →
 Monitoring Dashboard**. It shows:
 
@@ -1122,6 +1137,9 @@ The second appears only once the first is ticked. A
 > whose attendance feeds member records — leave it off there.
 
 ### A guest QR code for an event with no kiosk room _(2026-10-25)_
+
+<!-- video: 04-chief-21-guest-qr.mp4 -->
+<!-- /video -->
 
 The second code used to exist only on a room's kiosk display, so an event held
 at an outside venue had no guest code at all. An event now has its own. Anyone
@@ -1288,6 +1306,12 @@ in with an email would appear)_.
 ---
 
 ## Creating Events (Officers)
+
+<!-- video: 04-chief-03-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 07-secretary-04-events.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage events (the **Manage all events**
 permission).
@@ -1482,6 +1506,9 @@ Edge cases:
   evening is meant to bring in applicants.
 
 ### Event Reminders
+
+<!-- video: 04-chief-09-reminders.mp4 -->
+<!-- /video -->
 
 The **Notifications** section separates **who** gets reminders from **when**.
 
@@ -1682,6 +1709,9 @@ page then says "This event was ended early."
 
 ### Finalizing attendance
 
+<!-- video: 8bd-finalize-drill-vertical.mp4 -->
+<!-- /video -->
+
 Once an event has ended, the event page offers **Finalize Attendance**.
 **More → Record Times** (for a training manager, **Record Times** on its own)
 lets you record the real start and end first;
@@ -1752,6 +1782,9 @@ seven days after it ends. See
 for the coordinator's side.
 
 ### Editing a finalized event
+
+<!-- video: 8bu-finalized-typo-vertical.mp4 -->
+<!-- /video -->
 
 A finalized event can still be edited:
 
@@ -1945,6 +1978,9 @@ credited automatically.
 
 ### Templates
 
+<!-- video: 04-chief-12-templates.mp4 -->
+<!-- /video -->
+
 A template saves the settings you use again and again — title, type,
 location, time, length, description and reminders.
 
@@ -2093,6 +2129,9 @@ months of its last occurrence, its organizer and alternate (or its creator,
 if neither can be reached) get an email reminder.
 
 ### Managing Recurring Event Series
+
+<!-- video: 8bm-drill-time-vertical.mp4 -->
+<!-- /video -->
 
 Each occurrence appears as its own event with a **recurring event badge** on
 the events list. On any occurrence's page:
@@ -2526,6 +2565,9 @@ The calendar icon on the Events page switches to a month view:
 ![Events calendar month grid with events marked on their days](./images/04-08-calendar-view.png)
 
 ### Attendance Trends
+
+<!-- video: 04-chief-11-analytics.mp4 -->
+<!-- /video -->
 
 **Who can see it:** members with the **View analytics and dashboards**
 permission. It is linked from the Events page's **⋯** menu as **Attendance
@@ -3053,6 +3095,9 @@ is a full-size touch target.
 
 ## Meeting Minutes
 
+<!-- video: 07-secretary-01-minutes.mp4 -->
+<!-- /video -->
+
 Select **Minutes** in the sidebar. The **Meeting Minutes** page — _"Record
 meetings, write up their minutes, and track action items"_ — lists
 **meetings**. Under each meeting card are the **minutes** written from it, as
@@ -3442,6 +3487,9 @@ for confirmation.
 ![The public minutes page at phone width](./images/04-84-public-minutes-phone.png)
 
 ### Circulating and adopting minutes
+
+<!-- video: 07-secretary-02-publishing.mp4 -->
+<!-- /video -->
 
 _(2026-10-14)_ Most departments send the draft minutes round, take corrections
 and adopt them at the next meeting. The screen now follows that order:

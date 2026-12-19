@@ -170,6 +170,9 @@ See
 
 ## Install Manually
 
+<!-- video: 01-install-02-manual-docker.mp4 -->
+<!-- /video -->
+
 ```bash
 git clone https://github.com/thegspiro/the-logbook.git
 cd the-logbook
@@ -386,6 +389,9 @@ COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.minimal.y
 ---
 
 ## ARM and Raspberry Pi
+
+<!-- video: 01-install-03-platforms.mp4 -->
+<!-- /video -->
 
 `docker-compose.arm.yml` builds and runs every service for `linux/arm64` and
 replaces MySQL with MariaDB 10.11 (tuned by `MYSQL_BUFFER_POOL_SIZE`, default

@@ -291,6 +291,9 @@ _(2026-12-01)_ If more than one draft year is open and you switch **Fiscal year*
 
 ### Reviewing Budget Requests (Treasurer)
 
+<!-- video: 04-chief-19-second-person.mp4 -->
+<!-- /video -->
+
 As a finance manager, open **Finance > Budget requests** (or **Review requests** on the draft year's row in **Finance > Settings**). You are emailed each time an owner submits a request (_"Budget request to review: {line} ({amount})"_).
 
 1. Pick the draft **Fiscal year** if there is more than one. The page shows the deadline and whether owners can still change requests.
@@ -962,6 +965,9 @@ As a request moves through its approval chain, each step has a status:
 
 ### The Approvals screen
 
+<!-- video: 8bt-waiting-on-vertical.mp4 -->
+<!-- /video -->
+
 **Finance > Approvals**, also reached from the
 dashboard's **Pending Approvals** card and its **Approvals** quick link, lists
 the requests waiting on an approval step you can act on — one row per request,
@@ -1497,6 +1503,9 @@ A **cash advance** cannot be voided once an expense report or a returned-cash en
 
 ## Paying From a Grant
 
+<!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
 When a grant the department was awarded pays for something, charge it on the
 Finance request itself. Approval and payment then keep the grant's own page up
 to date, so the grant's report and the treasurer's books show the same
@@ -1642,6 +1651,12 @@ choose another type"_).
 > `images/11-36-reimbursement-type-dialog.png`.
 
 ### Asking for a Reimbursement (members)
+
+<!-- video: 6-member-11-reimbursement.mp4 -->
+<!-- /video -->
+
+<!-- video: 8by-reimbursement-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** every member can raise one
 
@@ -1953,6 +1968,9 @@ the list it links to.
 
 ### Recording Payments
 
+<!-- video: 8n-duplicate-payment-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager
 
 1. On the **Finance > Dues** page, find the member's dues record. **Record payment** is offered while the dues are Pending, Partial or Overdue.
@@ -2057,6 +2075,9 @@ owing, so recording money against them would quietly cancel the waiver and move
 the waived amount into your collection figures.
 
 ### Reversing a Waiver
+
+<!-- video: 8m-unwaive-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance manager
 

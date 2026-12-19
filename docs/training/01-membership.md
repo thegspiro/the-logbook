@@ -1,5 +1,8 @@
 # Membership Management
 
+<!-- video: 07-secretary-05-roster.mp4 -->
+<!-- /video -->
+
 The Membership part of The Logbook holds your department's member list and
 each member's profile. It also covers applicants, member status, leave,
 waivers, membership tiers and ID cards — everything from the day someone
@@ -57,6 +60,9 @@ _member class_, _membership status_, _position_, _rank_ and _waiver_.
 ---
 
 ## Member Directory
+
+<!-- video: 6-member-06-documents.mp4 -->
+<!-- /video -->
 
 Select **Members** in the menu to see your department's roster. Every member
 can open it.
@@ -207,6 +213,9 @@ every field.
 
 ### Scan Member ID
 
+<!-- video: 03-admin-11-scanner.mp4 -->
+<!-- /video -->
+
 **Scan Member ID** looks a member up from their badge. It lives under
 **Members** in the **Administration** section of the menu. It is not part of
 the ordinary **Members** link, which is the directory.
@@ -351,6 +360,9 @@ a card an officer suspended or reported lost stays that way.
 
 ### Badge Codes
 
+<!-- video: 8bo-new-badge-code-vertical.mp4 -->
+<!-- /video -->
+
 Every badge carries a **badge code**, such as `MB-7KQ2W9HXRT`. That includes
 the printed card, the sticker label and the digital ID card on a member's
 phone.
@@ -406,6 +418,9 @@ after that date. If none of your current certificates expires, no date shows.
 ---
 
 ## Member Profiles
+
+<!-- video: 04-chief-04-members.mp4 -->
+<!-- /video -->
 
 Select any member in the directory to open their profile.
 
@@ -706,6 +721,9 @@ can always see both.
 
 ## Adding Members
 
+<!-- video: 8f-new-member-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can create new users (**Create new users**
 on the Role Management screen).
 
@@ -983,6 +1001,12 @@ hire date.
 
 ## Importing Members from CSV
 
+<!-- video: 03-admin-02-members.mp4 -->
+<!-- /video -->
+
+<!-- video: 8t-csv-import-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can create new users.
 
 To add many members at once, import them from a spreadsheet saved as a CSV
@@ -1088,6 +1112,9 @@ unchanged**, with the reasons in a new first column called `errorReason`.
   as stopped. The file is exactly the work that is left.
 
 ### Welcome Emails Are Off by Default for Imports
+
+<!-- video: 8u-quiet-import-vertical.mp4 -->
+<!-- /video -->
 
 Creating a member emails them a temporary password and a sign-in link
 **straight away**. An import creates members by the dozen, and those emails
@@ -1423,6 +1450,9 @@ dropped members are on the **Former Members** page, not Member Management.
 > [Departure Clearance](./05-inventory.md#departure-clearance).
 
 ### When Deletion Is Refused
+
+<!-- video: 8v-cant-delete-vertical.mp4 -->
+<!-- /video -->
 
 Some records must keep their owner. Clearing the owner would hide who asked
 for or filed them. Examples are **budgets, purchase requests, expense reports
@@ -2014,6 +2044,9 @@ show **Rank**.
 
 ### How class and status affect elections
 
+<!-- video: 8an-life-members-ballot-vertical.mp4 -->
+<!-- /video -->
+
 The built-in voter groups for ballots read both class and status:
 
 | Voter group    | Who gets a ballot                                   |
@@ -2554,6 +2587,9 @@ cannot assign them _(2026-12-02)_. See
 [Scheduling > Open Shifts](./03-scheduling.md#open-shifts).
 
 ### Managing Leaves
+
+<!-- video: 8bl-leave-covers-vertical.mp4 -->
+<!-- /video -->
 
 You create and list leaves on the **Waivers** page: **Members >
 Admin > Waivers** (see [Waivers](#waivers)). A leave of
@@ -3118,6 +3154,9 @@ actually in the department:
 
 ### Former Members Who Rejoin
 
+<!-- video: 8bb-former-member-vertical.mp4 -->
+<!-- /video -->
+
 Bringing a former member back starts a new stint. This happens when you
 select **Reactivate** for an archived member, or change a dropped or retired
 member's status back to Active, Probationary or Inactive.
@@ -3448,6 +3487,9 @@ admin-hours check can tell a station tap from a member's own scan.
 
 ### The Member ID Cards page
 
+<!-- video: 03-admin-15-id-cards.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers with the **Issue and revoke member ID card (NFC)
 credentials** permission. They do not need permission to edit the roster.
 
@@ -3540,6 +3582,9 @@ away for everyone. Nothing about members' hours changes.
 
 ### Setting Up Lists
 
+<!-- video: 04-chief-17-hours-board.mp4 -->
+<!-- /video -->
+
 Each list is a tab on the board, so you can rank officers, firefighters and
 administrative members separately. A new board has one list, **All
 Members**, open to every member.
@@ -3571,6 +3616,9 @@ so you can untick it. Renaming a rank's code carries the lists along with it.
 > Save as `images/01-111-hours-board-lists.png`.
 
 ### Reading the Board
+
+<!-- video: 6-member-09-hours-board.mp4 -->
+<!-- /video -->
 
 Open **Hours Board** in the menu (`/members/hours-board`). The page says
 "Credited hours and calls for each member", followed by the dates of the

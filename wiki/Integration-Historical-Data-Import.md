@@ -11,6 +11,9 @@ position on purpose.
 
 ## What it does, step by step
 
+<!-- video: 03-admin-16-historical-import.mp4 -->
+<!-- /video -->
+
 1. **Upload the export** (CSV, up to 200,000 rows / 40MB). Name the system it
    came from — and use the same name every time you import from that system,
    so rows already brought in are recognised. Nothing is written yet.

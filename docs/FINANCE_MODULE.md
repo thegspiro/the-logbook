@@ -986,8 +986,12 @@ lifecycle change.
   `GrantExpenditure` with `source = finance`, unique on the Finance document it
   came from, so a payment retried writes one row. A void, cancel, denial or
   unsettle reverses whichever stage the document had reached.
-- **Overspending warns; it never blocks.** The form shows what the line
-  has left and the payment response carries the warnings.
+- **Overspending warns; it never blocks.** The approver sees "Over a
+  grant's budget. It can still be approved and paid." on the Approvals row
+  and the document's own page, and the payment dialogs and the payment
+  response carry the same warnings. The request form's picker shows names
+  only (`GET /finance/grant-lines` sends no amounts), since a requester holds
+  no grant permission.
 - **Open grants only.** A line is chargeable while its grant is `awarded`,
   `active` or `reporting`. A grant closed between approval and payment still
   settles: closing stops new charges, not old ones. Submitting a draft counts

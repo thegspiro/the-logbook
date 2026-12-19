@@ -109,6 +109,9 @@ kiosks identify by NFC card, not by the printed QR code.
 
 ## Badge codes and printing CR80 ID cards _(2026-10-05)_
 
+<!-- video: 8bo-new-badge-code-vertical.mp4 -->
+<!-- /video -->
+
 **Badges carry a server-issued code.** A member's printed badge, label and
 digital card used to encode the membership number, or a short form of their
 member id. Every member can read both in the directory, so anyone could make a
@@ -251,6 +254,9 @@ shown how early it was rather than having to compare timestamps by eye. See
 [Events → Early check-in](Module-Events#early-check-in).
 
 ## The Member ID Cards page _(2026-10-24)_
+
+<!-- video: 03-admin-15-id-cards.mp4 -->
+<!-- /video -->
 
 `/members/admin/id-cards`, linked as **Member ID cards** from Members Admin, is
 gated on `members.manage_id_cards` alone, so a card clerk who does not edit the

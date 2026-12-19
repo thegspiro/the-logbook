@@ -99,6 +99,9 @@ requests, templates, analytics, and the public outreach request pipeline.
 
 ## Creating and Editing Events
 
+<!-- video: 04-chief-03-events.mp4 -->
+<!-- /video -->
+
 Events are created from **Events Admin Hub → Create Event** (or a template)
 and edited at `/events/:id/edit`. Both render `EventComposer`
 (`components/event-form/`), which owns one `useEventFormModel` and draws the
@@ -214,6 +217,9 @@ across daylight-saving changes, and custom weekdays, Nth-weekday patterns and
 skip dates are matched against the department's calendar day.
 
 ### Series management
+
+<!-- video: 8bm-drill-time-vertical.mp4 -->
+<!-- /video -->
 
 The detail page of a recurring occurrence shows its position in the series
 ("Occurrence of N"; a cancelled occurrence reads "Series of N"), a **View
@@ -393,7 +399,13 @@ all read `getEventUrgency`, so they agree.
 
 ## RSVP, Attendees and the Waitlist
 
+<!-- video: 6-member-03-events.mp4 -->
+<!-- /video -->
+
 ### RSVP
+
+<!-- video: 8a-rsvp-vertical.mp4 -->
+<!-- /video -->
 
 - **Responses:** Going / Maybe / Not Going (the set an event accepts is
   `allowed_rsvp_statuses`). The RSVP dialog opens with the member's existing
@@ -602,6 +614,9 @@ nobody new.
 
 ### Who's going
 
+<!-- video: 8au-whos-going-vertical.mp4 -->
+<!-- /video -->
+
 What an ordinary member may see of the attendee list is configurable:
 
 | Setting                               | Where                                                   | Default        |
@@ -777,6 +792,9 @@ calculates durations for members who never checked out.
 
 ### QR code and self check-in
 
+<!-- video: 8d-qr-check-in-vertical.mp4 -->
+<!-- /video -->
+
 - `/events/:id/qr-code` shows the check-in QR code. Outside the check-in
   window the **real code is withheld**, with a same-size placeholder holding
   the space and an explanation of when the code appears. The gate is
@@ -808,6 +826,9 @@ scheduled start it was.
   verbatim — see [Edit Times](#edit-times).)
 
 ### Manager check-in and monitoring
+
+<!-- video: 04-chief-13-monitoring.mp4 -->
+<!-- /video -->
 
 - The check-in modal on the detail page lists all active members
   (`GET /events/{id}/eligible-members`) and checks them in
@@ -976,6 +997,9 @@ Guest sign-in stays editable on a finalized event.
 
 ### What the guest sees
 
+<!-- video: 04-chief-21-guest-qr.mp4 -->
+<!-- /video -->
+
 `/display/:code/events/:eventId/guest` — a public sign-in page, outside the app
 shell. At an event **without** the pipeline switch it is a form that asks for first and last name (required) and, optionally, email, phone,
 the organization they are with, and why they came. Nothing more: a walk-in should
@@ -1138,7 +1162,13 @@ order.
 
 ## Attendance Finalization and the Lock
 
+<!-- video: 07-secretary-04-events.mp4 -->
+<!-- /video -->
+
 ### Finalizing
+
+<!-- video: 8bd-finalize-drill-vertical.mp4 -->
+<!-- /video -->
 
 `POST /events/{id}/finalize-attendance` (`finalize_event_attendance()`)
 closes the event's attendance:
@@ -1201,6 +1231,9 @@ times and sends only a box the manager changed. The outreach sign-up mirror
 (`outreach_sheet_credit.py`) applies the same cap.
 
 ### Editing a finalized event
+
+<!-- video: 8bu-finalized-typo-vertical.mp4 -->
+<!-- /video -->
 
 Finalizing locks the fields credited hours were calculated from:
 `start_datetime`, `end_datetime`, `event_type`, `custom_category` and the
@@ -1343,6 +1376,9 @@ responsible for an event (the organizer defaults to the creator).
 
 ## Reminders and Notifications
 
+<!-- video: 04-chief-09-reminders.mp4 -->
+<!-- /video -->
+
 ### Reminders
 
 Event and template forms persist the reminder schedule (`reminder_schedule`,
@@ -1470,6 +1506,9 @@ large messages.
 ---
 
 ## Event Templates
+
+<!-- video: 04-chief-12-templates.mp4 -->
+<!-- /video -->
 
 `/events/templates` (`EventTemplatesPage`) lists templates with a create/edit
 modal (`EventTemplateForm`), active toggle and delete confirmation.
@@ -1638,6 +1677,9 @@ opt-out applies. `GET /member-audience/options` and `POST
 ---
 
 ## Analytics
+
+<!-- video: 04-chief-11-analytics.mp4 -->
+<!-- /video -->
 
 - **`/events/analytics`** (`EventAnalyticsPage`, `analytics.view`) — summary
   cards (total events, RSVPs, check-ins, attendance rate, average check-in

@@ -13,6 +13,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 
 ## Key Features
 
+<!-- video: 16-training-05-workflow.mp4 -->
+<!-- /video -->
+
 - **Training Requirements** — Hours, courses, certifications, shifts, calls,
   skills evaluations, checklists, and knowledge tests with annual, biannual,
   quarterly, monthly or one-time frequencies (plus rolling, certification-period
@@ -212,7 +215,13 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 
 ## Training Requirements
 
+<!-- video: 05-officer-04-programs.mp4 -->
+<!-- /video -->
+
 ### Session attendance and the Chief's override
+
+<!-- video: 04-chief-20-override.mp4 -->
+<!-- /video -->
 
 `session_attendance` (2026-11-04) is met by attending `required_attendance_pct`
 of the sessions linked to it that were held in its window. Sessions link through
@@ -335,6 +344,9 @@ registries) a citation link.
 
 ### Course-library links
 
+<!-- video: 8z-course-ids-vertical.mp4 -->
+<!-- /video -->
+
 Course and certification requirements pick from the department's course catalog
 (`CourseLibraryPicker`, shared by the create-pipeline wizard, the pipeline
 requirement modal, and the department requirements page); every evaluator
@@ -416,6 +428,9 @@ course_id}`, `POST /training/course-links/link-suggested`. Snake_case like the
 
 ### Freshness window
 
+<!-- video: 8y-freshness-vertical.mp4 -->
+<!-- /video -->
+
 `recency_days` demands that the completion itself be recent ("CPR taken within
 the last 180 days"), off by default. It is distinct from
 `rolling_period_months`: that sets a recurring **obligation**, this is a
@@ -466,6 +481,9 @@ forecast print N/A where a requirement does not apply.
 ---
 
 ## Training Records
+
+<!-- video: 05-officer-02-recording.mp4 -->
+<!-- /video -->
 
 - **Paging.** `GET /training/records` pages with `skip`/`limit` (at most 500)
   and returns `X-Total-Count`. Officers may list any member's records; others
@@ -528,6 +546,12 @@ server-computed `can_remove`; see
 ---
 
 ## Training Sessions & Attendance Credit
+
+<!-- video: 16-training-01-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 16-training-03-links.mp4 -->
+<!-- /video -->
 
 **Event attendance is the source of training credit.** A Training event's
 Finalize Attendance writes each attendee's training record itself, crediting
@@ -614,6 +638,9 @@ records are filed under the event's title. Developer detail is in
 ---
 
 ## Self-Reported Training
+
+<!-- video: 05-officer-03-submissions.mp4 -->
+<!-- /video -->
 
 `/training/submit` asks for the training, a start time and a length (a
 `DurationStepper`; hours are derived from the pair), and the certificate. A
@@ -718,6 +745,12 @@ like `flexible`.
 
 ### Building & enrolling
 
+<!-- video: 09-pipelines-officer-01-enrolling.mp4 -->
+<!-- /video -->
+
+<!-- video: 11-build-01-program.mp4 -->
+<!-- /video -->
+
 - **Atomic wizard build** — the create-pipeline wizard saves the whole program
   (phases, requirements, milestones, program code, version and each phase's
   "require officer approval to advance" flag) in one request via
@@ -751,6 +784,9 @@ An officer opens an enrolled member and works one requirement at a time
 
 ### Phases that gate
 
+<!-- video: 09-pipelines-officer-02-progress.mp4 -->
+<!-- /video -->
+
 - A **phase is complete** when all of its _required_ requirements are at 100%
   (a phase with no required items is trivially complete).
 - **Auto-advance** — after any progress update, the member automatically moves
@@ -771,6 +807,9 @@ An officer opens an enrolled member and works one requirement at a time
   [Training, compliance and waivers, 2026-11-23](#training-compliance-and-waivers-2026-11-23)).
 
 ### What updates pipeline progress automatically
+
+<!-- video: 10-pipelines-02-automatic.mp4 -->
+<!-- /video -->
 
 - **Shift completion reports** — an approved (non-draft) report credits shifts
   / calls / hours / observed skills to matching requirements.
@@ -811,6 +850,9 @@ same path:
 
 ### Student progress view
 
+<!-- video: 10-pipelines-01-progress.mp4 -->
+<!-- /video -->
+
 From **My Training**, a member opens **"View full progress"** for an enrollment
 to reach a read-only progression page (`/training/my-progress/:enrollmentId`).
 It shows:
@@ -827,6 +869,9 @@ Members may read their own enrollment; officers need `training.view_all` or
 
 ### Attendance phase warning
 
+<!-- video: 10-pipelines-03-pace.mp4 -->
+<!-- /video -->
+
 When a member **RSVPs to** or **self-checks-into** a training session that
 belongs to a phase **ahead** of their current phase, they get a **soft warning**
 and can **proceed anyway** — the check-in retries with the override flag after
@@ -836,6 +881,12 @@ queued offline after the member agreed keeps the override when it is sent. Offic
 nudge for self-service actions, not a hard block.
 
 ### Recert cycle
+
+<!-- video: 09-pipelines-officer-03-recert.mp4 -->
+<!-- /video -->
+
+<!-- video: 11-build-04-rules.mp4 -->
+<!-- /video -->
 
 Pipelines can reset an enrolled member's accumulated progress for a new
 certification cycle. Officers reset a single requirement or a whole enrollment
@@ -853,6 +904,9 @@ soft: the record is kept but removed from the active dashboard and its warnings,
 and the member can be re-enrolled later.
 
 ### Enrollment expiry and reopen
+
+<!-- video: 09-pipelines-officer-04-alerts.mp4 -->
+<!-- /video -->
 
 An enrollment past its `target_completion_date` moves to `expired`.
 
@@ -884,6 +938,9 @@ it.
 
 ### Building a syllabus
 
+<!-- video: 14-cohorts-01-syllabus.mp4 -->
+<!-- /video -->
+
 **Course Library → Manage classes.** A class links to a catalog course — that
 link supplies its credit hours, certification settings and category tagging —
 and is timed _relative to the course start_ rather than on a calendar date:
@@ -903,6 +960,9 @@ from a weekly cadence — fifteen classes on Tue/Thu becomes offsets 1, 3, 8,
 one inline.
 
 ### Generating a cohort
+
+<!-- video: 14-cohorts-02-generate.mp4 -->
+<!-- /video -->
 
 **Training → Records → Course Cohorts → New cohort.** The wizard runs Course →
 Schedule → **Preview** → Roster → Generate.
@@ -926,6 +986,12 @@ wizard also builds the matching pipeline (phases from the syllabus sections, one
 so later cohorts of the same course reuse it.
 
 ### Running a cohort
+
+<!-- video: 14-cohorts-03-changes.mp4 -->
+<!-- /video -->
+
+<!-- video: 8bs-late-recruit-vertical.mp4 -->
+<!-- /video -->
 
 | Action                  | Effect                                                                                                                       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -978,6 +1044,9 @@ third of the course by an hour.
 
 ### Edge cases
 
+<!-- video: 14-cohorts-04-gotchas.mp4 -->
+<!-- /video -->
+
 The syllabus is a **template**; a cohort is a **materialized copy**. Nearly every
 surprise comes from that distinction. The full table lives in
 [docs/TRAINING_PROGRAMS.md](https://github.com/thegspiro/the-logbook/blob/main/docs/TRAINING_PROGRAMS.md#edge-cases--things-that-surprise-people);
@@ -995,6 +1064,9 @@ the ones that come up most:
 ---
 
 ## Knowledge Tests
+
+<!-- video: 16-training-07-knowledge-tests.mp4 -->
+<!-- /video -->
 
 For authoring, screenshots of all 19 question types, and the member and grading
 workflows, see the [Online Knowledge Tests guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-knowledge-tests.md).
@@ -1259,6 +1331,9 @@ shared table is `EVALUATION_REQUIREMENT_TARGETS` in
 
 ## Shift Completion Reports
 
+<!-- video: 16-reports-00-completion.mp4 -->
+<!-- /video -->
+
 Officers file a report per trainee after a shift; an approved report credits
 hours, shifts, calls and observed skills to the trainee's pipeline
 requirements. Filing needs `training.manage`, or being the linked shift's own
@@ -1392,6 +1467,9 @@ default duration come from **Manual Entry** in the admin hub.
 ---
 
 ## External Training Integration
+
+<!-- video: 16-training-02-external.mp4 -->
+<!-- /video -->
 
 Providers: Vector Solutions, Target Solutions, Lexipol, I Am Responding and
 Custom API, each with category, course and user mappings. Imports preserve CE
@@ -2373,6 +2451,9 @@ should not have been able to open.
 ---
 
 ## Related Documentation
+
+<!-- video: 16-training-06-wrap-up.mp4 -->
+<!-- /video -->
 
 - **[Skills Testing Training Guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/09-skills-testing.md)** — Skills testing user guide with realistic NREMT example
 - **[Skills Testing Feature Spec](https://github.com/thegspiro/the-logbook/blob/main/docs/SKILLS_TESTING_FEATURE.md)** — Full requirements and data model

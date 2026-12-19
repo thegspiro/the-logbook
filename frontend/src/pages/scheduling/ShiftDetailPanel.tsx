@@ -418,8 +418,17 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // assign form is opened with the training option in view).
   const [trainingPrograms, setTrainingPrograms] = useState<{ id: string; name: string }[]>([]);
 
-  // Bulk assignment state — maps position name to selected user_id
-  const [bulkAssignments, setBulkAssignments] = useState<Record<string, string>>({});
+  // Bulk assignment state: selected user_id per seat, keyed by the seat's
+  // index in the whole crew board. Not by position, or two open firefighter
+  // seats would share one entry; and not by its place among the open seats,
+  // or removing an earlier crew member while the form is open would slide a
+  // choice onto a different position's row. The draft also records the
+  // layout it was made against: editing the shift's positions renumbers every
+  // seat after the change, so a draft from another layout is discarded.
+  const [bulkDraft, setBulkDraft] = useState<{ layout: string; picks: Record<number, string> }>({
+    layout: '',
+    picks: {},
+  });
 
   const apparatusPositions = useMemo(() => shift.apparatus_positions ?? [], [shift.apparatus_positions]);
   const hasApparatusPositions = apparatusPositions.length > 0;
@@ -444,10 +453,12 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // Determine available position options based on apparatus. A training seat
   // is offered once however many of it the shift carries, after the crew's.
   const positionOptions: [string, string][] = useMemo(() => {
+    // One option per position: a crew with two firefighter seats lists
+    // Firefighter once, as the server assigns to a position, not a seat.
     const crewOptions: [string, string][] = hasApparatusPositions
-      ? apparatusPositions.map(({ position: name }) => {
-          return [name, positionLabel(name)] as [string, string];
-        })
+      ? [...new Set(apparatusPositions.map(({ position: name }) => name))].map(
+          (name) => [name, positionLabel(name)] as [string, string]
+        )
       : Object.entries(POSITION_LABELS);
     const trainingOptions = [...new Set(trainingSeats.map((seat) => seat.seat))].map(
       (seat) => [seat, positionLabel(seat)] as [string, string]
@@ -975,13 +986,13 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   };
 
   const openBulkAssign = () => {
-    setBulkAssignments({});
+    setBulkDraft({ layout: '', picks: {} });
     setShowAssignForm(false);
     setShowBulkAssign(true);
   };
 
   const handleBulkAssign = async () => {
-    const entries = Object.entries(bulkAssignments).filter((pair): pair is [string, string] => Boolean(pair[1]));
+    const entries = bulkSelections;
     if (entries.length === 0) {
       toast.error('Select at least one member');
       return;
@@ -1002,7 +1013,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     if (successCount > 0) {
       toast.success(`${successCount} member${successCount > 1 ? 's' : ''} assigned`);
       setShowBulkAssign(false);
-      setBulkAssignments({});
+      setBulkDraft({ layout: '', picks: {} });
       await refreshAssignments();
       onRefresh?.();
     }
@@ -1420,6 +1431,23 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     () => crewBoard?.filter((s) => !s.assignment).map((s) => s.position) || [],
     [crewBoard]
   );
+  const crewLayout = (crewBoard ?? []).map((s) => s.position).join('|');
+  const bulkAssignments = bulkDraft.layout === crewLayout ? bulkDraft.picks : {};
+  const setBulkPick = (seat: number, userId: string) =>
+    setBulkDraft((prev) => ({
+      layout: crewLayout,
+      picks: { ...(prev.layout === crewLayout ? prev.picks : {}), [seat]: userId },
+    }));
+  const openSeats = useMemo(
+    () => crewBoard?.flatMap((s, seat) => (s.assignment ? [] : [{ seat, position: s.position }])) ?? [],
+    [crewBoard]
+  );
+  // Only choices on seats still open count; one whose seat was filled in the
+  // meantime is neither shown nor sent.
+  const bulkSelections = openSeats.flatMap(({ seat, position }) => {
+    const userId = bulkAssignments[seat];
+    return userId ? [[position, userId] as const] : [];
+  });
 
   // Seats are open but none of them are theirs to take. Say so once, under the
   // board — a board of open seats with every button quietly missing reads as a
@@ -3045,17 +3073,21 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       </h4>
                       <p className="text-theme-text-muted text-xs">Select a member for each open position.</p>
                       <div className="space-y-2">
-                        {openPositions.map((pos) => {
-                          const label = positionLabel(pos);
+                        {openSeats.map(({ seat, position: pos }, row) => {
+                          // Two open seats of one position are numbered, so each
+                          // row and its select can be told apart.
+                          const sameKind = openPositions.filter((p) => p === pos).length;
+                          const ordinal = openPositions.slice(0, row + 1).filter((p) => p === pos).length;
+                          const label = sameKind > 1 ? `${positionLabel(pos)} ${ordinal}` : positionLabel(pos);
                           return (
-                            <div key={pos} className="flex items-center gap-2">
+                            <div key={seat} className="flex items-center gap-2">
                               <span className="text-theme-text-secondary w-24 shrink-0 text-xs font-medium capitalize">
                                 {label}
                               </span>
                               <select
                                 aria-label={`Member for ${label}`}
-                                value={bulkAssignments[pos] ?? ''}
-                                onChange={(e) => setBulkAssignments((prev) => ({ ...prev, [pos]: e.target.value }))}
+                                value={bulkAssignments[seat] ?? ''}
+                                onChange={(e) => setBulkPick(seat, e.target.value)}
                                 className={inputCls + ' py-1.5 text-xs'}
                               >
                                 <option value="">— skip —</option>
@@ -3082,12 +3114,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           onClick={() => {
                             void handleBulkAssign();
                           }}
-                          disabled={pending.bulkAssigning || Object.values(bulkAssignments).every((v) => !v)}
+                          disabled={pending.bulkAssigning || bulkSelections.length === 0}
                           className="rounded-lg bg-violet-700 px-3 py-1.5 text-sm text-white hover:bg-violet-800 disabled:opacity-50"
                         >
-                          {pending.bulkAssigning
-                            ? 'Assigning...'
-                            : `Assign ${Object.values(bulkAssignments).filter(Boolean).length} Members`}
+                          {pending.bulkAssigning ? 'Assigning...' : `Assign ${bulkSelections.length} Members`}
                         </button>
                       </div>
                     </div>

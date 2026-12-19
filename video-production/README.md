@@ -31,6 +31,11 @@ chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
 - Python 3.12 or newer (the pinned numpy needs it), `ffmpeg` built with `libx264`, `curl`, and `sha256sum`
   or `shasum`.
 - The Inter font installed for the overlays (falls back to DejaVu Sans).
+- For `16-training-04-evaluations` only: a Python with the backend's packages
+  (`backend/requirements.txt`). Its capture grades the sample forms with the
+  backend's own grading code instead of a copy of it. Set
+  `VIDEO_BACKEND_PYTHON` to that interpreter (it defaults to `python3`); a
+  Python without them stops the capture with an error that says so.
 
 Python packages are installed into `build/.venv` on first run, from
 [`requirements.txt`](./requirements.txt). They are not backend dependencies.
@@ -168,6 +173,49 @@ layout with the side navigation. A chapter runs for minutes, so a guide's
 capture raises its own Playwright timeout (`test.setTimeout`) above the two
 minutes the config allows a short. The pilot is Chapter 3 of the Member Guide;
 its narration follows the app where the script has drifted, as the shorts do.
+
+Type-check every capture spec and helper with the frontend's own compiler:
+
+```bash
+cd video-production && node ../node_modules/typescript-native/bin/tsc -p tsconfig.json
+```
+
+`tsconfig.json` carries the frontend's `@/` alias, JSX and Vite types, because
+a spec that imports a frontend module (the scheduling settings defaults, say)
+pulls in files that use all three.
+
+## Placing videos in the documentation
+
+Every video is placed in the docs and wiki pages it demonstrates, by the file
+name its render produces: `<id>.mp4` for a guide, `<id>-vertical.mp4` for a
+short (the file uploaded as a YouTube Short). Under each chosen heading sits an
+empty marker pair, invisible on GitHub and on the docs site:
+
+```text
+<!-- video: 03-admin-15-id-cards.mp4 -->
+<!-- /video -->
+```
+
+[`placements.json`](./placements.json) says which headings each video goes
+under, and [`place_videos.py`](./place_videos.py) writes the markers, the
+catalog at [`docs/VIDEOS.md`](../docs/VIDEOS.md) and the generated part of the
+docs site's Videos page. Run it after adding a video or changing a placement:
+
+```bash
+python3 video-production/place_videos.py
+```
+
+Once a video is on YouTube, add a row to
+[`youtube-links.csv`](./youtube-links.csv): the file name (or the bare id), and
+the video's id or address. Running the script again fills every marker for that
+file with a link, lists the link in the catalog, and embeds the video on the
+docs site's Videos page. Any other tool can do the same: everything between a
+`<!-- video: … -->` line and the next `<!-- /video -->` belongs to the marker.
+
+`--check` changes nothing and exits 1 when a page, the catalog or the site page
+is out of date. A placement whose heading is missing or appears twice in its
+page is refused, so rename a heading and its placement together. The tests are
+in `tests/` (`python -m pytest video-production/tests`).
 
 ## How it works
 

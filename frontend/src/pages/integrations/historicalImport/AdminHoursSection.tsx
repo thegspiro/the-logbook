@@ -26,6 +26,7 @@ import { HistoricalUndoStep } from '../../../modules/integrations/types/historic
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import StepUndo from './StepUndo';
+import { announceStepChanged } from './stepChanged';
 
 interface AdminHoursSectionProps {
   detail: HistoricalImportDetail;
@@ -124,11 +125,13 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
       }. Rows already imported are skipped. You can undo this step afterwards.`,
       confirmLabel: 'Import entries',
       cancelLabel: 'Not yet',
+      variant: 'info',
     });
     if (!ok) return;
     await run(async () => {
       apply(await historicalImportService.commitAdmin(importId));
       toast.success('Administrative hours imported');
+      announceStepChanged();
     }, 'Could not import the administrative hours');
   };
 

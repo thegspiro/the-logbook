@@ -182,6 +182,8 @@ describe('StaffingCommitPanel', () => {
     await user.click(await screen.findByRole('button', { name: 'Write the roster' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('No hours are credited');
+    // Nothing is deleted, so the dialog is not drawn as a deletion.
+    expect(within(dialog).getByRole('button', { name: 'Write the roster' })).toHaveClass('bg-blue-600');
     await user.click(within(dialog).getByRole('button', { name: 'Write the roster' }));
 
     await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1'));

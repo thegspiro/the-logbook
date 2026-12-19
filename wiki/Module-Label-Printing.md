@@ -117,6 +117,9 @@ Chosen per printer when you register it.
 
 ## Registering a printer
 
+<!-- video: 8al-watch-desk-printer-vertical.mp4 -->
+<!-- /video -->
+
 **Organization Settings → Organization → Label Printers** (`/settings`).
 
 1. **Name** and optional **Location** — for people to recognise it.
@@ -144,6 +147,9 @@ refused when you save; an address outside the approved networks is refused
 when the server tries to connect.
 
 ## Printing labels
+
+<!-- video: 8as-label-room-vertical.mp4 -->
+<!-- /video -->
 
 1. Open the module's print page with the records selected.
 2. Choose the label size and the code (Code 128 barcode or QR).

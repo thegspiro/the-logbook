@@ -8,6 +8,9 @@ The Salesforce integration enables bidirectional synchronization between The Log
 
 ## Key Features
 
+<!-- video: 03-admin-17-salesforce.mp4 -->
+<!-- /video -->
+
 - **One-Click OAuth 2.0 Connect** — Departments connect their Salesforce org through an authorization-code redirect flow ("Connect Salesforce" → consent → done); the refresh token is stored encrypted. A deployment-wide Connected App can be provided, or each org can supply its own client ID/secret. Manual refresh-token entry is still supported. Production and sandbox environments both work
 - **Safe Matching / De-duplication** — Works against a Salesforce org that already contains Contacts. Before creating a Contact, the sync matches existing records (by Logbook external ID, then a configurable fallback) and _adopts_ them instead of creating duplicates. See [Matching existing Salesforce data](#matching-existing-salesforce-data)
 - **Readiness Check & Dry-Run Preview** — Before writing anything, confirm the target org has the custom fields the sync needs, and preview how many members would be created vs. matched. Ideal for an org that is still being built out

@@ -93,6 +93,9 @@ that changes its flag changes this screen with it.
 
 #### Step 1: Organization Setup
 
+<!-- video: 02-setup-01-organization.mp4 -->
+<!-- /video -->
+
 - Name, organization type, timezone and contact details. Any name up to 255
   characters is accepted, in any script _(2026-11-30)_. The slug is derived
   from its Latin letters and digits, cut to 100 characters, and is
@@ -124,6 +127,9 @@ that changes its flag changes this screen with it.
 > positions, the IT team — runs against a signed-in session.
 
 #### Step 3: Encryption Key
+
+<!-- video: 02-setup-02-modules.mp4 -->
+<!-- /video -->
 
 The **Keep the Encryption Key Safe** page requires the administrator to confirm
 that a copy of the server's `ENCRYPTION_KEY` and `ENCRYPTION_SALT` is stored
@@ -157,6 +163,9 @@ separately from the server and its backups. Check the confirmation and choose
 > Information is asked about in this step (since 2026-11-03).
 
 #### Step 5: Ranks & Positions
+
+<!-- video: 02-setup-03-positions.mp4 -->
+<!-- /video -->
 
 **Your membership ladder** comes first — the stages a member progresses
 through, and what each one lets them do:
@@ -221,6 +230,9 @@ Access) per module:
 
 #### Step 6: Stations
 
+<!-- video: 02-setup-04-stations.mp4 -->
+<!-- /video -->
+
 - Add the stations beyond headquarters — skippable, and many departments have one
 - Creates a facility and location per station
 
@@ -243,6 +255,9 @@ skipping. The banner's **Retry**, **Dismiss** and close buttons are now full-siz
 tap targets on a phone.
 
 #### Step 8: IT & Backup Contacts
+
+<!-- video: 02-setup-05-integrations.mp4 -->
+<!-- /video -->
 
 - **Optional** _(2026-09-27)_ — **Skip for now** saves an empty step; until then
   there was no Skip and Continue demanded five fields. Titled IT Team & Backup
@@ -297,6 +312,9 @@ tap targets on a phone.
 > to do after setup, not done by it.
 
 #### Step 11: Sign-In Method
+
+<!-- video: 02-setup-06-finish.mp4 -->
+<!-- /video -->
 
 - Choose how users will authenticate:
   - **Google OAuth** - Sign in with Google accounts (recommended for Google Workspace users)

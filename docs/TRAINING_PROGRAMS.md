@@ -343,6 +343,9 @@ is locked.
 
 #### Recertification Cycle (Progress Reset)
 
+<!-- video: 09-pipelines-officer-03-recert.mp4 -->
+<!-- /video -->
+
 Certifications that expire — NREMT, for example, requires resubmission every two
 years — need a member's accumulated progress cleared so a fresh cycle can begin.
 The pipeline supports both a manual and an automatic reset:

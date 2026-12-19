@@ -4,6 +4,9 @@ Read this before pulling a new version into a running deployment.
 
 ## Check the configuration before you restart
 
+<!-- video: 03-admin-22-preflight.mp4 -->
+<!-- /video -->
+
 A configuration problem is normally discovered when the container refuses to
 boot — which means finding it by losing the service. Ask first:
 
@@ -114,6 +117,12 @@ it is the deployment most likely to fall behind a newly added gate. Run the
 check before each upgrade.
 
 ## Before every upgrade: back up, and do not downgrade to fix a fork
+
+<!-- video: 01-install-05-tls-upgrades.mp4 -->
+<!-- /video -->
+
+<!-- video: 03-admin-12-operations.mp4 -->
+<!-- /video -->
 
 The backend applies database migrations itself when it starts, so the restart
 _is_ the upgrade. Before it:

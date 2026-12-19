@@ -1047,6 +1047,9 @@ If your department uses NFC ID cards, the **Scan Member ID** window also offers
 
 ## My Issued Gear
 
+<!-- video: 6-member-05-scheduling.mp4 -->
+<!-- /video -->
+
 **My Issued Gear** is every member's own page. It says what it is for: "The
 department equipment you are responsible for, and your requests for more."
 
@@ -1244,6 +1247,9 @@ handed out twice by accident.
 ![Gear Requests filtered to All: requests awaiting review, an approved one carrying Fulfill, an issued one, and a declined one, each with its status badge](./images/05-68-equipment-request-states.png)
 
 ### What the member is told
+
+<!-- video: 8bk-gear-request-vertical.mp4 -->
+<!-- /video -->
 
 When you approve, decline or issue a request, the member gets:
 
@@ -1488,6 +1494,9 @@ the date it was received.
 
 ### Where "on hand" comes from
 
+<!-- video: 8ad-reorder-alert-vertical.mp4 -->
+<!-- /video -->
+
 An item's on-hand figure comes from one of two places:
 
 | Item                  | On-hand figure                    |
@@ -1510,6 +1519,9 @@ the two numbers can disagree. The lot figure is the one that counts.
 ![Items grid showing a lot-stocked Qty labelled "in-date lots" beside a plain pool figure](./images/05-53-items-grid-lot-stock.png)
 
 ### Receiving a delivery
+
+<!-- video: 8ac-receive-stock-vertical.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -1728,6 +1740,9 @@ storage area**, which jumps to it here. Only an exact, whole label matches, so a
 partial code never pulls shelves into item results.
 
 ### Putting items away by scanning
+
+<!-- video: 8bf-put-away-vertical.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -2150,6 +2165,9 @@ The page only appears while NFC tags are turned on.
 
 ### Items not seen
 
+<!-- video: 8bg-not-seen-vertical.mp4 -->
+<!-- /video -->
+
 Needs the **Manage gear, uniforms and equipment** permission.
 
 **Item dates and Unassign** _(2026-11-05)_. A date you change on an item (purchase,
@@ -2339,6 +2357,9 @@ codes. The same box is on the shared label page for apparatus, facility, member
 and storage-area labels.
 
 ### Choosing which items to label
+
+<!-- video: 8as-label-room-vertical.mp4 -->
+<!-- /video -->
 
 **Select every matching item from the list.** Filter the item list the way you
 want (a category, a location, **Needs a Label**), tick any one row, and the bar
@@ -3359,6 +3380,9 @@ Checklists need the Inventory module. If an administrator switches Inventory
 off, the checklist entries disappear rather than showing errors.
 
 ### Checklist permissions
+
+<!-- video: 03-admin-24-wildcard.mp4 -->
+<!-- /video -->
 
 | Permission (as shown on Role Management)       | What it allows                  |
 | ---------------------------------------------- | ------------------------------- |

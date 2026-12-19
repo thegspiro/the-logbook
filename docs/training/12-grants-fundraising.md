@@ -386,6 +386,9 @@ fall by that amount. Only hand-entered expenditures have them.
 
 ### Spending Recorded by Finance
 
+<!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
 When a purchase request, check request or expense line is charged to one of
 this grant's budget lines in Finance (see
 [Paying From a Grant](./11-finance.md#paying-from-a-grant)):

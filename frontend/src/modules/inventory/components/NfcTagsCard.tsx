@@ -38,6 +38,7 @@ import { InventoryNfcTagStatus, NfcCredentialType } from '../../../constants/enu
 import { buildInventoryTagUrl, generateInventoryTagCode } from '../../../constants/nfc';
 import { formatDate } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { asSentence } from '../../../utils/sentence';
 import type { InventoryNfcTag, InventoryNfcTagCreate, InventoryNfcTagTargetKind } from '../types/nfc';
 
 interface NfcTagsCardProps {
@@ -134,7 +135,7 @@ export const NfcTagsCard: React.FC<NfcTagsCardProps> = ({ targetKind, targetId, 
         const message = getErrorMessage(err, 'Could not link the tag.');
         setError(
           credentialType === NfcCredentialType.WRITTEN
-            ? `The link was written to the tag, but it could not be saved: ${message} Writing again overwrites it.`
+            ? `The link was written to the tag, but it could not be saved: ${asSentence(message)} Writing again overwrites it.`
             : message
         );
       } finally {

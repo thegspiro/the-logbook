@@ -35,6 +35,13 @@ with the at-risk and non-compliant groups open above it.]**
 replaced by a triage rail grouped by standing. Re-shoot the cold open; the old
 footage shows a screen that no longer exists.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `16-training-00-cold-open` over
+the Compliance Matrix queue with Part 1's closing data (the data of
+`05-officer-05-bookends`). The queue opens on the worst member, so no tap is
+needed. The narration says "six of twenty-four hours" and that the CPR
+certificate "has lapsed". It does not say "41 days ago", because that figure
+is relative to the render day.]**
+
 > "At the end of Part 1 you had a training program, a set of requirements, and a
 > way to record completions. Which means the system now knows what your department
 > owes — and, for the first time, it can tell you who hasn't paid up."
@@ -66,6 +73,12 @@ assumes they exist."]**
 ---
 
 ## CHAPTER 2: Skills Testing (1:15 – 5:15)
+
+**[PRODUCTION NOTE — 2026-12-18. Not filmed as a Part 2 cut. The script asks for a
+summary, and the Skills Testing series already films every beat in depth:
+`15-skills-01-sheet` (templates), `15-skills-02-running` (conducting a test),
+`15-skills-03-validate` and `15-skills-09-member` (records and results). Link
+those here rather than re-shooting a shorter version of them.]**
 
 ### WHAT IS SKILLS TESTING? (1:15 – 2:15)
 
@@ -245,6 +258,16 @@ the evaluation** card. Optional line after "then a PDF": _"Once the member's
 self-evaluation is in, the page lines it up beside the evaluator's ratings and
 marks where you're far apart."_ The period tools (grades by evaluator, signed
 PDFs, review history) belong to the Chief's script, Script 04.]**
+
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `16-training-04-evaluations`, with
+two wording changes to match the app. **Graded by section** is not a switch:
+it is an option of the builder's **Overall rating** list, beside "Calculated
+from item weights (percentage)", "Chosen by the evaluator" and "No overall
+rating". And the Annual Member Evaluation starter's workflow is
+self-evaluation, evaluator and **Member acknowledgement**; calibration and
+approval are steps you add on **Workflow & deadlines**, so the narration says
+so rather than listing calibration as a default step. The regrade beat is shown
+in the builder's Preview, where the evaluator's controls are live.]**
 
 **[TRANSITION: Compliance and reporting]**
 
@@ -427,6 +450,15 @@ effect only on **Save Configuration**: if the beat shows ticking it, show the
 save too. A card whose positions nobody holds now carries a warning; film with
 a position someone holds.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `16-compliance-05-monthly-emails`
+(about 1:50). It shows all three switches turned on, Required ticked by the
+chief's switch, Save Configuration, CPR given a 60-day limit on its
+requirement form, and the chief's preview sent. The email on screen is the
+backend's own rendering of invented lapses. The narration names "Requirements
+that escalate", the list of limits on the chief's card, which the script does
+not mention. It also says that 0 means the next month end, which is the form's
+own hint.]**
+
 ### GENERATING COMPLIANCE REPORTS (7:15 – 8:15)
 
 > "When it's time for an annual report, a state inspection, or an insurance
@@ -561,6 +593,9 @@ re-time Chapter 4 and the clip table when it is re-recorded.]**
 
 ### MULTI-CLASS COURSES & COHORTS (9:15 – 10:45)
 
+**[PRODUCTION NOTE — 2026-12-18. Not filmed as a Part 2 cut: this summarizes Script 14,
+filmed as `14-cohorts-01-syllabus` and `14-cohorts-02-generate`. Link those.]**
+
 > "That works beautifully for a single class. But what about a recruit school?
 > Fifteen classes, over two months, every one a different subject. Are you
 > going to build fifteen events by hand — and then do it again next spring?"
@@ -639,6 +674,9 @@ Cohort Detail page with the full class timeline]**
 > flow into their pipeline. One screen instead of an afternoon."
 
 ### WHEN PLANS CHANGE (10:45 – 11:15)
+
+**[PRODUCTION NOTE — 2026-12-18. Not filmed as a Part 2 cut: `14-cohorts-03-changes`
+films Reschedule and Shift remaining. Link it.]**
 
 > "And they will. Your SCBA instructor calls out. Weather kills a live-fire
 > night. Somebody joins two weeks late."
@@ -800,6 +838,15 @@ the demonstrated checkbox, and comment field._
 **[PRODUCTION NOTE — 2026-12-11. Line extended for the monthly training emails
 (#5095); keep the original if the take predates them.]**
 
+**[PRODUCTION NOTE 2026-12-18: filmed as `16-training-05-workflow`, with the
+extended monthly line. The callout runs as the closing card ("Weekly · Before
+events · After events · Monthly · Quarterly") rather than one step at a time,
+and each step plays over the screen it uses: the Overview, the Skills Testing
+templates, an accepted scorecard, the Compliance Matrix queue and Reports. The
+weekly review of submissions and shift reports is narrated over the
+administration areas rather than opened. It ends on an added line, "That's
+the rhythm. The system does the tracking, so your routine stays short."]**
+
 > "**Quarterly:** Generate compliance reports for the Chief and officers.
 > Review and update training requirements if state mandates have changed."
 
@@ -820,6 +867,12 @@ the demonstrated checkbox, and comment field._
 > your training, view the schedule."
 
 **[SCREEN: End card with subscribe, next video link, and playlist link]**
+
+**[PRODUCTION NOTE — 2026-12-18. Recorded as `16-training-06-wrap-up`, as title
+cards. "Script 15 / 11 / 14" are named by their series titles (Skills Testing,
+Building a Training Pipeline, Multi-Class Courses & Cohorts), and "RSVP" is
+"replying to events". "The Logbook automates…" is narrated as "The system
+handles…": the transcriber hears the product name as "law book".]**
 
 ---
 
@@ -851,6 +904,10 @@ the demonstrated checkbox, and comment field._
 ## AUGUST 14 RELEASE INSERTS — HONEST SKILL STATE AND LINKED SESSIONS
 
 ### Add to Skills Testing — 1:00
+
+**[PRODUCTION NOTE — 2026-12-18. Not filmed separately, per the note to keep Script 15
+canonical: the timer and two-examiner beats are `15-skills-04-conflict`, and
+the export beat is `6-member-08-your-scope`.]**
 
 > "A failed step can cost points without automatically failing the entire test;
 > critical criteria and the configured passing rule still control the result.
@@ -954,5 +1011,17 @@ test like the one behind the user guide's screenshots
 one attempt awaiting review. Details, including how each type is scored:
 docs/training/02-knowledge-tests.md. The member's side is in Script 06's
 December insert and short 8BX; do not repeat it here.]**
+
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`16-training-07-knowledge-tests`).
+Four differences from the beats above. Linked requirements, banks, draw quotas
+and retake rules are all set in the one **New knowledge test** form, not a
+separate settings step. A test's own passing score overrides every linked
+requirement's for an online attempt, so the take leaves **Passing score**
+blank and lets each requirement keep its own. Partial credit on a matching
+question is the question's points times the share matched — three of four
+right earns three quarters of the points, which is three only on a
+four-point question. And "Grade questions" is a screen-reader label; the
+on-screen steps are **Review attempt**, **Enter grade**, **Finalize
+attempt**, then **Finalize**.]**
 
 **EDITOR:** Add 1:00 and re-time Chapters 2–4 and the clip table.

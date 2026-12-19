@@ -12,6 +12,9 @@ live.
 
 ## Where did `/testing` go?
 
+<!-- video: 8ao-testing-module-vertical.mp4 -->
+<!-- /video -->
+
 If you were using the Testing Home before upgrading, it is gone until an
 administrator turns it on at **Settings → Modules → Testing Checklist**.
 
