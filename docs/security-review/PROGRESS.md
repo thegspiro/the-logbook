@@ -86,8 +86,9 @@ populated `node_modules` first, no lockfile change).
 
 **Next feature:** 09 (Medical screening (PHI)) — ⬜, once this PR merges.
 
-**PR (this pass, pass 23):** branch
-`claude/security-review-membership-pipeline-p23` (the plain
+**PR (this pass, pass 23):**
+[#5466](https://github.com/thegspiro/the-logbook/pull/5466) (branch
+`claude/security-review-membership-pipeline-p23` — the plain
 `claude/security-review-membership-pipeline` name, and the `-p22` variant,
 have both merged before for this same feature, so per CLAUDE.md Pitfall #24
 this pass used a new pass-numbered name). The race guard (`gh api
