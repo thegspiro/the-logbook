@@ -2048,11 +2048,14 @@ the page gains a **Request a visit or program** button under the list.
 
 #### The Minutes page _(2026-12-02)_
 
+<!-- video: 8ek-public-minutes-page-vertical.mp4 -->
+<!-- /video -->
+
 The Minutes page, headed **Meeting minutes**, lists the minutes your
 department has **posted publicly**, newest first, twenty to a page. Each set
 has its own page with what the public copy holds: attendance, sections,
-motions, action items, closed sessions (their reason and times only),
-election results and the adoption record.
+motions, action items, closed sessions (their reason, the authority for
+closing and the times only), election results and the adoption record.
 
 Two switches must both be on. The website's **Show the Minutes page** can
 hide minutes from the website; it cannot show any the department holds back.

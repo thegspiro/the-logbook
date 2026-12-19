@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-325 videos, 0 with a link.
+326 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -625,6 +625,9 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8ej-history-stations-vertical.mp4`: Every Firehouse, Past and Present
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Stations _(2026-12-07)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Stations _(2026-12-07)_
+- `8ek-public-minutes-page-vertical.mp4`: Put Your Minutes on the Website
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Minutes page _(2026-12-02)_
+  - Placed in [Public-Website.md](../wiki/Public-Website.md) › What is on it
 - `8f-new-member-vertical.mp4`: Add a New Member
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Adding Members
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor

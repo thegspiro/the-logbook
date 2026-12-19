@@ -115,7 +115,7 @@ export const PublishingSettingsPanel: React.FC<MinutesSettingsPanelProps> = ({ s
         disabled={disabled}
         onChange={setPublicPosting}
         title="Also post a public copy on the public minutes page"
-        help="Anyone with the link can read it, without signing in. The public copy is narrower than the printed one: attendance is counts and officers present, individual votes and discussion notes are left out, closed sessions show the reason and authority only, and attachments are not linked."
+        help="Anyone with the link can read it, without signing in. The public copy is narrower than the printed one: attendance is counts and officers present, individual votes and discussion notes are left out, closed sessions show the reason, authority and times only, and attachments are not linked."
       />
 
       <fieldset className="border-theme-surface-border space-y-3 rounded-md border p-3">

@@ -286,8 +286,8 @@ default**:
   note naming the version it replaced.
 - The **public copy is narrower than the PDF**: attendance as counts plus the
   officers present, sections, motions with mover, seconder and result, action
-  items, closed sessions as reason and times only, election counts, and the
-  adoption line. It leaves out the roll, individual votes, discussion notes,
+  items, closed sessions as reason, legal basis and times only, election
+  counts, and the adoption line. It leaves out the roll, individual votes, discussion notes,
   attachments and library links.
 - The public copy can be taken down without touching the library copy.
 - The public page answers only on a deployment that hosts **exactly one**

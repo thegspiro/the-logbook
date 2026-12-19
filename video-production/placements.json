@@ -3006,6 +3006,16 @@
       "heading": "## Stations _(2026-12-07)_"
     }
   ],
+  "8ek-public-minutes-page": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### The Minutes page _(2026-12-02)_"
+    },
+    {
+      "file": "wiki/Public-Website.md",
+      "heading": "## What is on it"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

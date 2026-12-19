@@ -7782,3 +7782,86 @@ render, so the opening says "fire station", and "like the number, the
 address" as "they'd address", so that line says "its number, its address".
 49 seconds of footage, 53 with the end card.]**
 
+---
+
+## SHORT 8EK: Put Your Minutes on the Website
+
+**Length:** 60 seconds
+**Extracted From:** Standalone (Administration → Public Website, Minutes page
+section; Minutes Settings → Publishing)
+**Audience:** Website administrators, secretaries, officers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Administration → **Public Website**, the **Minutes page**
+section; **Show the Minutes page** switched on.]**
+
+> "Want your meeting minutes on the department's website? In Public Website
+> settings, turn on Show the Minutes page."
+
+**[0:06 — SCREEN: The note under it: "Your department does not post its
+minutes publicly, so this page is not on the website whatever this switch
+says. That is decided in the Minutes settings, under public posting."
+**Save changes**; "Saved. The website is published."; the note is still
+there.]**
+
+> "A note says the department does not post its minutes publicly, so the page
+> stays off whatever this switch says. Save changes anyway."
+
+**[0:18 — SCREEN: **Minutes Settings** → **Publishing**; **Also post a public
+copy on the public minutes page** ticked.]**
+
+> "That choice lives in Minutes Settings, under Publishing. Tick Also post a
+> public copy on the public minutes page."
+
+**[0:25 — SCREEN: **Save**; "Publishing settings saved". Back on Public
+Website, the Minutes page section with the switch on and no note.]**
+
+> "Press Save. Back in Public Website settings, the note is gone, because both
+> switches are now on."
+
+**[0:35 — SCREEN: The visitor's **Meeting minutes** page: Annual Meeting,
+then two Monthly Business Meetings, the middle one reading "These minutes are
+being corrected."]**
+
+> "Visitors now find Meeting minutes, newest meeting first. One set here is
+> marked as being corrected."
+
+**[0:41 — SCREEN: The Annual Meeting's own page: **Attendance** (counts and
+officers present), the sections, **Motions**, **Action items**.]**
+
+> "Each set has its own page: attendance, the sections, then motions and
+> action items."
+
+**[0:50 — SCREEN: **Closed sessions** (reason, "Authority: …", "From … to
+…"), the **Officer Election** result, **Adoption**.]**
+
+> "Closed sessions show only their reason, authority and times. Then come
+> election results and the adoption record."
+
+**Production:** new footage. Needs **settings.manage** (Public Website, and
+saving Minutes Settings) and **minutes.manage** (Minutes Settings), with the
+Public Information and Meeting Minutes modules on and the website published.
+The website's pages are the backend's `/minutes` and `/minutes/{copy_id}`
+handlers (`backend/app/api/public/site.py`); a public copy is the printed
+copy narrowed by `narrow_for_public` (`backend/app/utils/minutes_public.py`).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ek-public-minutes-page`). The
+website starts published with the Minutes page off and public posting off.
+The capture asserts the website PUT carries `show_minutes: true` with every
+other switch as it was, and that `PublicSiteSettingsUpdate` accepts it; and
+that the Minutes Settings save sends exactly `{minutes: {public_posting:
+true, executive_library_publishing: false, executive_public_posting: false}}`
+to `PATCH /organization/settings`, accepted by `OrganizationSettingsUpdate`.
+The visitor's pages are the handlers' own output (minutes_pages.py), with
+three sets given as printed-copy data and narrowed by `narrow_for_public`;
+before the switches are on, the list and a set's page are asserted to be Not
+Found, and afterwards the closed session's participant and summary, an
+individual vote and the discussion notes in the printed data are asserted
+absent. The planned "reason and times only" (the handbook's and wiki's
+wording) is filmed as "reason, authority and times": the public copy keeps
+the closed session's legal basis, printed as "Authority: …". The set's
+page reads statuses as words ("Passed · Vote 19-2", "— Pending"), and the
+Publishing help text on screen reads "closed sessions show the reason,
+authority and times only"; the capture asserts both. Withdrawing a copy and
+executive-session minutes are not filmed. 57 seconds of footage, 60
+with the end card.]**

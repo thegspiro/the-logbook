@@ -14,6 +14,9 @@ Settings**, and both need the **Public Information** module.
 
 ## What is on it
 
+<!-- video: 8ek-public-minutes-page-vertical.mp4 -->
+<!-- /video -->
+
 Nine pages, in menu order: **Home**, **About**, **History**, **Events**,
 **News**, **Minutes**, **Join us**, **Support us** and **Contact**. Every page
 but Home has its own switch. There are no custom pages, formatted text or
