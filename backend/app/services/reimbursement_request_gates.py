@@ -154,30 +154,31 @@ async def _year_totals(
     )
     paid_by: dict[str, Decimal] = {}
     # Locking reads, as above: a void committing meanwhile is seen.
-    for payout_id, amount in (
-        await db.execute(
-            select(ExpenseReport.reimbursement_payout_id, ExpenseReport.total_amount)
-            .where(
-                ExpenseReport.organization_id == request.organization_id,
-                ExpenseReport.status == ExpenseReportStatus.PAID,
-                ExpenseReport.reimbursement_payout_id.in_(lapsed_stages),
-            )
-            .with_for_update()
+    reports = await db.execute(
+        select(ExpenseReport.reimbursement_payout_id, ExpenseReport.total_amount)
+        .where(
+            ExpenseReport.organization_id == request.organization_id,
+            ExpenseReport.status == ExpenseReportStatus.PAID,
+            ExpenseReport.reimbursement_payout_id.in_(lapsed_stages),
         )
-    ).all() + (
-        await db.execute(
-            select(CheckRequest.reimbursement_payout_id, CheckRequest.amount)
-            .where(
-                CheckRequest.organization_id == request.organization_id,
-                CheckRequest.status == CheckRequestStatus.ISSUED,
-                CheckRequest.reimbursement_payout_id.in_(lapsed_stages),
-            )
-            .with_for_update()
+        .with_for_update()
+    )
+    checks = await db.execute(
+        select(CheckRequest.reimbursement_payout_id, CheckRequest.amount)
+        .where(
+            CheckRequest.organization_id == request.organization_id,
+            CheckRequest.status == CheckRequestStatus.ISSUED,
+            CheckRequest.reimbursement_payout_id.in_(lapsed_stages),
         )
-    ).all():
-        paid_by[str(payout_id)] = paid_by.get(str(payout_id), Decimal("0")) + Decimal(
-            str(amount)
-        )
+        .with_for_update()
+    )
+    payments: list[tuple[Optional[str], Decimal]] = [
+        (payout_id, amount) for payout_id, amount in reports.all()
+    ] + [(payout_id, amount) for payout_id, amount in checks.all()]
+    for payout_id, amount in payments:
+        if payout_id is None:
+            continue
+        paid_by[payout_id] = paid_by.get(payout_id, Decimal("0")) + Decimal(str(amount))
     paying_requests = set()
     if paid_by:
         paying_requests = set(

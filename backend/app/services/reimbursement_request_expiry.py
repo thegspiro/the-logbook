@@ -89,20 +89,27 @@ def held_to_deadline(request: ReimbursementRequest) -> bool:
     )
 
 
+def _deadline(request: ReimbursementRequest) -> Optional[date]:
+    """The deadline the request is held to now, or None."""
+    return request.completion_due_on if held_to_deadline(request) else None
+
+
 def is_past_due(request: ReimbursementRequest, today: date) -> bool:
-    return held_to_deadline(request) and today > request.completion_due_on
+    due = _deadline(request)
+    return due is not None and today > due
 
 
 def extension_refusal(
     request: ReimbursementRequest, new_due_on: date, today: date
 ) -> Optional[str]:
     """Why this extension cannot be given, or None."""
-    if not held_to_deadline(request):
+    due = _deadline(request)
+    if due is None:
         return (
             "Only an approved request with a deadline and no completion claim "
             "sent yet can have its deadline extended"
         )
-    if new_due_on <= request.completion_due_on:
+    if new_due_on <= due:
         return "The new deadline must be later than the current one"
     if new_due_on <= today:
         return "The new deadline must be after today"
@@ -211,9 +218,9 @@ async def _payment_under_way(db: AsyncSession, org_id: str, stage_ids: list) -> 
 def reminder_due(request: ReimbursementRequest, today: date) -> bool:
     """From 14 days before the deadline through the deadline itself, once
     per deadline."""
-    if not held_to_deadline(request):
+    due = _deadline(request)
+    if due is None:
         return False
-    due = request.completion_due_on
     return (
         due - timedelta(days=REMINDER_DAYS) <= today <= due
         and request.completion_reminder_sent_for != due
