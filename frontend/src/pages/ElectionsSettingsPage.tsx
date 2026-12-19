@@ -40,6 +40,7 @@ import {
   MEETING_KIND_LABELS,
   MEETING_KINDS,
   OWN_DEFAULTS_FIELD,
+  meetingTypesPhrase,
   type OwnDefaultsKind,
 } from '../modules/elections/eligibilityRules';
 import { EligibilityDefaultsEditor } from '../modules/elections/components/EligibilityDefaultsEditor';
@@ -404,7 +405,7 @@ export const ElectionsSettingsPage: React.FC = () => {
                           </td>
                           <td data-label="Tier attendance rule" className="text-theme-text-primary py-2">
                             {tier.voting_eligible && tier.requires_meeting_attendance && tier.min_attendance_pct > 0
-                              ? `${tier.min_attendance_pct}% of meetings over ${tier.attendance_period_months} months`
+                              ? `${tier.min_attendance_pct}% of ${meetingTypesPhrase(tier.meeting_types)} over ${tier.attendance_period_months} months`
                               : 'None'}
                           </td>
                         </tr>
