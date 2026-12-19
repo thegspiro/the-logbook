@@ -548,6 +548,9 @@ _(2026-11-21, #4531)_.
 
 ### The shift detail panel
 
+<!-- video: 8cp-trainers-for-other-seats-vertical.mp4 -->
+<!-- /video -->
+
 <!-- video: 09-pipelines-officer-05-training-seats.mp4 -->
 <!-- /video -->
 

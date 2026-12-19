@@ -642,6 +642,9 @@ Closing times in these emails use your department's time zone.
 
 ### Cancelling or deleting a window _(2026-12-12)_
 
+<!-- video: 8cr-cancel-or-delete-window-vertical.mp4 -->
+<!-- /video -->
+
 A window you no longer want can be called off from its row. Which button you
 get depends on whether the window ever took an order:
 

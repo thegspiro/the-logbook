@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-278 videos, 0 with a link.
+281 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -479,6 +479,14 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8co-who-sees-a-sheet-vertical.mp4`: Who Can See a Skill Sheet
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Building a skill sheet
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Who can see a sheet _(2026-12-12)_
+- `8cp-trainers-for-other-seats-vertical.mp4`: A Trainer for Your Rescue Swimmer Seat
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › The shift detail panel
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Trainers for other seats _(2026-12-11)_
+- `8cq-daily-clearance-digest-vertical.mp4`: Who Is Scheduled but Not Cleared
+  - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Daily Clearance Digest _(2026-12-15)_
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
+- `8cr-cancel-or-delete-window-vertical.mp4`: Cancel a Store Window, or Delete It
+  - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Cancelling or deleting a window _(2026-12-12)_
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)

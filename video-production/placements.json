@@ -2540,6 +2540,32 @@
       "heading": "## Building a skill sheet"
     }
   ],
+  "8cp-trainers-for-other-seats": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "#### Trainers for other seats _(2026-12-11)_"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### The shift detail panel"
+    }
+  ],
+  "8cq-daily-clearance-digest": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Daily Clearance Digest _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 1a. Duty clearance and standards _(2026-12-14)_"
+    }
+  ],
+  "8cr-cancel-or-delete-window": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Cancelling or deleting a window _(2026-12-12)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

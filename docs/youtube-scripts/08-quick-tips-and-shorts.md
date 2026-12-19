@@ -3985,3 +3985,228 @@ shows, which is asserted rather than filmed (it sits below **Notes**), and no
 test is created. The read-only **View** page names the third option **Assigned
 Only** and the templates list badges it **Assigned**, not the builder's
 **Assigned Members Only**.]**
+
+---
+
+## SHORT 8CP: A Trainer for Your Rescue Swimmer Seat
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (Handbook 3, Trainers for other seats, 2026-12-11)
+**Audience:** Scheduling officers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Scheduling Settings → **General**, scrolled down past
+**Position Names** to the **Seat trainers** card.]**
+
+> "Driver and officer seats come with a trainer rule. Any other seat can have
+> one too. In Scheduling Settings, General, find the Seat trainers card."
+
+**[0:09 — SCREEN: **Driver/Operator trainer card**: **Driver Trainer**;
+**Officer trainer card**: **Officer Trainer**; then, at the foot of the list,
+the department's own seat: **Rescue Swimmer trainer card**: **No trainer
+card**.]**
+
+> "Driver Operator and Officer start with Driver Trainer and Officer Trainer.
+> Your own Rescue Swimmer seat has no trainer card yet."
+
+**[0:17 — SCREEN: **Rescue Swimmer Trainer** chosen, from the department's own
+qualifications.]**
+
+> "Choose Rescue Swimmer Trainer, one of your department's own qualifications.
+> A trainer must still be qualified for the seat itself."
+
+**[0:25 — SCREEN: The **Save Settings** bar at the foot of General; "Settings
+saved".]**
+
+> "Scroll down and tap the Save Settings button."
+
+**[0:28 — SCREEN: Rescue 1's day shift, **Training seats**; **Rescue Swimmer
+training seat** ticked; a **Rescue Swimmer (training)** seat appears with
+"Rescue Swimmer trainer needed. No designated trainer is in the Rescue Swimmer
+seat."]**
+
+> "On a shift, tick Rescue Swimmer training seat. The shift now says a Rescue
+> Swimmer trainer is needed."
+
+**[0:35 — SCREEN: The open **Rescue Swimmer** seat on the crew board,
+**Assign**; Casey Morgan picked and **Assign** tapped; "Member assigned".]**
+
+> "Only members with the trainer card can sign up for the real seat. Assign
+> Casey Morgan, who holds it."
+
+**[0:42 — SCREEN: Under the training seat, "Rescue Swimmer trainer: Casey
+Morgan"; the notice is gone.]**
+
+> "The notice clears, and the shift names Casey as the trainer."
+
+**Production:** new footage. The department's own **Rescue Swimmer** seat
+lists its own **Rescue Swimmer** qualification under **Certifications that
+qualify**, and **Rescue Swimmer Trainer** is a second department
+qualification. Lee Nakamura, already in the other Rescue Swimmer seat, holds
+Rescue Swimmer but not the trainer card, so the notice shows; Casey Morgan
+holds both. Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cp-trainers-for-other-seats`).
+Runs 55 seconds with the end card, a little over the 50 planned. The card
+lists **Officer trainer card** above **Driver/Operator trainer card**, then
+every other built-in seat (Firefighter, EMT, Probationary, Volunteer, Captain,
+Lieutenant, Other) on **No trainer card**, with the department's own **Rescue
+Swimmer** last; the qualification picker groups **Built-in** and **This
+department's own**. The capture asserts three writes: `PUT
+/scheduling/shift-settings` with `trainerQualifications` of `driver:
+"driver_trainer"`, `officer: "officer_trainer"` and `rescue_swimmer:
+"dept_rescue_swimmer_trainer"`, everything else as stored; `PUT
+/scheduling/shifts/<shift>/training-seats` with `positions:
+["rescue_swimmer"]`; and the assignment `POST` with Casey's id and `position:
+"rescue_swimmer"`. The officer assigns Casey rather than Casey signing up, so
+the signup rule in the narration is stated, not shown. The shift's
+`trainer_needed` and `trainer_name` are mocked as `_add_training_trainers`
+computes them; no trainee is seated, so no evaluator offer appears.]**
+
+---
+
+## SHORT 8CQ: Who Is Scheduled but Not Cleared
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (Handbook 13, Daily Clearance Digest, 2026-12-15)
+**Audience:** Medical officers, scheduling officers, chiefs
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Scheduling Settings → **General**, scrolled down to the
+**Medical clearance** card.]**
+
+> "Who is on the schedule but won't be medically cleared? A morning email can
+> tell you. In Scheduling Settings, General, find the Medical clearance card."
+
+**[0:08 — SCREEN: **Enforcement** moved from **Off** to **Warn**; under
+**Seats that need clearance**, **Driver/Operator** ticked.]**
+
+> "The email needs Warn or Block. Choose Warn, then tick the seats that need
+> clearance. Here, Driver Operator."
+
+**[0:15 — SCREEN: **Save Settings**; "Settings saved".]**
+
+> "Scroll down and tap the Save Settings button."
+
+**[0:21 — SCREEN: Communications → **Email Templates**, **Medical Clearance
+Digest** picked under Training & Certifications; the editor's heading with
+its description and the **Active** switch.]**
+
+> "Each morning at about six twenty, everyone who can view medical screening
+> gets the Medical Clearance Digest. Its wording is in Email Templates."
+
+**[0:30 — SCREEN: **Preview**: the subject "Scheduled members who need
+medical clearance (1)", the heading **Medical Clearance for Upcoming
+Shifts**, a greeting to the officer.]**
+
+> "Tap the Preview tab. It lists the members in those seats over the next
+> fourteen days who will not be cleared on the day of their shift."
+
+**[0:37 — SCREEN: The sample line: Alex Johnson, a date a week out, Driver/Operator.]**
+
+> "Each line is the member, the date and the seat. Never the requirement or a
+> result."
+
+**[0:43 — SCREEN: Back on **Edit**, the **Active** switch beside **Reset**.]**
+
+> "On a day with nobody to list, nothing is sent. To stop it for the whole
+> department, switch this email off."
+
+**Production:** new footage. Needs **scheduling.manage** for the settings,
+**settings.manage** for Email Templates and **medical_screening.view** to
+change a medical screening template. The settings start at the server's
+defaults (Off, no seat). The template and its preview are the backend's own:
+the shipped default from `DEFAULT_TEMPLATE_DEFS` and the preview the preview
+endpoint renders from the sample context. Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cq-daily-clearance-digest`).
+The seat is labelled **Driver/Operator** on the Medical clearance card, so the
+narration says "Driver Operator". Save Settings is asserted to `PUT
+/scheduling/shift-settings` with the defaults plus
+`medicalClearanceEnforcement: "warn"` and `medicalClearancePositions:
+["driver"]`. The template row and the preview come from
+`video-production/shorts/8cq-daily-clearance-digest/digest.py`, which runs
+`live_sample_context`, `EmailTemplateService.render`, the appearance step and
+the CSS inliner as `preview_email_template` does, for the signed-in officer
+and the `.invalid` link origin; each preview request is asserted to carry the
+stored subject and body unedited. The preview shows the shipped sample: one
+member, so the subject reads "(1)". The sample's seat read "Driver" while a
+real digest prints the seat's label ("Driver/Operator", `position_label`); the
+sample was corrected to the label before the final render. The switch is shown, not pressed. Not shown: the
+**Medical Clearance Digest** rule on **Notification Rules**, and each
+recipient's own opt-out under **Scheduling officer duties** in **My Account →
+Notifications**.]**
+
+---
+
+## SHORT 8CR: Cancel a Store Window, or Delete It
+
+**Length:** 45 seconds
+**Extracted From:** Script 13, Order Windows (Handbook 18, Cancelling or
+deleting a window, 2026-12-12)
+**Audience:** Quartermasters, store managers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Department Store → **Order Windows**: **Winter hoodie
+orders** (Open, 6 orders) with **Cancel window** in its row, and **Spring
+hats** (Draft, 0 orders) below it.]**
+
+> "Calling off a store order window? The button you get depends on whether
+> the window ever took an order."
+
+**[0:05 — SCREEN: Spring hats' row: **Delete**. The confirmation "Delete
+Spring hats?" — "This window has no orders, so it is removed entirely." —
+with **Keep window** and **Delete window**; **Delete window**, "Spring hats
+deleted", and the row is gone.]**
+
+> "Spring hats never took one, so it shows Delete. Tap it, then Delete
+> window, and it is gone for good."
+
+**[0:12 — SCREEN: Winter hoodie orders' row: **Cancel window**. The
+confirmation "Cancel Winter hoodie orders?" opens.]**
+
+> "Winter hoodies has orders, so it shows Cancel window instead. That stays
+> true even when every order was already cancelled."
+
+**[0:20 — SCREEN: Hold on the confirmation's text: "If any order has a
+payment recorded or a payment report waiting, nothing is cancelled and you are
+told which orders to refund or settle first."]**
+
+> "If an open order has a payment recorded, or a payment report waiting,
+> nothing is cancelled. Refund or settle those first."
+
+**[0:27 — SCREEN: **Cancel window**; "Winter hoodie orders cancelled".]**
+
+> "Then choose Cancel window. Every open order is cancelled, and each member
+> is emailed. Fulfilled orders stay as they are."
+
+**[0:35 — SCREEN: The row reads **Cancelled**, 0 orders, with only **Tally**
+and **Edit** left.]**
+
+> "The window now reads Cancelled, and it can't be reopened."
+
+**[0:39 — SCREEN: **My Orders** → **Settled orders**: ORD-2026-0214, "Winter
+hoodie orders · 1 item · cancelled", opened to show **Cancelled** and no
+balance due.]**
+
+> "On My Orders, the member finds the order under Settled orders, marked
+> cancelled, with no balance due."
+
+**Production:** new footage (2026-12-12). Needs **storefront.manage**. One
+window that has taken orders and one that never has; the member's order is
+one of the cancelled window's. Every name and number is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cr-cancel-or-delete-window`).
+The money refusal is not acted out: the confirmation itself states it, and the
+shot holds on that sentence while the narration says it. Delete is asserted
+to send `DELETE /store/windows/win-spring`, and Cancel window to `POST
+/store/windows/win-winter/cancel` with an empty body (`{}`). After the cancel
+the row shows 0 orders, $0.00 sold and $0.00 outstanding, because the list's
+rollup (`_order_rollup`) leaves cancelled orders out; `hasOrders` stays true,
+so the row offers neither **Cancel window** nor **Delete**. The members'
+email is narrated, not shown; it goes only while **Status changes** is on in
+Store Settings. My Orders does not print the reason "The order window was
+cancelled" (only the staff order detail does); the member's card also keeps
+its **Unpaid** payment badge beside **Cancelled**, since cancelling leaves the
+payment status alone. The member's view is the signed-in account's own My
+Orders, reached by an in-app navigation.]**

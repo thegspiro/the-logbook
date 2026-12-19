@@ -34,7 +34,8 @@ chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
 - For the videos that run backend code, a Python with the backend's packages
   (`backend/requirements.txt`): the guides `04-chief-22-evaluations`,
   `16-training-04-evaluations` and `16-compliance-05-monthly-emails`, and the
-  shorts `8ck-support-page` and `8cn-preview-website`. Their captures grade
+  shorts `8ck-support-page`, `8cn-preview-website` and
+  `8cq-daily-clearance-digest`. Their captures grade
   forms or render emails and public pages with the backend's own code instead
   of a copy of it. Set `VIDEO_BACKEND_PYTHON` to that interpreter (it defaults
   to `python3`; a relative path is read from the directory you run

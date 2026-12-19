@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CP",
+  "title": "A Trainer for Your Rescue Swimmer Seat",
+  "callout": "Scheduling Settings → General → Seat trainers",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Driver and officer seats come with a trainer rule. Any other seat can have one too. In Scheduling Settings, General, find the Seat trainers card.",
+      "caption": "Settings → General → Seat trainers"
+    },
+    {
+      "id": "defaults",
+      "say": "Driver Operator and Officer start with Driver Trainer and Officer Trainer. Your own Rescue Swimmer seat has no trainer card yet.",
+      "caption": "Rescue Swimmer: No trainer card"
+    },
+    {
+      "id": "choose",
+      "say": "Choose Rescue Swimmer Trainer, one of your department's own qualifications. A trainer must still be qualified for the seat itself.",
+      "caption": "Rescue Swimmer Trainer"
+    },
+    {
+      "id": "save",
+      "say": "Scroll down and tap the Save Settings button.",
+      "caption": "Save Settings"
+    },
+    {
+      "id": "tick",
+      "say": "On a shift, tick Rescue Swimmer training seat. The shift now says a Rescue Swimmer trainer is needed.",
+      "caption": "Rescue Swimmer trainer needed"
+    },
+    {
+      "id": "assign",
+      "say": "Only members with the trainer card can sign up for the real seat. Assign Casey Morgan, who holds it.",
+      "caption": "Assign a card holder to the real seat"
+    },
+    {
+      "id": "named",
+      "say": "The notice clears, and the shift names Casey as the trainer.",
+      "caption": "Rescue Swimmer trainer: Casey Morgan"
+    }
+  ]
+}

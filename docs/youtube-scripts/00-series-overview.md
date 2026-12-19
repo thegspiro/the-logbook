@@ -231,6 +231,9 @@ services.
 | 8cm | Why a Shift Isn't on Your Schedule                                                     | Standalone    |
 | 8cn | Preview Your Website Before It Goes Live                                               | Standalone    |
 | 8co | Who Can See a Skill Sheet                                                              | Standalone    |
+| 8cp | A Trainer for Your Rescue Swimmer Seat                                                 | Standalone    |
+| 8cq | Who Is Scheduled but Not Cleared                                                       | Standalone    |
+| 8cr | Cancel a Store Window, or Delete It                                                    | Script 13     |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

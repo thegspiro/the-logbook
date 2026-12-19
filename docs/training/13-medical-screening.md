@@ -1255,6 +1255,9 @@ email once, not three emails on one morning.
 
 ### Daily Clearance Digest _(2026-12-15)_
 
+<!-- video: 8cq-daily-clearance-digest-vertical.mp4 -->
+<!-- /video -->
+
 **Who receives it:** every current member who can view medical screening.
 
 When your department marks seats that need medical clearance (see

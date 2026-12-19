@@ -2253,6 +2253,9 @@ training seats they already hold on future shifts. Move or remove them by hand
 
 #### Trainers for other seats _(2026-12-11)_
 
+<!-- video: 8cp-trainers-for-other-seats-vertical.mp4 -->
+<!-- /video -->
+
 Any seat can have a trainer, not only the driver's and the officer's. Your
 department chooses which qualification makes a member a seat's trainer. That
 qualification is the seat's **trainer card**.
