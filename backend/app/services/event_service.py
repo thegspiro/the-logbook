@@ -4929,7 +4929,12 @@ class EventService:
         )
         if check_out and not check_in and times_touched:
             tapped_in = self._credited_tap_check_in_time(event, rsvp)
-            if tapped_in is not None and self._as_utc(check_out) <= tapped_in:
+            check_out_utc = self._as_utc(check_out)
+            if (
+                tapped_in is not None
+                and check_out_utc is not None
+                and check_out_utc <= tapped_in
+            ):
                 return None, "Check-out must be after check-in"
 
         # A correction to one time stores no minutes: it is credited when read
