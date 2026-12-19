@@ -347,6 +347,21 @@ describe('electionService', () => {
       await assertion;
     });
 
+    it('drops a result that arrives after the page was left', async () => {
+      // Sign-out unmounts the page while the status check is in flight; the
+      // result names recipients and must not be shown on the sign-in screen.
+      let cancelled = false;
+      mockGet.mockImplementationOnce(() => {
+        cancelled = true;
+        return Promise.resolve({ data: { id: 'job-1', status: 'failed', result: null, error: 'Bounced: a member' } });
+      });
+
+      const pending = electionService.waitForBallotSendJob('el1', 'job-1', () => cancelled);
+      await vi.runAllTimersAsync();
+
+      await expect(pending).resolves.toBeNull();
+    });
+
     it('rides out a dropped status check rather than reporting the send as failed', async () => {
       mockGet
         .mockRejectedValueOnce(new Error('Network Error'))

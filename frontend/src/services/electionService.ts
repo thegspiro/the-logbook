@@ -255,6 +255,7 @@ export const electionService = {
         job = await electionService.getBallotSendJob(electionId, jobId);
         consecutiveFailures = 0;
       } catch {
+        if (isCancelled()) return null;
         consecutiveFailures += 1;
         if (consecutiveFailures >= BALLOT_SEND_POLL_MAX_FAILURES) {
           throw new Error(
@@ -263,6 +264,11 @@ export const electionService = {
         }
         continue;
       }
+      // Checked again after the request as well as before it: a member who
+      // signs out (or leaves the page) while a status check is in flight
+      // unmounts the page, and the result names the recipients it missed —
+      // shown then, it would sit on the sign-in screen of a shared computer.
+      if (isCancelled()) return null;
       if (job.status === BallotSendJobStatus.COMPLETED && job.result) return job.result;
       if (job.status === BallotSendJobStatus.FAILED) {
         throw new Error(job.error || 'The ballot send failed.');
