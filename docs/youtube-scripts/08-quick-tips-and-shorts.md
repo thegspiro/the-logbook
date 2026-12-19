@@ -5091,3 +5091,156 @@ it again, and asserts the link is gone (the handbook's "Opening another report
 clears the link"). On a phone the four buttons and **Open the sheet** wrap
 over three rows, with the report's close button on a row of its own. Runs 50
 seconds with the end card.]**
+
+---
+
+## SHORT 8DE: Postpone an Event, Keep the RSVPs
+
+**Length:** 45 seconds
+**Extracted From:** Script 4, Chapter 3 (Managing Events), and the handbook's
+"Postponing an event to a new time" (2026-11-10)
+**Audience:** Officers who manage events (**events.manage**)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Tonight's **Ladder Drill** on a phone, check-in already
+open.]**
+
+> "Ice storm tonight, but the drill still has to happen? Don't cancel it.
+> Postpone it."
+
+**[0:05 — SCREEN: Tap **More**; under **Change status**, tap **Postpone
+Event**.]**
+
+> "On the event page, open More, and under Change status, choose Postpone
+> Event."
+
+**[0:11 — SCREEN: The dialog's warning: "RSVPs are kept. Check-ins and
+corrected times recorded so far are cleared, so attendance starts afresh at
+the new time." and "1 member is checked in now and will need to check in
+again."]**
+
+> "RSVPs are kept. Check-ins so far are cleared, and the hours they earned come
+> off. One member here will need to check in again."
+
+**[0:20 — SCREEN: **New start** and **New end** moved a week on, same times;
+a **Reason** typed.]**
+
+> "Pick the new start and the new end, and give a reason of at least ten
+> characters."
+
+**[0:27 — SCREEN: The ticked box **Tell members who RSVP'd Going or Maybe,
+with the old and new time**.]**
+
+> "Leave the box ticked. Members who said Going or Maybe, and the waitlist, get
+> a notice and an email with the old time, the new time and the reason."
+
+**[0:36 — SCREEN: Tap **Postpone Event**: "Event postponed", the
+**Postponed** badge beside the title, and "Postponed from _original time_ —
+_reason_" under the date.]**
+
+> "Tap Postpone Event. The page shows Postponed, with the original time and
+> the reason, and reminders go out again for the new date."
+
+**Production:** new footage (2026-11-10, `EventPostponeModal` and
+`handlePostponeEvent` in `EventDetailPage`; `POST /events/{id}/postpone` in
+`backend/app/api/v1/endpoints/events.py`, `EventService.postpone_event` and
+`_notify_postponement`). The menu is the **events.manage** More menu. Every
+name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8de-postpone-an-event`).
+Recorded as an events manager in a Central-time department, the browser's
+clock fixed at 5:45 PM: the drill starts at 6:30 PM, check-in opened at 5:30,
+and one of the four members going is checked in, so the warning names one
+member. Seven RSVPs (four Going, two Maybe, one Not Going). Only the dates
+change; the times stay 6:30 to 8:30 PM. **Postpone Event** is asserted to POST
+`/events/evt-ladder-drill/postpone` with exactly `new_start_datetime` and
+`new_end_datetime` (the new times in UTC), the trimmed `reason` and
+`send_notifications: true`, and the button is asserted disabled until the
+reason reaches ten characters. The page then reads the event as
+`postpone_event` leaves it. The waitlist is said in the narration though the
+box's label names only Going and Maybe, as the handbook notes
+(`members_to_tell_of_a_change`); no waitlisted member is on screen. The RSVP
+deadline carrying over is not filmed: this drill has none. The first take
+found the page re-reading only the event after the save, so its summary kept
+**Checked In 1** until a reload; it now re-reads the RSVPs and the summary
+too, fixed in the same change, and the short was filmed again with that
+re-read asserted.]**
+
+---
+
+## SHORT 8DF: Approve Donor Names Before They Go Public
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Approving donor names"
+(2026-12-06) and "When names are waiting" (2026-12-07), Grants & Fundraising)
+**Audience:** Fundraising managers (**Manage fundraising**)
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Fundraising Campaigns** on a phone. The note at the top:
+"4 donor names are waiting for review in 2 campaigns. A name is not shown on
+the public website until it is approved: open **Public website** on a
+campaign marked below." Rescue Equipment Fund's card, **Marked for the public
+website**, with a **3 names to review** badge beside **Public website**.]**
+
+> "A donor's name is free text, so no name reaches your public website until
+> someone reads it. The Campaigns page says how many are waiting."
+
+**[0:08 — SCREEN: Tap **Public website**. The dialog's **Donors** choices,
+**Show the names you have approved** selected.]**
+
+> "Tap Public website on a campaign with a badge. Under Donors, it is set to
+> show the names you have approved."
+
+**[0:15 — SCREEN: **Names to review**: "3 names are waiting for review.", each
+name with "Gift of" and its date and a **Waiting for review** badge; Lena
+Alvarez, approved earlier, at the foot.]**
+
+> "Below, under Names to review, each gift's name has its date and a badge,
+> like Waiting for review."
+
+**[0:22 — SCREEN: Tap **Decline** on "Free pizza for B shift". It reads
+**Declined** and offers **Approve** again.]**
+
+> "A name that should never be published? Press Decline. Each decision is saved
+> the moment you make it, not with the Save button."
+
+**[0:30 — SCREEN: Tick **Select all waiting** ("2 selected"), tap **Approve
+selected**: "2 names approved", and "Every name has been reviewed."]**
+
+> "For the rest, tick Select all waiting, then tap Approve selected."
+
+**[0:35 — SCREEN: The approved names, each with **Stop showing**.]**
+
+> "An approved name can be taken down again with Stop showing. The website
+> lists the names alphabetically, never with an amount."
+
+**[0:42 — SCREEN: **Cancel** closes the dialog. The note now reads "1 donor
+name is waiting for review in 1 campaign."; the badge is gone from Rescue
+Equipment Fund.]**
+
+> "Close the dialog, and the count at the top goes down. Fundraising managers
+> also get a daily email when new names are waiting."
+
+**Production:** new footage (2026-12-06/07, `CampaignPublicWebsiteControl`,
+`CampaignPublicNamesReview` and the note in `CampaignsPage`;
+`GET /grants/public-names/waiting`, `GET`/`PUT
+/grants/campaigns/{id}/public-names[/{donation_id}]` and `POST
+/grants/campaigns/{id}/public-names/decisions` in
+`backend/app/api/v1/endpoints/grants.py`, the rules in
+`backend/app/services/campaign_public_names.py`, the email in
+`backend/app/services/grant_reminder_notifications.py`). Needs
+**fundraising.manage**. The public website itself is not shown.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8df-approving-donor-names`).
+**Decline** is asserted to PUT `/grants/campaigns/cmp-rescue/public-names/
+don-pizza` with exactly `{ name: "Free pizza for B shift", decision:
+"declined" }` (the text the reviewer was shown, which the server checks), and
+**Approve selected** to POST `.../public-names/decisions` with exactly
+`{ decision: "approved", names: [{ donationId, name }, ...] }` for Maple
+Street Hardware and The Okafor Family; no other campaign write is sent, and
+**Cancel** saves nothing. Each decision re-reads the waiting count, so the
+note on the page is already down when the dialog closes. The first take
+showed a waiting row's **Approve** and **Decline** buttons beside the name on a
+phone, squeezing "Free pizza for B shift" to a few letters a line; the row now
+wraps the buttons under the name, fixed in the same change, and the short was
+filmed again.]**

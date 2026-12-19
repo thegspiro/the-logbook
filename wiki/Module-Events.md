@@ -656,6 +656,9 @@ Administration's **Create Session** shows them a notice instead of a form.
 
 ### Manager tools on the detail page
 
+<!-- video: 8de-postpone-an-event-vertical.mp4 -->
+<!-- /video -->
+
 **The header** _(2026-11-26)_. For someone holding `events.manage` the header
 carries what the event's phase calls for, and **More** holds the rest:
 

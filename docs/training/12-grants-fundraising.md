@@ -752,6 +752,9 @@ were on the Support page.
 
 #### Approving donor names _(2026-12-06)_
 
+<!-- video: 8df-approving-donor-names-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 A donor's name is free text, typed by whoever recorded the gift or by the

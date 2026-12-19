@@ -2793,6 +2793,9 @@ cancelled.
 
 ### Postponing an event to a new time _(2026-11-10)_
 
+<!-- video: 8de-postpone-an-event-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** whoever can edit the event (a training officer can
 postpone a Training event).
 

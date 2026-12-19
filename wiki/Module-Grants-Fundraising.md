@@ -14,6 +14,9 @@ organization as well as on the permissions below.
 
 ## Key Features
 
+<!-- video: 8df-approving-donor-names-vertical.mp4 -->
+<!-- /video -->
+
 - **Grant opportunity library** — funding programs the department may apply
   to (agency, award range, match requirement, deadline type and date, category,
   required documents, federal program code), filterable by category and

@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-293 videos, 0 with a link.
+295 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -525,6 +525,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8dd-report-to-google-sheets-vertical.mp4`: Send a Report to Google Sheets
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Sending a report to Google Sheets _(2026-12-13)_
   - Placed in [Integration-Google-Workspace.md](../wiki/Integration-Google-Workspace.md) › Reports to Google Sheets _(2026-12-12)_
+- `8de-postpone-an-event-vertical.mp4`: Postpone an Event, Keep the RSVPs
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager tools on the detail page
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Postponing an event to a new time _(2026-11-10)_
+- `8df-approving-donor-names-vertical.mp4`: Approve Donor Names Before They Go Public
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Approving donor names _(2026-12-06)_
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
 - `8e-election-vertical.mp4`: Run an Election
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Workflow
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Creating an Election

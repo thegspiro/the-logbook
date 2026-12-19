@@ -2682,6 +2682,26 @@
       "heading": "## Reports to Google Sheets _(2026-12-12)_"
     }
   ],
+  "8de-postpone-an-event": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Postponing an event to a new time _(2026-11-10)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Manager tools on the detail page"
+    }
+  ],
+  "8df-approving-donor-names": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "#### Approving donor names _(2026-12-06)_"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Key Features"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
