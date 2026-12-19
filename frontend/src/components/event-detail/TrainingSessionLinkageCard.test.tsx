@@ -472,7 +472,7 @@ describe('TrainingSessionLinkageCard', () => {
       mockGetSessionByEvent.mockResolvedValue({ ...SESSION, require_completion_confirmation: true });
       renderCard();
 
-      expect(await screen.findByText('Requires sign-off by the instructor or a training officer')).toBeInTheDocument();
+      expect(await screen.findByText('Requires sign-off by a training officer')).toBeInTheDocument();
     });
 
     it("links an event manager to the training form's Training Info step", async () => {
@@ -566,9 +566,7 @@ describe('TrainingSessionLinkageCard', () => {
       mockGetApprovalSummary.mockResolvedValue(PENDING);
       renderCard({ canApprove: true, attendanceFinalized: true });
 
-      expect(
-        await screen.findByText('Waiting for sign-off by the instructor or a training officer (3 members)')
-      ).toBeInTheDocument();
+      expect(await screen.findByText('Waiting for sign-off by a training officer (3 members)')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Review and approve' })).toHaveAttribute(
         'href',
         '/training/approve/tok-123'
@@ -580,9 +578,7 @@ describe('TrainingSessionLinkageCard', () => {
       mockGetApprovalSummary.mockResolvedValue({ ...PENDING, token: null });
       renderCard({ canManage: true, attendanceFinalized: true });
 
-      expect(
-        await screen.findByText('Waiting for sign-off by the instructor or a training officer (3 members)')
-      ).toBeInTheDocument();
+      expect(await screen.findByText('Waiting for sign-off by a training officer (3 members)')).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Review and approve' })).not.toBeInTheDocument();
     });
 
