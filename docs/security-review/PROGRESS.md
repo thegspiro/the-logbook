@@ -5230,6 +5230,14 @@ built entirely on that feature's own `EvaluationDataService`).
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
 
+### 2026-12-18 — EV-32 fixed outside the rotation (owner decision 2026-12-14)
+
+`event_rsvps.dietary_restrictions` and `.accessibility_needs` are now
+`EncryptedText`; migration `447f2eb8d66f` encrypts the stored rows. Not a
+review pass: no row of the rotation table changes. Detail is under EV-32 in
+[`EV-16-events-requests.md`](./EV-16-events-requests.md). EV2-10 is untouched
+and still open.
+
 ### 2026-12-18 — Feature 06 (Elections & ballots, pass 22) merged (PR #5442); Feature 07 (Users & organizations, pass 22): watchdog pickup, real but modest delta (thirteen already-reviewed commits, one new suspension-settings route read in full), 0 fixed, 0 new findings
 
 Watchdog pickup, run in an isolated git worktree after the parent watchdog

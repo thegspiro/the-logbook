@@ -4067,8 +4067,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `guest_count` | INTEGER | no |  | `0` |  |
 | `is_volunteer` | BOOL | no |  | `0` |  |
 | `notes` | TEXT | yes |  |  |  |
-| `dietary_restrictions` | VARCHAR(500) | yes |  |  |  |
-| `accessibility_needs` | VARCHAR(500) | yes |  |  |  |
+| `dietary_restrictions` | TEXT | yes |  |  |  |
+| `accessibility_needs` | TEXT | yes |  |  |  |
 | `responded_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 | `checked_in` | BOOL | no |  | `0` |  |

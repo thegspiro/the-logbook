@@ -25,7 +25,7 @@ from fastapi import (
 )
 from loguru import logger
 from pydantic import BaseModel
-from sqlalchemy import String, and_, case, cast, func, or_, select
+from sqlalchemy import String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -2956,41 +2956,29 @@ async def record_attendance_export(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
         )
-    rows, with_needs = (
+    # Counted here rather than in SQL: the two answers are ciphertext at rest
+    # (EV-32), so the database cannot tell a blank one from a real one.
+    answers = (
         await db.execute(
             select(
-                func.count(EventRSVP.id),
-                func.count(
-                    case(
-                        (
-                            # As the page writes the file (EV2-60): a declined
-                            # member's old answer is left out of it, and a
-                            # blank answer is no answer.
-                            and_(
-                                EventRSVP.status != RSVPStatus.NOT_GOING,
-                                or_(
-                                    func.trim(
-                                        func.coalesce(
-                                            EventRSVP.dietary_restrictions, ""
-                                        )
-                                    )
-                                    != "",
-                                    func.trim(
-                                        func.coalesce(EventRSVP.accessibility_needs, "")
-                                    )
-                                    != "",
-                                ),
-                            ),
-                            EventRSVP.id,
-                        )
-                    )
-                ),
+                EventRSVP.status,
+                EventRSVP.dietary_restrictions,
+                EventRSVP.accessibility_needs,
             ).where(
                 EventRSVP.event_id == str(event_id),
                 EventRSVP.organization_id == org_id,
             )
         )
-    ).one()
+    ).all()
+    rows = len(answers)
+    # As the page writes the file (EV2-60): a declined member's old answer is
+    # left out of it, and a blank answer is no answer.
+    with_needs = sum(
+        1
+        for rsvp_status, dietary, accessibility in answers
+        if rsvp_status != RSVPStatus.NOT_GOING
+        and ((dietary or "").strip() or (accessibility or "").strip())
+    )
     entry = await log_audit_event(
         db=db,
         event_type="event_attendance_exported",

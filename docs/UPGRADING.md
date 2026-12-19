@@ -157,6 +157,23 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### RSVP dietary and accessibility answers are encrypted (2026-12-18)
+
+Migration `447f2eb8d66f` changes `event_rsvps.dietary_restrictions` and
+`event_rsvps.accessibility_needs` from `VARCHAR(500)` to `TEXT` and encrypts
+every answer already stored, with the same key as the rest of the encrypted
+columns.
+
+- **`ENCRYPTION_KEY` must be set when the upgrade runs** if any RSVP holds an
+  answer. Without it the migration stops before changing anything and the
+  backend does not start. An installation with no answers needs no key.
+- **Do not lose the key.** These answers now read only with it, like the
+  profile's Event Needs. `scripts/rotate_encryption_key.py` and
+  `scripts/reencrypt_to_aesgcm.py` cover the two columns.
+- **Anything reading the table directly sees ciphertext.** A report or query
+  run against the database, outside the application, no longer gets the text.
+- The downgrade decrypts the answers and restores `VARCHAR(500)`.
+
 ### Volunteer setup time on outreach events (2026-12-17)
 
 Nothing blocks a restart, and nothing changes for an event, request,
