@@ -96,6 +96,7 @@ const EventOverrideAttendanceModal: React.FC<EventOverrideAttendanceModalProps> 
             id="override_check_out"
             value={overrideCheckOut}
             onChange={(val) => onOverrideCheckOutChange(val)}
+            defaultDate={(suggestedCheckOut ?? overrideCheckIn).split('T')[0] || undefined}
             className="form-input mt-1 shadow-xs sm:text-sm"
           />
           {suggestedCheckOut && !overrideCheckOut && (

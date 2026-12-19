@@ -15,7 +15,12 @@ interface UseOverrideAttendanceOptions {
   eventId: string | undefined;
   timezone: string;
   officialStartTime?: string | undefined;
-  officialEndTime?: string | undefined;
+  /**
+   * The event's scheduled end, offered as a check-out by Use the scheduled
+   * end. Never the recorded actual end: a drill that ran late, reopened,
+   * would otherwise save its later end for a member who left on time.
+   */
+  scheduledEndTime?: string | undefined;
   onSuccess: () => Promise<void>;
 }
 
@@ -23,7 +28,7 @@ export const useOverrideAttendance = ({
   eventId,
   timezone,
   officialStartTime,
-  officialEndTime,
+  scheduledEndTime,
   onSuccess,
 }: UseOverrideAttendanceOptions) => {
   const [showOverrideModal, setShowOverrideModal] = useState(false);
@@ -72,11 +77,13 @@ export const useOverrideAttendance = ({
       const checkOut = creditedOut ? formatForDateTimeInput(creditedOut, timezone) : '';
       setOverrideCheckOut(checkOut);
       setCreditedCheckOut(checkOut);
-      setSuggestedCheckOut(!creditedOut && officialEndTime ? formatForDateTimeInput(officialEndTime, timezone) : null);
+      setSuggestedCheckOut(
+        !creditedOut && scheduledEndTime ? formatForDateTimeInput(scheduledEndTime, timezone) : null
+      );
       setShowOverrideModal(true);
       setSubmitError(null);
     },
-    [timezone, officialStartTime, officialEndTime]
+    [timezone, officialStartTime, scheduledEndTime]
   );
 
   const closeModal = useCallback(() => {

@@ -35,6 +35,7 @@ vi.mock('../services/api', () => ({
   },
   eventService: {
     getEvent: vi.fn(),
+    overrideAttendance: vi.fn(),
     getEventRSVPs: vi.fn(),
     recordAttendanceExport: vi.fn(),
     getEventAttendees: vi.fn(),
@@ -711,6 +712,39 @@ describe('EventDetailPage', () => {
       expect(screen.getByLabelText('Actual Start Time')).toHaveValue('2030-04-15');
       expect(screen.getByLabelText('Actual End Time')).toHaveValue('2030-04-15');
       expect(screen.getByText('120 minutes')).toBeInTheDocument();
+    });
+
+    it('saves the scheduled end, not the recorded actual end, from Use the scheduled end', async () => {
+      // A drill scheduled to 20:00 that actually ran to 20:30, reopened for a
+      // member who left at 20:00 without tapping out: the shortcut must save
+      // 20:00, or the member is credited the half hour after they left.
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        actual_start_time: '2030-04-15T18:00:00Z',
+        actual_end_time: '2030-04-15T20:30:00Z',
+      });
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([
+        {
+          ...(mockRSVPs[1] as RSVP),
+          checked_in_at: '2030-04-15T18:00:00Z',
+          credited_check_in_at: '2030-04-15T18:00:00Z',
+        },
+      ]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      vi.mocked(eventService.overrideAttendance).mockResolvedValue({} as never);
+
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+      await user.click(await screen.findByRole('button', { name: 'Actions for Jane Smith' }));
+      await user.click(screen.getByRole('button', { name: 'Edit Times' }));
+      await user.click(await screen.findByRole('button', { name: 'Use the scheduled end' }));
+      await user.click(screen.getByRole('button', { name: 'Save Times' }));
+
+      await waitFor(() => expect(eventService.overrideAttendance).toHaveBeenCalled());
+      expect(eventService.overrideAttendance).toHaveBeenCalledWith('evt-1', 'user-2', {
+        override_check_out_at: '2030-04-15T20:00:00.000Z',
+      });
     });
 
     it('preserves already-recorded official event times', async () => {

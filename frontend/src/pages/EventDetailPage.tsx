@@ -363,7 +363,7 @@ export const EventDetailPage: React.FC = () => {
     eventId,
     timezone: tz,
     officialStartTime: event?.actual_start_time ?? event?.start_datetime,
-    officialEndTime: event?.actual_end_time ?? event?.end_datetime,
+    scheduledEndTime: event?.end_datetime,
     onSuccess: async () => {
       await fetchRSVPs();
       await fetchStats();

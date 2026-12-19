@@ -32,7 +32,7 @@ describe('useOverrideAttendance openModal', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T18:00:00Z',
-        officialEndTime: '2030-04-15T20:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
         onSuccess: vi.fn(),
       })
     );
@@ -52,7 +52,7 @@ describe('useOverrideAttendance openModal', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T18:00:00Z',
-        officialEndTime: '2030-04-15T20:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
         onSuccess: vi.fn(),
       })
     );
@@ -79,7 +79,7 @@ describe('useOverrideAttendance openModal', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T18:00:00Z',
-        officialEndTime: '2030-04-15T20:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
         onSuccess: vi.fn(),
       })
     );
@@ -105,7 +105,7 @@ describe('useOverrideAttendance openModal', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T18:00:00Z',
-        officialEndTime: '2030-04-15T20:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
         onSuccess: vi.fn(),
       })
     );
@@ -210,7 +210,7 @@ describe('useOverrideAttendance handleSubmit', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T19:00:00Z',
-        officialEndTime: '2030-04-15T21:00:00Z',
+        scheduledEndTime: '2030-04-15T21:00:00Z',
         onSuccess: vi.fn().mockResolvedValue(undefined),
       })
     );
@@ -244,7 +244,7 @@ describe('useOverrideAttendance handleSubmit', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T19:00:00Z',
-        officialEndTime: '2030-04-15T21:00:00Z',
+        scheduledEndTime: '2030-04-15T21:00:00Z',
         onSuccess: vi.fn().mockResolvedValue(undefined),
       })
     );
@@ -291,7 +291,7 @@ describe('useOverrideAttendance handleSubmit', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T18:00:00Z',
-        officialEndTime: '2030-04-15T20:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
         onSuccess: vi.fn().mockResolvedValue(undefined),
       })
     );
