@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import toast from 'react-hot-toast';
@@ -45,6 +45,7 @@ vi.mock('../services/api', () => ({
     bulkAddAttendees: vi.fn(),
     createOrUpdateRSVP: vi.fn(),
     cancelEvent: vi.fn(),
+    postponeEvent: vi.fn(),
     deleteEvent: vi.fn(),
     deleteEventSeries: vi.fn(),
     duplicateEvent: vi.fn(),
@@ -1226,6 +1227,46 @@ describe('EventDetailPage', () => {
             send_notifications: true,
           })
         );
+      });
+    });
+  });
+
+  describe('Postpone Event Modal', () => {
+    beforeEach(() => {
+      mockCheckPermission.mockReturnValue(true);
+      mockAuthState.checkPermission = mockCheckPermission;
+      mockAuthState.user = { id: 'admin-1', permissions: ['events.manage'] } as CurrentUser;
+    });
+
+    it('reads the attendance again after a postponement clears the check-ins', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue(mockRSVPs);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      vi.mocked(eventService.postponeEvent).mockResolvedValue({} as unknown as Event);
+
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Monthly Business Meeting');
+      });
+
+      await user.click(screen.getByRole('button', { name: /more/i }));
+      await user.click(screen.getByRole('button', { name: 'Postpone Event' }));
+      fireEvent.change(screen.getByLabelText(/^New start \*$/), { target: { value: '2030-04-22' } });
+      fireEvent.change(screen.getByLabelText(/^New end \*$/), { target: { value: '2030-04-22' } });
+      await user.type(screen.getByPlaceholderText('Why is this event being postponed?'), 'Ladder truck out of service');
+
+      const rsvpReads = vi.mocked(eventService.getEventRSVPs).mock.calls.length;
+      const statReads = vi.mocked(eventService.getEventStats).mock.calls.length;
+      const dialog = screen.getByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Postpone Event' }));
+
+      await waitFor(() => expect(eventService.postponeEvent).toHaveBeenCalled());
+      // The server clears every check-in; the roster and the summary must
+      // stop showing them, not only the event's new time.
+      await waitFor(() => {
+        expect(vi.mocked(eventService.getEventRSVPs).mock.calls.length).toBeGreaterThan(rsvpReads);
+        expect(vi.mocked(eventService.getEventStats).mock.calls.length).toBeGreaterThan(statReads);
       });
     });
   });

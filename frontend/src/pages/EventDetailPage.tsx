@@ -746,7 +746,11 @@ export const EventDetailPage: React.FC = () => {
 
       setShowPostponeModal(false);
       toast.success('Event postponed');
+      // A postponement clears every check-in on the server, so the roster and
+      // the summary are stale as well as the event's times.
       await fetchEvent();
+      await fetchRSVPs();
+      await fetchStats();
     } catch (err) {
       setSubmitError(getErrorDetail(err) || 'Failed to postpone event');
     } finally {
