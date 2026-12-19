@@ -634,6 +634,23 @@ describe('EventDetailPage', () => {
       expect(eventService.recordAttendanceExport).toHaveBeenCalledWith(mockEvent.id);
     });
 
+    it('asks about the requests in the warning style, since an export deletes nothing', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([
+        { ...mockRSVPs[0], dietary_restrictions: 'Nut allergy' } as RSVP,
+      ]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+
+      await user.click(await screen.findByRole('button', { name: 'Export CSV' }));
+      const dialog = await screen.findByRole('dialog', { name: /includes members/ });
+      const exportButton = within(dialog).getByRole('button', { name: 'Export' });
+      expect(exportButton).toHaveClass('bg-yellow-700');
+      expect(exportButton).not.toHaveClass('bg-red-800');
+    });
+
     // EV2-60: a member who declined keeps whatever they typed while going.
     // The roster does not treat it as a request, so neither does the file:
     // it is left out, and alone it does not make the export warn.

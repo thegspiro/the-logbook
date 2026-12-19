@@ -1239,6 +1239,7 @@ export const EventDetailPage: React.FC = () => {
         message: `The export lists the dietary restrictions and accessibility needs attendees shared. ${SHARED_REQUEST_NOTE}`,
         confirmLabel: 'Export',
         cancelLabel: 'Don\u2019t export',
+        variant: 'warning',
       });
       if (!confirmed) return;
     }
