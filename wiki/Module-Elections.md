@@ -545,6 +545,9 @@ the condition in the same save.
 
 ### Ballot Definition Rules
 
+<!-- video: 12-elections-12-ties.mp4 -->
+<!-- /video -->
+
 Enforced on create and update:
 
 - ballot-item ids match `^[A-Za-z0-9_-]+$` and are unique per ballot;
@@ -575,6 +578,9 @@ Enforced on create and update:
 <!-- /video -->
 
 <!-- video: 12p-merge-write-ins-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 12-elections-12-ties.mp4 -->
 <!-- /video -->
 
 | Setting           | Values                                                               |

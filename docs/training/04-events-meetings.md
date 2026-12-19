@@ -1804,6 +1804,9 @@ lost when you save.
 
 ### Training Credit from Events
 
+<!-- video: 05-officer-06-sign-off.mp4 -->
+<!-- /video -->
+
 Any event with type **Training** credits its attendees' training records when
 its attendance is finalized — however the event was created.
 

@@ -560,6 +560,20 @@
       "heading": "### The top of the Training Administration page"
     }
   ],
+  "05-officer-06-sign-off": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Finalizing a Training Session"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Training Credit from Events"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training Sessions & Attendance Credit"
+    }
+  ],
   "07-secretary-00-intro": [],
   "07-secretary-01-minutes": [
     {
@@ -2434,6 +2448,20 @@
     {
       "file": "wiki/Module-Evaluations.md",
       "heading": "## Drafting evaluations"
+    }
+  ],
+  "12-elections-12-ties": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Tie Handling"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Methods and Conditions"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Ballot Definition Rules"
     }
   ]
 }

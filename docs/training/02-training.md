@@ -2801,6 +2801,9 @@ Both need **Manage training records** and are recorded in the audit log.
 
 ## Finalizing a Training Session
 
+<!-- video: 05-officer-06-sign-off.mp4 -->
+<!-- /video -->
+
 <!-- video: 16-training-01-events.mp4 -->
 <!-- /video -->
 

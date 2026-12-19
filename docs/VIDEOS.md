@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-258 videos, 0 with a link.
+260 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -219,6 +219,10 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Requirements
 - `05-officer-05-bookends.mp4`: Introduction and What's Next
   - Placed in [02-training.md](../docs/training/02-training.md) › The top of the Training Administration page
+- `05-officer-06-sign-off.mp4`: Finalizing a Session with Sign-off
+  - Placed in [02-training.md](../docs/training/02-training.md) › Finalizing a Training Session
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Training Credit from Events
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Sessions & Attendance Credit
 
 ## Member Guide (`06-member-guide.md`)
 
@@ -561,6 +565,10 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Lifecycle Automation
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Reminders & Lifecycle Automation
   - Placed in [14-elections.md](../docs/training/14-elections.md) › The Certified Results Package
+- `12-elections-12-ties.mp4`: Ties: Ranked Choice and Motions
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Methods and Conditions
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Ballot Definition Rules
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › Tie Handling
 - `12a-why-cant-vote-vertical.mp4`: Why Can't This Member Vote?
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Eligibility Roster
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Voter Eligibility & Overrides

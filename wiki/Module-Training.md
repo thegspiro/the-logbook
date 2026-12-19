@@ -547,6 +547,9 @@ server-computed `can_remove`; see
 
 ## Training Sessions & Attendance Credit
 
+<!-- video: 05-officer-06-sign-off.mp4 -->
+<!-- /video -->
+
 <!-- video: 16-training-01-events.mp4 -->
 <!-- /video -->
 

@@ -1814,6 +1814,9 @@ election, nothing links a vote to a member.
 <!-- video: 12o-tie-rule-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 12-elections-12-ties.mp4 -->
+<!-- /video -->
+
 Each election has a **tie rule**, set under **If the Top Candidates Tie** when
 you create it:
 
