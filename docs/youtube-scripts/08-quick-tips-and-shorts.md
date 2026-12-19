@@ -6702,8 +6702,10 @@ dialog's full description, that **Check In** beside Jordan Reyes sends exactly
 one `POST /events/evt-thursday-drill/check-in` with `{"user_id": "u-reyes"}`,
 and that the row then reads 7:00 PM with no "(times edited)"; the mock answers
 as `check_in_attendee` does after the start. **Edit Times** for Morgan Lee
-opens on 7:00 PM, as asserted; its **Check-out Time** box opens on the
-scheduled end, 9:00 PM, and is left untouched, so **Save Times** is asserted
+opens on 7:00 PM, as asserted; its **Check-out Time** box opens empty, under
+it "No check-out recorded. Left empty, they are credited until the event
+ends." and **Use the scheduled end** (both asserted, neither narrated). It is
+left untouched, so **Save Times** is asserted
 to send only `override_check_in_at` (7:15 PM), with no `override_check_out_at`.
 Morgan's line then reads **In: 7:15 PM (times edited)** and stays **Checked
 In**, with no check-out or duration. Nothing else is written, and no QR code

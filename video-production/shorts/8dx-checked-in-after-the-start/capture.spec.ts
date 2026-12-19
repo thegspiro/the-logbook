@@ -34,8 +34,9 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  *
  * Morgan Lee was checked in by an officer at 7:05 (so stored at 7:00) but
  * really arrived at 7:15. Edit Times (useOverrideAttendance) opens on the
- * credited check-in, 7:00 PM; with no check-out yet the check-out box opens on
- * the scheduled end, 9:00 PM, and an untouched box is not sent. So Save Times
+ * credited check-in, 7:00 PM; with no check-out yet the check-out box opens
+ * empty, with "No check-out recorded. Left empty, they are credited until the
+ * event ends." and a Use the scheduled end button, and is not sent. So Save Times
  * is asserted to send override_check_in_at (7:15 PM) alone; the mock answers
  * as override_rsvp_attendance would, with no check-out and no stored minutes,
  * so Morgan stays checked in.
@@ -385,7 +386,15 @@ test('capture 8dx-checked-in-after-the-start', async ({ page }) => {
       await expect(checkInField.getByLabel('Time hour')).toHaveValue('7');
       await expect(checkInField.getByLabel('Time minute')).toHaveValue('00');
       await expect(checkInField.getByLabel('Time AM/PM')).toHaveValue('PM');
-      await expect(checkOutField.getByLabel('Time hour')).toHaveValue('9');
+      // With no check-out the box opens empty, saying what empty means.
+      await expect(editDialog.locator('#override_check_out')).toHaveValue('');
+      await expect(checkOutField.getByLabel('Time hour')).toHaveValue('');
+      await expect(
+        editDialog.getByText('No check-out recorded. Left empty, they are credited until the event ends.', {
+          exact: true,
+        })
+      ).toBeVisible();
+      await expect(editDialog.getByRole('button', { name: 'Use the scheduled end', exact: true })).toBeVisible();
       await page.waitForTimeout(1200);
       await choose(page, checkInField.getByLabel('Time minute'), '15');
       await expect(checkInField.getByLabel('Time minute')).toHaveValue('15');
