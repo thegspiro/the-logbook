@@ -58,7 +58,9 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
   const [returning, setReturning] = useState(false);
   const [returnError, setReturnError] = useState<string | null>(null);
 
-  if (r.status !== ReimbursementRequestStatus.APPROVED) return null;
+  // A paid request keeps its verified claim on show: it is paid only once the
+  // claim is verified, and the answers are its record.
+  if (r.status !== ReimbursementRequestStatus.APPROVED && r.status !== ReimbursementRequestStatus.PAID) return null;
   const claimed = r.completionState === ReimbursementCompletionState.CLAIMED;
   const verified = r.completionState === ReimbursementCompletionState.VERIFIED;
   const sentBack = r.completionState == null && Boolean(r.completionReturnReason);

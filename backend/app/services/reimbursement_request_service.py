@@ -35,12 +35,17 @@ from app.models.finance import (
     ApprovalChain,
     ApprovalEntityType,
     BudgetCategory,
+    CheckRequest,
+    ExpenseLineItem,
+    ExpenseReport,
+    ExpenseType,
     FiscalYear,
 )
 from app.models.reimbursement_request import (
     CompletionState,
     ReimbursementRequest,
     ReimbursementRequestDocument,
+    ReimbursementRequestPayout,
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
@@ -74,6 +79,17 @@ from app.services.reimbursement_request_gates import (
     GATE_BLOCK,
     GateResult,
     evaluate_gates,
+)
+from app.services.reimbursement_request_payouts import (
+    any_paid_or_paying,
+    assert_payable,
+    close_if_settled,
+    live_payment_for,
+    lock_stages,
+    pays_member,
+    pays_only_vendor,
+    pays_vendor,
+    set_out_payouts,
 )
 from app.services.suspension_policy import is_suspended
 from app.utils.member_names import format_display_name
@@ -312,6 +328,10 @@ class ReimbursementRequestService:
                 question.model_dump()
                 for question in (payload.completion_questions or [])
             ]
+        if "payout_stages" in data:
+            data["payout_stages"] = [
+                stage.model_dump(mode="json") for stage in (payload.payout_stages or [])
+            ]
         return data
 
     async def create_type(
@@ -330,6 +350,7 @@ class ReimbursementRequestService:
             preferred_vendors=data.pop("preferred_vendors", []),
             gates=data.pop("gates", {}),
             completion_questions=data.pop("completion_questions", []),
+            payout_stages=data.pop("payout_stages", []),
             **data,
         )
         self.db.add(request_type)
@@ -397,6 +418,7 @@ class ReimbursementRequestService:
                 selectinload(ReimbursementRequest.attachments).selectinload(
                     ReimbursementRequestDocument.document
                 ),
+                selectinload(ReimbursementRequest.payouts),
             )
             .where(ReimbursementRequest.organization_id == org_id)
         )
@@ -759,6 +781,11 @@ class ReimbursementRequestService:
             raise ValueError(
                 list_within_detail_limit("Attach ", missing, " before submitting")
             )
+        if pays_only_vendor(request_type) and not (request.vendor or "").strip():
+            raise ValueError(
+                "Name the vendor or school before submitting: part of this "
+                "request is paid to them directly"
+            )
         results = await evaluate_gates(
             self.db, request_type.gates or {}, request, request.requester
         )
@@ -805,6 +832,11 @@ class ReimbursementRequestService:
             _raise_not_found("Reimbursement request", requester_scope)
         if request.status not in OPEN_STATUSES:
             raise ValueError("This request is already closed")
+        if await any_paid_or_paying(self.db, org_id, request.id):
+            raise ValueError(
+                "Part of this request is paid or being paid, so it can no "
+                "longer be cancelled"
+            )
         if request.budget_held_at is not None:
             # Releasing the hold rewrites the line's encumbered figure, and a
             # locked year's figures are final.
@@ -927,6 +959,10 @@ class ReimbursementRequestService:
         request.completion_state = CompletionState.VERIFIED
         request.completion_verified_at = datetime.now(timezone.utc)
         request.completion_verified_by = verifier_id
+        # Stages paid on approval may all be paid already; the request
+        # closes now that its claim is checked.
+        await lock_stages(self.db, org_id, request)
+        close_if_settled(request)
         await self.db.flush()
         logger.info("Completion verified on reimbursement request {}", request.id)
         return await self._reloaded(request_id, org_id)
@@ -947,6 +983,140 @@ class ReimbursementRequestService:
         await self.db.flush()
         logger.info("Completion claim returned on reimbursement request {}", request.id)
         return await self._reloaded(request_id, org_id)
+
+    # ========================================
+    # Payouts
+    # ========================================
+
+    async def _stage(
+        self,
+        request_id: str,
+        org_id: str,
+        position: int,
+        *,
+        requester_scope: Optional[str],
+    ) -> tuple[ReimbursementRequest, ReimbursementRequestPayout]:
+        """The request, locked, and its stage at ``position``, setting the
+        stages out first for a request approved before they existed."""
+        request = await self.get_request(
+            request_id, org_id, for_update=True, restrict_to_user=requester_scope
+        )
+        if request is None:
+            _raise_not_found("Reimbursement request", requester_scope)
+        await self.db.refresh(request, ["payouts"])
+        if request.status == ReimbursementRequestStatus.APPROVED:
+            set_out_payouts(self.db, request)
+            await self.db.flush()
+        payout = next((p for p in request.payouts if p.position == position), None)
+        if payout is None:
+            raise FinanceEntityNotFoundError("Payout stage not found")
+        await self.db.refresh(payout)
+        await assert_payable(self.db, org_id, request, payout)
+        await self.finance.require_year_accepts(request.fiscal_year_id, org_id)
+        existing = await live_payment_for(self.db, org_id, payout.id)
+        if existing:
+            raise ValueError(f"{existing} is already paying '{payout.label}'")
+        return request, payout
+
+    async def pay_stage_to_member(
+        self,
+        request_id: str,
+        org_id: str,
+        position: int,
+        caller_id: str,
+        *,
+        requester_scope: Optional[str],
+    ) -> ExpenseReport:
+        """Raise the member's draft expense report for a stage, one line on
+        the request's budget line for the stage's amount. Only the member
+        may: a report pays whoever submits it. They attach the receipt and
+        submit it, and it is approved and paid as any report is."""
+        request, payout = await self._stage(
+            request_id, org_id, position, requester_scope=requester_scope
+        )
+        if str(request.requested_by) != str(caller_id):
+            raise ValueError(
+                "Only the member this request pays can claim a stage paid to them"
+            )
+        if not pays_member(payout):
+            raise ValueError(f"'{payout.label}' is paid to the vendor")
+        report = ExpenseReport(
+            organization_id=org_id,
+            submitted_by=request.requested_by,
+            fiscal_year_id=request.fiscal_year_id,
+            title=f"{request.title} - {payout.label}"[:300],
+            description=(
+                f"Payout '{payout.label}' of reimbursement request "
+                f"{request.request_number}"
+            ),
+            reimbursement_payout_id=payout.id,
+            total_amount=Decimal(payout.amount),
+        )
+        await self.finance._flush_with_unique_number(
+            report, "report_number", org_id, "ER", request.fiscal_year_id
+        )
+        # The line is the charge the request's approval already authorized,
+        # so it is not re-checked against who may charge the line today.
+        self.db.add(
+            ExpenseLineItem(
+                expense_report_id=report.id,
+                budget_id=request.budget_id,
+                description=f"{request.title} - {payout.label}"[:500],
+                amount=Decimal(payout.amount),
+                date_incurred=datetime.now(timezone.utc),
+                expense_type=ExpenseType.GENERAL,
+                merchant=request.vendor,
+            )
+        )
+        await self.db.flush()
+        await self.db.refresh(report, ["created_at", "updated_at", "line_items"])
+        logger.info(
+            "Expense report {} pays stage {} of reimbursement request {}",
+            report.report_number,
+            payout.position,
+            request.request_number,
+        )
+        return report
+
+    async def pay_stage_to_vendor(
+        self, request_id: str, org_id: str, position: int, caller_id: str
+    ) -> CheckRequest:
+        """Raise a draft check request to the request's vendor for a stage,
+        charged to the request's line. The finance office attaches the
+        invoice and submits it; it is approved and issued as any check is,
+        by someone other than whoever raised it."""
+        request, payout = await self._stage(
+            request_id, org_id, position, requester_scope=None
+        )
+        if not pays_vendor(payout):
+            raise ValueError(f"'{payout.label}' is paid to the member")
+        if not request.vendor:
+            raise ValueError("This request names no vendor to pay")
+        check = CheckRequest(
+            organization_id=org_id,
+            requested_by=caller_id,
+            fiscal_year_id=request.fiscal_year_id,
+            budget_id=request.budget_id,
+            payee_name=request.vendor[:300],
+            amount=Decimal(payout.amount),
+            memo=f"{request.request_number} {payout.label}"[:500],
+            purpose=(
+                f"Payout '{payout.label}' of reimbursement request "
+                f"{request.request_number}"
+            ),
+            reimbursement_payout_id=payout.id,
+        )
+        await self.finance._flush_with_unique_number(
+            check, "request_number", org_id, "CK", request.fiscal_year_id
+        )
+        await self.db.refresh(check, ["created_at", "updated_at"])
+        logger.info(
+            "Check request {} pays stage {} of reimbursement request {}",
+            check.request_number,
+            payout.position,
+            request.request_number,
+        )
+        return check
 
     # ========================================
     # Attachments

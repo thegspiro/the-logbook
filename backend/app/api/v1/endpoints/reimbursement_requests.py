@@ -19,7 +19,16 @@ claim or sends it back; nobody verifies their own.
 from decimal import Decimal
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Path,
+    Query,
+    UploadFile,
+)
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,11 +51,14 @@ from app.models.reimbursement_request import (
 from app.models.user import User
 from app.schemas.finance import ApprovalRoutePreviewResponse, ApprovalStepRecordResponse
 from app.schemas.reimbursement_request import (
+    MAX_PAYOUT_STAGES,
     CompletionClaim,
     CompletionDecision,
     CompletionReturn,
     GateResultResponse,
     MemberYearRequestResponse,
+    PayoutPaymentResponse,
+    PayoutStageResponse,
     ReimbursementAttachmentResponse,
     ReimbursementRequestCreate,
     ReimbursementRequestResponse,
@@ -73,6 +85,16 @@ from app.services.reimbursement_request_completion import (
     may_review_claim,
     missing_proof,
     open_to_claim,
+)
+from app.services.reimbursement_request_payouts import (
+    STATE_READY,
+    any_paid_or_paying,
+    payments_by_stage,
+    pays_member,
+    pays_vendor,
+    planned_stages,
+    stage_state,
+    year_has_started,
 )
 from app.services.reimbursement_request_service import (
     OPEN_STATUSES,
@@ -340,10 +362,84 @@ async def _detail(
         and request.fiscal_year is not None
         and request.fiscal_year.is_locked
     )
+    payload.payouts = await _payout_views(service, request, viewer, may_change)
     payload.can_cancel = (
-        request.status in OPEN_STATUSES and may_change and not held_in_locked_year
+        request.status in OPEN_STATUSES
+        and may_change
+        and not held_in_locked_year
+        and not await any_paid_or_paying(
+            service.db, str(request.organization_id), request.id
+        )
     )
     return payload
+
+
+async def _payout_views(
+    service: ReimbursementRequestService,
+    request: ReimbursementRequest,
+    viewer: User,
+    may_change: bool,
+) -> list[PayoutStageResponse]:
+    """The request's payout stages as the page shows them, with who may pay
+    each now: the member raises their own report for a stage paid to them,
+    and the finance office raises the check for one paid to the vendor."""
+    if request.status not in (
+        ReimbursementRequestStatus.APPROVED,
+        ReimbursementRequestStatus.PAID,
+    ):
+        return []
+    stages = planned_stages(request)
+    org_id = str(request.organization_id)
+    payments = await payments_by_stage(
+        service.db, org_id, [str(p.id) for p in stages if p.id]
+    )
+    is_member = str(request.requested_by) == str(viewer.id)
+    year_started = await year_has_started(service.db, org_id, request)
+    views = []
+    for payout in stages:
+        payment = payments.get(str(payout.id)) if payout.id else None
+        shown = payment if payment and _may_open(viewer, payment, is_member) else None
+        state = stage_state(
+            request,
+            payout,
+            payment is not None and payout.paid_at is None,
+            year_started,
+        )
+        ready = state == STATE_READY and may_change
+        views.append(
+            PayoutStageResponse(
+                position=payout.position,
+                label=payout.label,
+                amount=Decimal(payout.amount),
+                after=payout.after.value,
+                payee=payout.payee.value,
+                paid_at=payout.paid_at,
+                state=state,
+                payment_kind=shown["kind"] if shown else None,
+                payment_id=shown["id"] if shown else None,
+                payment_number=shown["number"] if shown else None,
+                payment_status=shown["status"] if shown else None,
+                can_pay_member=ready and is_member and pays_member(payout),
+                can_pay_vendor=(
+                    ready
+                    and _manages(viewer)
+                    and bool(request.vendor)
+                    and pays_vendor(payout)
+                ),
+            )
+        )
+    return views
+
+
+def _may_open(viewer: User, payment: dict, is_member: bool) -> bool:
+    """Whether the page may name the report or check paying a stage: only
+    to a viewer its own page would open for. A report is read by its
+    submitter (the member, who raised it) and finance managers; a check by
+    anyone with finance-wide reads. Anyone else sees only that the stage is
+    being paid."""
+    if payment["kind"] == "expense_report":
+        return is_member or _manages(viewer)
+    return _sees_all(viewer)
 
 
 async def _readable_request(
@@ -880,6 +976,105 @@ async def return_reimbursement_completion(
         raise _service_error(e)
     await db.commit()
     await send_completion_notice(db, returned, RETURNED)
+    return response
+
+
+# ============================================
+# Payouts
+# ============================================
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/payouts/{position}/expense-report",
+    response_model=PayoutPaymentResponse,
+)
+async def pay_reimbursement_stage_to_member(
+    request_id: str,
+    position: int = Path(..., ge=1, le=MAX_PAYOUT_STAGES),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Raise the member's draft expense report for a payout stage.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Only the member the request pays, for a stage paid to the member that is
+    ready: the request approved and held, and its completion claim verified
+    when the stage waits for it. The report has one line on the request's
+    budget line for the stage's amount; the member attaches the receipt and
+    submits it, and it is approved and paid as any report is.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        report = await service.pay_stage_to_member(
+            request_id,
+            str(current_user.organization_id),
+            position,
+            str(current_user.id),
+            requester_scope=_requester_scope(current_user),
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_payout_report_created",
+            event_category="finance",
+            severity="info",
+            event_data={"report_number": report.report_number, "stage": position},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = PayoutPaymentResponse(
+            kind="expense_report", id=report.id, number=report.report_number
+        )
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
+    return response
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/payouts/{position}/check-request",
+    response_model=PayoutPaymentResponse,
+)
+async def pay_reimbursement_stage_to_vendor(
+    request_id: str,
+    position: int = Path(..., ge=1, le=MAX_PAYOUT_STAGES),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Raise a draft check request to the request's vendor for a payout stage.
+
+    **Requires permission: finance.manage**
+
+    For a stage paid to the vendor that is ready. The check is charged to
+    the request's budget line for the stage's amount; attach the invoice and
+    submit it, and someone other than whoever raised it issues it. Issuing
+    it releases the stage from the request's hold.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        check = await service.pay_stage_to_vendor(
+            request_id,
+            str(current_user.organization_id),
+            position,
+            str(current_user.id),
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_payout_check_created",
+            event_category="finance",
+            severity="info",
+            event_data={"request_number": check.request_number, "stage": position},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = PayoutPaymentResponse(
+            kind="check_request", id=check.id, number=check.request_number
+        )
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
     return response
 
 

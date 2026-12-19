@@ -2262,6 +2262,8 @@ export const ReimbursementRequestStatus = {
   APPROVED: 'approved',
   DENIED: 'denied',
   CANCELLED: 'cancelled',
+  /** Every payout stage is paid. */
+  PAID: 'paid',
 } as const;
 export type ReimbursementRequestStatus = (typeof ReimbursementRequestStatus)[keyof typeof ReimbursementRequestStatus];
 
@@ -2271,6 +2273,7 @@ export const REIMBURSEMENT_REQUEST_STATUS_COLORS: Record<string, string> = {
   approved: 'bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-300',
   denied: 'bg-red-100 text-red-900 dark:bg-red-500/20 dark:text-red-300',
   cancelled: 'bg-gray-200 text-gray-700 dark:bg-gray-500/20 dark:text-gray-300',
+  paid: 'bg-blue-100 text-blue-900 dark:bg-blue-500/20 dark:text-blue-300',
 };
 
 export const REIMBURSEMENT_REQUEST_STATUS_LABELS: Record<string, string> = {
@@ -2279,6 +2282,7 @@ export const REIMBURSEMENT_REQUEST_STATUS_LABELS: Record<string, string> = {
   approved: 'Approved',
   denied: 'Denied',
   cancelled: 'Cancelled',
+  paid: 'Paid',
 };
 
 export const ReimbursementGateMode = {
@@ -2339,6 +2343,82 @@ export interface ReimbursementStoredCompletionQuestion {
   proof_required?: boolean;
 }
 
+export const ReimbursementPayoutAfter = {
+  APPROVAL: 'approval',
+  COMPLETION: 'completion',
+} as const;
+export type ReimbursementPayoutAfter = (typeof ReimbursementPayoutAfter)[keyof typeof ReimbursementPayoutAfter];
+
+export const REIMBURSEMENT_PAYOUT_AFTER_LABELS: Record<ReimbursementPayoutAfter, string> = {
+  approval: 'Once approved',
+  completion: 'Once completion is verified',
+};
+
+export const ReimbursementPayoutPayee = {
+  MEMBER: 'member',
+  VENDOR: 'vendor',
+  EITHER: 'either',
+} as const;
+export type ReimbursementPayoutPayee = (typeof ReimbursementPayoutPayee)[keyof typeof ReimbursementPayoutPayee];
+
+export const REIMBURSEMENT_PAYOUT_PAYEE_LABELS: Record<ReimbursementPayoutPayee, string> = {
+  member: 'The member',
+  vendor: 'The vendor',
+  either: 'Member or vendor',
+};
+
+/** A stage of a type's payout plan: a share of the total, in percent. */
+export interface ReimbursementPayoutStageDefinition {
+  label: string;
+  share: string;
+  after: ReimbursementPayoutAfter;
+  payee: ReimbursementPayoutPayee;
+}
+
+/** Where a request's payout stage stands (`reimbursement_request_payouts.stage_state`). */
+export const ReimbursementPayoutState = {
+  PAID: 'paid',
+  IN_PROGRESS: 'in_progress',
+  READY: 'ready',
+  AWAITING_COMPLETION: 'awaiting_completion',
+  AWAITING_BUDGET: 'awaiting_budget',
+  CLOSED: 'closed',
+} as const;
+export type ReimbursementPayoutState = (typeof ReimbursementPayoutState)[keyof typeof ReimbursementPayoutState];
+
+export const REIMBURSEMENT_PAYOUT_STATE_LABELS: Record<ReimbursementPayoutState, string> = {
+  paid: 'Paid',
+  in_progress: 'Being paid',
+  ready: 'Ready to pay',
+  awaiting_completion: 'Waits for the verified completion claim',
+  awaiting_budget: 'Waits for its fiscal year to start',
+  closed: 'Not payable',
+};
+
+/** One payout stage of an approved request. */
+export interface ReimbursementPayoutStage {
+  position: number;
+  label: string;
+  amount: number | string;
+  after: ReimbursementPayoutAfter;
+  payee: ReimbursementPayoutPayee;
+  paidAt?: string | null;
+  state: ReimbursementPayoutState;
+  paymentKind?: 'expense_report' | 'check_request' | null;
+  paymentId?: string | null;
+  paymentNumber?: string | null;
+  paymentStatus?: string | null;
+  canPayMember: boolean;
+  canPayVendor: boolean;
+}
+
+/** The draft report or check just raised for a stage. */
+export interface ReimbursementPayoutPayment {
+  kind: 'expense_report' | 'check_request';
+  id: string;
+  number: string;
+}
+
 /** One answer as a claim stores it: `yes`/`no`, a number or an ISO date, as text. */
 export interface ReimbursementCompletionAnswer {
   label: string;
@@ -2392,6 +2472,7 @@ export interface ReimbursementRequestTypeRecord {
   documents: { label: string; required?: boolean; non_preferred_only?: boolean }[];
   gates: ReimbursementStoredGates;
   completionQuestions: ReimbursementStoredCompletionQuestion[];
+  payoutStages: ReimbursementPayoutStageDefinition[];
   /** Requests filed under it; reported to `finance.manage` only. */
   requestCount: number;
   createdAt: string;
@@ -2410,6 +2491,7 @@ export interface ReimbursementTypePayload {
   documents?: ReimbursementDocumentDefinition[];
   gates?: ReimbursementGatesPayload | null;
   completionQuestions?: ReimbursementCompletionQuestionDefinition[];
+  payoutStages?: ReimbursementPayoutStageDefinition[];
 }
 
 export interface ReimbursementCostLine {
@@ -2519,6 +2601,7 @@ export interface ReimbursementRequestRecord {
   missingProof: string[];
   canClaim: boolean;
   canVerify: boolean;
+  payouts: ReimbursementPayoutStage[];
   /** Whether the viewer may attach a file now. */
   canAttach: boolean;
   canEdit: boolean;

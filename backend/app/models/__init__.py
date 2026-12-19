@@ -536,6 +536,7 @@ from app.models.qualification import MemberQualification, OrganizationQualificat
 from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestDocument,
+    ReimbursementRequestPayout,
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
@@ -1167,6 +1168,7 @@ __all__ = [
     "ApprovalEntityType",
     "ReimbursementRequest",
     "ReimbursementRequestDocument",
+    "ReimbursementRequestPayout",
     "ReimbursementRequestStatus",
     "ReimbursementRequestType",
     "ApprovalStepType",

@@ -1298,6 +1298,21 @@ class ExpenseReport(Base):
         nullable=True,
         index=True,
     )
+    # The stage of an approved reimbursement request this report pays the
+    # member, which plays the part ``purchase_request_id`` does for a
+    # purchase: the request's hold stays on its line until the report is
+    # paid, then is released as the lines are spent
+    # (app/services/reimbursement_request_payouts.py).
+    reimbursement_payout_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "reimbursement_request_payouts.id",
+            ondelete="SET NULL",
+            name="fk_expense_reports_reimbursement_payout",
+        ),
+        nullable=True,
+        index=True,
+    )
     # When the member submitted the report. Null on reports submitted before
     # this was recorded (2026-10-12).
     submitted_at: Mapped[Optional[datetime]] = mapped_column(
@@ -1557,6 +1572,20 @@ class CheckRequest(Base):
     # the only one before 2026-11-06.
     advance_return_method: Mapped[Optional[str]] = mapped_column(
         String(20), nullable=True
+    )
+    # The stage of an approved reimbursement request this check pays
+    # straight to the vendor. Issuing it spends ``budget_id`` and releases
+    # the stage's amount from the request's hold on that line, in one budget
+    # change (app/services/reimbursement_request_payouts.py).
+    reimbursement_payout_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "reimbursement_request_payouts.id",
+            ondelete="SET NULL",
+            name="fk_check_requests_reimbursement_payout",
+        ),
+        nullable=True,
+        index=True,
     )
     # The approved expense report this check reimburses the member for. Like
     # an advance it charges no budget line or fund -- the report's lines do --
