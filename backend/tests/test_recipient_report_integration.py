@@ -10,7 +10,7 @@ import json
 import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 from sqlalchemy import select, text
@@ -109,21 +109,17 @@ def _held(org_id, user_id, position_id, name, started_at, ended_at=None):
     )
 
 
-async def _report(db, org_id, channel="email", days=30, reads_send_log=True):
-    with patch(
-        "app.api.v1.endpoints.message_history.user_has_permission",
-        return_value=reads_send_log,
-    ) as has_permission:
-        report = await get_recipient_report(
-            channel=channel,
-            days=days,
-            db=db,
-            current_user=SimpleNamespace(
-                id="admin", username="admin", organization_id=org_id
-            ),
-        )
-    assert has_permission.call_args.args[1] == "notifications.manage"
-    return report
+async def _report(db, org_id, channel="email", days=30):
+    # The caller holds settings.manage and nothing else: no roles, so a check
+    # for any further permission would raise rather than pass.
+    return await get_recipient_report(
+        channel=channel,
+        days=days,
+        db=db,
+        current_user=SimpleNamespace(
+            id="admin", username="admin", organization_id=org_id
+        ),
+    )
 
 
 def _message(report, key):
@@ -401,6 +397,7 @@ async def test_in_app_notifications_are_grouped_by_category(
     assert decline["label"] == "Shift decline"
     assert decline["total"] == 2
     assert decline["subjects"] == [{"subject": "Shift declined", "count": 2}]
+    assert decline["subjects_hidden"] is False
     assert [r["user_id"] for r in decline["recipients"]] == [chief]
     leave = _message(report, "leave_request")
     assert leave["sensitive"] is True
@@ -408,15 +405,12 @@ async def test_in_app_notifications_are_grouped_by_category(
     assert leave["recipients"] == []
     assert leave["subjects"] == []
     assert report["hidden_count"] == 1
-    assert _message(report, "other")["label"] == "Other notifications (no category)"
-    assert report["subjects_withheld"] is False
-
-    # The department-wide notification log is gated on notifications.manage,
-    # and its subject lines are not handed out around that gate.
-    withheld = await _report(db_session, org_id, "in_app", reads_send_log=False)
-    assert withheld["subjects_withheld"] is True
-    assert _message(withheld, "shift_decline")["subjects"] == []
-    assert _message(withheld, "shift_decline")["total"] == 2
-    assert (await _report(db_session, org_id, reads_send_log=False))[
-        "subjects_withheld"
-    ] is False
+    other = _message(report, "other")
+    assert other["label"] == "Other notifications (no category)"
+    # No category, so nobody has read what its subjects carry.
+    assert other["subjects"] == []
+    assert other["subjects_hidden"] is True
+    assert [r["user_id"] for r in other["recipients"]] == [chief]
+    # settings.manage alone shows the subject lines of a safe category (owner
+    # decision, 2026-12-14): no second permission is consulted.
+    assert "subjects_withheld" not in report

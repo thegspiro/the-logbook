@@ -305,8 +305,8 @@ notification. The owner chose, on 2026-12-11:
   rollback alert, for example) links to its template only; changing who gets it
   is a code change.
 - **Sensitive messages are counted but not attributed.** Any email template
-  type or in-app category with the word `evaluation`, `screening`, `medical` or
-  `leave` in its key (`open_ended_leave_digest` included) shows a total and names no member, in either view. If one of those is
+  type or in-app category with the word `evaluation`, `screening`, `medical`,
+  `leave` or `waiver` in its key (`open_ended_leave_digest` included; waivers by owner decision, 2026-12-18) shows a total and names no member, in either view. If one of those is
   what floods an officer's inbox, this tab will not show it against them; the
   History tab still lists each send.
 - **Outside addresses are one count per message**, never listed.
@@ -323,11 +323,26 @@ What the report does and does not count, settled in review on 2026-12-11:
 - **Template tests are left out** ("Send Test to Me", and the store
   settings' "Send this to me", recognised by their `[TEST]` subject and the
   sender they record). They stay in History.
-- **In-app subject lines need `notifications.manage` as well.** They are the
-  department-wide notification log's, which is gated on that permission; a
-  viewer with only `settings.manage` sees categories, counts and recipients and
-  a line saying why the subjects are missing. **Owner decision pending:**
-  whether `settings.manage` alone should show them.
+- **In-app subject lines are shown with `settings.manage` alone** (owner
+  decision, 2026-12-14). The notification Send Log shows the same subject
+  lines department-wide only with `notifications.manage`, so this tab is a
+  second, deliberate way to read them. Between 2026-12-11 and that decision
+  the tab also asked for `notifications.manage`.
+- **Only categories read and found safe list their subject lines** (owner
+  decision, 2026-12-18). A subject is free text, and many name a member
+  ("Member archived: …"), quote a record (an action item's first 80
+  characters, which may come from a closed session) or say how one member's
+  request was decided. `SUBJECT_SAFE_CATEGORIES` in
+  `recipient_report_service.py` names the categories whose subject is fixed
+  wording, a count or a date; every other category, a notification with no
+  category, and any category added later still shows its count, recipients
+  and positions, with the note "Subject lines are not shown for this
+  notification…". `tests/test_recipient_subject_categories.py` fails on a
+  category the code writes that nobody has decided on. **Held back for now,
+  and the owner's to release:** subjects that are an event's title
+  (`event_reminder`, `event_validation`, `series_end_reminder` and the like)
+  and a department message's title. They are hidden because a title is typed
+  by a person, not because one was found to be restricted.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming

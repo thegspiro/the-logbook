@@ -3430,15 +3430,18 @@ What it counts:
 - **The weekly security report and the admin-only folder digest** are counted
   _(2026-12-13)_. They are now sent with your department's own mail settings
   and appear in History; before, they were missing from both.
-- **Evaluation, medical screening and leave messages** are counted in the
-  totals but show no names, positions or subjects: "Recipients are not shown
-  for evaluation, medical screening and leave messages."
+- **Evaluation, medical screening, leave and waiver messages** are counted in
+  the totals but show no names, positions or subjects: "Recipients are not
+  shown for evaluation, medical screening, leave and waiver messages."
 - **A position** is credited only with what was sent while each member held
   it, including messages sent to them as an ordinary member. The report
   shows who received a message, not why.
-- **In-app subject lines** are shown only to an officer who also has the
-  **Manage Notifications** permission. Without it the page says the subject
-  lines are left out.
+- **In-app subject lines** are listed only for notifications whose subject is
+  fixed wording, a count or a date, such as shift and stock reminders. Where a
+  subject can name a member or quote a record (an archived member, an action
+  item, a training submission), the notification still shows its count,
+  recipients and positions, and reads "Subject lines are not shown for this
+  notification because they can name a member or quote a record."
 
 Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 
