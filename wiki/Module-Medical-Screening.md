@@ -460,6 +460,9 @@ the members' page. A record carried across to membership reminds the member.
   applicant has left the pipeline, or when a confirmation for that date went
   out in the last 24 hours. An applicant has no email choices; the template
   switch is the only off switch for them.
+- A member's master **Email notifications** switch also stops it, and
+  neither member choice does when the department has made **Training and
+  certification reminders** required (`member_receives_email`).
 - A department that had the template before 2026-12-07 keeps its old
   description ("Sent to a member the day before…") on the templates screen.
   It is a label only and changes nothing about who is emailed.

@@ -687,6 +687,11 @@ already did.
   the applicant has left the pipeline, or when the template is switched off.
   An applicant has no email choices of their own; switching the template off
   stops the reminder for everyone.
+- **A member's own choices** _(2026-12-19)_: turning off **Email
+  notifications** on their profile stops it too. Neither choice stops it if
+  your department has made **Training and certification reminders** required.
+  Since 2026-12-19 the list of what that choice covers names these reminders
+  and the scheduling confirmation.
 - **Once per appointment date**, never copied to anyone, and not kept in the
   message history.
 - **Changing the wording or switching it off:** the template is **Medical
