@@ -224,7 +224,11 @@ export const TypeRulesEditor: React.FC<TypeRulesEditorProps> = ({
 
   const renderRow = (row: VoterRow) => {
     const stored = types[row.key];
-    const rule = stored ?? NO_RULE;
+    // An unset tier is judged by the row its Counts as names
+    // (voter_rules.member_row_keys), so it shows that rule, and its first
+    // edit starts from it: starting from a blank rule would save a tier
+    // that silently drops the inherited wait or attendance.
+    const rule = stored ?? (row.counts_as ? types[row.counts_as] : undefined) ?? NO_RULE;
     const rowId = `${idPrefix}-${row.key}`;
     const waitDraft = drafts[`${rowId}-wait-months`];
 

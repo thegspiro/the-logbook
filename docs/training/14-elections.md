@@ -773,8 +773,10 @@ certain meeting types.
 - **Administrative and social members must meet two rows**: their status row
   and their class row. Before 2026-11-13 their class decided alone.
 - **A tier row not set yet** reads _"Not set yet, so these members are judged
-  by the (status) row"_. It follows the status the tier's **Counts as** names.
-  Change anything on it to give the tier its own rules.
+  by the (status) row"_. It follows the status the tier's **Counts as** names,
+  and since 2026-12-19 it shows that row's rules. Change anything on it to give
+  the tier its own rules, starting from those; before 2026-12-19 a first change
+  started from a blank row and could drop the status row's wait.
 - **May vote set to No** hides the rest of the row: a type that may not vote
   has no waiting period or attendance to meet.
 - **Counted from** starts at **Joining the department** when you add a waiting

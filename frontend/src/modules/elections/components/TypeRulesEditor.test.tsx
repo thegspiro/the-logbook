@@ -64,6 +64,38 @@ describe('TypeRulesEditor', () => {
     expect(row('Administrative')).toHaveAccessibleDescription(/must meet both/);
   });
 
+  describe('a tier with no rules of its own yet', () => {
+    // The backend judges an unset tier by the row its Counts as names
+    // (voter_rules.member_row_keys), so the screen must show that rule, and
+    // the first edit must start from it rather than from a blank rule.
+    const inherited: ElectionEligibilityRules = {
+      version: 2,
+      attendance: { mode: 'none' },
+      types: {
+        regular: { may_vote: true, wait: { months: 12, counted_from: 'joined' }, attendance: [] },
+      },
+    };
+
+    it('shows the rule of the row it counts as', () => {
+      render(<Harness initial={inherited} />);
+      const senior = row('Senior');
+      expect(within(senior).getByLabelText('Waiting period')).toHaveValue('months');
+      expect(within(senior).getByLabelText('Months')).toHaveValue(12);
+      expect(senior).toHaveAccessibleDescription(/judged by the Regular row/);
+    });
+
+    it('keeps the inherited wait when an attendance rule is added', async () => {
+      const user = userEvent.setup();
+      render(<Harness initial={inherited} />);
+      await user.click(within(row('Senior')).getByRole('button', { name: 'Add attendance rule' }));
+
+      const senior = lastSent().types?.senior;
+      expect(senior?.wait).toEqual({ months: 12, counted_from: 'joined' });
+      expect(senior?.attendance).toHaveLength(1);
+      expect(lastSent().types?.regular?.attendance).toEqual([]);
+    });
+  });
+
   it('gives a class row a grammatical note whatever the type is called', () => {
     // The note was "a {label} member", which read "a administrative member".
     render(<Harness initial={RULES} />);
