@@ -2340,12 +2340,20 @@ the ballot send acts on. Select **Meetings** on a row to list the meetings
 behind the count, newest first: how each one counted (**Attended**,
 **Absent**, **Excused** or **On leave**), the check-in time, who recorded it,
 and where the record came from (**Entered on the meeting**, **Event
-check-in**, **Event RSVP**, **Waiver granted** or **Waiver request
-approved**). Records made before 2026-11-13 have no check-in time or
-recorder.
+check-in**, **Event RSVP**, **Waiver granted**, **Waiver request
+approved** or **Historical Data Import**). Records made before 2026-11-13 have
+no check-in time or recorder.
 
 Excused meetings and meetings during a leave of absence are not counted
 against a member, and meetings before a member joined are left out.
+
+- **Joined** means the start of the member's current period of membership:
+  a member who left and rejoined is counted from the rejoining.
+- **Excused** is a meeting with a waiver. A member who answered an event's
+  RSVP as not going, with no waiver, shows **Absent**.
+- **A waiver on a meeting the member attended** counts it as **Attended**.
+- **Not applicable** under **Attended** means no meeting in the period counts
+  for that member.
 
 _(2026-11-13)_ The **Voting** column on **Minutes → Attendance**, and its two
 voting tiles, now judge each member by the **Regular business meeting** rules

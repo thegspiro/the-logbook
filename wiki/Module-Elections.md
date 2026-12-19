@@ -1347,7 +1347,8 @@ whether they may vote in the chosen election.
   from.
 - `meeting_attendees` gains `checked_in_at`, `recorded_by` (`SET NULL`) and
   `recorded_via` (`manual`, `event_check_in`, `event_rsvp`, `waiver`,
-  `waiver_request`), migration `7d4374ffee39`. Existing rows keep NULL.
+  `waiver_request`, and later `historical_import`), migration
+  `7d4374ffee39`. Existing rows keep NULL.
 - The **Voting** column on **Minutes → Attendance** moved onto the same gate
   (`voting_reason_under_rules`), so it agrees with the ballots again.
 
