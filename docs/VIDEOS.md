@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-281 videos, 0 with a link.
+283 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -487,6 +487,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1a. Duty clearance and standards _(2026-12-14)_
 - `8cr-cancel-or-delete-window-vertical.mp4`: Cancel a Store Window, or Delete It
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Cancelling or deleting a window _(2026-12-12)_
+- `8cs-remove-a-campaign-vertical.mp4`: Remove a Campaign Entered by Mistake
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Removing a campaign entered by mistake _(2026-12-12)_
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Implementation notes
+- `8ct-excluded-month-training-vertical.mp4`: Training Done This Month, With the Month Left Out
+  - Placed in [02-training.md](../docs/training/02-training.md) › Training done in an excluded month _(2026-12-15)_
+  - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › Training done in an excluded month
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)

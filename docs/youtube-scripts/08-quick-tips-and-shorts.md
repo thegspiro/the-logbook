@@ -4210,3 +4210,145 @@ cancelled" (only the staff order detail does); the member's card also keeps
 its **Unpaid** payment badge beside **Cancelled**, since cancelling leaves the
 payment status alone. The member's view is the signed-in account's own My
 Orders, reached by an in-app navigation.]**
+
+---
+
+## SHORT 8CS: Remove a Campaign Entered by Mistake
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (Handbook 12, Removing a campaign entered by
+mistake, 2026-12-12)
+**Audience:** Fundraising managers, chiefs
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Grants & Fundraising → **Fundraising Campaigns**: **Rescue
+Equipment Fund** (Active, $12,450 of $40,000, Restricted fund) and below it
+**Rescue Equipment Fund (test)** (Draft, $0), each with a pencil and a bin.]**
+
+> "Made a campaign by mistake, like a duplicate or a test? Each campaign card
+> has a bin beside its pencil."
+
+**[0:07 — SCREEN: The test card's bin (**Remove campaign**). "Remove this
+campaign?" — "…will disappear from the campaign list, the dashboard and the
+campaign pickers, and it cannot be brought back from the app." — with **Keep
+it** and **Remove campaign**.]**
+
+> "Tap it. The campaign will disappear from the list, the dashboard and the
+> pickers, and it can't be brought back from the app."
+
+**[0:14 — SCREEN: **Remove campaign**; "Rescue Equipment Fund (test) removed",
+and the card is gone.]**
+
+> "Tap Remove campaign, and it is gone."
+
+**[0:17 — SCREEN: Rescue Equipment Fund's bin, the same confirmation, **Remove
+campaign**.]**
+
+> "A campaign that has been used can't be removed. Try it on one with
+> donations and pledges, and the app refuses."
+
+**[0:24 — SCREEN: The error notice: "This campaign has donations and pledges
+recorded against it, so it cannot be removed. Set its status to Completed or
+Cancelled instead." The card is still there.]**
+
+> "The message names what is in the way, and tells you what to do instead."
+
+**[0:28 — SCREEN: The notice closed; the card's **Status** changed from
+**Active** to **Completed**; "Rescue Equipment Fund is now Completed".]**
+
+> "To end that campaign, set its status to Completed or Cancelled."
+
+**[0:34 — SCREEN: Hold on the card: $12,450 of $40,000, **Completed**,
+**Restricted fund**.]**
+
+> "Its totals, its donations and its restricted fund balance all keep
+> working."
+
+**Production:** new footage (2026-12-12). Needs **fundraising.manage**. One
+campaign with donations and pledges recorded, and a draft copy of it that
+nothing refers to. Every name and number is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cs-remove-a-campaign`). Remove
+campaign is asserted to send `DELETE /grants/campaigns/cmp-rescue-test` with
+no body. The refusal is the mocked 400 carrying the exact sentence
+`FundraisingService.delete_campaign` builds for a campaign with donations and
+pledges; the narration names only those two, though grant applications,
+fundraising events, a Zeffy link and Finance purchase requests, expense lines
+and check requests block it too. The error notice stays until it is closed
+(errors have no timeout), so the status shot first taps **Close this notice**;
+the Status change is asserted to `PUT /grants/campaigns/cmp-rescue` with
+`{ "status": "completed" }`. The confirmation's own text named only
+donations, pledges, events and a Zeffy link as reasons for a refusal, shorter
+than the server's list; it was corrected to name all eight before the final
+render.]**
+
+---
+
+## SHORT 8CT: Training Done This Month, With the Month Left Out
+
+**Length:** 50 seconds
+**Extracted From:** Script 16, Compliance Requirements Configuration
+(Training done in an excluded month, 2026-12-15, #5335)
+**Audience:** Training officers, compliance officers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: Compliance Settings → **Thresholds**, **Evaluation
+Period**: **Count the current (in-progress) month in compliance
+calculations** unticked, "Calculations stop at the end of last month."]**
+
+> "Your compliance stops at the end of last month. So what happens to
+> training your members do this month?"
+
+**[0:06 — SCREEN: Right below it, **Training done in an excluded month**,
+with **Waits until the month closes (default)** selected and **Counts now**
+beneath it.]**
+
+> "On the Thresholds tab, right below Evaluation Period, the department
+> decides, under Training done in an excluded month."
+
+**[0:14 — SCREEN: Hold on the default's description: "Nothing dated after
+the end of last month counts yet. This month's training, shifts, sessions
+and tests start counting when the month is over."]**
+
+> "The default waits until the month closes. A class logged this month does
+> not count yet, on My Training, the matrix, or the reports."
+
+**[0:23 — SCREEN: Tap **Counts now**: "Training, shifts, sessions and tests
+dated this month count as soon as they are recorded. Only the deadline moves
+back to the end of last month."]**
+
+> "Choose Counts now, and it counts as soon as it is recorded. Only the
+> deadline moves back, so nobody is flagged in the middle of the month."
+
+**[0:31 — SCREEN: The note under the heading: "Applies whenever the current
+month is left out, by the setting above or by a single requirement. Anything
+dated after today never counts."]**
+
+> "This applies whenever the month is left out, here or by a single
+> requirement. And anything dated after today never counts."
+
+**[0:39 — SCREEN: **Save Configuration**, "Configuration saved", and back up
+to **Counts now** still selected.]**
+
+> "Tap Save Configuration. Training records, shift hours, sessions, and tests
+> all follow this one choice."
+
+**Production:** new footage (#5335). Needs **compliance.manage** or
+**settings.manage**. The department's Evaluation Period already excludes the
+current month. Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ct-excluded-month-training`).
+Opened at `/training/compliance-config?tab=thresholds` (the page **Open
+compliance settings** leads to) with the checkbox already unticked, so the
+choice is the only change. Save Configuration is asserted to send one `PUT
+/compliance/config` carrying `count_excluded_month: true` and
+`include_current_month: false`; the reloaded config shows **Counts now**
+still selected. Nothing on My Training or the matrix labels the cut-off: a
+member simply sees this month's training left out of their requirement
+progress until the month closes, so that is narrated rather than shown. Not
+narrated: with **Counts now** a rolling requirement's window ends today, but
+a calendar period does not stretch (a monthly requirement graded for last
+month does not take this month's training), and a session missed this month
+is charged only when the month closes under either option
+(`counted_through` and `credit_window` in
+`backend/app/services/training_compliance.py`).]**

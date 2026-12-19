@@ -631,6 +631,9 @@ did not give for a stated purpose."
 
 ### Removing a campaign entered by mistake _(2026-12-12)_
 
+<!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 Each campaign card has a bin (**Remove campaign**) beside its pencil. It is

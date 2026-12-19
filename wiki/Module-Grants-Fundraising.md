@@ -424,6 +424,9 @@ The full column list for each table is in the generated
 
 ### Implementation notes
 
+<!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+<!-- /video -->
+
 - **`grant_notes.note_metadata`** — the column cannot be named `metadata`
   (it would shadow SQLAlchemy's `Base.metadata`). The API reads and writes it
   as `metadata` via a validation/serialization alias.

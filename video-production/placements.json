@@ -2566,6 +2566,26 @@
       "heading": "### Cancelling or deleting a window _(2026-12-12)_"
     }
   ],
+  "8cs-remove-a-campaign": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Removing a campaign entered by mistake _(2026-12-12)_"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Implementation notes"
+    }
+  ],
+  "8ct-excluded-month-training": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Training done in an excluded month _(2026-12-15)_"
+    },
+    {
+      "file": "wiki/Compliance-Configuration.md",
+      "heading": "### Training done in an excluded month"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

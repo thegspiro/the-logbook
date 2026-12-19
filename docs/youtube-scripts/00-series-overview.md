@@ -234,6 +234,8 @@ services.
 | 8cp | A Trainer for Your Rescue Swimmer Seat                                                 | Standalone    |
 | 8cq | Who Is Scheduled but Not Cleared                                                       | Standalone    |
 | 8cr | Cancel a Store Window, or Delete It                                                    | Script 13     |
+| 8cs | Remove a Campaign Entered by Mistake                                                   | Standalone    |
+| 8ct | Training Done This Month, With the Month Left Out                                      | Script 16     |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

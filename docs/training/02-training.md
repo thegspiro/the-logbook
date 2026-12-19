@@ -3753,6 +3753,9 @@ requirement (**Training Administration → Curriculum → Requirements**), use t
 
 ### Training done in an excluded month _(2026-12-15)_
 
+<!-- video: 8ct-excluded-month-training-vertical.mp4 -->
+<!-- /video -->
+
 When the current month is left out, by the department setting or by a single
 requirement, the department chooses whether training dated in that month
 still counts. The choice is under **Training done in an excluded month**, just
