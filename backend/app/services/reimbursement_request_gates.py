@@ -29,6 +29,12 @@ from typing import Any, Mapping, Optional
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.finance import (
+    CheckRequest,
+    CheckRequestStatus,
+    ExpenseReport,
+    ExpenseReportStatus,
+)
 from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestPayout,
@@ -126,30 +132,66 @@ async def _year_totals(
     ).one()
     # A lapsed request counts for what it paid before it lapsed, and as one
     # request if it paid anything: that money left the department whatever
-    # became of the rest.
-    lapsed = (
+    # became of the rest. What it paid is the paid reports and issued checks
+    # raised for its stages, not the stages' amounts: a stage may be paid for
+    # less than its share. A report's own reimbursement check names the
+    # report, not the stage, so it is not counted a second time.
+    lapsed_stages = (
+        select(ReimbursementRequestPayout.id)
+        .join(
+            ReimbursementRequest,
+            ReimbursementRequest.id == ReimbursementRequestPayout.request_id,
+        )
+        .where(
+            ReimbursementRequest.organization_id == request.organization_id,
+            ReimbursementRequest.requested_by == request.requested_by,
+            ReimbursementRequest.request_type_id == request.request_type_id,
+            ReimbursementRequest.fiscal_year_id == request.fiscal_year_id,
+            ReimbursementRequest.status == ReimbursementRequestStatus.EXPIRED,
+            ReimbursementRequest.id != request.id,
+            ReimbursementRequestPayout.organization_id == request.organization_id,
+        )
+    )
+    paid_by: dict[str, Decimal] = {}
+    # Locking reads, as above: a void committing meanwhile is seen.
+    for payout_id, amount in (
         await db.execute(
-            select(
-                func.coalesce(func.sum(ReimbursementRequestPayout.amount), 0),
-                func.count(func.distinct(ReimbursementRequest.id)),
-            )
-            .join(
-                ReimbursementRequestPayout,
-                ReimbursementRequestPayout.request_id == ReimbursementRequest.id,
-            )
+            select(ExpenseReport.reimbursement_payout_id, ExpenseReport.total_amount)
             .where(
-                ReimbursementRequest.organization_id == request.organization_id,
-                ReimbursementRequest.requested_by == request.requested_by,
-                ReimbursementRequest.request_type_id == request.request_type_id,
-                ReimbursementRequest.fiscal_year_id == request.fiscal_year_id,
-                ReimbursementRequest.status == ReimbursementRequestStatus.EXPIRED,
-                ReimbursementRequest.id != request.id,
-                ReimbursementRequestPayout.organization_id == request.organization_id,
-                ReimbursementRequestPayout.paid_at.is_not(None),
+                ExpenseReport.organization_id == request.organization_id,
+                ExpenseReport.status == ExpenseReportStatus.PAID,
+                ExpenseReport.reimbursement_payout_id.in_(lapsed_stages),
             )
             .with_for_update()
         )
-    ).one()
+    ).all() + (
+        await db.execute(
+            select(CheckRequest.reimbursement_payout_id, CheckRequest.amount)
+            .where(
+                CheckRequest.organization_id == request.organization_id,
+                CheckRequest.status == CheckRequestStatus.ISSUED,
+                CheckRequest.reimbursement_payout_id.in_(lapsed_stages),
+            )
+            .with_for_update()
+        )
+    ).all():
+        paid_by[str(payout_id)] = paid_by.get(str(payout_id), Decimal("0")) + Decimal(
+            str(amount)
+        )
+    paying_requests = set()
+    if paid_by:
+        paying_requests = set(
+            (
+                await db.scalars(
+                    select(ReimbursementRequestPayout.request_id).where(
+                        ReimbursementRequestPayout.organization_id
+                        == request.organization_id,
+                        ReimbursementRequestPayout.id.in_(sorted(paid_by)),
+                    )
+                )
+            ).all()
+        )
+    lapsed = (sum(paid_by.values(), Decimal("0")), len(paying_requests))
     return (
         Decimal(str(row[0])) + Decimal(str(lapsed[0])),
         int(row[1]) + int(lapsed[1]),

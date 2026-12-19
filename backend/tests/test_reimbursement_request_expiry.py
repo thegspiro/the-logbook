@@ -17,6 +17,7 @@ from sqlalchemy import select
 
 from app.models.finance import (
     ApprovalEntityType,
+    CheckRequest,
     ExpenseReport,
     ExpenseReportStatus,
     FiscalYear,
@@ -378,6 +379,64 @@ class TestAfterALapse:
 
         # $400 paid before the lapse plus $900 is over the $1,200 limit.
         assert resp.status_code == 400, resp.text
+
+    async def test_a_stage_paid_for_less_counts_what_was_paid(self, db_session, dept):
+        gates = {"maxPerMemberPerYear": {"value": "1200.00", "mode": "block"}}
+        request_type = await _type(
+            db_session,
+            dept,
+            name="Capped school",
+            completionWindowDays=90,
+            payoutStages=VENDOR_DEPOSIT,
+            gates=gates,
+        )
+        end = await _today(db_session, dept) - timedelta(days=100)
+        first = await _file(
+            db_session,
+            dept,
+            request_type["id"],
+            amount="1000.00",
+            vendor="County EMS",
+            endDate=end.isoformat(),
+        )
+        assert (
+            await _submit(db_session, dept["alice"], first["id"])
+        ).status_code == 200
+        async with _client(db_session, dept["chief"]) as client:
+            approved = await client.post(
+                f"/finance/approvals/manual/{RR.value}/{first['id']}/approve", json={}
+            )
+        assert approved.status_code == 204, approved.text
+        async with _client(db_session, dept["treasurer"]) as client:
+            raised = await client.post(
+                f"/finance/reimbursement-requests/{first['id']}/payouts/1/check-request"
+            )
+        assert raised.status_code == 200, raised.text
+        check = await _reread(db_session, CheckRequest, raised.json()["id"])
+        # The school invoiced $250 of the $400 deposit.
+        check.amount = Decimal("250.00")
+        check.receipt_document_id = (await _receipt(db_session, dept)).id
+        await db_session.flush()
+        finance = FinanceService(db_session)
+        await finance.submit_check_request(check.id, dept["org_id"])
+        await finance.manual_approve(
+            ApprovalEntityType.CHECK_REQUEST,
+            check.id,
+            dept["chief"].id,
+            org_id=dept["org_id"],
+        )
+        await finance.issue_check(
+            check.id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+        )
+        await _run(db_session, dept)
+
+        second = await _file(
+            db_session, dept, request_type["id"], amount="900.00", vendor="County EMS"
+        )
+        resp = await _submit(db_session, dept["alice"], second["id"])
+
+        # $250 paid plus $900 is within the $1,200 limit.
+        assert resp.status_code == 200, resp.text
 
 
 class TestTheReminder:
