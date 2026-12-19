@@ -272,6 +272,8 @@ services.
 | 8eb | Who May Vote, by Member Type                                                           | Script 12     |
 | 8ec | The Reminder the Day Before a Physical                                                 | Standalone    |
 | 8ed | Their Self-Evaluation Beside Your Ratings                                              | Standalone    |
+| 8ee | Rate Last Year's Goals                                                                 | Standalone    |
+| 8ef | Who Came to Meetings, Before the Vote                                                  | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

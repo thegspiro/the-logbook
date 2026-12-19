@@ -38,8 +38,9 @@ chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
   `8cq-daily-clearance-digest`, `8cw-outreach-reminders`, `8do-setting-goals`,
   `8du-review-history`, `8dw-naming-who-takes-a-step`,
   `8dy-applicant-screening-email`, `8dz-period-signed-pdfs`,
-  `8ea-campaign-on-public-website`, `8ec-screening-day-before-reminder` and
-  `8ed-self-evaluation-beside`. Their captures grade
+  `8ea-campaign-on-public-website`, `8ec-screening-day-before-reminder`,
+  `8ed-self-evaluation-beside` and `8ee-rating-last-years-goals`. Their
+  captures grade
   forms or render emails and public pages with the backend's own code instead
   of a copy of it. Set `VIDEO_BACKEND_PYTHON` to that interpreter (it defaults
   to `python3`; a relative path is read from the directory you run

@@ -7717,6 +7717,9 @@ is not printed on the PDF, which records this review alone.
 
 ### Rating last year's goals _(2026-11-21)_
 
+<!-- video: 8ee-rating-last-years-goals-vertical.mp4 -->
+<!-- /video -->
+
 The **Last review** card lets you read last year's goals; a **Last review's
 goals** item lets you rate them, on the record. In the builder, choose
 **Last review's goals** as an item's **Evaluation tool**. A form can have one. It

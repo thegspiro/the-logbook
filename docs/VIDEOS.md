@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-319 videos, 0 with a link.
+321 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -607,6 +607,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8ed-self-evaluation-beside-vertical.mp4`: Their Self-Evaluation Beside Your Ratings
   - Placed in [02-training.md](../docs/training/02-training.md) › Self-evaluation beside the evaluation _(2026-11-22)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Self-evaluation beside the evaluation
+- `8ee-rating-last-years-goals-vertical.mp4`: Rate Last Year's Goals
+  - Placed in [02-training.md](../docs/training/02-training.md) › Rating last year's goals _(2026-11-21)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Rating last year's goals
+- `8ef-meeting-attendance-page-vertical.mp4`: Who Came to Meetings, Before the Vote
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Meeting Attendance Page _(2026-11-13)_
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › The Meeting Attendance page _(2026-11-13)_
 - `8f-new-member-vertical.mp4`: Add a New Member
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Adding Members
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor

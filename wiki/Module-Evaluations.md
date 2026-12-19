@@ -561,6 +561,9 @@ review. It is not printed on the PDF.
 
 ## Rating last year's goals
 
+<!-- video: 8ee-rating-last-years-goals-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-21)_ A **Last review's goals** item turns the card's goals into a
 rated part of the record. When the evaluation is drafted, the goals set in the
 previous review (the one the card shows) are copied into it, and copied again

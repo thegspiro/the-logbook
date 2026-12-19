@@ -7252,3 +7252,183 @@ reloaded. That was fixed on 2026-12-19, after the recording; the card now
 lists every item again. The narration
 says "opposite answers on meets" where the card says "opposite on meets /
 does not meet".]**
+
+---
+
+## SHORT 8EE: Rate Last Year's Goals
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Rating last year's goals"
+(2026-11-21), Training)
+**Audience:** Officers who write members' evaluations
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The evaluator's phone, **Jamie Ellis**'s annual review in
+progress. The **Last review** card: "2025 annual reviews, Jan 1, 2025 – Dec
+31, 2025" and **Goals set then**: "Goals for the coming year, goal 1 — Earn
+Driver Operator certification. Target: Jun 30, 2025", goal 2 "Lead two hose
+drills.", goal 3 "Mentor a recruit through probation." Scroll up to **Your
+evaluation**: **Last year's goals**, "Whether each goal the last review set
+was met. Goals set in the review for 2025 annual reviews.", each goal with
+its label, text and target date.]**
+
+> "Last year's goals sit on the Last review card, only to read. To rate them,
+> add a Last review's goals item to the form."
+
+**[0:08 — SCREEN: Goal 1: tap **Met**. Goal 2: tap **Partly met**, and type
+"Led one of the two." in **Comment on Goals for the coming year, goal 2**.
+Each goal shows the four choices.]**
+
+> "Each goal gets Met, Partly met, Not met, or No longer applies, with an
+> optional comment."
+
+**[0:15 — SCREEN: Tap **Submit**, then **Submit** in "Submit the
+evaluation?". "Saved", then the notice "Fix the following: 'Last year's
+goals': rate each of the last review's goals." Goal 3 still unrated beneath
+it. Close the notice.]**
+
+> "Leave a goal unrated, and Submit is refused: rate each of the last review's
+> goals."
+
+**[0:23 — SCREEN: Goal 3: tap **No longer applies**; "Unsaved changes". Tap
+**Submit** and confirm: "Saved", "Submitted".]**
+
+> "Rate the last one and submit, which saves your draft first. This time it
+> goes through."
+
+**[0:30 — SCREEN: The submitted **Evaluation**, read-only: each goal with its
+target date and result (**Met**, **Partly met** with "Comment: Led one of the
+two.", **No longer applies**).]**
+
+> "Anyone who reads this evaluation sees them, even without access to last
+> year's review. They print on the PDF, but count toward no grade."
+
+**[0:42 — SCREEN: Cut to **Taylor Quinn**'s first review: **Last year's goals**
+in a dashed, shaded box marked **Not asked on this review**: "There are no
+goals from an earlier review on this form, so there is nothing to rate
+here." No Last review card.]**
+
+> "On a first review, or after one that set no goals, the item is marked Not
+> asked on this review."
+
+**Production:** new footage (`renderGoalReview` in
+`frontend/src/modules/reports/components/evaluations/EvaluationForm.tsx`,
+fed `goals_under_review` by `EvaluationDetailPage`; the **Last review** card
+is `PreviousReviewPanel`. The choices and their labels are `GoalResult` /
+`GOAL_RESULT_LABELS` in `frontend/src/modules/reports/types/evaluations.ts`,
+mirroring `GoalResult` in `backend/app/schemas/evaluation.py`; a result is
+stored per goal in the answer's `goal_ratings`, keyed `<goals item>:<goal
+id>` by `goals_set` in `backend/app/services/evaluation_service.py`. The goals
+are copied into the evaluation's snapshot when it is drafted and by
+**Update figures** until the evaluator locks their part (`_take_snapshot`,
+`_goals_to_review`); `shape_errors` refuses a rating for a goal not in the
+copy and `completeness_errors` refuses a submit until each has a result. The
+copy is sent to anyone whose role reads content (`Roles.reads_content`),
+unlike the card, which is read through `detail` as the viewer. The PDF prints
+it in `evaluation_document_service.py` (`_goal_review_answer`) and the
+record hash covers it (`content_hash`).)
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ee-rating-last-years-goals`).
+The viewer is the evaluator, who also wrote last year's review and so sees
+the card. The form is the annual starter's Development section (Last year's
+goals, Strengths, Goals for the coming year, with the starter's labels and
+help text) and takes no overall grade; the member's submitted
+self-evaluation rates the goals too and sits below the form. The year follows
+the clock. The card and the copy come from the backend's own
+`previous_review_summary` and `goals_set` over last year's part; each save
+and submit runs `save_part`'s and `submit_part`'s checks against the copied
+goal keys, and every detail, write and submit body is checked against
+`EvaluationDetail`, `PartWrite` and `SubmitResult`. Both PUTs are asserted to
+carry the ratings as tapped and typed. The planned separate shot naming the
+item was folded into the opening, and the planned **Save draft** tap dropped:
+**Submit** saves an unsaved draft itself. The "No longer applies" comment
+(for a goal a change of assignment made moot) was cut for length. The
+narration says "add a Last review's goals item", the builder's name for the
+tool; the item on screen is the starter's **Last year's goals**.]**
+
+---
+
+## SHORT 8EF: Who Came to Meetings, Before the Vote
+
+**Length:** 44 seconds
+**Extracted From:** Standalone (handbook: The Meeting Attendance page, 2026-11-13)
+**Audience:** Secretaries, election administrators
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A draft election's **Eligibility** section on a phone,
+headed **Voter rules by member type**, with the **Meeting attendance** link
+beside the heading. The link is tapped.]**
+
+> "Before the ballots go out, check who has been coming to meetings. Beside
+> the election's voter rules, tap Meeting attendance."
+
+**[0:08 — SCREEN: **Meeting Attendance**, with **Election** set to the
+election and **Period** **Last 12 months**; under **Meeting types**,
+**Business meeting** is ticked and the note changes to "Counting the checked
+types only."]**
+
+> "The page opens on that election, over the last twelve months. Tick
+> Business meeting to count only business meetings."
+
+**[0:15 — SCREEN: The tiles: **Meetings in period** **12**, with the dates,
+**May vote in this election** **4 of 6**, and **Voter rules** with **See
+this election's rules**.]**
+
+> "Twelve meetings fall in the period, and four of six members may vote in
+> this election."
+
+**[0:20 — SCREEN: A member's row: **Attended** **9 of 10**, 90%,
+**Excused** **1**, **On leave** **1**, **May vote** **Yes**; then the note
+under the table, "Excused meetings and meetings during a leave of absence
+are not counted against a member. Meetings before a member joined are left
+out."]**
+
+> "Each member shows meetings attended, excused and on leave. Excused
+> meetings and leave are not counted against them."
+
+**[0:27 — SCREEN: **May vote** **No** on two rows, each with its rule:
+"Attended 4 of the last 12 meetings; 6 required to vote" and the
+probationary waiting period with the date the member becomes eligible.]**
+
+> "May vote is the same answer the ballots use. A member who may not vote
+> shows the rule that stops them."
+
+**[0:33 — SCREEN: **Meetings** on the first member's row opens the meetings
+behind the count, newest first: **Attended** with "Checked in", "Recorded
+by" and **Event check-in** or **Entered on the meeting**; **Excused** with
+**Waiver granted** and its reason; **On leave** with the leave's dates.]**
+
+> "On any row, the Meetings button lists each one: how it counted, the
+> check-in time, and who recorded it."
+
+**Production:** new footage (`frontend/src/pages/ElectionAttendancePage.tsx`
+at `/elections/attendance`, `elections.manage`, reached from **Meeting
+Attendance** in the Elections pages row, **Attendance** on a phone, or from
+**Meeting attendance** beside an election's voter rules in
+`ElectionEligibilityRulesPanel`, which adds `?election=<id>`). The page reads
+`GET /elections/{id}/attendance` with `start`, `end` and a repeated
+`meeting_type`, and a row's **Meetings** reads `GET
+/elections/{id}/attendance/{user_id}/meetings`; both are
+`ElectionAttendanceService` in
+`backend/app/services/election_attendance_service.py`. Counts are
+`tally_attendance` (`membership_tier_service.py`): only meetings since the
+member's current period of membership began, a waived meeting the member
+missed is **Excused**, a meeting inside an active leave is **On leave**, and
+neither is in **Attended**'s denominator. **May vote** and its reason are the
+election's eligibility roster, the answer the ballot send acts on. The page
+makes no changes; this page says **Excused** where the voter-rule editor for
+older elections and **Minutes → Attendance** say "Waived meetings".
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ef-meeting-attendance-page`).
+A special-meeting election on a dues increase whose rules hold Regular
+members to 6 of the last 12 meetings and Probationary members to 12 months
+from joining. Six members, twelve monthly business meetings and two committee
+meetings; with no type ticked the page reads 14 meetings, and the capture
+asserts each read's `start`, `end` and `meeting_type` (none, then
+`business`). The page has no writes, so any write fails the run. The
+attendance figures are worked out in the capture the way `tally_attendance`
+classifies meetings, and the "No" reasons are worded as `voter_rules.py`
+words them; the attendance reason counts the rule's own last 12 meetings of
+any type, whatever period the page shows. The planned "Tap Meetings on a
+row" was heard as "Attack meetings", so the line names the Meetings button
+instead.]**

@@ -2309,6 +2309,9 @@ read-only, so the record of who was checked in can still be read.
 
 ### The Meeting Attendance page _(2026-11-13)_
 
+<!-- video: 8ef-meeting-attendance-page-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage elections.
 
 **Where to find it:** **Meeting Attendance** in the Elections pages row, or

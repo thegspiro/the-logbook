@@ -1331,6 +1331,9 @@ and statements, the voter-eligibility roster and a per-item eligibility block
 
 ## Meeting Attendance Page _(2026-11-13)_
 
+<!-- video: 8ef-meeting-attendance-page-vertical.mp4 -->
+<!-- /video -->
+
 `/elections/attendance` (`elections.manage`), reached from the Elections
 pages row and from **Meeting attendance** on an election's voter rules
 (`?election=<id>`). It shows each member's meetings over a chosen period and
