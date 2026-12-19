@@ -5,7 +5,6 @@ Business logic for shift scheduling including shift management,
 attendance tracking, and calendar views.
 """
 
-import calendar
 import html as _html
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -34,11 +33,9 @@ from app.models.training import (
     WORKING_ASSIGNMENT_STATUSES,
     AssignmentStatus,
     BasicApparatus,
-    DueDateType,
     EnrollmentStatus,
     PatternType,
     ProgramEnrollment,
-    RequirementFrequency,
     RequirementType,
     Shift,
     ShiftAssignment,
@@ -99,7 +96,6 @@ from app.services.training_compliance import (
     ComplianceGrading,
     CreditedHours,
     _load_compliance_config,
-    biannual_window,
     completion_window,
     counted_through,
     counts_shift_attendance,
@@ -1404,7 +1400,7 @@ class SchedulingService:
                 return None, "Shift officer not found"
             # SCH-6: validate a client-supplied apparatus_id is in-org (it drives
             # the min-staffing lookup) so a shift can't carry a foreign apparatus
-            # reference. station_id is an unwired placeholder column (no reads).
+            # reference.
             #
             # Accepts an id from *either* apparatus table. GET /apparatus-options
             # serves full Apparatus ids when that module has records and
@@ -10928,33 +10924,6 @@ class SchedulingService:
             await self.db.rollback()
             return None, str(e)
 
-    async def get_availability(
-        self, organization_id: UUID, start_date: date, end_date: date
-    ) -> List[Dict]:
-        """Get users who have approved time-off in a date range"""
-        result = await self.db.execute(
-            select(ShiftTimeOff)
-            .where(ShiftTimeOff.organization_id == str(organization_id))
-            .where(ShiftTimeOff.status == TimeOffStatus.APPROVED)
-            .where(ShiftTimeOff.start_date <= end_date)
-            .where(ShiftTimeOff.end_date >= start_date)
-            .order_by(ShiftTimeOff.start_date.asc())
-        )
-        time_off_records = result.scalars().all()
-
-        unavailable = []
-        for record in time_off_records:
-            unavailable.append(
-                {
-                    "user_id": record.user_id,
-                    "start_date": record.start_date.isoformat(),
-                    "end_date": record.end_date.isoformat(),
-                    "reason": record.reason,
-                }
-            )
-
-        return unavailable
-
     async def _get_unavailable_dates_by_user(
         self,
         organization_id: UUID | str,
@@ -12924,128 +12893,6 @@ class SchedulingService:
             ]
             for user_id, per_day in minutes.items()
         }
-
-    def _compute_period_bounds(
-        self, requirement, reference_date: date
-    ) -> Tuple[date, date]:
-        """Compute the start/end of the compliance period for a requirement."""
-
-        def _clamped(year: int, month: int, day: int) -> date:
-            # A configured 29 February (or any day past a month's end) falls on
-            # that month's last day in a year without it. Building the date
-            # outright raised ValueError and took down the whole report.
-            return date(year, month, min(day, calendar.monthrange(year, month)[1]))
-
-        freq = requirement.frequency
-        due_type = requirement.due_date_type
-
-        if due_type == DueDateType.ROLLING and requirement.rolling_period_months:
-            # Rolling: last N months from reference_date
-            months = requirement.rolling_period_months
-            period_end = reference_date
-            # Subtract months
-            year = period_end.year
-            month = period_end.month - months
-            while month < 1:
-                month += 12
-                year -= 1
-            day = min(period_end.day, 28)  # safe day
-            period_start = date(year, month, day)
-            return period_start, period_end
-
-        # Calendar-period based
-        start_month = requirement.period_start_month or 1
-
-        if freq == RequirementFrequency.MONTHLY:
-            period_start = date(reference_date.year, reference_date.month, 1)
-            # Last day of month
-            next_month = reference_date.month + 1
-            next_year = reference_date.year
-            if next_month > 12:
-                next_month = 1
-                next_year += 1
-            period_end = date(next_year, next_month, 1) - timedelta(days=1)
-
-        elif freq == RequirementFrequency.QUARTERLY:
-            # Determine current quarter relative to start_month
-            # Quarters start at start_month, start_month+3, start_month+6, start_month+9
-            relative_month = (reference_date.month - start_month) % 12
-            quarter_offset = (relative_month // 3) * 3
-            q_start_month = ((start_month - 1 + quarter_offset) % 12) + 1
-            q_start_year = reference_date.year
-            if q_start_month > reference_date.month:
-                q_start_year -= 1
-            period_start = date(q_start_year, q_start_month, 1)
-            # Quarter end is 3 months later minus 1 day
-            q_end_month = q_start_month + 3
-            q_end_year = q_start_year
-            if q_end_month > 12:
-                q_end_month -= 12
-                q_end_year += 1
-            period_end = date(q_end_year, q_end_month, 1) - timedelta(days=1)
-
-        elif freq == RequirementFrequency.BIANNUAL:
-            # "Every 2 Years", the same window the training side grades
-            # (pitfall 29). This used to be two six-month periods a year,
-            # so the report graded a two-year requirement over half a year.
-            period_start, period_end = biannual_window(requirement, reference_date)
-
-        elif freq == RequirementFrequency.ANNUAL:
-            # Check for custom period end (supports cross-year windows)
-            end_month = requirement.period_end_month
-            end_day = requirement.period_end_day
-            if end_month:
-                start_day = requirement.period_start_day or 1
-                if not end_day:
-                    end_day = calendar.monthrange(reference_date.year, end_month)[1]
-                if start_month > end_month:
-                    # Cross-year window (e.g. Nov -> Jan)
-                    cycle_end_a = _clamped(reference_date.year, end_month, end_day)
-                    cycle_start_a = _clamped(
-                        reference_date.year - 1, start_month, start_day
-                    )
-                    cycle_start_b = _clamped(
-                        reference_date.year, start_month, start_day
-                    )
-                    cycle_end_b = _clamped(reference_date.year + 1, end_month, end_day)
-                    if cycle_start_a <= reference_date <= cycle_end_a:
-                        period_start = cycle_start_a
-                        period_end = cycle_end_a
-                    elif cycle_start_b <= reference_date <= cycle_end_b:
-                        period_start = cycle_start_b
-                        period_end = cycle_end_b
-                    else:
-                        # Gap between cycles — extend to cover
-                        # late completions for the current year
-                        period_start = cycle_start_a
-                        period_end = cycle_start_b - timedelta(days=1)
-                else:
-                    yr = reference_date.year
-                    period_start = _clamped(yr, start_month, start_day)
-                    period_end = _clamped(yr, end_month, end_day)
-            else:
-                # Default annual period from start_month
-                if reference_date.month >= start_month:
-                    period_start = date(reference_date.year, start_month, 1)
-                    end_year = reference_date.year + 1
-                else:
-                    period_start = date(reference_date.year - 1, start_month, 1)
-                    end_year = reference_date.year
-                period_end = date(end_year, start_month, 1) - timedelta(days=1)
-
-        else:
-            # ONE_TIME or fallback: use requirement
-            # start_date..due_date or last 12 months
-            if requirement.start_date and requirement.due_date:
-                period_start = requirement.start_date
-                period_end = requirement.due_date
-            else:
-                period_end = reference_date
-                period_start = _clamped(
-                    reference_date.year - 1, reference_date.month, reference_date.day
-                )
-
-        return period_start, period_end
 
     async def get_shift_compliance(
         self, organization_id: UUID | str, reference_date: Optional[date] = None

@@ -127,9 +127,18 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   const [filter, setFilter] = useState<BoardFilter>('all');
   // The department's day, as `today` below is: the browser's clock opened a
   // device in another timezone on a different day near midnight.
-  const [selectedDate, setSelectedDate] = useState<Date>(
-    () => new Date(`${toLocalDateString(new Date(), timezone)}T12:00:00`)
-  );
+  //
+  // A link or a refresh can open the board on a week or month that today is
+  // not in. The day in the link is selected then: left on today, the panel
+  // named a day that was not on screen and read "No shifts scheduled".
+  const [selectedDate, setSelectedDate] = useState<Date>(() => {
+    const todayAtNoon = new Date(`${toLocalDateString(new Date(), timezone)}T12:00:00`);
+    const todayIsOnScreen =
+      view === 'week'
+        ? weekStartKey(todayAtNoon) === weekStartKey(visibleDate)
+        : todayAtNoon.getFullYear() === visibleDate.getFullYear() && todayAtNoon.getMonth() === visibleDate.getMonth();
+    return todayIsOnScreen ? todayAtNoon : new Date(visibleDate);
+  });
   const [eligibleByShift, setEligibleByShift] = useState<Record<string, string[]>>({});
   const [pendingShiftId, setPendingShiftId] = useState<string | null>(null);
   const [giveUp, setGiveUp] = useState<{ shift: ShiftRecord; choice: 'drop' | 'trade' } | null>(null);

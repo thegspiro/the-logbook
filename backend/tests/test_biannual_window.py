@@ -9,14 +9,13 @@ BIANNUAL-window, CLAUDE.md pitfall 29).
 
 from datetime import date
 from types import SimpleNamespace
-from unittest.mock import MagicMock
 
 import pytest
 
 from app.models.training import RequirementFrequency, TrainingStatus
-from app.services.scheduling_service import SchedulingService
 from app.services.training_compliance import (
     biannual_window,
+    completion_window,
     evaluate_member_requirement_detail,
     get_requirement_date_window,
 )
@@ -73,10 +72,8 @@ class TestOneDefinition:
         expected = biannual_window(req, TODAY)
         assert get_requirement_date_window(req, TODAY) == expected
         assert TrainingService._get_date_window(req, TODAY) == expected
-        assert (
-            SchedulingService(MagicMock())._compute_period_bounds(req, TODAY)
-            == expected
-        )
+        # The shift compliance report's window.
+        assert completion_window(req, TODAY) == expected
 
     def test_the_window_is_this_year_and_last(self):
         assert biannual_window(_req(), TODAY) == (date(2025, 1, 1), date(2026, 12, 31))
