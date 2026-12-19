@@ -1488,7 +1488,8 @@ check-out with `MultipleResultsFound`.
 
 **Templates and patterns.** `ShiftTemplateUpdate` and `ShiftPatternUpdate`
 accept `is_active`: templates can be reactivated, patterns paused (manual
-generation answers 409, the nightly run skips it). The generation duplicate
+generation answers 409, and the daily `shift_pattern_generation` task, which runs
+only for departments with `auto_generate_enabled`, skips it). The generation duplicate
 guard is keyed on the pattern's own template. Overnight and 24-hour shifts roll
 their end on the local date before converting to UTC. Generated seats that
 fail the candidate check come back as `seat_warnings`.

@@ -4176,8 +4176,8 @@ generating shifts**: automatic generation skips it, **Generate shifts** is
 refused, and the pattern shows _Template inactive — this pattern is not
 generating shifts_. Shifts it already made stay. It resumes once the template is
 reactivated or the pattern is pointed at another template. To reactivate a
-template, select **Reactivate** on its card on the **Templates** tab
-_(2026-10-24)_; patterns using it generate shifts again.
+template, select **Reactivate** on its card under **Shift Templates** in Shift Planning
+_(2026-10-24; renamed 2026-12-19)_; patterns using it generate shifts again.
 
 ![Deleting the Day Shift template: the confirmation explaining that a template any shift or pattern uses is deactivated instead of deleted, its shifts keeping it and its patterns pausing, and that an unused one is deleted for good, with Keep it and Delete](./images/03-147-template-delete-confirm.png)
 
@@ -4186,8 +4186,9 @@ _(2026-10-24)_; patterns using it generate shifts again.
 ![Edit Pattern for Reserve Engine Weekend Cover: the Reserve Engine — Out of Service template chosen and marked inactive, with the Template inactive warning beneath it](./images/03-133-pattern-form-template-inactive.png)
 
 **Pausing a pattern** _(2026-10-24)_. Each pattern has **Pause** and
-**Resume**. A paused pattern reads **Paused**, generates nothing on the nightly
-run, and its **Generate** button is disabled. Shifts it already made stay.
+**Resume**. A paused pattern reads **Paused**, generates nothing when automatic
+generation runs (daily, for a department that has it turned on), and its
+**Generate** button is disabled _(corrected 2026-12-19)_. Shifts it already made stay.
 **Generate** is also disabled while the pattern's template is inactive.
 
 ![The Templates tab with the Reserve Engine — Out of Service template marked inactive and its Reactivate button](./images/03-129-template-reactivate.png)
