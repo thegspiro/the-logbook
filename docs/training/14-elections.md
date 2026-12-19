@@ -886,6 +886,9 @@ in the audit log.
 
 #### What a member sees on their own profile _(2026-12-15)_
 
+<!-- video: 8cv-elections-on-your-profile-vertical.mp4 -->
+<!-- /video -->
+
 Every member sees an **Election eligibility** card on their own profile while
 the Elections module is on. Nobody sees it on someone else's profile. It
 answers "could I usually vote?" from the rules under

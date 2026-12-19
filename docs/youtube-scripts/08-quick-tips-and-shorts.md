@@ -4352,3 +4352,150 @@ month does not take this month's training), and a session missed this month
 is charged only when the month closes under either option
 (`counted_through` and `credit_window` in
 `backend/app/services/training_compliance.py`).]**
+
+---
+
+## SHORT 8CU: Withdraw the Whole Series at Once
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (Handbook 04, Withdrawing a whole series of
+meeting requests, 2026-12-15, #5279, #5293)
+**Audience:** Members
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The first **Monthly Business Meeting** of a series, on a
+phone (Business Meeting, Mandatory, Counts toward attendance, Recurring).
+Scroll to the waiver card: "You asked to be excused from this meeting on … It
+is waiting for a decision."]**
+
+> "You asked to be excused from three business meetings in one go, and now
+> you can make them all. Open the first meeting's page."
+
+**[0:08 — SCREEN: Hold on the card's two buttons, **Withdraw request** and
+**Withdraw all 3**.]**
+
+> "Your request is waiting for a decision. Next to Withdraw request is
+> Withdraw all three, for the meetings in the series still waiting."
+
+**[0:16 — SCREEN: Tap **Withdraw all 3**. The dialog **Withdraw 3
+requests?**: "You will no longer be asking to be excused from Monthly
+Business Meeting on [three dates], and each will count toward your meeting
+attendance. The officers get one email naming every meeting withdrawn. You
+can ask again for any of them before its deadline." **Keep them** /
+**Withdraw all**.]**
+
+> "Tap it. You confirm first. The dialog names every date, and says each one
+> will count toward your meeting attendance."
+
+**[0:24 — SCREEN: Tap **Withdraw all**. Toast: "2 requests withdrawn. 1 had
+already been decided, so it was left as it is."]**
+
+> "Tap the Withdraw all button. An officer approved the last one while you
+> were deciding, so it stays approved, and the toast says so."
+
+**[0:32 — SCREEN: The card is back to "This meeting counts toward your
+meeting attendance. Can't make it? Ask to be excused.", **Ask by** the
+meeting's start, and **Request to be excused**.]**
+
+> "Each one is withdrawn as if on its own, so you can ask again before the
+> deadline. The officers get one email naming every meeting."
+
+**Production:** new footage. The member's own series request (one
+submission, three meetings), all pending when the page loads; the server
+approves the last one meanwhile. Only the member who asked can withdraw a
+series: anyone else is refused ("Only the member who asked can withdraw
+it." for an officer who can see it). Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cu-withdraw-a-series`). Opens
+on `/events/{id}` for the first of three Monthly Business Meetings 28 days
+apart. **Withdraw all** is asserted to send one `POST
+/meetings/waiver-requests/series/{batch}/withdraw` with `request_ids` of all
+three requests, earliest first; the mock returns only the first two, as
+`withdraw_series` does for a request decided after the card loaded, which
+gives the toast. A request already decided when the page loads is simply
+left out of the count and the dialog (the card counts only requests whose
+`can_withdraw` is true); that case is not shown. The officers' single email
+(`send_for_series_withdrawal`, one per decider) is narrated, not shown. Not
+narrated: when the meetings were moved and the card asks **Confirm**,
+**Withdraw all _n_** sits beside **Confirm** and **Withdraw** too, so a
+moved series need not be confirmed first.]**
+
+---
+
+## SHORT 8CV: Can You Vote? Check Your Profile
+
+**Length:** 50 seconds
+**Extracted From:** Script 12, Elections Deep Dive (Election eligibility on
+your profile, 2026-12-15)
+**Audience:** Every member; secretaries answering "can I vote?"
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The member's own profile, scrolled down past **Service
+History** and **Reports To** to the **Election eligibility** card.]**
+
+> "Could you vote at the next meeting? Open your own profile and scroll down
+> to the Election eligibility card."
+
+**[0:06 — SCREEN: **Member type** "Regular · Administrative" and **Since**,
+then down past the four meeting kinds: **Regular business meeting**
+**Eligible**, **Annual meeting** **Eligible**, **Bylaws amendment** **Not
+eligible**.]**
+
+> "It shows your member type and since when. Then each kind of meeting is
+> marked Eligible or Not eligible."
+
+**[0:12 — SCREEN: **Regular business meeting**: "Waiting period: complete",
+"Attendance: 5 of the last 6 business meetings. 4 are required.", "You must
+check in at the meeting to vote."]**
+
+> "Under each one: the waiting period, your own attendance, and whether you
+> must check in at the meeting to vote."
+
+**[0:19 — SCREEN: **Positions you can vote on**: President, Vice President
+and Secretary ticked, Fire Chief crossed, **All other items** ticked.]**
+
+> "Under Positions you can vote on, each one is ticked or crossed. This member
+> can vote for President, but not Fire Chief."
+
+**[0:26 — SCREEN: **Bylaws amendment**, **Not eligible**: "Attendance: 7 of
+the last 12 business meetings. 9 are required." and "You cannot vote on any
+position at this meeting."]**
+
+> "For a bylaws amendment, seven of the last twelve meetings is not enough,
+> so the card says you cannot vote on any position."
+
+**[0:33 — SCREEN: On down to **Special meeting**, **Eligible**, "Attendance:
+none required".]**
+
+> "Only you see this card, on your own profile. It leaves out the secretary's
+> notes, and nothing on it can be changed."
+
+**[0:40 — SCREEN: The closing note: "This shows your typical eligibility
+under the rules the secretary has set. A specific election may have different
+rules or exceptions." and **Questions? Reach out to the secretary.**]**
+
+> "This is your usual standing. A specific election may have different rules.
+> Questions? Reach out to the secretary."
+
+**Production:** new footage (2026-12-15 card). Signed in as an ordinary
+member with no election permission, on their own profile, with the Elections
+module on. Election Settings name President, Vice President, Secretary and
+Fire Chief, with Fire Chief given to operational members only, and a bylaws
+amendment needs 9 of the last 12 business meetings. Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8cv-elections-on-your-profile`).
+Opened straight at the member's own profile (`/members/{own id}`): there is
+no "My profile" entry in the navigation, so a member reaches it from the
+Members list. Only the Elections module is on, and the member holds
+**members.view** alone, so the secretary's **Voting eligibility** card is
+absent (asserted). The card's answer is mocked as `GET
+/elections/me/eligibility` returns it; the capture asserts that is the only
+elections request (no member id is ever sent) and that the page sends no
+write at all, since the card changes nothing. The member type reads
+"Regular · Administrative", the class row being named beside the status row
+as `member_row_keys` builds it. "Leaves out the secretary's notes" is
+`MyElectionEligibilityResponse`, which carries no override fields: a waived
+waiting period reads "Waiting period: complete" like a served one, so nothing
+on screen marks it. The privacy line is narrated over **Special meeting**
+because nothing on the card itself shows who else can see it. Runs 51
+seconds with the end card.]**

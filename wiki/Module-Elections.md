@@ -453,6 +453,9 @@ positions after the items too, as voters see them.
 
 ### Election Eligibility on Your Profile _(2026-12-15)_
 
+<!-- video: 8cv-elections-on-your-profile-vertical.mp4 -->
+<!-- /video -->
+
 A member's own profile carries an **Election eligibility** card
 (`ElectionEligibilityCard`, `GET /elections/me/eligibility`) showing whether
 they can typically vote at each kind of meeting: regular business meeting,

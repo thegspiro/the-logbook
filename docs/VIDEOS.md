@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-283 videos, 0 with a link.
+285 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -493,6 +493,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8ct-excluded-month-training-vertical.mp4`: Training Done This Month, With the Month Left Out
   - Placed in [02-training.md](../docs/training/02-training.md) › Training done in an excluded month _(2026-12-15)_
   - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › Training done in an excluded month
+- `8cu-withdraw-a-series-vertical.mp4`: Withdraw the Whole Series at Once
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Withdrawing a whole series of meeting requests _(2026-12-15)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+- `8cv-elections-on-your-profile-vertical.mp4`: Can You Vote? Check Your Profile
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Election Eligibility on Your Profile _(2026-12-15)_
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › What a member sees on their own profile _(2026-12-15)_
 - `8d-qr-check-in-vertical.mp4`: QR Check-In
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › QR code and self check-in
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)

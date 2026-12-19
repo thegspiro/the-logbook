@@ -3879,6 +3879,9 @@ meeting request.
 
 ### Withdrawing a whole series of meeting requests _(2026-12-15)_
 
+<!-- video: 8cu-withdraw-a-series-vertical.mp4 -->
+<!-- /video -->
+
 Meetings have no list like My Training's, so a series is withdrawn from a
 meeting's page. When the request on that page was made for several meetings
 of a series in one go, and two or more of them are still waiting, the card
