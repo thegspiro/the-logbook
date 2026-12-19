@@ -38,7 +38,8 @@ const TLS: Card = {
   ],
 };
 
-// docker-compose.prod.yml:15-17 (the bundled MySQL and Redis have no TLS);
+// docker-compose.prod.yml:15-17 (the bundled MySQL and Redis speak plain text
+// until scripts/tls-setup.sh gives them certificates, docker-compose.yml:25-27);
 // scripts/universal-install.sh:634-636, 679-682 writes the setting false for
 // them. With it false the same findings are WARNINGs (config.py:778), logged
 // on every start (main.py:1413-1420).
@@ -47,9 +48,10 @@ const OPT_OUT: Card = {
   title: 'Accepting the risk, deliberately',
   code: ['SECURITY_REQUIRE_TLS=false'],
   rows: [
-    { label: 'Bundled', text: 'MySQL and Redis have no TLS: the installer writes this line' },
+    { label: 'Bundled', text: 'MySQL and Redis start in plain text: the installer writes this line' },
     { label: 'Only for', text: 'A network that already protects this traffic' },
     { label: 'Still', text: 'A WARNING in the log on every start' },
+    { label: 'Instead', text: 'scripts/tls-setup.sh gives them TLS' },
   ],
 };
 

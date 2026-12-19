@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — WEB PUSH NOTIFICATIONS and MONITORING WITH SENTRY",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 7",
+  "title": "Web Push, App Icons, TLS and Sentry",
+  "callout": "Generate the VAPID keys once: rotating them cuts off every device",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Overview",
+      "say": "Four settings in this chapter live in the server's environment file, not in the app: Web Push, the installed app's icon, encrypted database connections, and Sentry."
+    },
+    {
+      "id": "push",
+      "section": "Web Push",
+      "say": "Web Push puts a notification on a member's lock screen with the app closed. Set push enabled to true, add a key pair and a contact address, and restart."
+    },
+    {
+      "id": "keys",
+      "section": "Web Push",
+      "say": "Generate the key pair with the script that ships in the backend. Don't improvise one. The two keys encode different things, and with the wrong one the browser accepts the subscription, then every delivery is quietly refused."
+    },
+    {
+      "id": "once",
+      "section": "Web Push",
+      "say": "Generate it once per installation and leave it alone. Rotating it cuts off every device your members have registered, and nothing tells them."
+    },
+    {
+      "id": "off",
+      "section": "Web Push",
+      "say": "It's off by default, and when it's off, members see no push switch at all. If an iPhone member says the switch is missing, they're in Safari. Push only exists once the app is on the home screen."
+    },
+    {
+      "id": "icon",
+      "section": "The installed app",
+      "say": "The installed app's icon is your department's logo, drawn by the server in every size. Members who installed earlier keep the old icon until they reinstall. And if you run your own proxy, send these icon paths to the frontend container."
+    },
+    {
+      "id": "tls",
+      "section": "Database and cache TLS",
+      "say": "The bundled database and Redis can speak TLS. The setup script makes the certificates and prints the lines for your environment file. The enforce script lists anything still connecting in plain text, then you require TLS. You get a banner thirty days before a certificate expires."
+    },
+    {
+      "id": "sentry",
+      "section": "Monitoring",
+      "say": "Sentry is optional, and it sends error reports to another company. Keep it off unless your department has a signed business associate agreement with Sentry. Turned on, backend errors and a sample of request timings go there. Errors in the browser are not sent."
+    }
+  ]
+}

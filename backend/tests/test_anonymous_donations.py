@@ -39,6 +39,7 @@ def _donation(**overrides):
         "is_anonymous": True,
         "donor_name": "Pat Quinn",
         "donor_email": "pat@example.org",
+        "donor": None,
         "dedication_type": None,
         "dedication_name": None,
         "notes": None,
@@ -106,6 +107,27 @@ class TestPresentDonation:
     def test_a_named_gift_is_untouched_for_view_only(self):
         out = present_donation(_donation(is_anonymous=False), can_see_identity=False)
         assert out.donor_name == "Pat Quinn"
+
+    def test_view_only_sees_no_identity_on_an_anonymous_donors_named_gift(self):
+        gift = _donation(is_anonymous=False, donor=_donor(is_anonymous=True))
+        out = present_donation(gift, can_see_identity=False)
+        assert (out.donor_name, out.donor_email, out.donor_id) == (None, None, None)
+        assert out.pledge_id is None
+        # Told as anonymous, so a screen says "Anonymous" and not "Unknown".
+        assert out.is_anonymous is True
+        assert out.amount == Decimal("250.00")
+
+    def test_manage_sees_an_anonymous_donors_gift_as_recorded(self):
+        gift = _donation(is_anonymous=False, donor=_donor(is_anonymous=True))
+        out = present_donation(gift, can_see_identity=True)
+        assert out.donor_name == "Pat Quinn"
+        assert out.is_anonymous is False
+
+    def test_a_named_donors_named_gift_is_untouched_for_view_only(self):
+        gift = _donation(is_anonymous=False, donor=_donor(is_anonymous=False))
+        out = present_donation(gift, can_see_identity=False)
+        assert out.donor_name == "Pat Quinn"
+        assert out.is_anonymous is False
 
 
 class TestPresentDonor:

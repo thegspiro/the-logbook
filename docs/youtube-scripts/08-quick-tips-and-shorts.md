@@ -2811,6 +2811,12 @@ officer review**, "Your result and credit are pending."]**
 **Production:** new footage (#5352); seed one attempt with an open-ended
 answer. See Script 16's December insert for the officer's side.
 
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`8bx-awaiting-review`). The
+officer's steps are **Review attempt**, **Enter grade**, **Finalize attempt**,
+then **Finalize** ("Grade questions" is only a screen-reader label). A test
+with no retake cooldown also shows **Take again** on the card once the
+attempt is finalized.]**
+
 ---
 
 ## SHORT 8BY: Ask Before You Pay for That Class
@@ -2842,3 +2848,8 @@ above the disabled button.]**
 **Production:** new footage (#5398). Needs the Finance module on and a
 **Reimbursement Types** entry with a cap set to block. Do not narrate the
 payback: completion and payout are not built yet.
+
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`8by-reimbursement`).
+**Submit for Approval** sits in the page header, so the reason it is
+blocked ("Before this can be submitted:") is listed _below_ the disabled
+button, not above it.]**

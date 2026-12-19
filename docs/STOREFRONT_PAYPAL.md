@@ -81,6 +81,12 @@ verification.
 
 ## How a payment is matched
 
+<!-- video: 13-store-06-paypal.mp4 -->
+<!-- /video -->
+
+<!-- video: 13e-paypal-marks-paid-vertical.mp4 -->
+<!-- /video -->
+
 A payment is applied automatically only when **both** hold:
 
 1. The payment reference contains exactly one order number in `ORD-YYYY-NNNN`
@@ -152,6 +158,12 @@ Each entry offers:
   settle another department's order, even if the reference names it.
 
 ## Payment buttons (all methods)
+
+<!-- video: 13a-pay-from-phone-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 13b-no-zelle-button-vertical.mp4 -->
+<!-- /video -->
 
 Separately from reconciliation, a member with a balance due sees a button for
 every payment method the department both **accepts** and **has configured**.

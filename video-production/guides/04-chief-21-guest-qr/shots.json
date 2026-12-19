@@ -1,0 +1,53 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — GUEST CODE ON THE EVENT'S OWN QR PAGE",
+  "series": "Fire Chief Guide",
+  "chapter": "Chapter 3",
+  "title": "The Guest Code on the Event's Own QR Page",
+  "callout": "Every event has its own guest code",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "member-code",
+      "section": "The QR page",
+      "say": "An open house at the community center has no room kiosk. Open the event's QR page: the member code is at the top, with Print QR Code."
+    },
+    {
+      "id": "guest-card",
+      "say": "Below it, the Guest Check-In card shows the event's own guest code. Only people who can manage events see it. Other members never receive it."
+    },
+    {
+      "id": "controls",
+      "say": "Print Guest QR Code prints just this one. Like the member code, it stays hidden until check-in opens. Reset code issues a new one and kills every printed copy, so use it if the flyer leaked before the night."
+    },
+    {
+      "id": "guest-page",
+      "section": "At a recruitment event",
+      "say": "This open house adds its guests to the recruitment pipeline, so the guest page asks for an email address instead of a name."
+    },
+    {
+      "id": "email",
+      "say": "An applicant types the one they applied with, and is asked: is this you?"
+    },
+    {
+      "id": "confirm",
+      "say": "They confirm, and they are checked in against their application."
+    },
+    {
+      "id": "walk-in",
+      "say": "Anyone else, a first-time walk-in, is told to see a member of staff."
+    },
+    {
+      "id": "outro",
+      "say": "That's your person at the door: Add guest, on the event's Guests card, takes a name and optionally an email and phone. Give an email and it opens their application, marked as entered by staff."
+    }
+  ]
+}

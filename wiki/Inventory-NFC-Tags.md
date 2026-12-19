@@ -435,6 +435,9 @@ through `POST /member-badges/resolve`; see
 
 ### Items not seen
 
+<!-- video: 8bg-not-seen-vertical.mp4 -->
+<!-- /video -->
+
 **Inventory → Administration → Items Not Seen** (`/inventory/admin/not-seen`)
 lists active items nobody has handled in 30, 90, 180 (the default) or 365
 days, never-handled first. "Handled" is the latest of:

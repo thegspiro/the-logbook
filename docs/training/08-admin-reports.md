@@ -1,5 +1,8 @@
 # Administration, Reports & Settings
 
+<!-- video: 03-admin-10-quick-reference.mp4 -->
+<!-- /video -->
+
 This guide is for the officers who run The Logbook for the department: the
 first setup, department settings, modules, roles, reports, email, the audit
 log and the other administration screens.
@@ -130,6 +133,9 @@ The EMT rank and position carry the same everyday member permissions as
 Firefighter, so an EMT-only member can use the app on day one.
 
 ### The installation wizard
+
+<!-- video: 02-setup-01-organization.mp4 -->
+<!-- /video -->
 
 Before anyone can sign in, the one-time **installation wizard** creates the
 department, its first administrator (the System Owner), and optionally its
@@ -264,6 +270,9 @@ stepping away to find an email password does not cost you the install.
 ---
 
 ## Organization Settings
+
+<!-- video: 03-admin-01-organization.mp4 -->
+<!-- /video -->
 
 **Who can open it:** officers with **settings.manage**.
 
@@ -579,6 +588,9 @@ printer](./05-inventory.md#direct-printing-to-a-network-label-printer).
 
 ## Module Management
 
+<!-- video: 03-admin-05-modules.mp4 -->
+<!-- /video -->
+
 **Who can change modules:** officers with **settings.manage**.
 
 Open **Administration > Organization Settings > Organization** and choose
@@ -639,6 +651,9 @@ reads the switch yet, so turning one on adds no pages or features.
 ---
 
 ## Role and Permission Management
+
+<!-- video: 03-admin-03-positions.mp4 -->
+<!-- /video -->
 
 **Who can open it:** officers with **positions.manage_permissions** ("Manage
 position permissions").
@@ -733,10 +748,7 @@ and permissions, is on the **Role Management** screen.
 > coordinator already existed. Decide who should hold which, and move members
 > and permissions by hand.
 
-> **Screenshot needed** — Role Management with the **Review position
-> permissions** notice: **Member: storefront.view, storefront.order** with
-> **Review permissions** beside it. Save as
-> `images/08-205-review-position-permissions.png`.
+![Role Management with the Review position permissions notice above the list: Member: storefront.view, storefront.order, with Review permissions beside it](./images/08-205-review-position-permissions.png)
 
 > **Positions with "all of a module" access.** A position can hold access to
 > everything (the IT Manager), or everything in one module — the kind of grant
@@ -832,6 +844,9 @@ same way:
 4. The module's sections, shown as cards, underneath.
 
 ### Choosing the metrics
+
+<!-- video: 04-chief-18-admin-numbers.mp4 -->
+<!-- /video -->
 
 The metrics row shows four numbers. Three are the department's choice. **The
 fourth is always the count the Needs attention list is about**, so a page can
@@ -1020,6 +1035,9 @@ from, so they work the same from an emailed link or a bookmark.
 
 ## Reports
 
+<!-- video: 04-chief-07-reports.mp4 -->
+<!-- /video -->
+
 **Who can open it:** officers with **reports.view** ("View and generate
 reports"), with the **Reports & Analytics** module turned on.
 
@@ -1191,10 +1209,7 @@ run again for an earlier period can read differently from a copy you kept.
   account's creation date always, so an imported roster showed the import day
   for everyone.
 
-> **Screenshot needed** — The Inventory Status report: the **Total Items**,
-> **Low Stock**, **Assigned** and **Total Value** cards, and rows including an
-> assigned individual item (**Assigned** 1, **Available** 0) and a lot-stocked
-> supply. Save as `images/08-206-inventory-status-report.png`.
+![The Inventory Status report: the Total Items, Low Stock, Assigned and Total Value cards above rows that include Bag Valve Mask, stocked in lots, and Bunker Coat, an assigned item reading Assigned 1 and Available 0](./images/08-206-inventory-status-report.png)
 
 On **Certification Expiration**, the colour of **Days Left** now follows the
 status beside it (expired, expiring soon), which uses the department's
@@ -1532,6 +1547,9 @@ their own.
 
 ### Hours for Year-End Awards: the Hours Board _(2026-12-16)_
 
+<!-- video: 8bw-hours-board-vertical.mp4 -->
+<!-- /video -->
+
 For awards, a department can turn on the **Hours Board** instead of running a
 report. It is a page every member can open, ranking each member's shift,
 training and admin hours, calls, events and meetings for the year (or a half,
@@ -1549,6 +1567,9 @@ walkthrough is in
 ---
 
 ## The Dashboard for Administrators
+
+<!-- video: 04-chief-01-dashboard.mp4 -->
+<!-- /video -->
 
 The dashboard is described for everyone in
 [Getting Started](./00-getting-started.md). This section covers the parts that
@@ -1810,6 +1831,9 @@ Every create, edit and delete is written to the audit log.
 ---
 
 ## Public Portal Configuration
+
+<!-- video: 07-secretary-07-elections.mp4 -->
+<!-- /video -->
 
 **Who can use it:** officers with **settings.manage**, with the **Public
 Information** module turned on.
@@ -2252,6 +2276,9 @@ page is off, there is no feed and no link to one.
 
 ## Integrations
 
+<!-- video: 03-admin-06-integrations.mp4 -->
+<!-- /video -->
+
 **Who can open it:** officers with **settings.manage**, with the **External
 Integrations** module turned on.
 
@@ -2273,6 +2300,9 @@ Admin hours are the time members log for administrative work — meetings,
 paperwork, station duties — by clocking in and out against a category.
 
 ### My Admin Hours
+
+<!-- video: 8bc-hours-resubmit-vertical.mp4 -->
+<!-- /video -->
 
 Every member's **My Admin Hours** page shows **their own hours only** — even
 for officers who can manage everyone's hours. It has:
@@ -2541,6 +2571,9 @@ own notification settings, see
 
 ### The notifications inbox
 
+<!-- video: 07-secretary-10-prompts-clear.mp4 -->
+<!-- /video -->
+
 The bell in the top bar and the **Notifications** link in the side menu show
 how many notifications you have not read. The count updates on its own while
 the tab is open, pauses while the tab is hidden, and refreshes as soon as you
@@ -2564,6 +2597,14 @@ Unread ones keep both.
 ![Notifications inbox with the mark-all-as-read action](./images/08-33-notifications-inbox.png)
 
 ![The notifications inbox with its Show read checkbox, unread count and Load more button](./images/08-63-inbox-show-read.png)
+
+**A prompt to act clears itself once the action is done.** Approving or
+rejecting a training submission, validating a shift's or an event's
+attendance, and deciding an attendance waiver or petition each archive the
+in-app prompts about **that one item**, for every officer who received them.
+Prompts about other items, and unrelated notifications such as event
+reminders, stay where they are. Several prompts of the same kind fold into one
+stack ("2 training submissions awaiting approval"); open it to see each.
 
 ### Notification Channel Filter
 
@@ -2611,6 +2652,9 @@ Open **Administration > Organization Settings > Organization** and choose
 see the [Email Deliverability Guide](../EMAIL_DELIVERABILITY.md).
 
 ### The email link address
+
+<!-- video: 8aw-email-links-vertical.mp4 -->
+<!-- /video -->
 
 **Changing it needs:** **system.manage_link_domain** ("Change the address links
 in outgoing email use"). Only the IT Manager has it by default, through full
@@ -2678,6 +2722,12 @@ template editor; it uses whatever platform is saved here.
 ![Email configuration with the sending platform and credentials](./images/08-38-email-configuration.png)
 
 #### Gmail and Microsoft 365
+
+<!-- video: 03-admin-18-email-methods.mp4 -->
+<!-- /video -->
+
+<!-- video: 03-admin-20-microsoft-365.mp4 -->
+<!-- /video -->
 
 **Gmail** and **Microsoft 365** with **App Password** need only the From
 address and an app password. The server address, port and encryption come from a
@@ -2774,6 +2824,9 @@ your provider sits underneath it.
 
 #### Cloudflare
 
+<!-- video: 03-admin-18-email-methods.mp4 -->
+<!-- /video -->
+
 Choose **Cloudflare**, then enter:
 
 - **Account ID** — the 32-character code (letters a–f and digits) from your
@@ -2816,6 +2869,9 @@ server's own configuration.
 ---
 
 ## Email Templates
+
+<!-- video: 07-secretary-08-email-templates.mp4 -->
+<!-- /video -->
 
 **Who can open it:** officers with **settings.manage**.
 
@@ -3026,6 +3082,9 @@ cannot be reset.
 
 #### Previous version (wording from before the redesign)
 
+<!-- video: 8av-old-wording-vertical.mp4 -->
+<!-- /video -->
+
 When every template moved to the current design, each template's earlier
 wording was saved first, including templates your department had edited. To
 bring your wording back:
@@ -3121,6 +3180,9 @@ member's browser, and the server sending a reminder never sees it.
 
 ### Email footers
 
+<!-- video: 8aa-email-footer-vertical.mp4 -->
+<!-- /video -->
+
 Each template ends with a footer chosen from a **library your department edits
 once**. Three footers are built in, so you can speak differently to different
 readers:
@@ -3212,6 +3274,9 @@ addresses.
 
 ### Signing notices with an officer's name
 
+<!-- video: 8w-officer-signature-vertical.mp4 -->
+<!-- /video -->
+
 A notice sent by a clerk — or by an automatic nightly job — can carry the name
 of the officer it should come from. For each office, four variables work in
 any template:
@@ -3254,6 +3319,9 @@ See [Department Officers](../DEPARTMENT_OFFICERS.md) for the full list of
 variables.
 
 ### Department Store templates
+
+<!-- video: 13m-rewrite-store-email-vertical.mp4 -->
+<!-- /video -->
 
 If your department uses the **Department Store** module, ten more templates
 appear, all named **Store —**. They are the store's emails: order confirmations,
@@ -3308,6 +3376,9 @@ show whichever version is in use, so edit here, then check there.
 
 ### The Recipients tab _(2026-12-11)_
 
+<!-- video: 03-admin-19-recipients.mp4 -->
+<!-- /video -->
+
 **Who can open it:** officers with **settings.manage**, like the rest of Email
 Templates.
 
@@ -3353,15 +3424,18 @@ What it counts:
 - **The weekly security report and the admin-only folder digest** are counted
   _(2026-12-13)_. They are now sent with your department's own mail settings
   and appear in History; before, they were missing from both.
-- **Evaluation, medical screening and leave messages** are counted in the
-  totals but show no names, positions or subjects: "Recipients are not shown
-  for evaluation, medical screening and leave messages."
+- **Evaluation, medical screening, leave and waiver messages** are counted in
+  the totals but show no names, positions or subjects: "Recipients are not
+  shown for evaluation, medical screening, leave and waiver messages."
 - **A position** is credited only with what was sent while each member held
   it, including messages sent to them as an ordinary member. The report
   shows who received a message, not why.
-- **In-app subject lines** are shown only to an officer who also has the
-  **Manage Notifications** permission. Without it the page says the subject
-  lines are left out.
+- **In-app subject lines** are listed only for notifications whose subject is
+  fixed wording, a count or a date, such as shift and stock reminders. Where a
+  subject can name a member or quote a record (an archived member, an action
+  item, a training submission), the notification still shows its count,
+  recipients and positions, and reads "Subject lines are not shown for this
+  notification because they can name a member or quote a record."
 
 Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 
@@ -3539,6 +3613,9 @@ Things to know:
 
 ## Error Monitoring
 
+<!-- video: 03-admin-07-monitoring.mp4 -->
+<!-- /video -->
+
 **Who can open it:** officers with **settings.manage**. Reading the list also
 needs **audit.view**; an officer without it sees only "Could not load error
 data". Which permission should own the page is an open decision.
@@ -3635,6 +3712,9 @@ Some background jobs still report only to the server's own log. See
 
 ## Privacy, Retention & Data Rights
 
+<!-- video: 03-admin-09-privacy.mp4 -->
+<!-- /video -->
+
 The full walkthrough, including what members see, is in
 [Privacy & Your Data](./17-privacy-data-rights.md). This is the administrator's
 summary.
@@ -3695,6 +3775,9 @@ kept elsewhere survives everything being deleted. Ask whoever runs your server.
 
 ## Security and Compliance
 
+<!-- video: 03-admin-04-security.mp4 -->
+<!-- /video -->
+
 Most of the controls in this section are set by **whoever runs the server**,
 not on a screen in The Logbook. They are described here so you know what
 members will meet. The operator's reference is
@@ -3740,6 +3823,9 @@ email means the scheduler or mail is broken, not that the week was calm.
 ![The same Security Report settings once a member holds the IT Manager position: the recipient line names them and the administrator notice is gone](./images/08-115-security-report-it-manager.png)
 
 ### Too many sign-in attempts
+
+<!-- video: 03-admin-14-brute-force.mp4 -->
+<!-- /video -->
 
 Sign-in, registration, password reset and staying signed in are each limited to
 a few attempts in a short time from one place. When a member hits the limit,
@@ -4048,6 +4134,9 @@ immediately. The version published now is archived, not deleted."
 
 ## Governance: Organizational Chart
 
+<!-- video: 8am-org-chart-vertical.mp4 -->
+<!-- /video -->
+
 **Where:** **Governance → Org Chart**. **Reading:** every signed-in member.
 **Editing:** officers with **orgchart.manage** ("Maintain the department
 organizational chart") or **settings.manage**.
@@ -4105,6 +4194,9 @@ top seat and work down.
 ---
 
 ## Testing Checklist Module
+
+<!-- video: 8ao-testing-module-vertical.mp4 -->
+<!-- /video -->
 
 **Module:** Testing Checklist (an Additional Module, **off by default**).
 **Who:** officers with **settings.manage**.
@@ -4165,6 +4257,9 @@ blocked), and `n` jumps to the next page with no mark.
 ---
 
 ## Compliance Settings
+
+<!-- video: 16-compliance-02-configure.mp4 -->
+<!-- /video -->
 
 **Who can open it:** officers with **settings.manage** or **compliance.manage**
 ("Manage compliance records"), with the Training module turned on. Generating a

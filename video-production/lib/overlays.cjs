@@ -62,7 +62,7 @@ const LAYOUTS = GUIDE
   ? { h: guideLayout() }
   : {
       v: { W: 1080, H: 1920, screen: screenBox('v', SCREEN_SIZE), caption: { x: 60, y: 1700, w: 960, h: 200 } },
-      h: { W: 1920, H: 1080, screen: screenBox('h', SCREEN_SIZE), caption: { x: 120, y: 420, w: 960, h: 400 } },
+      h: { W: 1920, H: 1080, screen: screenBox('h', SCREEN_SIZE), caption: { x: 120, y: 500, w: 960, h: 480 } },
     };
 
 const page = (W, H, body, css = '') => `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -123,6 +123,18 @@ function endCard(fmt) {
     </div>`, BG_CSS);
 }
 
+// The 16:9 title sits left of the screen and above the caption box, which
+// starts at y=500 to leave room for two lines (the second ends near y=476). Without a width it ran on under the screen, and a
+// third line would reach the caption, so a long title steps its size down
+// until it fits in two. Run once the fonts are in, as line breaks depend on them.
+const FIT_TITLE = `window.fitTitle = () => {
+  const el = document.getElementById('title');
+  for (let size = 76; size >= 48; size -= 2) {
+    el.style.fontSize = size + 'px';
+    if (el.offsetHeight <= Math.ceil(size * 1.05 * 2) + 2) return;
+  }
+};`;
+
 function layers(fmt) {
   if (GUIDE) return guideLayers();
   const { W, H, screen: S, caption: C } = LAYOUTS[fmt];
@@ -137,8 +149,9 @@ function layers(fmt) {
     : page(W, H, `<div class="bg"></div>
         <div style="position:absolute;left:120px;top:90px">${brand(96)}</div>
         <div style="position:absolute;left:120px;top:250px">${tip}
-          <div style="color:#fff;font-weight:800;font-size:76px;line-height:1.05;margin-top:22px;letter-spacing:-.02em">${esc(spec.title)}</div></div>
-        ${screenShadow(S)}`, BG_CSS);
+          <div id="title" style="color:#fff;font-weight:800;font-size:76px;line-height:1.05;margin-top:22px;letter-spacing:-.02em;max-width:${S.x - 180}px">${esc(spec.title)}</div></div>
+        ${screenShadow(S)}
+        <script>${FIT_TITLE}</script>`, BG_CSS);
 
   // White keeps, black cuts: rounds the recording's corners.
   out.mask = page(S.w, S.h, `<div style="position:absolute;inset:0;border-radius:${S.r}px;background:#fff"></div>`, 'html,body{background:#000}');
@@ -169,6 +182,7 @@ function layers(fmt) {
         const { w, h } = await tab.evaluate(() => ({ w: document.body.offsetWidth, h: document.body.offsetHeight }));
         await tab.setViewportSize({ width: w, height: h });
         await tab.evaluate(() => document.fonts.ready);
+        await tab.evaluate(() => window.fitTitle?.());
         await tab.screenshot({ path: path.join(dir, `${name}.png`), omitBackground: true });
         await tab.close();
       }

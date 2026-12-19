@@ -1,0 +1,67 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — CHAPTER 3",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 3",
+  "title": "Monthly Training Emails",
+  "callout": "Monthly emails: off until you switch them on",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "say": "At the bottom of the Thresholds tab in Compliance Settings are the monthly training emails. There are three, and each one stays off until you switch it on."
+    },
+    {
+      "id": "member",
+      "say": "The Member summary goes to every member. It shows their own requirements and progress at the end of last month, and anything lapsed or expiring soon. Expiring soon looks ninety days ahead unless you change it."
+    },
+    {
+      "id": "officer",
+      "say": "The Training officer report lists everyone out of compliance and since when, what expires before the next report, and who came back into compliance. It goes to the positions you tick."
+    },
+    {
+      "id": "chief",
+      "say": "The Chief's escalation names members who have been out of compliance on a requirement for longer than that requirement allows. Switching it on also ticks Required, so the chief cannot turn it off."
+    },
+    {
+      "id": "limits",
+      "say": "Only requirements with a limit escalate. Hazmat allows ninety days. Apparatus Familiarization allows zero, which means at the next month end. CPR has no limit yet."
+    },
+    {
+      "id": "save",
+      "say": "Save Configuration. The switches and the Required box take effect only when you save."
+    },
+    {
+      "id": "requirement",
+      "say": "The limit is set on each requirement. Under Curriculum, Requirements, edit CPR, and fill in Tell the chief after this many days out of compliance. Sixty. Leave it blank and the requirement never escalates."
+    },
+    {
+      "id": "update",
+      "say": "Update Requirement. It asks who the change applies to. Everyone updates it for every member it applies to, starting now. Save for everyone."
+    },
+    {
+      "id": "back",
+      "say": "Back in Compliance Settings, CPR is now listed with sixty days."
+    },
+    {
+      "id": "preview",
+      "say": "Before the first of the month, send yourself a preview. It uses the saved settings and goes only to you. This one names members, so previewing it takes training management access."
+    },
+    {
+      "id": "email",
+      "say": "This is what the chief receives in the first week of each month, graded as of the last day of the month before. Dana Reyes has been out on CPR for seventy six days, past its limit of sixty."
+    },
+    {
+      "id": "lists",
+      "say": "Terry Vance will pass the Hazmat limit on December nineteenth, before the next report. A missed monthly window is listed once, without a day count. And if nobody is on the list, there is no email that month."
+    }
+  ]
+}

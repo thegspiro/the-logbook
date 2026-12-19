@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — THE NUMBERS AT THE TOP OF EVERY ADMIN PAGE",
+  "series": "Fire Chief Guide",
+  "chapter": "Chapter 6",
+  "title": "The Numbers at the Top of Every Admin Page",
+  "callout": "Three numbers are yours; the fourth is the queue",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "members",
+      "section": "Four pages, one frame",
+      "say": "Members, Training, Inventory and Events administration all open the same way: four numbers, a Needs attention queue, then the tabs you already know. Each item in the queue names what's waiting, how long, and one button that finishes it."
+    },
+    {
+      "id": "training",
+      "say": "Training is the same frame: its compliance, its hours this quarter, and the submissions waiting for approval."
+    },
+    {
+      "id": "inventory",
+      "say": "So are Inventory and Events. The tabs didn't change. What sits above them did."
+    },
+    {
+      "id": "settings",
+      "section": "Choosing the numbers",
+      "say": "Three of the four numbers are yours to choose, under the page's Settings tab. The fourth is always the count the attention queue is about. You can't set a page up to hide the number its own queue is measuring."
+    },
+    {
+      "id": "swap",
+      "say": "Remove one, and add another from the list. Each option shows what it would read today, and the preview shows the row before you save."
+    },
+    {
+      "id": "scope",
+      "say": "Leave this switch on and everyone who can see the page gets the same four, which is sometimes exactly what you want before a meeting. Turn it off and each officer keeps their own. Change nothing, and you keep the built-in four."
+    },
+    {
+      "id": "unknown",
+      "section": "Without screening access",
+      "say": "The screening number and the members queue read medical information, so they need the medical screening view permission as well. Without it, the card shows a dash. It doesn't vanish, so nobody hunts for it, and the queue stays empty."
+    },
+    {
+      "id": "outro",
+      "say": "A card that says it can't tell you is still answering the question."
+    }
+  ]
+}

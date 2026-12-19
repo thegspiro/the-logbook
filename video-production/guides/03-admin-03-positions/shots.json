@@ -85,6 +85,14 @@
       "say": "Tick Safety Officer, and Save Changes. Casey now gets every permission from all three positions, plus the captain rank's own. The same ceiling applies: you can only hand out a position whose permissions you hold."
     },
     {
+      "id": "last-admin",
+      "say": "One change the app refuses. Dana is the only member with the star, so take IT Manager off her own account, and save. It's turned down, and nothing changes."
+    },
+    {
+      "id": "last-admin-why",
+      "say": "Nobody can grant the star without already holding it, so losing the last one would lock everyone out. Give it to a second member first. And keep at least two people who can manage members, so a retirement never strands the department."
+    },
+    {
       "id": "by-position",
       "say": "View by Position turns it around: each position, how many permissions it carries, and who holds it. Manage Members adds or removes several members at once."
     },

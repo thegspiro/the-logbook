@@ -69,8 +69,9 @@ const orderWindow = (id: string, name: string, status: string, extra: Record<str
   notifyOnOpen: true,
   openedAt: null,
   closedAt: null,
-  cancelledAt: null,
+  cancelledAt: null as string | null,
   notes: null,
+  hasOrders: false,
   orderCount: 0,
   totalSales: '0.00',
   outstandingBalance: '0.00',
@@ -82,9 +83,22 @@ const SPRING = orderWindow('win-spring27', 'Spring Apparel 2027', 'fulfilled', {
   opensAt: '2027-03-01T14:00:00Z',
   closesAt: '2027-03-15T04:59:00Z',
   expectedDeliveryDate: '2027-04-20',
+  hasOrders: true,
   orderCount: 22,
   totalSales: '1184.00',
 });
+
+// A window that took orders and is then called off. One order has money
+// recorded, so the first cancel is refused with the backend's own message.
+const PARTY = orderWindow('win-party', 'Retirement Party Shirts', 'open', {
+  opensAt: '2027-08-23T13:00:00Z',
+  closesAt: '2027-09-08T04:59:00Z',
+  hasOrders: true,
+  orderCount: 6,
+  totalSales: '150.00',
+  outstandingBalance: '125.00',
+});
+const PAID_ORDER = 'ORD-2027-0141';
 
 const CLASS_B = {
   id: 'win-classb',
@@ -100,6 +114,8 @@ const state = {
   windows: [SPRING] as ReturnType<typeof orderWindow>[],
   created: [] as Record<string, unknown>[],
   opened: null as null | Record<string, unknown>,
+  cancels: 0,
+  paidOrders: [PAID_ORDER],
 };
 
 async function mockStore(page: Page) {
@@ -137,6 +153,25 @@ async function mockStore(page: Page) {
     return json(
       route,
       state.windows.find((w) => w.id === FALL_WINDOW.id)
+    );
+  });
+  await page.route('**/api/v1/store/windows/*/cancel', (route) => {
+    state.cancels += 1;
+    if (state.paidOrders.length > 0) {
+      return json(
+        route,
+        {
+          detail: `These orders have money recorded or a payment report waiting: ${state.paidOrders.join(', ')}. Refund or settle them before cancelling the window.`,
+        },
+        400
+      );
+    }
+    state.windows = state.windows.map((w) =>
+      w.id === PARTY.id ? { ...w, status: 'cancelled', cancelledAt: '2027-09-01T13:20:00Z', orderCount: 0 } : w
+    );
+    return json(
+      route,
+      state.windows.find((w) => w.id === PARTY.id)
     );
   });
   await page.route('**/api/v1/store/storefront**', (route) => {
@@ -247,8 +282,48 @@ test('capture 13-store-03-windows', async ({ page }) => {
       await card(CLASS_B.name).getByText('Scheduled', { exact: true }).waitFor();
       await centre(page, card(CLASS_B.name));
     });
-    await shot('past', async () => {
-      await page.waitForTimeout(800);
+    await shot(
+      'past',
+      async () => {
+        await page.waitForTimeout(800);
+      },
+      async () => {
+        state.windows = [...state.windows, PARTY];
+        await page.reload();
+        await card(PARTY.name).waitFor();
+        await settle(page);
+      }
+    );
+    const confirmCancel = page.getByRole('dialog', { name: `Cancel ${PARTY.name}?` });
+    await shot('cancel', async () => {
+      await centre(page, card(PARTY.name));
+      await expect(card(CLASS_B.name).getByRole('button', { name: 'Delete' })).toBeVisible();
+      await expect(card(PARTY.name).getByRole('button', { name: 'Delete' })).toHaveCount(0);
+      await page.waitForTimeout(1500);
+      await tap(page, card(PARTY.name).getByRole('button', { name: 'Cancel window' }));
+      await confirmCancel.waitFor();
+      await settle(page);
+    });
+    await shot(
+      'refused',
+      async () => {
+        await tap(page, confirmCancel.getByRole('button', { name: 'Cancel window' }));
+        await page.getByText(`waiting: ${PAID_ORDER}. Refund or settle them`).first().waitFor();
+        await expect(card(PARTY.name).getByText('Open', { exact: true })).toBeVisible();
+      },
+      async () => {
+        // The paid order is refunded off camera; this chapter is about windows.
+        state.paidOrders = [];
+      }
+    );
+    await shot('cancelled', async () => {
+      await tap(page, card(PARTY.name).getByRole('button', { name: 'Cancel window' }));
+      await confirmCancel.waitFor();
+      await page.waitForTimeout(600);
+      await tap(page, confirmCancel.getByRole('button', { name: 'Cancel window' }));
+      await page.getByText(`${PARTY.name} cancelled`).first().waitFor();
+      await card(PARTY.name).getByText('Cancelled', { exact: true }).waitFor();
+      await expect(card(PARTY.name).getByRole('button', { name: 'Cancel window' })).toHaveCount(0);
     });
     await shot('member', async () => {
       await offCamera(async () => {
@@ -275,6 +350,7 @@ test('capture 13-store-03-windows', async ({ page }) => {
   });
   expect(state.created[0]).not.toHaveProperty('opensAt');
   expect(state.opened).toMatchObject({ notifyMembers: true });
+  expect(state.cancels).toBe(2);
   expect(state.created[1]).toMatchObject({
     name: CLASS_B.name,
     includeAllProducts: false,

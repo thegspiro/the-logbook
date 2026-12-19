@@ -78,6 +78,15 @@ POST   /api/v1/messages/{id}/acknowledge         # Acknowledge (ack-required mes
 
 ## Suggestion Boxes _(2026-09-23)_
 
+<!-- video: 07-secretary-03-suggestions.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ar-suggestion-box-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8az-compliance-box-vertical.mp4 -->
+<!-- /video -->
+
 A department can run any number of suggestion boxes, each with its own
 reviewers (positions and/or members), an **Anonymity** rule (**Submitter
 chooses**, **Always anonymous**, **Always named**) and an **Allow follow-up**
@@ -219,6 +228,9 @@ See the member/officer how-to in the
 [Documents, Forms & Communications training guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/07-documents-forms.md#department-messages).
 
 ## Email Templates (2026-08-07)
+
+<!-- video: 07-secretary-08-email-templates.mp4 -->
+<!-- /video -->
 
 **Saving with a refused field** _(2026-11-20, forms batch 24)_. The editor's
 **Save** is no longer greyed out while a CC or BCC list holds a bad address.
@@ -414,6 +426,9 @@ sheet entry.
 
 ### Officer Signature Variables
 
+<!-- video: 8w-officer-signature-vertical.mp4 -->
+<!-- /video -->
+
 A notice sent by a member-services clerk, or by a nightly scheduled task, had no
 way to be signed by the officer whose name belongs on it.
 
@@ -456,6 +471,9 @@ See [DEPARTMENT_OFFICERS.md](https://github.com/thegspiro/the-logbook/blob/main/
 and API.
 
 ## Email Footer Library (2026-08-10)
+
+<!-- video: 8aa-email-footer-vertical.mp4 -->
+<!-- /video -->
 
 The footer was copy-pasted into all 35 default bodies: 32 copies of "This is an
 automated message from …" and 25 of the contact line. Changing the wording meant
@@ -889,6 +907,15 @@ fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
 
 ## Member emails and notification stacks _(2026-09-28)_
 
+<!-- video: 07-secretary-10-prompts-clear.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ax-email-choices-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ay-required-email-vertical.mp4 -->
+<!-- /video -->
+
 **Every member email is on one list.** `app/services/email_policy.py` classes
 each email to a member's account as **required** (account and security,
 election ballots, department messages, leaving the department, store receipts,
@@ -932,6 +959,9 @@ opens the inbox. `GET /api/v1/notifications/my/unread-by-category` and
 
 ## Recipients: who received each message _(2026-12-11)_
 
+<!-- video: 03-admin-19-recipients.mp4 -->
+<!-- /video -->
+
 **Administration → Email Templates → Recipients**
 (`/communications/email-templates?tab=recipients`, `settings.manage`) answers
 "why is the Chief getting so many messages". It is read-only, and it reads the
@@ -941,8 +971,11 @@ it cannot disagree with what was actually sent.
 - **Two kinds of message.** _Email_ is read from the sent-email log, grouped by
   template. _In-app notifications_ is read from the notification log, grouped
   by category, with the subject lines inside each category. The subject lines
-  are shown only to a viewer who also holds `notifications.manage`, the
-  permission the department-wide Send Log is gated on.
+  need no permission beyond `settings.manage` (owner decision, 2026-12-14),
+  but only categories whose subject is fixed wording, a count or a date list
+  them (owner decision, 2026-12-18). A category whose subject can name a
+  member or quote a record shows its count, recipients and positions with
+  "Subject lines are not shown for this notification…" in place of the list.
 - **Two views.** _By message_ lists each message with how many were sent, the
   members who received it and the positions those members held. _By position_
   lists each position with its current holders and everything they received.
@@ -957,17 +990,17 @@ it cannot disagree with what was actually sent.
 
 What it does and does not count:
 
-| Case                                    | How it is shown                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------ |
-| A member in To                          | Counted once per message                                                                   |
-| A member in CC or BCC                   | Counted once per email sent: a send to 40 members with one CC is 40 emails to that CC      |
-| A template test ("Send Test to Me")     | Not counted                                                                                |
-| An address that is not a member         | One "Not matched to a member" count per message; the address is never listed               |
-| A failed send                           | Not counted; a bulk send that partly failed counts every address it tried                  |
-| Evaluation, medical screening, leave    | Counted in the totals; no recipient, position or subject is shown, in either view          |
-| A message not sent in the period        | Not listed                                                                                 |
-| A position that changed hands           | Credited only with what was sent while each member held it, from the position term history |
-| A current holder's messages as a member | Counted under their position: the log records who received a message, not why              |
+| Case                                         | How it is shown                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A member in To                               | Counted once per message                                                                   |
+| A member in CC or BCC                        | Counted once per email sent: a send to 40 members with one CC is 40 emails to that CC      |
+| A template test ("Send Test to Me")          | Not counted                                                                                |
+| An address that is not a member              | One "Not matched to a member" count per message; the address is never listed               |
+| A failed send                                | Not counted; a bulk send that partly failed counts every address it tried                  |
+| Evaluation, medical screening, leave, waiver | Counted in the totals; no recipient, position or subject is shown, in either view          |
+| A message not sent in the period             | Not listed                                                                                 |
+| A position that changed hands                | Credited only with what was sent while each member held it, from the position term history |
+| A current holder's messages as a member      | Counted under their position: the log records who received a message, not why              |
 
 Opening the report writes a `recipient_report_viewed` audit event. What the
 log cannot show is listed under "Email Recipients Tab" in

@@ -14,6 +14,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 import { useSkillsTestingStore, type SkillsOfflineState } from '../../stores/skillsTestingStore';
 import { discardSkillsPending } from '../../utils/skillsTestOffline';
 import { usePendingSyncStore } from '../../stores/pendingSyncStore';
+import { asSentence } from '../../utils/sentence';
 
 interface Props {
   online: boolean;
@@ -52,7 +53,8 @@ export const SkillsOfflineBanner: React.FC<Props> = ({ online, state, testId }) 
         <p className="flex items-start gap-2 text-sm font-medium text-red-900 dark:text-white">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            The server did not accept this evaluation: {mine.failed} The scoring is still saved on this device.
+            The server did not accept this evaluation: {asSentence(mine.failed)} The scoring is still saved on this
+            device.
           </span>
         </p>
         <button type="button" className="btn-secondary mt-2" disabled={discarding} onClick={() => void discard()}>

@@ -65,6 +65,9 @@ and confirm that approved credit appears in history and compliance.
 
 ## Find the Right Training Workflow
 
+<!-- video: 16-training-05-workflow.mp4 -->
+<!-- /video -->
+
 | What you need to do                                          | Where to start                                                                                                                                                                                          |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Check what you owe or what has already been credited         | **Training → My Training**; see [My Training](#my-training-dashboard) and [History](#the-history-tab).                                                                                                  |
@@ -123,6 +126,12 @@ enabled that feature or chosen that practical-skills method.
 ---
 
 ## My Training Dashboard
+
+<!-- video: 6-member-04-training.mp4 -->
+<!-- /video -->
+
+<!-- video: 8b-compliance-vertical.mp4 -->
+<!-- /video -->
 
 Select **Training > My Training** to see your own training page.
 
@@ -304,6 +313,9 @@ Once a date passes, the row reads **Overdue N days ago** or **Expired N days
 ago**. When nothing is due, the list says so.
 
 ### Your Skills Tests
+
+<!-- video: 15a-my-results-vertical.mp4 -->
+<!-- /video -->
 
 A skills test is not a training record, so it does not appear in the History
 tab. Your own results are in the **Skills Tests** section instead, which is
@@ -655,6 +667,9 @@ refresher — show a class count and a **Manage classes** action. See
 
 ### Department Qualifications _(2026-12-11)_
 
+<!-- video: 16-compliance-04-qualifications.mp4 -->
+<!-- /video -->
+
 The Logbook comes with a fixed list of qualifications: Firefighter I and II,
 Driver / Operator, EMT, Advanced EMT, Paramedic, Officer in Charge, Driver
 Trainer and Officer Trainer. A department qualification is one you add
@@ -928,6 +943,9 @@ There are two pieces:
 
 ### Building a Course Syllabus
 
+<!-- video: 14-cohorts-01-syllabus.mp4 -->
+<!-- /video -->
+
 **Who can do this:** training officers.
 
 1. Open **Training Administration → Curriculum → Course Library**.
@@ -968,6 +986,9 @@ later"** — the way most officers describe a schedule out loud.
 ![The syllabus builder listing a recruit school's classes with their day offsets and gaps](./images/02-85-syllabus-builder.png)
 
 ### Generating a Cohort
+
+<!-- video: 14-cohorts-02-generate.mp4 -->
+<!-- /video -->
 
 **Who can do this:** training officers.
 
@@ -1024,6 +1045,12 @@ with the QR code as usual, and the hours flow into their program.
 ![The cohort wizard's Preview step — computed class dates, a weekend-move warning, and the holidays offered as blackout dates](./images/02-104-cohort-preview-step.png)
 
 ### Running a Cohort
+
+<!-- video: 14-cohorts-03-changes.mp4 -->
+<!-- /video -->
+
+<!-- video: 8bs-late-recruit-vertical.mp4 -->
+<!-- /video -->
 
 Open a cohort to see its **Classes** timeline and its **Roster**. The
 cohort's description, and for training officers its notes, show above the
@@ -1091,6 +1118,9 @@ you cannot undo the decision from this panel.
 > attendance. A member who is not on the roster cannot open it.
 
 ### Cohorts vs. Recurring Sessions
+
+<!-- video: 14-cohorts-04-gotchas.mp4 -->
+<!-- /video -->
 
 These solve different problems, and it is easy to reach for the wrong one:
 
@@ -1200,6 +1230,15 @@ for what each type tracks.
 
 ### Building a Training Pipeline
 
+<!-- video: 11-build-01-program.mp4 -->
+<!-- /video -->
+
+<!-- video: 11-build-02-requirements.mp4 -->
+<!-- /video -->
+
+<!-- video: 11-build-03-launch.mp4 -->
+<!-- /video -->
+
 **Who can do this:** training officers.
 
 Select **Training > Programs** and then **New Pipeline** to open the pipeline
@@ -1291,6 +1330,12 @@ waiver is recorded in the audit log.
 > expired enrollments keep the progress they finished with.
 
 ### Enrolling Members
+
+<!-- video: 09-pipelines-officer-01-enrolling.mp4 -->
+<!-- /video -->
+
+<!-- video: 11-build-03-launch.mp4 -->
+<!-- /video -->
 
 **Who can do this:** training officers.
 
@@ -1507,6 +1552,9 @@ See [Online Knowledge Tests](#online-knowledge-tests).
 
 ### Online Knowledge Tests
 
+<!-- video: 16-training-07-knowledge-tests.mp4 -->
+<!-- /video -->
+
 Training officers build and publish written tests under **Training Administration →
 Evaluations → Knowledge Tests**. Members take published tests from **Training →
 Knowledge Tests**. See the [Online Knowledge Tests guide](./02-knowledge-tests.md)
@@ -1514,6 +1562,9 @@ for all 19 question types, banks and draw quotas, linked requirements, and how
 to submit, review or retake a test.
 
 ### Phases & Advancing
+
+<!-- video: 09-pipelines-officer-02-progress.mp4 -->
+<!-- /video -->
 
 A **phase completes** when all its required items are done. What happens next
 depends on the phase's approval setting:
@@ -1597,6 +1648,9 @@ holds back work not yet done; it does not take back credit already given.
 
 ### When an Enrollment Runs Out of Time
 
+<!-- video: 09-pipelines-officer-04-alerts.mp4 -->
+<!-- /video -->
+
 A program can have a **target completion date**. Members are warned as it gets
 close. Once the date passes, the enrollment becomes **Expired**.
 
@@ -1624,6 +1678,9 @@ the optional new deadline, and the button.
 ![An expired enrollment opened by an officer — the deadline it ran past, and the reopen control with its optional new date](./images/02-101-expired-enrollment-reopen.png)
 
 #### Deadline reminders, per program
+
+<!-- video: 11-build-04-rules.mp4 -->
+<!-- /video -->
 
 Each program sets its **own** reminder schedule. Select **Edit** on the program:
 
@@ -1656,6 +1713,9 @@ waived is never overdue and gets no reminders.
 ![Edit requirement on a program: the In this program section with Due after enrollment (days) set to 30, the description members see and the message sent when it is completed](./images/02-111-program-requirement-settings.png)
 
 ### What Automatically Updates Progress
+
+<!-- video: 10-pipelines-02-automatic.mp4 -->
+<!-- /video -->
 
 These actions credit pipeline progress without anyone editing the enrollment:
 
@@ -1702,6 +1762,9 @@ These actions credit pipeline progress without anyone editing the enrollment:
 
 ### Viewing Your Own Progress (Members)
 
+<!-- video: 10-pipelines-01-progress.mp4 -->
+<!-- /video -->
+
 On **Training > My Training**, find your program in **Pipeline Progress** and
 select **View full progress**. On the card, each program and requirement
 carries a status in plain words — **Not started**, **On hold**, **Withdrawn**, **Waived**,
@@ -1723,6 +1786,9 @@ to print as codes such as `on_hold`)_. The full progress page shows:
 
 ### Attending a session for a phase you have not reached
 
+<!-- video: 10-pipelines-03-pace.mp4 -->
+<!-- /video -->
+
 A training session can be **tied to a phase** of a program. That tie is what
 credits your attendance to the right requirement.
 
@@ -1735,6 +1801,9 @@ officer planning a session for one phase should say so in its description.
 ---
 
 ## Training Requirements
+
+<!-- video: 05-officer-04-programs.mp4 -->
+<!-- /video -->
 
 **Who can do this:** training officers.
 
@@ -1950,6 +2019,9 @@ and untick **Retired** if retired members should no longer be graded on it.
 
 ### The Chief's override of a session attendance requirement
 
+<!-- video: 04-chief-20-override.mp4 -->
+<!-- /video -->
+
 Waiving a missed drill stays routine and goes through
 a [training waiver](#waivers). An override is the rare exception: the
 Chief counts a member as meeting the requirement over dates the Chief chooses,
@@ -2039,6 +2111,9 @@ is the point: they were never compliant, and the screen was hiding it.
 
 ### Picking Courses from the Library
 
+<!-- video: 8z-course-ids-vertical.mp4 -->
+<!-- /video -->
+
 **Courses** and **Certification** requirements pick from the department's
 course library. You do not type course names. The same picker appears in all
 three places a requirement is set up: the pipeline wizard, the pipeline's
@@ -2060,6 +2135,9 @@ requirement uses. A member who takes CPR once is credited against both.
 > The deadline then comes entirely from the period you chose.
 
 ### Freshness Window — "taken within the last N days"
+
+<!-- video: 8y-freshness-vertical.mp4 -->
+<!-- /video -->
 
 Beside the course picker is an optional freshness setting, **Require a recent
 completion**. It makes a requirement demand that the completion itself be
@@ -2424,6 +2502,9 @@ managing leave.
 
 ## Officer Dashboard
 
+<!-- video: 05-officer-01-dashboard.mp4 -->
+<!-- /video -->
+
 **Who can do this:** training officers.
 
 Open **Training Administration** from the Administration menu. It opens on **Overview → Dashboard**, the
@@ -2450,6 +2531,9 @@ example **66.7%**. It is the same figure the administration hub shows, so the
 two no longer differ by rounding.
 
 ### The top of the Training Administration page
+
+<!-- video: 05-officer-05-bookends.mp4 -->
+<!-- /video -->
 
 Training Administration opens the same way as the other administration pages:
 a header, **four headline figures**, a **Needs attention** list, then the
@@ -2560,6 +2644,9 @@ administration hub's compliance figure reads "no requirements set up yet".
 ---
 
 ## Reviewing Submissions
+
+<!-- video: 05-officer-03-submissions.mp4 -->
+<!-- /video -->
 
 **Who can do this:** training officers.
 
@@ -2714,6 +2801,9 @@ Both need **Manage training records** and are recorded in the audit log.
 
 ## Finalizing a Training Session
 
+<!-- video: 16-training-01-events.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage all events, and _(2026-10-27)_
 anyone with **training.manage** (a training manager), finalize; training
 officers approve. On a training session a training manager also gets **Edit**,
@@ -2856,6 +2946,9 @@ names the course.
 
 ### Linking a Session to What It Counts Toward
 
+<!-- video: 16-training-03-links.mp4 -->
+<!-- /video -->
+
 What finalizing credits depends on the session's links. Set them on the
 training-event form's second step, **Training Info**, under **Connect to
 Requirements & Programs**. All are optional:
@@ -2948,6 +3041,9 @@ narrower or wider than the member types shown.
 ---
 
 ## Compliance Matrix
+
+<!-- video: 16-training-00-cold-open.mp4 -->
+<!-- /video -->
 
 **Who can do this:** training officers.
 
@@ -3052,10 +3148,7 @@ table with every requirement.
 
 ![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 44 of 24 hours, Not recorded, 0 of 1 shifts](./images/02-66-compliance-matrix.png)
 
-> **Screenshot needed** — the Compliance Matrix with an **Exempt** group
-> below the others: an exempt member with real figures and the grey
-> **Exempt** badge, and the summary line reading "… tracked members …, 1
-> exempt". Save as `images/02-251-compliance-matrix-exempt-group.png`.
+![The Compliance Matrix with an Exempt group below the others: Jonah Whitfield's detail with his requirement figures and the grey Exempt badge, and the summary line counting 21 tracked members and 1 exempt](./images/02-251-compliance-matrix-exempt-group.png)
 
 > **Hint:** Use this view for yearly reporting, and to find members who need
 > attention before compliance deadlines.
@@ -3536,6 +3629,9 @@ Optional requirements are never in either email.
 
 ### Monthly Training Emails _(2026-12-09)_
 
+<!-- video: 16-compliance-05-monthly-emails.mp4 -->
+<!-- /video -->
+
 Three emails go out in the first week of each month, each showing compliance
 as it stood on the last day of the month before, graded the way the Compliance
 Matrix grades it. They are set under **Monthly training emails**, at the foot
@@ -3682,10 +3778,7 @@ count toward an annual, quarterly or every-two-years total until the month
 closes _(2026-12-14)_. Before, it was added to the total anyway, although the
 requirement was graded as of the end of last month.
 
-> **Screenshot needed** — Compliance Settings, Thresholds tab: the
-> **Training done in an excluded month** choice under **Evaluation Period**,
-> with **Waits until the month closes (default)** selected. Save as
-> `images/02-250-training-done-in-excluded-month.png`.
+![Compliance Settings, Thresholds tab: Training done in an excluded month under Evaluation Period, with Waits until the month closes (default) selected](./images/02-250-training-done-in-excluded-month.png)
 
 Since 2026-11-21 two more places follow the setting. The member training
 report's requirement progress used to always count the current month; it now
@@ -3978,10 +4071,7 @@ Member withdrew their requests to be excused from 3 sessions of "Ladder
 Drill": November 20, November 27 and December 4, 2026."_ A toast then says
 how many were withdrawn.
 
-> **Screenshot needed** — My Training, **My Waiver Requests**: a series line
-> reading "Ladder Drill series · 3 sessions" with its three waiting requests
-> beneath and the **Withdraw all** button. Save as
-> `images/02-240-my-waiver-requests-series-withdraw-all.png`.
+![My Waiver Requests on My Training: a line reading Ladder Drill series · 3 sessions with its three waiting requests beneath and the Withdraw all button](./images/02-240-my-waiver-requests-series-withdraw-all.png)
 
 **Supporting documents.** A request can carry up to three documents (PDF,
 JPEG, PNG or HEIC, 10 MB each), filed with the request or added while it is
@@ -4227,11 +4317,7 @@ requests approved".
 
 ![After approving a series, one Company Drill request remains pending because the member reached the waiver cap](./images/02-213-waiver-series-left-waiting.png)
 
-> **Screenshot needed** — the waiver queue with a series that runs past the
-> loaded list: the line reading "… · 2 shown", the note "More sessions of this
-> series are further down the queue. Approve all covers only the sessions
-> shown." and the **Show all sessions** button. Save as
-> `images/02-242-waiver-series-show-all-sessions.png`.
+![The waiver queue with a Company Drill series reading 2 shown, the note that more sessions are further down the queue and Approve all covers only the sessions shown, and the Show all sessions button](./images/02-242-waiver-series-show-all-sessions.png)
 
 ### Asking a member for more information _(2026-11-13)_
 
@@ -4518,10 +4604,7 @@ either can be medical. Open the request from **Waiver Requests** to read them.
 Each page of the report you view, and each export, is recorded in the audit
 log.
 
-> **Screenshot needed** — Training Administration → Records → **Waiver Report**: the
-> date and **Status** filters, **Export CSV**, and a few rows with members,
-> sessions, statuses and deciders. Save as
-> `images/02-241-waiver-report.png`.
+![Training Administration, Records, Waiver Report: the session date and Status filters, Export CSV, and rows listing members, sessions, statuses and who decided each](./images/02-241-waiver-report.png)
 
 ### Copying Waiver Request Decisions to Positions _(2026-11-13)_
 
@@ -4613,10 +4696,7 @@ requirements, so this progress is not held against them or counted in the
 department's figures."_ Before, the card showed the note in place of any
 figures. The figures are there the day the exemption ends.
 
-> **Screenshot needed** — a former member's profile compliance card reading
-> **Not a Current Member** with "Their requirements are graded as of …, their
-> last day of service." above a real requirements met figure. Save as
-> `images/02-252-profile-card-former-member-graded.png`.
+![A former member's profile: the Compliance Summary card badged Not a Current Member, saying their requirements are graded as of their last day of service, above their requirements met, hours and certification figures](./images/02-252-profile-card-former-member-graded.png)
 
 The expiring-certificate figure is shown for information and does not set the
 colour. An expired certificate lowers the standing when a requirement grades
@@ -4640,6 +4720,9 @@ For the full details of how compliance is worked out, see
 ---
 
 ## Shift Completion Reports
+
+<!-- video: 16-reports-00-completion.mp4 -->
+<!-- /video -->
 
 **Who can do this:** training officers see and manage all reports. A shift's
 assigned Shift Officer can file reports for that shift. Every member can read
@@ -5468,6 +5551,9 @@ unchanged.
 
 ### Bulk and Reporting Exports (Reports Tab)
 
+<!-- video: 16-compliance-03-reports.mp4 -->
+<!-- /video -->
+
 Open **Training Administration → Program Management → Reports** for department-wide
 exports:
 
@@ -5505,6 +5591,9 @@ listing them, so they have no Source column.
 ---
 
 ## External Training Integrations
+
+<!-- video: 16-training-02-external.mp4 -->
+<!-- /video -->
 
 **Who can do this:** training officers.
 
@@ -5816,11 +5905,7 @@ rows above it in the file:
   review: Already recorded for 2025-03-14 with 2 hours; this row has 3"_.
   It is left out unless you tick **Import anyway** on that row.
 
-> **Screenshot needed** — the Import History preview with the **Needs
-> Review** filter selected: a row reading "Needs review: Already recorded for
-> … with 2 hours; this row has 3" and its **Import anyway** box, and the
-> filter row showing **Already Recorded** with a count. Save as
-> `images/02-253-historical-import-needs-review.png`.
+![The Import History preview with Needs Review selected: a row reading Needs review: Already recorded with 2 hours; this row has 3, its Import anyway box, and the filter row showing Already Recorded (2)](./images/02-253-historical-import-needs-review.png)
 
 After the import, the result lists each row left out under **Skipped**, with
 its reason. Uploading the same file a second time therefore imports nothing
@@ -5838,6 +5923,9 @@ certification requirement until you link it under **Course Links** (see
 ![The historical-import wizard on its Preview step: parsed rows, matched members, and the confirm button](./images/02-02-historical-import-preview.png)
 
 ### Training Hours from a Previous System's Export _(2026-11-04)_
+
+<!-- video: 03-admin-16-historical-import.mp4 -->
+<!-- /video -->
 
 **Who can do this:** the IT Manager by default — anyone holding the Historical
 Data Import permission (`integrations.historical_import`).
@@ -6280,6 +6368,9 @@ of the rows above it.
 
 ### Compliance Forecast
 
+<!-- video: 16-compliance-01-forecast.mp4 -->
+<!-- /video -->
+
 The forecast grades each member as the Compliance Matrix would 30, 60 and 90 days
 from now, using only the training already logged _(2026-11-21)_. A certification
 that will have lapsed counts against the member, and so do hours that will have
@@ -6334,6 +6425,9 @@ disagreed with the standing coloured on each row. _(2026-12-13)_
 ---
 
 ## Training Record Attachments
+
+<!-- video: 05-officer-02-recording.mp4 -->
+<!-- /video -->
 
 Members and officers can attach supporting documents (certificates,
 transcripts, completion letters) to a training record and download them
@@ -7268,6 +7362,9 @@ the **Member Records (All Members)** PDF for the quarter from **Training Adminis
 
 ## Member Performance Evaluations
 
+<!-- video: 16-training-04-evaluations.mp4 -->
+<!-- /video -->
+
 _Added 2026-11-02._ A periodic, signed review of a member (a probationary
 review, an annual review) that is separate from the per-shift **Shift
 Evaluations** above. The department builds the form once, drafts one evaluation
@@ -7618,16 +7715,20 @@ result. If the item is in the self-evaluation, the member rates them too.
   signatures, but **do not count toward any grade**.
 - When the previous review set no goals, or there is no previous review, the
   item reads "There are no goals from an earlier review on this form, so there
-  is nothing to rate here." and asks for nothing.
+  is nothing to rate here." and asks for nothing. It is set apart in a
+  dashed, shaded box marked **Not asked on this review**.
 - The builder's preview follows the member picked under **Figures from**: it
   shows the goals that member's last finalized review on this form set, or the
   sentence above when there is none, as on a first review. With sample
   figures it shows one example goal. A form that has not been saved yet has no
   earlier reviews, so every member shows the sentence.
 
-![Preview with Delia Okonkwo chosen under Figures from; Last year's goals explains that there is nothing to rate on a first review](./images/02-197-evaluation-preview-goal-review-member.png)
+![Preview with Delia Okonkwo chosen under Figures from; Last year's goals sits in a dashed box marked Not asked on this review and explains that there is nothing to rate on a first review](./images/02-197-evaluation-preview-goal-review-member.png)
 
 ### Period results and export _(2026-11-20)_
+
+<!-- video: 04-chief-22-evaluations.mp4 -->
+<!-- /video -->
 
 On **Evaluations I conduct** / **All evaluations**, a **Period** list beside
 **Show** filters the list to one review period. A holder of

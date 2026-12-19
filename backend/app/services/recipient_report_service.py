@@ -14,7 +14,7 @@ Owner decisions of 2026-12-11 this module implements:
 
 - **View only.** Nothing here changes who receives a message.
 - **Sensitive messages are counted, not attributed.** Performance evaluation,
-  medical screening and leave messages appear in the by-message list with
+  medical screening, leave and waiver messages appear in the by-message list with
   their totals, but name no member and are left out of the by-position view.
 - **Outside addresses are one count.** An address that belongs to no member
   (an applicant, a vendor, a static CC) is counted and never listed.
@@ -60,9 +60,11 @@ _UNTYPED_LABELS: dict[str, str] = {
 
 # Matches both an email template type ("evaluation_overdue",
 # "screening_scheduled", "leave_request_denied") and an in-app category
-# ("leave_request", "medical_screening").
+# ("leave_request", "medical_screening"). A waiver's in-app subject names the
+# member and the session they asked to be excused from, so every waiver
+# message is hidden too (owner decision, 2026-12-18).
 _SENSITIVE_WORDS: frozenset[str] = frozenset(
-    {"evaluation", "screening", "medical", "leave"}
+    {"evaluation", "screening", "medical", "leave", "waiver"}
 )
 
 # A template test goes to the admin who pressed the button, not to the
@@ -85,6 +87,109 @@ def is_sensitive_message(key: str) -> bool:
     # By word, not by prefix: "open_ended_leave_digest" and
     # "shift_evaluation_preceptor_link" do not start with theirs.
     return not _SENSITIVE_WORDS.isdisjoint(key.split("_"))
+
+
+# In-app categories whose subject is fixed wording, a count, a date, or the
+# name of something the whole department can already see (a stock item, a
+# fiscal year, a training requirement). Only these list their subject lines:
+# a subject is free text written by whichever service sent it, and many carry
+# a member's name or a record's own words, which this report's viewer may not
+# be allowed to read where they are kept. A category in neither set, and any
+# added later, is hidden until somebody reads its subjects and decides
+# (owner decision, 2026-12-18). tests/test_recipient_subject_categories.py
+# fails on a category the code writes that is in neither.
+SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
+    {
+        "budget_request_reminder",
+        "budget_request_window",
+        "campaign_public_names_waiting",
+        "compliance_deadline_reminder",
+        "compliance_noncompliant_notice",
+        "directory_accounts",
+        "equipment_check",
+        "external_shift_approval",
+        "inventory_low_stock",
+        "inventory_overdue_checkout",
+        "inventory_ppe_retirement",
+        "inventory_reorder",
+        "inventory_shelf_audit",
+        "inventory_supply_expiration",
+        "open_shift_swap",
+        "prospect_auto_purge",
+        "prospect_hold_expiry",
+        "shift_assignment",
+        "shift_cancelled",
+        "shift_checkout_reminder",
+        "shift_confirmation",
+        "shift_decline",
+        "shift_finalized",
+        "shift_generation_skips",
+        "shift_reminder",
+        "shift_report_followup",
+        "shift_summary",
+        "shift_swap",
+        "shift_swap_cancelled",
+        "shift_validation",
+        "storefront_admin",
+        "weather_alert",
+    }
+)
+
+# Read and found to carry a name, a title or a record's text, or built where
+# the wording could not be followed to one fixed form. Listing a category here
+# changes nothing at run time (anything not safe is hidden); it records that
+# the decision was made.
+SUBJECT_HIDDEN_CATEGORIES: frozenset[str] = frozenset(
+    {
+        # The first 80 characters of the item, which may be from a closed
+        # session.
+        "action_items",
+        # A member's, applicant's, donor's or outside contact's name.
+        "attendance_request",
+        "member_archived",
+        "outreach_feedback",
+        "pledge_reminder",
+        "prospect_inactivity",
+        "prospect_withdrawn",
+        "shift_swap_answered",
+        "training",
+        "training_submission",
+        # Sent to one member about their own record: the subject says how it
+        # was decided.
+        "attendance_request_update",
+        "election_nomination",
+        "time_off",
+        "training_record_update",
+        "training_submission_update",
+        # A title somebody typed: an event, a message, a grant task, a budget
+        # line with its amount.
+        "budget_amendment_pending",
+        "budget_request_leadership_change",
+        "department_message",
+        "event_headcount",
+        "event_reminder",
+        "event_transfer",
+        "event_unfilled_roles",
+        "event_validation",
+        "events",
+        "grant_task_reminder",
+        "series_end_reminder",
+        # The subject is passed in from several callers.
+        "fiscal_year_close_due",
+        "fiscal_year_start_due",
+        "history",
+        "inventory",
+        "property_return",
+        "security",
+        "shift_swap_expired",
+        "suggestions",
+    }
+)
+
+
+def shows_subjects(key: str) -> bool:
+    """Whether an in-app category's subject lines may be listed."""
+    return key in SUBJECT_SAFE_CATEGORIES
 
 
 def humanize_key(key: str) -> str:
@@ -168,7 +273,6 @@ def build_recipient_report(
     member_names: dict[str, str],
     terms: Iterable[Term],
     labels: dict[str, str],
-    subjects_withheld: bool = False,
 ) -> dict[str, Any]:
     """Fold deliveries into the by-message and by-position views.
 
@@ -206,7 +310,7 @@ def build_recipient_report(
         if sensitive:
             hidden_total += 1
             continue
-        if delivery.subject:
+        if delivery.subject and shows_subjects(delivery.key):
             acc.subjects[delivery.subject] += 1
         acc.members[delivery.user_id].add(delivery.sent_at)
         for term in terms_by_user.get(delivery.user_id, ()):
@@ -243,6 +347,10 @@ def build_recipient_report(
                 "key": key,
                 "label": label_for(key),
                 "sensitive": sensitive,
+                # The email view lists no subject lines, so it holds none back.
+                "subjects_hidden": channel == "in_app"
+                and not sensitive
+                and not shows_subjects(key),
                 "total": acc.total.count,
                 "member_count": len(acc.members),
                 "non_member_count": acc.non_member_count,
@@ -331,7 +439,6 @@ def build_recipient_report(
         "member_count": len(members_reached),
         "non_member_count": non_member_total,
         "hidden_count": hidden_total,
-        "subjects_withheld": subjects_withheld,
         "messages": message_rows,
         "positions": position_rows,
     }
@@ -347,7 +454,6 @@ class RecipientReportService:
         channel: ReportChannel,
         days: int = DEFAULT_REPORT_DAYS,
         now: Optional[datetime] = None,
-        include_subjects: bool = True,
     ) -> dict[str, Any]:
         organization_id = str(organization_id)
         max_days = await self._max_days(organization_id, channel)
@@ -361,7 +467,7 @@ class RecipientReportService:
             labels = await self._template_labels(organization_id)
         else:
             deliveries = await self._in_app_deliveries(
-                organization_id, since, {m.id for m in members}, include_subjects
+                organization_id, since, {m.id for m in members}
             )
             labels = {}
 
@@ -378,7 +484,6 @@ class RecipientReportService:
             },
             terms=await self._terms(organization_id, since),
             labels=labels,
-            subjects_withheld=channel == "in_app" and not include_subjects,
         )
 
     async def _max_days(self, organization_id: str, channel: ReportChannel) -> int:
@@ -537,11 +642,7 @@ class RecipientReportService:
         return deliveries
 
     async def _in_app_deliveries(
-        self,
-        organization_id: str,
-        since: datetime,
-        member_ids: set[str],
-        include_subjects: bool = True,
+        self, organization_id: str, since: datetime, member_ids: set[str]
     ) -> list[Delivery]:
         result = await self.db.execute(
             select(
@@ -560,7 +661,7 @@ class RecipientReportService:
                 key=row.category or UNTYPED_KEY,
                 user_id=row.recipient_id if row.recipient_id in member_ids else None,
                 sent_at=_utc(row.sent_at),
-                subject=row.subject if include_subjects else None,
+                subject=row.subject,
             )
             for row in result.all()
         ]

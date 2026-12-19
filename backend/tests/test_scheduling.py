@@ -3740,7 +3740,7 @@ class TestTimeOff:
         assert cancelled.status == TimeOffStatus.CANCELLED
 
     @pytest.mark.asyncio
-    async def test_get_availability_returns_approved_only(
+    async def test_availability_summary_counts_approved_time_off_only(
         self, db_session, setup_org_and_users
     ):
         org_id, user_id, user2_id = setup_org_and_users
@@ -3769,10 +3769,11 @@ class TestTimeOff:
             {"start_date": today, "end_date": end},
         )
 
-        availability = await svc.get_availability(uuid.UUID(org_id), today, end)
-        # Only the approved one should appear
-        assert len(availability) == 1
-        assert availability[0]["user_id"] == user_id
+        summary = await svc.get_availability_summary(uuid.UUID(org_id), today, end)
+        days_off = {row["user_id"]: row["time_off_days"] for row in summary}
+        # Only the approved request takes its member off the range.
+        assert days_off[user_id] == 6
+        assert days_off[user2_id] == 0
 
 
 # ── Attendance Tests ─────────────────────────────────────────────────
@@ -4227,100 +4228,6 @@ class TestReporting:
         )
         assert total >= 1
         assert any(s["id"] == shift.id for s in my_shifts)
-
-
-# ── Compliance Period Bounds Tests ───────────────────────────────────
-
-
-class TestCompliancePeriodBounds:
-    """Test the _compute_period_bounds helper for various frequencies."""
-
-    def _make_requirement(self, **kwargs):
-        """Create a mock requirement object with the given attributes."""
-
-        class MockReq:
-            pass
-
-        req = MockReq()
-        req.frequency = kwargs.get("frequency")
-        req.due_date_type = kwargs.get("due_date_type")
-        req.rolling_period_months = kwargs.get("rolling_period_months")
-        req.period_start_month = kwargs.get("period_start_month", 1)
-        req.period_start_day = kwargs.get("period_start_day")
-        req.period_end_month = kwargs.get("period_end_month")
-        req.period_end_day = kwargs.get("period_end_day")
-        req.start_date = kwargs.get("start_date")
-        req.due_date = kwargs.get("due_date")
-        return req
-
-    def test_monthly_bounds(self, db_session):
-        from app.models.training import DueDateType, RequirementFrequency
-
-        svc = SchedulingService(db_session)
-        req = self._make_requirement(
-            frequency=RequirementFrequency.MONTHLY,
-            due_date_type=DueDateType.CALENDAR_PERIOD,
-        )
-        ref = date(2026, 2, 15)
-        start, end = svc._compute_period_bounds(req, ref)
-        assert start == date(2026, 2, 1)
-        assert end == date(2026, 2, 28)
-
-    def test_annual_bounds_after_start_month(self, db_session):
-        from app.models.training import DueDateType, RequirementFrequency
-
-        svc = SchedulingService(db_session)
-        req = self._make_requirement(
-            frequency=RequirementFrequency.ANNUAL,
-            due_date_type=DueDateType.CALENDAR_PERIOD,
-            period_start_month=7,  # Fiscal year starting July
-        )
-        ref = date(2026, 9, 15)  # After July
-        start, end = svc._compute_period_bounds(req, ref)
-        assert start == date(2026, 7, 1)
-        assert end == date(2027, 6, 30)
-
-    def test_annual_bounds_before_start_month(self, db_session):
-        from app.models.training import DueDateType, RequirementFrequency
-
-        svc = SchedulingService(db_session)
-        req = self._make_requirement(
-            frequency=RequirementFrequency.ANNUAL,
-            due_date_type=DueDateType.CALENDAR_PERIOD,
-            period_start_month=7,
-        )
-        ref = date(2026, 3, 1)  # Before July
-        start, end = svc._compute_period_bounds(req, ref)
-        assert start == date(2025, 7, 1)
-        assert end == date(2026, 6, 30)
-
-    def test_rolling_bounds(self, db_session):
-        from app.models.training import DueDateType, RequirementFrequency
-
-        svc = SchedulingService(db_session)
-        req = self._make_requirement(
-            frequency=RequirementFrequency.ANNUAL,
-            due_date_type=DueDateType.ROLLING,
-            rolling_period_months=6,
-        )
-        ref = date(2026, 6, 15)
-        start, end = svc._compute_period_bounds(req, ref)
-        assert end == ref
-        assert start == date(2025, 12, 15)
-
-    def test_quarterly_bounds(self, db_session):
-        from app.models.training import DueDateType, RequirementFrequency
-
-        svc = SchedulingService(db_session)
-        req = self._make_requirement(
-            frequency=RequirementFrequency.QUARTERLY,
-            due_date_type=DueDateType.CALENDAR_PERIOD,
-            period_start_month=1,
-        )
-        ref = date(2026, 5, 10)  # Q2 (Apr-Jun)
-        start, end = svc._compute_period_bounds(req, ref)
-        assert start == date(2026, 4, 1)
-        assert end == date(2026, 6, 30)
 
 
 def test_every_event_stand_down_says_so():

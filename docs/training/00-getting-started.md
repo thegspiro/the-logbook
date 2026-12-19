@@ -251,6 +251,9 @@ heading is read as "Page loaded".
 
 ## Navigation Sidebar
 
+<!-- video: 8bj-look-under-more-vertical.mp4 -->
+<!-- /video -->
+
 The menu shows only what you are allowed to use. What you see depends on your
 _positions_ (jobs such as Training Officer) and the parts of the app your
 department has turned on. Two members can see different menus, and that is
@@ -333,6 +336,9 @@ department, and only administrators see it.
 
 ## Your Dashboard
 
+<!-- video: 6-member-02-dashboard.mp4 -->
+<!-- /video -->
+
 The dashboard is the first page you see after signing in. It has two tabs:
 
 - **Personal**: your own gear, hours, training, shifts and anything waiting on
@@ -352,6 +358,9 @@ without giving them a **My Department** tab (a treasurer, say) sees it on
 ![The same dashboard on its department-wide tab: department-wide scheduling and asset cards, with none of the member's own equipment on screen](./images/00-25-dashboard-organization.png)
 
 ### What's on the dashboard
+
+<!-- video: 6-member-08-your-scope.mp4 -->
+<!-- /video -->
 
 Which of these you see depends on your positions and on the parts of the app
 your department uses.
@@ -488,6 +497,12 @@ that event is archived. Notifications about anything else stay.
 ---
 
 ## Account Settings
+
+<!-- video: 6-member-07-profile.mp4 -->
+<!-- /video -->
+
+<!-- video: 8g-two-factor-vertical.mp4 -->
+<!-- /video -->
 
 To change your own settings, select **My Account** in the menu. The page has
 nine tabs: **Account**, **Password**, **Security**, **Privacy**, **Emergency
@@ -656,6 +671,9 @@ on your phone or computer.
 ---
 
 ## Sign-In and Session Problems
+
+<!-- video: 8br-sign-out-vertical.mp4 -->
+<!-- /video -->
 
 | What happened                                        | What it means, and what to do                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

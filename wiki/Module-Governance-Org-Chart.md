@@ -1,5 +1,8 @@
 # Governance — Organizational Chart
 
+<!-- video: 8am-org-chart-vertical.mp4 -->
+<!-- /video -->
+
 **Added 2026-08-24.** The department's real chain of command, drawn as a tree
 you can read as an outline or as a diagram.
 

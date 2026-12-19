@@ -1,0 +1,39 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/13-department-store.md — Add to Setup",
+  "series": "The Department Store",
+  "chapter": "Chapter 1",
+  "title": "The Ordering Is Open Banner",
+  "callout": "Hiding the banner closes nothing",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "before",
+      "say": "This store never closes. One order window, no closing date, and the store tells every member it's open, every time they visit."
+    },
+    {
+      "id": "setting",
+      "say": "That notice has its own setting. In Store Settings, untick Show the Ordering is open banner."
+    },
+    {
+      "id": "save",
+      "say": "Save the settings."
+    },
+    {
+      "id": "after",
+      "say": "Now the store just names the window. Hiding the banner doesn't close an order window or turn the store off. It only changes what the store page says."
+    },
+    {
+      "id": "outro",
+      "say": "Members can still order everything, exactly as before."
+    }
+  ]
+}

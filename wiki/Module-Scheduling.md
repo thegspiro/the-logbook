@@ -99,10 +99,16 @@ reports.
 
 ## The Shift Board
 
+<!-- video: 6-member-05-scheduling.mp4 -->
+<!-- /video -->
+
 The Schedule tab is a **board**: every shift says whether it still needs
 anybody, and claiming a seat is one tap.
 
 ### What the board shows
+
+<!-- video: 8h-schedule-board-vertical.mp4 -->
+<!-- /video -->
 
 Every shift in the month grid carries a **status chip**:
 
@@ -149,6 +155,9 @@ An empty department's board says shifts have not been published yet.
 ## Signing Up and Eligibility
 
 ### Signing up
+
+<!-- video: 8ah-claim-shift-vertical.mp4 -->
+<!-- /video -->
 
 - **A signup goes straight onto the schedule.** It is stored as `assigned`; the
   member confirms it themselves. No officer queue approves signups.
@@ -391,6 +400,9 @@ Shift Hours".
 
 ## Standing Shifts
 
+<!-- video: 8ai-standing-shift-vertical.mp4 -->
+<!-- /video -->
+
 A standing shift is a member's recurring claim on a seat — "every Tuesday
 night". It is **stored as a claim** (`standing_shift_claims`), not written once
 as a batch of assignments, so giving up a single date leaves the series intact.
@@ -422,6 +434,9 @@ Rules:
 ---
 
 ## Swaps, Trades and Time Off
+
+<!-- video: 8c-shift-swap-vertical.mp4 -->
+<!-- /video -->
 
 ### Open swaps
 
@@ -527,6 +542,9 @@ _(2026-11-21, #4531)_.
 
 ### The shift detail panel
 
+<!-- video: 09-pipelines-officer-05-training-seats.mp4 -->
+<!-- /video -->
+
 - **Per-shift officer authority** — the officer named on a shift can manage its
   crew, attendance, calls, close-out and cancellation without a department-wide
   `scheduling.manage`/`assign` grant. Editing or deleting the shift itself
@@ -614,6 +632,9 @@ Early check-out asks first — "Check out early?", **Stay checked in** / **Check
 out now** — because a member cannot undo a check-out.
 
 ### Close-out rules
+
+<!-- video: 8j-end-of-shift-checks-vertical.mp4 -->
+<!-- /video -->
 
 **Settings → General → Shift close-out rules** (all off by default except the
 call-tracking mode):
@@ -786,6 +807,9 @@ with a type breakdown and average response time.
 
 ## Shifts With Other Departments
 
+<!-- video: 8bn-outside-shift-vertical.mp4 -->
+<!-- /video -->
+
 _Since 2026-11-04:_ the setting `external_shifts_require_approval` holds an
 outside shift as pending until an officer approves it, with an officer notice.
 `GET /scheduling/members/{user_id}/hours-history` returns the my-hours shape for
@@ -861,6 +885,9 @@ API under `/api/v1/scheduling/external-hours` (see
 ---
 
 ## Shift Reports
+
+<!-- video: 16-reports-01-batch.mp4 -->
+<!-- /video -->
 
 ### The Shift Reports tab
 
@@ -1160,6 +1187,9 @@ Notification links open the scheduling page with the shift pre-selected;
 
 ## Member Conveniences and Automation
 
+<!-- video: 8i-calendar-feed-vertical.mp4 -->
+<!-- /video -->
+
 - **Subscribe to my shifts** — My Shifts → "Subscribe to my shifts" gives each
   member a private calendar URL for Google/Apple Calendar/Outlook
   (`GET /scheduling/calendar-feed`). The link can be reset if it leaks
@@ -1191,6 +1221,9 @@ Notification links open the scheduling page with the shift pre-selected;
 ---
 
 ## Scheduling Administration
+
+<!-- video: 04-chief-06-scheduling.mp4 -->
+<!-- /video -->
 
 `/scheduling/admin` sits in the **Administration** section of the navigation
 beside Training Administration and Inventory Administration. `/scheduling` itself is the member's
@@ -1322,6 +1355,12 @@ API under `/api/v1/scheduling/history-import`.
 
 ## Supply Tracking: the Shelf and the Truck as One Loop
 
+<!-- video: 04-chief-10-expiring.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ab-tell-the-truck-vertical.mp4 -->
+<!-- /video -->
+
 The supply loop behind equipment checklists is part of the Inventory module's
 checklist feature; it is described here because shift crews are the ones who
 record consumption. An equipment check is a scheduled, signed pass over a whole
@@ -1339,6 +1378,9 @@ record it at the time instead of leaving it for the next morning's check.
 | `inventory_item_id`                                          | The catalog link everything above hangs off                                                                                                                                      |
 
 ### Lots aboard, not one lot per position
+
+<!-- video: 8ae-lots-aboard-vertical.mp4 -->
+<!-- /video -->
 
 `check_item_deployed_lots` holds **one row per lot's presence on one position**.
 A position that carries four of something can be carrying units from three lots

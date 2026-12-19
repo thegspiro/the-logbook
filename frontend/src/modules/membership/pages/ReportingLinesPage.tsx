@@ -16,6 +16,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, ChevronDown, ChevronRight, Network } from 'lucide-react';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
+import { useRanks } from '../../../hooks/useRanks';
 import { EmptyState, SkeletonCard } from '../../../components/ux';
 import { memberStatusService } from '../../../services/api';
 import type { ReportingLineMember } from '../../../types/user';
@@ -25,8 +26,15 @@ import { buildReportingTree, type ReportingNode } from '../utils/reportingTree';
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
-const MemberLine: React.FC<{ member: ReportingLineMember; showSince?: boolean }> = ({ member, showSince = true }) => {
-  const details = [member.rank, member.station].filter(Boolean).join(' · ');
+type FormatRank = (code: string | null | undefined) => string;
+
+const MemberLine: React.FC<{ member: ReportingLineMember; formatRank: FormatRank; showSince?: boolean }> = ({
+  member,
+  formatRank,
+  showSince = true,
+}) => {
+  // The roster stores a rank's code; the department's name for it is on the ladder.
+  const details = [formatRank(member.rank), member.station].filter(Boolean).join(' · ');
   return (
     <div className="min-w-0">
       <Link
@@ -50,9 +58,10 @@ interface BranchProps {
   node: ReportingNode;
   collapsed: Set<string>;
   onToggle: (id: string) => void;
+  formatRank: FormatRank;
 }
 
-const Branch: React.FC<BranchProps> = ({ node, collapsed, onToggle }) => {
+const Branch: React.FC<BranchProps> = ({ node, collapsed, onToggle, formatRank }) => {
   const isOpen = !collapsed.has(node.member.id);
   const listId = `reports-of-${node.member.id}`;
   return (
@@ -77,7 +86,7 @@ const Branch: React.FC<BranchProps> = ({ node, collapsed, onToggle }) => {
           <span className="btn-icon shrink-0" aria-hidden="true" />
         )}
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
-          <MemberLine member={node.member} />
+          <MemberLine member={node.member} formatRank={formatRank} />
           {node.reports.length > 0 && (
             <span className="text-theme-text-secondary text-xs whitespace-nowrap">
               {plural(node.reports.length, 'direct report', 'direct reports')}
@@ -89,7 +98,13 @@ const Branch: React.FC<BranchProps> = ({ node, collapsed, onToggle }) => {
       {node.reports.length > 0 && isOpen && (
         <ul id={listId} className="border-theme-surface-border ms-5 border-l ps-3">
           {node.reports.map((child) => (
-            <Branch key={child.member.id} node={child} collapsed={collapsed} onToggle={onToggle} />
+            <Branch
+              key={child.member.id}
+              node={child}
+              collapsed={collapsed}
+              onToggle={onToggle}
+              formatRank={formatRank}
+            />
           ))}
         </ul>
       )}
@@ -102,6 +117,7 @@ const ReportingLinesPage: React.FC = () => {
   const [asOf, setAsOf] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const { formatRank } = useRanks();
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
 
   const load = useCallback(async () => {
@@ -188,7 +204,7 @@ const ReportingLinesPage: React.FC = () => {
             <ul className="mt-2 space-y-1">
               {tree.formerSupervisor.map((member) => (
                 <li key={member.id}>
-                  <MemberLine member={member} showSince={false} />
+                  <MemberLine member={member} formatRank={formatRank} showSince={false} />
                 </li>
               ))}
             </ul>
@@ -207,7 +223,13 @@ const ReportingLinesPage: React.FC = () => {
             </p>
             <ul className="mt-2" aria-label="Members on a supervision loop">
               {tree.loops.map((node) => (
-                <Branch key={node.member.id} node={node} collapsed={collapsed} onToggle={toggle} />
+                <Branch
+                  key={node.member.id}
+                  node={node}
+                  collapsed={collapsed}
+                  onToggle={toggle}
+                  formatRank={formatRank}
+                />
               ))}
             </ul>
           </section>
@@ -220,7 +242,13 @@ const ReportingLinesPage: React.FC = () => {
             </h2>
             <ul aria-label="Reporting lines">
               {tree.lines.map((node) => (
-                <Branch key={node.member.id} node={node} collapsed={collapsed} onToggle={toggle} />
+                <Branch
+                  key={node.member.id}
+                  node={node}
+                  collapsed={collapsed}
+                  onToggle={toggle}
+                  formatRank={formatRank}
+                />
               ))}
             </ul>
           </section>
@@ -238,7 +266,7 @@ const ReportingLinesPage: React.FC = () => {
             <ul className="card-grid [--card-grid-min:18rem]">
               {tree.outside.map((member) => (
                 <li key={member.id}>
-                  <MemberLine member={member} showSince={false} />
+                  <MemberLine member={member} formatRank={formatRank} showSince={false} />
                 </li>
               ))}
             </ul>

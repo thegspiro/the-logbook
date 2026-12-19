@@ -84,6 +84,9 @@ drafting rather than during it.
 
 ### 1. Build the forms
 
+<!-- video: 16-training-04-evaluations.mp4 -->
+<!-- /video -->
+
 **Evaluations → Templates & periods → New template.** Choose:
 
 ![The New evaluation template dialog with the Annual Member Evaluation starter chosen, filling in the name, kind and who it applies to](images/evaluations-new-template.png)
@@ -354,7 +357,9 @@ With a member chosen it shows the goals that member's last finalized review on
 this form set, as a new evaluation would copy them, or "There are no goals
 from an earlier review on this form" when there is none, as on a member's
 first review. The PDF prints the same. _(2026-12-18)_ On the form that item
-sits in a shaded, dashed box marked **Not asked on this review**. Sample figures keep one example goal.
+sits in a shaded, dashed box marked **Not asked on this review**, and the
+preview PDF prints that label with the form's sentence, "… so there is nothing
+to rate here." Sample figures keep one example goal.
 A form that has not been saved has no earlier reviews, so it shows no goals
 for any member.
 
@@ -381,6 +386,9 @@ period stops new evaluations being drafted for it.
 ---
 
 ## Drafting evaluations
+
+<!-- video: 04-chief-22-evaluations.mp4 -->
+<!-- /video -->
 
 **Evaluations → Evaluations I conduct** (**All evaluations** for `view_all`
 and `manage` holders) **→ New evaluation** drafts one: choose the member, the period

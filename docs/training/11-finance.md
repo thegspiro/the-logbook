@@ -291,6 +291,9 @@ _(2026-12-01)_ If more than one draft year is open and you switch **Fiscal year*
 
 ### Reviewing Budget Requests (Treasurer)
 
+<!-- video: 04-chief-19-second-person.mp4 -->
+<!-- /video -->
+
 As a finance manager, open **Finance > Budget requests** (or **Review requests** on the draft year's row in **Finance > Settings**). You are emailed each time an owner submits a request (_"Budget request to review: {line} ({amount})"_).
 
 1. Pick the draft **Fiscal year** if there is more than one. The page shows the deadline and whether owners can still change requests.
@@ -962,6 +965,9 @@ As a request moves through its approval chain, each step has a status:
 
 ### The Approvals screen
 
+<!-- video: 8bt-waiting-on-vertical.mp4 -->
+<!-- /video -->
+
 **Finance > Approvals**, also reached from the
 dashboard's **Pending Approvals** card and its **Approvals** quick link, lists
 the requests waiting on an approval step you can act on — one row per request,
@@ -1497,6 +1503,9 @@ A **cash advance** cannot be voided once an expense report or a returned-cash en
 
 ## Paying From a Grant
 
+<!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
 When a grant the department was awarded pays for something, charge it on the
 Finance request itself. Approval and payment then keep the grant's own page up
 to date, so the grant's report and the treasurer's books show the same
@@ -1533,9 +1542,7 @@ spending. Do not also record it by hand on the grant.
 - A purchase request or check request charged to a grant shows **Paid from
   grant** with the grant and line on its page.
 
-> **Screenshot needed** — New Purchase Request with **Paid from grant** set to
-> a grant and **Grant budget line** chosen, the **Budget** box gone. Save as
-> `images/11-35-paid-from-grant-picker.png`.
+![New Purchase Request for a thermal imaging camera with Paid from grant set to Fire Prevention & Safety Grant and Grant budget line set to Thermal imaging cameras (4) (Equipment); the form has no Budget box](./images/11-35-paid-from-grant-picker.png)
 
 ### What happens on the grant
 
@@ -1600,17 +1607,19 @@ card showing what it is **Paid from**, who it is **Approved by**, its
 **Costs** and **Documents**, any limits, and how many requests were filed
 under it. Select **Add type** and fill in:
 
-| Field                  | What it does                                                                                                                                                                                               |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name** (required)    | Such as "EMT school". Two types cannot share a name                                                                                                                                                        |
-| **What it covers**     | Shown to members on the request form                                                                                                                                                                       |
-| **Offered to members** | Untick to stop offering the type. Requests already filed keep it                                                                                                                                           |
-| **Budget category**    | The category it is paid from                                                                                                                                                                               |
-| **Approval chain**     | **Default** uses the chain for reimbursement requests at the request's amount. Only a chain whose **Applies To** is Reimbursement Requests can be chosen                                                   |
-| **Cost lines**         | What a request is broken into, such as Tuition and Books. Tick **Required** on a line every request must price. Leave empty to let members name their own                                                  |
-| **Preferred vendors**  | One per line                                                                                                                                                                                               |
-| **Documents**          | What a member attaches before submitting, such as a course syllabus or a price quote. **Required**, and **Only for other vendors** to ask for it only when the member names a vendor that is not preferred |
-| **Eligibility**        | Limits on who may ask and how much (below)                                                                                                                                                                 |
+| Field                    | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name** (required)      | Such as "EMT school". Two types cannot share a name                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **What it covers**       | Shown to members on the request form                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Offered to members**   | Untick to stop offering the type. Requests already filed keep it                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Budget category**      | The category it is paid from                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Approval chain**       | **Default** uses the chain for reimbursement requests at the request's amount. Only a chain whose **Applies To** is Reimbursement Requests can be chosen                                                                                                                                                                                                                                                                                                                                 |
+| **Cost lines**           | What a request is broken into, such as Tuition and Books. Tick **Required** on a line every request must price. Leave empty to let members name their own                                                                                                                                                                                                                                                                                                                                |
+| **Preferred vendors**    | One per line                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Documents**            | What a member attaches before submitting, such as a course syllabus or a price quote. **Required**, and **Only for other vendors** to ask for it only when the member names a vendor that is not preferred                                                                                                                                                                                                                                                                               |
+| **Eligibility**          | Limits on who may ask and how much (below)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Completion questions** | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate                                                                                                                                                                                                               |
+| **Payout plan**          | How an approved request is paid. Each stage has a name, a share of the total in percent, when it is paid (**Once approved** or **Once completion is verified**) and who it pays (**The member**, **The vendor** or **Member or vendor**). The shares must add up to 100%. With no stages, the request is paid in one payment once completion is verified. For example: _Enrollment_, 50%, once approved, to the vendor; _Certification_, 50%, once completion is verified, to the member |
 
 Each limit is off until ticked. **When a request is over it** chooses **Stop it
 being submitted** or **Let it through and tell the approvers**:
@@ -1634,13 +1643,15 @@ were filed under."_ Untick **Offered to members** instead. A draft of a type
 no longer offered cannot be submitted (_"EMT school is no longer offered;
 choose another type"_).
 
-> **Screenshot needed** — **Add a reimbursement type** for "EMT school": a
-> budget category, cost lines Tuition and Books, a preferred vendor, a
-> document marked **Only for other vendors**, and two eligibility limits, one
-> set to **Stop it being submitted**. Save as
-> `images/11-36-reimbursement-type-dialog.png`.
+![Add a reimbursement type filled in for EMT school: budget category Training & Certification, cost lines Tuition (required) and Books, preferred vendor Oakville Community College, documents Course syllabus and Price quote with Price quote marked Only for other vendors, and two eligibility limits: 12 months of membership set to Let it through and tell the approvers, and $1,500.00 per request set to Stop it being submitted](./images/11-36-reimbursement-type-dialog.png)
 
 ### Asking for a Reimbursement (members)
+
+<!-- video: 6-member-11-reimbursement.mp4 -->
+<!-- /video -->
+
+<!-- video: 8by-reimbursement-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** every member can raise one
 
@@ -1673,10 +1684,7 @@ set to tell the approvers is listed under _"Its approvers will be told:"_; once
 submitted, the request keeps that list under _"When it was submitted, its
 approvers were told:"_.
 
-> **Screenshot needed** — a draft reimbursement request's page with **Before
-> this can be submitted:** listing a missing document and a limit, **Submit for
-> Approval** disabled, and the **Files** section. Save as
-> `images/11-37-reimbursement-request-blocked.png`.
+![A member's draft reimbursement request for an EMT-Basic course, $2,000.00. Before this can be submitted: lists Attach Course syllabus and that one request of this type may ask for up to $1,500.00 while this one asks for $2,000.00; Submit for Approval is disabled, and the Files section below has nothing attached](./images/11-37-reimbursement-request-blocked.png)
 
 **Withdrawing.** **Withdraw Request** closes your draft (_"Withdraw this
 request?"_). After submitting, **Cancel Request** closes it for good, while it
@@ -1687,6 +1695,59 @@ finance manager can cancel anyone's.
 **Files.** You can attach more files while the request is pending approval.
 A file can be removed only from a draft; once submitted, the request keeps the
 files it was decided on, and Documents refuses to delete such a file.
+
+### Claiming the Course Is Done (members)
+
+Once your request is approved and the course is over, open the request. Its
+**Completion** section asks the type's questions.
+
+1. Answer each question. One marked with **\*** must be answered.
+2. For a question that says _"Attach proof for this under Files."_, go to
+   **Files**, choose that question under **What it is** and **Attach a
+   file**. Until every such file is attached, **Send completion claim** is
+   disabled and the section lists _"Attach proof for (question)."_. Proof can
+   be removed and attached again until the claim is sent.
+3. Select **Send completion claim**.
+
+The finance office is emailed to check it. While it waits, the section says
+_"waiting for the finance office to verify it"_ and shows your answers. If it
+is sent back, you are emailed the reason, the section shows _"Your last claim
+was sent back:"_ with it, and your answers are filled in again to fix and
+send.
+
+### Getting Paid (members and finance managers)
+
+An approved request's page has a **Payouts** section listing each stage of
+the type's payout plan, its amount, when it is paid, who it pays and where it
+stands: **Ready to pay**, **Waits for the verified completion claim**,
+**Being paid** (with a link to the report or check), or **Paid**.
+
+- **Paid to you:** select **Claim this payment** on a stage that is ready. An
+  expense report opens with one line for the stage's amount on the request's
+  budget line. Attach your receipt and submit it; it is approved and paid by
+  check like any expense report. It cannot ask for more than the stage.
+- **Paid to the school or vendor** (finance managers): select **Pay the vendor
+  by check**. A check request to the request's vendor opens for the stage's
+  amount; attach the invoice and submit it as any check request.
+
+Each stage can have one report or check at a time. When every stage is paid
+and the completion claim is verified, the request shows **Paid**. If the type
+pays a stage only to the vendor, name the vendor or school before you submit
+the request. Once any stage is paid or being paid, the
+request can no longer be cancelled. Every stage is paid from the request's own
+budget year for now.
+
+### Verifying a Completion Claim (finance managers)
+
+**Required Permission:** finance manager
+
+The email _"Completion claim to check"_ links to the request. Check the
+answers and the files marked **Completion proof**, then select **Verify
+claim**, or **Send back** and say **What needs fixing**, which the member is
+emailed. You cannot verify or send back your own claim, or a claim you sent
+for a member; another finance manager must. If the member claims again while
+you have the page open, your decision is refused: reload the request and
+review the new claim.
 
 ### Deciding a Reimbursement Request (approvers)
 
@@ -1921,6 +1982,9 @@ the list it links to.
 
 ### Recording Payments
 
+<!-- video: 8n-duplicate-payment-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager
 
 1. On the **Finance > Dues** page, find the member's dues record. **Record payment** is offered while the dues are Pending, Partial or Overdue.
@@ -2025,6 +2089,9 @@ owing, so recording money against them would quietly cancel the waiver and move
 the waived amount into your collection figures.
 
 ### Reversing a Waiver
+
+<!-- video: 8m-unwaive-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** finance manager
 
@@ -2206,11 +2273,7 @@ can be chosen; a chosen category that has since closed is shown as closed until
 you choose another, or **None**. Nothing is charged to the category: the
 setting only tells the report which budget to show.
 
-> **Screenshot needed** — **Finance > Reports > Screening costs** for the
-> current year: **Expected**, **Booked / due** and **Budget** with the
-> over-budget line, the by-month table with one month marked after the year
-> ends, and the by-requirement table. Save as
-> `images/11-38-screening-costs-report.png`.
+![Screening costs for the current budget year: Expected, Booked / due and Budget, with Expected costs exceed the budget under a Medical Screenings budget; the by-month table with January marked After the year ends, not in this year's total, and a Total for the year; and the by-requirement table with each requirement's visits and cost](./images/11-38-screening-costs-report.png)
 
 ### Running budget vs actual for a meeting
 
@@ -2429,11 +2492,7 @@ fundraising permission can still keep them. A finance manager who can open the
 grant can also set them from the **Posting accounts** button, and the class
 from the **Class** column, on the grant's **Budget** tab.
 
-> **Screenshot needed** — **Finance › QuickBooks Export**, **Grant accounts**:
-> two grants' lines, one marked **Missing account**, the
-> "1 grant line is missing an account." notice, and the **Edit accounts** and
-> **Record outside spending** buttons. Save as
-> `images/11-39-grant-accounts.png`.
+![Grant accounts on the QuickBooks Export settings: each awarded grant's budget lines with their expense and offset accounts, one line marked Missing account under the notice 1 grant line is missing an account., and an Edit accounts and a Record outside spending button on every line](./images/11-39-grant-accounts.png)
 
 ### The File
 

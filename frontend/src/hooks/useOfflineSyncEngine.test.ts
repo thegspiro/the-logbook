@@ -106,8 +106,7 @@ describe('useOfflineSyncEngine', () => {
     await triggerAllOfflineDrains();
 
     expect(mockToastError).toHaveBeenCalledWith(
-      'Shift report for 2026-12-01 was not accepted: Shift date is in the future It is still saved on this device.',
-      { duration: 10_000 }
+      'Shift report for 2026-12-01 was not accepted: Shift date is in the future. It is still saved on this device.'
     );
   });
 
@@ -181,8 +180,7 @@ describe('useOfflineSyncEngine', () => {
 
         expect(mockToastSuccess).toHaveBeenCalledWith('Sent 3 items saved on this device while you were offline');
         expect(mockToastError).toHaveBeenCalledWith(
-          'Shift report for 2026-12-01 was not accepted: Shift date is in the future It is still saved on this device.',
-          { duration: 10_000 }
+          'Shift report for 2026-12-01 was not accepted: Shift date is in the future. It is still saved on this device.'
         );
         expect(synced).toHaveBeenCalledTimes(1);
       } finally {
@@ -217,8 +215,7 @@ describe('useOfflineSyncEngine', () => {
           '1 queued equipment check was rejected repeatedly and has been discarded'
         );
         expect(mockToastError).toHaveBeenCalledWith(
-          'Not accepted: Ladder raise — Sam Rivera. This test was voided It is still saved on this device.',
-          { duration: 10_000 }
+          'Not accepted: Ladder raise — Sam Rivera. This test was voided. It is still saved on this device.'
         );
         expect(mockHandleSynced).toHaveBeenCalledWith('t1', test, true);
         expect(mockHandleSynced).toHaveBeenCalledWith('t2', null, false);

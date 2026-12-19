@@ -103,7 +103,7 @@ export function describeNfcSync(kind: GenericQueueKind, data: unknown): void {
       parts.push(`${data.unread_count} tag${data.unread_count === 1 ? '' : 's'} not recognized`);
     const summary = `Offline put-away applied: ${parts.join(', ')}.`;
     if (refused.length > 0) {
-      toast.error(`${summary} Not moved: ${nameSome(refused)}. Check them on the item pages.`, { duration: 10_000 });
+      toast.error(`${summary} Not moved: ${nameSome(refused)}. Check them on the item pages.`);
     } else {
       toast.success(summary);
     }
@@ -116,9 +116,7 @@ export function describeNfcSync(kind: GenericQueueKind, data: unknown): void {
   }
   if (kind === 'nfc-shelf-audit' && isAuditResponse(data)) {
     if (!data.audit) {
-      toast.error(`An offline shelf audit could not be saved: ${data.not_saved_reason ?? 'no shelf was tapped.'}`, {
-        duration: 10_000,
-      });
+      toast.error(`An offline shelf audit could not be saved: ${data.not_saved_reason ?? 'no shelf was tapped.'}`);
       return;
     }
     const a = data.audit;

@@ -4,6 +4,9 @@ Training officers create and publish tests in **Training Administration → Eval
 
 ## Build and publish a test
 
+<!-- video: 16-training-07-knowledge-tests.mp4 -->
+<!-- /video -->
+
 1. In **Tests**, select **New test**. Enter a name; optionally add instructions, a description, a passing score and a time limit. Choose **All or nothing** or **Partial credit** and decide whether members should see the correct answers after grading.
 2. Add questions under **Questions & results**, link reusable banks under **Settings**, or do both. For a question, select the type, enter the prompt and answer key or rubric, and assign points. You can add an explanation and change its scoring mode instead of inheriting the test default.
 3. Check the draw settings and links below, then **Publish**. A test needs an active, drawable paper. If the bank, quotas or draw size cannot make that paper, publication fails. To retire a test that has attempts, **Archive** it rather than deleting its results.
@@ -164,24 +167,24 @@ The test grade stands even when the score is not recorded on a linked requiremen
 
 ## Take a test
 
+<!-- video: 6-member-10-knowledge-tests.mp4 -->
+<!-- /video -->
+
 1. Open **Training → Knowledge Tests** and choose **Start** (**Take again** for a retake). Choosing **Continue** resumes the same open paper instead of drawing another. When you cannot start yet, the card says why: **Officer unlock needed**, **Retake cooldown** with the **Next eligible** time, or **Retake unavailable**. Questions, keys and the passing score are fixed when the attempt starts.
 2. Answer the questions. Ordinary answers save as you go: wait for **Saved** before closing the page. If you see **Confirm locked answers to save them**, use **Lock answer and continue** on those questions. If there is a time limit, the server grades what was saved when time expires.
 3. Select **Submit answers** and confirm. If no response needs an officer, the score is available immediately. Otherwise the attempt reads **Awaiting officer review**; the score and requirement credit are pending.
 4. Return to the test card to open the result. If the test was set to **Show correct answers after grading**, the final result can show the key and explanations. Members are not given the keys during an attempt.
 
-> **Screenshot needed** — Training → **Knowledge Tests** as a member: one
-> test card reading **Retake cooldown** with its **Next eligible** time, and
-> another reading **Officer unlock needed** under a **Not passed** result.
-> Save as `images/02-254-knowledge-test-retake-states.png`.
+![Knowledge Tests as a member: Hose Loads and Deployment Quiz reading Retake cooldown with its Next eligible time, and Pump Operations Written Review reading Officer unlock needed, each under a Not passed result](./images/02-254-knowledge-test-retake-states.png)
 
 ## Grade an attempt
 
+<!-- video: 8bx-awaiting-review-vertical.mp4 -->
+<!-- /video -->
+
 Open **Training Administration → Evaluations → Knowledge Tests → Grading Queue**. It lists the attempts awaiting review, oldest first; pick a test under **Filter by test** to see every attempt on it instead. Select **Review attempt** on the member's row. Submitted open-ended responses and evidence need an officer’s grade; short text, fill-in-the-blank and numeric questions can also be configured to hold an answer for review instead of finalizing its automatic grade.
 
-> **Screenshot needed** — Knowledge Tests → **Grading Queue** with a test
-> picked under **Filter by test**: one attempt reading **Pending review** with
-> **Review attempt**, and a graded one with **Review attempt** and **Unlock
-> retake**. Save as `images/02-255-knowledge-grading-queue.png`.
+![The Grading Queue filtered to Engine 4 Training and EMS Review: a Pending review attempt with Review attempt, and a graded attempt with Review attempt and Unlock retake](./images/02-255-knowledge-grading-queue.png)
 
 Read the rubric, inspect the answer or evidence, select **Enter grade**, enter points up to the question’s maximum, and add feedback as needed. To change a question the system graded, select **Override automatic grade** and explain why. Officers cannot grade their own attempts: the dialog reads “You cannot grade your own attempt.” **Save draft** keeps your work and leaves the attempt pending. **Finalize attempt** confirms the grade once every pending answer has a score; the final percentage, result and eligible requirement credit then become available.
 

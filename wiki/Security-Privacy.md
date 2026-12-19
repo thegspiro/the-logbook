@@ -13,6 +13,9 @@ inventory lives in [`docs/COMPLIANCE.md`](https://github.com/thegspiro/the-logbo
 
 ## Overview
 
+<!-- video: 03-admin-09-privacy.mp4 -->
+<!-- /video -->
+
 | Right                    | How it works                                                       | Who initiates                       |
 | ------------------------ | ------------------------------------------------------------------ | ----------------------------------- |
 | **Access / portability** | Download a complete personal-data export as JSON                   | The member, self-service            |
@@ -24,6 +27,9 @@ inventory lives in [`docs/COMPLIANCE.md`](https://github.com/thegspiro/the-logbo
 ---
 
 ## Personal Data Export
+
+<!-- video: 8k-data-export-vertical.mp4 -->
+<!-- /video -->
 
 **Settings → Security → Your Data → Download my data**
 (`GET /api/v1/users/me/data-export`)
@@ -153,6 +159,9 @@ leaves the event's attachment files on disk.
 ---
 
 ## Consent
+
+<!-- video: 8l-texts-vertical.mp4 -->
+<!-- /video -->
 
 **My Account → Privacy → Privacy Choices** (`GET /api/v1/users/me/consents`;
 one choice at a time with `PUT /api/v1/users/me/consents/{consent_type}`)

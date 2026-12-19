@@ -4,6 +4,9 @@ Read this before pulling a new version into a running deployment.
 
 ## Check the configuration before you restart
 
+<!-- video: 03-admin-22-preflight.mp4 -->
+<!-- /video -->
+
 A configuration problem is normally discovered when the container refuses to
 boot — which means finding it by losing the service. Ask first:
 
@@ -115,6 +118,12 @@ check before each upgrade.
 
 ## Before every upgrade: back up, and do not downgrade to fix a fork
 
+<!-- video: 01-install-05-tls-upgrades.mp4 -->
+<!-- /video -->
+
+<!-- video: 03-admin-12-operations.mp4 -->
+<!-- /video -->
+
 The backend applies database migrations itself when it starts, so the restart
 _is_ the upgrade. Before it:
 
@@ -202,6 +211,21 @@ Nothing blocks a restart.
   billed per visit until a department changes it. Each step is guarded, so a
   re-run changes nothing. `alembic downgrade` drops the three columns and the
   prices entered since.
+
+### Reimbursement request payouts (2026-12-19)
+
+Nothing blocks a restart.
+
+- **Migration `4482466aa0d2`** adds `payout_stages` to
+  `reimbursement_request_types` (every existing type set to `[]`: one payment
+  after completion), `paid` to the request status, the
+  `reimbursement_request_payouts` table, and a nullable
+  `reimbursement_payout_id` to `expense_reports` and `check_requests`.
+- **Downgrade refuses once a stage is paid.** A paid stage has released part
+  of its request's budget hold, which the previous release cannot represent,
+  so `alembic downgrade` stops with an error rather than leave budget lines
+  wrong. Restore the backup taken before the upgrade instead. Before any
+  stage is paid, downgrade drops the payout plans, the stages and the links.
 
 ### Reimbursement requests (2026-12-17)
 

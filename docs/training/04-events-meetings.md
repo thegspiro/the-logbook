@@ -154,6 +154,12 @@ end."
 
 ## Viewing and RSVPing to Events
 
+<!-- video: 6-member-03-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 8a-rsvp-vertical.mp4 -->
+<!-- /video -->
+
 **On leave** _(2026-12-01)_. If you are on an approved leave of absence on
 the day of a training session or business meeting, the app shows **On leave**
 instead of asking whether you are going. On the Events list the card shows the
@@ -363,6 +369,9 @@ for all of them. **Not now** saves nothing, so you can answer the sessions you
 are ready for one at a time.
 
 ### Who's going, RSVP and the waitlist
+
+<!-- video: 8au-whos-going-vertical.mp4 -->
+<!-- /video -->
 
 **Who's going.** A member can see a **Who's going** list on an event — names
 and going status only — when the department allows it. Contact details, notes,
@@ -679,6 +688,9 @@ they leave. The usual way is a QR code shown at the door.
 
 ### For Officers (Setting Up Check-In)
 
+<!-- video: 8d-qr-check-in-vertical.mp4 -->
+<!-- /video -->
+
 1. Open the event page.
 2. Select **More**, then **View QR Code**. An organizer who does not manage
    events has no More menu and finds **View QR Code** beside the title. It is
@@ -977,6 +989,9 @@ cards** (see [Membership](./01-membership.md#the-member-id-cards-page)).
 
 ### Monitoring Check-Ins
 
+<!-- video: 04-chief-13-monitoring.mp4 -->
+<!-- /video -->
+
 Officers can watch check-ins as they happen. On the event page, open **More →
 Monitoring Dashboard**. It shows:
 
@@ -1122,6 +1137,9 @@ The second appears only once the first is ticked. A
 > whose attendance feeds member records — leave it off there.
 
 ### A guest QR code for an event with no kiosk room _(2026-10-25)_
+
+<!-- video: 04-chief-21-guest-qr.mp4 -->
+<!-- /video -->
 
 The second code used to exist only on a room's kiosk display, so an event held
 at an outside venue had no guest code at all. An event now has its own. Anyone
@@ -1288,6 +1306,12 @@ in with an email would appear)_.
 ---
 
 ## Creating Events (Officers)
+
+<!-- video: 04-chief-03-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 07-secretary-04-events.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage events (the **Manage all events**
 permission).
@@ -1482,6 +1506,9 @@ Edge cases:
   evening is meant to bring in applicants.
 
 ### Event Reminders
+
+<!-- video: 04-chief-09-reminders.mp4 -->
+<!-- /video -->
 
 The **Notifications** section separates **who** gets reminders from **when**.
 
@@ -1682,6 +1709,9 @@ page then says "This event was ended early."
 
 ### Finalizing attendance
 
+<!-- video: 8bd-finalize-drill-vertical.mp4 -->
+<!-- /video -->
+
 Once an event has ended, the event page offers **Finalize Attendance**.
 **More → Record Times** (for a training manager, **Record Times** on its own)
 lets you record the real start and end first;
@@ -1752,6 +1782,9 @@ seven days after it ends. See
 for the coordinator's side.
 
 ### Editing a finalized event
+
+<!-- video: 8bu-finalized-typo-vertical.mp4 -->
+<!-- /video -->
 
 A finalized event can still be edited:
 
@@ -1916,10 +1949,7 @@ credited automatically.
 > they still credit events already in it. Its card is listed as, for example,
 > **parade (removed category)** so you can remove the mapping here.
 
-> **Screenshot needed** — **Event settings → Hour Tracking** with a mapping
-> on a custom category that has since been removed, its card titled
-> **… (removed category)** with its remove button. Save as
-> `images/04-194-hour-tracking-removed-category.png`.
+![Event settings, Hour Tracking: a card titled parade (removed category) mapping to Community Outreach at 100%, with its remove button](./images/04-194-hour-tracking-removed-category.png)
 
 > **Volunteers on an outreach signup sheet are credited here too**
 > _(2026-11-24)_. When a member checks in and out on the sheet in Scheduling,
@@ -1944,6 +1974,9 @@ credited automatically.
 **Who can do this:** officers who can manage events.
 
 ### Templates
+
+<!-- video: 04-chief-12-templates.mp4 -->
+<!-- /video -->
 
 A template saves the settings you use again and again — title, type,
 location, time, length, description and reminders.
@@ -2093,6 +2126,9 @@ months of its last occurrence, its organizer and alternate (or its creator,
 if neither can be reached) get an email reminder.
 
 ### Managing Recurring Event Series
+
+<!-- video: 8bm-drill-time-vertical.mp4 -->
+<!-- /video -->
 
 Each occurrence appears as its own event with a **recurring event badge** on
 the events list. On any occurrence's page:
@@ -2527,6 +2563,9 @@ The calendar icon on the Events page switches to a month view:
 
 ### Attendance Trends
 
+<!-- video: 04-chief-11-analytics.mp4 -->
+<!-- /video -->
+
 **Who can see it:** members with the **View analytics and dashboards**
 permission. It is linked from the Events page's **⋯** menu as **Attendance
 Trends**.
@@ -2631,10 +2670,7 @@ check-in was confirmed.
 > published yet." Members cannot open a draft, so before this date the notice
 > led them to a page that said it did not exist. Publish the event first.
 
-> **Screenshot needed** — the **Messages** tab of an event whose attendance
-> is finalized, with the **Notification Type** list open showing only
-> **Post-Event Follow-Up**, **Missed Event Notice** and **Check-In
-> Confirmation**. Save as `images/04-192-notifications-after-finalize.png`.
+![The Messages tab of a finalized meeting with the Notification Type list open: Post-Event Follow-Up, Missed Event Notice and Check-In Confirmation, and no others](./images/04-192-notifications-after-finalize.png)
 
 **Where they arrive.** The bell at the top of the screen is a link straight
 to **Notifications → Inbox**, with a badge counting unread items. Event
@@ -3041,10 +3077,7 @@ card is named for public requests.
 
 ![Event settings, Public Requests, Overview: the Accept Public Requests switch, Minimum Lead Time, and the four numbered steps, each with its status](./images/04-98-public-requests-overview.png)
 
-> **Screenshot needed** — **Public Requests → Overview** with `400` typed in
-> **Minimum Lead Time**, showing _"Enter a whole number from 0 to 365."_
-> under the box and no weeks count beside it. Save as
-> `images/04-193-public-requests-lead-time-error.png`.
+![Public Requests, Overview with 400 typed in Minimum Lead Time: Enter a whole number from 0 to 365 under the box, and days with no weeks count beside it](./images/04-193-public-requests-lead-time-error.png)
 
 On a phone the sections become a scrollable strip of tabs, and every control
 is a full-size touch target.
@@ -3052,6 +3085,9 @@ is a full-size touch target.
 ---
 
 ## Meeting Minutes
+
+<!-- video: 07-secretary-01-minutes.mp4 -->
+<!-- /video -->
 
 Select **Minutes** in the sidebar. The **Meeting Minutes** page — _"Record
 meetings, write up their minutes, and track action items"_ — lists
@@ -3443,6 +3479,9 @@ for confirmation.
 
 ### Circulating and adopting minutes
 
+<!-- video: 07-secretary-02-publishing.mp4 -->
+<!-- /video -->
+
 _(2026-10-14)_ Most departments send the draft minutes round, take corrections
 and adopt them at the next meeting. The screen now follows that order:
 
@@ -3754,10 +3793,7 @@ The reason and category are left out, because either can be medical; they stay
 on the request page. Each page of the report you view, and each export, is
 recorded in the audit log.
 
-> **Screenshot needed** — **Meeting Attendance → Waiver report**: the meeting
-> date and **Status** filters, **Export CSV**, and a few rows of meeting
-> waiver requests with their deciders. Save as
-> `images/04-190-meeting-waiver-report.png`.
+![Meeting Attendance, Waiver report: the meeting date and Status filters, Export CSV, and rows of meeting waiver requests with who decided each](./images/04-190-meeting-waiver-report.png)
 
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
 
@@ -3851,9 +3887,7 @@ When the meetings were moved and the card asks whether you still need to be
 excused, **Withdraw all _n_** is there beside **Confirm** too: you do not have
 to confirm a moved meeting before withdrawing the series.
 
-> **Screenshot needed** — a business meeting's page with the member's
-> pending series request: the waiver card with **Withdraw request** and
-> **Withdraw all 3**. Save as `images/04-191-meeting-withdraw-all-series.png`.
+![A business meeting's page with the member's pending series request: the waiver card with Withdraw request and Withdraw all 3](./images/04-191-meeting-withdraw-all-series.png)
 
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
 
@@ -4934,11 +4968,7 @@ members staffing it should arrive to get ready.
   The starter templates come with one (15 minutes for a Station Tour, up to
   an hour for an Open House); edit the template to change it.
 
-> **Screenshot needed** — **Create Event** for a Station Tour with
-> **Volunteer Setup** set to 30 minutes before the start, its hint reading
-> "Volunteers arrive at … The public is told the start time, and the
-> volunteer signup sheet starts at the arrival time." Save as
-> `images/04-195-event-form-volunteer-setup.png`.
+![Create Event's Schedule for a station tour starting at 10:00 AM, with Volunteer Setup set to 30 minutes before the start and its hint: Volunteers arrive at 9:30 AM. The public is told the start time, and the volunteer signup sheet starts at the arrival time](./images/04-195-event-form-volunteer-setup.png)
 
 **What it changes**
 
@@ -4963,9 +4993,7 @@ members staffing it should arrive to get ready.
 
 There is no separate cleanup time: the sheet ends when the event does.
 
-> **Screenshot needed** — an outreach event's page with a setup time: the
-> date and time, and "Volunteers arrive at … to set up" beneath them. Save as
-> `images/04-196-event-volunteers-arrive.png`.
+![The Station 2 Open House page: its date and time, and Volunteers arrive at 1:30 PM to set up beneath them](./images/04-196-event-volunteers-arrive.png)
 
 **Editing a request's event on the calendar.** When an event came from a
 public request, changing its date, time or setup time on **Edit Event** (or

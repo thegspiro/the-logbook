@@ -39,6 +39,7 @@ def _donation(**overrides):
         "donor_email": "pat@example.org",
         "dedication_type": None,
         "dedication_name": None,
+        "donor": None,
         "notes": None,
         "tax_deductible": True,
         "currency": "USD",

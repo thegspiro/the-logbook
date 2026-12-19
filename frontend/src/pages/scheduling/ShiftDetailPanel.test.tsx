@@ -46,6 +46,7 @@ vi.mock('../../modules/scheduling/services/api', () => ({
     deleteShift: vi.fn().mockResolvedValue(undefined),
     withdrawSignup: vi.fn().mockResolvedValue({}),
     createAssignment: vi.fn().mockResolvedValue({}),
+    deleteAssignment: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
@@ -1951,5 +1952,132 @@ describe('ShiftDetailPanel — a community outreach sheet is an event', () => {
 
     expect(await screen.findByRole('button', { name: 'Cancel shift' })).toBeInTheDocument();
     expect(screen.getByText('Shift Officer')).toBeInTheDocument();
+  });
+});
+
+describe('ShiftDetailPanel — filling two open seats of the same position', () => {
+  const twoFirefighters = {
+    ...shift,
+    shift_officer_id: 'officer-9',
+    shift_date: '2099-05-01',
+    start_time: '2099-05-01T08:00:00Z',
+    end_time: '2099-05-01T16:00:00Z',
+    apparatus_positions: [
+      { position: 'driver', required: true },
+      { position: 'firefighter', required: true },
+      { position: 'firefighter', required: true },
+    ],
+  };
+  const mockCreate = vi.mocked(schedulingService.createAssignment);
+
+  beforeEach(() => {
+    mockCreate.mockReset();
+    mockCreate.mockResolvedValue({} as never);
+    vi.mocked(schedulingService.getShift).mockReset();
+    vi.mocked(schedulingService.getShift).mockResolvedValue(null as never);
+    schedulingStoreState.members = [
+      { id: 'member-a', label: 'Avery Hale' },
+      { id: 'member-b', label: 'Blake Moss' },
+    ] as never;
+  });
+
+  afterEach(() => {
+    schedulingStoreState.members = [];
+    grantedPermissions.current = null;
+  });
+
+  it('assigns a different member to each seat', async () => {
+    grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={twoFirefighters as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /Fill All Open \(3\)/ }));
+    const seats = screen.getAllByRole('combobox', { name: /^Member for Firefighter/ });
+    expect(seats).toHaveLength(2);
+    await user.selectOptions(seats[0] as HTMLElement, 'member-a');
+    await user.selectOptions(seats[1] as HTMLElement, 'member-b');
+    expect(seats[0]).toHaveValue('member-a');
+    await user.click(screen.getByRole('button', { name: 'Assign 2 Members' }));
+
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(2));
+    expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-a', position: 'firefighter' });
+    expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-b', position: 'firefighter' });
+  });
+
+  it('keeps a choice on its seat when an earlier seat opens', async () => {
+    grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
+    const mockAssignments = vi.mocked(schedulingService.getShiftAssignments);
+    mockAssignments.mockReset();
+    mockAssignments.mockResolvedValueOnce([
+      { id: 'd-1', user_id: 'member-d', user_name: 'Drew Pike', position: 'driver', status: 'assigned' },
+    ] as never);
+    mockAssignments.mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={twoFirefighters as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /Fill All Open \(2\)/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Member for Firefighter 1' }), 'member-a');
+
+    // Removing the driver opens a seat ahead of the one already chosen.
+    await user.click(screen.getByRole('button', { name: /Remove assignment/ }));
+    await user.click(screen.getByRole('button', { name: 'Confirm removal' }));
+    await screen.findByRole('combobox', { name: 'Member for Driver/Operator' });
+    expect(screen.getByRole('combobox', { name: 'Member for Driver/Operator' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Member for Firefighter 1' })).toHaveValue('member-a');
+
+    await user.click(screen.getByRole('button', { name: 'Assign 1 Members' }));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+    expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-a', position: 'firefighter' });
+  });
+
+  it('drops the choices when the crew layout changes under them', async () => {
+    grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
+    const lineup = {
+      ...twoFirefighters,
+      apparatus_positions: [
+        { position: 'driver', required: true },
+        { position: 'officer', required: true },
+        { position: 'firefighter', required: true },
+      ],
+    };
+    const mockAssignments = vi.mocked(schedulingService.getShiftAssignments);
+    mockAssignments.mockReset();
+    mockAssignments.mockResolvedValueOnce([
+      { id: 'd-1', user_id: 'member-d', user_name: 'Drew Pike', position: 'driver', status: 'assigned' },
+    ] as never);
+    mockAssignments.mockResolvedValue([]);
+    // The refresh after the removal brings back a layout without the driver,
+    // so every seat after it moves up one place.
+    const mockGetShift = vi.mocked(schedulingService.getShift);
+    let driverDropped = false;
+    mockGetShift.mockImplementation(() =>
+      Promise.resolve(
+        (driverDropped ? { ...lineup, apparatus_positions: lineup.apparatus_positions.slice(1) } : lineup) as never
+      )
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={lineup as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /Fill All Open \(2\)/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: /^Member for Officer/ }), 'member-a');
+
+    driverDropped = true;
+    await user.click(screen.getByRole('button', { name: /Remove assignment/ }));
+    await user.click(screen.getByRole('button', { name: 'Confirm removal' }));
+    await waitFor(() => expect(screen.queryByRole('combobox', { name: /^Member for Driver/ })).not.toBeInTheDocument());
+
+    expect(screen.getByRole('combobox', { name: /^Member for Firefighter/ })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: /^Member for Officer/ })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Assign 0 Members' })).toBeDisabled();
+  });
+
+  it('lists the position once in the assign form', async () => {
+    grantedPermissions.current = ['scheduling.assign', 'scheduling.view'];
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftDetailPanel shift={twoFirefighters as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /Assign someone/ }));
+    const options = within(screen.getByRole('combobox', { name: 'Position' })).getAllByRole('option');
+    expect(options.map((o) => o.getAttribute('value'))).toEqual(['driver', 'firefighter']);
   });
 });

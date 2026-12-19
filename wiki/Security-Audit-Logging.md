@@ -73,6 +73,9 @@ Two related records are **not** audit events:
 
 ## Hash Chain Integrity
 
+<!-- video: 03-admin-12-operations.mp4 -->
+<!-- /video -->
+
 ### How It Works
 
 ```

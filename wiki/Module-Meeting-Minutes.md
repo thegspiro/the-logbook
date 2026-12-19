@@ -64,6 +64,9 @@ not found.
 
 ## The life of a set of minutes
 
+<!-- video: 07-secretary-01-minutes.mp4 -->
+<!-- /video -->
+
 The screens use **Circulated for review**, **Adopted** and **Returned for
 changes**; the API's statuses are `submitted`, `approved` and `rejected`. Since
 2026-12-13 the minutes page says **Returned for changes** too (it badged them
@@ -263,6 +266,9 @@ copies are re-rendered to show the correction.
   templates under **Communications → Email Templates → Meetings & Minutes**.
 
 ## Publishing
+
+<!-- video: 07-secretary-02-publishing.mp4 -->
+<!-- /video -->
 
 **Minutes → Settings → Publishing** holds three switches, all **off by
 default**:

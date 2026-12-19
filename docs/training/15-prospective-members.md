@@ -214,6 +214,9 @@ does not touch them (it deletes only **Inactive** applications).
 
 ## Stage Types
 
+<!-- video: 8at-close-out-vertical.mp4 -->
+<!-- /video -->
+
 Each stage has a type that decides how it behaves:
 
 | Type                              | What happens                                                                                                                  | Moves on by itself?                                        |
@@ -506,7 +509,13 @@ address:
 
 ## Moving Applicants Through Stages
 
+<!-- video: 04-chief-15-pipeline-decisions.mp4 -->
+<!-- /video -->
+
 ### Advancing to Next Stage
+
+<!-- video: 8bv-checklist-advance-vertical.mp4 -->
+<!-- /video -->
 
 1. Open the applicant's drawer.
 2. Select **Advance**. The applicant moves to the next stage.
@@ -604,6 +613,9 @@ This is for recovery only:
 ![The Withdrawn tab for the Reinstatement Pipeline: two applicants with their Withdrawn Date and Reason](./images/15-23-withdrawn-tab.png)
 
 ## The Kanban Board
+
+<!-- video: 04-chief-14-pipeline.mp4 -->
+<!-- /video -->
 
 The page opens on the **Active Pipeline** tab, with applicants shown as **cards
 on a kanban board**: one column per stage. The other tabs are **Inactive
@@ -928,6 +940,9 @@ for the voting workflow.
 
 ## Sign-offs: Multi-Signer Approval
 
+<!-- video: 8bi-sign-off-vertical.mp4 -->
+<!-- /video -->
+
 A **Multi-Signer Approval** stage names the officers who must each approve an
 applicant — "Require Chief and President to both approve". Those officers
 rarely hold any prospective-members permission, so they sign from a page of
@@ -964,6 +979,9 @@ and who has signed. A stage that needs several approvers names each by office
 ![The Sign as Chief dialog naming the applicant and stage, with an optional Note and the Sign and Not now buttons](./images/15-26-sign-off-dialog.png)
 
 ## Converting to a Full Member
+
+<!-- video: 04-chief-15-pipeline-decisions.mp4 -->
+<!-- /video -->
 
 When an applicant has completed the pipeline, convert them to a member.
 
@@ -1092,6 +1110,9 @@ already been transferred_.
 | The ballot closed but the result was never recorded                        | The applicant stays put. Record the result, or untick **Required** on the stage and **Skip** it, which is recorded                                                                                                                                                                                                                                                                                                                                                   |
 
 ### After Conversion, the File Stays Confidential
+
+<!-- video: 8x-own-file-vertical.mp4 -->
+<!-- /video -->
 
 A prospective-member record is **not the applicant's copy of their
 application**. It holds interview notes, recommendations, reference checks,
@@ -1307,6 +1328,9 @@ The count of applicants on each stage is in each column header on the board.
 
 ## Public Application Status Page
 
+<!-- video: 04-chief-16-follow-up.mp4 -->
+<!-- /video -->
+
 Applicants get a private link to check their application without signing in.
 
 - It shows their current stage, completed stages and next steps. When the
@@ -1410,6 +1434,9 @@ Application**.
 ---
 
 ## Follow-up Forms _(2026-10-29)_
+
+<!-- video: 04-chief-16-follow-up.mp4 -->
+<!-- /video -->
 
 A **Follow-up Form** stage emails the applicant a form you built in the Forms
 module. Use it to confirm what the interest form said and to ask more

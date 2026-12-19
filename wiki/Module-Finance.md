@@ -154,6 +154,9 @@ only finance rights open.
 
 ### Approval chains
 
+<!-- video: 8bt-waiting-on-vertical.mp4 -->
+<!-- /video -->
+
 **Approval Chains** (`finance.configure_approvals`) defines who approves what, in
 order. A chain applies to one type — purchase requests, expense reports or check
 requests — and routes only that type: a purchase chain never routes an expense
@@ -257,6 +260,9 @@ cannot give the second approval as well.
 
 ## Paying from a grant
 
+<!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
 A purchase request, check request or expense line can be charged to a budget
 line of an open grant (Awarded, Active or Reporting) in
 [Grants & Fundraising](Module-Grants-Fundraising) with **Paid from grant**,
@@ -285,6 +291,12 @@ lists show grant and line names only, no amounts.
 
 ## Reimbursement requests
 
+<!-- video: 6-member-11-reimbursement.mp4 -->
+<!-- /video -->
+
+<!-- video: 8by-reimbursement-vertical.mp4 -->
+<!-- /video -->
+
 Approval asked for **before** a member spends, to be paid back later — EMT
 school tuition, say. Numbered `RR-2026-0001`.
 
@@ -312,8 +324,25 @@ school tuition, say. Numbered `RR-2026-0001`.
   cost (_"$1,200 planned"_ on **Budgets**), held when the year starts; a line
   too small for what was promised stops the year starting. Cancelling gives
   the hold back.
-- **Not built yet:** paying the member. Completion, payout, expiry and service
-  commitments are planned.
+- **Completion claim:** a type can ask completion questions (yes or no, a
+  number, a date), each optionally **Required** and needing **Proof**. Once
+  the request is approved and the course is done, the member answers them on
+  the request's page, attaches the proof under **Files** and selects **Send
+  completion claim**. Finance managers are emailed; one other than the member
+  and whoever sent the claim selects **Verify claim**, or **Send back** with a reason the member is
+  emailed, after which the member can fix it and claim again.
+- **Payouts:** a type's **Payout plan** splits a request into stages, each a
+  share of the total (adding up to 100%), paid **Once approved** or **Once
+  completion is verified**, to the member, the vendor or either; with no plan
+  it is one payment after completion. On an approved request's **Payouts**
+  section the member selects **Claim this payment** (an expense report for
+  the stage) and a finance manager **Pay the vendor by check** (a check
+  request). Each is approved and paid as usual, from the request's own budget
+  hold; once every stage is paid and completion is verified the request is
+  **Paid**, and a request with a
+  stage paid or being paid can no longer be cancelled.
+- **Not built yet:** stages on different budget years, expiry and service
+  commitments.
 - A member withdraws a draft or cancels their own pending or approved request;
   a finance manager can cancel anyone's. A file on a submitted request cannot
   be deleted from Documents.
@@ -327,6 +356,9 @@ records (received − spent − committed), shown on the request forms and in
 **Reports → Restricted funds**.
 
 ## Next year's budget
+
+<!-- video: 04-chief-19-second-person.mp4 -->
+<!-- /video -->
 
 Next year is built in a **draft** fiscal year, which moves through stages on
 **Finance Settings**:
@@ -378,6 +410,12 @@ or closes anything.
 3. A locked year reads **Closed** and nothing in it changes.
 
 ## Dues
+
+<!-- video: 8m-unwaive-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8n-duplicate-payment-vertical.mp4 -->
+<!-- /video -->
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
 amount, frequency, due date, grace period, late fee, fiscal year, the

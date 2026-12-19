@@ -25,6 +25,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import StepUndo from './StepUndo';
+import { announceStepChanged } from './stepChanged';
 
 interface DrillsSectionProps {
   detail: HistoricalImportDetail;
@@ -88,6 +89,7 @@ const DrillsSection: React.FC<DrillsSectionProps> = ({ detail }) => {
     try {
       setPreview(await historicalImportService.commitDrills(importId));
       toast.success('Drills created');
+      announceStepChanged();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not create the drills'));
     } finally {

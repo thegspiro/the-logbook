@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { UndoPreview, UndoStepPreview } from '../../../modules/integrations/types/historicalImport';
@@ -16,6 +16,7 @@ vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import StepUndo from './StepUndo';
+import { announceStepChanged } from './stepChanged';
 
 const step = (overrides: Partial<UndoStepPreview> = {}): UndoStepPreview => ({
   committed: true,
@@ -129,5 +130,20 @@ describe('StepUndo', () => {
 
     expect(await screen.findByRole('button', { name: 'Undo this step' })).toBeDisabled();
     expect(screen.getByText('Commit or discard the shift batches still in review first.')).toBeInTheDocument();
+  });
+
+  // Another section's commit can change this step: the drills, once made,
+  // block the training they are built on.
+  it('reads the step again when another step is committed', async () => {
+    renderWithRouter(<StepUndo importId="hist-1" step="training" noun="training records" onUndone={onUndone} />);
+    expect(await screen.findByRole('button', { name: 'Undo this step' })).toBeEnabled();
+    mockPreview.mockResolvedValue(
+      view(step({ blocked_by: ['company drills'], blocked_reason: 'Undo the company drills step first.' }))
+    );
+
+    act(() => announceStepChanged());
+
+    expect(await screen.findByText('Undo the company drills step first.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo this step' })).toBeDisabled();
   });
 });

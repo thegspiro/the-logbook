@@ -334,6 +334,9 @@ returns 403. See the [Training Module](Module-Training#member--officer-exports).
 
 ## The Compliance Matrix becomes a queue you can work _(2026-09-05)_
 
+<!-- video: 16-training-00-cold-open.mp4 -->
+<!-- /video -->
+
 The member × requirement icon grid is replaced by a **triage rail**. Every cell
 said only "met" or "not met", so a coordinator could see who was short without
 seeing by how much, and the screen offered nowhere to go next.

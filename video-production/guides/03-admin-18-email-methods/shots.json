@@ -1,0 +1,62 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 7, EMAIL CONFIGURATION",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 7",
+  "title": "Gmail Service Account and Cloudflare Email",
+  "callout": "The key can send as anyone in the domain",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "platforms",
+      "section": "Gmail with a service account",
+      "say": "Oakville is moving its email to Google Workspace. In Organization Settings, under Email, choose Gmail. Gmail has two ways to sign in: an App Password, or a service account."
+    },
+    {
+      "id": "service-account",
+      "say": "A service account is the better choice for an IT manager, because a password change doesn't break it. Choosing it needs the admin access permission. Anyone else sees it greyed out. The three steps are listed here."
+    },
+    {
+      "id": "key",
+      "say": "In Google Cloud, enable the Gmail API, create a service account, and download its JSON key. Upload the key here, and the form shows its client ID. In the Google Admin console, add that client ID under Domain-wide delegation, with only the Gmail send scope."
+    },
+    {
+      "id": "master-key",
+      "say": "Google can't limit that key to one mailbox. It can send as anyone in the domain, so treat it like a master key, and keep it in a Google Cloud project used only for this."
+    },
+    {
+      "id": "test",
+      "say": "The address above must be an active user in the domain. Test Connection asks Google whether the key may send as that address, and sends nothing."
+    },
+    {
+      "id": "save",
+      "say": "Saving a service account is a sensitive change, so confirm it's you. The key is stored, and only its client ID comes back. If you later change the sending address, upload the key again."
+    },
+    {
+      "id": "cloudflare",
+      "section": "Cloudflare",
+      "say": "Cloudflare Email Service sends over Cloudflare's API instead of a mail server. Enter the Account ID and an API token with email sending permission. The domain's DNS must be on Cloudflare."
+    },
+    {
+      "id": "cloudflare-test",
+      "say": "Test Connection checks the token against that account. Cloudflare can't send attachments, so departments that email reports should stay on a mail server. Oakville switches back to Gmail without saving."
+    },
+    {
+      "id": "send-test",
+      "section": "A real test email",
+      "say": "A connection test sends nothing. To see a real message arrive, open Email Templates, pick a template, and select Send Test to Me. The result comes from the provider's answer, so a rejected message reports a failure."
+    },
+    {
+      "id": "outro",
+      "say": "Replies to department email go to the contact email under Settings, General, so set that to a mailbox somebody reads."
+    }
+  ]
+}

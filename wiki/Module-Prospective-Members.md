@@ -81,6 +81,9 @@ page stays disabled ("Set up a pipeline first") until one exists.
 
 ### Stage types
 
+<!-- video: 8at-close-out-vertical.mp4 -->
+<!-- /video -->
+
 Add stages under **Pipeline Stages**, drag to reorder, and click a stage to
 configure it. The picker offers quick presets (Application Form, Background
 Check Docs, Chief Interview, Membership Vote, Welcome Email, Physical Exam and
@@ -225,6 +228,9 @@ still names is kept, which the old direct unlink did not check. No migration:
 
 ### Status page and conversion settings
 
+<!-- video: 04-chief-16-follow-up.mp4 -->
+<!-- /video -->
+
 - **Public Application Status Page** — "Let applicants check their
   application status through a public link". An Enable Status Page stage
   overrides this per applicant. **Show upcoming stages**, when off, shows the
@@ -290,6 +296,9 @@ way is purged after that setting's grace period like any other.
 
 ## Working the pipeline
 
+<!-- video: 04-chief-14-pipeline.mp4 -->
+<!-- /video -->
+
 ### Bringing applicants in
 
 - **Add Applicant** on `/prospective-members`.
@@ -307,6 +316,9 @@ way is purged after that setting's grace period like any other.
   pipeline when none does.
 
 ### Day to day
+
+<!-- video: 8bv-checklist-advance-vertical.mp4 -->
+<!-- /video -->
 
 The page has **Active Pipeline**, **Inactive Applications**, **Rejected**,
 **Withdrawn** and **Converted** tabs, with a board or table view on the
@@ -337,6 +349,9 @@ and why. On **Inactive Applications**, **Reactivate** returns an applicant to
 where they were, and **Purge Selected** deletes them permanently.
 
 ### Converting
+
+<!-- video: 04-chief-15-pipeline-decisions.mp4 -->
+<!-- /video -->
 
 **Convert** opens two steps — **Review Applicant**, then **Set Up Account**.
 Member class and starting status are pre-filled from the pipeline's

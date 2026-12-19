@@ -314,7 +314,7 @@ const LabelPrintersSection: React.FC = () => {
       const result = await labelPrinterService.test(printer.id);
       toast.success(`Test label sent to ${printer.name}`);
       if (result.printer_errors.length > 0) {
-        toast.error(`${printer.name}: ${result.printer_errors.join(', ')}`, { duration: 8000 });
+        toast.error(`${printer.name}: ${result.printer_errors.join(', ')}`);
       } else if (result.printer_warnings.length > 0) {
         toast(`${printer.name}: ${result.printer_warnings.join(', ')}`, { duration: 6000 });
       }
@@ -335,7 +335,7 @@ const LabelPrintersSection: React.FC = () => {
           `${printer.name} answered, but not as a ${languageLabel(printer.language)} printer — check the address and language`
         );
       } else if (status.errors.length > 0) {
-        toast.error(`${printer.name}: ${status.errors.join(', ')}`, { duration: 8000 });
+        toast.error(`${printer.name}: ${status.errors.join(', ')}`);
       } else {
         toast.success(`${printer.name} is ready`);
       }

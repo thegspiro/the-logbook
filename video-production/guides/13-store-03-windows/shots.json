@@ -71,6 +71,18 @@
       "say": "If the closing time has already passed, it won't let you open the window until you move the date."
     },
     {
+      "id": "cancel",
+      "say": "Plans change. A window that's taken orders gets Cancel window. One nobody ordered from, like Class B here, just gets Delete."
+    },
+    {
+      "id": "refused",
+      "say": "Cancelling calls off every open order, and emails each member. But if somebody has already paid, it stops, and names the order to refund first."
+    },
+    {
+      "id": "cancelled",
+      "say": "Once that's refunded, cancel again. The window and its orders are called off, and it can't be reopened."
+    },
+    {
       "id": "member",
       "section": "Several at once",
       "say": "More than one window can run at once. Members land on whichever closes soonest, and can switch to the others."
