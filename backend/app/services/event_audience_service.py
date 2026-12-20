@@ -7,6 +7,7 @@ two attendance fields that decide whether a room is booked.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any, Iterable, Optional, Sequence
 
 from sqlalchemy import delete, select
@@ -326,3 +327,45 @@ class EventAudienceService:
                     created_by=str(actor_id) if actor_id else None,
                 )
             )
+
+
+class AudienceCheck:
+    """Whether a member may be told about a meeting record or a set of
+    minutes, for a sender with no viewer (a scheduled reminder or digest).
+
+    The session-wide visibility rule only acts on a request's viewer, so a
+    reminder about an action item from a restricted meeting would otherwise
+    reach an assignee who has since left its audience. One instance serves a
+    run: each record's restricted event and each event's audience are read
+    once.
+    """
+
+    def __init__(self, db: AsyncSession):
+        self._service = EventAudienceService(db)
+        self._events: dict[tuple[str, str], Optional[Event]] = {}
+        self._audiences: dict[str, Optional[set[str]]] = {}
+
+    async def minutes(self, minutes: Any, user_id: Any) -> bool:
+        key = ("minutes", str(minutes.id))
+        if key not in self._events:
+            self._events[key] = await self._service.restricted_event_of_minutes(minutes)
+        return await self._allows(self._events[key], user_id)
+
+    async def meeting(self, meeting_id: Any, user_id: Any) -> bool:
+        if not meeting_id:
+            return True
+        key = ("meeting", str(meeting_id))
+        if key not in self._events:
+            self._events[key] = await self._service.restricted_event_of_minutes(
+                SimpleNamespace(event_id=None, meeting_id=meeting_id)
+            )
+        return await self._allows(self._events[key], user_id)
+
+    async def _allows(self, event: Optional[Event], user_id: Any) -> bool:
+        if event is None:
+            return True
+        key = str(event.id)
+        if key not in self._audiences:
+            self._audiences[key] = await self._service.member_ids(event)
+        audience = self._audiences[key]
+        return audience is None or str(user_id) in audience

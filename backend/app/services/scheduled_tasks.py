@@ -1790,6 +1790,7 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
     from app.models.meeting import ActionItemStatus, MeetingActionItem
     from app.models.minute import ActionItem as MinutesActionItem
     from app.models.minute import MeetingMinutes, MinutesActionItemStatus, MinutesStatus
+    from app.services.event_audience_service import AudienceCheck
     from app.services.meeting_action_item_reminder_service import (
         OwedReminder,
         send_meeting_action_item_emails,
@@ -1818,8 +1819,13 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
             MeetingActionItem.due_date <= three_days,
         )
     )
+    # No viewer here, so an assignee who has left a restricted meeting's
+    # audience is skipped by hand; that also keeps the item out of the email.
+    audience = AudienceCheck(db)
     for item in meeting_items.scalars().all():
-        if item.assigned_to:
+        if item.assigned_to and await audience.meeting(
+            item.meeting_id, item.assigned_to
+        ):
             today = todays.get(str(item.organization_id), fallback_today)
             days_until = (item.due_date - today).days if item.due_date else None
             if days_until is not None and days_until in (3, 1, 0, -1):
@@ -1892,7 +1898,12 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
         )
     )
     for minutes_item in minutes_items.scalars().all():
-        if minutes_item.assignee_id and minutes_item.due_date is not None:
+        if (
+            minutes_item.assignee_id
+            and minutes_item.due_date is not None
+            and minutes_item.minutes is not None
+            and await audience.minutes(minutes_item.minutes, minutes_item.assignee_id)
+        ):
             due_d = (
                 minutes_item.due_date.date()
                 if hasattr(minutes_item.due_date, "date")

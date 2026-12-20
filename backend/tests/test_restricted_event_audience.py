@@ -1891,3 +1891,151 @@ class TestHeldSessionsIgnoreWhoIsReading:
         assert [s.event_id for s in held[str(requirement.id)]] == [
             str(department.restricted_id)
         ]
+
+
+async def _due_items(db_session, department):
+    """Open items due tomorrow, for the trustee and the outsider, on the
+    restricted meeting's record and on its adopted minutes."""
+    from app.models.meeting import ActionItemStatus, MeetingActionItem
+    from app.models.minute import ActionItem, MinutesStatus
+
+    linked = await _board_minutes(db_session, department)
+    linked.board.status = MinutesStatus.APPROVED.value
+    tomorrow = datetime.now(timezone.utc).date() + timedelta(days=1)
+    for who in ("trustee", "outsider"):
+        db_session.add(
+            MeetingActionItem(
+                meeting_id=linked.record.id,
+                organization_id=department.org_id,
+                description=f"Record item for {who}",
+                assigned_to=department.people[who],
+                due_date=tomorrow,
+                status=ActionItemStatus.OPEN.value,
+            )
+        )
+        db_session.add(
+            ActionItem(
+                minutes_id=linked.board.id,
+                description=f"Minutes item for {who}",
+                assignee_id=department.people[who],
+                due_date=datetime.combine(tomorrow, datetime.min.time(), timezone.utc),
+            )
+        )
+    await db_session.flush()
+
+
+async def _organization(db_session, department):
+    from app.models.user import Organization
+
+    return (
+        await db_session.execute(
+            select(Organization).where(Organization.id == department.org_id)
+        )
+    ).scalar_one()
+
+
+class TestScheduledActionItemRemindersStayWithTheAudience:
+    async def test_the_bell_rings_only_inside_the_audience(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.models.notification import NotificationLog
+        from app.services.scheduled_tasks import run_action_item_reminders
+
+        await _due_items(db_session, department)
+        trustee, outsider = (
+            department.people["trustee"],
+            department.people["outsider"],
+        )
+        with patch(
+            "app.services.email_service.EmailService.send_email",
+            AsyncMock(return_value=(1, [])),
+        ):
+            await run_action_item_reminders(db_session)
+
+        rows = (
+            (
+                await db_session.execute(
+                    select(NotificationLog.recipient_id).where(
+                        NotificationLog.organization_id == department.org_id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert sorted(rows) == [trustee, trustee]
+        assert outsider not in rows
+
+    async def test_the_minutes_reminder_skips_the_outsider(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.services.email_service import EmailService
+        from app.services.minutes_reminder_service import MinutesReminderService
+
+        await _due_items(db_session, department)
+        organization = await _organization(db_session, department)
+        sent_to = []
+
+        async def _send(self, to_emails, **_kwargs):
+            sent_to.extend(to_emails)
+            return 1, []
+
+        with (
+            patch.object(
+                EmailService,
+                "render_notice",
+                AsyncMock(return_value=("s", "<p>h</p>", "t")),
+            ),
+            patch.object(EmailService, "send_email", _send),
+        ):
+            await MinutesReminderService(db_session).send_assignee_reminders(
+                organization
+            )
+
+        assert sent_to == [f"{department.people['trustee'][:8]}@test.com"]
+
+    async def test_the_open_items_digest_leaves_restricted_items_out(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.models.minute import ActionItem, MeetingMinutes, MinutesStatus
+        from app.models.user import User
+        from app.services.email_service import EmailService
+        from app.services.minutes_reminder_service import MinutesReminderService
+
+        await _due_items(db_session, department)
+        drill = MeetingMinutes(
+            organization_id=department.org_id,
+            title=f"{OPEN_DRILL} minutes",
+            meeting_date=department.start,
+            status=MinutesStatus.APPROVED.value,
+        )
+        db_session.add(drill)
+        await db_session.flush()
+        db_session.add(ActionItem(minutes_id=drill.id, description="Coil the hose"))
+        await db_session.flush()
+        organization = await _organization(db_session, department)
+        outsider = await db_session.get(User, department.people["outsider"])
+        render = AsyncMock(return_value=None)
+
+        with (
+            patch.object(
+                MinutesReminderService,
+                "_minutes_managers",
+                AsyncMock(return_value=[outsider]),
+            ),
+            patch.object(EmailService, "render_notice", render),
+        ):
+            await MinutesReminderService(db_session).send_open_items_digest(
+                organization
+            )
+
+        context = render.await_args.args[1]
+        assert context["open_count"] == "1"
+        assert "Coil the hose" in context["open_items_text"]
+        assert "Minutes item" not in context["open_items_text"]
