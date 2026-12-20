@@ -2484,9 +2484,8 @@ The **Message crew** box says how many members it goes to. Type the message
 (up to 2,000 characters) and select **Send to crew**; it stays greyed out until
 there is text. A confirmation such as "Messaged 4 crew members." follows. If
 email is not set up, the notices still go and the confirmation says no email
-went out. A night switched back to a draft is refused with "This night is a
-draft. Publish it before messaging the crew.", because members cannot open a
-draft. A member who has left the department is skipped even if they still hold
+went out. **Message crew** is not offered on a night switched back to a
+draft, because members cannot open a draft; publish the night first. A member who has left the department is skipped even if they still hold
 a seat, and is not counted. Sending again is allowed; check the "Crew last
 messaged" line first.
 

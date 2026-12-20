@@ -1671,7 +1671,9 @@ Administration → Community Outreach → Apparatus Events**
   (`sent_at` is kept to the microsecond, so two sends in one second still show
   the later one). Only current members are reached: one who has left is
   skipped even on a seat, and the board's `crew_recipients` counts the same
-  set, so the button and the dialog show who it reaches. Refused (400) on a
+  set, so the button and the dialog show who it reaches. The board's
+  `is_draft` hides the button on a draft night, as `is_cancelled` does on a
+  cancelled one. Refused (400) on a
   cancelled or draft night or with nobody seated; a blank message or one past
   2,000 characters is 422 (`CrewMessageRequest`). Audited as
   `apparatus_event_crew_messaged`.

@@ -527,6 +527,9 @@ reviewers. `CHANGELOG.md` stays closed.
 
 - **Message crew** is offered on a draft apparatus night and the server then
   refuses it; the guide documents the refusal. Hiding the button would fix it.
+  **Fixed 2026-12-20 (#5490):** the crew board reports `is_draft` and the card
+  no longer offers the button on a draft night; 04, wiki `Module-Events` and
+  the apparatus-events video script updated to match.
 - TR2-8 (open): a `training.manage` holder can record their own completion of
   a certifying course and so grant themselves a seat-clearing built-in
   qualification. Flagged in 02.
