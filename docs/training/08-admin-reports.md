@@ -2269,6 +2269,9 @@ has no **Preview** button; see it on the website, or in **Preview website**.
 
 #### The website's address _(2026-11-30)_
 
+<!-- video: 8fp-website-address-vertical.mp4 -->
+<!-- /video -->
+
 The Logbook cannot tell what address the public uses to reach the website.
 Once whoever runs the server has pointed your public address at it, type that
 address into **Website address** (for example `https://www.yourdepartment.org`,

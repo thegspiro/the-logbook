@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-356 videos, 0 with a link.
+358 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -722,6 +722,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8fo-grading-by-section-vertical.mp4`: Graded by Section
   - Placed in [02-training.md](../docs/training/02-training.md) › Grading by section _(2026-11-04)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › 1. Build the forms
+- `8fp-website-address-vertical.mp4`: Your Public Website's Address
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The website's address _(2026-11-30)_
+  - Placed in [Public-Website.md](../wiki/Public-Website.md) › Serving it (operators)
+- `8fq-articles-vertical.mp4`: Write Your Department's History
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Articles _(2026-11-23)_
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Articles _(2026-11-23)_
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)

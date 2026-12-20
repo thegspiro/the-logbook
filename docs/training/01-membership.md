@@ -4039,6 +4039,9 @@ also a record of its own; see [Stations](#stations-2026-12-07).
 
 ### Articles _(2026-11-23)_
 
+<!-- video: 8fq-articles-vertical.mp4 -->
+<!-- /video -->
+
 **Articles** holds the archive's written pieces: a station's history, a past
 chief's profile, the story of a fire. Every member reads the published ones;
 writing one needs `history.manage`.

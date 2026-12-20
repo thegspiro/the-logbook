@@ -259,6 +259,9 @@ load).
 
 ## Articles _(2026-11-23)_
 
+<!-- video: 8fq-articles-vertical.mp4 -->
+<!-- /video -->
+
 **Articles** holds the archive's written pieces: a station's history, a past
 chief's profile, the story of a fire. Every member reads the published ones;
 **Write an article** needs `history.manage`. Search reads the title,

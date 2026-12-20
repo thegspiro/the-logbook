@@ -10496,3 +10496,188 @@ calculated grade. Not shown: the overall's own **Your grade**, the
 **(calculated)** entry chosen to go back, Submit, the PDF and the builder,
 which `16-training-04-evaluations` covers. No QR code, phone number or URL is
 on screen. Narration runs about 48 seconds, 53 with the end card.]**
+
+---
+
+## SHORT 8FP: Your Public Website's Address
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "The website's address"
+(2026-11-30), Public Website, in Administration & Reports; not the preview of
+SHORT 8CN, the Events page of SHORT 8FG, the News posts and feed of SHORT 8FJ
+or the Join page of SHORT 8FL)
+**Audience:** Officers who look after the department's public website, and
+whoever runs the server for them
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, **Administration → Public Website**, the
+website published. The status card: "The website is served on this
+installation's public website port, not at the address members sign in at.
+Whoever runs the server points your public address at that port."]**
+
+> "Your department's website is served on a port of its own, not at the
+> address members sign in at."
+
+**[0:06 — SCREEN: The same card, down to the empty **Website address
+(optional)** field.]**
+
+> "Whoever runs the server points your public address at that port."
+
+**[0:10 — SCREEN: Tap **Website address** and type the address, with `/home`
+after it.]**
+
+> "Once they have, type that address into Website address, in Public Website
+> settings."
+
+**[0:15 — SCREEN: **Save changes**: "These could not be saved", and under the
+field "Enter only the website's address, with nothing after the domain
+name."]**
+
+> "Leave nothing after the domain name, or the save is refused."
+
+**[0:20 — SCREEN: Delete `/home`, press **Save changes**: "Saved. The website
+is published."]**
+
+> "Take it off, and press Save changes."
+
+**[0:26 — SCREEN: The About page's source, its canonical link to the address
+plus `/about` marked.]**
+
+> "Now each page tells search engines its own address,"
+
+**[0:30 — SCREEN: The website's `/sitemap.xml`: the home page, About, Events,
+Join us and Contact, each under the address.]**
+
+> "and the website publishes a site map of every page that is switched on."
+
+**[0:37 — SCREEN: Back on Public Website settings, the address saved in the
+field under the port paragraph.]**
+
+> "Left empty, the website still works, just without those. And typing it
+> here never changes where the website is served."
+
+**Production:** new footage. Needs **settings.manage**. The paragraph and the
+field are the status card of `PublicWebsiteSettingsPage.tsx` (**Website
+address**, `public_url`, sent with every other field by `PUT
+/public-site/settings` as `blankToNull` of the box). The backend's
+`normalize_public_url` (`schemas/public_site.py`) keeps only
+`scheme://host[:port]` and refuses a path, query or fragment with "Enter only
+the website's address, with nothing after the domain name"; a trailing `/` is
+accepted and dropped. With the address set, `_context` in
+`backend/app/api/public/site.py` gives every page of the website (not a
+preview, not the Not Found page) a `<link rel="canonical">` and `og:url` of the
+address plus the page's path; `sitemap` lists the pages `_pages_on` switches
+on, plus news posts, fundraising goals, posted minutes and History pages where
+those are on, and is a bare 404 while the address is empty; `robots` adds
+`Sitemap: <address>/sitemap.xml`. The news feed also needs the address (SHORT
+8FJ). The port itself is `PUBLIC_SITE_PORT` (3002 on Docker Compose, 7882 on
+Unraid; wiki "Serving it (operators)"). Not shown: robots.txt, the feed, and
+the proxy or tunnel set-up on the server.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fp-website-address`). Every
+answer is the backend's: the short's `address_pages.py` runs each PUT body
+through `PublicSiteSettingsUpdate`, wording a refusal as `main.py`'s validation
+handler does (the `Value error, ` prefix removed, the field named), and passes
+an accepted one to `PublicSiteService.update_settings` against an in-memory
+database. The capture asserts that the first **Save changes** sends
+`https://www.oakville-fire.invalid/home` and is refused with that 422, and the
+second sends `https://www.oakville-fire.invalid` with every switch unchanged,
+which the backend stores as sent. The About page's source and the sitemap are
+the website's own `about` and `sitemap` handlers for the saved settings; the
+source is shown as text, as a browser's page source shows it, with the
+canonical link selected. Before the save the sitemap is asserted to be a bare
+404, robots.txt to name no sitemap and the About page to carry no canonical
+link; after it robots.txt is asserted to name `/sitemap.xml` under the address.
+The screen's hint gave `https://www.example-fd.org` as its example, a domain
+not reserved for examples; the app now uses `https://www.example.org`, and
+the short was re-rendered after that change. The planned "sitemap"
+was respoken as "site map", which the check heard as "site app". Every address
+on screen is under `.invalid`; no QR code or phone number is shown. Narration
+runs about 45 seconds, 49 with the end card.]**
+
+---
+
+## SHORT 8FQ: Write Your Department's History
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (handbook: Membership, Articles, 2026-11-23)
+**Audience:** Department historians, anyone holding `history.manage`
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Department History** on a phone; **Articles** in the
+sections list is tapped, and **Articles** lists two pieces with their cover
+photos.]**
+
+> "Your archive can hold written pieces, like a station's story or a past
+> chief's profile. In History, tap Articles."
+
+**[0:07 — SCREEN: **Write an article**; **Title** "The Mill Street Fire of
+1931" typed, **Byline** left empty with its hint "Who wrote it. Left blank,
+your name is used."]**
+
+> "Tap Write an article. Only the title is required. Leave the byline blank,
+> and your own name is used."
+
+**[0:14 — SCREEN: **The article**; a sentence typed into the first text
+block, under its toolbar of bold, italic, underline, two headings, lists,
+quote and link.]**
+
+> "Under The article, write in the first text block. It's the same editor as
+> meeting minutes."
+
+**[0:21 — SCREEN: **Add photo below**; the archive's photos appear under
+**Find a photo to add**; **Pumper at Mill Street, 1931** is chosen, and its
+block (**Photo · 2**) gets the **Caption** "Engine 1 at work on Mill
+Street." at **Full width**.]**
+
+> "Tap Add photo below to pick a photo from the archive, and give it its own
+> caption."
+
+**[0:26 — SCREEN: **Sources** → **Add a reference**; **Reference 1** filled
+with "Oakville Example Gazette, March 3, 1931".]**
+
+> "Under Sources, tap Add a reference for each book, newspaper or interview
+> you used."
+
+**[0:35 — SCREEN: **Research notes (Historian only)** filled in, its hint
+"Never shown to readers and never printed."; **Save as a draft**; the toast
+"Article saved as a draft".]**
+
+> "Research notes are never shown to readers and never printed. Tap Save as a
+> draft."
+
+**[0:44 — SCREEN: The article's page with its **Draft** badge and the **PDF**
+and **Word** buttons, then the photo with its caption, and **Sources**
+listing the photo by itself above the typed reference.]**
+
+> "Anyone who can read the article can download it as a PDF or a Word file."
+
+**Production:** new footage
+(`frontend/src/modules/history/pages/HistoryArticlesPage.tsx`,
+`HistoryArticleFormPage.tsx`, `HistoryArticlePage.tsx`,
+`components/ArticleBlocksEditor.tsx` and `ArchivePhotoPicker.tsx`). Writing
+needs `history.manage`. **Save as a draft** sends `POST /history/articles`
+(`articleForCreate`): a blank byline is left out of the body, and
+`HistoryArticleService.create` then writes the writer's own name; an empty
+text block is dropped. The photo picker asks only for photos
+(`GET /history/media?kind=photo&limit=12`), since a recording or film cannot
+go in an article. The page's **Sources** lists the linked documents and
+events and every photo shown by itself (`archive_sources`), then the typed
+references. **PDF** and **Word** call `GET /history/articles/{id}/export`,
+built from `export_view`, which never holds the research notes.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fq-articles`). Two invented
+articles, a historian holding `history.view`, `history.manage` and
+`history.publish`, and three archive "photos" that are sepia drawings served
+as SVG, all cleared for the public so the page shows no **Photos not cleared
+for the public** warning. The capture asserts the photo picker's query
+(`kind=photo`, `limit=12`) and the whole create body: the title, the text
+block as `<p>…</p>`, the photo block with its caption at `full`, the one
+reference, the research notes, the five empty link lists, and no `byline`;
+the page that follows reads "By Alex Tester", the test user. The planned
+search for the photo by title was cut to keep the short near fifty seconds,
+so the photo is chosen from the three offered. Not shown: **Subtitle**,
+**Summary**, the cover photo, **In this article**, the publication panel,
+and a download itself (no file is made on camera). No QR code, phone number
+or URL is on screen. Narration runs about 49 seconds, 54 with the end
+card.]**

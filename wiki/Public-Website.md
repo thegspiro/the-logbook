@@ -181,6 +181,9 @@ audited (which fields changed, not the text).
 
 ## Serving it (operators)
 
+<!-- video: 8fp-website-address-vertical.mp4 -->
+<!-- /video -->
+
 The website is served on a port of its own, never at the members' address:
 
 | Deployment                                  | Setting            | Default host port | Container port |

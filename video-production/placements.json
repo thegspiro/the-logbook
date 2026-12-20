@@ -3324,6 +3324,26 @@
       "heading": "### 1. Build the forms"
     }
   ],
+  "8fp-website-address": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### The website's address _(2026-11-30)_"
+    },
+    {
+      "file": "wiki/Public-Website.md",
+      "heading": "## Serving it (operators)"
+    }
+  ],
+  "8fq-articles": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Articles _(2026-11-23)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Articles _(2026-11-23)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
