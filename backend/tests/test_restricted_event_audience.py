@@ -2039,3 +2039,40 @@ class TestScheduledActionItemRemindersStayWithTheAudience:
         assert context["open_count"] == "1"
         assert "Coil the hose" in context["open_items_text"]
         assert "Minutes item" not in context["open_items_text"]
+
+
+class TestDeletingKeepsTheRestriction:
+    async def test_a_meeting_with_records_is_not_deleted(self, db_session, department):
+        from app.services.event_audience_service import ORPHANING_REFUSAL
+
+        await _board_minutes(db_session, department)
+
+        with pytest.raises(ValueError, match="private meeting") as refused:
+            await EventService(db_session).delete_event(
+                department.restricted_id, department.org_id
+            )
+        assert str(refused.value) == ORPHANING_REFUSAL
+
+    async def test_a_meeting_with_a_folder_is_not_deleted(self, db_session, department):
+        from app.models.document import DocumentFolder
+
+        db_session.add(
+            DocumentFolder(
+                organization_id=department.org_id,
+                name=BOARD_MEETING,
+                slug=f"event-{department.restricted_id}",
+            )
+        )
+        await db_session.flush()
+
+        with pytest.raises(ValueError, match="private meeting"):
+            await EventService(db_session).delete_event(
+                department.restricted_id, department.org_id
+            )
+
+    async def test_a_bare_restricted_meeting_still_deletes(
+        self, db_session, department
+    ):
+        assert await EventService(db_session).delete_event(
+            department.restricted_id, department.org_id
+        )

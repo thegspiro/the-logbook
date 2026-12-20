@@ -3235,6 +3235,7 @@ class EventService:
         # a closed record is not deletable while it is closed.
         if attendance_is_finalized(event):
             raise ValueError(attendance_locked_error("deleting the event"))
+        await EventAudienceService(self.db).refuse_orphaning([event])
 
         if event.is_recurring and event.recurrence_parent_id is None:
             series = await self._lock_series(event.id, organization_id)
@@ -3490,6 +3491,7 @@ class EventService:
                     "occurrences have finalized attendance)"
                 )
             )
+        await EventAudienceService(self.db).refuse_orphaning(events)
 
         deleting = {str(e.id) for e in events}
         survivors = [e for e in series if str(e.id) not in deleting]
