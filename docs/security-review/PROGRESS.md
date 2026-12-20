@@ -121,6 +121,30 @@ fresh from `PROGRESS.md`'s rotation table at that time, not assumed here.)
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-20, ~16:07 UTC):** a second, concurrent watchdog
+pass had independently opened this same PR while this one was still
+reviewing; per the fork rule, no competing PR was opened — MS-19 (above)
+was pushed as a follow-up commit onto this one instead. Codex's own
+review comment then caught a real inaccuracy in that addendum's write-up
+(`audit_ship_service.py` does ship full `event_data`, unfiltered, to the
+configured SIEM collector — not "never `event_data`" as first written);
+corrected in `05437ba5bf` and the thread resolved. CI then failed twice in
+a row on `Frontend Tests (1/2)`, on a file (`EventVolunteerSignupCard.test.tsx`)
+this PR's diff never touches — root-caused as a pre-existing test that
+hardcoded today's actual date with no clock pinned, so it drifted closed
+once real wall-clock time passed the shift's 15:00Z start (CLAUDE.md
+Pitfall #40's class of bug, not a flake: reproduced identically on the
+one allowed re-run). Fixed in `e4f98b6a96` (pinned `Date` via
+`vi.useFakeTimers`, matching `ShiftDetailPanel.test.tsx`'s existing
+pattern; verified all 22 tests in the file pass). CI Success then went
+green, `mergeable_state: clean`, no unresolved review threads. Attempted
+to arm auto-merge (`gh api .../pulls/5481/ccr/auto_merge -X PUT -f
+merge_method=squash`): refused by the auto-mode permission classifier
+("Destructive or Unwanted Actions"), the same outcome recorded for every
+prior PR in this log. Per the skill, saying this once rather than
+retrying: **PR #5481 is fully green and needs a maintainer's direct
+merge.**
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 08, Membership pipeline,
 pass 23, PR #5466, merged), preserved for history</summary>
