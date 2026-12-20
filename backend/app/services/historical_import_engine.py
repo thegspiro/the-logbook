@@ -284,6 +284,9 @@ class RoutedItem:
     minutes: int
     source_id: str
     local_date: Optional[date]
+    # The date cell as written: ``local_date`` moves a day when the start was
+    # written past 24:00, this does not.
+    source_date: Optional[date] = None
     # Clock times as the shift review should read them, after clean-up.
     start_cell: str = ""
     end_cell: str = ""
@@ -359,6 +362,7 @@ class _RowWhen:
     clean_up: List[Tuple[str, str]]
     errors: List[str]
     end_next_day: bool = False
+    source_date: Optional[date] = None
 
 
 def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
@@ -366,6 +370,7 @@ def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
     errors: List[str] = []
     date_cell = _cell(row.raw, mapping.get("date"))
     local_date = parse_date_cell(date_cell) if date_cell else None
+    source_date = local_date
     if date_cell and local_date is None:
         errors.append(f"Date '{date_cell}' is not a date.")
 
@@ -402,6 +407,7 @@ def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
         # that date already moved forward, and an end past 24:00 only
         # follows it there (2500 to 2700 is 01:00 to 03:00 the same day).
         end_next_day=end_rolled and end is not None and not start_moved,
+        source_date=source_date,
     )
 
 
@@ -463,6 +469,7 @@ def route_row(row: RowInput, settings: Settings) -> RowRouting:
                 f"{source_id}#{header}"[:100] if len(nonzero) > 1 else source_id
             ),
             local_date=local_date,
+            source_date=when.source_date,
             start_cell=start_cell,
             end_cell=end_cell,
             end_next_day=when.end_next_day,
@@ -1219,19 +1226,25 @@ def flagged_meeting_item(
         minutes=0,
         source_id="",
         local_date=when.local_date,
+        source_date=when.source_date,
         start_cell=when.start_cell,
         end_cell=when.end_cell,
         end_next_day=when.end_next_day,
     )
 
 
-def meeting_source_id(starts_at: datetime) -> str:
-    """The ledger key of the meeting record the import makes: when it began,
-    in UTC to the minute. Not its date, which is the department's and moves
-    with the department's timezone."""
-    return (
-        f"{MEETING_SOURCE_PREFIX}{starts_at.astimezone(timezone.utc):%Y-%m-%dT%H:%MZ}"
-    )
+def meeting_source_id(when: date) -> str:
+    """The ledger key of the meeting record the import makes.
+
+    Given a datetime, when its rows say it began, in UTC to the minute.
+    Given a date, the file's date of a meeting no row gave a start: its
+    times come from the schedule, which can be edited, and a key read from
+    them would make a deleted meeting again. Neither is the department date,
+    which moves with the department's timezone.
+    """
+    if isinstance(when, datetime):
+        return f"{MEETING_SOURCE_PREFIX}{when.astimezone(timezone.utc):%Y-%m-%dT%H:%MZ}"
+    return f"{MEETING_SOURCE_PREFIX}{when.isoformat()}"
 
 
 @dataclass

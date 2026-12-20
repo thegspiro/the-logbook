@@ -171,13 +171,9 @@ class _MeetingSpan(NamedTuple):
     meeting_date: date
     start_time: time
     end_time: time
-
-    @property
-    def source_id(self) -> str:
-        """The meeting's ledger key, from when it began rather than its date:
-        a department date moves if the department's timezone is changed,
-        and a rerun keyed on it would make the meeting again."""
-        return engine.meeting_source_id(self.starts_at)
+    # engine.meeting_source_id: of the rows' earliest start, or of the file
+    # date when no row wrote one.
+    source_id: str
 
 
 @dataclass
@@ -188,6 +184,7 @@ class _MeetingGroup:
     # The schedule's window on the first file date seen: the meeting's times
     # in schedule mode, and in column mode when no row wrote a start.
     window: Tuple[datetime, datetime]
+    file_dates: set[date] = field(default_factory=set)
     starts: List[datetime] = field(default_factory=list)
     ends: List[datetime] = field(default_factory=list)
 
@@ -195,6 +192,9 @@ class _MeetingGroup:
         """The evening as the members logged it, the window when they wrote
         no start, and the window's length when no end follows the start."""
         starts_at, ends_at = self.window
+        source_id = engine.meeting_source_id(
+            min(self.starts) if self.starts else min(self.file_dates)
+        )
         if self.starts:
             length = ends_at - starts_at
             starts_at = min(self.starts)
@@ -206,6 +206,7 @@ class _MeetingGroup:
             meeting_date=self.day.day,
             start_time=to_local(starts_at, department_tz).time().replace(tzinfo=None),
             end_time=to_local(ends_at, department_tz).time().replace(tzinfo=None),
+            source_id=source_id,
         )
 
 
@@ -1802,8 +1803,16 @@ class HistoricalImportService:
         record.meeting_settings = settings.to_stored()
         await self.db.commit()
 
-    def _meeting_today(self, record: HistoricalImport, today: Optional[date]) -> date:
-        return today or today_in(ZoneInfo(record.timezone))
+    async def _meeting_today(
+        self, record: HistoricalImport, today: Optional[date]
+    ) -> date:
+        """Today on the department's calendar, which dates the meetings and
+        the look-back; the file's timezone only reads its rows."""
+        if today:
+            return today
+        return today_in(
+            await resolve_scheduling_timezone(self.db, record.organization_id)
+        )
 
     async def _meeting_days(self, record: HistoricalImport, today: date) -> Tuple[
         engine.MeetingSettings,
@@ -1892,17 +1901,19 @@ class HistoricalImportService:
 
         # The evenings each file date's timed rows name. A row without a
         # start joins the one its timed peers name; with none, or with two
-        # evenings to choose from, the schedule's window decides.
+        # evenings to choose from, the schedule's window decides. Peers are
+        # found by the date the file wrote: a start past 24:00 moves its
+        # row's date, not the date it was filed under.
         named: Dict[date, set[date]] = {}
         for item, _, _, times in found:
-            if times is not None and item.local_date is not None:
-                named.setdefault(item.local_date, set()).add(department_date(times[0]))
+            if times is not None and item.source_date is not None:
+                named.setdefault(item.source_date, set()).add(department_date(times[0]))
         groups: Dict[date, _MeetingGroup] = {}
         for item, user_id, window, times in found:
             if times is not None:
                 key = department_date(times[0])
             else:
-                peers = named.get(item.local_date) if item.local_date else None
+                peers = named.get(item.source_date) if item.source_date else None
                 key = (
                     next(iter(peers))
                     if peers and len(peers) == 1
@@ -1914,6 +1925,8 @@ class HistoricalImportService:
                 key, _MeetingGroup(engine.MeetingDay(day=key), window)
             )
             group.day.user_ids.add(user_id)
+            if item.local_date is not None:
+                group.file_dates.add(item.local_date)
             if times is not None:
                 group.starts.append(times[0])
                 if times[1] is not None:
@@ -1992,7 +2005,7 @@ class HistoricalImportService:
         span keyed by its date.
         """
         settings, days, skipped, spans = await self._meeting_days(
-            record, self._meeting_today(record, today)
+            record, await self._meeting_today(record, today)
         )
         enough = [d for d in days if d.qualifies(settings.min_members)]
         short = [d for d in days if not d.qualifies(settings.min_members)]

@@ -554,6 +554,10 @@ class TestMeetingRules:
         starts = datetime(2026, 1, 12, 19, 30, tzinfo=eastern)
         assert engine.meeting_source_id(starts) == "meeting:2026-01-13T00:30Z"
 
+    def test_source_id_of_a_meeting_no_row_timed(self):
+        # The file's date, which an edit to the schedule's window cannot move.
+        assert engine.meeting_source_id(date(2026, 1, 12)) == "meeting:2026-01-12"
+
     def test_a_day_qualifies_on_distinct_members(self):
         day = engine.MeetingDay(day=date(2026, 1, 12), user_ids={"a", "b"})
         assert not day.qualifies(3)

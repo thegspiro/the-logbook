@@ -76,7 +76,8 @@ class ImportedRecordKind(str, Enum):
     EVENT = "event"
     EVENT_RSVP = "event_rsvp"
     # A business meeting the import made from the export's meeting rows; its
-    # source_id is engine.meeting_source_id(its UTC start). Its event is not
+    # source_id is engine.meeting_source_id(its rows' UTC start, or its file
+    # date when no row wrote a start). Its event is not
     # ledgered: it is reached through meeting.event_id, so the staffing
     # roster's undo, which removes every EVENT entry, never touches it.
     MEETING = "meeting"
