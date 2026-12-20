@@ -107,6 +107,7 @@ from app.services.finance_service import (
     _needs_qb_name,
     _qb_amount,
     _resolve_category_accounts,
+    charge_parts,
 )
 from app.services.grant_charges import line_label
 from app.utils.constant_time import text_equals
@@ -689,13 +690,7 @@ async def _load_payment(
             vendor,
             _local_day(pr.paid_at, tz),
             pr.request_number,
-            [
-                (
-                    pr.budget_id,
-                    pr.grant_budget_item_id,
-                    pr.actual_amount or pr.estimated_amount,
-                )
-            ],
+            charge_parts(pr, pr.actual_amount or pr.estimated_amount),
         )
 
     if posting.payment_type == PAYMENT_CHECK:
@@ -711,9 +706,9 @@ async def _load_payment(
             raise _NoLongerDue("The check is no longer issued")
         if cr.qb_exported_at is not None:
             raise _NoLongerDue("Sent in a CSV export file")
-        lines: list[tuple[Optional[str], Optional[str], Decimal]] = [
-            (cr.budget_id, cr.grant_budget_item_id, cr.amount)
-        ]
+        lines: list[tuple[Optional[str], Optional[str], Decimal]] = charge_parts(
+            cr, cr.amount
+        )
         if cr.expense_report_id:
             report = (
                 await db.execute(

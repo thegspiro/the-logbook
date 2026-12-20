@@ -695,6 +695,42 @@ def grant_line_key(line_id: str) -> str:
     return f"grant:{line_id}"
 
 
+def charge_parts(
+    doc: Union[PurchaseRequest, CheckRequest], paid: Decimal
+) -> list[tuple[Optional[str], Optional[str], Decimal]]:
+    """``(budget_id, grant_line_id, amount)`` for each line a payment of
+    ``paid`` on ``doc`` is charged to.
+
+    An uncovered document is one part, as ever. A covered one is its grant
+    part and its cover part, divided by the rule payment itself uses
+    (``FinanceService._split_payment``), so exports, QuickBooks and reports
+    agree with what was spent. A part of nothing is left out; the parts sum
+    to ``paid``.
+    """
+    paid = Decimal(str(paid))
+    if doc.cover_portion is None or not doc.cover_budget_id:
+        return [(doc.budget_id, doc.grant_budget_item_id, paid)]
+    to_grant, to_cover = FinanceService._split_payment(
+        paid, Decimal(str(doc.grant_portion or 0)), Decimal(str(doc.cover_portion))
+    )
+    parts: list[tuple[Optional[str], Optional[str], Decimal]] = []
+    if to_grant > 0 or to_cover <= 0:
+        parts.append((None, doc.grant_budget_item_id, to_grant))
+    if to_cover > 0:
+        parts.append((doc.cover_budget_id, None, to_cover))
+    return parts
+
+
+def cover_paid_sql(paid, grant_portion, cover_portion):
+    """SQL twin of the cover half of ``FinanceService._split_payment``, for
+    queries that total a cover line: ``min(max(paid - grant_portion, 0),
+    cover_portion)``. Keep the two in step."""
+    return func.least(
+        func.greatest(paid - grant_portion, 0),
+        cover_portion,
+    )
+
+
 def _unsafe_account_name(account: Optional[str]) -> bool:
     """True for a name the export's formula-injection escaping would alter.
 
@@ -2322,7 +2358,110 @@ class FinanceService:
                 ReimbursementRequest.budget_held_at.is_not(None),
             )
         )
-        movements = union_all(purchases, checks, expenses, reimbursements).subquery()
+        # A covered request or check moves its cover line by the cover part
+        # alone (``cover_paid_sql`` for what a payment spent of it); the rest
+        # of the document is its grant line's, so it is listed here only when
+        # this is the cover line.
+        pr_cover_paid = cover_paid_sql(
+            func.coalesce(
+                PurchaseRequest.actual_amount, PurchaseRequest.estimated_amount
+            ),
+            PurchaseRequest.grant_portion,
+            PurchaseRequest.cover_portion,
+        )
+        covered_purchases = (
+            select(
+                PurchaseRequest.id.label("row_id"),
+                literal("purchase_request").label("kind"),
+                PurchaseRequest.id.label("entity_id"),
+                PurchaseRequest.request_number.label("number"),
+                PurchaseRequest.title.label("description"),
+                PurchaseRequest.vendor.label("counterparty"),
+                PurchaseRequest.requested_by.label("requester_id"),
+                User.first_name,
+                User.last_name,
+                User.preferred_name,
+                User.username,
+                cast(PurchaseRequest.status, String(30)).label("status"),
+                case(
+                    (pr_paid, pr_cover_paid), else_=PurchaseRequest.cover_portion
+                ).label("amount"),
+                case((pr_paid, literal("spent")), else_=literal("encumbered")).label(
+                    "effect"
+                ),
+                case(
+                    (pr_paid, PurchaseRequest.paid_at),
+                    else_=func.coalesce(
+                        PurchaseRequest.approved_at, PurchaseRequest.created_at
+                    ),
+                ).label("occurred_at"),
+            )
+            .outerjoin(User, requester_join(PurchaseRequest.requested_by))
+            .where(
+                PurchaseRequest.organization_id == org_id,
+                PurchaseRequest.cover_budget_id == budget_id,
+                PurchaseRequest.cover_portion.is_not(None),
+                PurchaseRequest.status.in_(
+                    [
+                        PurchaseRequestStatus.APPROVED,
+                        PurchaseRequestStatus.ORDERED,
+                        PurchaseRequestStatus.RECEIVED,
+                        PurchaseRequestStatus.PAID,
+                    ]
+                ),
+                or_(~pr_paid, pr_cover_paid > 0),
+            )
+        )
+        check_cover_paid = cover_paid_sql(
+            CheckRequest.amount, CheckRequest.grant_portion, CheckRequest.cover_portion
+        )
+        covered_checks = (
+            select(
+                CheckRequest.id.label("row_id"),
+                literal("check_request").label("kind"),
+                CheckRequest.id.label("entity_id"),
+                CheckRequest.request_number.label("number"),
+                func.coalesce(CheckRequest.memo, CheckRequest.purpose).label(
+                    "description"
+                ),
+                CheckRequest.payee_name.label("counterparty"),
+                CheckRequest.requested_by.label("requester_id"),
+                User.first_name,
+                User.last_name,
+                User.preferred_name,
+                User.username,
+                cast(CheckRequest.status, String(30)).label("status"),
+                check_cover_paid.label("amount"),
+                case(
+                    (
+                        CheckRequest.status == CheckRequestStatus.ISSUED,
+                        literal("spent"),
+                    ),
+                    else_=literal("none"),
+                ).label("effect"),
+                func.coalesce(CheckRequest.check_date, CheckRequest.updated_at).label(
+                    "occurred_at"
+                ),
+            )
+            .outerjoin(User, requester_join(CheckRequest.requested_by))
+            .where(
+                CheckRequest.organization_id == org_id,
+                CheckRequest.cover_budget_id == budget_id,
+                CheckRequest.cover_portion.is_not(None),
+                CheckRequest.status.in_(
+                    [CheckRequestStatus.ISSUED, CheckRequestStatus.VOIDED]
+                ),
+                check_cover_paid > 0,
+            )
+        )
+        movements = union_all(
+            purchases,
+            covered_purchases,
+            checks,
+            covered_checks,
+            expenses,
+            reimbursements,
+        ).subquery()
 
         total = (
             await self.db.execute(select(func.count()).select_from(movements))
@@ -10285,6 +10424,21 @@ class FinanceService:
                     PurchaseRequest.budget_id,
                     PurchaseRequest.grant_budget_item_id,
                 ).where(*pr_filters),
+                # A covered request also posts to its cover line, once the
+                # payment is more than the grant portion.
+                select(
+                    PurchaseRequest.request_number,
+                    PurchaseRequest.cover_budget_id,
+                    literal(None),
+                ).where(
+                    *pr_filters,
+                    PurchaseRequest.cover_budget_id.is_not(None),
+                    func.coalesce(
+                        PurchaseRequest.actual_amount,
+                        PurchaseRequest.estimated_amount,
+                    )
+                    > PurchaseRequest.grant_portion,
+                ),
                 select(
                     CheckRequest.request_number,
                     CheckRequest.budget_id,
@@ -10294,6 +10448,18 @@ class FinanceService:
                     plain_check,
                     CheckRequest.qb_export_account.is_(None),
                     CheckRequest.is_advance.is_(False),
+                ),
+                select(
+                    CheckRequest.request_number,
+                    CheckRequest.cover_budget_id,
+                    literal(None),
+                ).where(
+                    *cr_filters,
+                    plain_check,
+                    CheckRequest.qb_export_account.is_(None),
+                    CheckRequest.is_advance.is_(False),
+                    CheckRequest.cover_budget_id.is_not(None),
+                    CheckRequest.amount > CheckRequest.grant_portion,
                 ),
                 select(
                     ExpenseReport.report_number,
@@ -10329,6 +10495,18 @@ class FinanceService:
                     CheckRequest.qb_export_account.is_(None),
                     CheckRequest.is_advance.is_(False),
                 ),
+                select(
+                    CheckRequest.request_number,
+                    CheckRequest.cover_budget_id,
+                    literal(None),
+                ).where(
+                    *void_filters,
+                    plain_check,
+                    CheckRequest.qb_export_account.is_(None),
+                    CheckRequest.is_advance.is_(False),
+                    CheckRequest.cover_budget_id.is_not(None),
+                    CheckRequest.amount > CheckRequest.grant_portion,
+                ),
             ],
             extra_issues=other_issues,
         )
@@ -10349,13 +10527,17 @@ class FinanceService:
                 raise KeyError(budget_id)
             return accounts[budget_id]
 
-        def check_accounts(cr: CheckRequest) -> tuple[str, str]:
+        def check_entries(cr: CheckRequest) -> list[tuple[str, str, Decimal]]:
+            """``(account, paid_from, amount)`` per line a check posts to."""
             if cr.qb_export_account and cr.qb_export_offset_account:
-                return cr.qb_export_account, cr.qb_export_offset_account
+                return [(cr.qb_export_account, cr.qb_export_offset_account, cr.amount)]
             if cr.is_advance:
                 # Money owed back to the department until it is accounted for.
-                return advance_account, advance_cash
-            return line_accounts(cr.budget_id, cr.grant_budget_item_id)
+                return [(advance_account, advance_cash, cr.amount)]
+            return [
+                (*line_accounts(budget_id, grant_line_id), part)
+                for budget_id, grant_line_id, part in charge_parts(cr, cr.amount)
+            ]
 
         def journal_lines(
             number: str,
@@ -10446,7 +10628,7 @@ class FinanceService:
         # What this file carries, stamped only once all of it has been written.
         sent_purchases: list[str] = []
         sent_reports: set[str] = set()
-        sent_checks: dict[tuple[str, str], list[str]] = {}
+        sent_checks: dict[tuple[Optional[str], Optional[str]], list[str]] = {}
         sent_voids: list[str] = []
         sent_reimbursements: list[tuple[CheckRequest, list[list]]] = []
         sent_dues: list[str] = []
@@ -10503,18 +10685,22 @@ class FinanceService:
                 ):
                     lines = []
                     for pr in purchases:
-                        account, paid_from = line_accounts(
-                            pr.budget_id, pr.grant_budget_item_id
-                        )
-                        lines += journal_lines(
-                            pr.request_number,
-                            local_day(pr.paid_at),
-                            pr.title,
-                            account,
-                            paid_from,
-                            pr.actual_amount or pr.estimated_amount,
-                            pr.vendor or "",
-                        )
+                        # A covered request posts one pair per line it was
+                        # charged to, under the one Journal No, so the entry
+                        # still balances and sums to what was paid.
+                        for budget_id, grant_line_id, part in charge_parts(
+                            pr, pr.actual_amount or pr.estimated_amount
+                        ):
+                            account, paid_from = line_accounts(budget_id, grant_line_id)
+                            lines += journal_lines(
+                                pr.request_number,
+                                local_day(pr.paid_at),
+                                pr.title,
+                                account,
+                                paid_from,
+                                part,
+                                pr.vendor or "",
+                            )
                         sent_purchases.append(pr.id)
                     delivered += len(purchases)
                     yield csv_chunk(lines)
@@ -10527,20 +10713,29 @@ class FinanceService:
                 ):
                     lines = []
                     for cr in checks:
-                        account, paid_from = check_accounts(cr)
-                        # The request number, not the check number, is the
-                        # Journal No: it is unique across every exported type,
-                        # so two entries can never merge into one.
-                        lines += journal_lines(
-                            cr.request_number,
-                            local_day(cr.check_date),
-                            cr.memo or cr.purpose or "",
-                            account,
-                            paid_from,
-                            cr.amount,
-                            payee(cr),
-                        )
-                        sent_checks.setdefault((account, paid_from), []).append(cr.id)
+                        for account, paid_from, part in check_entries(cr):
+                            # The request number, not the check number, is the
+                            # Journal No: it is unique across every exported
+                            # type, so two entries can never merge into one.
+                            lines += journal_lines(
+                                cr.request_number,
+                                local_day(cr.check_date),
+                                cr.memo or cr.purpose or "",
+                                account,
+                                paid_from,
+                                part,
+                                payee(cr),
+                            )
+                            # A covered check posts to two lines, which one
+                            # stored pair cannot record; it is stamped with
+                            # none, so a void or a re-send works the split
+                            # out again from the stored portions.
+                            key = (
+                                (None, None)
+                                if cr.cover_portion is not None
+                                else (account, paid_from)
+                            )
+                            sent_checks.setdefault(key, []).append(cr.id)
                     delivered += len(checks)
                     yield csv_chunk(lines)
 
@@ -10723,18 +10918,18 @@ class FinanceService:
                 ):
                     lines = []
                     for cr in voids:
-                        account, paid_from = check_accounts(cr)
                         # The original's accounts, swapped: the money goes
                         # back to the account the check was drawn on.
-                        lines += journal_lines(
-                            f"{cr.request_number}{QB_VOID_SUFFIX}",
-                            local_day(cr.voided_at),
-                            f"Void: {cr.memo or cr.purpose or cr.request_number}",
-                            paid_from,
-                            account,
-                            cr.amount,
-                            f"{payee(cr)}, voided",
-                        )
+                        for account, paid_from, part in check_entries(cr):
+                            lines += journal_lines(
+                                f"{cr.request_number}{QB_VOID_SUFFIX}",
+                                local_day(cr.voided_at),
+                                f"Void: {cr.memo or cr.purpose or cr.request_number}",
+                                paid_from,
+                                account,
+                                part,
+                                f"{payee(cr)}, voided",
+                            )
                         sent_voids.append(cr.id)
                     delivered += len(voids)
                     yield csv_chunk(lines)
@@ -11019,7 +11214,7 @@ class FinanceService:
         *,
         purchases: list[str],
         reports: set[str],
-        checks: dict[tuple[str, str], list[str]],
+        checks: dict[tuple[Optional[str], Optional[str]], list[str]],
         voids: list[str],
         dues: Optional[list[str]] = None,
         returns: Optional[list[str]] = None,

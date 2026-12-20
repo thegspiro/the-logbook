@@ -54,7 +54,12 @@ from app.models.finance import (
 )
 from app.models.user import User
 from app.services.expense_substantiation import incurred_day
-from app.services.finance_service import dues_overdue_clause, waived_portion
+from app.services.finance_service import (
+    charge_parts,
+    cover_paid_sql,
+    dues_overdue_clause,
+    waived_portion,
+)
 from app.services.functional_expenses import FunctionalClassifier
 from app.services.restricted_funds import fund_balances
 from app.utils.member_names import format_display_name
@@ -292,7 +297,62 @@ class FinanceReportService:
                 .group_by(PurchaseRequest.budget_id)
             )
         )
+        # A covered request spends only its cover part on the cover line; the
+        # rest was the grant line's.
+        add(
+            await self._sum_by_line(
+                select(
+                    PurchaseRequest.cover_budget_id,
+                    func.sum(
+                        cover_paid_sql(
+                            func.coalesce(
+                                PurchaseRequest.actual_amount,
+                                PurchaseRequest.estimated_amount,
+                            ),
+                            PurchaseRequest.grant_portion,
+                            PurchaseRequest.cover_portion,
+                        )
+                    ),
+                )
+                .where(
+                    PurchaseRequest.organization_id == org_id,
+                    PurchaseRequest.status == PurchaseRequestStatus.PAID,
+                    PurchaseRequest.cover_budget_id.in_(budget_ids),
+                    PurchaseRequest.cover_portion.is_not(None),
+                    PurchaseRequest.paid_at < through,
+                )
+                .group_by(PurchaseRequest.cover_budget_id)
+            )
+        )
         # A check counts from its date until it is voided.
+        add(
+            await self._sum_by_line(
+                select(
+                    CheckRequest.cover_budget_id,
+                    func.sum(
+                        cover_paid_sql(
+                            CheckRequest.amount,
+                            CheckRequest.grant_portion,
+                            CheckRequest.cover_portion,
+                        )
+                    ),
+                )
+                .where(
+                    CheckRequest.organization_id == org_id,
+                    CheckRequest.cover_budget_id.in_(budget_ids),
+                    CheckRequest.cover_portion.is_not(None),
+                    CheckRequest.check_date < through,
+                    or_(
+                        CheckRequest.status == CheckRequestStatus.ISSUED,
+                        and_(
+                            CheckRequest.status == CheckRequestStatus.VOIDED,
+                            CheckRequest.voided_at >= through,
+                        ),
+                    ),
+                )
+                .group_by(CheckRequest.cover_budget_id)
+            )
+        )
         add(
             await self._sum_by_line(
                 select(CheckRequest.budget_id, func.sum(CheckRequest.amount))
@@ -877,22 +937,19 @@ class FinanceReportService:
             sums[key] = sums.get(key, ZERO) + _money(amount)
 
         purchases = await self.db.execute(
-            select(
-                PurchaseRequest.functional_class,
-                PurchaseRequest.budget_id,
-                PurchaseRequest.grant_budget_item_id,
-                func.coalesce(
-                    PurchaseRequest.actual_amount, PurchaseRequest.estimated_amount
-                ),
-            ).where(
+            select(PurchaseRequest).where(
                 PurchaseRequest.organization_id == org_id,
                 PurchaseRequest.status == PurchaseRequestStatus.PAID,
                 PurchaseRequest.paid_at >= window.start,
                 PurchaseRequest.paid_at < window.end,
             )
         )
-        for override, budget_id, grant_line_id, amount in purchases.all():
-            add(override, budget_id, grant_line_id, amount)
+        for pr in purchases.scalars():
+            # A covered request counts as the two lines it was paid from.
+            for budget_id, grant_line_id, part in charge_parts(
+                pr, pr.actual_amount or pr.estimated_amount
+            ):
+                add(pr.functional_class, budget_id, grant_line_id, part)
 
         checks = await self.db.execute(
             select(CheckRequest).where(
@@ -924,23 +981,15 @@ class FinanceReportService:
                 cr.check_date is not None
                 and window.start <= _aware(cr.check_date) < window.end
             ):
-                add(
-                    cr.functional_class,
-                    cr.budget_id,
-                    cr.grant_budget_item_id,
-                    cr.amount,
-                )
+                for budget_id, grant_line_id, part in charge_parts(cr, cr.amount):
+                    add(cr.functional_class, budget_id, grant_line_id, part)
             if (
                 cr.status == CheckRequestStatus.VOIDED
                 and cr.voided_at is not None
                 and window.start <= _aware(cr.voided_at) < window.end
             ):
-                add(
-                    cr.functional_class,
-                    cr.budget_id,
-                    cr.grant_budget_item_id,
-                    -_money(cr.amount),
-                )
+                for budget_id, grant_line_id, part in charge_parts(cr, cr.amount):
+                    add(cr.functional_class, budget_id, grant_line_id, -part)
 
         # A report a reimbursement check paid is counted whole when the check
         # is issued, and taken back when it is voided, as a check would be.
