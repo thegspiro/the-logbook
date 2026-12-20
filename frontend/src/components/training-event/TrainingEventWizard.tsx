@@ -370,7 +370,7 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
     const target = event.target;
     const bar = stepBarRef.current;
     if (!bar || bar.contains(target) || target.id === STEP_HEADING_ID) return;
-    requestAnimationFrame(() => {
+    const bringClear = () => {
       if (document.activeElement !== target || getComputedStyle(bar).position !== 'fixed') return;
       const gap = 8;
       const banner = document.querySelector('header[role="banner"]');
@@ -396,7 +396,23 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
             );
       // Absolute, so a smooth scroll still under way is replaced rather than added to.
       if (by !== 0) window.scrollTo({ top: window.scrollY + by, behavior: 'instant' });
-    });
+    };
+    requestAnimationFrame(bringClear);
+    // The browser's own focus scroll is not always done by that frame: on a
+    // loaded phone it can land after the correction and leave the field under
+    // the bar. So a scroll that ends while the field keeps focus is corrected
+    // again, until the officer touches, wheels or types (their scroll is left
+    // where they put it) or the field loses focus. Where `scrollend` is not
+    // supported this adds nothing and the frame's correction stands alone.
+    const userInput = ['pointerdown', 'wheel', 'touchstart', 'keydown'] as const;
+    const stop = () => {
+      window.removeEventListener('scrollend', bringClear);
+      target.removeEventListener('blur', stop);
+      for (const type of userInput) window.removeEventListener(type, stop, true);
+    };
+    window.addEventListener('scrollend', bringClear);
+    target.addEventListener('blur', stop);
+    for (const type of userInput) window.addEventListener(type, stop, true);
   };
   const requestFocus = (id: string, outcome: Pick<FocusRequest, 'onFound' | 'onMissing'> = {}) => {
     focusSeq.current += 1;
