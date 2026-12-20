@@ -84,6 +84,9 @@ PII_REPORT_PERMISSIONS: dict[str, str] = {
     # Every member's shift hours by seat: what one member's hours history
     # shows another member only with scheduling.report.
     "position_hours": "scheduling.report",
+    # Every member's event attendance against their requirements: what one
+    # member's profile shows another member only with compliance.view.
+    "event_requirements": "compliance.view",
 }
 
 MAX_RECIPIENTS = 25

@@ -39,6 +39,7 @@ __all__ = [
     "PERIOD_MONTHS",
     "normalize_event_count_requirements",
     "period_bounds",
+    "periods_overlapping",
     "prorated_target",
 ]
 
@@ -115,6 +116,29 @@ def period_bounds(requirement: Dict[str, Any], day: date) -> Tuple[date, date]:
     while _add_months(start, length) <= day:
         start = _add_months(start, length)
     return start, _add_months(start, length) - timedelta(days=1)
+
+
+#: A range longer than this many periods is refused: a monthly requirement
+#: over ten years is already 120 rows per member.
+MAX_PERIODS = 120
+
+
+def periods_overlapping(
+    requirement: Dict[str, Any], start: date, end: date
+) -> List[Tuple[date, date]]:
+    """Every period of the requirement that shares a day with ``start`` to
+    ``end`` (inclusive), oldest first. A single day gives the one period
+    that contains it."""
+    if end < start:
+        raise ValueError("The range ends before it starts")
+    out: List[Tuple[date, date]] = []
+    period = period_bounds(requirement, start)
+    while period[0] <= end:
+        out.append(period)
+        if len(out) > MAX_PERIODS:
+            raise ValueError("That range covers too many periods")
+        period = period_bounds(requirement, period[1] + timedelta(days=1))
+    return out
 
 
 def prorated_target(

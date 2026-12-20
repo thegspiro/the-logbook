@@ -352,6 +352,41 @@ export interface PositionHoursReport {
 }
 
 // ============================================================================
+// Report Data: Event Attendance Requirements
+// ============================================================================
+
+export type EventRequirementStatus = 'met' | 'in_progress' | 'not_met' | 'not_applicable';
+
+/** One member's standing on one event count requirement for one period. */
+export interface EventRequirementEntry {
+  requirement_id: string;
+  requirement_name: string;
+  profile_name: string;
+  user_id: string;
+  member_name: string;
+  period_start: string;
+  period_end: string;
+  required_count: number;
+  /** What this member owes: less than required_count when prorated. */
+  target: number;
+  prorated: boolean;
+  attended_count: number;
+  status: EventRequirementStatus;
+  status_label: string;
+  events: Array<{ event_id: string; title: string; date: string }>;
+  events_text: string;
+}
+
+export interface EventRequirementsReport {
+  report_type: 'event_requirements';
+  generated_at: string;
+  period_start?: string | null;
+  period_end?: string | null;
+  summary: { requirements: number; members: number; met: number; not_met: number };
+  entries: EventRequirementEntry[];
+}
+
+// ============================================================================
 // Report Data: Department Overview
 // ============================================================================
 
@@ -710,6 +745,7 @@ export type ReportData =
   | AnnualTrainingReport
   | AdminHoursReport
   | PositionHoursReport
+  | EventRequirementsReport
   | DepartmentOverviewReport
   | CertExpirationReport
   | ApparatusStatusReport

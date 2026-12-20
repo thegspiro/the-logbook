@@ -70,10 +70,17 @@ from app.models.user import (
     User,
 )
 from app.schemas.evaluation import TemplateDefinition
+from app.schemas.event_count_requirement import (
+    EVENT_COUNT_STATUS_LABELS,
+    EventCountProgress,
+)
 from app.services.admin_hours_service import AdminHoursService
 from app.services.call_tracking_service import CallTrackingService
 from app.services.community_engagement_service import event_type_label
 from app.services.evaluation_data_sources import DATA_SOURCES, DATA_SOURCES_BY_KEY
+from app.services.event_count_requirement_service import (
+    EventCountRequirementService,
+)
 from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     implicit_separation_date,
@@ -355,6 +362,13 @@ def _pct(numerator: int, denominator: int) -> float:
     return round(numerator / denominator * 100, 1)
 
 
+def _span(start: date, end: date) -> str:
+    """ "Jan 1 – Dec 31, 2026", or with both years when they differ."""
+    if start.year == end.year:
+        return f"{start:%b} {start.day} – {end:%b} {end.day}, {end.year}"
+    return f"{start:%b} {start.day}, {start.year} – {end:%b} {end.day}, {end.year}"
+
+
 def _counted(count: int, one: str, many: str) -> str:
     return f"{count} {one if count == 1 else many}"
 
@@ -551,6 +565,10 @@ class EvaluationDataService:
             return await self._events_attended(org_id, member, coverage, tz)
         if key == "events.attended_by_type":
             return await self._events_attended_by_type(org_id, member, coverage, tz)
+        if key == "events.requirements":
+            return await self._event_requirements(org_id, member, coverage)
+        if key == "events.requirements_met_pct":
+            return await self._event_requirements_met(org_id, member, coverage)
         if key == "shifts.performance_rating_avg":
             return await self._performance_rating(org_id, member, coverage)
         if key == "shifts.field_evaluation_averages":
@@ -973,6 +991,62 @@ class EvaluationDataService:
                 }
                 for kind, n in counts
             ]
+        )
+
+    async def _event_requirement_standings(
+        self, org_id: str, member: User, coverage: Coverage
+    ) -> List[EventCountProgress]:
+        """The standings the member's profile shows, for every requirement
+        period overlapping the review (pitfall #29: one computation)."""
+        return await EventCountRequirementService(self.db).member_standings(
+            org_id, str(member.id), coverage.start, coverage.end
+        )
+
+    async def _event_requirements(
+        self, org_id: str, member: User, coverage: Coverage
+    ) -> Dict[str, Any]:
+        standings = await self._event_requirement_standings(org_id, member, coverage)
+        if not standings:
+            return _unavailable(
+                "No event attendance requirements apply to this member."
+            )
+        return _value(
+            [
+                {
+                    "label": (
+                        f"{p.name}, {_span(p.period_start, p.period_end)}: "
+                        f"{p.attended_count} of {p.target} "
+                        f"{'event' if p.target == 1 else 'events'} "
+                        f"({EVENT_COUNT_STATUS_LABELS[p.status].lower()})"
+                    ),
+                    "requirement_id": p.requirement_id,
+                    "period_start": p.period_start.isoformat(),
+                    "period_end": p.period_end.isoformat(),
+                    "attended": p.attended_count,
+                    "target": p.target,
+                    "status": p.status,
+                }
+                for p in standings
+            ]
+        )
+
+    async def _event_requirements_met(
+        self, org_id: str, member: User, coverage: Coverage
+    ) -> Dict[str, Any]:
+        standings = await self._event_requirement_standings(org_id, member, coverage)
+        if not standings:
+            return _unavailable(
+                "No event attendance requirements apply to this member."
+            )
+        judged = [p for p in standings if p.status in ("met", "not_met")]
+        if not judged:
+            return _unavailable(
+                "No event attendance requirement period has been met or has ended."
+            )
+        met = sum(1 for p in judged if p.status == "met")
+        return _value(
+            _pct(met, len(judged)),
+            breakdown=f"{met} of {_counted(len(judged), 'period', 'periods')} met",
         )
 
     async def _shift_totals(
