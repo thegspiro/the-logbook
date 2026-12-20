@@ -24,6 +24,371 @@ file, this catalog and the docs site's Videos page. A guide's file is
 
 358 videos, 1 with a link.
 
+## Generated so far
+
+Every file below has been rendered; a video is listed here once its
+`shots.json` is committed. A ticked box has been uploaded and carries its
+YouTube link; an empty one is still to upload.
+
+- [ ] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
+- [ ] `01-install-02-manual-docker.mp4`: Manual Docker Setup
+- [ ] `01-install-03-platforms.mp4`: Platform-Specific Notes
+- [ ] `01-install-04-verify.mp4`: Verifying Your Installation
+- [ ] `01-install-05-tls-upgrades.mp4`: TLS and Safe Upgrades
+- [ ] `02-setup-01-organization.mp4`: Your Organization and Administrator
+- [ ] `02-setup-02-modules.mp4`: The Encryption Key and Your Modules
+- [ ] `02-setup-03-positions.mp4`: Ranks, Tiers and Positions
+- [ ] `02-setup-04-stations.mp4`: Stations and Apparatus
+- [ ] `02-setup-05-integrations.mp4`: IT Contacts, Email and Storage
+- [ ] `02-setup-06-finish.mp4`: Sign-In, Layout and Finishing Setup
+- [ ] `03-admin-01-organization.mp4`: Organization Settings
+- [ ] `03-admin-02-members.mp4`: Members & Bulk Import
+- [ ] `03-admin-03-positions.mp4`: Positions & Permissions
+- [ ] `03-admin-04-security.mp4`: Security Configuration
+- [ ] `03-admin-05-modules.mp4`: Module Configuration
+- [ ] `03-admin-06-integrations.mp4`: External Integrations
+- [ ] `03-admin-07-monitoring.mp4`: Platform Analytics & Monitoring
+- [ ] `03-admin-08-maintenance.mp4`: Maintenance & Operations
+- [ ] `03-admin-09-privacy.mp4`: Privacy, Retention & Member Data Rights
+- [ ] `03-admin-10-quick-reference.mp4`: Common Admin Tasks Quick Reference
+- [ ] `03-admin-11-scanner.mp4`: Directory and Scanner Are Different Permissions
+- [ ] `03-admin-12-operations.mp4`: Upgrade Boundaries and Reset Limits
+- [ ] `03-admin-13-claude.mp4`: Claude (MCP): An Integration That Is Off
+- [ ] `03-admin-14-brute-force.mp4`: Brute-Force Protection
+- [ ] `03-admin-15-id-cards.mp4`: Managing Member ID Cards
+- [ ] `03-admin-16-historical-import.mp4`: Historical Data Import
+- [ ] `03-admin-17-salesforce.mp4`: Salesforce Service-Account Sync
+- [ ] `03-admin-18-email-methods.mp4`: Gmail Service Account and Cloudflare Email
+- [ ] `03-admin-19-recipients.mp4`: Who Is Getting What: The Recipients Tab
+- [ ] `03-admin-20-microsoft-365.mp4`: Microsoft 365: Moving Off the App Password
+- [ ] `03-admin-21-push-sentry.mp4`: Web Push, App Icons, TLS and Sentry
+- [ ] `03-admin-22-preflight.mp4`: Ask Before You Restart
+- [ ] `03-admin-23-folder-rights.mp4`: Who Opens the Built-in Folders
+- [ ] `03-admin-24-wildcard.mp4`: Checklists and the Inventory Wildcard
+- [ ] `04-chief-01-dashboard.mp4`: Leading with The Logbook: The Leadership Dashboard
+- [ ] `04-chief-03-events.mp4`: Managing Events
+- [ ] `04-chief-04-members.mp4`: Member Oversight
+- [ ] `04-chief-05-elections.mp4`: Running Elections
+- [ ] `04-chief-06-scheduling.mp4`: Scheduling & Shift Oversight
+- [ ] `04-chief-07-reports.mp4`: Reports & Decision-Making
+- [ ] `04-chief-08-daily.mp4`: Daily Workflow Summary
+- [ ] `04-chief-09-reminders.mp4`: Who Gets Event Reminders
+- [ ] `04-chief-10-expiring.mp4`: What's Expiring on Your Trucks
+- [ ] `04-chief-11-analytics.mp4`: Attendance Trends
+- [ ] `04-chief-12-templates.mp4`: Event Templates
+- [ ] `04-chief-13-monitoring.mp4`: Monitoring Attendance
+- [ ] `04-chief-14-pipeline.mp4`: The Applicant Pipeline
+- [ ] `04-chief-15-pipeline-decisions.mp4`: Pipeline Decisions
+- [ ] `04-chief-16-follow-up.mp4`: Follow-up Forms and Next Steps
+- [ ] `04-chief-17-hours-board.mp4`: Year-End Awards: The Hours Board
+- [ ] `04-chief-18-admin-numbers.mp4`: The Numbers at the Top of Every Admin Page
+- [ ] `04-chief-19-second-person.mp4`: Decisions That Need a Second Person
+- [ ] `04-chief-20-override.mp4`: The Chief's Override
+- [ ] `04-chief-21-guest-qr.mp4`: The Guest Code on the Event's Own QR Page
+- [ ] `04-chief-22-evaluations.mp4`: Member Evaluations: The Chief's View
+- [ ] `04-chief-23-grant-finance.mp4`: Grant Money Goes Through Finance
+- [ ] `05-officer-01-dashboard.mp4`: The Training Officer Dashboard
+- [ ] `05-officer-02-recording.mp4`: Recording Training
+- [ ] `05-officer-03-submissions.mp4`: Member Submissions and Fixing Mistakes
+- [x] `05-officer-04-programs.mp4`: Training Programs and Requirements ([PAQM-Ibk_Gk](https://youtu.be/PAQM-Ibk_Gk))
+- [ ] `05-officer-05-bookends.mp4`: Introduction and What's Next
+- [ ] `05-officer-06-sign-off.mp4`: Finalizing a Session with Sign-off
+- [ ] `6-member-02-dashboard.mp4`: Signing In & Your Dashboard
+- [ ] `6-member-03-events.mp4`: Events & RSVPs
+- [ ] `6-member-04-training.mp4`: Training & Certifications
+- [ ] `6-member-05-scheduling.mp4`: Scheduling, Shifts & Your Gear
+- [ ] `6-member-06-documents.mp4`: Documents, Directory & Elections
+- [ ] `6-member-07-profile.mp4`: Your Profile & Personal Settings
+- [ ] `6-member-08-your-scope.mp4`: Your Dashboard and Your Data
+- [ ] `6-member-09-hours-board.mp4`: The Hours Board
+- [ ] `6-member-10-knowledge-tests.mp4`: Online Knowledge Tests
+- [ ] `6-member-11-reimbursement.mp4`: Reimbursement Requests
+- [ ] `07-secretary-00-intro.mp4`: Introduction — The Administrative Backbone
+- [ ] `07-secretary-01-minutes.mp4`: Meeting Minutes
+- [ ] `07-secretary-02-publishing.mp4`: Adopting and Publishing Minutes
+- [ ] `07-secretary-03-suggestions.mp4`: Suggestion Boxes
+- [ ] `07-secretary-04-events.mp4`: Events and Attendance
+- [ ] `07-secretary-05-roster.mp4`: Member Roster Administration
+- [ ] `07-secretary-06-documents.mp4`: Document Management
+- [ ] `07-secretary-07-elections.mp4`: Elections, Messages and the Public Portal
+- [ ] `07-secretary-08-email-templates.mp4`: Email Templates
+- [ ] `07-secretary-09-weekly.mp4`: The Secretary's Weekly Workflow
+- [ ] `07-secretary-10-prompts-clear.mp4`: When a Prompt Clears Itself
+- [ ] `8a-rsvp-vertical.mp4`: RSVP in 30 Seconds
+- [ ] `8aa-email-footer-vertical.mp4`: Change Your Email Footer Once, Not Thirty-Five Times
+- [ ] `8ab-tell-the-truck-vertical.mp4`: You Used the Last One — Tell the Truck
+- [ ] `8ac-receive-stock-vertical.mp4`: Log a Whole Delivery in One Screen
+- [ ] `8ad-reorder-alert-vertical.mp4`: Why Your Reorder Alert Never Fired
+- [ ] `8ae-lots-aboard-vertical.mp4`: Three Boxes, Three Expiry Dates, One Bracket
+- [ ] `8af-room-qr-vertical.mp4`: Print a Room QR Code, and Know When It Stops Working
+- [ ] `8ah-claim-shift-vertical.mp4`: Claim a Shift in One Tap
+- [ ] `8ai-standing-shift-vertical.mp4`: Every Tuesday Night, Once
+- [ ] `8ak-seal-not-full-vertical.mp4`: The Seal Says Nothing Was Touched — Not That It's Full
+- [ ] `8al-watch-desk-printer-vertical.mp4`: Print the Roster at the Watch Desk
+- [ ] `8am-org-chart-vertical.mp4`: Who Do I Ask About This?
+- [ ] `8an-life-members-ballot-vertical.mp4`: The Ballot That Skipped the Life Members
+- [ ] `8ao-testing-module-vertical.mp4`: Where Did the Testing Checklist Go?
+- [ ] `8ap-check-template-vertical.mp4`: Build a Check Template in One List
+- [ ] `8aq-thread-colour-vertical.mp4`: Thread Colour on a Brass Plate
+- [ ] `8ar-suggestion-box-vertical.mp4`: A Suggestion Box Nobody Can Trace
+- [ ] `8as-label-room-vertical.mp4`: Label a Whole Storeroom in One Go
+- [ ] `8at-close-out-vertical.mp4`: Applicants Move When You Close the Event Out
+- [ ] `8au-whos-going-vertical.mp4`: Who's Going, and Your Place on the Waitlist
+- [ ] `8av-old-wording-vertical.mp4`: Your Old Email Wording Is Still There
+- [ ] `8aw-email-links-vertical.mp4`: Your Emailed Links Open Localhost
+- [ ] `8ax-email-choices-vertical.mp4`: Turn Off Just the Emails You Don't Need
+- [ ] `8ay-required-email-vertical.mp4`: Make an Optional Email Required
+- [ ] `8az-compliance-box-vertical.mp4`: Your Department Already Has a Compliance Box
+- [ ] `8b-compliance-vertical.mp4`: Are Your Certs Current?
+- [ ] `8ba-idea-board-vertical.mp4`: Vote on What Gets Done
+- [ ] `8bb-former-member-vertical.mp4`: Bring a Former Member Back
+- [ ] `8bc-hours-resubmit-vertical.mp4`: Hours Sent Back? Fix and Resubmit
+- [ ] `8bd-finalize-drill-vertical.mp4`: Did the Drill Count? Finalize It
+- [ ] `8be-public-form-vertical.mp4`: Your Public Form Asks Visitors to Sign In
+- [ ] `8bf-put-away-vertical.mp4`: Scan the Shelf, Then the Gear
+- [ ] `8bg-not-seen-vertical.mp4`: What Nobody Has Touched in Six Months
+- [ ] `8bi-sign-off-vertical.mp4`: An Applicant Is Waiting on Your Signature
+- [ ] `8bj-look-under-more-vertical.mp4`: Can't Find It? Look Under More
+- [ ] `8bk-gear-request-vertical.mp4`: You'll Hear Back About Your Gear Request
+- [ ] `8bl-leave-covers-vertical.mp4`: A Leave Covers Meetings and Shifts Together
+- [ ] `8bm-drill-time-vertical.mp4`: Your Weekly Drill Stays at 7 PM
+- [ ] `8bn-outside-shift-vertical.mp4`: Rode With Another Department? Log It
+- [ ] `8bo-new-badge-code-vertical.mp4`: Your Badge Has a New Code
+- [ ] `8bp-not-eligible-vertical.mp4`: "Not Eligible" Before You Tap
+- [ ] `8bq-held-offline-vertical.mp4`: Offline Items On Hold: Send As Me or Discard
+- [ ] `8br-sign-out-vertical.mp4`: Sign-Out Didn't Go Through
+- [ ] `8bs-late-recruit-vertical.mp4`: Added a Recruit Late? Decide the Classes They Missed
+- [ ] `8bt-waiting-on-vertical.mp4`: Who Is This Approval Waiting On?
+- [ ] `8bu-finalized-typo-vertical.mp4`: Fix a Typo on a Finalized Event
+- [ ] `8bv-checklist-advance-vertical.mp4`: Tick the Checklist, Then Advance
+- [ ] `8bw-hours-board-vertical.mp4`: Who Ran the Most Calls This Year?
+- [ ] `8bx-awaiting-review-vertical.mp4`: Your Written Test Is Waiting on an Officer
+- [ ] `8by-reimbursement-vertical.mp4`: Ask Before You Pay for That Class
+- [ ] `8bz-dark-mode-email-vertical.mp4`: Your Emails Follow Dark Mode
+- [ ] `8c-shift-swap-vertical.mp4`: Swap a Shift
+- [ ] `8ca-volunteer-setup-vertical.mp4`: Volunteers Arrive Before the Public
+- [ ] `8cb-short-links-vertical.mp4`: One Short Link for the Open House Flyer
+- [ ] `8cc-pause-recruitment-vertical.mp4`: Pause Recruitment Without Losing Applicants
+- [ ] `8cd-suspension-blocks-vertical.mp4`: Decide What a Suspension Blocks
+- [ ] `8ce-medical-clearance-seats-vertical.mp4`: Only Cleared Members in the Firefighter Seat
+- [ ] `8cf-book-your-physical-vertical.mp4`: Booked Your Physical? Put It In
+- [ ] `8cg-excuse-whole-series-vertical.mp4`: One Tap Excuses the Whole Series
+- [ ] `8ch-reporting-lines-vertical.mp4`: See Who Reports to Whom
+- [ ] `8ci-waiver-report-vertical.mp4`: Every Waiver Request in One Report
+- [ ] `8cj-required-for-duty-vertical.mp4`: Which Screenings Decide Who Rides
+- [ ] `8ck-support-page-vertical.mp4`: Turn On the Support Page
+- [ ] `8cl-my-screenings-vertical.mp4`: How Much Members See of Their Screenings
+- [ ] `8cm-shifts-you-can-open-vertical.mp4`: Why a Shift Isn't on Your Schedule
+- [ ] `8cn-preview-website-vertical.mp4`: Preview Your Website Before It Goes Live
+- [ ] `8co-who-sees-a-sheet-vertical.mp4`: Who Can See a Skill Sheet
+- [ ] `8cp-trainers-for-other-seats-vertical.mp4`: A Trainer for Your Rescue Swimmer Seat
+- [ ] `8cq-daily-clearance-digest-vertical.mp4`: Who Is Scheduled but Not Cleared
+- [ ] `8cr-cancel-or-delete-window-vertical.mp4`: Cancel a Store Window, or Delete It
+- [ ] `8cs-remove-a-campaign-vertical.mp4`: Remove a Campaign Entered by Mistake
+- [ ] `8ct-excluded-month-training-vertical.mp4`: Training Done This Month, With the Month Left Out
+- [ ] `8cu-withdraw-a-series-vertical.mp4`: Withdraw the Whole Series at Once
+- [ ] `8cv-elections-on-your-profile-vertical.mp4`: Can You Vote? Check Your Profile
+- [ ] `8cw-outreach-reminders-vertical.mp4`: Reminders Before and After an Outreach Event
+- [ ] `8cx-screen-reader-vertical.mp4`: Using the App With a Screen Reader
+- [ ] `8cy-hours-board-vertical.mp4`: Who Sees the Hours Board
+- [ ] `8cz-export-audit-log-vertical.mp4`: Export the Audit Log
+- [ ] `8d-qr-check-in-vertical.mp4`: QR Check-In
+- [ ] `8da-meeting-waiver-report-vertical.mp4`: Every Meeting Waiver in One Report
+- [ ] `8db-start-from-a-standard-vertical.mp4`: Start Your Screenings From NFPA 1582
+- [ ] `8dc-lists-that-fail-to-load-vertical.mp4`: When a List Won't Load
+- [ ] `8dd-report-to-google-sheets-vertical.mp4`: Send a Report to Google Sheets
+- [ ] `8de-postpone-an-event-vertical.mp4`: Postpone an Event, Keep the RSVPs
+- [ ] `8df-approving-donor-names-vertical.mp4`: Approve Donor Names Before They Go Public
+- [ ] `8dg-who-counts-toward-quorum-vertical.mp4`: Who Counts Toward Quorum
+- [ ] `8dh-record-a-refund-vertical.mp4`: Cancel a Paid Order, Then Record the Refund
+- [ ] `8di-seat-by-officer-override-vertical.mp4`: Seat a Member by Officer Override
+- [ ] `8dj-voting-on-a-phone-vertical.mp4`: Run the Vote From Your Phone
+- [ ] `8dk-skill-sheet-builder-problems-vertical.mp4`: When the Skill Sheet Won't Save
+- [ ] `8dl-hours-for-your-physical-vertical.mp4`: Admin Hours for Your Physical
+- [ ] `8dm-request-taken-by-phone-vertical.mp4`: A Request Taken by Phone
+- [ ] `8dn-grades-by-evaluator-vertical.mp4`: Spot the Evaluator Who Grades Everyone the Same
+- [ ] `8do-setting-goals-vertical.mp4`: Set Goals, Each With Its Own Date
+- [ ] `8dp-volunteer-for-outreach-vertical.mp4`: Volunteer for an Outreach Event
+- [ ] `8dq-decline-a-meeting-vertical.mp4`: Can't Make the Meeting? Ask in the RSVP
+- [ ] `8dr-hand-over-open-work-vertical.mp4`: Hand Over a Departing Evaluator's Work
+- [ ] `8ds-saved-event-needs-vertical.mp4`: Type Your Event Needs Once
+- [ ] `8dt-requests-on-the-attendance-list-vertical.mp4`: Members' Requests, Kept Off the Screen
+- [ ] `8du-review-history-vertical.mp4`: See a Member's Reviews Over the Years
+- [ ] `8dv-outreach-close-out-vertical.mp4`: Write Up How an Outreach Event Went
+- [ ] `8dw-naming-who-takes-a-step-vertical.mp4`: When the Only Captain Wrote the Review
+- [ ] `8dx-checked-in-after-the-start-vertical.mp4`: Checked In Late by an Officer
+- [ ] `8dy-applicant-screening-email-vertical.mp4`: Directions for an Applicant's Physical
+- [ ] `8dz-period-signed-pdfs-vertical.mp4`: Every Signed Review in One Download
+- [ ] `8e-election-vertical.mp4`: Run an Election
+- [ ] `8ea-campaign-on-public-website-vertical.mp4`: Put a Campaign on Your Website
+- [ ] `8eb-voter-rules-by-member-type-vertical.mp4`: Who May Vote, by Member Type
+- [ ] `8ec-screening-day-before-reminder-vertical.mp4`: The Reminder the Day Before a Physical
+- [ ] `8ed-self-evaluation-beside-vertical.mp4`: Their Self-Evaluation Beside Your Ratings
+- [ ] `8ee-rating-last-years-goals-vertical.mp4`: Rate Last Year's Goals
+- [ ] `8ef-meeting-attendance-page-vertical.mp4`: Who Came to Meetings, Before the Vote
+- [ ] `8eg-screening-day-of-reminder-vertical.mp4`: The Reminder on the Day of a Physical
+- [ ] `8eh-applicant-documents-vertical.mp4`: An Applicant's Documents
+- [ ] `8ei-donor-names-waiting-vertical.mp4`: Donor Names Waiting for Review
+- [ ] `8ej-history-stations-vertical.mp4`: Every Firehouse, Past and Present
+- [ ] `8ek-public-minutes-page-vertical.mp4`: Put Your Minutes on the Website
+- [ ] `8el-public-history-pages-vertical.mp4`: Put Your History on the Website
+- [ ] `8em-applicant-physicals-page-vertical.mp4`: When an Applicant's Physicals Link Stops Working
+- [ ] `8en-asking-to-be-excused-vertical.mp4`: Can't Make Training? Ask to Be Excused
+- [ ] `8eo-signing-in-a-walk-in-vertical.mp4`: Sign In a Walk-In Yourself
+- [ ] `8ep-asking-for-more-information-vertical.mp4`: Ask Before You Decide a Waiver
+- [ ] `8eq-who-tapped-a-card-vertical.mp4`: Who Tapped a Card
+- [ ] `8er-undecided-requests-close-vertical.mp4`: When Nobody Decides a Waiver
+- [ ] `8es-removing-an-attachment-vertical.mp4`: Remove a File From a Training Record
+- [ ] `8et-requests-from-the-chief-vertical.mp4`: When the Chief Asks to Be Excused
+- [ ] `8eu-pausing-a-pattern-vertical.mp4`: Pause a Shift Pattern
+- [ ] `8ev-finding-the-requests-you-decide-vertical.mp4`: Find the Requests You Decide
+- [ ] `8ew-who-runs-attendance-vertical.mp4`: Run Your Own Event's Attendance
+- [ ] `8ex-copying-decisions-to-positions-vertical.mp4`: Copy Waiver Decisions to Your Captains
+- [ ] `8ey-managing-id-cards-vertical.mp4`: Manage Every ID Card at Once
+- [ ] `8ez-using-a-passkey-vertical.mp4`: Sign In With a Passkey
+- [ ] `8f-new-member-vertical.mp4`: Add a New Member
+- [ ] `8fa-leave-reminders-vertical.mp4`: When a Leave Is Ending
+- [ ] `8fb-declined-and-not-asked-vertical.mp4`: Declined, but Not Excused
+- [ ] `8fc-cancelling-an-order-vertical.mp4`: Cancel an Order That Won't Be Filled
+- [ ] `8fd-an-elections-page-vertical.mp4`: An Election's Page, Section by Section
+- [ ] `8fe-screening-reminder-emails-vertical.mp4`: When a Medical Screening Falls Due
+- [ ] `8ff-course-links-vertical.mp4`: Training Records That Name No Course
+- [ ] `8fg-website-events-page-vertical.mp4`: Your Events on the Public Website
+- [ ] `8fh-outreach-volunteers-vertical.mp4`: Volunteers for an Event You Created
+- [ ] `8fi-months-on-leave-vertical.mp4`: How Months on Leave Count
+- [ ] `8fj-website-news-posts-vertical.mp4`: News Posts on Your Public Website
+- [ ] `8fk-moving-an-excused-event-vertical.mp4`: Excused, Then the Drill Moved
+- [ ] `8fl-website-join-page-vertical.mp4`: A Join Page on Your Public Website
+- [ ] `8fm-reading-a-requirement-card-vertical.mp4`: Reading a Requirement Card
+- [ ] `8fn-waived-meeting-voting-rule-vertical.mp4`: A Waived Meeting and the Voting Rule
+- [ ] `8fo-grading-by-section-vertical.mp4`: Graded by Section
+- [ ] `8fp-website-address-vertical.mp4`: Your Public Website's Address
+- [ ] `8fq-articles-vertical.mp4`: Write Your Department's History
+- [ ] `8g-two-factor-vertical.mp4`: Turn On Two-Factor
+- [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
+- [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
+- [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
+- [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
+- [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
+- [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
+- [ ] `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
+- [ ] `8r-push-vertical.mp4`: Department Alerts on Your Lock Screen
+- [ ] `8s-bottom-bar-vertical.mp4`: Everything's Within Thumb Reach
+- [ ] `8t-csv-import-vertical.mp4`: Fix the Whole CSV Before You Import
+- [ ] `8u-quiet-import-vertical.mp4`: Don't Email Sixty People a Password by Accident
+- [ ] `8v-cant-delete-vertical.mp4`: Can't Delete This Member? Here's Why
+- [ ] `8w-officer-signature-vertical.mp4`: Sign Your Notices With the Right Officer's Name
+- [ ] `8x-own-file-vertical.mp4`: An Applicant Can't Read Their Own File
+- [ ] `8y-freshness-vertical.mp4`: Taken Within the Last 180 Days
+- [ ] `8z-course-ids-vertical.mp4`: Your Course Requirement Shows Everyone Incomplete
+- [ ] `09-pipelines-officer-01-enrolling.mp4`: What a Pipeline Is, and Enrolling Members
+- [ ] `09-pipelines-officer-02-progress.mp4`: How Progress Updates, and Moving Members Through Phases
+- [ ] `09-pipelines-officer-03-recert.mp4`: Recertification Cycles, and Fixing Mistakes
+- [ ] `09-pipelines-officer-04-alerts.mp4`: Alerts, Expired Enrollments, and Your Pipeline Routine
+- [ ] `09-pipelines-officer-05-training-seats.mp4`: Training Shifts: A Seat for the Driver Candidate
+- [ ] `10-pipelines-01-progress.mp4`: Your Pipeline & Where You Stand
+- [ ] `10-pipelines-02-automatic.mp4`: What Moves Your Progress
+- [ ] `10-pipelines-03-pace.mp4`: Staying on Pace, and Moving Forward
+- [ ] `11-build-01-program.mp4`: Templates, Program Info, and Phases
+- [ ] `11-build-02-requirements.mp4`: Adding and Linking Requirements
+- [ ] `11-build-03-launch.mp4`: Milestones, Create, and Enroll Your First Class
+- [ ] `11-build-04-rules.mp4`: Recertification, Prerequisites, and Reminders
+- [ ] `12-elections-01-setup.mp4`: Election Settings and a New Election
+- [ ] `12-elections-02-ballot.mp4`: Building the Ballot and Adding Candidates
+- [ ] `12-elections-03-voters.mp4`: Who Can Vote, Test Ballots and Opening the Election
+- [ ] `12-elections-04-voting.mp4`: The Voting Experience
+- [ ] `12-elections-05-proxy-monitor.mp4`: Proxy Voting and Watching the Vote
+- [ ] `12-elections-06-results.mp4`: Closing, Results and Quorum
+- [ ] `12-elections-07-runoffs.mp4`: Runoffs
+- [ ] `12-elections-08-auditing.mp4`: Auditing: Integrity, Forensics and Disputes
+- [ ] `12-elections-09-nominations.mp4`: Nominations: Let the Membership Build the Ballot
+- [ ] `12-elections-10-paper.mp4`: Paper Ballots, Attestation and the Printable Ballot
+- [ ] `12-elections-11-automation.mp4`: Automation, Ties, Write-Ins and Certification
+- [ ] `12-elections-12-ties.mp4`: Ties: Ranked Choice and Motions
+- [ ] `12a-why-cant-vote-vertical.mp4`: Why Can't This Member Vote?
+- [ ] `12b-test-ballots-vertical.mp4`: Test Ballots: Practice Without Polluting the Results
+- [ ] `12c-closed-early-vertical.mp4`: Closed Early? Your Results Are Already Out
+- [ ] `12d-vote-receipt-vertical.mp4`: Your Vote Receipt: Proof Without Exposure
+- [ ] `12e-proxy-vertical.mp4`: Proxy Voting in Under a Minute
+- [ ] `12f-runoffs-vertical.mp4`: Nobody Won: Automatic Runoffs
+- [ ] `12g-quorum-vertical.mp4`: Quorum: Making Elections Count
+- [ ] `12h-no-reopen-vertical.mp4`: Why You Can't Reopen a Closed Election
+- [ ] `12i-disputed-vertical.mp4`: Investigating a Disputed Election
+- [ ] `12j-voting-method-vertical.mp4`: Choosing a Voting Method
+- [ ] `12k-pre-meeting-package-vertical.mp4`: The Pre-Meeting Package
+- [ ] `12l-paper-attest-vertical.mp4`: Why Isn't My Paper Batch Counting? Attestation
+- [ ] `12m-accept-nomination-vertical.mp4`: Nominated? You Have to Accept
+- [ ] `12n-runs-itself-vertical.mp4`: The Election That Runs Itself
+- [ ] `12o-tie-rule-vertical.mp4`: Ties: Decide the Rule Before the Vote
+- [ ] `12p-merge-write-ins-vertical.mp4`: Three Spellings, One Candidate: Merging Write-Ins
+- [ ] `12q-certified-results-vertical.mp4`: The Certified Results Package
+- [ ] `13-store-01-setup.mp4`: Setting Up the Store
+- [ ] `13-store-02-catalog.mp4`: The Catalog
+- [ ] `13-store-03-windows.mp4`: Order Windows
+- [ ] `13-store-04-member.mp4`: Ordering and Paying
+- [ ] `13-store-05-orders.mp4`: Working the Orders
+- [ ] `13-store-06-paypal.mp4`: Letting PayPal Do It For You
+- [ ] `13-store-07-vendor.mp4`: Closing the Window and Calling the Vendor
+- [ ] `13-store-08-workflow-counts.mp4`: Counts That Open the Queue
+- [ ] `13-store-09-open-banner.mp4`: The Ordering Is Open Banner
+- [ ] `13a-pay-from-phone-vertical.mp4`: Pay Your Store Order From Your Phone
+- [ ] `13b-no-zelle-button-vertical.mp4`: Why There's No Zelle Button
+- [ ] `13c-sent-not-paid-vertical.mp4`: "I've Sent Payment" Doesn't Mean Paid
+- [ ] `13d-close-the-window-vertical.mp4`: Close a Window, Get Your Vendor Order
+- [ ] `13e-paypal-marks-paid-vertical.mp4`: Let PayPal Mark Your Orders Paid
+- [ ] `13f-two-statuses-vertical.mp4`: Paid But Not Ordered — Why Two Statuses
+- [ ] `13g-unpaid-rule-vertical.mp4`: Your Department's Rule on Unpaid Orders
+- [ ] `13h-record-how-paid-vertical.mp4`: They Said Venmo and Paid Cash — Record It Right
+- [ ] `13i-tell-vendor-members-vertical.mp4`: Tell the Vendor, Tell the Members, One Click
+- [ ] `13j-nine-emails-vertical.mp4`: The Nine Emails Your Store Sends
+- [ ] `13k-preview-email-vertical.mp4`: Preview Your Store Email Before You Send It
+- [ ] `13l-test-to-me-vertical.mp4`: Mail Yourself a Test Before Anyone Else Gets It
+- [ ] `13m-rewrite-store-email-vertical.mp4`: Rewrite What Your Store Emails Say
+- [ ] `13n-reworded-never-arrived-vertical.mp4`: Why Your Reworded Email Never Arrived
+- [ ] `14-cohorts-01-syllabus.mp4`: Building the Syllabus
+- [ ] `14-cohorts-02-generate.mp4`: Generating a Cohort
+- [ ] `14-cohorts-03-changes.mp4`: When Plans Change
+- [ ] `14-cohorts-04-gotchas.mp4`: Three Things That Trip People Up
+- [ ] `15-skills-01-sheet.mp4`: Building a Skill Sheet
+- [ ] `15-skills-02-running.mp4`: Running an Evaluation
+- [ ] `15-skills-03-validate.mp4`: The Officer's Signature
+- [ ] `15-skills-04-conflict.mp4`: Two People, One Test
+- [ ] `15-skills-05-visibility.mp4`: Who Sees the Result
+- [ ] `15-skills-06-release.mp4`: Who Else, and Releasing One
+- [ ] `15-skills-07-withdraw.mp4`: When a Result Shouldn't Stand
+- [ ] `15-skills-08-practice.mp4`: Practice Tests
+- [ ] `15-skills-09-member.mp4`: What the Member Sees
+- [ ] `15-skills-10-snapshot.mp4`: The Bug Worth Knowing About
+- [ ] `15-skills-11-no-signal.mp4`: No Signal
+- [ ] `15a-my-results-vertical.mp4`: Your Skills Test Results Are on My Training Now
+- [ ] `15b-void-cancel-delete-vertical.mp4`: Void, Cancel, Delete: Which One?
+- [ ] `15c-deliver-in-person-vertical.mp4`: Deliver a Failure in Person
+- [ ] `15d-scores-only-vertical.mp4`: Your Notes Aren't Always for the Candidate
+- [ ] `15e-autosave-vertical.mp4`: Stop Losing Scoring When Your Phone Locks
+- [ ] `15f-seven-hours-vertical.mp4`: Why Your Old Test Says Seven Hours
+- [ ] `15g-snapshot-vertical.mp4`: Editing a Skill Sheet Used to Rewrite Old Scorecards
+- [ ] `15h-practice-vertical.mp4`: Any Member Can Run a Practice Test
+- [ ] `15i-any-member-examines-vertical.mp4`: You Don't Have to Be an Officer to Run a Skills Test
+- [ ] `15j-not-your-own-vertical.mp4`: You Can't Sign Off Your Own Skills Test
+- [ ] `15k-deduct-not-fail-vertical.mp4`: A Lost Point Is Not a Failed Test
+- [ ] `16-compliance-01-forecast.mp4`: Compliance Reporting: the Forecast
+- [ ] `16-compliance-02-configure.mp4`: Defining Compliance
+- [ ] `16-compliance-03-reports.mp4`: Compliance Reports
+- [ ] `16-compliance-04-qualifications.mp4`: Department Qualifications
+- [ ] `16-compliance-05-monthly-emails.mp4`: Monthly Training Emails
+- [ ] `16-compliance-06-withdraw.mp4`: Withdrawing a Qualification
+- [ ] `16-reports-00-completion.mp4`: Shift Completion Reports and Skill Scoring
+- [ ] `16-reports-01-batch.mp4`: Batch Review of Shift Reports
+- [ ] `16-training-00-cold-open.mp4`: Where We Left Off
+- [ ] `16-training-01-events.mp4`: Training Events
+- [ ] `16-training-02-external.mp4`: External Training
+- [ ] `16-training-03-links.mp4`: Linking a Session to a Program
+- [ ] `16-training-04-evaluations.mp4`: Member Performance Evaluations
+- [ ] `16-training-05-workflow.mp4`: The Training Officer's Workflow
+- [ ] `16-training-06-wrap-up.mp4`: What to Watch Next
+- [ ] `16-training-07-knowledge-tests.mp4`: Online Knowledge Tests
+- [ ] `16-training-08-test-records.mp4`: Test Records
+
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
 - `01-install-01-quick-install.mp4`: What You Need and the One-Line Install

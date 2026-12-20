@@ -163,6 +163,18 @@ def test_catalog_lists_every_file_and_its_placements(repo: Path) -> None:
     assert "2 videos, 1 with a link." in catalog
 
 
+def test_catalog_shows_which_generated_files_are_uploaded(repo: Path) -> None:
+    _links(repo, "8bo-new-badge-code,ZyXwVuTsRqP\n")
+    pv.run(repo, check=False)
+    catalog = (repo / "docs" / "VIDEOS.md").read_text()
+    status = catalog.split("## Generated so far\n", 1)[1].split("\n## ", 1)[0]
+    assert "- [ ] `03-admin-15-id-cards.mp4`: Managing ID Cards\n" in status
+    assert (
+        "- [x] `8bo-new-badge-code-vertical.mp4`: Your Badge [New]"
+        " ([ZyXwVuTsRqP](https://youtu.be/ZyXwVuTsRqP))\n"
+    ) in status
+
+
 def test_site_page_embeds_only_linked_videos_and_keeps_its_intro(repo: Path) -> None:
     pv.run(repo, check=False)
     site = (repo / "docs-site" / "content" / "videos.md").read_text()

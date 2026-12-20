@@ -214,7 +214,8 @@ empty marker pair, invisible on GitHub and on the docs site:
 [`placements.json`](./placements.json) says which headings each video goes
 under, and [`place_videos.py`](./place_videos.py) writes the markers, the
 catalog at [`docs/VIDEOS.md`](../docs/VIDEOS.md) and the generated part of the
-docs site's Videos page. Run it after adding a video or changing a placement:
+docs site's Videos page. The catalog opens with **Generated so far**, a
+checklist of every rendered file by name, ticked once it has a YouTube link. Run it after adding a video or changing a placement:
 
 ```bash
 python3 video-production/place_videos.py

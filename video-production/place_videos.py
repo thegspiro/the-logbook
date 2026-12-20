@@ -273,7 +273,7 @@ def catalog(
     placements: dict[str, list[tuple[str, str]]],
     links: dict[str, str],
 ) -> str:
-    """docs/VIDEOS.md: every video, its file, where it is placed, and its link."""
+    """docs/VIDEOS.md: every rendered video, whether it is uploaded, and where it is placed."""
     where: dict[str, list[str]] = {}
     for file, entries in placements.items():
         for heading, vid in entries:
@@ -306,10 +306,27 @@ def catalog(
         "(`<id>-horizontal.mp4` is the same short in 16:9).",
         "",
         f"{len(videos)} videos, {sum(1 for v in videos if v in links)} with a link.",
+        "",
+        "## Generated so far",
+        "",
+        "Every file below has been rendered; a video is listed here once its",
+        "`shots.json` is committed. A ticked box has been uploaded and carries its",
+        "YouTube link; an empty one is still to upload.",
+        "",
     ]
     series: dict[str, list[Video]] = {}
     for video in videos.values():
         series.setdefault(video.script or video.series, []).append(video)
+    for script in sorted(series):
+        for video in series[script]:
+            link = links.get(video.id)
+            if link:
+                out.append(
+                    f"- [x] `{video.file}`: {video.title}"
+                    f" ([{link}](https://youtu.be/{link}))"
+                )
+            else:
+                out.append(f"- [ ] `{video.file}`: {video.title}")
     for script in sorted(series):
         group = series[script]
         name = Path(script).name if script else "Other"
