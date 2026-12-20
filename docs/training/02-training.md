@@ -3052,7 +3052,10 @@ session is mandatory for, on the **Settings** step:
 - A requirement no member type stands for — one for administrative or honorary
   members, a membership type with no tier on your ladder, or one scoped only by
   rank or position — is named in the note with the reason, and adds nothing.
-  If nothing ticked maps, **Mandatory for** is left as it was.
+  So is one that grades no member at all: a requirement with no member
+  categories, ranks or positions set, or one that is no longer active.
+  If nothing ticked maps, **Mandatory for** is left as it was, and the note
+  saying it was not pre-filled sits above **Mandatory for** instead of under it.
 - Ticking requirements never ticks **Mandatory attendance** itself. The
   suggestion is written in when it is ticked, or the moment you tick it.
 - Once you change **Mandatory for** yourself, the ticks stop changing it.
