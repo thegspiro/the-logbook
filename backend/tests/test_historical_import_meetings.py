@@ -948,6 +948,30 @@ class TestDepartmentTimezone:
             JAN,
         ]
 
+    async def test_a_long_shift_does_not_tie_two_evenings_together(self, db_session):
+        # Shifts from 00:30 to 21:00 UTC: column mode dates them by their
+        # start, the Eastern evening before; the schedule reads them at its
+        # 20:00 UTC window, that afternoon. Those are two meetings, and the
+        # first one made does not stand for the second.
+        rows = [f"{vid},{JAN},0030,2100,20.5,1,{vid}" for vid in ("101", "102", "103")]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"mode": "column", "column": "BusinessMeeting"},
+        )
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), {"mode": "schedule"}
+        )
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert counts["meetings_created"] == 1
+        assert [m.meeting_date for m in await _meetings(db_session, org)] == [
+            JAN - timedelta(days=1),
+            JAN,
+        ]
+
     async def test_a_new_department_timezone_does_not_make_the_meeting_twice(
         self, db_session
     ):
