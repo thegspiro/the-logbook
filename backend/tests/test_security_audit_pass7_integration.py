@@ -161,6 +161,9 @@ async def test_export_row_recomputes_to_its_stored_hash(db_session):
         db_session, "p7_export", "audit", "info", {"a": 1}, user_id=user.id
     )
     await audit_logger.seal_pending(db_session, batch_size=100000)
+    # The export reads the reader's permissions; the request's own user is
+    # loaded with its positions, which a lazy load cannot fetch here.
+    await db_session.refresh(user, ["positions"])
 
     out = await export_audit_logs(
         request=_request(),
