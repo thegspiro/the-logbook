@@ -1752,3 +1752,89 @@ class TestTheWaitlistServesOnlyTheAudience:
 
         assert promoted is not None
         assert str(promoted.user_id) == department.people["trustee"]
+
+
+async def _board_hours(db_session, department):
+    from app.models.admin_hours import (
+        AdminHoursCategory,
+        AdminHoursEntry,
+        AdminHoursEntryMethod,
+        AdminHoursEntryStatus,
+    )
+
+    category = AdminHoursCategory(organization_id=department.org_id, name="Meetings")
+    db_session.add(category)
+    await db_session.flush()
+    for event_id, title in (
+        (department.restricted_id, BOARD_MEETING),
+        (None, OPEN_DRILL),
+    ):
+        db_session.add(
+            AdminHoursEntry(
+                organization_id=department.org_id,
+                user_id=department.people["trustee"],
+                category_id=category.id,
+                clock_in_at=department.start,
+                clock_out_at=department.start + timedelta(hours=1),
+                duration_minutes=60,
+                description=title,
+                entry_method=AdminHoursEntryMethod.MANUAL,
+                status=AdminHoursEntryStatus.APPROVED,
+                source_event_id=event_id,
+            )
+        )
+    await db_session.flush()
+
+
+class TestAdminHoursHideRestrictedTitles:
+    async def test_the_hours_list_masks_the_meeting_title(self, db_session, department):
+        from app.core.event_audience import PRIVATE_MEETING_TITLE
+        from app.services.admin_hours_service import AdminHoursService
+
+        await _board_hours(db_session, department)
+        outsider = _caller(
+            department.org_id, department.people["outsider"], ["admin_hours.manage"]
+        )
+        with as_viewer(outsider):
+            entries, total = await AdminHoursService(db_session).list_all_entries(
+                department.org_id
+            )
+
+        assert total == 2
+        assert sorted(e["description"] for e in entries) == sorted(
+            [PRIVATE_MEETING_TITLE, OPEN_DRILL]
+        )
+
+    async def test_the_audience_reads_the_title(self, db_session, department):
+        from app.services.admin_hours_service import AdminHoursService
+
+        await _board_hours(db_session, department)
+        trustee = _caller(
+            department.org_id, department.people["trustee"], ["admin_hours.manage"]
+        )
+        with as_viewer(trustee):
+            entries, _ = await AdminHoursService(db_session).list_all_entries(
+                department.org_id
+            )
+
+        assert sorted(e["description"] for e in entries) == sorted(
+            [BOARD_MEETING, OPEN_DRILL]
+        )
+
+    async def test_the_csv_masks_the_meeting_title(self, db_session, department):
+        from app.core.event_audience import PRIVATE_MEETING_TITLE
+        from app.services.admin_hours_service import AdminHoursService
+
+        await _board_hours(db_session, department)
+        outsider = _caller(
+            department.org_id, department.people["outsider"], ["admin_hours.manage"]
+        )
+        with as_viewer(outsider):
+            chunks = await AdminHoursService(db_session).stream_entries_csv(
+                department.org_id
+            )
+            text = "".join([chunk async for chunk in chunks])
+
+        assert BOARD_MEETING not in text
+        assert PRIVATE_MEETING_TITLE in text
+        assert OPEN_DRILL in text

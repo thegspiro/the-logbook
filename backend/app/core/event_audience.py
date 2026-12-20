@@ -36,7 +36,7 @@ from typing import Any, Optional
 
 from sqlalchemy import ColumnElement, and_, event, exists, func
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import or_
+from sqlalchemy import literal, or_
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
 from app.models.attendance_waiver import AttendanceWaiverRequest
@@ -263,6 +263,16 @@ def not_from_restricted_event(event_id: Any) -> ColumnElement[bool]:
         event_id.is_(None),
         ~exists().where(linked.c.id == event_id, linked.c.is_restricted.is_(True)),
     )
+
+
+def hidden_from_viewer(event_id: Any) -> ColumnElement[bool]:
+    """A row copied from event ``event_id`` that the current viewer may not
+    see, for a reader that keeps the row (a member's hours or credit stand)
+    and masks what it copied (the event's title). False with no viewer."""
+    viewer = _viewer.get()
+    if viewer is None or viewer.sees_all:
+        return literal(False)
+    return ~linked_event_visible(event_id, viewer.user_id)
 
 
 def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:

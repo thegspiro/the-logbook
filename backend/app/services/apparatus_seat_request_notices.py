@@ -228,11 +228,11 @@ async def _tell_members(
     }
     audience = EventAudienceService(db)
     outside: set[tuple[str, str]] = set()
-    for event in events.values():
-        if event.is_restricted:
-            asked = [d.user_id for d in decisions if d.event_id == str(event.id)]
-            kept = set(await audience.keep_audience(event, asked))
-            outside |= {(str(event.id), u) for u in asked if u not in kept}
+    for restricted in events.values():
+        if restricted.is_restricted:
+            asked = [d.user_id for d in decisions if d.event_id == str(restricted.id)]
+            kept = set(await audience.keep_audience(restricted, asked))
+            outside |= {(str(restricted.id), u) for u in asked if u not in kept}
     sent = 0
     for decision in decisions:
         member = people.get(decision.user_id)
