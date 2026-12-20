@@ -70,6 +70,7 @@ vi.mock('react-hot-toast', () => ({
 import { renderWithRouter } from '../../test/utils';
 import EventVolunteerSignupCard from './EventVolunteerSignupCard';
 import type { EventVolunteerSeatBoard } from '../../types/event';
+import { toLocalISODate } from '../../utils/dateFormatting';
 
 const board = (overrides: Partial<EventVolunteerSeatBoard> = {}): EventVolunteerSeatBoard => ({
   shift_id: 'shift-7',
@@ -219,13 +220,18 @@ describe('EventVolunteerSignupCard', () => {
         my_role_label: 'Educator',
       })
     );
+    // A week out, read as the test runs: an offer is refused once the shift
+    // has started, so a fixed date turned this test red the day it passed.
+    const start = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    start.setUTCHours(15, 0, 0, 0);
+    const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
     getShift.mockReset();
     getShift.mockResolvedValue({
       id: 'shift-7',
       organization_id: 'org',
-      shift_date: '2026-12-20',
-      start_time: '2026-12-20T15:00:00Z',
-      end_time: '2026-12-20T18:00:00Z',
+      shift_date: toLocalISODate(start, 'UTC'),
+      start_time: start.toISOString(),
+      end_time: end.toISOString(),
       is_outreach: true,
       positions: [{ position: 'volunteer', required: true }],
       attendee_count: 1,
