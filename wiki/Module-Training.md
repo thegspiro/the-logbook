@@ -282,6 +282,9 @@ fall short. Certification-style requirements now match records by the stored
 
 ### Types, frequency and targeting
 
+<!-- video: 8ft-attend-a-share-of-drills-vertical.mp4 -->
+<!-- /video -->
+
 A requirement has a `requirement_type` (hours, courses, certification, shifts,
 calls, skills_evaluation, checklist, knowledge_test, evaluated_shifts,
 transports, refusals, evaluated_calls, session_attendance), a `frequency` (annual,

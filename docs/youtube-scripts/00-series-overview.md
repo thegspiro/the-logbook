@@ -313,6 +313,8 @@ services.
 | 8fq | Write Your Department's History                                                        | Standalone    |
 | 8fr | Keep the Department's Papers                                                           | Standalone    |
 | 8fs | The Trucks and Days That Made Us                                                       | Standalone    |
+| 8ft | Attend 60% of the Drills                                                               | Standalone    |
+| 8fu | See Last Year's Review While You Write This One                                        | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

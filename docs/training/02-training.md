@@ -1921,6 +1921,9 @@ calls on evaluations; neither counts the other's. See
 
 ### Session Attendance — Attend a Share of the Linked Drills _(2026-11-04)_
 
+<!-- video: 8ft-attend-a-share-of-drills-vertical.mp4 -->
+<!-- /video -->
+
 Use a **Session Attendance** requirement when the rule is "attend 60% of the
 department's drills", not a number of hours. It counts sessions, so a two-hour
 drill and a four-hour drill count the same.
@@ -7758,6 +7761,9 @@ and calibration steps are not moved from **Deleted account**; a step with
 nobody named follows its position.
 
 ### The last review _(2026-11-20)_
+
+<!-- video: 8fu-the-last-review-vertical.mp4 -->
+<!-- /video -->
 
 When a member has an earlier finalized evaluation on the same form (any
 version) for a period that ended before this one began, the evaluation page

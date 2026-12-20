@@ -10893,3 +10893,171 @@ camera; in the app they go through the History overview's **Events** and
 it is the app's text and is on screen for the fleet shot. No QR code, phone
 number or URL is on screen. Narration runs about 46 seconds; the short
 runs 64 with the actions and the end card.]**
+
+---
+
+## SHORT 8FT: Attend 60% of the Drills
+
+**Length:** 58 seconds
+**Extracted From:** Standalone (the handbook's "Session Attendance — Attend a
+Share of the Linked Drills" (2026-11-04), Training)
+**Audience:** Training officers who set drill-attendance rules; members who
+read their attendance on My Training
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **Training Administration → Curriculum →
+Requirements**, with **Use Template** and **Create Requirement**.]**
+
+> "When the rule is to attend sixty percent of the drills, not a number of
+> hours, use a Session Attendance requirement."
+
+**[0:07 — SCREEN: **Create Requirement**: the name "Company Drill
+Attendance" typed, **Requirement Type** changed from **Hours** to **Session
+Attendance**. **Training Type** and **Required Hours** leave the form.]**
+
+> "Create a requirement, and set Requirement Type to Session Attendance.
+> Training Type goes away, because this type counts sessions."
+
+**[0:15 — SCREEN: **Sessions to Attend (%)**, required, with 60 typed.]**
+
+> "Enter Sessions to Attend, as a percentage. A two-hour drill and a four-hour
+> drill count the same."
+
+**[0:21 — SCREEN: The help text under it: "Of the training sessions linked to
+this requirement and held in the period. Link sessions when you create them or
+from their event pages; sessions not linked are optional. A waiver or leave
+covering a session's day excuses the member from it." **Allow the Chief to
+override it for a member** is left unticked.]**
+
+> "Only sessions linked to it count. Tick it under Counts toward attendance
+> when you create a drill. Sessions not linked are optional."
+
+**[0:29 — SCREEN: **Create Requirement**, and "Requirement created".]**
+
+> "Tap the Create Requirement button."
+
+**[0:33 — SCREEN: **My Training → Training Requirements**: the **Company
+Drill Attendance** card reads **2/3 sessions**, a two-thirds bar, "Annual" and
+"Due: 12/31/2026 (107 days)", not **Complete**.]**
+
+> "On My Training, the card counts sessions. Five linked drills were held this
+> year, and sixty percent of five is three, so it reads two of three."
+
+**[0:43 — SCREEN: Hold on the card.]**
+
+> "A drill counts once its attendance is finalized. Drills before a member
+> joined, or on a day a waiver or leave covers, are not charged."
+
+**Production:** new footage. Needs **training.manage** for the requirement
+form (`RequirementModal`, `POST /training/requirements` with
+`required_attendance_pct` and `allows_chief_override`), and a member's My
+Training (`GET /training/module-config/my-training`, drawn by
+`RequirementDetailCard` with the `sessions` unit from
+`utils/requirementUnits.ts`). The rule is
+`training_compliance.tally_session_attendance`: a linked session counts once
+it is finalized and not cancelled (`load_held_sessions`), not before the
+member's join date, not on a day a waiver or leave excuses unless the member
+attended, and the member needs the percentage of the sessions charged,
+rounded up (`_sessions_needed`). Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ft-attend-a-share-of-drills`).
+Filmed as planned, as a training officer, with the date fixed at September 15,
+2026. The capture asserts the whole create body `RequirementModal` sends
+(`requirement_type: "session_attendance"`, `required_attendance_pct: 60`,
+`allows_chief_override: false`, every other type's target null) and that the
+form drops **Training Type** and never shows **Required Hours**. The card is
+the backend's own: the short's `attendance_card.py` runs
+`TrainingService.evaluate_requirement_detail` in memory, as the my-training
+endpoint does, over five linked drills held in 2026 (two attended) for a
+member who joined in 2023, and the capture asserts 2 of 3 sessions, not met.
+The officer's own My Training is shown, loaded off camera. The saved
+requirement's card on the Requirements list is not shown: its type badge reads
+the raw value "session_attendance", because `getRequirementTypeLabel` in
+`TrainingRequirementsPage.tsx` has no case for the type, and its details list
+no attendance percentage. The handbook's quoted refusal ("Attendance
+percentage must be set for a session attendance requirement") is not the
+form's text, which is "Enter the share of linked sessions to attend."; and its
+"With no linked session held yet in the period, or every one excused, the
+requirement reads met" is out of date: with none held the card reads **No
+sessions held yet** and is not graded, and with every one excused it counts as
+met but reads **Excused** (owner decision 2026-12-01). Not shown: linking a
+drill under **Counts toward attendance**, the event badge, the Compliance
+Matrix and the Chief's override. No QR code, phone number or URL is on
+screen. Narration runs about 52 seconds, 58 with the end card.]**
+
+---
+
+## SHORT 8FU: See Last Year's Review While You Write This One
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "The last review"
+(2026-11-20), Training)
+**Audience:** Officers who write members' evaluations
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: This year's annual review of a member, the evaluator's
+draft open under **Your evaluation**; scroll past the form to **Steps** and
+the **Last review** card beneath them.]**
+
+> "Writing this year's review? When the member has a finalized review on the
+> same form from an earlier period, a Last review card appears under the
+> steps."
+
+**[0:10 — SCREEN: The card's first lines: last year's period and dates,
+**Overall: Exceeds expectations**, then **Operational performance** at
+**Exceeds expectations** (the evaluator's grade; the rating calculates
+Meets) and **Professionalism** at **Meets expectations**.]**
+
+> "It shows that review's period and the grades as they stood: the overall,
+> and each section, at the evaluator's grade where they changed the
+> calculated one."
+
+**[0:20 — SCREEN: **Goals set then**: "Goals for the coming year, goal 1",
+its text and **Target:** date, then goal 2 with no target.]**
+
+> "Under Goals set then are the goals it set, with any target date, so this
+> year's review can say whether they were met."
+
+**[0:27 — SCREEN: Up to the form's **Progress since the last review**; type
+how the goals went; **Save draft**.]**
+
+> "Note in this year's review how they went, then save your draft."
+
+**[0:36 — SCREEN: Back at the card, tap **Open the last review**; last
+year's review opens, finalized.]**
+
+> "Open the last review takes you to it, to read the whole thing."
+
+**[0:40 — SCREEN: Last year's review, its Development section and overall
+grade.]**
+
+> "You see the card only if you could open that review yourself, and it is
+> left off the PDF, which records this review alone."
+
+**Production:** new footage. Needs **evaluations.conduct**, a sectioned form
+with a Goals item, and a finalized review of the same member on that form for
+an earlier period that the viewer may open (here, one they wrote themselves).
+The card comes from `previous_review_summary` in
+`backend/app/services/evaluation_service.py`, read through `detail` as the
+viewer (`_previous_review`), and is drawn by `PreviousReviewPanel.tsx`.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fu-the-last-review`). On a
+phone the side column follows the form, so the card sits _under_ the steps,
+not beside them as on a wider screen, and the narration says so. The form is
+graded by section (Operational performance 60%, Professionalism 40%) with an
+ungraded Development section holding a narrative item, **Progress since the
+last review**, and **Goals for the coming year**. Last year's part rated
+Fireground skills Meets and regraded the section to Exceeds with a reason, so
+the card shows the override rather than the calculated grade; the overall
+(3.6 of 5) reads Exceeds. The card, last year's grades and this year's live
+grades are the backend's own (`previous_review_summary`, `grade_content`,
+the grades endpoint), run by `last_review_backend.py`; every served detail is
+validated as `EvaluationDetail` and the draft as `PartWrite` with the save's
+checks. The capture asserts the one write, `PUT
+/evaluations/ev-<year>-dunmore/parts/evaluator`, carries the typed progress
+text with the ratings and next year's goal unchanged and no section grade,
+and that the opened review shows no card of its own (`include_previous` is
+False there). The planned "Write how they went" was heard as "Despite how
+they went" in the full render, so the line says "Note". Invented names
+throughout; no QR code, phone number or URL is on screen. Narration runs
+about 47 seconds; the short runs 52 with the end card.]**

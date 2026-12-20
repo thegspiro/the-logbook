@@ -551,6 +551,9 @@ Before then such an evaluation could only be deleted.
 
 ## The last review
 
+<!-- video: 8fu-the-last-review-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-20)_ An evaluation page shows a **Last review** card when the member
 has an earlier finalized evaluation on the same form (any version) for a
 period that ended before this one began. It gives that review's period, the

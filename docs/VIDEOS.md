@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-360 videos, 1 with a link.
+362 videos, 1 with a link.
 
 ## Generated so far
 
@@ -266,6 +266,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8fq-articles-vertical.mp4`: Write Your Department's History
 - [ ] `8fr-history-documents-vertical.mp4`: Keep the Department's Papers
 - [ ] `8fs-history-apparatus-timeline-vertical.mp4`: The Trucks and Days That Made Us
+- [ ] `8ft-attend-a-share-of-drills-vertical.mp4`: Attend 60% of the Drills
+- [ ] `8fu-the-last-review-vertical.mp4`: See Last Year's Review While You Write This One
 - [ ] `8g-two-factor-vertical.mp4`: Turn On Two-Factor
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
@@ -1103,6 +1105,12 @@ YouTube link; an empty one is still to upload.
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Events, Apparatus and the Timeline _(2026-11-21)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Apparatus _(2026-11-21)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Timeline _(2026-11-21)_
+- `8ft-attend-a-share-of-drills-vertical.mp4`: Attend 60% of the Drills
+  - Placed in [02-training.md](../docs/training/02-training.md) › Session Attendance — Attend a Share of the Linked Drills _(2026-11-04)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Types, frequency and targeting
+- `8fu-the-last-review-vertical.mp4`: See Last Year's Review While You Write This One
+  - Placed in [02-training.md](../docs/training/02-training.md) › The last review _(2026-11-20)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › The last review
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)
