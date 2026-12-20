@@ -65,6 +65,7 @@ import { NotificationsSection } from '../event-form/sections/NotificationsSectio
 import { AttachmentsSection } from '../event-form/sections/AttachmentsSection';
 import { TrainingInfoStep, type TrainingInfoAccess, type TrainingReadOnlyNotice } from './TrainingInfoStep';
 import { TrainingReviewStep, type ReviewTarget, type SeriesOccurrence } from './TrainingReviewStep';
+import { scrollToClear } from './clearOfBarScroll';
 import { MandatoryPrefillNote } from './MandatoryPrefillNote';
 import {
   TRAINING_FIELDS,
@@ -351,7 +352,8 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
   // wholly behind the bar with the margin unused (WCAG 2.4.11), and WebKit
   // scrolls a focused field up to the viewport's top, under the header. After
   // the browser's own scroll, a focused control still reaching under either
-  // is scrolled clear, never so far down that its top leaves the viewport.
+  // is scrolled clear, never so far down that its top goes under the header
+  // (see `scrollToClear`).
   //
   // What it describes comes too. A refused Next, a refused Days group and a
   // mapped 422 focus the field so its reason is read, and the reason sits
@@ -386,14 +388,7 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
           .filter((el): el is HTMLElement => el !== null && el.getClientRects().length > 0)
           .map((el) => el.getBoundingClientRect().bottom)
       );
-      const by =
-        rect.top < top
-          ? rect.top - top
-          : Math.max(
-              0,
-              Math.min(rect.bottom - bottom, rect.top - gap),
-              Math.min(describedBottom - bottom, rect.top - top)
-            );
+      const by = scrollToClear(rect, describedBottom, { top, bottom });
       // Absolute, so a smooth scroll still under way is replaced rather than added to.
       if (by !== 0) window.scrollTo({ top: window.scrollY + by, behavior: 'instant' });
     };

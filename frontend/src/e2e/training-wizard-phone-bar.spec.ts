@@ -195,6 +195,47 @@ test.describe('training-event form on a phone', () => {
     const bottom = await page.locator('#event-description').evaluate((el) => el.getBoundingClientRect().bottom);
     expect(bottom).toBeLessThanOrEqual(barTop);
   });
+  // A field taller than the room between the header and the bar cannot clear
+  // both. Its top is kept below the header; the correction used to stop only
+  // at the viewport's top, under the header, where the next correction moved
+  // it back down, and once a scroll's end was corrected too the two chased
+  // each other for as long as the field kept focus.
+  test('rests a field taller than the room between header and bar, top below the header', async ({ page }) => {
+    await openWizard(page);
+    await page.setViewportSize({ width: 390, height: 270 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    const description = page.locator('#event-description');
+    const room = await page.evaluate(() => {
+      const bar = document.querySelector('[role="group"][aria-label="Step navigation"]');
+      const header = document.querySelector('header[role="banner"]');
+      return (bar?.getBoundingClientRect().top ?? 0) - (header?.getBoundingClientRect().bottom ?? 0);
+    });
+    expect((await description.boundingBox())?.height ?? 0).toBeGreaterThan(room);
+
+    await description.focus();
+    await scrollSettled(page);
+    // Counted over a second after the page came to rest: a correction that
+    // undoes the last one ends a scroll every time.
+    const scrolls = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let ended = 0;
+          const count = () => (ended += 1);
+          window.addEventListener('scrollend', count);
+          setTimeout(() => {
+            window.removeEventListener('scrollend', count);
+            resolve(ended);
+          }, 1000);
+        })
+    );
+    expect(scrolls).toBe(0);
+    const [top, headerBottom] = await page.evaluate(() => [
+      document.getElementById('event-description')?.getBoundingClientRect().top ?? 0,
+      document.querySelector('header[role="banner"]')?.getBoundingClientRect().bottom ?? 0,
+    ]);
+    expect(top).toBeGreaterThanOrEqual(headerBottom);
+  });
+
   // A refused field is focused so its reason is read; on a phone the reason,
   // under the control, has to clear the bar too, or a sighted member sees a
   // focused field and no message. Smooth scrolling, the default: the form's
