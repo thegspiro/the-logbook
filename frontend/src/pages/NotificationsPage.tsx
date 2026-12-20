@@ -1157,7 +1157,10 @@ const NotificationsPage: React.FC = () => {
                 const display = getTriggerDisplay(rule.trigger);
                 return (
                   <div key={rule.id} className="stat-card">
-                    <div className="flex items-center justify-between gap-3">
+                    {/* The controls do not shrink, so beside the text on a phone
+                      they squeezed the rule's name to a word a line. They sit
+                      under it there. */}
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex min-w-0 items-center space-x-4">
                         <div className={`bg-theme-surface-secondary shrink-0 rounded-lg p-2 ${display.color}`}>
                           {display.icon}
@@ -1190,7 +1193,7 @@ const NotificationsPage: React.FC = () => {
                           </div>
                         </div>
                       </div>
-                      <div className="flex shrink-0 items-center space-x-3">
+                      <div className="flex shrink-0 items-center justify-end space-x-3">
                         {rule.enabled ? (
                           <span className="flex items-center space-x-1 text-sm text-green-700 dark:text-green-400">
                             <CheckCircle className="h-4 w-4" />
