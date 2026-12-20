@@ -72,6 +72,7 @@ from app.schemas.finance import (
     ReimbursementReportCreate,
     ScreeningCostSettingsUpdate,
     ShareLineReceiptRequest,
+    ShortfallCheckRequest,
 )
 
 _STEP = {
@@ -374,6 +375,7 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
         "bell_notices": True,
     },
     ScreeningCostSettingsUpdate: {"budget_category_id": "cat-1"},
+    ShortfallCheckRequest: {"amount": "125.50"},
 }
 
 REQUEST_SCHEMAS = list(SNAKE_BODIES)

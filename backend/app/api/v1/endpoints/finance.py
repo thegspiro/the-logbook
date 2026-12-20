@@ -239,6 +239,7 @@ from app.utils import download_names
 from app.utils.csv_export import SafeCsvWriter
 from app.utils.delete_outcome import set_delete_outcome
 from app.utils.finance_settings import DUAL_APPROVAL_TYPES, load_finance_settings
+from app.utils.grant_spending import viewer_sees_grant_figures, warnings_for_viewer
 from app.utils.org_timezone import resolve_org_today, resolve_scheduling_timezone
 from app.utils.quickbooks_chart import MAX_CHART_FILE_BYTES, parse_chart_of_accounts
 from app.utils.upload_limits import read_upload_limited
@@ -3853,13 +3854,14 @@ async def list_purchase_requests(
     raised themselves.
     """
     service = FinanceService(db)
-    return await service.list_purchase_requests(
+    rows = await service.list_purchase_requests(
         str(current_user.organization_id),
         pagination,
         status,
         fiscal_year_id,
         restrict_to_user=_read_scope(current_user),
     )
+    return [_as_viewer(PurchaseRequestResponse, r, current_user) for r in rows]
 
 
 @router.post(
@@ -3898,7 +3900,7 @@ async def create_purchase_request(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-        return pr
+        return _as_viewer(PurchaseRequestResponse, pr, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -3912,13 +3914,33 @@ async def create_purchase_request(
 _UNDECIDED_STATUSES = frozenset({"draft", "submitted", "pending_approval"})
 
 
-def _with_payment_warnings(schema, paid):
+def redact_grant_figures(viewer: User, payload):
+    """``payload`` as ``viewer`` may read it: for anyone without a grant-figure
+    permission, the warnings carry no dollar amounts and the grant/cover split
+    (which reveals what the grant has left) is withheld. One place, so a field
+    added to the split cannot be missed by one endpoint."""
+    if viewer_sees_grant_figures(viewer):
+        return payload
+    payload.grant_warnings = warnings_for_viewer(viewer, payload.grant_warnings)
+    for field in ("grant_portion", "cover_portion"):
+        if field in type(payload).model_fields:
+            setattr(payload, field, None)
+    return payload
+
+
+def _as_viewer(schema, row, viewer: User):
+    """A stored row as the response ``viewer`` may read, redacted on a copy so
+    the ORM row (and its split) is never changed."""
+    return redact_grant_figures(viewer, schema.model_validate(row))
+
+
+def _with_payment_warnings(schema, paid, viewer: User):
     """The payment's response, carrying the grant overspend warnings the
     service left on the row it paid (``_grant_warnings``): a transient
     attribute, so it is copied across rather than read by the schema."""
     payload = schema.model_validate(paid)
     payload.grant_warnings = list(getattr(paid, "_grant_warnings", []))
-    return payload
+    return redact_grant_figures(viewer, payload)
 
 
 async def _with_approval_steps(
@@ -4006,6 +4028,7 @@ async def _with_approval_steps(
     payload.grant_warnings = await service.grant_warnings(
         entity_type.value, payload, org_id
     )
+    redact_grant_figures(viewer, payload)
     if entity_type == ApprovalEntityType.EXPENSE_REPORT:
         payload.awaiting_late_acknowledgement = (
             service.is_awaiting_late_acknowledgement(payload, records)
@@ -4079,12 +4102,13 @@ async def update_purchase_request(
     """
     service = FinanceService(db)
     try:
-        return await service.update_purchase_request(
+        row = await service.update_purchase_request(
             pr_id,
             str(current_user.organization_id),
             requester_id=_requester_scope(current_user),
             **data.model_dump(exclude_unset=True),
         )
+        return _as_viewer(PurchaseRequestResponse, row, current_user)
     except FinanceEntityNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except BudgetLimitExceededError as e:
@@ -4165,7 +4189,8 @@ async def mark_pr_ordered(
 ):
     service = FinanceService(db)
     try:
-        return await service.mark_pr_ordered(pr_id, str(current_user.organization_id))
+        row = await service.mark_pr_ordered(pr_id, str(current_user.organization_id))
+        return _as_viewer(PurchaseRequestResponse, row, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -4185,7 +4210,8 @@ async def mark_pr_received(
 ):
     service = FinanceService(db)
     try:
-        return await service.mark_pr_received(pr_id, str(current_user.organization_id))
+        row = await service.mark_pr_received(pr_id, str(current_user.organization_id))
+        return _as_viewer(PurchaseRequestResponse, row, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -4238,7 +4264,7 @@ async def mark_pr_paid(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-        return _with_payment_warnings(PurchaseRequestResponse, pr)
+        return _with_payment_warnings(PurchaseRequestResponse, pr, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -4267,11 +4293,12 @@ async def cancel_purchase_request(
     """
     service = FinanceService(db)
     try:
-        return await service.cancel_purchase_request(
+        row = await service.cancel_purchase_request(
             pr_id,
             str(current_user.organization_id),
             requester_id=_requester_scope(current_user),
         )
+        return _as_viewer(PurchaseRequestResponse, row, current_user)
     except FinanceEntityNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except BudgetLimitExceededError as e:
@@ -4744,7 +4771,7 @@ async def mark_expense_paid(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-        return _with_payment_warnings(ExpenseReportResponse, er)
+        return _with_payment_warnings(ExpenseReportResponse, er, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -4830,12 +4857,13 @@ async def list_check_requests(
     raised themselves.
     """
     service = FinanceService(db)
-    return await service.list_check_requests(
+    rows = await service.list_check_requests(
         str(current_user.organization_id),
         pagination,
         status,
         restrict_to_user=_read_scope(current_user),
     )
+    return [_as_viewer(CheckRequestResponse, r, current_user) for r in rows]
 
 
 @router.post(
@@ -4893,7 +4921,7 @@ async def create_check_request(
                 username=current_user.username,
                 organization_id=str(current_user.organization_id),
             )
-        return cr
+        return _as_viewer(CheckRequestResponse, cr, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -4965,12 +4993,13 @@ async def update_check_request(
     """
     service = FinanceService(db)
     try:
-        return await service.update_check_request(
+        row = await service.update_check_request(
             cr_id,
             str(current_user.organization_id),
             requester_id=_requester_scope(current_user),
             **data.model_dump(exclude_unset=True),
         )
+        return _as_viewer(CheckRequestResponse, row, current_user)
     except FinanceEntityNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except BudgetLimitExceededError as e:
@@ -5064,7 +5093,7 @@ async def cancel_check_request(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-        return cr
+        return _as_viewer(CheckRequestResponse, cr, current_user)
     except FinanceEntityNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except ValueError as e:
@@ -5106,7 +5135,7 @@ async def issue_check(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-        return _with_payment_warnings(CheckRequestResponse, cr)
+        return _with_payment_warnings(CheckRequestResponse, cr, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
@@ -5140,7 +5169,7 @@ async def void_check(
             user_id=str(current_user.id),
             username=current_user.username,
         )
-        return cr
+        return _as_viewer(CheckRequestResponse, cr, current_user)
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
