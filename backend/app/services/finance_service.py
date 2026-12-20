@@ -64,6 +64,7 @@ from app.models.finance import (
     ChargeAccess,
     CheckRequest,
     CheckRequestStatus,
+    CoverApprovalStatus,
     DuesPayment,
     DuesSchedule,
     DuesStatus,
@@ -75,6 +76,7 @@ from app.models.finance import (
     ExportMapping,
     FiscalYear,
     FiscalYearStatus,
+    GrantCoverApproval,
     MemberDues,
     PurchaseRequest,
     PurchaseRequestStatus,
@@ -135,7 +137,12 @@ from app.services.finance_budget_access import (
     held_position_ids,
     load_category_tree,
 )
-from app.services.finance_budget_ownership import owned_budgets_query, resolve_owner
+from app.services.finance_budget_ownership import (
+    effective_owner_column,
+    held_positions_query,
+    owned_budgets_query,
+    resolve_owner,
+)
 from app.services.finance_reimbursement import (
     CLAIMABLE_PURCHASE_STATUSES,
     LIVE_CHECK_STATUSES,
@@ -4994,6 +5001,11 @@ class FinanceService:
         audit log instead.
         """
         entity = await self._lock_unrouted_entity(entity_type, entity_id, org_id)
+        if await self._cover_is_pending(entity_type, entity_id, org_id):
+            raise ManualApprovalConflictError(
+                "This request is waiting for the owner of its cover line to "
+                "approve using it"
+            )
         # Same separation-of-duties control as approve_step (FIN-4): holding
         # finance.approve does not let a treasurer approve their own request.
         assert_different_person(
@@ -5068,6 +5080,258 @@ class FinanceService:
         )
         return entity
 
+    @staticmethod
+    def _has_pending_cover(entity_type_value, entity_id_column):
+        """EXISTS a cover approval still waiting on the cover line's owner.
+
+        Shared by the unrouted listing and ``manual_approve``, so the list
+        never offers a request the action would refuse.
+        """
+        return exists(
+            select(1).where(
+                GrantCoverApproval.entity_type == entity_type_value,
+                GrantCoverApproval.entity_id == entity_id_column,
+                GrantCoverApproval.status == CoverApprovalStatus.PENDING,
+            )
+        )
+
+    async def _cover_is_pending(
+        self, entity_type: ApprovalEntityType, entity_id: str, org_id: str
+    ) -> bool:
+        result = await self.db.execute(
+            select(GrantCoverApproval.id).where(
+                GrantCoverApproval.organization_id == org_id,
+                GrantCoverApproval.entity_type == entity_type,
+                GrantCoverApproval.entity_id == entity_id,
+                GrantCoverApproval.status == CoverApprovalStatus.PENDING,
+            )
+        )
+        return result.first() is not None
+
+    async def _hold_for_cover(
+        self, entity_type: ApprovalEntityType, entity: Any, org_id: str
+    ) -> None:
+        """Submit a document that names a cover line: wait for its owner.
+
+        No chain steps are made yet. The chain is routed by ``approve_cover``,
+        so the existing step machinery never sees a request whose cover line
+        has not agreed to be used.
+        """
+        entity.status = (
+            PurchaseRequestStatus.PENDING_APPROVAL
+            if entity_type == ApprovalEntityType.PURCHASE_REQUEST
+            else CheckRequestStatus.PENDING_APPROVAL
+        )
+        self.db.add(
+            GrantCoverApproval(
+                organization_id=org_id,
+                entity_type=entity_type,
+                entity_id=entity.id,
+                cover_budget_id=entity.cover_budget_id,
+                status=CoverApprovalStatus.PENDING,
+            )
+        )
+        await self.db.flush()
+
+    async def _cancel_pending_cover(
+        self, entity_type: ApprovalEntityType, entity_id: str, org_id: str
+    ) -> None:
+        """Close a cover approval nobody will decide: its document is gone."""
+        result = await self.db.execute(
+            select(GrantCoverApproval)
+            .where(
+                GrantCoverApproval.organization_id == org_id,
+                GrantCoverApproval.entity_type == entity_type,
+                GrantCoverApproval.entity_id == entity_id,
+                GrantCoverApproval.status == CoverApprovalStatus.PENDING,
+            )
+            .with_for_update()
+        )
+        for approval in result.scalars().all():
+            approval.status = CoverApprovalStatus.CANCELLED
+
+    async def pending_cover_approvals(
+        self, org_id: str, user: User
+    ) -> list[GrantCoverApproval]:
+        """Covers waiting on ``user``: those whose line resolves to a position
+        they hold, or every one when they may override."""
+        query = (
+            select(GrantCoverApproval)
+            .join(Budget, Budget.id == GrantCoverApproval.cover_budget_id)
+            .join(BudgetCategory, BudgetCategory.id == Budget.category_id)
+            .where(
+                GrantCoverApproval.organization_id == org_id,
+                Budget.organization_id == org_id,
+                GrantCoverApproval.status == CoverApprovalStatus.PENDING,
+            )
+            .order_by(GrantCoverApproval.created_at)
+        )
+        if not may_override(user):
+            query = query.where(
+                effective_owner_column().in_(held_positions_query(org_id, str(user.id)))
+            )
+        return list((await self.db.execute(query)).scalars().all())
+
+    async def _lock_cover_decision(
+        self, approval_id: str, org_id: str
+    ) -> tuple[GrantCoverApproval, Any]:
+        """Lock a pending cover approval and its document, document first.
+
+        Cancel and denial lock the document before the approval, so this takes
+        them in that order too; the approval is read plain only to learn which
+        document it belongs to, then locked and checked again.
+        """
+        found = (
+            await self.db.execute(
+                select(GrantCoverApproval).where(
+                    GrantCoverApproval.id == approval_id,
+                    GrantCoverApproval.organization_id == org_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if found is None:
+            raise FinanceEntityNotFoundError("Cover approval not found")
+        if found.entity_type == ApprovalEntityType.PURCHASE_REQUEST:
+            model: Any = PurchaseRequest
+            pending_status: Any = PurchaseRequestStatus.PENDING_APPROVAL
+        else:
+            model = CheckRequest
+            pending_status = CheckRequestStatus.PENDING_APPROVAL
+        entity = (
+            await self.db.execute(
+                select(model)
+                .where(model.id == found.entity_id, model.organization_id == org_id)
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        approval = (
+            await self.db.execute(
+                select(GrantCoverApproval)
+                .where(
+                    GrantCoverApproval.id == approval_id,
+                    GrantCoverApproval.organization_id == org_id,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+        if approval.status != CoverApprovalStatus.PENDING:
+            raise ManualApprovalConflictError("This cover has already been decided.")
+        if entity is None or entity.status != pending_status:
+            raise ManualApprovalConflictError(
+                "This request is no longer waiting for approval"
+            )
+        return approval, entity
+
+    async def _authorize_cover_actor(
+        self,
+        user: User,
+        approval: GrantCoverApproval,
+        entity: Any,
+        reason: Optional[str],
+        org_id: str,
+        *,
+        action: str,
+    ) -> tuple[bool, Optional[str]]:
+        """Return ``(overridden, cleaned reason)`` or refuse with 403.
+
+        The requester never acts, override or not. The owner is resolved now,
+        not when the cover was chosen, so a line that changed hands is decided
+        by its present owner; one that now has none is decided only by an
+        override holder.
+        """
+        user_id = str(user.id)
+        record = approval.entity_type.value.replace("_", " ")
+        try:
+            assert_different_person(
+                user_id, entity.requested_by, action=action, record=record
+            )
+            if action == "approve":
+                assert_not_raiser(
+                    user_id, getattr(entity, "raised_by", None), action=action
+                )
+        except SeparationOfDutiesError as e:
+            raise ApproverMismatchError(str(e)) from e
+        budget = await self.get_budget(approval.cover_budget_id, org_id)
+        category = (
+            await self.get_budget_category(budget.category_id, org_id)
+            if budget
+            else None
+        )
+        owner_id, _ = resolve_owner(
+            budget.owner_position_id if budget else None,
+            category.owner_position_id if category else None,
+        )
+        cleaned = (reason or "").strip() or None
+        if owner_id is not None and owner_id in await held_position_ids(
+            self.db, org_id, user_id
+        ):
+            return False, cleaned
+        if not may_override(user):
+            raise ApproverMismatchError(
+                "Only the owner of the cover line can decide this."
+            )
+        if cleaned is None:
+            raise ApproverMismatchError(
+                "An approvals administrator may decide this for the owner by "
+                "giving a reason."
+            )
+        return True, cleaned
+
+    async def approve_cover(
+        self,
+        approval_id: str,
+        org_id: str,
+        user: User,
+        reason: Optional[str] = None,
+    ) -> GrantCoverApproval:
+        """The cover line's owner agrees to cover the overrun.
+
+        The document then goes where an uncovered submit would have sent it.
+        """
+        approval, entity = await self._lock_cover_decision(approval_id, org_id)
+        overridden, cleaned = await self._authorize_cover_actor(
+            user, approval, entity, reason, org_id, action="approve"
+        )
+        approval.status = CoverApprovalStatus.APPROVED
+        approval.acted_by = str(user.id)
+        approval.acted_at = datetime.now(timezone.utc)
+        approval.reason = cleaned
+        approval.overridden = overridden
+        if approval.entity_type == ApprovalEntityType.PURCHASE_REQUEST:
+            await self._route_purchase_request(entity, org_id)
+        else:
+            await self._route_check_request(entity, org_id)
+        await self.db.flush()
+        logger.info("Cover approval {} approved by {}", approval_id, str(user.id))
+        return approval
+
+    async def deny_cover(
+        self, approval_id: str, org_id: str, user: User, reason: str
+    ) -> GrantCoverApproval:
+        """The owner refuses; the document is denied with their reason."""
+        cleaned_reason = (reason or "").strip()
+        if not cleaned_reason:
+            raise ValueError("A reason is required to deny a request")
+        approval, entity = await self._lock_cover_decision(approval_id, org_id)
+        overridden, cleaned = await self._authorize_cover_actor(
+            user, approval, entity, cleaned_reason, org_id, action="deny"
+        )
+        approval.status = CoverApprovalStatus.DENIED
+        approval.acted_by = str(user.id)
+        approval.acted_at = datetime.now(timezone.utc)
+        approval.reason = cleaned
+        approval.overridden = overridden
+        await self._finalize_denial(
+            approval.entity_type, str(entity.id), str(user.id), cleaned, org_id
+        )
+        self._queue_decision_notice(
+            approval.entity_type, str(entity.id), org_id, DENIED, str(user.id), cleaned
+        )
+        await self.db.flush()
+        logger.info("Cover approval {} denied by {}", approval_id, str(user.id))
+        return approval
+
     async def get_unrouted_approvals(
         self, org_id: str, *, skip: int = 0, limit: int = 100
     ) -> list[dict]:
@@ -5095,6 +5359,9 @@ class FinanceService:
                 PurchaseRequest.organization_id == org_id,
                 PurchaseRequest.status == PurchaseRequestStatus.PENDING_APPROVAL,
                 ~self._has_pending_step_records(
+                    ApprovalEntityType.PURCHASE_REQUEST, PurchaseRequest.id
+                ),
+                ~self._has_pending_cover(
                     ApprovalEntityType.PURCHASE_REQUEST, PurchaseRequest.id
                 ),
             ),
@@ -5131,6 +5398,9 @@ class FinanceService:
                 CheckRequest.organization_id == org_id,
                 CheckRequest.status == CheckRequestStatus.PENDING_APPROVAL,
                 ~self._has_pending_step_records(
+                    ApprovalEntityType.CHECK_REQUEST, CheckRequest.id
+                ),
+                ~self._has_pending_cover(
                     ApprovalEntityType.CHECK_REQUEST, CheckRequest.id
                 ),
             ),
@@ -5873,6 +6143,7 @@ class FinanceService:
         org_id: str,
     ) -> None:
         """Set the entity status to DENIED"""
+        await self._cancel_pending_cover(entity_type, entity_id, org_id)
         if entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             result = await self.db.execute(
                 select(PurchaseRequest).where(
@@ -6244,6 +6515,18 @@ class FinanceService:
         )
         await self._assert_cover_for_submit(org_id, pr, requester_id)
 
+        if pr.cover_budget_id:
+            await self._hold_for_cover(ApprovalEntityType.PURCHASE_REQUEST, pr, org_id)
+        else:
+            await self._route_purchase_request(pr, org_id)
+
+        await self.db.flush()
+        await self.db.refresh(pr, ["updated_at"])
+        logger.info("Submitted purchase request {}", pr.request_number)
+        return pr
+
+    async def _route_purchase_request(self, pr: PurchaseRequest, org_id: str) -> None:
+        """Submit a purchase request into its approval chain."""
         pr.status = PurchaseRequestStatus.SUBMITTED
 
         chain = await self._request_chain(
@@ -6273,11 +6556,6 @@ class FinanceService:
         else:
             # No chain — needs manual approval
             pr.status = PurchaseRequestStatus.PENDING_APPROVAL
-
-        await self.db.flush()
-        await self.db.refresh(pr, ["updated_at"])
-        logger.info("Submitted purchase request {}", pr.request_number)
-        return pr
 
     async def mark_pr_ordered(self, pr_id: str, org_id: str) -> PurchaseRequest:
         pr = await self.get_purchase_request(pr_id, org_id, for_update=True)
@@ -6478,6 +6756,9 @@ class FinanceService:
             )
 
         pr.status = PurchaseRequestStatus.CANCELLED
+        await self._cancel_pending_cover(
+            ApprovalEntityType.PURCHASE_REQUEST, pr.id, org_id
+        )
         # Close the chain the way a denial does. Left PENDING, the steps kept
         # the request in every approver's queue and their emailed links live,
         # and approving the last one finalized it as APPROVED.
@@ -7993,7 +8274,10 @@ class FinanceService:
                     f"request {request.request_number} holds."
                 )
 
-        await self._route_check_request(cr, org_id)
+        if cr.cover_budget_id:
+            await self._hold_for_cover(ApprovalEntityType.CHECK_REQUEST, cr, org_id)
+        else:
+            await self._route_check_request(cr, org_id)
         await self.db.flush()
         await self.db.refresh(cr, ["updated_at"])
         return cr
@@ -8061,6 +8345,9 @@ class FinanceService:
                 cr.grant_budget_item_id, -Decimal(str(cr.amount)), org_id
             )
         cr.status = CheckRequestStatus.CANCELLED
+        await self._cancel_pending_cover(
+            ApprovalEntityType.CHECK_REQUEST, cr.id, org_id
+        )
         await self._terminate_entity_pending_steps(
             ApprovalEntityType.CHECK_REQUEST, cr.id, org_id
         )

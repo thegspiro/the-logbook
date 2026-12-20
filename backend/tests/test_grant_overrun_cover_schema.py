@@ -95,7 +95,11 @@ class TestCoverNeedsAGrantLine:
 class TestResponses:
     def test_cover_approval_response_fields(self):
         approval = CoverApprovalResponse(
-            id="a-1", status="pending", coverBudgetId="b-1"
+            id="a-1",
+            status="pending",
+            entityType="purchase_request",
+            entityId="p-1",
+            coverBudgetId="b-1",
         )
         dumped = approval.model_dump(by_alias=True)
         assert dumped["actedBy"] is None

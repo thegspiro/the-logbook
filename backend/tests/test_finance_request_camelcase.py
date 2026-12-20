@@ -44,6 +44,7 @@ from app.schemas.finance import (
     BudgetUpdate,
     CheckRequestCreate,
     CheckRequestUpdate,
+    CoverApprovalActionRequest,
     DuesDefaultAccountsUpdate,
     DuesScheduleCreate,
     DuesScheduleUpdate,
@@ -209,6 +210,7 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
         "is_active": False,
     },
     ApprovalActionRequest: {"notes": "Looks fine"},
+    CoverApprovalActionRequest: {"reason": "Chief is away"},
     ApprovalEmailResendRequest: {"link_version": 3},
     FunctionalClassUpdate: {"functional_class": "fundraising"},
     BudgetCategoryChargeAccessUpdate: {

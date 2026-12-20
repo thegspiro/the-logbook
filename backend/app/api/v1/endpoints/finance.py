@@ -87,6 +87,8 @@ from app.schemas.finance import (
     CheckRequestCreate,
     CheckRequestResponse,
     CheckRequestUpdate,
+    CoverApprovalActionRequest,
+    CoverApprovalResponse,
     CoverLineOptionResponse,
     DualApprovalTypeThresholdResponse,
     DuesDefaultAccountsUpdate,
@@ -3596,6 +3598,135 @@ async def manual_deny(
         await _commit_and_send_notices(db, service)
     except Exception as e:
         raise _manual_decision_error(e)
+
+
+# ============================================
+# Cover approvals (a grant overrun covered by a department line)
+# ============================================
+
+
+def _cover_decision_error(e: Exception) -> HTTPException:
+    if isinstance(e, ApproverMismatchError):
+        return HTTPException(status_code=403, detail=str(e))
+    return _manual_decision_error(e)
+
+
+@router.get("/cover-approvals/pending", response_model=list[CoverApprovalResponse])
+async def get_pending_cover_approvals(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.request")),
+):
+    """
+    List the cover approvals waiting on the caller
+
+    A cover approval asks the owner of a department budget line to let it
+    cover what a grant line cannot pay for a request. The list holds those
+    whose line resolves to a position the caller holds, and every pending one
+    for an approvals administrator.
+
+    **Authentication required**
+    **Requires permission: finance.request**
+    """
+    service = FinanceService(db)
+    return await service.pending_cover_approvals(
+        str(current_user.organization_id), current_user
+    )
+
+
+@router.post(
+    "/cover-approvals/{approval_id}/approve",
+    response_model=CoverApprovalResponse,
+)
+async def approve_cover(
+    approval_id: str,
+    data: CoverApprovalActionRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.request")),
+):
+    """
+    Agree to cover a request's grant overrun from a budget line
+
+    Only a holder of the position that owns the cover line may approve, never
+    the requester. An approvals administrator who is not that owner may act
+    by giving ``reason``. The request then goes into its approval chain as an
+    uncovered one would have.
+
+    **Authentication required**
+    **Requires permission: finance.request**
+    """
+    service = FinanceService(db)
+    try:
+        approval = await service.approve_cover(
+            approval_id,
+            str(current_user.organization_id),
+            current_user,
+            data.reason,
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance_cover_approved",
+            event_category="finance",
+            severity="info",
+            event_data={
+                "approval_id": approval_id,
+                "entity_type": approval.entity_type.value,
+                "entity_id": approval.entity_id,
+                "overridden": approval.overridden,
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        await _commit_and_send_notices(db, service)
+        return approval
+    except Exception as e:
+        raise _cover_decision_error(e)
+
+
+@router.post(
+    "/cover-approvals/{approval_id}/deny",
+    response_model=CoverApprovalResponse,
+)
+async def deny_cover(
+    approval_id: str,
+    data: ManualDenyRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.request")),
+):
+    """
+    Refuse to cover a request's grant overrun
+
+    Decided by the same people as approving. A reason is required and is
+    shown to the requester; the request is denied.
+
+    **Authentication required**
+    **Requires permission: finance.request**
+    """
+    service = FinanceService(db)
+    try:
+        approval = await service.deny_cover(
+            approval_id,
+            str(current_user.organization_id),
+            current_user,
+            data.reason,
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance_cover_denied",
+            event_category="finance",
+            severity="warning",
+            event_data={
+                "approval_id": approval_id,
+                "entity_type": approval.entity_type.value,
+                "entity_id": approval.entity_id,
+                "overridden": approval.overridden,
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        await _commit_and_send_notices(db, service)
+        return approval
+    except Exception as e:
+        raise _cover_decision_error(e)
 
 
 async def _commit_and_send_notices(db: AsyncSession, service: FinanceService) -> None:

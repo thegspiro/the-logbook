@@ -1789,6 +1789,15 @@ class BudgetRequestReminderSettingsUpdate(BaseModel):
         return value
 
 
+class CoverApprovalActionRequest(BaseModel):
+    """Approve using the cover line. ``reason`` is required only from an
+    approvals administrator acting for the line's owner."""
+
+    model_config = _REQUEST_CONFIG
+
+    reason: Optional[str] = Field(None, max_length=5000)
+
+
 class ManualDenyRequest(BaseModel):
     """Deny a request that has no approval steps. A reason is required."""
 
@@ -1817,6 +1826,8 @@ class CoverApprovalResponse(UTCResponseBase):
 
     id: str
     status: str
+    entity_type: str
+    entity_id: str
     cover_budget_id: str
     acted_by: Optional[str] = None
     acted_at: Optional[datetime] = None
