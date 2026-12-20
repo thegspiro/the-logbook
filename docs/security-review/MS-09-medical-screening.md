@@ -222,10 +222,26 @@ only moves `down_revision` pointers). What landed, by owner-decision date:
   member-history query filters `event_category == "user_management"`, a
   disjoint category from this event's `"scheduling"`;
   `compliance_officer_service.py` filters to `event_type ==
-"compliance_attestation"` alone; `security_weekly_report.py` and
-  `audit_ship_service.py` read counts/hashes for integrity verification and
-  SIEM export respectively, never `event_data` — none of these can surface
-  the override event's content to a reader this filter would have excluded).
+"compliance_attestation"` alone; `security_weekly_report.py` reads only
+  counts/ids for its weekly tally, never `event_data`. **Correction (a
+  Codex review comment on this PR caught it):** `audit_ship_service.py` is
+  not in that same "never reads it" set — `ship_new_audit_logs`
+  (`services/audit_ship_service.py:140-163`) selects every sealed row past
+  the watermark with no `audit_rows_visible_to`-style filter and ships each
+  one through `audit_logger.serialize_row`, whose return value includes
+  `event_data` (`core/audit.py:991-1010`) verbatim, so the override event's
+  member name and non-clearance reason do reach the configured SIEM
+  collector. This is not a new gap this pass is flagging: it is the same
+  residual the 2026-12-14 owner decision already accepted and documented —
+  `KNOWN_LIMITATIONS.md`'s "Scheduling — Seats That Need Medical Clearance"
+  states the row "is stored, chained and shipped like any other" precisely
+  because redacting an entry from a hash-chained append-only log breaks its
+  offline verification, the same reasoning already given there for the
+  `audit.export` routes. Named here only because this write-up previously
+  mischaracterized `audit_ship_service.py`'s own behavior; no new finding,
+  no code change — the existing KNOWN_LIMITATIONS.md entry already covers
+  the SIEM collector as well as the export routes it names, since both read
+  the row the same unfiltered way.
   **Verified good**, not merely flagged clean by this pass's own new tests:
   `tests/test_medical_audit_visibility.py` (new, absorbed into this
   feature's scope for the same reason the digest service was) exercises both
