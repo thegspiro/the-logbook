@@ -3340,8 +3340,10 @@ the same rules, so their figures agree:
 
 ### Scoping a Compliance Profile by Position _(2026-10-29)_
 
-**Who can do this:** officers who can change the department's settings, or who
-hold "Manage compliance records".
+**Who can do this:** officers who hold "Manage compliance records", or who can
+change the department's settings and also hold "Manage training records". The
+settings permission alone saves profiles but cannot open the page to reach
+them.
 
 A compliance profile can be limited to the members who hold a particular
 position, not only to membership types. Use it when two groups share a class
