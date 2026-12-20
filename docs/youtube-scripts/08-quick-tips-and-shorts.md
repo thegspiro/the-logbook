@@ -8416,8 +8416,8 @@ Requests**. Hose Advancement Drill, the date · Family, "Closes undecided on
 **[0:25 — SCREEN: Taylor's inbox on the morning it closed: "Waiver request closed — Hose
 Advancement Drill", received 12:35 AM. "Your request to be excused from
 "Hose Advancement Drill" on December 14, 2026 was not decided within seven
-days of the session and has closed; the session counts as missed." and
-**View Request**.]**
+days of the training session and has closed; the training session counts as
+missed." and **View Request**.]**
 
 > "Then it closes. The session counts as missed, and the member is told in
 > the app and by email."
@@ -8460,7 +8460,9 @@ request (its live key is cleared), refusing `deadline_passed`. The request's
 own page after closing, and the queue's **Decided and closed** list where an
 expired request moves, are not filmed. The narration avoids saying "My
 Waiver Requests", which the transcriber hears as "my waiver request". 50
-seconds of narration, 54 with the end card.]**
+seconds of narration, 54 with the end card. Re-rendered 2026-12-20: the email now says "the training session"
+where it said "the session", since the same notice now words a business
+meeting's request as a meeting.]**
 
 ---
 
@@ -11993,3 +11995,181 @@ digits; that was fixed after filming too. Tags show only the
 four-character preview the API returns, an invented 0001–0006; all items,
 serials and names are invented. Narration runs about 49 seconds; the short
 runs 54 with the end card.]**
+
+## SHORT 8GF: Declined the Meeting? A Reminder to Ask
+
+**Length:** 56 seconds
+**Extracted From:** Standalone (the handbook's "A reminder when you declined
+a meeting and have not asked" (2026-11-30), Events & Meetings)
+**Audience:** Members whose business meetings count toward meeting
+attendance
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone on the Monthly Business Meeting's page. The card:
+"This meeting counts toward your meeting attendance. Can't make it? Ask to be
+excused.", **Ask by** the meeting's start, "You have used 1 of 3 waivers for
+<year> (2 left)." and **Request to be excused**. Below, **Your RSVP**: **Not
+Going**.]**
+
+> "You said Not going to a business meeting that counts, and you haven't
+> asked to be excused."
+
+**[0:07 — SCREEN: **Notifications**, **My Notifications**. Tap the notice
+**You declined "Monthly Business Meeting" — ask to be excused by <day>** to
+open it.]**
+
+> "A day before requests close, a reminder arrives in the app, or within 15
+> minutes of a later decline."
+
+**[0:15 — SCREEN: The email with the same subject: **Waiver Reminder**, the
+meeting and its date, "Requests for this business meeting close <deadline>.
+After that it counts as missed.", "You have used 1 of 3 waivers (2 left).",
+and the **Ask to Be Excused** button, tapped.]**
+
+> "And by email, headed Waiver Reminder, with the deadline and an Ask to Be
+> Excused button."
+
+**[0:23 — SCREEN: The meeting's page. Tap **Request to be excused**; the
+**Ask to be excused** dialog says when requests close and shows the waivers
+left. **Reason category**: Work.]**
+
+> "The button opens the meeting's page. Tap Request to be excused, and pick a
+> reason category."
+
+**[0:29 — SCREEN: **Explanation**: "Covering a night shift at my day job that
+evening." Tap **Send request**: "Request sent", and the card reads "You asked
+to be excused from this meeting on … It is waiting for a decision." with
+**Withdraw request**.]**
+
+> "Type a short explanation, and tap Send request. Now it waits for a
+> decision."
+
+**[0:36 — SCREEN: **Your RSVP** still **Not Going**; the card still waiting
+for a decision.]**
+
+> "The reminder comes once per meeting. Changing your answer, checking in, or
+> being excused by the Secretary stops it."
+
+**[0:44 — SCREEN: **My Account → Notifications** (`/account?tab=notifications`),
+**Emails you can turn off**: **Event reminders**, whose list ends "A reminder
+to ask to be excused from a business meeting you said you cannot attend,
+before the deadline to ask", switched on.]**
+
+> "It's an Event reminders email, which you can turn off under My Account,
+> Notifications. The reminder in the app stays."
+
+**Production:** new footage, as a member with no management permission; the
+business-meeting twin of 8FB. The reminder is the decline-reminder sweep's
+own (`AttendanceWaiverDeclineReminders._remind` in
+`backend/app/services/attendance_waiver_decline_reminders.py`, every 15
+minutes, `MEETING_SPEC`), rendered with the backend's code by the short's
+`decline_reminder.py`. The email kind is `MEETING_SPEC.decline_reminder_email_kind`,
+**Event reminders**. The request is `POST /meetings/waiver-requests` from
+`AttendanceWaiverRequestDialog` on the meeting's page; meeting requests take
+no documents. Every date shown has a two-digit day.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gf-declined-meeting-reminder`).
+`decline_reminder.py` runs `_remind` with the meeting workflow twice against
+stand-ins for its reads (the member, the department, the engine's
+eligibility answer): 25 hours before the deadline it sends nothing, and
+inside the last 24 hours it writes the in-app row and sends the email; the
+capture asserts both, the **Event reminders** kind (whose list names this
+reminder), the subject, every sentence, and the button's link to the
+meeting's page on the `.invalid` decoy origin. The inbox shows that row as
+written. The email's button is tapped but does not navigate; the next shot
+opens the page it links to. The capture asserts that **Send request** POSTs
+exactly `{ event_id, category: "Work", reason }` to
+`/meetings/waiver-requests`, that the dialog has no file field, and that it
+is the only write; the Event reminders switch is shown, not changed (8FB
+shows a switch being saved). Narrated stop conditions (a changed answer, a
+check-in, the Secretary's excuse) are not staged, nor are the late-decline
+reminder, a leave that covers the meeting, or the reschedule caveat
+(MM7-10). Narration runs about 44 seconds; the short runs 56 with the end
+card.]**
+
+---
+
+## SHORT 8GG: When Nobody Decides a Meeting Waiver
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Meeting waiver requests nobody
+decides close after seven days" (2026-11-13), Events & Meetings)
+**Audience:** Secretaries and officers who decide members' requests to be
+excused from a business meeting, and the members who make them
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone, on **Governance → Waiver Requests**
+(**Attendance waiver requests**, "Members asking to be excused from a business
+meeting"): under **Waiting for a decision (1)**, Casey Lindqvist's request for
+Monthly Business Meeting · the date · Work, "Asked …", and "Closes undecided
+on Wednesday, December 23, 2026 at 12:00 AM" above **Pending**.]**
+
+> "A member asks to be excused from a business meeting, and nobody gets to
+> it. On Waiver Requests, each pending request shows when it closes
+> undecided."
+
+**[0:09 — SCREEN: Tap the request: "Casey Lindqvist asks to be excused",
+**Pending**, with **If nobody decides** and the same "Closes undecided on …"
+among the meeting, date, asked, category and reason.]**
+
+> "Its page gives the same time under If nobody decides: the end of the
+> seventh day after the meeting, in your department's time zone."
+
+**[0:19 — SCREEN: Signed in as Casey, the meeting's page: the card "You asked
+to be excused from this meeting on … It is waiting for a decision." with
+**Withdraw request**.]**
+
+> "On the meeting's page, the member sees it waiting for a decision, and can
+> still withdraw it."
+
+**[0:25 — SCREEN: Casey's inbox after it closed: "Waiver request closed —
+Monthly Business Meeting", received 12:35 AM, the one sentence and **View
+Request**.]**
+
+> "If nobody approves or denies it by then, it closes. The member is told in
+> the app and by email, and the meeting counts as missed."
+
+**[0:36 — SCREEN: The Secretary's **Waiver Requests** again: **Waiting for a
+decision (0)**, "Nothing is waiting for you.", and the request under
+**Decided and closed** marked **Expired**.]**
+
+> "On your list, it moves to Decided and closed, marked Expired."
+
+**[0:41 — SCREEN: Tap it: **Expired**, no **If nobody decides**, no **Ask for
+more information** or **Decide**; its **History** ends "Expired undecided".]**
+
+> "Nobody can decide it now, and nothing is written to the minutes' roll call.
+> Only an approval does that."
+
+**Production:** new footage, no writes. `expires_at` is `expires_at_for` in
+`backend/app/services/attendance_waiver_service.py`, worded by
+`closesUndecidedText` (`frontend/src/utils/attendanceWaivers.ts`); the
+closing is `AttendanceWaiverExpiry` in
+`backend/app/services/attendance_waiver_expiry.py`, run hourly for both
+workflows. Only an approval reaches the minutes (`grant_meeting_waiver`).
+The training version is SHORT 8ER.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gg-meeting-waiver-closes`).
+Nothing is written, and the capture asserts that no request other than a GET
+reaches the API and that no GET is left unmocked. The meeting is five days
+before the capture's morning; the closing time is the department's midnight
+that ends its seventh day after, shown as "… at 12:00 AM" on the eighth, and
+the capture asserts that exact text on the queue row and the request's page.
+The Secretary is a decider by position (`attention` says `decides`), with
+only `events.view`. The member's meeting card words no closing time — a
+meeting has no list like My Training's, where 8ER shows it — and the capture
+asserts it shows none; the narration says only that it waits. The email is
+not a mock-up: `closed.py` renders it with the backend's own `expiry_notice`
+and `send_waiver_email` under the meeting workflow (the button to the
+meeting's page), with the `.invalid` decoy origin as the link; the capture
+asserts its subject, its one sentence, that the in-app notice carries the
+same words, and that it names no category or reason. While filming, that
+sentence said "the session counts as missed" for a meeting, because
+`expiry_notice` worded both workflows alike; it now uses each workflow's own
+noun ("the business meeting counts as missed"), and the short was re-rendered
+with the corrected email. After the
+closing, the mocks answer as the sweep leaves the request: **Expired**, no
+`expires_at`, every action off, and an "Expired undecided" log entry with no
+actor. The handbook's reminder lists (two days before and on the last day)
+are not filmed. Narration runs about 48 seconds; the short runs 51 with the
+end card.]**

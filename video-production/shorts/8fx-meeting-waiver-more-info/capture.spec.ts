@@ -180,7 +180,7 @@ function eligibility() {
     event_id: EVENT_ID,
     allowed: false,
     refusal_code: 'already_requested',
-    refusal: 'You have already asked to be excused from this meeting.',
+    refusal: 'You have already asked to be excused from this business meeting.',
     deadline: iso(START),
     deadline_preset: 'before_start',
     session_date: dayKey(MEETING_DAY),

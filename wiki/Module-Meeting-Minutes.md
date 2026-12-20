@@ -342,6 +342,12 @@ default**:
 <!-- video: 8dq-decline-a-meeting-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8gf-declined-meeting-reminder-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8gg-meeting-waiver-closes-vertical.mp4 -->
+<!-- /video -->
+
 **Minutes → Attendance** (`/minutes/attendance`, `meetings.manage`) is the
 **Meeting Attendance** dashboard: each current member's attendance over a chosen
 period, waived meetings and meetings during leave, and a **Voting** column.
@@ -387,8 +393,8 @@ period, waived meetings and meetings during leave, and a **Voting** column.
   (`GET /meetings/waiver-requests/series-eligibility`), and the event's
   **Attendance** tab shows **Excuse pending**, **Excused**, **Excuse denied**
   or **Excuse expired** beside a Not Going line, never the reason. One
-  left on Not going without a request is reminded once, 24 hours before the deadline, in the
-  app and by email (Event reminders), by the
+  left on Not going without a request is reminded once, 24 hours before the deadline (or
+  within 15 minutes of a decline made later than that), in the app and by email (Event reminders), by the
   `attendance_waiver_decline_reminders` task. The member guide is
   [Events & Meetings](https://github.com/thegspiro/the-logbook/blob/main/docs/training/04-events-meetings.md#business-meeting-waiver-requests-the-screens-2026-11-13).
 - **Waiver rules of 2026-11-23** (owner decisions, #4608, #4619), shared with

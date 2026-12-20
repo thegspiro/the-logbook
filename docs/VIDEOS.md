@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-372 videos, 1 with a link.
+374 videos, 1 with a link.
 
 ## Generated so far
 
@@ -279,6 +279,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8gc-outside-agency-evaluations-vertical.mp4`: Evaluating Shifts With Another Agency
 - [ ] `8gd-profile-by-position-vertical.mp4`: A Compliance Profile for One Position
 - [ ] `8ge-nfc-tag-register-vertical.mp4`: Every NFC Tag in One List
+- [ ] `8gf-declined-meeting-reminder-vertical.mp4`: Declined the Meeting? A Reminder to Ask
+- [ ] `8gg-meeting-waiver-closes-vertical.mp4`: When Nobody Decides a Meeting Waiver
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1153,6 +1155,12 @@ YouTube link; an empty one is still to upload.
 - `8ge-nfc-tag-register-vertical.mp4`: Every NFC Tag in One List
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › NFC Tag Register _(2026-10-25)_
   - Placed in [Inventory-NFC-Tags.md](../wiki/Inventory-NFC-Tags.md) › The NFC Tag Register _(2026-10-24)_
+- `8gf-declined-meeting-reminder-vertical.mp4`: Declined the Meeting? A Reminder to Ask
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › A reminder when you declined a meeting and have not asked _(2026-11-30)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+- `8gg-meeting-waiver-closes-vertical.mp4`: When Nobody Decides a Meeting Waiver
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
+  - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month

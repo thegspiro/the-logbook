@@ -3484,6 +3484,26 @@
       "heading": "## The NFC Tag Register _(2026-10-24)_"
     }
   ],
+  "8gf-declined-meeting-reminder": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### A reminder when you declined a meeting and have not asked _(2026-11-30)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Meeting attendance and waivers"
+    }
+  ],
+  "8gg-meeting-waiver-closes": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Meeting waiver requests nobody decides close after seven days _(2026-11-13)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Meeting attendance and waivers"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

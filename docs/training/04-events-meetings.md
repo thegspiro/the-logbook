@@ -4091,6 +4091,9 @@ that counts** in
 
 ### A reminder when you declined a meeting and have not asked _(2026-11-30)_
 
+<!-- video: 8gf-declined-meeting-reminder-vertical.mp4 -->
+<!-- /video -->
+
 A member whose RSVP to a business meeting says **Not going**, and who could
 still ask to be excused, is reminded 24 hours before requests for that meeting
 close, or within 15 minutes of a later decline while requests are still open:
@@ -4114,6 +4117,9 @@ waiver policy is off. It never repeats the RSVP note.
 ![The meeting waiver reminder email shows the deadline in the subject and an Ask to Be Excused button](./images/04-139-meeting-decline-reminder-email.png)
 
 ### Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
+
+<!-- video: 8gg-meeting-waiver-closes-vertical.mp4 -->
+<!-- /video -->
 
 A member's request to be excused from a business meeting that nobody has
 approved or denied by the end of the seventh day after the meeting (in your
