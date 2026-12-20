@@ -1129,6 +1129,56 @@ class TestWhatHangsOffARestrictedMeeting:
         assert set(sent_to) == expected
 
 
+class TestTheEventFolderFollowsTheEvent:
+    async def test_its_folder_and_files_are_hidden(self, db_session, department):
+        from app.models.document import Document, DocumentFolder
+        from app.services.documents_service import DocumentsService
+
+        folder = await DocumentsService(db_session).ensure_event_folder(
+            department.org_id, department.restricted_id, BOARD_MEETING
+        )
+        db_session.add(
+            Document(
+                organization_id=department.org_id,
+                name="Budget draft",
+                folder_id=folder.id,
+            )
+        )
+        await db_session.flush()
+
+        async def seen(who):
+            caller = _caller(department.org_id, department.people[who])
+            with as_viewer(caller):
+                folders = (
+                    (
+                        await db_session.execute(
+                            select(DocumentFolder.id).where(
+                                DocumentFolder.id == folder.id
+                            )
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                documents = (
+                    (
+                        await db_session.execute(
+                            select(Document.name)
+                            .join(
+                                DocumentFolder, DocumentFolder.id == Document.folder_id
+                            )
+                            .where(Document.organization_id == department.org_id)
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+            return len(folders), documents
+
+        assert await seen("outsider") == (0, [])
+        assert await seen("trustee") == (1, ["Budget draft"])
+
+
 class TestNotPushedToSalesforce:
     async def test_the_scheduled_push_leaves_it_out(self, db_session, department):
         from app.services.integration_services.salesforce_sync_service import (

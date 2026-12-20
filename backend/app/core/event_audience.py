@@ -34,12 +34,12 @@ from __future__ import annotations
 import contextvars
 from typing import Any, Optional
 
-from sqlalchemy import ColumnElement, and_, event, exists
+from sqlalchemy import ColumnElement, and_, event, exists, func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import or_
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
-from app.models.document import Document
+from app.models.document import Document, DocumentFolder
 from app.models.event import AudienceEntryKind, Event, EventAudienceEntry
 from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
 from app.models.minute import (
@@ -55,6 +55,7 @@ from app.models.minute import (
     Motion,
 )
 from app.models.user import user_positions
+from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 EVENT_MANAGER_PERMISSION = "events.manage"
 #: Execution option that lets one statement see past the audience rule.
@@ -213,6 +214,40 @@ _MINUTES_CHILDREN = (
     Motion,
 )
 MINUTES_SOURCE = "meeting_minutes"
+#: DocumentsService.ensure_event_folder names an event's attachment folder
+#: ``event-<event id>``.
+EVENT_FOLDER_PREFIX = "event-"
+
+
+def hidden_event_folder(slug: Any, user_id: str) -> ColumnElement[bool]:
+    """The folder with ``slug`` holds attachments of a restricted event
+    ``user_id`` may not see. Matched on the event's primary key, so the
+    check is an index lookup, not a scan of the events."""
+    # The bare table, not an ORM alias: the session rule would otherwise
+    # filter this very lookup down to the events the viewer may see, and a
+    # hidden event would never be found to hide its folder.
+    # And "exists, but not visibly" rather than NOT of the audience clause:
+    # that clause compares nullable organizer columns, so its negation is
+    # NULL, not true, for a member who is neither organizer.
+    linked, visible = Event.__table__.alias(), Event.__table__.alias()
+    event_id = func.substr(slug, len(EVENT_FOLDER_PREFIX) + 1)
+    return and_(
+        slug.like(
+            like_pattern(EVENT_FOLDER_PREFIX, prefix=True), escape=LIKE_ESCAPE_CHAR
+        ),
+        exists().where(linked.c.id == event_id),
+        ~exists().where(visible.c.id == event_id, audience_clause(visible.c, user_id)),
+    )
+
+
+def in_hidden_event_folder(folder_id: Any, user_id: str) -> ColumnElement[bool]:
+    """A document filed in a folder :func:`hidden_event_folder` hides."""
+    folder = aliased(DocumentFolder)
+    return exists().where(
+        folder.id == folder_id,
+        folder.slug.isnot(None),
+        hidden_event_folder(folder.slug, user_id),
+    )
 
 
 def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:
@@ -323,14 +358,26 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
             )
             for child in _MINUTES_CHILDREN
         ),
+        # An event's attachment folder is named after it and holds its
+        # files: the folder and everything filed in it follow the event.
+        with_loader_criteria(
+            DocumentFolder,
+            lambda cls: or_(
+                cls.slug.is_(None), ~hidden_event_folder(cls.slug, user_id)
+            ),
+            include_aliases=True,
+        ),
         # The library copy of published minutes is a Document pointing back
         # at them by source_id.
         with_loader_criteria(
             Document,
-            lambda cls: or_(
-                cls.source_type.is_(None),
-                cls.source_type != MINUTES_SOURCE,
-                linked_minutes_visible(cls.source_id, user_id),
+            lambda cls: and_(
+                or_(
+                    cls.source_type.is_(None),
+                    cls.source_type != MINUTES_SOURCE,
+                    linked_minutes_visible(cls.source_id, user_id),
+                ),
+                ~in_hidden_event_folder(cls.folder_id, user_id),
             ),
             include_aliases=True,
         ),
