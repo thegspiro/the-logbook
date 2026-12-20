@@ -27,7 +27,7 @@ from starlette.requests import HTTPConnection
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
-from app.core.event_audience import set_event_viewer
+from app.core.event_audience import clear_event_viewer, set_event_viewer
 from app.core.permissions import (
     expand_legacy_permissions,
     get_rank_default_permissions,
@@ -434,6 +434,7 @@ async def get_current_user(
     if cached_user is not None:
         set_event_viewer(cached_user)
         return cached_user
+    clear_event_viewer()
 
     # Two curated codes for the same 401: "no credentials at all" and
     # "credentials present but rejected" send IT down different paths

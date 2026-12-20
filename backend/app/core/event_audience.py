@@ -50,31 +50,13 @@ INCLUDE_RESTRICTED = "include_restricted_events"
 
 
 class EventViewer:
-    """The member whose request is running, as the audience rule needs them.
+    """The member whose request is running, as the audience rule needs them."""
 
-    Whether they manage events is worked out the first time a statement asks,
-    not when the request authenticates: most requests never read an event.
-    """
+    __slots__ = ("user_id", "sees_all")
 
-    __slots__ = ("user_id", "_sees_all", "_user")
-
-    def __init__(
-        self, user_id: str, sees_all: Optional[bool] = None, user: Any = None
-    ) -> None:
+    def __init__(self, user_id: str, sees_all: bool) -> None:
         self.user_id = user_id
-        self._sees_all = sees_all
-        self._user = user
-
-    @property
-    def sees_all(self) -> bool:
-        if self._sees_all is None:
-            # Imported here: app.api.dependencies imports this module.
-            from app.api.dependencies import user_has_permission
-
-            self._sees_all = bool(
-                user_has_permission(self._user, EVENT_MANAGER_PERMISSION)
-            )
-        return self._sees_all
+        self.sees_all = sees_all
 
 
 _viewer: contextvars.ContextVar[Optional[EventViewer]] = contextvars.ContextVar(
@@ -83,8 +65,20 @@ _viewer: contextvars.ContextVar[Optional[EventViewer]] = contextvars.ContextVar(
 
 
 def viewer_for(user: Any) -> EventViewer:
-    """The ``EventViewer`` for a loaded ``User``."""
-    return EventViewer(user_id=str(user.id), user=user)
+    """The ``EventViewer`` for a loaded ``User``.
+
+    Whether they manage events is settled now, while ``user`` is freshly
+    loaded: work the request starts (a notice sent after the response) runs
+    in a copy of this context, by when ``user`` may be expired or detached
+    from a session that rolled back, and reading its positions then raises.
+    """
+    # Imported here: app.api.dependencies imports this module.
+    from app.api.dependencies import user_has_permission
+
+    return EventViewer(
+        user_id=str(user.id),
+        sees_all=bool(user_has_permission(user, EVENT_MANAGER_PERMISSION)),
+    )
 
 
 def set_event_viewer(user: Any) -> contextvars.Token[Optional[EventViewer]]:
@@ -94,6 +88,16 @@ def set_event_viewer(user: Any) -> contextvars.Token[Optional[EventViewer]]:
 
 def set_viewer(viewer: EventViewer) -> contextvars.Token[Optional[EventViewer]]:
     return _viewer.set(viewer)
+
+
+def clear_event_viewer() -> None:
+    """Drop any viewer left in this context before a new one authenticates.
+
+    Authentication reads the member on its own session, and a viewer kept
+    from an earlier resolution in the same context would filter those reads
+    by a member object bound to a session that has since closed.
+    """
+    _viewer.set(None)
 
 
 def reset_event_viewer(token: contextvars.Token[Optional[EventViewer]]) -> None:
