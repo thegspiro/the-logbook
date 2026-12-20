@@ -460,11 +460,22 @@ class HistoricalImportService:
         if not isinstance(summary, dict):
             _, routings = await self.route(record)
             summary = engine.summarize(routings)
+        # The shift rows committed through shift review: the screen shows this
+        # under "Shifts and on-call time". Each of these entries is one file
+        # row; the other steps' entries (training records, drill sessions,
+        # admin hours, the staffing roster) are not shift rows, and a drill
+        # session or a roster seat is not a file row at all.
         imported = (
             await self.db.execute(
                 select(func.count(ImportedSourceRecord.id)).where(
                     ImportedSourceRecord.organization_id == record.organization_id,
                     ImportedSourceRecord.historical_import_id == record.id,
+                    ImportedSourceRecord.record_kind.in_(
+                        [
+                            ImportedRecordKind.SHIFT_ATTENDANCE.value,
+                            ImportedRecordKind.EXTERNAL_SHIFT_HOURS.value,
+                        ]
+                    ),
                 )
             )
         ).scalar() or 0
