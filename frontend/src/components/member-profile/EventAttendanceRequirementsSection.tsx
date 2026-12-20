@@ -2,20 +2,22 @@
  * A member's event count requirements ("3 community outreach events a year")
  * and the events whose check-ins counted toward each.
  *
- * Fetches its own data and renders nothing when the member has no such
- * requirement, so a department that sets none sees no empty card.
+ * The page fetches the progress (``useEventCountProgress``) and mounts this
+ * only when there is something to show: a requirement, or a failed read,
+ * which gets an error and a retry rather than an empty card.
  */
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router';
-import { complianceConfigService } from '../../services/trainingServices';
 import { formatCalendarDate, formatDate } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
 import { getEventTypeLabel } from '../../utils/eventHelpers';
 import type { EventCountProgress, EventCountStatus } from '../../types/training';
 
 interface Props {
-  userId: string;
+  progress: EventCountProgress[];
+  failed: boolean;
+  onRetry: () => void;
   /** "you" on one's own profile, so the prorated note reads naturally. */
   isSelf: boolean;
 }
@@ -30,26 +32,24 @@ const STATUS: Record<EventCountStatus, { label: string; text: string; bar: strin
 const periodLabel = (p: EventCountProgress): string =>
   `${formatCalendarDate(p.period_start)} to ${formatCalendarDate(p.period_end)}`;
 
-const EventAttendanceRequirementsSection: React.FC<Props> = ({ userId, isSelf }) => {
+const EventAttendanceRequirementsSection: React.FC<Props> = ({ progress, failed, onRetry, isSelf }) => {
   const tz = useTimezone();
-  const [progress, setProgress] = useState<EventCountProgress[]>([]);
 
-  useEffect(() => {
-    let current = true;
-    setProgress([]);
-    complianceConfigService
-      .getMemberEventProgress(userId)
-      .then((data) => {
-        if (current) setProgress(Array.isArray(data) ? data : []);
-      })
-      .catch(() => {
-        // Optional section: a failed read shows nothing rather than an error.
-      });
-    return () => {
-      current = false;
-    };
-  }, [userId]);
-
+  if (failed) {
+    return (
+      <section className="card p-6" aria-labelledby="event-attendance-requirements">
+        <h2 id="event-attendance-requirements" className="text-theme-text-primary mb-2 text-lg font-semibold">
+          Event Attendance Requirements
+        </h2>
+        <p role="alert" className="text-theme-text-secondary text-sm">
+          The event attendance requirements could not be loaded.
+        </p>
+        <button type="button" className="btn-secondary mt-3" onClick={onRetry}>
+          Try again
+        </button>
+      </section>
+    );
+  }
   if (progress.length === 0) return null;
 
   return (
