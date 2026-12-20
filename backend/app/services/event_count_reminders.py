@@ -58,6 +58,7 @@ from app.services.event_count_requirement_service import (
     EventCountRequirementService,
     MemberStanding,
 )
+from app.services.training_compliance import member_join_date
 from app.utils.event_count_requirements import reminder_quarter
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone, today_in
 
@@ -193,6 +194,12 @@ def _outgoing(
         if quarter is None:
             continue
         member = standing.member
+        # A member added ahead of a future join date is on the roster
+        # already, but a reminder now would use up the quarter's one send
+        # before they have joined. Wait until the join date arrives.
+        joined = member_join_date(member)
+        if joined is not None and joined > today:
+            continue
         if (standing.progress.requirement_id, quarter, str(member.id)) in already:
             continue
         entry = by_member.setdefault(str(member.id), (member, []))

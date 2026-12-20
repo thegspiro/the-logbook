@@ -195,7 +195,9 @@ async def _org(db_session) -> Organization:
     return org
 
 
-async def _member(db_session, org, last="Member", **fields) -> User:
+async def _member(
+    db_session, org, last="Member", hire_date=date(2020, 1, 1), **fields
+) -> User:
     handle = uuid.uuid4().hex[:10]
     user = User(
         id=str(uuid.uuid4()),
@@ -205,7 +207,7 @@ async def _member(db_session, org, last="Member", **fields) -> User:
         first_name="Test",
         last_name=last,
         password_hash="x",
-        hire_date=date(2020, 1, 1),
+        hire_date=hire_date,
         status=UserStatus.ACTIVE,
         **fields,
     )
@@ -338,6 +340,20 @@ class TestSending:
 
         assert await reminders.send_event_count_reminders(db_session, org) == 0
         assert await _claims(db_session, org) == []
+
+    async def test_a_member_who_has_not_joined_yet_waits_until_they_do(
+        self, db_session, mailer
+    ):
+        org = await _org(db_session)
+        joins = _today() + timedelta(days=3)
+        await _member(db_session, org, hire_date=joins)
+        await _profile(db_session, org, [_starting_today()])
+
+        assert await reminders.send_event_count_reminders(db_session, org) == 0
+        assert await _claims(db_session, org) == []
+
+        sent = await reminders.send_event_count_reminders(db_session, org, today=joins)
+        assert sent == 1
 
     async def test_after_the_first_week_nothing_is_sent(self, db_session, mailer):
         org = await _org(db_session)
