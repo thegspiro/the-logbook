@@ -205,8 +205,8 @@ def ranked_item_override_error(
     # A race that sets no bar inherits the election's, and instant runoff
     # ignores that one too: a two-thirds election would elect a ranked race's
     # winner on a bare majority of continuing ballots. Races are the
-    # candidate items; an election without any counts its positions by the
-    # election's own method.
+    # candidate items; an election with no ballot items counts its positions
+    # by the election's own method. An Approve/Deny item is never ranked.
     if (victory_condition or "most_votes") in RANKED_COMPATIBLE_CONDITIONS:
         return None
     candidate_methods = [
@@ -225,7 +225,7 @@ def ranked_item_override_error(
         )
         == "candidate_selection"
     ]
-    if not candidate_methods:
+    if not ballot_items:
         candidate_methods = [voting_method or "simple_majority"]
     if "ranked_choice" in candidate_methods:
         return (

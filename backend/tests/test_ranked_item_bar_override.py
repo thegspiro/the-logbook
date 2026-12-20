@@ -122,6 +122,15 @@ class TestRule:
             is None
         )
 
+    def test_an_approve_deny_only_ballot_keeps_its_inherited_bar(self):
+        item = _race(type="general_vote", vote_type="approval")
+        assert (
+            ranked_item_override_error(
+                "ranked_choice", [item], victory_condition="two_thirds"
+            )
+            is None
+        )
+
     def test_create_refuses_an_inherited_bar(self):
         with pytest.raises(ValidationError, match="instant runoff"):
             ElectionCreate(
