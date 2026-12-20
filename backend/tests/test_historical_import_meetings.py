@@ -395,6 +395,42 @@ class TestMeetingCommit:
         assert preview["can_commit"] is False
         assert await _meetings(db_session, org) == []
 
+    async def test_an_extra_schedule_row_does_not_recreate_a_deleted_meeting(
+        self, db_session
+    ):
+        # Schedule mode also reads Dan's unflagged 19:00 row, so its earliest
+        # start is not the 19:30 the column-mode meeting was keyed on.
+        evening = _meeting_day(TODAY, 2)
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                *(
+                    f"{vid},{evening},1930,2100,1.5,1,{vid}"
+                    for vid in ("101", "102", "103")
+                ),
+                f"104,{evening},1900,2100,2,0,104",
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"mode": "column", "column": "BusinessMeeting"},
+        )
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        (made,) = await _meetings(db_session, org)
+        await db_session.delete(made)
+        await db_session.commit()
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), {"mode": "schedule"}
+        )
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert [(d["date"], d["members"]) for d in preview["dates"]] == [(evening, 4)]
+        assert preview["can_commit"] is False
+
     async def test_nothing_qualifying_is_refused(self, db_session):
         service, org, admin, record, _, _ = await _meeting_world(db_session)
         await service.update_meeting_settings(

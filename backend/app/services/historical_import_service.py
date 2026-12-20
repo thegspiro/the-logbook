@@ -233,11 +233,9 @@ class _MeetingGroup:
             source_id=source_id,
             aliases=frozenset(
                 {engine.meeting_source_id(d) for d in self.schedule_dates}
-                | (
-                    {engine.meeting_source_id(min(self.row_starts))}
-                    if self.row_starts
-                    else set()
-                )
+                # Every row's start, not the earliest: the other mode may
+                # have read fewer rows, and keyed on a later one.
+                | {engine.meeting_source_id(start) for start in self.row_starts}
             ),
         )
 
