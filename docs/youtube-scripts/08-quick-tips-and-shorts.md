@@ -9397,3 +9397,202 @@ the list printed a cancelled order's balance as due until 5680000066, while
 the order dialog and My Orders already treated it as owed by nobody.
 The bulk actions and **Export CSV** from the same handbook section are left
 out. 42 seconds of narration, 46 with the end card.]**
+
+## SHORT 8FD: An Election's Page, Section by Section
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "An election's page: the
+header, the Overview and the sections" (2026-11-15), Elections)
+**Audience:** Secretaries and anyone who runs elections
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A tablet, side navigation collapsed, on the **2027
+Officer Election**, open on its meeting night. The header's stages read
+**Draft** (done), **Voting Open** (current) and **Closed**.]**
+
+> "On a tablet or computer, an election's page opens with a header: the
+> stages, with the current one marked."
+
+**[0:07 — SCREEN: Below the stages: **Voting closes** Monday, January 11,
+2027 at 9:00 PM, "1h 40m remaining"; **Turnout** "24 voted · 60%";
+**Winner** "Majority (>50% of votes)".]**
+
+> "Then when voting closes, the time left, the turnout so far, and the
+> Winner rule."
+
+**[0:12 — SCREEN: Beside the **Open** badge, **Close Election**. The
+**Close election** question explains that closing an anonymous election is
+final; tap **Keep it open**.]**
+
+> "Beside the status badge, Close Election moves it on. It asks first, and
+> Keep it open backs out."
+
+**[0:18 — SCREEN: Scroll the Overview: the details card (dates, positions,
+voting method, linked meeting) with its **Lifecycle**, **Communication**
+and **Danger Zone** controls, then **Results & Publishing**.]**
+
+> "This address is the Overview: the details card and every other control."
+
+**[0:23 — SCREEN: The section links under the header: **Overview**,
+**Ballot 3**, **Candidates 4**, **Eligibility**, **Attendance**,
+**Overrides**, **Proxy Voting**, **Cast Vote**, **Integrity & Audit**. Tap
+**Candidates**; the address at the foot of the screen now ends in
+`/candidates`, and **Candidates (4)** lists the four nominees by office.]**
+
+> "Each section has its own link and its own address. Candidates shows its
+> count."
+
+**[0:28 — SCREEN: Tap **Integrity & Audit** (address ends in
+`/integrity`). **Run Check**: PASS, 66/66 valid signatures, chain
+verified. Below, **Voided Votes (0)** and the **Voting Timeline**.]**
+
+> "Integrity and Audit has the check and the voided votes. Send a fellow
+> officer the link."
+
+**[0:35 — SCREEN: Back, to **Candidates**; Back again, to the
+**Overview**.]**
+
+> "The browser's Back button steps back through the sections you opened."
+
+**[0:40 — SCREEN: The address reads `…/elections/<id>?tab=candidates`; it
+opens **Candidates**, at `…/candidates`.]**
+
+> "Links in emails already sent, written the old way, still open the right
+> section."
+
+**Production:** new footage, on a portrait tablet (820×1180) as 8E is:
+below 768px a manager's Overview is the meeting-night dashboard
+(`ElectionPhoneDashboard`, the handbook's next section), not this header.
+Needs **elections.manage**. The header is `ElectionHeaderCard`, the section
+links `ElectionWorkflowTabs`, who sees which section
+`visibleElectionSections` (`modules/elections/electionSections.ts`), and
+the `?tab=` forwarding `ElectionDetailRoute`. Turnout comes from
+`get_vote_totals`; the detail endpoint withholds it from a member while
+voting is open unless live results are on (`_withholds_live_detail` in
+`backend/app/api/v1/endpoints/elections.py`).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fd-an-elections-page`). A
+tablet short, so its frames are 1892×2723 rather than a phone's 900×1477.
+The capture asserts the stepper, every fact, the nine section links with
+their counts, that the Winner rule appears once on the page, and the
+`aria-current` link after each move; it asserts that **Keep it open**, and
+everything else on the page, sends no write at all (any non-GET request is
+recorded and fails the capture), and that no GET is left to the fixtures'
+`{}` catch-all. The header draws **Nominations** only while an election is
+in nominations, so this election's stepper has three stages where the
+handbook lists four. A headless browser has no address bar, so the
+capture draws one at the foot of the screen from the page's own location,
+under the `.invalid` decoy origin. The old link is followed in the page
+(a history entry the router reads) rather than by a reload, whose blank
+boot screen would fill the shot; `ElectionDetailRoute` forwards it the same
+way. The script's line that members do not see turnout while voting is
+open was cut for length. 40 seconds of narration, 49 with the end
+card.]**
+
+---
+
+## SHORT 8FE: When a Medical Screening Falls Due
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Reminder Emails"
+(2026-11-10), Medical Screening; not the appointment reminders of SHORT 8EC
+and SHORT 8EG)
+**Audience:** Medical officers and secretaries who look after the medical
+screening emails, and members who got a "due soon" email and wonder why
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A member's phone, the email "A medical screening is due
+soon" from the department to Jordan Avery. **Medical Screening Due**, under
+the **Medical screening** chip.]**
+
+> "Ninety, sixty, thirty and seven days before a medical screening falls due,
+> the member is emailed."
+
+**[0:06 — SCREEN: "Your **Annual Physical** is due on **January 10, 2027**
+(in 20 days). Please arrange it before then so you stay compliant." and the
+**Due** fact.]**
+
+> "Only the most urgent one reached goes out: twenty days ahead, just the
+> thirty day email."
+
+**[0:12 — SCREEN: **Where**, **Phone** and **Hours** from the Physicals page,
+then **Open the Information Page**.]**
+
+> "It names the screening, the due date and the office. The subject names
+> neither, and there is no text or bell notice."
+
+**[0:23 — SCREEN: An officer's phone, **Communications → Email Templates**,
+the **Training & Certifications** group, **Medical Screening Due Reminder**
+selected, below **Medical Screening Day-Of Reminder**.]**
+
+> "Its wording is in Email Templates, Training and Certifications: Medical
+> Screening Due Reminder."
+
+**[0:29 — SCREEN: The editor's heading: the template's name and its
+description, "Sent to a member 90, 60, 30 and 7 days before a medical
+screening falls due (only the most urgent tier reached)…".]**
+
+> "Only current members get it, for requirements they are graded on."
+
+**[0:33 — SCREEN: The same heading, the switch beside **Active**.]**
+
+> "Switch it off, and the reminders skipped meanwhile are never sent later."
+
+**[0:40 — SCREEN: **Notifications → Notification Rules**; the rule
+"Screening due reminders", trigger **Medical Screening Expiry**, **Active**.
+Tap its switch: it reads **Disabled**.]**
+
+> "To stop them department wide, disable the Medical Screening Expiry rule.
+> With no rule, they are on."
+
+**[0:46 — SCREEN: The same rule, **Disabled**.]**
+
+> "Members can mute them with Training and certification reminders."
+
+**Production:** new footage (the reminder is
+`ScreeningReminderService.process_reminders` in
+`backend/app/services/screening_reminder_service.py`, run daily by
+`run_medical_screening_expiry_reminders` in `scheduled_tasks.py`, recommended
+at 06:15). `REMINDER_TIERS` is `(90, 60, 30, 7)`; `_tiers_reached` gives every
+tier a screening is inside, only the smallest is sent, and all of them are
+claimed on `screening_reminder_sends`, so a screening 20 days out sends the
+30-day email once. The candidates are `get_reminder_candidates`
+(`members_only=True`, not yet past due, position-scoped requirements), kept
+only for members in `ACTIVE_ACCOUNT_STATUSES`. The module switch and the
+`medical_screening_expiry` rule gate the run (`NotificationRuleResolver`: no
+rule means on); a switched-off template spends the claim unsent; a member who
+muted `EmailKind.TRAINING_REMINDERS` ("Training and certification
+reminders") is skipped. The template is `REMINDER_*` in
+`email_templates_medical_screening.py`. The rule switch is `POST
+/notifications/rules/{id}/toggle?enabled=false`. Not shown: rewording the
+template, switching it off (8EG shows the switch), and the member's own
+choice (8FB shows **Training and certification reminders** being turned
+off).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fe-screening-reminder-emails`).
+The email is the backend's own, built as for 8EC and 8EG: `reminder.py` builds
+the context with the service's own `_context` for a member's Annual Physical
+due in 20 days, renders the shipped `SCREENING_EXPIRY_REMINDER` default
+through `EmailTemplateService.render_default` (a department with no stored
+row), then the appearance step and CSS inliner `EmailService` applies. It also
+reports `_tiers_reached(20)`, and the capture asserts it is 90, 60 and 30 with
+30 the one sent, which is the line the narration says. The capture asserts
+the subject names neither the screening nor the date, that the body names the
+screening, the date, "(in 20 days)", the office and the Physicals link on the
+`.invalid` origin, and that it carries none of a record's status words. The
+date is on a two-digit day of the month, since the email prints `%B %d, %Y`;
+the capture's clock is moved to the morning 20 days before it. The template's
+name, description and bodies are the shipped `DEFAULT_TEMPLATE_DEFS` entry,
+also from `reminder.py`. The capture asserts that the rule's switch sends
+exactly one `POST /notifications/rules/rule-screening/toggle` with
+`enabled=false` (axios sends the service's `null` body as JSON `null`, which
+the endpoint ignores) and that the row then reads **Disabled**. The
+department's rule is named "Screening due reminders"; the trigger label under
+it is the app's **Medical Screening Expiry**. "Prospects are not emailed" was
+cut from the line on current members, and the member's own switch is said
+over the rules screen rather than shown, since 8FB films it. The first render
+showed the rule card's text squeezed to about one word a line by the controls
+beside it on a phone; the card now puts its controls under the text there, and
+the short was re-rendered after that fix. A first
+cut ran 59 seconds of narration; the lines were shortened to 50 (54 with the
+end card). No QR code is on screen.]**

@@ -3204,6 +3204,26 @@
       "heading": "## Cross-Module Connections"
     }
   ],
+  "8fd-an-elections-page": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### An election's page: the header, the Overview and the sections _(2026-11-15)_"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "## Navigation _(2026-11-15)_"
+    }
+  ],
+  "8fe-screening-reminder-emails": [
+    {
+      "file": "docs/training/13-medical-screening.md",
+      "heading": "### Reminder Emails _(2026-11-10)_"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "## Rules and gotchas"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

@@ -45,6 +45,9 @@ certified results, audit logging and ballot forensics.
 
 ## Navigation _(2026-11-15)_
 
+<!-- video: 8fd-an-elections-page-vertical.mp4 -->
+<!-- /video -->
+
 - **Elections pages row.** The list (`/elections`), **Meeting Attendance**
   (`/elections/attendance`) and **Settings** (`/elections/settings`) share a
   row of links (`ElectionsAreaNav`) for `elections.manage` holders, replacing

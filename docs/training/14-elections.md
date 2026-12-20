@@ -101,14 +101,18 @@ two pages are for managers only. To reach **Election Settings**, select
 
 ### An election's page: the header, the Overview and the sections _(2026-11-15)_
 
+<!-- video: 8fd-an-elections-page-vertical.mp4 -->
+<!-- /video -->
+
 On a tablet or computer, every election's page opens with a **header** that
 shows:
 
-- the **stages** — Draft, Nominations, Voting Open, Closed — with the current
-  one marked;
+- the **stages** — Draft, Voting Open, Closed — with the current one marked
+  (**Nominations** appears between Draft and Voting Open only while the
+  election is taking nominations);
 - when voting opens or closes, and the time left;
-- **Turnout**, when it is available (members do not see it while voting is
-  open);
+- **Turnout**, when it is available (while voting is open, members see it
+  only if the election shows results as votes come in);
 - the **Winner** rule (it is no longer repeated in the details card);
 - the button that moves the election to its next stage, beside the status
   badge: **Open Election**, **Close Nominations**, **Close Election**, or
@@ -116,8 +120,8 @@ shows:
 - for managers, links to the page's **sections**.
 
 The election's own address opens the **Overview**: the details card with
-every other control, the runoff chain, publishing, live turnout and the
-paper-ballot batches. Each section has its own address, ending in its name —
+every other control, the runoff chain, publishing, the **Live Turnout**
+button and, once any have been entered, the paper-ballot batches. Each section has its own address, ending in its name —
 for example `/elections/<id>/results` — so you can send a fellow officer, or
 the membership after the vote, a link straight to it. The browser's Back
 button steps back through the sections you opened. Old links ending in

@@ -1257,6 +1257,9 @@ people the roster grades; that is not built yet.
 
 ### Reminder Emails _(2026-11-10)_
 
+<!-- video: 8fe-screening-reminder-emails-vertical.mp4 -->
+<!-- /video -->
+
 Members are emailed before one of their screenings falls due: 90, 60, 30 and 7
 days before, as for certifications. A member gets only the most urgent one
 reached, so a screening recorded 20 days before it is due sends the 30-day

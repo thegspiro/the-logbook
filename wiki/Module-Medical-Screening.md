@@ -514,6 +514,9 @@ this page**, and its forms downloadable by the same token.
 
 ## Rules and gotchas
 
+<!-- video: 8fe-screening-reminder-emails-vertical.mp4 -->
+<!-- /video -->
+
 - **Members are emailed before a screening falls due** _(2026-11-10)_: 90,
   60, 30 and 7 days before, the most urgent tier only, once each. The email
   names the requirement and due date; the subject names neither. No text, no

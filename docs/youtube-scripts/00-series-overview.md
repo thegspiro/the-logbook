@@ -297,6 +297,8 @@ services.
 | 8fa | When a Leave Is Ending                                                                 | Standalone    |
 | 8fb | Declined, but Not Excused                                                              | Standalone    |
 | 8fc | Cancel an Order That Won't Be Filled                                                   | Standalone    |
+| 8fd | An Election's Page, Section by Section                                                 | Standalone    |
+| 8fe | When a Medical Screening Falls Due                                                     | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
