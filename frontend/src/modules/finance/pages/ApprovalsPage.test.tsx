@@ -9,9 +9,11 @@ const mockApprove = vi.fn();
 const mockDeny = vi.fn();
 const mockGetUnrouted = vi.fn();
 const mockResendEmail = vi.fn();
+const mockPendingCovers = vi.fn();
 
 vi.mock('../services/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/api')>()),
+  grantCoverService: { pendingCovers: (...args: unknown[]) => mockPendingCovers(...args) as unknown },
   approvalService: {
     getPending: (...args: unknown[]) => mockGetPending(...args) as unknown,
     approve: (...args: unknown[]) => mockApprove(...args) as unknown,
@@ -121,6 +123,8 @@ describe('ApprovalsPage', () => {
     mockGetUnrouted.mockReset();
     mockGetUnrouted.mockResolvedValue([]);
     mockResendEmail.mockReset();
+    mockPendingCovers.mockReset();
+    mockPendingCovers.mockResolvedValue([]);
     mockCheckPermission.mockReset();
     mockCheckPermission.mockImplementation((p: string) => p === 'finance.approve');
     mockGetPending.mockResolvedValue([hosePurchase, mileageClaim]);
@@ -401,8 +405,21 @@ describe('ApprovalsPage requests decided on their own page', () => {
     mockCheckPermission.mockImplementation(() => false);
     renderPage();
 
-    await screen.findByText('Nothing is waiting on you.');
+    await waitFor(() => expect(screen.queryByText('Nothing is waiting on you.')).not.toBeInTheDocument());
     expect(screen.queryByRole('region', { name: 'Waiting for a decision on their own page' })).not.toBeInTheDocument();
+    expect(mockGetUnrouted).not.toHaveBeenCalled();
+    expect(mockGetPending).not.toHaveBeenCalled();
+  });
+
+  it('shows a cover line owner with only finance.request their cover approvals, and no step list', async () => {
+    mockCheckPermission.mockImplementation((p: string) => p === 'finance.request');
+    mockPendingCovers.mockResolvedValue([
+      { id: 'ca-1', status: 'pending', entityType: 'purchase_request', entityId: 'pr-1', coverBudgetId: 'b-1' },
+    ]);
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Cover approvals' })).toBeInTheDocument();
+    expect(mockGetPending).not.toHaveBeenCalled();
     expect(mockGetUnrouted).not.toHaveBeenCalled();
   });
 

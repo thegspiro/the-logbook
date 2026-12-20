@@ -2045,6 +2045,21 @@ export interface GrantCoverFields {
   coverBudgetName?: string | null;
   grantPortion?: MonetaryAmount | null;
   coverPortion?: MonetaryAmount | null;
+  /** The cover line owner's decision; detail responses only. */
+  coverApproval?: CoverApproval | null;
+}
+
+/** The cover line owner's decision (`GET /finance/cover-approvals/pending`, and on a request's detail). */
+export interface CoverApproval {
+  id: string;
+  status: 'pending' | 'approved' | 'denied';
+  entityType: ApprovalEntityType;
+  entityId: string;
+  coverBudgetId: string;
+  actedBy?: string | null;
+  actedAt?: string | null;
+  reason?: string | null;
+  overridden: boolean;
 }
 
 /** A department budget line a short grant line may be covered from (`GET /finance/cover-lines`). */

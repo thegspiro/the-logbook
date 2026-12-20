@@ -186,11 +186,11 @@ export const getFinanceRoutes = () => {
         }
       />
 
-      {/* Approvals — the gate the approve/deny endpoints themselves enforce */}
+      {/* Approvals — finance.request opens the page for a cover line's owner; the step list inside still needs finance.approve */}
       <Route
         path="/finance/approvals"
         element={
-          <ProtectedRoute requiredPermission="finance.approve" requiredModule="finance" moduleLabel="Finance">
+          <ProtectedRoute requiredPermission="finance.request" requiredModule="finance" moduleLabel="Finance">
             <ApprovalsPage />
           </ProtectedRoute>
         }

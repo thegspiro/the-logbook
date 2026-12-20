@@ -103,6 +103,7 @@ import type {
   FundOption,
   GrantAccountsGrant,
   GrantAccountsLine,
+  CoverApproval,
   CoverLineOption,
   GrantChargeOption,
   GrantLinePostingPayload,
@@ -598,6 +599,23 @@ export const grantCoverService = {
       params: { fiscal_year_id: fiscalYearId },
     });
     return asArray(response.data);
+  },
+
+  /** The cover approvals waiting on the caller (the line's owner, or an approvals administrator). */
+  async pendingCovers(): Promise<CoverApproval[]> {
+    const response = await api.get<CoverApproval[]>('/finance/cover-approvals/pending');
+    return asArray(response.data);
+  },
+
+  /** `reason` only when acting for the line's owner as an approvals administrator. */
+  async approveCover(id: string, reason?: string): Promise<CoverApproval> {
+    const response = await api.post<CoverApproval>(`/finance/cover-approvals/${id}/approve`, reason ? { reason } : {});
+    return response.data;
+  },
+
+  async denyCover(id: string, reason: string): Promise<CoverApproval> {
+    const response = await api.post<CoverApproval>(`/finance/cover-approvals/${id}/deny`, { reason });
+    return response.data;
   },
 };
 
