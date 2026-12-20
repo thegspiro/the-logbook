@@ -26682,12 +26682,20 @@ export const SHOTS = [
       const banner = page.getByText(/member\(s\) skipped when sending ballots/);
       await banner.waitFor({ timeout: 30_000 });
       await banner.evaluate((el) => el.scrollIntoView({ block: "center" }));
-      // Wait the toast out. It reports "N sent, M failed, M skipped", and in a
-      // demo with no SMTP configured every send fails — "0 voter(s), 20
+      // Get the toast out of frame. It reports "N sent, M failed, M skipped",
+      // and in a demo with no SMTP configured every send fails — "0 voter(s), 20
       // failed" over a caption about *skipped* members reads as a broken
       // feature rather than an eligibility rule. The banner is persistent and
       // is the part the guide is about, so the shot is taken once the toast
-      // has gone. react-hot-toast dismisses an error after 4s.
+      // has gone. With sends failing it is an error toast, and since #5467 an
+      // error stays until it is closed, so waiting it out would only time out
+      // with the toast still in frame: close it instead.
+      const close = page
+        .locator("[data-rht-toaster]")
+        .getByRole("button", { name: "Close this notice" });
+      for (let open = await close.count(); open > 0; open -= 1) {
+        await close.first().click();
+      }
       await page
         .getByText(/Ballots sent to \d+ voter/)
         .waitFor({ state: "hidden", timeout: 15_000 })

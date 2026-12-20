@@ -1489,3 +1489,22 @@ the type still needs is a separate box headed "Before this can be submitted:"
 is** names the document, so the recording chooses it first. And the menu reads
 **My Reimbursement Requests** only for a member without `finance.view`; a
 treasurer sees **Reimbursement Requests**.]**
+
+**[PRODUCTION NOTE — 2026-12-20. Paying the member back is now built (#5460,
+#5464, #5465, #5469, #5471), so the note above about not narrating it no
+longer holds. After approval the request's page gains a **Completion** section
+("Send the completion claim by …, or the approval lapses.", the type's
+questions, **Send completion claim**) and a **Payouts** section (each stage
+with **Ready to pay** and **Claim this payment**, which opens an expense
+report for the stage). The filmed segment ends at submitting and is still
+accurate; a follow-on beat for claiming completion and getting paid is not
+scripted yet. The **Budget year** list may now read "(Closing)" beside last
+year's name during its year-end close (#5444).]**
+
+**[PRODUCTION NOTE — 2026-12-20. The 2026-12-18 note's "paying the member
+back is a later step that is not built yet" no longer holds: an approved
+request now takes a completion claim, finance verifies it, and the type's
+payout stages are paid from the request's page (#5464, #5465), and a claim not
+sent by the type's deadline lapses the approval (#5471). This chapter still
+ends at submitting, so the narration stands; a beat on the claim and payout
+needs new footage.]**

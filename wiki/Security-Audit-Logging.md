@@ -195,7 +195,17 @@ field the row hash covers — including `organization_id`, `hash_version` and
 `signing_key_id` — and a row's hash can be recomputed offline
 _(2026-12-01, SEC7-4; before, those three were missing and the export could
 not be verified as it promised)_. `username` is added beside it; neither it
-nor the fingerprinted `session_id` is in the hash. The export route's own
+nor the fingerprinted `session_id` is in the hash.
+
+Medical audit events (`MEDICAL_AUDIT_EVENT_TYPES` in `app/core/audit.py`, today
+the shift-seat clearance override) are exported in full only to a member who
+also holds `medical_screening.view`. Anyone else receives such a row with its
+contents withheld: only `id`, `organization_id`, `chain_seq`,
+`previous_hash`, `current_hash`, `hash_version` and `signing_key_id`, plus
+`"withheld": true`. Both export routes do this, and the header's
+`medical_entries_withheld` says whether this file was cut that way. The row
+keeps its place so the chain links either side of it still verify; only that
+row's own hash cannot be recomputed from the file _(2026-12-18)_. The export route's own
 `start_id` / `end_id` still read 0 as "no filter".
 
 ---

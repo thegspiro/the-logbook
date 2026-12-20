@@ -2856,12 +2856,19 @@ above the disabled button.]**
 
 **Production:** new footage (#5398). Needs the Finance module on and a
 **Reimbursement Types** entry with a cap set to block. Do not narrate the
-payback: completion and payout are not built yet.
+payback: this short ends at submitting. The completion claim, the payout
+stages and the claim deadline (#5464, #5465, #5471) came after it was filmed
+and belong in a short of their own.
 
 **[PRODUCTION NOTE — 2026-12-18, as filmed (`8by-reimbursement`).
 **Submit for Approval** sits in the page header, so the reason it is
 blocked ("Before this can be submitted:") is listed _below_ the disabled
 button, not above it.]**
+
+**[PRODUCTION NOTE — 2026-12-20. Completion claims and payouts are now built
+(#5464, #5465), so "completion and payout are not built yet" above is out of
+date. The short still ends at submitting and needs no re-capture; it should
+not say the member cannot yet be paid back.]**
 
 ---
 
@@ -7001,10 +7008,11 @@ member type below it.]**
 **[0:08 — SCREEN: The **Regular members** row: **May vote** **Yes**,
 **Waiting period** **No waiting period**, **Meeting attendance** **Not
 required.**; **Add attendance rule** adds **Attendance rule 1**, **Attended a
-number of recent meetings**, **6** out of the last **12** meetings.]**
+number of recent meetings**, **6** out of the last **12** meetings, under
+**Counts: Business meeting**.]**
 
 > "Each row has May vote, a waiting period and meeting attendance. On Regular,
-> tap Add attendance rule: six of the last twelve meetings."
+> tap Add attendance rule: six of the last twelve business meetings."
 
 **[0:17 — SCREEN: **Probationary members**: **Waiting period** set to **Wait
 a number of months**; **Months** **12**, **Counted from** **Joining the
@@ -7300,8 +7308,8 @@ it. Close the notice.]**
 target date and result (**Met**, **Partly met** with "Comment: Led one of the
 two.", **No longer applies**).]**
 
-> "Anyone who reads this evaluation sees them, even without access to last
-> year's review. They print on the PDF, but count toward no grade."
+> "Anyone who reads this evaluation's answers sees them, even without access
+> to last year's review. They print on the PDF, but count toward no grade."
 
 **[0:42 — SCREEN: Cut to **Taylor Quinn**'s first review: **Last year's goals**
 in a dashed, shaded box marked **Not asked on this review**: "There are no

@@ -81,6 +81,17 @@ class ScreeningBillingCadence(str, enum.Enum):
     QUARTERLY = "quarterly"
 
 
+class ScreeningChargePayer(str, enum.Enum):
+    """Who pays the clinic for a visit.
+
+    Owner decision 2026-12-16: the department usually pays the clinic, but a
+    member may pay and be reimbursed. The department bears the cost either way.
+    """
+
+    DEPARTMENT = "department"
+    MEMBER = "member"
+
+
 # --- Models ---
 
 
@@ -526,6 +537,96 @@ class ScreeningAppointmentReminderSend(Base):
             name="uq_screening_appointment_reminder",
         ),
         Index("idx_screening_appointment_reminder_org", "organization_id"),
+    )
+
+
+class ScreeningCharge(Base):
+    """What one screening visit cost, recorded once the visit has taken place.
+
+    Owner decisions of 2026-12-16 to 2026-12-18: finance learns that a visit
+    happened, when, and what it cost -- never what kind of screening it was
+    or how it came out. So this row carries no type, status, result or
+    requirement: the record's own link to its requirement is ciphertext
+    (MS-18), and a plaintext copy here would undo that.
+
+    One charge per visit, by the unique ``screening_record_id``: a visit
+    rescheduled because a device failed is the same visit carried on, not a
+    second one (owner, 2026-12-18). ``standard_cost`` and ``billing_cadence`` are the price and billing
+    terms when the visit was recorded, kept so that next year's price change does not
+    rewrite what last year's visit cost. ``cost_override`` is the screening
+    officer's figure for this one visit, and wins when set.
+    """
+
+    __tablename__ = "screening_charges"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    screening_record_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("screening_records.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    visit_date: Mapped[date] = mapped_column(Date, nullable=False)
+    standard_cost: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
+    cost_override: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
+    # How the clinic bills this visit, as its requirement said when the visit
+    # was recorded: deleting the requirement clears the record's link, and
+    # the visit is still billed on the terms it was seen under.
+    billing_cadence: Mapped[ScreeningBillingCadence] = mapped_column(
+        Enum(
+            ScreeningBillingCadence,
+            name="screening_charge_billing_cadence_enum",
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        default=ScreeningBillingCadence.PER_VISIT,
+        server_default=ScreeningBillingCadence.PER_VISIT.value,
+    )
+    paid_by: Mapped[ScreeningChargePayer] = mapped_column(
+        Enum(
+            ScreeningChargePayer,
+            name="screening_charge_payer_enum",
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        default=ScreeningChargePayer.DEPARTMENT,
+        server_default=ScreeningChargePayer.DEPARTMENT.value,
+    )
+    override_set_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    override_set_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    @property
+    def cost(self) -> Optional[Decimal]:
+        """What the visit cost: the override when set, else the price."""
+        return (
+            self.cost_override
+            if self.cost_override is not None
+            else (self.standard_cost)
+        )
+
+    __table_args__ = (
+        UniqueConstraint("screening_record_id", name="uq_screening_charge_record"),
+        Index("idx_screening_charge_org_visit", "organization_id", "visit_date"),
     )
 
 

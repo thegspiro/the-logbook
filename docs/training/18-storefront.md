@@ -820,6 +820,13 @@ payment status and **payment method**. The payment method filter is how you
 reconcile. Each app pays out separately, so "show me everyone who paid by
 Zelle" is the question you have in front of a bank statement.
 
+Each row gives when the order came in, its number of items, its total and,
+while money is still owed, how much is due ("2 items · $45.00 · $20.00 due").
+**A cancelled order shows no amount due** _(2026-12-20)_: its unpaid balance
+stays on the record, but nobody owes it, which is how the order's own dialog
+and **My Orders** already read it, and the row has no **Mark paid** button.
+Before, the list printed "$… due" beside the **Cancelled** badge.
+
 ![The store console's Orders tab narrowed to paid orders, the list showing only the two the status filter matches](./images/19-06-store-admin-orders.png)
 
 Open an order to work on it:

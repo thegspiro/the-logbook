@@ -278,6 +278,16 @@ example "62/72 hrs total".
 
 Before, a missing certificate was described as "expired" too.
 
+**A missing certificate is warned about as plainly as a lapsed one**
+_(2026-12-20)_. The red box under a **Not recorded** card reads "No
+certification on file — record one ASAP. This may prevent you from signing up
+for shifts." (an officer viewing your training reads "...may prevent the
+member from signing up for shifts."), and the footer reads **Not recorded**.
+From 2026-11-21 until this fix the red box appeared only for an expired
+certificate, so a member who had never recorded one was warned less than a
+member whose certificate had lapsed. The card still does not call a missing
+certificate expired.
+
 ![Three certification requirement cards on My Training: Expired with the date it lapsed and Expired — Renew ASAP, Not recorded with its No certification on file warning, and On file with the date it expires](./images/02-149-requirement-card-certification-states.png)
 
 **Optional requirements** _(2026-11-21)_. If your compliance profile lists
@@ -881,6 +891,13 @@ Below the names, **Recent links** lists the department's links, newest first,
 ten to a page: the name and the course it went to ("CPR Refresher → CPR for
 Healthcare Providers"), how many records it changed, and who linked it and
 when. Select **Undo** on a link and confirm (**Undo link** / **Keep it**).
+
+A link is listed under the name its row showed — the spelling most of the
+records used — whether you linked that one row or used **Link all suggested**
+_(2026-12-20)_. Before, linking a single row recorded whichever of its
+spellings came first alphabetically, so a row reading "Vehicle Extrication"
+could appear in **Recent links** as "Capce Vehicle Extrication (3088740)".
+Links already made keep the name they were recorded under.
 
 ![Recent links on Course Links: Pump Ops linked to Pump Operations with an Undo button, and CPR Refresher's link to CPR for Healthcare Providers reading undone with the date and who undid it](./images/02-152-course-links-recent.png)
 
@@ -4737,6 +4754,9 @@ longer current.
   email the decision to the same people, add their positions to the **CC
   positions** of the **Training Waiver Decided** email template in
   Communications.
+- **How it is labelled** _(2026-12-19)_. Waiver notices, the copy included,
+  are labelled **Event** in the notifications list, as attendance requests
+  are. Before, a copy read "Attendance Waiver Cc".
 - **A position that was deleted** after being ticked is listed as "no longer
   exists" and is removed the next time you save.
 
@@ -7548,7 +7568,9 @@ dialog says so with **Try again**.
 _(2026-12-05)_ The preview PDF lets a section run on to the next page between
 two items, instead of moving the whole section and leaving most of a page
 blank. A section's heading stays with its first item. A signed evaluation's
-PDF still keeps each section on one page.
+PDF keeps a section on one page when it fits; since 2026-12-18 one that does
+not runs on under a "(continued)" heading too (see step 3 of the workflow
+below).
 _(2026-12-07)_ A page a section runs onto opens with the section's heading
 again, marked "(continued)", so a reader knows which section the page carries
 on. An item is split only when it is too long to fit on a page of its own, and
@@ -7624,6 +7646,17 @@ heading.
    exactly 100% when a percentage band stops at 100. The PDF's list of
    left-out dates (leave and gaps in membership) now prints dates like the
    rest of the page (Aug 10, 2026); PDFs already frozen are unchanged.
+   _(2026-12-19)_ Two figures read the member's
+   [event attendance requirements](./08-admin-reports.md#event-attendance-requirements-2026-12-19)
+   ("3 community outreach events a year"): **Event attendance
+   requirements** lists each requirement and period that overlaps the
+   review, with the count, the target and whether it was met (a list, so
+   shown but not scored), and **Event attendance requirements met** is the
+   share of those periods met, which can carry a scoring rule. A period
+   still open and not yet met is left out of the share, as is one the member
+   joined too late to owe. A member with no requirement reads
+   "unavailable". The figures are the ones the member's profile shows; a
+   period is counted whole, so a leave of absence does not lower its target.
 
    ![The evaluator’s form shows the member’s figures, the suggested rating, and the step list](../../wiki/images/evaluations-in-progress.png)
 
@@ -7643,6 +7676,15 @@ heading.
    carried on to the next page. Before, such long text stopped the PDF being
    made at all, and **Download PDF** failed. An evaluation affected by this
    gets its PDF the next time someone downloads it.
+   _(2026-12-18)_ The signed PDF is often handed round as loose pages, so
+   every page now says what it carries. A section that fits a page stays on
+   one; a longer one (a long form section, a summary with a long comment, many
+   signatures) runs on, and each later page opens with the section's heading
+   marked "(continued)". In **Signatures** and **Amendments** a row is broken
+   only when it is too tall for any page; a row that would not fit at the foot
+   of a page moves whole to the next. A reason that does run past a page
+   repeats its step and signer (or revision and author), marked "(continued)",
+   on each later page.
    _(2026-11-16)_ **The evaluator never calibrates or approves their own
    evaluation, and nobody signs two approvals on one evaluation**, even when
    they hold the approving position. See
@@ -8091,6 +8133,13 @@ member rated Meets on every item read as failing.
   calculated grade, when you will be asked why. Choose the "(calculated)"
   entry to go back to following the calculation. The record and the PDF show
   your grade only where it differs from the calculated one.
+  _(2026-12-18)_ A grade you picked by name at the calculated level is marked
+  as yours: the finished record shows **Confirmed by the evaluator.** under
+  it, and the PDF prints "Confirmed by the evaluator." under the section
+  grade and "(confirmed by the evaluator)" beside it in the summary table and
+  beside the overall grade. A grade left on the "(calculated)" entry carries
+  no such note, so a reader can tell a grade a person decided from one the
+  ratings alone produced.
 - The builder has **Graded by section**, a weight per section, per-section and
   across-section totals, and a live preview. The evaluation screen, the preview
   and the PDF all use one calculation, so they agree. The PDF shows a grade line
@@ -8101,6 +8150,11 @@ member rated Meets on every item read as failing.
 ![The template builder set to Graded by section, with grade range boundaries](./images/02-223-evaluation-grade-ranges.png)
 
 ![A section’s calculated grade is Meets expectations; the evaluator chose Exceeds expectations and entered a reason](./images/02-224-evaluation-section-grade.png)
+
+> **Screenshot needed**: `02-256-evaluation-grade-confirmed` — at 1280px, a
+> finalized evaluation's section grade panel, read-only, where the evaluator
+> picked **Meets expectations** by name at the calculated level: the
+> calculated grade line and **Confirmed by the evaluator.** beneath it.
 
 ### The page header _(2026-11-04)_
 

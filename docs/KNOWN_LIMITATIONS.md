@@ -157,11 +157,17 @@ chose:
 
 What it leaves open:
 
-- **An audit export still carries the override entry.** The two export
-  routes (`audit.export`, behind step-up) hand over the sealed chain so it
-  can be verified offline, and a chain with rows taken out no longer
-  verifies. Whoever holds `audit.export` therefore receives these entries
-  whether or not they hold `medical_screening.view`.
+- **An audit export withholds the override entry's contents, not its
+  place** _(owner decision, 2026-12-18)_. Both export routes
+  (`audit.export`, behind step-up) still hand over the sealed chain for
+  offline verification, so for a reader without `medical_screening.view`
+  the row stays in the file with only its chain fields (`id`, `chain_seq`,
+  `previous_hash`, `current_hash`, `hash_version`, `signing_key_id`,
+  `organization_id`) and `"withheld": true`, and the file's header says
+  `"medical_entries_withheld": true`. The links on either side of it still
+  check; that one row's own hash cannot be recomputed by such a reader,
+  which is the cost of not showing it to them. The file still reveals that
+  a withheld event happened, and at which position in the chain.
 - **A refusal tells a manager something.** It never names medical
   screening — it says the member "does not currently meet a requirement the
   department set" for the seat — but anyone who can see which seats are
@@ -1009,6 +1015,49 @@ would be looking at a partial schedule with nothing to say so.
 - **Or narrow the promise.** The tile opens the relevant tab at today's date,
   its accessible name drops "filtered", and the script says so.
 
+## Found by the December 18 – 20 Documentation Pass (2026-12-20)
+
+Found while checking the docs against the code for #5436 to #5477. None was
+fixed in this pass, which changed documentation and video capture fixtures
+only. The guides describe each as it is.
+
+**Needs a fix or a decision:**
+
+- **An approved reimbursement request is stranded when its year is locked**
+  (found 2026-12-20, read from the code, not run). Locking checks only
+  requests still **Pending approval** (`finance_service.py` `list_open_items`,
+  the `reimbursement_request` row), so a year locks with an approved request
+  still holding budget. After the lock no stage can be paid
+  (`require_year_accepts`), the request cannot be cancelled because releasing
+  its hold rewrites a final figure (`reimbursement_request_service.py`
+  `cancel`), and the daily expiry check skips locked years. The hold stays on
+  the final year and the member cannot be paid. The guides tell the Treasurer
+  to pay or cancel first. **Decision needed:** should an approved request with
+  a hold or an unpaid stage block the lock, or be listed as a non-blocking
+  open item the way cash advances are?
+- **No screen calls the event attendance roster** (#5474). The PR announced
+  an officer roster screen, but nothing in the frontend calls
+  `GET /compliance/event-requirements` or `GET /compliance/event-requirements/{id}/roster`
+  (`backend/app/api/v1/endpoints/compliance_config.py`). Officers read the
+  figures through the **Event Attendance Requirements** report (#5475) and
+  each member's profile card. **Decision needed:** build the roster screen,
+  or accept the report in its place and retire the two endpoints.
+- **Engineers see every colleague's event attendance** (#5477). The card is
+  shown to holders of View or Manage compliance records, and the default
+  `engineer` rank holds `compliance.view`
+  (`backend/app/core/permissions.py`). **Owner check:** confirm that is
+  intended, or narrow the card's audience.
+
+**Small follow-ups in code comments** (no behaviour is wrong):
+
+- The crontab example at the top of `backend/app/services/scheduled_tasks.py`
+  has no `event_count_reminders` line (daily, `20 9 * * *`). A site that runs
+  tasks from its own crontab rather than the built-in scheduler would send no
+  quarterly reminders; `docs/UPGRADING.md` gives the line.
+- `frontend/src/hooks/useOverrideAttendance.ts` says the API checks a
+  check-out override's order only against a check-in override. Since
+  dabf39a7 it also checks against a tapped check-in.
+
 ## Found by the December 17 – 18 Documentation Pass (2026-12-18)
 
 Found while checking the docs against the code for #5347 to #5411. None was
@@ -1037,10 +1086,10 @@ each as it is.
   `/members/import` redirects to a hub tab that refuses them.
 - **A fleet NFC tag writer without `apparatus.view`** reaches Check-In QR
   Codes (#5425) but gets no vehicle cards to write a tag from.
-- **Reimbursement requests stop at approval** (#5398). Approval holds no
-  budget and pays nothing; budget holds, next-year obligations, completion,
-  payout, expiry, service commitments and the training-requirement link are
-  deferred to later changes. The guides say so.
+- **Reimbursement requests: what is still not built** (#5398). Budget holds
+  (#5460), completion claims (#5464), payouts (#5465, #5469) and expiry
+  (#5471) are built. Service commitments, the training-requirement link and
+  stages paid from different budget years are not.
 - **A screening visit's price cannot be overridden yet** (#5405). The owner
   decided the screening officer may override one visit's cost, with the
   charge in a later change; nothing is charged from the prices yet.
@@ -9018,6 +9067,47 @@ counts as non-compliant (and for `applies_to_roles`, which requirements apply
 to whom) for any organization already holding a non-default value, which is
 a product decision, not a same-day patch.
 
+## MS-19 — A Shift-Date Move Names an Uncleared Crew Member to a Caller Without Medical or Scheduling Access (2026-12-20)
+
+The owner's 2026-12-14 ruling (commit `0a53959d69`) closed a clearance leak on
+the seat-_assignment_ path: under `block`, a caller who holds neither
+`scheduling.manage` nor `medical_screening.view` is refused every gated seat
+for another member before clearance is even read, so seating a member and
+removing them cannot be used to learn their status
+(`SchedulingService._check_seat_clearance_refusal`'s `clearance_withheld_from`
+parameter).
+
+That ruling did not reach the sibling check on the _date-move_ path.
+`SchedulingService._reclear_crew_for_date_change`
+(`backend/app/services/scheduling_service.py:2991-3029`), called from
+`update_shift`, refuses a shift's date move that would leave a gated seat's
+occupant uncleared on the new date — and names the member, by full name and
+seat, unconditionally. A member can be named a shift's on-duty officer
+(`shift.shift_officer_id`) without holding `scheduling.manage` or
+`medical_screening.view` — a deliberate "per-shift authority" grant
+(`_is_shift_officer`) — and that officer can edit their own shift's date
+(`PUT /scheduling/shifts/{id}`, authorized via `_authorize_shift_management`'s
+`scheduling.manage` **or** shift-officer check). If the move would un-clear a
+crew member, the refusal names them, e.g. `"Test Member (Firefighter)"` — the
+exact scenario `backend/tests/test_seat_medical_clearance.py::TestMovingTheShift::test_past_the_members_expiry_is_refused`
+already asserts. Because the edit is rolled back on this refusal, an officer
+can probe several candidate dates at no cost, learning not just that a member
+is currently uncleared but which future date restores it.
+
+Not fixed: the existing test directly asserts today's behavior (naming the
+member), so changing it would edit a passing, apparently-deliberate test and
+the code it checks in the same commit with no stated reason (CLAUDE.md
+Pitfall #37). Whether a per-shift officer — a narrower trust level than the
+org-wide `scheduling.assign`/`scheduling.manage` grants the 2026-12-14 ruling
+considered — should see this is the same disclosure-boundary question the
+owner already decided once, just not for this path. If the owner extends that
+ruling here, the mechanical fix mirrors `_check_seat_clearance_refusal`: give
+`_reclear_crew_for_date_change` the same `clearance_withheld_from`-shaped
+check, refusing the move generically (no name) for a caller holding neither
+permission, with a red-first `TestMovingTheShift` case for a shift officer
+without either. Found in `docs/security-review/MS-09-medical-screening.md`
+(feature 09, pass 22, MS-19).
+
 ## FAC-13 — Every Facility Folder Requires the Sensitive-Family Permission Set, Silencing Three Established-Baseline Categories for Their Intended Audience (2026-09-03)
 
 ✅ **Resolved 2026-10-11 (owner decision: a new "any facilities access" tier,
@@ -16092,7 +16182,7 @@ day-cut start.
 **The decision:** which start both screens use. The scheduling review (B19)
 can then make them share one definition.
 
-✅ **Owner decision 2026-12-16: both use whole calendar months, like the training grader; Shift Compliance and `test_rolling_bounds` change.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: both use whole calendar months, like the training grader; Shift Compliance and `test_rolling_bounds` change.** Built: #5456 (2026-12-18) removed `_compute_period_bounds` and `test_rolling_bounds`; the Shift Compliance report grades over the training grader's `completion_window`.
 
 ### TR2-34 (MED) — Reversing an approval commits partway through
 

@@ -120,7 +120,11 @@ organization as well as on the permissions below.
 A donation or donor marked anonymous is shown in full only to callers holding
 `fundraising.manage` (who need the identity for receipting). For a caller with
 only `fundraising.view`, an anonymous donation's donor name, email, requested
-public name and donor id are cleared, and an anonymous donor reads as "Anonymous donor" with contact
+public name, donor id and pledge id are cleared and it is reported with
+`isAnonymous: true`. _(2026-12-18, owner decision 2026-12-16)_ The same applies
+to every gift whose linked donor is anonymous, marked anonymous or not, so a
+query feeding `present_donation` must `selectinload(Donation.donor)` (an
+unloaded donor raises rather than leaking the name). An anonymous donor reads as "Anonymous donor" with contact
 details, company, notes and linked user cleared. A view-only donor search does
 not match anonymous donors. Amounts, dates, campaign and payment fields stay
 visible, since the totals are built from them. The logic lives in

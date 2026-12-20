@@ -152,6 +152,9 @@ from that election's own endpoints (W50-78):
 ## Voter Eligibility
 
 <!-- video: 12-elections-03-voters.mp4 -->
+
+> **Video:** [Who Can Vote, Test Ballots and Opening the Election](https://www.youtube.com/watch?v=ggghOhk67AM)
+
 <!-- /video -->
 
 Voter eligibility for each ballot item is determined by the member's
@@ -231,7 +234,10 @@ Beyond standing, a member may also be restricted by:
   (`membership_tiers[].benefits`) can mark a tier as not voting-eligible
   (`voting_eligible`) or require a minimum meeting attendance percentage
   (`voting_requires_meeting_attendance`, `voting_min_attendance_pct`). Both
-  apply to plain positions as well as ballot items. See
+  apply to plain positions as well as ballot items. Since 2026-12-19 (#5473)
+  the percentage counts business meetings only
+  (`voter_rules.TIER_ATTENDANCE_MEETING_TYPES`); it counted every meeting
+  type, so unattended board, trustee and committee meetings lowered it. See
   [Voting Attendance Window](#voting-attendance-window)
 - **Attendance requirement** — Individual ballot items can require the voter
   to be checked in as present at the meeting (`require_attendance`). The roll
@@ -273,7 +279,10 @@ place.
   names), and, for an administrative or social member, also their class row.
   Both must pass (owner decision 2026-11-13).
 - **No data migration.** `rules_from_v1` converts stored version 1 defaults
-  plus the tier ladder when they are read, and is never written back.
+  plus the tier ladder when they are read, and is never written back. A
+  tier's percent rule comes out with `meeting_types: ["business"]`
+  _(2026-12-19, #5473)_, and `TierVotingRule` reports `meeting_types` so the
+  read-only tier table reads "50% of business meetings over 12 months".
   Elections created before the change keep version 1 and are judged as
   before until they close; the tier table on Election Settings shows only
   beside version 1 rules.
@@ -348,7 +357,9 @@ every election created before the column existed carries.
 - **Attendance, percent mode**: `min_pct` of the meetings in the last
   `period_months`. This is the same calculation as the tier rule.
 - **`meeting_types`**: limits which meeting types count. `null` counts every
-  meeting.
+  meeting. A rule added in either editor, or the election-wide rule switched
+  on from none, starts at `["business"]` (`NEW_RULE_MEETING_TYPES`,
+  2026-12-19); switching between count and percent keeps the chosen types.
 - **`waiting_periods`**: per member type, whether that type may vote. See
   [Waiting Periods by Member Type](#waiting-periods-by-member-type).
 
@@ -772,6 +783,9 @@ is generated) — and optionally copies accepted candidates.
 ## Casting Votes
 
 <!-- video: 12-elections-04-voting.mp4 -->
+
+> **Video:** [The Voting Experience](https://www.youtube.com/watch?v=rRIihPM2NQA)
+
 <!-- /video -->
 
 ### In-App Ballot
@@ -848,6 +862,9 @@ it has rendered, so this no longer happens.
 ### Proxy Voting
 
 <!-- video: 12-elections-05-proxy-monitor.mp4 -->
+
+> **Video:** [Proxy Voting and Watching the Vote](https://www.youtube.com/watch?v=RT4-r2dU2-A)
+
 <!-- /video -->
 
 <!-- video: 12e-proxy-vertical.mp4 -->
@@ -1126,6 +1143,9 @@ ballots count. A disputed batch is voided with a reason.
 ## Closing, Results and Reporting
 
 <!-- video: 12-elections-06-results.mp4 -->
+
+> **Video:** [Closing, Results and Quorum](https://www.youtube.com/watch?v=_mSMqeXZKQU)
+
 <!-- /video -->
 
 ### Closing

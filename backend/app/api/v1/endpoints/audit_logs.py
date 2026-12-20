@@ -45,6 +45,15 @@ def _actor_join(stmt: Any, organization_id: str) -> Any:
     )
 
 
+def sees_medical_audit_rows(current_user: User) -> bool:
+    """Whether this reader may see medical audit events in full.
+
+    The one rule behind every audit reader and both audit exports, so the
+    screen and the files cannot disagree about who sees an override.
+    """
+    return user_has_permission(current_user, "medical_screening.view")
+
+
 def audit_rows_visible_to(current_user: User) -> Any:
     """The rows this reader may see: medical events only for medical viewers.
 
@@ -53,7 +62,7 @@ def audit_rows_visible_to(current_user: User) -> Any:
     Every endpoint that lists audit rows to an ``audit.view`` holder applies
     this filter; security_monitoring's entries reader imports it from here.
     """
-    if user_has_permission(current_user, "medical_screening.view"):
+    if sees_medical_audit_rows(current_user):
         return AuditLog.organization_id.isnot(None)
     return AuditLog.event_type.notin_(sorted(MEDICAL_AUDIT_EVENT_TYPES))
 

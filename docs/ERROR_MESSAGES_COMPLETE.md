@@ -396,7 +396,7 @@ and the SMTP connection entries (#1–#6).
 
 - Location: `frontend/src/modules/onboarding/pages/OrganizationSetup.tsx` (`handleContinue`)
 - Triggered when: Form has validation errors
-- User sees: A toast listing each error, shown for 8 seconds when there are several
+- User sees: A toast listing each error. Like every error toast it stays until the user selects **Close this notice** (the X beside it), and a long list scrolls inside the toast
 
 **Example**:
 

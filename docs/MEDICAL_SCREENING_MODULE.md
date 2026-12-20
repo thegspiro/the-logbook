@@ -491,7 +491,17 @@ save made it so (a new record, a status changed to scheduled, or a new date).
   `screening_name`, `scheduled_date`, `office_name`, `office_address`,
   `office_phone`, `office_hours`, `office_details_html` (raw, built from
   escaped values), `office_details_text`, `info_url`. A department can switch
-  it off.
+  it off. Since 2026-12-19 the shipped description and the `recipient_name`
+  ("The member or applicant") and `info_url` ("…or an applicant's private
+  page") hints say applicants receive it. Variable hints are re-synced to
+  every stored copy whenever the templates list is read
+  (`EmailTemplateService.list_templates`); the description is not, so a copy
+  created earlier keeps "Sent to a member when an officer schedules…".
+- **Email choice:** `EmailKind.TRAINING_REMINDERS`, through
+  `member_receives_email` (the master email switch stops it; neither does
+  when the kind is required). Since 2026-12-19 that kind's `includes` list in
+  `email_policy.py` names the confirmation and the day-before and day-of
+  reminders.
 - **Never copied:** in `RECIPIENT_ONLY_TYPES`, so the send layer adds no
   template copies and saving CC, BCC or CC positions on it is refused ("This
   email names a member's medical screening, so it is sent to the member alone

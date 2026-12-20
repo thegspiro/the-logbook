@@ -330,7 +330,9 @@ school tuition, say. Numbered `RR-2026-0001`.
   the request's page, attaches the proof under **Files** and selects **Send
   completion claim**. Finance managers are emailed; one other than the member
   and whoever sent the claim selects **Verify claim**, or **Send back** with a reason the member is
-  emailed, after which the member can fix it and claim again.
+  emailed, after which the member can fix it and claim again. A finance
+  manager may send the claim for a member while another finance manager can
+  check it.
 - **Payouts:** a type's **Payout plan** splits a request into stages, each a
   share of the total (adding up to 100%), paid **Once approved** or **Once
   completion is verified**, to the member, the vendor or either; with no plan
@@ -340,16 +342,24 @@ school tuition, say. Numbered `RR-2026-0001`.
   request). Each is approved and paid as usual, from the request's own budget
   hold; once every stage is paid and completion is verified the request is
   **Paid**, and a request with a
-  stage paid or being paid can no longer be cancelled.
+  stage paid or being paid can no longer be cancelled. Each stage reads **Ready
+  to pay**, **Waits for the verified completion claim**, **Waits for its fiscal
+  year to start** (planned against a draft year), **Being paid**, **Paid** or
+  **Not payable** (the request lapsed or was cancelled). The request's
+  **Budget line** says what is still held on it (the total less the stages
+  paid), or that it is planned for a year not yet started.
 - **Completion deadline:** a type can set days after the course end date to
-  send the completion claim. The member is emailed 14 days before the last
-  day; with no claim sent by then the request **Lapses**, its budget hold is
+  send the completion claim (none for a request with no end date). The member
+  is emailed 14 days before the last day; with no claim sent by then, the next
+  morning's daily check marks the request **Lapsed**, its budget hold is
   released and anything already paid stays paid. A finance manager can
   **Extend deadline** with a reason before a claim is sent.
 - **Not built yet:** stages on different budget years and service
   commitments.
 - A member withdraws a draft or cancels their own pending or approved request;
-  a finance manager can cancel anyone's. A file on a submitted request cannot
+  a finance manager can cancel anyone's. A suspended member who may sign in
+  can still open their own finance requests but change none _(2026-12-18)_;
+  see [Role System](Role-System). A file on a submitted request cannot
   be deleted from Documents.
 
 ## Restricted funds
@@ -407,11 +417,16 @@ or closes anything.
 
 1. **Begin year-end close** on the active year. It reads **Closing**: members
    can still file late requests against it, which draw on the budget only once
-   approved, and the last bills can still be paid and checks issued. **Reopen**
-   returns it to active.
+   approved, and the last bills can still be paid and checks issued. The
+   request forms list it as _"FY 2026 (Closing)"_. **Reopen** returns it to
+   active.
 2. **Lock** opens a dialog listing every **open item** — requests submitted,
-   pending, approved, ordered or received, and pending amendments — each linked.
-   The lock stays disabled until there are none, and needs reconciliation notes.
+   pending, approved, ordered or received, reimbursement requests awaiting a
+   decision, and pending amendments — each linked. The lock stays disabled
+   until there are none, and needs reconciliation notes. An **approved**
+   reimbursement request is not an open item, but once the year is locked it
+   cannot be paid, and one holding budget cannot be cancelled, so pay or
+   cancel it first.
 3. A locked year reads **Closed** and nothing in it changes.
 
 ## Dues

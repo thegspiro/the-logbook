@@ -104,6 +104,8 @@ Profiles allow different compliance standards for different groups within the or
 | `at_risk_threshold_override`   | `float`   | Override org-level at-risk threshold (null = use org default)     |
 | `required_requirement_ids`     | `JSON`    | Array of requirement IDs that are mandatory for this profile      |
 | `optional_requirement_ids`     | `JSON`    | Shown on the member's training page, never graded (see below)     |
+| `admin_hours_requirements`     | `JSON`    | Approved admin hours per category and period                      |
+| `event_count_requirements`     | `JSON`    | Events of chosen kinds to attend per period (see below)           |
 | `is_active`                    | `boolean` | Whether this profile is currently enforced                        |
 | `priority`                     | `integer` | Higher wins; a tie goes to the older profile, then the smaller id |
 
@@ -188,6 +190,44 @@ profile see no change.
   stand.
 - **The attestation records the server's figure** (CS-8): the department's
   percentage as of the period's last day, not a typed one.
+- **Event attendance requirements** _(owner decisions 2026-12-19)_. A
+  profile's `event_count_requirements` is a list (at most 20, distinct names)
+  of `{id, name, event_types, custom_categories, required_count, period,
+period_start_month, period_start_day, proration, proration_percent,
+quarterly_reminders}`, settled on write by
+  `app/utils/event_count_requirements.normalize_event_count_requirements`
+  (pitfall #20). `period` is `year`, `half_year`, `quarter` or `month`,
+  starting on the month and day given (day 1 to 28); `required_count` is 1 to
+  1000; at least one event type or custom category is required, and a custom
+  category must be one the department defines, unless the profile already
+  stores it. Each requirement keeps a stable `id`, and an id another profile
+  of the department holds is replaced on save, because rosters, the report and
+  reminders look a requirement up by id alone. A member's validated check-in
+  counts (`checked_in`, or an officer's `override_check_in_at`) at an event of
+  a listed type or category that is not cancelled, not a draft, and starts
+  inside the period on the department's calendar. A member who joins
+  mid-period owes the full count (`none`), a share by the days left
+  (`time_left`, the default) or `proration_percent` of it (`fixed_percent`),
+  rounded up and never below one; one who joined after the period ended owes
+  nothing. Status is `met`, `in_progress`, `not_met` (period over) or
+  `not_applicable`. The profile that applies is chosen like admin hours'
+  (`matching_profiles`). It is separate from training grading: no standing,
+  percentage or matrix cell changes. `EventCountRequirementService.standings`
+  is the one computation behind the member profile card, the roster endpoint,
+  the **Event Attendance Requirements** report, the evaluation data sources
+  `events.requirements` and `events.requirements_met_pct`, and the reminders
+  (pitfall #29).
+- **Quarterly event attendance reminders** _(2026-12-19)_. With
+  `quarterly_reminders` on, the daily `event_count_reminders` task (09:20)
+  emails each member whose standing is `in_progress`, on the first seven days
+  of each quarter counted from the requirement's own start month and day: one
+  email per member listing count, target, period end and the counted events,
+  linking to their profile. It is the optional member email kind
+  `event_requirement_reminders` (**Event attendance requirement reminders**,
+  on by default; the department can make it required), email only.
+  `event_count_reminder_sends` is unique on organization, requirement, quarter
+  start and member, and is claimed before sending, so a rerun or a second
+  worker sends nothing; a failed send releases its claim for the next day.
 - See [Training compliance calculations](./training-compliance-calculations.md)
   for the per-requirement rules, including name matching, which after
   2026-10-05 applies only to legacy records (`name_match_until`), after
@@ -236,18 +276,21 @@ The daily `compliance_auto_reports` task generates a period's report on its conf
 
 ## API Endpoints
 
-| Method   | Path                                      | Permission        | Description                                                                 |
-| -------- | ----------------------------------------- | ----------------- | --------------------------------------------------------------------------- |
-| `GET`    | `/api/v1/compliance/config`               | `training.manage` | Get org compliance config                                                   |
-| `PUT`    | `/api/v1/compliance/config`               | `settings.manage` | Create/update compliance config                                             |
-| `POST`   | `/api/v1/compliance/config/initialize`    | `settings.manage` | First-time setup (errors if already exists)                                 |
-| `GET`    | `/api/v1/compliance/config/requirements`  | `training.manage` | Available training requirements for profile setup                           |
-| `GET`    | `/api/v1/compliance/config/positions`     | `training.manage` | Positions (id and name only) a profile's `role_ids` can select              |
-| `POST`   | `/api/v1/compliance/config/profiles`      | `settings.manage` | Create compliance profile                                                   |
-| `PUT`    | `/api/v1/compliance/config/profiles/{id}` | `settings.manage` | Update compliance profile                                                   |
-| `DELETE` | `/api/v1/compliance/config/profiles/{id}` | `settings.manage` | Delete compliance profile                                                   |
-| `POST`   | `/api/v1/compliance/reports/generate`     | `training.manage` | Generate report (body: `type`, `send_email`, `additional_recipients`)       |
-| `GET`    | `/api/v1/compliance/reports`              | `training.manage` | List stored reports (filter: `type`, `year`; pagination: `limit`, `offset`) |
+| Method   | Path                                                      | Permission                                      | Description                                                                                                             |
+| -------- | --------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/v1/compliance/config`                               | `training.manage`                               | Get org compliance config                                                                                               |
+| `PUT`    | `/api/v1/compliance/config`                               | `settings.manage`                               | Create/update compliance config                                                                                         |
+| `POST`   | `/api/v1/compliance/config/initialize`                    | `settings.manage`                               | First-time setup (errors if already exists)                                                                             |
+| `GET`    | `/api/v1/compliance/config/requirements`                  | `training.manage`                               | Available training requirements for profile setup                                                                       |
+| `GET`    | `/api/v1/compliance/config/positions`                     | `training.manage`                               | Positions (id and name only) a profile's `role_ids` can select                                                          |
+| `POST`   | `/api/v1/compliance/config/profiles`                      | `settings.manage`                               | Create compliance profile                                                                                               |
+| `PUT`    | `/api/v1/compliance/config/profiles/{id}`                 | `settings.manage`                               | Update compliance profile                                                                                               |
+| `DELETE` | `/api/v1/compliance/config/profiles/{id}`                 | `settings.manage`                               | Delete compliance profile                                                                                               |
+| `POST`   | `/api/v1/compliance/reports/generate`                     | `training.manage`                               | Generate report (body: `type`, `send_email`, `additional_recipients`)                                                   |
+| `GET`    | `/api/v1/compliance/reports`                              | `training.manage`                               | List stored reports (filter: `type`, `year`; pagination: `limit`, `offset`)                                             |
+| `GET`    | `/api/v1/compliance/event-requirements`                   | `compliance.view` or `compliance.manage`        | Event attendance requirements on active profiles                                                                        |
+| `GET`    | `/api/v1/compliance/event-requirements/{id}/roster`       | `compliance.view` or `compliance.manage`        | Every current member the requirement applies to, with progress                                                          |
+| `GET`    | `/api/v1/compliance/event-requirements/members/{user_id}` | own, or `compliance.view` / `compliance.manage` | A member's progress on each requirement, with the events that counted; another member's is a 403 without the permission |
 
 > **Permissions tightened 2026-08-13.** Report **generation** accepts
 > `training.manage` only — `reports.manage` was removed, because generating a
@@ -285,19 +328,21 @@ The daily `compliance_auto_reports` task generates a period's report on its conf
 
 ### `compliance_profiles` Table
 
-| Column                         | Type          | Description                               |
-| ------------------------------ | ------------- | ----------------------------------------- |
-| `id`                           | `String(36)`  | UUID primary key                          |
-| `config_id`                    | `String(36)`  | FK to compliance_configs (cascade delete) |
-| `name`                         | `String(200)` | Profile name                              |
-| `membership_types`             | `JSON`        | Targeted membership types                 |
-| `role_ids`                     | `JSON`        | Targeted role IDs                         |
-| `compliant_threshold_override` | `Float`       | Nullable override                         |
-| `at_risk_threshold_override`   | `Float`       | Nullable override                         |
-| `required_requirement_ids`     | `JSON`        | Required training requirements            |
-| `optional_requirement_ids`     | `JSON`        | Shown, never graded                       |
-| `is_active`                    | `Boolean`     | Default: true                             |
-| `priority`                     | `Integer`     | Default: 0                                |
+| Column                         | Type          | Description                                                        |
+| ------------------------------ | ------------- | ------------------------------------------------------------------ |
+| `id`                           | `String(36)`  | UUID primary key                                                   |
+| `config_id`                    | `String(36)`  | FK to compliance_configs (cascade delete)                          |
+| `name`                         | `String(200)` | Profile name                                                       |
+| `membership_types`             | `JSON`        | Targeted membership types                                          |
+| `role_ids`                     | `JSON`        | Targeted role IDs                                                  |
+| `compliant_threshold_override` | `Float`       | Nullable override                                                  |
+| `at_risk_threshold_override`   | `Float`       | Nullable override                                                  |
+| `required_requirement_ids`     | `JSON`        | Required training requirements                                     |
+| `optional_requirement_ids`     | `JSON`        | Shown, never graded                                                |
+| `admin_hours_requirements`     | `JSON`        | Admin-hours targets                                                |
+| `event_count_requirements`     | `JSON`        | Event attendance requirements (nullable, migration `9b25eda5923e`) |
+| `is_active`                    | `Boolean`     | Default: true                                                      |
+| `priority`                     | `Integer`     | Default: 0                                                         |
 
 ### `compliance_reports` Table
 
@@ -313,6 +358,22 @@ The daily `compliance_auto_reports` task generates a period's report on its conf
 | `error_message`          | `Text`         | Error details if `failed`                      |
 | `generated_by`           | `String(36)`   | FK to users                                    |
 | `generation_duration_ms` | `Integer`      | Processing time                                |
+
+### `event_count_reminder_sends` Table _(2026-12-19)_
+
+| Column            | Type         | Description                                              |
+| ----------------- | ------------ | -------------------------------------------------------- |
+| `id`              | `String(36)` | UUID primary key                                         |
+| `organization_id` | `String(36)` | FK to organizations (cascade delete)                     |
+| `requirement_id`  | `String(36)` | The requirement's `id` inside `event_count_requirements` |
+| `quarter_start`   | `Date`       | First day of the reminder quarter                        |
+| `recipient_key`   | `String(36)` | The member reminded (not a foreign key)                  |
+| `status`          | `String(10)` | `claimed`, then `sent`; a failed send deletes the claim  |
+| `sent_at`         | `DateTime`   | When the email went                                      |
+| `created_at`      | `DateTime`   | When the claim was made                                  |
+
+Unique on organization, requirement, quarter start and recipient: one
+reminder per member, requirement and quarter.
 
 ---
 
@@ -346,7 +407,10 @@ The `ComplianceRequirementsConfigPage` provides:
 - Organization-level threshold and notification settings
 - An **"Evaluation Period"** checkbox on the Thresholds tab that toggles the org
   `include_current_month` default (2026-05-03)
-- Compliance profile management (create/edit/delete)
+- Compliance profile management (create/edit/delete), including **Required
+  Event Attendance** (`components/training/EventCountRequirementsEditor.tsx`,
+  2026-12-19); the member's progress is the **Event Attendance Requirements**
+  card on the member profile (`components/member-profile/EventAttendanceRequirementsSection.tsx`)
 - Report scheduling configuration
 - On-demand report generation
 - Stored report history

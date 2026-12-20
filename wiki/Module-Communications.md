@@ -230,6 +230,9 @@ See the member/officer how-to in the
 ## Email Templates (2026-08-07)
 
 <!-- video: 07-secretary-08-email-templates.mp4 -->
+
+> **Video:** [Email Templates](https://www.youtube.com/watch?v=i8m9ubMJ-qA)
+
 <!-- /video -->
 
 **Saving with a refused field** _(2026-11-20, forms batch 24)_. The editor's

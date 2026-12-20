@@ -468,7 +468,10 @@ the members' page. A record carried across to membership reminds the member.
   switch is the only off switch for them.
 - A member's master **Email notifications** switch also stops it, and
   neither member choice does when the department has made **Training and
-  certification reminders** required (`member_receives_email`).
+  certification reminders** required (`member_receives_email`). Since
+  2026-12-19 that choice's `includes` list in `email_policy.py` names the
+  scheduling confirmation and the day-before and day-of reminders, which
+  have always honoured it; before, it named only a screening falling due.
 - A department that had the template before 2026-12-07 keeps its old
   description ("Sent to a member the day before…") on the templates screen.
   It is a label only and changes nothing about who is emailed.

@@ -60,6 +60,8 @@ hero photographs: the owner chose fixed sections with switches.
   first, twenty to a page, each on a page of its own. The website's switch
   can hide them; it cannot show minutes that were not posted publicly. A
   withdrawn copy, or public posting switched off, takes effect at once.
+  Motion results and action-item statuses print in words ("Passed",
+  "In progress"), not as the stored values, since 2026-12-20.
 - **History** _(2026-12-02, completed 2026-12-03)_ shows whatever the
   [History](Module-History) module has made public, under its own **public
   website settings**: Today in history, the timeline, the honor roll, people,

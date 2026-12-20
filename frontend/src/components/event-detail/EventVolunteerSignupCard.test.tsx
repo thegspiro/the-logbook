@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -99,6 +99,10 @@ describe('EventVolunteerSignupCard', () => {
     leaveSheetWaitlist.mockResolvedValue(undefined);
     getVolunteerSeats.mockReset();
     getVolunteerSeats.mockResolvedValue(board());
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('lists every seat as the shift crew board does, held or open', async () => {
@@ -211,6 +215,14 @@ describe('EventVolunteerSignupCard', () => {
   // Owner decision, 2026-12-12: hand the spot to a named colleague from here,
   // through the schedule board's own offer, so the seat is held until they accept.
   it('offers the spot to a named colleague, keeping it until they accept', async () => {
+    // Only Date is faked, so userEvent and waitFor keep their real timers.
+    // Pinned before the hardcoded shift's 15:00Z start: past it, the signup
+    // window the offer dialog gates on reads as closed and the dialog never
+    // opens (same shape as Pitfall #40 -- this fixture names an absolute
+    // "today" rather than a time relative to the test, so it drifted closed
+    // once run later in the same day it was written).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T10:00:00Z'));
     granted.current = ['scheduling.swap', 'scheduling.view'];
     const user = userEvent.setup();
     getVolunteerSeats.mockResolvedValue(
