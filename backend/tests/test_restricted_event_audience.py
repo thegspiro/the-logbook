@@ -589,3 +589,164 @@ class TestNeverLeavesTheDepartment:
         ).scalars()
 
         assert sorted(rows) == [BOARD_MEETING, OPEN_DRILL]
+
+
+class TestNoticesReachTheAudienceAlone:
+    """Reminders and notices run with no viewer, so each sender narrows its
+    own list (owner decision 2026-12-19: reminders only to the audience)."""
+
+    AUDIENCE = ("trustee", "guest", "organizer")
+
+    def _names(self, department, ids):
+        by_id = {v: k for k, v in department.people.items()}
+        return sorted(by_id[str(i)] for i in ids if str(i) in by_id)
+
+    async def test_send_reminders_names_only_the_audience(self, db_session, department):
+        ids, error = await EventService(db_session).send_event_reminders(
+            uuid.UUID(department.restricted_id), department.org_id, "all"
+        )
+
+        assert error is None
+        assert self._names(department, ids) == sorted(self.AUDIENCE)
+
+    async def test_an_organizer_notice_reaches_only_the_audience(
+        self, db_session, department
+    ):
+        count, _ = await EventService(db_session).send_event_notification(
+            uuid.UUID(department.restricted_id),
+            department.org_id,
+            "announcement",
+            target="all",
+        )
+
+        assert count == len(self.AUDIENCE)
+
+    async def test_a_change_notice_skips_an_answer_from_outside(
+        self, db_session, department
+    ):
+        service = EventService(db_session)
+        event, _ = await service.get_event(
+            uuid.UUID(department.restricted_id), department.org_id
+        )
+        everyone = list(department.people.values())
+
+        kept = await service.current_member_ids(
+            everyone, department.org_id, event=event
+        )
+
+        assert self._names(department, kept) == sorted(self.AUDIENCE)
+
+    async def test_the_scheduled_reminder_reaches_only_the_audience(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.models.notification import NotificationLog
+        from app.services import scheduled_tasks
+        from app.services.email_service import EmailService
+
+        soon = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=2)
+        await EventService(db_session).create_event(
+            _event_payload(
+                "Board work session",
+                soon,
+                is_restricted=True,
+                organizer_id=uuid.UUID(department.people["organizer"]),
+                audience_position_ids=[uuid.UUID(department.board)],
+                audience_added_member_ids=[uuid.UUID(department.people["guest"])],
+                audience_removed_member_ids=[uuid.UUID(department.people["recused"])],
+                send_reminders=True,
+                reminder_schedule=[3],
+                reminder_target="all",
+            ),
+            department.org_id,
+            department.people["manager"],
+        )
+
+        with patch.object(
+            EmailService, "send_event_reminder", AsyncMock(return_value=True)
+        ):
+            await scheduled_tasks.run_event_reminders(db_session)
+
+        reminded = (
+            await db_session.execute(
+                select(NotificationLog.recipient_id).where(
+                    NotificationLog.organization_id == department.org_id
+                )
+            )
+        ).scalars()
+        assert self._names(department, set(reminded)) == sorted(self.AUDIENCE)
+
+    async def test_an_open_event_is_not_narrowed(self, db_session, department):
+        service = EventService(db_session)
+        drill = (
+            await db_session.execute(
+                select(Event).where(
+                    Event.organization_id == department.org_id,
+                    Event.title == OPEN_DRILL,
+                )
+            )
+        ).scalar_one()
+
+        ids, error = await service.send_event_reminders(
+            uuid.UUID(str(drill.id)), department.org_id, "all"
+        )
+
+        assert error is None
+        assert len(self._names(department, ids)) == len(department.people)
+
+
+class TestASeriesWithNoModeKeepsNoLink:
+    async def test_the_default_mode_drops_the_link(self, db_session, department):
+        events, error = await EventService(db_session).create_recurring_event(
+            {
+                "title": "Weekly standup",
+                "event_type": "business_meeting",
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=1),
+                "recurrence_pattern": "weekly",
+                "recurrence_end_date": department.start + timedelta(days=13),
+                "virtual_meeting_url": "https://meet.example.com/standup",
+            },
+            department.org_id,
+            department.people["manager"],
+        )
+
+        assert error is None
+        assert events
+        assert {e.attendance_mode for e in events} == {"in_person"}
+        assert {e.virtual_meeting_url for e in events} == {None}
+
+
+class TestATrainingSessionFollowsItsEvent:
+    async def test_an_outsider_gets_no_session_for_a_restricted_event(
+        self, db_session, department
+    ):
+        from app.models.training import TrainingSession, TrainingType
+        from app.services.training_session_service import TrainingSessionService
+
+        db_session.add(
+            TrainingSession(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                course_name="Board orientation",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                credit_hours=1.0,
+            )
+        )
+        await db_session.flush()
+        service = TrainingSessionService(db_session)
+        outsider = _caller(department.org_id, department.people["outsider"])
+        trustee = _caller(department.org_id, department.people["trustee"])
+
+        with as_viewer(outsider):
+            hidden = await service.get_session_by_event(
+                department.restricted_id, department.org_id
+            )
+        with as_viewer(trustee):
+            shown = await service.get_session_by_event(
+                department.restricted_id, department.org_id
+            )
+
+        assert hidden is None
+        assert shown is not None

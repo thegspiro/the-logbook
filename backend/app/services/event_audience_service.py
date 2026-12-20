@@ -18,7 +18,7 @@ from app.models.event import (
     Event,
     EventAudienceEntry,
 )
-from app.models.user import Position, User
+from app.models.user import Position, User, user_positions
 from app.utils.org_scoping import assert_all_in_org
 
 #: The request fields that carry an audience, by the entry kind they write.
@@ -170,6 +170,70 @@ class EventAudienceService:
                     organization_id,
                     created_by,
                 )
+
+    async def member_ids(self, event: Event) -> Optional[set[str]]:
+        """The members a restricted ``event`` is for, or None when it is not
+        restricted.
+
+        Reminders and notices go to the audience alone (owner decision,
+        2026-12-19). They run in scheduled tasks with no viewer, so the
+        session-wide visibility rule does not reach them and every sender
+        has to intersect its own list with this one. It mirrors
+        ``audience_clause``: the organizer and alternate always, holders of
+        the event's positions and added members unless removed. Event
+        managers see the event but are not its audience.
+        """
+        if not event.is_restricted:
+            return None
+        rows = (
+            await self.db.execute(
+                select(
+                    EventAudienceEntry.kind,
+                    EventAudienceEntry.position_id,
+                    EventAudienceEntry.user_id,
+                ).where(EventAudienceEntry.event_id == str(event.id))
+            )
+        ).all()
+        position_ids = {
+            str(r.position_id)
+            for r in rows
+            if r.kind == AudienceEntryKind.POSITION.value and r.position_id
+        }
+        added = {
+            str(r.user_id)
+            for r in rows
+            if r.kind == AudienceEntryKind.MEMBER_ADDED.value and r.user_id
+        }
+        removed = {
+            str(r.user_id)
+            for r in rows
+            if r.kind == AudienceEntryKind.MEMBER_REMOVED.value and r.user_id
+        }
+        holders: set[str] = set()
+        if position_ids:
+            holders = {
+                str(uid)
+                for uid in (
+                    await self.db.execute(
+                        select(user_positions.c.user_id).where(
+                            user_positions.c.position_id.in_(position_ids)
+                        )
+                    )
+                ).scalars()
+            }
+        audience = (holders | added) - removed
+        for organizer in (event.organizer_id, event.alternate_organizer_id):
+            if organizer:
+                audience.add(str(organizer))
+        return audience
+
+    async def keep_audience(self, event: Event, user_ids: Iterable[Any]) -> list[str]:
+        """``user_ids`` in order, less anyone outside ``event``'s audience."""
+        ids = [str(uid) for uid in user_ids]
+        audience = await self.member_ids(event)
+        if audience is None:
+            return ids
+        return [uid for uid in ids if uid in audience]
 
     def _add_rows(
         self,

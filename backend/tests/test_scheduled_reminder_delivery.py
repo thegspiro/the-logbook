@@ -48,6 +48,7 @@ async def test_later_db_failure_does_not_resend_a_committed_reminder(
                 title=f"Event for {user.id}",
                 reminder_target="going",
                 reminder_schedule=[1],
+                is_restricted=False,
                 custom_fields={},
                 start_datetime=now + timedelta(minutes=30),
                 end_datetime=now + timedelta(minutes=60),

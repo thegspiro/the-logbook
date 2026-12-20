@@ -2180,6 +2180,18 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                         )
                         recipients = list(users_result.scalars().all())
 
+                # A restricted meeting reminds its audience alone (owner
+                # decision 2026-12-19). This task runs with no viewer, so the
+                # session-wide visibility rule does not narrow the lists above.
+                from app.services.event_audience_service import EventAudienceService
+
+                keep = set(
+                    await EventAudienceService(db).keep_audience(
+                        event, (u.id for u in recipients)
+                    )
+                )
+                recipients = [u for u in recipients if str(u.id) in keep]
+
                 if not recipients:
                     # Mark all due intervals as sent to avoid re-processing
                     event.custom_fields = {

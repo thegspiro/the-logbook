@@ -47,6 +47,7 @@ from app.models.attendance_waiver import (
 from app.models.event import (
     EVENT_LIFECYCLE_CUSTOM_FIELD_KEYS,
     TIMED_REMINDER_MARKERS,
+    AttendanceMode,
     AttendancePetitionStatus,
     AttendeeVisibility,
     CheckInWindowType,
@@ -2322,7 +2323,9 @@ class EventService:
                 # Inside the guard: the lookup runs after the commit, and a
                 # failure here must not report an error for a cancelled event.
                 # The email below filters to current members on its own.
-                bell_ids = await self.current_member_ids(notify_ids, organization_id)
+                bell_ids = await self.current_member_ids(
+                    notify_ids, organization_id, event=event
+                )
                 notifications_service = NotificationsService(self.db)
                 for uid in bell_ids:
                     await notifications_service.log_notification(
@@ -2570,7 +2573,9 @@ class EventService:
         now_at = format_in_org_timezone(event.start_datetime, org)
         try:
             # Current members only; the email filters on its own.
-            bell_ids = await self.current_member_ids(user_ids, organization_id)
+            bell_ids = await self.current_member_ids(
+                user_ids, organization_id, event=event
+            )
             notifications_service = NotificationsService(self.db)
             for uid in bell_ids:
                 await notifications_service.log_notification(
@@ -2604,7 +2609,11 @@ class EventService:
             logger.error("Failed to email postponement of event {}: {}", event.id, e)
 
     async def current_member_ids(
-        self, user_ids: List[str], organization_id: UUID | str
+        self,
+        user_ids: List[str],
+        organization_id: UUID | str,
+        *,
+        event: Optional[Event] = None,
     ) -> List[str]:
         """The ids among *user_ids* that are current members of the department,
         in their original order and once each.
@@ -2635,13 +2644,19 @@ class EventService:
             .scalars()
             .all()
         )
-        return [uid for uid in ordered if uid in current]
+        kept = [uid for uid in ordered if uid in current]
+        if event is None:
+            return kept
+        # A member who answered and has since left the audience is not told.
+        return await EventAudienceService(self.db).keep_audience(event, kept)
 
     async def _event_email_recipients(
         self,
         user_ids: List[str],
         organization_id: UUID | str,
         kind: EmailKind,
+        *,
+        event: Optional[Event] = None,
     ) -> Tuple[Optional[Organization], List[User]]:
         """The members among *user_ids* who are emailed a notice of *kind*.
 
@@ -2651,6 +2666,9 @@ class EventService:
         only; a member without an address is dropped.
         """
         ids = {str(uid) for uid in user_ids}
+        if event is not None:
+            # A restricted event's notice reaches its audience alone.
+            ids = set(await EventAudienceService(self.db).keep_audience(event, ids))
         if not ids:
             return None, []
         org = (
@@ -2712,7 +2730,7 @@ class EventService:
         from app.services.email_service import EmailService
 
         org, recipients = await self._event_email_recipients(
-            user_ids, organization_id, EmailKind.EVENT_CHANGES
+            user_ids, organization_id, EmailKind.EVENT_CHANGES, event=event
         )
         if not recipients:
             return 0
@@ -2762,7 +2780,7 @@ class EventService:
         from app.services.email_service import EmailService, wrap_email_body
 
         org, recipients = await self._event_email_recipients(
-            user_ids, organization_id, EmailKind.EVENT_CHANGES
+            user_ids, organization_id, EmailKind.EVENT_CHANGES, event=event
         )
         if not recipients:
             return 0
@@ -8025,8 +8043,12 @@ class EventService:
         except ValueError as exc:
             return [], str(exc)
         if "virtual_meeting_url" in event_data:
+            # A request that left the mode out gets the column default, in
+            # person, which keeps no link: the request dict is dumped with
+            # exclude_unset, so the default is not in it to read.
             event_data["virtual_meeting_url"] = link_for_mode(
-                event_data.get("attendance_mode"), event_data["virtual_meeting_url"]
+                event_data.get("attendance_mode") or AttendanceMode.IN_PERSON.value,
+                event_data["virtual_meeting_url"],
             )
 
         # Generate occurrence dates
@@ -8385,7 +8407,9 @@ class EventService:
                 ),
             )
         )
-        all_member_ids = [str(row[0]) for row in members_result.all()]
+        all_member_ids = await EventAudienceService(self.db).keep_audience(
+            event, (row[0] for row in members_result.all())
+        )
         # Members on leave for a training session or business meeting are not
         # asked to RSVP (owner decision 2026-12-01, event_leave).
         away = (
@@ -8705,7 +8729,13 @@ class EventService:
                 ),
             )
         )
-        all_member_ids = {str(row[0]) for row in members_result.all()}
+        # A restricted event's notices reach its audience alone, whichever
+        # target is picked: every target below is limited to this set.
+        all_member_ids = set(
+            await EventAudienceService(self.db).keep_audience(
+                event, (row[0] for row in members_result.all())
+            )
+        )
 
         # Fetch RSVPs for filtering
         rsvp_result = await self.db.execute(
@@ -8901,7 +8931,7 @@ class EventService:
         if kind is None:
             return 0
         org, recipients = await self._event_email_recipients(
-            user_ids, organization_id, kind
+            user_ids, organization_id, kind, event=event
         )
         if not recipients:
             return 0

@@ -2195,7 +2195,7 @@ async def update_event(
                     # Inside the guard: the edit is already saved, and the
                     # email below filters to current members on its own.
                     bell_ids = await service.current_member_ids(
-                        notify_ids, current_user.organization_id
+                        notify_ids, current_user.organization_id, event=event
                     )
                     notifications_service = NotificationsService(db)
                     for uid in bell_ids:

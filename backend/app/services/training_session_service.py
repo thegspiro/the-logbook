@@ -502,9 +502,15 @@ class TrainingSessionService:
         event_id: UUID | str,
         organization_id: UUID | str,
     ) -> Optional[TrainingSession]:
-        """Fetch the training session attached to an event, org-scoped."""
+        """Fetch the training session attached to an event, org-scoped.
+
+        Joined to its event so the restricted-event rule reaches the session:
+        a member outside a restricted meeting's audience gets no session,
+        whose course name is usually the meeting's title.
+        """
         result = await self.db.execute(
             select(TrainingSession)
+            .join(Event, Event.id == TrainingSession.event_id)
             .where(TrainingSession.event_id == str(event_id))
             .where(TrainingSession.organization_id == str(organization_id))
         )
