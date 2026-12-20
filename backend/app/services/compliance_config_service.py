@@ -374,7 +374,26 @@ class ComplianceConfigService:
                     "An event count requirement names an event category this "
                     "department does not have"
                 )
-        data["event_count_requirements"] = normalize_event_count_requirements(items)
+        # An id names one requirement across the department: rosters, reports
+        # and reminders look a requirement up by id alone, so one copied into
+        # a second profile with its id is given a fresh one.
+        others = await self.db.execute(
+            select(ComplianceProfile.event_count_requirements)
+            .join(ComplianceConfig, ComplianceConfig.id == ComplianceProfile.config_id)
+            .where(
+                ComplianceConfig.organization_id == organization_id,
+                ComplianceProfile.id != (profile.id if profile else ""),
+            )
+        )
+        taken = {
+            str(item.get("id"))
+            for (stored,) in others.all()
+            for item in (stored or [])
+            if isinstance(item, dict) and item.get("id")
+        }
+        data["event_count_requirements"] = normalize_event_count_requirements(
+            items, taken=taken
+        )
 
     async def _check_profile_thresholds(
         self, organization_id: str, profile: ComplianceProfile, data: Dict[str, Any]

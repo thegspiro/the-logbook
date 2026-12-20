@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import type { EventCountProgress } from '../../types/training';
@@ -14,6 +14,7 @@ vi.mock('../../services/trainingServices', () => ({
 }));
 
 import EventAttendanceRequirementsSection from './EventAttendanceRequirementsSection';
+import { useEventCountProgress } from '../../hooks/useEventCountProgress';
 
 const outreach: EventCountProgress = {
   requirement_id: 'req-outreach',
@@ -41,16 +42,12 @@ const outreach: EventCountProgress = {
 };
 
 describe('EventAttendanceRequirementsSection', () => {
-  beforeEach(() => {
-    mockProgress.mockReset();
-  });
-
   it('shows the count against the target and lists the events that counted', async () => {
-    mockProgress.mockResolvedValue([outreach]);
-    renderWithRouter(<EventAttendanceRequirementsSection userId="u-1" isSelf />);
+    renderWithRouter(
+      <EventAttendanceRequirementsSection progress={[outreach]} failed={false} onRetry={vi.fn()} isSelf />
+    );
 
-    expect(await screen.findByText('1 of 2 events')).toBeInTheDocument();
-    expect(mockProgress).toHaveBeenCalledWith('u-1');
+    expect(screen.getByText('1 of 2 events')).toBeInTheDocument();
     expect(screen.getByText('In progress')).toBeInTheDocument();
     expect(screen.getByText('Reduced from 3 because you joined during the period.')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Community outreach progress' })).toHaveAttribute(
@@ -62,19 +59,67 @@ describe('EventAttendanceRequirementsSection', () => {
     expect(screen.getByRole('link', { name: 'Elementary school visit' })).toHaveAttribute('href', '/events/evt-1');
   });
 
-  it('says so when nothing has counted yet', async () => {
-    mockProgress.mockResolvedValue([{ ...outreach, attended_count: 0, events: [], prorated: false, target: 3 }]);
-    renderWithRouter(<EventAttendanceRequirementsSection userId="u-1" isSelf={false} />);
+  it('says so when nothing has counted yet', () => {
+    renderWithRouter(
+      <EventAttendanceRequirementsSection
+        progress={[{ ...outreach, attended_count: 0, events: [], prorated: false, target: 3 }]}
+        failed={false}
+        onRetry={vi.fn()}
+        isSelf={false}
+      />
+    );
 
-    expect(await screen.findByText('No events have counted yet this period.')).toBeInTheDocument();
+    expect(screen.getByText('No events have counted yet this period.')).toBeInTheDocument();
     expect(screen.queryByText(/Reduced from/)).not.toBeInTheDocument();
   });
 
-  it('renders nothing for a member with no requirements', async () => {
-    mockProgress.mockResolvedValue([]);
-    const { container } = renderWithRouter(<EventAttendanceRequirementsSection userId="u-1" isSelf />);
+  it('renders nothing for a member with no requirements', () => {
+    const { container } = renderWithRouter(
+      <EventAttendanceRequirementsSection progress={[]} failed={false} onRetry={vi.fn()} isSelf />
+    );
 
-    await waitFor(() => expect(mockProgress).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('says a failed read failed and offers to try again', async () => {
+    const onRetry = vi.fn();
+    renderWithRouter(<EventAttendanceRequirementsSection progress={[]} failed onRetry={onRetry} isSelf />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('could not be loaded');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useEventCountProgress', () => {
+  beforeEach(() => {
+    mockProgress.mockReset();
+  });
+
+  it("reads the member's progress", async () => {
+    mockProgress.mockResolvedValue([outreach]);
+    const { result } = renderHook(() => useEventCountProgress('u-1', true));
+
+    await waitFor(() => expect(result.current.progress).toEqual([outreach]));
+    expect(mockProgress).toHaveBeenCalledWith('u-1');
+    expect(result.current.failed).toBe(false);
+  });
+
+  it('asks nothing when the viewer may not see it', () => {
+    const { result } = renderHook(() => useEventCountProgress('u-1', false));
+
+    expect(mockProgress).not.toHaveBeenCalled();
+    expect(result.current.progress).toEqual([]);
+  });
+
+  it('reports a failed read, and a retry that succeeds clears it', async () => {
+    mockProgress.mockRejectedValueOnce(new Error('down'));
+    mockProgress.mockResolvedValueOnce([outreach]);
+    const { result } = renderHook(() => useEventCountProgress('u-1', true));
+
+    await waitFor(() => expect(result.current.failed).toBe(true));
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.progress).toEqual([outreach]));
+    expect(result.current.failed).toBe(false);
   });
 });

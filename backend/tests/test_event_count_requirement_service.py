@@ -142,15 +142,17 @@ async def test_validated_check_ins_of_the_named_kinds_count(db_session):
     await _rsvp(db_session, org, by_category, member, checked_in=True)
     await _rsvp(db_session, org, override, member, override_check_in_at=_at(4, 1))
 
-    # None of these count: RSVP'd only, cancelled, another kind, last year.
+    # None of these count: RSVP'd only, cancelled, a draft, another kind,
+    # last year.
     rsvp_only = await _event(db_session, org, _at(5, 1))
     cancelled = await _event(db_session, org, _at(5, 2), is_cancelled=True)
+    draft = await _event(db_session, org, _at(5, 4), is_draft=True)
     meeting = await _event(db_session, org, _at(5, 3), event_type="business_meeting")
     last_year = await _event(
         db_session, org, datetime(2024, 12, 31, 15, tzinfo=timezone.utc)
     )
     await _rsvp(db_session, org, rsvp_only, member)
-    for event in (cancelled, meeting, last_year):
+    for event in (cancelled, draft, meeting, last_year):
         await _rsvp(db_session, org, event, member, checked_in=True)
 
     [progress] = await _progress(db_session, org, member)
@@ -310,6 +312,32 @@ class TestSavingAProfile:
         assert stored["id"]
         assert stored["proration"] == "time_left"
         assert stored["custom_categories"] == []
+
+    async def test_an_id_another_profile_holds_is_replaced(self, db_session):
+        org = await _org(db_session)
+        await self._config(db_session, org)
+        service = ComplianceConfigService(db_session)
+        item = {
+            "id": "shared",
+            "name": "Outreach",
+            "event_types": ["public_education"],
+            "required_count": 3,
+        }
+        first = await service.create_profile(
+            org.id, {"name": "Firefighters", "event_count_requirements": [item]}
+        )
+        second = await service.create_profile(
+            org.id, {"name": "Probationary", "event_count_requirements": [item]}
+        )
+
+        assert first.event_count_requirements[0]["id"] == "shared"
+        assert second.event_count_requirements[0]["id"] != "shared"
+
+        # Saving the first profile again keeps its own id.
+        again = await service.update_profile(
+            first.id, org.id, {"event_count_requirements": [item]}
+        )
+        assert again.event_count_requirements[0]["id"] == "shared"
 
     async def test_a_category_the_department_lacks_is_refused(self, db_session):
         org = await _org(db_session)
