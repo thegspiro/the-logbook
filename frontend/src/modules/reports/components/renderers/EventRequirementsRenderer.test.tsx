@@ -61,6 +61,23 @@ describe('EventRequirementsRenderer', () => {
     expect(screen.getByRole('row', { name: /Fundraisers/ })).toBeInTheDocument();
   });
 
+  it('sorts the Period column by date, not by its spelling', async () => {
+    const quarters: EventRequirementsReport = {
+      ...report,
+      entries: [
+        entry({ period_start: '2026-04-01', period_end: '2026-06-30', events_text: 'Second quarter' }),
+        entry({ period_start: '2026-01-01', period_end: '2026-03-31', events_text: 'First quarter' }),
+      ],
+    };
+    render(<EventRequirementsRenderer data={quarters} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /^Period/ }));
+
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(within(rows[0] ?? document.body).getByText('First quarter')).toBeInTheDocument();
+    expect(within(rows[1] ?? document.body).getByText('Second quarter')).toBeInTheDocument();
+  });
+
   it('exports the target and the count as columns of their own', () => {
     const { rows } = getEventRequirementsExportData(report);
     expect(rows[0]).toEqual({
