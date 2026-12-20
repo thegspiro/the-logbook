@@ -219,13 +219,16 @@ describe('EventVolunteerSignupCard', () => {
         my_role_label: 'Educator',
       })
     );
+    // Read as the test runs: a fixed date stops being "upcoming" once it passes,
+    // and a started shift cannot be offered.
+    const starts = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
     getShift.mockReset();
     getShift.mockResolvedValue({
       id: 'shift-7',
       organization_id: 'org',
-      shift_date: '2026-12-20',
-      start_time: '2026-12-20T15:00:00Z',
-      end_time: '2026-12-20T18:00:00Z',
+      shift_date: starts.toISOString().split('T')[0] ?? '',
+      start_time: starts.toISOString(),
+      end_time: new Date(starts.getTime() + 3 * 60 * 60 * 1000).toISOString(),
       is_outreach: true,
       positions: [{ position: 'volunteer', required: true }],
       attendee_count: 1,
