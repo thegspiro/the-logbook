@@ -6160,7 +6160,11 @@ class FinanceService:
             org_id, [kwargs.get("budget_id")]
         )
         await self._assert_cover_for_write(
-            org_id, requested_by, kwargs.get("cover_budget_id"), charger_id
+            org_id,
+            requested_by,
+            kwargs.get("cover_budget_id"),
+            charger_id,
+            fiscal_year_id=kwargs.get("fiscal_year_id"),
         )
         fiscal_year_id = kwargs.get("fiscal_year_id", "")
         await self.require_year_accepts(fiscal_year_id, org_id)
@@ -6211,9 +6215,12 @@ class FinanceService:
         await self._assert_cover_for_write(
             org_id,
             requester_id or pr.requested_by,
-            kwargs.get("cover_budget_id"),
+            kwargs.get("cover_budget_id", pr.cover_budget_id),
             requester_id,
             current=pr.cover_budget_id,
+            fiscal_year_id=kwargs.get("fiscal_year_id") or pr.fiscal_year_id,
+            year_changed=bool(kwargs.get("fiscal_year_id"))
+            and kwargs["fiscal_year_id"] != pr.fiscal_year_id,
         )
         apply_updates(pr, kwargs)
         await self.db.flush()
@@ -7886,7 +7893,11 @@ class FinanceService:
             org_id, [kwargs.get("budget_id")]
         )
         await self._assert_cover_for_write(
-            org_id, requested_by, kwargs.get("cover_budget_id"), charger_id
+            org_id,
+            requested_by,
+            kwargs.get("cover_budget_id"),
+            charger_id,
+            fiscal_year_id=kwargs.get("fiscal_year_id"),
         )
         fiscal_year_id = kwargs.get("fiscal_year_id", "")
         await self.require_year_accepts(fiscal_year_id, org_id)
@@ -7936,9 +7947,12 @@ class FinanceService:
         await self._assert_cover_for_write(
             org_id,
             requester_id or cr.requested_by,
-            kwargs.get("cover_budget_id"),
+            kwargs.get("cover_budget_id", cr.cover_budget_id),
             requester_id,
             current=cr.cover_budget_id,
+            fiscal_year_id=kwargs.get("fiscal_year_id") or cr.fiscal_year_id,
+            year_changed=bool(kwargs.get("fiscal_year_id"))
+            and kwargs["fiscal_year_id"] != cr.fiscal_year_id,
         )
         apply_updates(cr, kwargs)
         await self.db.flush()
@@ -11246,6 +11260,7 @@ class FinanceService:
         cover_budget_id: str,
         *,
         subject_to_access: bool = True,
+        fiscal_year_id: Optional[str] = None,
     ) -> None:
         """Refuse a cover line the requester may not name.
 
@@ -11259,6 +11274,16 @@ class FinanceService:
         budget = await self.get_budget(cover_budget_id, org_id)
         if budget is None:
             raise ValueError("That budget line was not found.")
+        if fiscal_year_id and str(budget.fiscal_year_id) != str(fiscal_year_id):
+            raise ValueError("That budget line belongs to a different fiscal year.")
+        year_status = await self.db.scalar(
+            select(FiscalYear.status).where(
+                FiscalYear.id == budget.fiscal_year_id,
+                FiscalYear.organization_id == org_id,
+            )
+        )
+        if year_status == FiscalYearStatus.CLOSED:
+            raise ValueError("That budget line's fiscal year is closed.")
         category = await self.get_budget_category(budget.category_id, org_id)
         owner_id, _ = resolve_owner(
             budget.owner_position_id,
@@ -11282,18 +11307,23 @@ class FinanceService:
         cover_budget_id: Optional[str],
         charger_id: Optional[str],
         current: Optional[str] = None,
+        fiscal_year_id: Optional[str] = None,
+        year_changed: bool = False,
     ) -> None:
         """Check a cover line named on a create or update. On an update only a
         newly chosen line is checked (``current`` is the stored one), so a
         draft whose cover line changed owner since is still editable and is
         refused at submit instead."""
-        if not cover_budget_id or str(cover_budget_id) == str(current or ""):
+        if not cover_budget_id or (
+            str(cover_budget_id) == str(current or "") and not year_changed
+        ):
             return
         await self._assert_cover_line_allowed(
             org_id,
             requester_id,
             cover_budget_id,
             subject_to_access=charger_id is not None,
+            fiscal_year_id=fiscal_year_id,
         )
         await self._assert_budget_open_for_new_charges(org_id, [cover_budget_id])
 
@@ -11312,6 +11342,7 @@ class FinanceService:
             row.requested_by,
             row.cover_budget_id,
             subject_to_access=submitter_id is not None,
+            fiscal_year_id=row.fiscal_year_id,
         )
         await self._assert_budget_open_for_new_charges(org_id, [row.cover_budget_id])
 

@@ -457,3 +457,120 @@ class TestUpdateSchemasRejectOnlyPayloadConflicts:
 
         with pytest.raises(ValidationError):
             schema(coverBudgetId="b-1", **{other: "x"})
+
+
+async def _make_line_in(db, env, category, year_id=None):
+    treasurer = env["treasurer"]
+    owner = await _position(db, env["org_id"], f"Owner {uuid.uuid4().hex[:4]}", [])
+    return await _line(
+        db, env["org_id"], year_id or env["year"], category.id, treasurer.id, owner
+    )
+
+
+@pytest.mark.integration
+class TestCoverLineCategoryAndYear:
+    """Pitfall #37: each refusal below goes red if its check is removed."""
+
+    @pytest.fixture
+    async def parts(self, db_session, env):
+        parent = BudgetCategory(organization_id=env["org_id"], name="Parent")
+        db_session.add(parent)
+        await db_session.flush()
+        child = BudgetCategory(
+            organization_id=env["org_id"], name="Child", parent_category_id=parent.id
+        )
+        db_session.add(child)
+        await db_session.flush()
+        return {"parent": parent, "child": child}
+
+    @pytest.mark.parametrize("inactive", ["self", "ancestor"])
+    async def test_an_inactive_category_refuses_create_and_submit(
+        self, db_session, env, parts, inactive
+    ):
+        line = await _make_line_in(db_session, env, parts["child"])
+        draft = await _draft(db_session, env, PurchaseRequest, cover_budget_id=line.id)
+        draft_cr = await _draft(db_session, env, CheckRequest, cover_budget_id=line.id)
+        parts["child" if inactive == "self" else "parent"].is_active = False
+        await db_session.flush()
+        service = FinanceService(db_session)
+        with pytest.raises(ValueError, match="Parent|Child"):
+            await service.create_purchase_request(
+                env["org_id"],
+                env["member"].id,
+                charger_id=env["member"].id,
+                fiscal_year_id=env["year"],
+                title="Gloves",
+                estimated_amount=D("400"),
+                grant_budget_item_id=env["grant_line"],
+                cover_budget_id=line.id,
+            )
+        with pytest.raises(ValueError, match="Parent|Child"):
+            await service.submit_purchase_request(
+                draft.id, env["org_id"], env["member"].id
+            )
+        with pytest.raises(ValueError, match="Parent|Child"):
+            await service.submit_check_request(
+                draft_cr.id, env["org_id"], env["member"].id
+            )
+
+    async def test_the_picker_leaves_out_an_inactive_line(self, db_session, env, parts):
+        line = await _make_line_in(db_session, env, parts["child"])
+        service = FinanceService(db_session)
+        before = await service.list_cover_lines(
+            env["org_id"], env["member"].id, env["year"]
+        )
+        assert line.id in {row["id"] for row in before}
+        parts["parent"].is_active = False
+        await db_session.flush()
+        after = await service.list_cover_lines(
+            env["org_id"], env["member"].id, env["year"]
+        )
+        assert line.id not in {row["id"] for row in after}
+
+    async def test_a_different_fiscal_year_is_refused(self, db_session, env, parts):
+        other_year = _year(
+            env["org_id"], "FY2027", FiscalYearStatus.ACTIVE, env["treasurer"].id, 2027
+        )
+        db_session.add(other_year)
+        await db_session.flush()
+        line = await _make_line_in(db_session, env, parts["child"], other_year.id)
+        service = FinanceService(db_session)
+        message = "That budget line belongs to a different fiscal year."
+        with pytest.raises(ValueError, match=message):
+            await service.create_check_request(
+                env["org_id"],
+                env["member"].id,
+                charger_id=env["member"].id,
+                fiscal_year_id=env["year"],
+                payee_name="Acme",
+                amount=D("400"),
+                grant_budget_item_id=env["grant_line"],
+                cover_budget_id=line.id,
+            )
+        draft = await _draft(db_session, env, PurchaseRequest, cover_budget_id=line.id)
+        with pytest.raises(ValueError, match=message):
+            await service.submit_purchase_request(
+                draft.id, env["org_id"], env["member"].id
+            )
+        ok = await _draft(db_session, env, PurchaseRequest)
+        with pytest.raises(ValueError, match=message):
+            await service.update_purchase_request(
+                ok.id, env["org_id"], env["member"].id, cover_budget_id=line.id
+            )
+
+    async def test_a_closed_fiscal_year_is_refused(self, db_session, env, parts):
+        closed = _year(
+            env["org_id"], "FY2025", FiscalYearStatus.CLOSED, env["treasurer"].id, 2025
+        )
+        db_session.add(closed)
+        await db_session.flush()
+        line = await _make_line_in(db_session, env, parts["child"], closed.id)
+        with pytest.raises(ValueError, match="fiscal year is closed"):
+            await FinanceService(db_session)._assert_cover_line_allowed(
+                env["org_id"], env["member"].id, line.id
+            )
+        draft = await _draft(db_session, env, CheckRequest, cover_budget_id=line.id)
+        with pytest.raises(ValueError, match="fiscal year is closed|different fiscal"):
+            await FinanceService(db_session).submit_check_request(
+                draft.id, env["org_id"], env["member"].id
+            )
