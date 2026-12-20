@@ -1259,7 +1259,7 @@ Use it for standing notices, such as "SCBA annual inspection mandatory by March
 <!-- video: 8ax-email-choices-vertical.mp4 -->
 <!-- /video -->
 
-Members choose how they are reached under **Settings → Notifications**:
+Members choose how they are reached under **My Account → Notifications**:
 
 - **Email Notifications** — the main switch for the emails a member may turn
   off. Off stops all of them at once.
@@ -1608,7 +1608,7 @@ submission or a sender's reply arrives. **Neither includes the submission's
 content, only a link.** _(2026-11-30)_ The email goes out first, so a push
 service that fails or stalls no longer stops the email, which is the record
 that the reviewer was told. Members can turn the email off — **Suggestion box**
-under Settings → Notifications — unless the department has made it required.
+under My Account → Notifications — unless the department has made it required.
 The in-app notice always arrives. A department can turn the new-submission
 notices off with a **Suggestion Submitted** rule under **Notifications →
 Notification Rules**; replies and status changes still go out.
@@ -1872,7 +1872,7 @@ on screen.
 | A pipeline email does not go out when a form is sent         | The email is sent when the applicant moves to an automated email stage, not when the form is sent. Check the pipeline has that stage after the form stage                                                                                               |
 | "Required field … is missing" on a question nobody could see | Check the question's condition. A condition The Logbook cannot read counts as **showing**, so the question stays required                                                                                                                               |
 | A robot fills in a public form                               | A hidden trap field catches most robots. They get an ordinary thank-you, and nothing is saved                                                                                                                                                           |
-| You are not getting email notifications                      | In **Settings → Notifications**, **Email Notifications** must be on, and the email's own switch too (required emails always arrive). Check your address and spam folder                                                                                 |
+| You are not getting email notifications                      | In **My Account → Notifications**, **Email Notifications** must be on, and the email's own switch too (required emails always arrive). Check your address and spam folder                                                                               |
 | A Slack, Discord or Teams channel gets no posts              | Check the webhook URL and that the channel exists. Use **Test**, and the integration's **Details** page                                                                                                                                                 |
 | Calendar events do not appear                                | Check the calendar integration is connected. Some calendar apps take up to 24 hours to refresh a feed                                                                                                                                                   |
 | A rule's switch makes no difference                          | It is badged **Not enforced**: no notification reads that trigger. Or another rule for the same trigger is still on                                                                                                                                     |

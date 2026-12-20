@@ -9237,3 +9237,163 @@ but only when a leave qualifies, so "once a month" holds while the handbook's
 on the 1st. The officer copy and the digest go to the fixtures' officer. The
 question, approve-with-changes, ending early and escalation steps are left to
 the handbook. 37 seconds of narration, 55 with the end card.]**
+
+## SHORT 8FB: Declined, but Not Excused
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "A reminder when you declined
+and have not asked" (2026-11-30), Training)
+**Audience:** Members whose training sessions count toward an attendance
+requirement
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on a training session's page, Ladder Raises Drill.
+The card: "This session counts toward your attendance requirement. Can't
+make it? Ask to be excused.", **Ask by** the session's start, "You have used
+1 of 3 waivers for <year> (2 left)." and **Request to be excused**. Below,
+**Your RSVP**: **Not Going**.]**
+
+> "You said Not going to a training session that counts, but you haven't
+> asked to be excused."
+
+**[0:07 — SCREEN: **Notifications**, **My Notifications**. Tap the notice
+**You declined "Ladder Raises Drill" — ask to be excused by <day>** to open
+it.]**
+
+> "So a day before requests close, a reminder arrives in the app."
+
+**[0:13 — SCREEN: The email with the same subject: **Waiver Reminder**, the
+session and its date, "Requests for this training session close <deadline>.
+After that it counts as missed.", "You have used 1 of 3 waivers (2 left).",
+and the **Ask to Be Excused** button.]**
+
+> "And by email, with the deadline, the waivers you have left, and an Ask to
+> Be Excused button to the session's page."
+
+**[0:22 — SCREEN: The session's page again: **Your RSVP** still **Not
+Going**, the card still offering **Request to be excused**.]**
+
+> "It comes once per session, and never if you change your answer, check in,
+> or ask to be excused."
+
+**[0:29 — SCREEN: Pump Operations Drill. **RSVP Now**, **Not Going**. The
+**Ask to be excused** section opens with **Ask to be excused from this
+session** ticked; untick it, and the reason fields go.]**
+
+> "Declining another session, and you don't mean to ask? Untick Ask to be
+> excused."
+
+**[0:36 — SCREEN: **Submit RSVP**. "RSVP submitted successfully"; **Your
+RSVP** reads **Not Going**.]**
+
+> "Tap Submit RSVP, and no reminder comes for that one."
+
+**[0:42 — SCREEN: **My Account → Notifications** (`/account?tab=notifications`),
+**Emails you can turn off**. Switch off **Training and certification reminders**, then **Save
+Preferences**: "Notification preferences saved".]**
+
+> "To stop the email, turn off Training and certification reminders under
+> My Account, Notifications. The reminder in the app stays."
+
+**Production:** new footage, as a member with no management permission. The
+reminder is the decline-reminder sweep's own
+(`AttendanceWaiverDeclineReminders._remind` in
+`backend/app/services/attendance_waiver_decline_reminders.py`, every 15
+minutes), rendered with the backend's code by the short's
+`decline_reminder.py`. Unticking the box is the 2026-12-05 rule
+(`POST /training/waivers/requests/declined-without-asking`). The email
+switch is on **My Account → Notifications** (`/account`), the page's own
+title, as the handbook now names it. Every date shown
+has a two-digit day: the deadline is printed with `%d`, which pads.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fb-declined-and-not-asked`).
+`decline_reminder.py` runs `_remind` twice against stand-ins for its reads
+(the member, the department, the engine's eligibility answer): 25 hours
+before the deadline it sends nothing, and inside the last 24 hours it writes
+the in-app row and sends the email; the capture asserts both, the
+**Training and certification reminders** kind, the subject, every sentence,
+and the button's link to the session on the `.invalid` decoy origin. The
+inbox shows that row as written. The capture asserts that Submit RSVP posts
+`{ status: "not_going", guest_count: 0, notes: null }` to
+`/events/{id}/rsvp` and then `{ event_id }` to `declined-without-asking`,
+with no request, and that Save Preferences patches
+`/users/{id}/contact-info` with every email choice on except
+`training_reminders`; the email-choices list is built as
+`get_my_email_choices` builds it. The reminder for a decline made inside the
+last 24 hours (sent within 15 minutes), a member already on leave, a
+member with no waivers left, and the business-meeting twin (an **Event
+reminders** email) are left to the handbook. 38 seconds of narration, 55
+with the end card.]**
+
+## SHORT 8FC: Cancel an Order That Won't Be Filled
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Cancelling an order"
+(2026-11-14), Department Store)
+**Audience:** Quartermasters and store managers
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **Inventory Administration → Department Store →
+Orders**. Avery Quinn has two orders for the same Class B Polo,
+ORD-2027-0052 and ORD-2027-0053, both **Awaiting payment** and **Unpaid**.]**
+
+> "A member ordered the same polo twice. Cancel the extra order, so nobody
+> asks them to pay for it."
+
+**[0:06 — SCREEN: **Manage** on ORD-2027-0053. At the bottom of the order,
+the **Cancel order** section: "For an order that will not be filled. It
+cannot be reopened, and the member is emailed." Type in **Reason for
+cancelling (shown to the member)**: "Ordered twice; ORD-2027-0052 is the one
+we will fill".]**
+
+> "Open the second order. At the bottom, under Cancel order, type a reason.
+> The member is shown it."
+
+**[0:13 — SCREEN: **Cancel order**. The confirmation **Cancel
+ORD-2027-0053?** reads "The order is cancelled and cannot be reopened, and
+the member is told why." with no money note. Tap **Keep order**; the
+question closes and the reason is still typed.]**
+
+> "Tap the Cancel order button. Nothing has been paid, so it only warns that
+> the order cannot be reopened. Keep order backs out."
+
+**[0:21 — SCREEN: **Cancel order** again, then **Cancel order** in the
+confirmation. "ORD-2027-0053 cancelled".]**
+
+> "Tap it again, and this time confirm. The member is emailed, because
+> status change emails are on by default."
+
+**[0:29 — SCREEN: The order reads **Cancelled** and **Unpaid**. Below the
+items and totals, a notice: "Cancelled <date and time> — Ordered twice;
+ORD-2027-0052 is the one we will fill." No **Balance due** line, no
+**Payment**, **Waive payment**, **Change status** or **Cancel order**
+section, and no **Refund** section.]**
+
+> "A notice shows the date and the reason. The payment section, Change
+> status and Balance due are gone."
+
+**[0:35 — SCREEN: **Close**. Back on the Orders tab, ORD-2027-0053 carries a
+**Cancelled** badge beside **Unpaid**.]**
+
+> "Back on the Orders tab, the extra order reads Cancelled. Nothing was paid,
+> so there is nothing to refund."
+
+**Production:** new footage. Needs **storefront.manage**. The cancel is
+`POST /store/orders/{id}/cancel` (`cancel_order` in
+`backend/app/services/storefront_service.py`); its email rides the store's
+**Status changes** switch (`send_status_updates`, default on). A paid order
+is 8DH's case: there the confirmation says cancelling does not refund, and
+the **Refund** section stays.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fc-cancelling-an-order`). The
+capture asserts that **Keep order** sends nothing and that the confirmed
+cancel posts exactly `{ reason, notifyMember: true }` to
+`/store/orders/o53/cancel`; it also asserts the confirmation carries no
+refund note and that Payment, Waive payment, Change status, Refund, Cancel
+order and Balance due are all absent once cancelled. **Send an update** and
+the notes stay. On the Orders tab the cancelled row prints no balance due
+while ORD-2027-0052 still reads "$37.10 due", and the capture asserts both:
+the list printed a cancelled order's balance as due until 5680000066, while
+the order dialog and My Orders already treated it as owed by nobody.
+The bulk actions and **Export CSV** from the same handbook section are left
+out. 42 seconds of narration, 46 with the end card.]**

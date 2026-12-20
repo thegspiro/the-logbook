@@ -4183,6 +4183,9 @@ ask again.
 
 ### A reminder when you declined and have not asked _(2026-11-30)_
 
+<!-- video: 8fb-declined-and-not-asked-vertical.mp4 -->
+<!-- /video -->
+
 If your RSVP to a session that counts against you says **Not going** and you
 have not asked to be excused, you are reminded 24 hours before requests for
 the session close: in the app and by email, headed **Waiver Reminder** and
@@ -4195,7 +4198,7 @@ never if you change your answer, ask to be excused, untick **Ask to be
 excused** when you decline _(2026-12-05)_, check in, have no waivers left, are already on leave for the session _(2026-11-30)_, or the
 deadline has passed, or while the department has session waivers turned off. A member who never answered the RSVP is not
 reminded. The email is a **Training and certification reminders** email, so
-you can turn it off under **Settings → Notifications** unless your
+you can turn it off under **My Account → Notifications** unless your
 department requires it; the reminder in the app stays. It never repeats your
 RSVP note.
 

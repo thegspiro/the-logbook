@@ -29,7 +29,7 @@ _rules_ and the member notification inbox are covered under
 - **Rename-safe role targeting** — role-targeted messages follow the role's
   identity, so renaming a role never silently stops delivery.
 - **Member controls** — members opt out of urgent-SMS texts under
-  Settings → Notifications (SMS also requires express consent under My Account →
+  My Account → Notifications (SMS also requires express consent under My Account →
   Privacy → Privacy Choices); the in-app notification is always delivered, and
   the department-message **email cannot be opted out of** — it is the record
   that the member was notified. Since 2026-09-28 every other member email is on
@@ -930,7 +930,7 @@ Senders ask the policy instead of reading preferences themselves, so **Email
 Notifications** off now stops every optional email — before, it stopped some
 and not others.
 
-- **Members** get a switch per optional email on Settings → Notifications
+- **Members** get a switch per optional email on My Account → Notifications
   (**Emails you can turn off**) and a list of **Always emailed to you**. The
   old **Event Reminders** / **Training Reminders** switches are gone; choices
   made with them are still honoured.

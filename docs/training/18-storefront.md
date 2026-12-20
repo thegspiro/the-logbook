@@ -324,7 +324,7 @@ Two of these catch people out:
 - **Payment receipts** covers refunds and waivers as well as payments.
 
 **Members choose too.** A switch here decides whether the store sends a notice
-at all. Each member then chooses, under **Settings → Notifications**, which
+at all. Each member then chooses, under **My Account → Notifications**, which
 optional groups they receive. The window notices and the vendor-order email are
 **Store announcements**. Payment reminders are **Your store balance**
 _(2026-11-22)_, a group of their own, so a member who mutes announcements is
@@ -873,6 +873,9 @@ the payments recorded against it."_ In a bulk change,
 a refused order is skipped and listed, and the rest move.
 
 ### Cancelling an order _(2026-11-14)_
+
+<!-- video: 8fc-cancelling-an-order-vertical.mp4 -->
+<!-- /video -->
 
 Use the **Cancel order** section at the bottom of the order, for an order that
 will not be filled:

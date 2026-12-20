@@ -31,6 +31,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 <!-- video: 8et-requests-from-the-chief-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8fb-declined-and-not-asked-vertical.mp4 -->
+<!-- /video -->
+
 - **Training Requirements** — Hours, courses, certifications, shifts, calls,
   skills evaluations, checklists, and knowledge tests with annual, biannual,
   quarterly, monthly or one-time frequencies (plus rolling, certification-period

@@ -3180,6 +3180,30 @@
       "heading": "## Waivers and leave"
     }
   ],
+  "8fb-declined-and-not-asked": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### A reminder when you declined and have not asked _(2026-11-30)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8fc-cancelling-an-order": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "### Cancelling an order _(2026-11-14)_"
+    },
+    {
+      "file": "docs/STOREFRONT_MODULE.md",
+      "heading": "## Order lifecycle"
+    },
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "## Cross-Module Connections"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

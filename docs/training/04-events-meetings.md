@@ -407,7 +407,7 @@ overrides the default in either direction.
 4. You are told in the app and by email (_"You're off the waitlist: …"_, with
    the event's time and place and a link to it).
 
-You can turn the email off under **Settings → Notifications → Off the
+You can turn the email off under **My Account → Notifications → Off the
 waitlist**. The in-app notice stays either way, and a department can make the
 email required. Its wording is the **Off the Waitlist** template under
 **Communications → Email Templates**.
@@ -2783,7 +2783,7 @@ that the event is off. Before, a member waiting for a seat heard nothing.
 Only current members (active or probationary) are told; a member
 who has since left is not. The email's wording is the **Event Cancelled** template under
 **Communications → Email Templates**. A member can turn the email off under
-**Settings → Notifications → Event changes and cancellations**; the in-app
+**My Account → Notifications → Event changes and cancellations**; the in-app
 notice stays either way, and a department can make the email required.
 
 On a recurring event, **More → Cancel Entire Series** cancels the whole
@@ -4079,7 +4079,7 @@ button to the meeting's page), once per meeting. Changing the answer, asking
 to be excused, checking in, being excused by the Secretary or a leave that
 covers the meeting stops it; a member who never answered is not reminded.
 The email is an **Event reminders** email, which members can turn off under
-**Settings → Notifications** unless the department requires it; the
+**My Account → Notifications** unless the department requires it; the
 reminder in the app stays. Nothing is sent while the department's meeting
 waiver policy is off. It never repeats the RSVP note.
 

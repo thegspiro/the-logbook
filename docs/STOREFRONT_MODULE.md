@@ -184,6 +184,9 @@ and silently under-reported any window larger than that.
 <!-- video: 13f-two-statuses-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8fc-cancelling-an-order-vertical.mp4 -->
+<!-- /video -->
+
 **Fulfillment status** (`store_orders.status`): `submitted`,
 `awaiting_payment`, `paid`, `ordered`, `ready_for_pickup`, `fulfilled`,
 `cancelled`.

@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-342 videos, 0 with a link.
+344 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -679,6 +679,13 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8fa-leave-reminders-vertical.mp4`: When a Leave Is Ending
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Leave reminders, the open-ended digest and leave requests _(2026-11-14)_
   - Placed in [Training-Compliance-Calculations.md](../wiki/Training-Compliance-Calculations.md) › Waivers and leave
+- `8fb-declined-and-not-asked-vertical.mp4`: Declined, but Not Excused
+  - Placed in [02-training.md](../docs/training/02-training.md) › A reminder when you declined and have not asked _(2026-11-30)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
+- `8fc-cancelling-an-order-vertical.mp4`: Cancel an Order That Won't Be Filled
+  - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Cancelling an order _(2026-11-14)_
+  - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Order lifecycle
+  - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Cross-Module Connections
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)
