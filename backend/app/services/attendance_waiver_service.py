@@ -2613,7 +2613,7 @@ class AttendanceWaiverService:
         org_id = str(organization_id)
         pool = await self._pool(org_id, policy)
         ids = await self._route_ids(org_id, pool, request.user_id)
-        ids = await self._within_audience(org_id, request, ids)
+        ids = await self.within_audience(org_id, request, ids)
         if not ids:
             return []
         return list(
@@ -2628,7 +2628,7 @@ class AttendanceWaiverService:
             .all()
         )
 
-    async def _within_audience(
+    async def within_audience(
         self, org_id: str, request: AttendanceWaiverRequest, ids: Iterable[str]
     ) -> Set[str]:
         """``ids`` less anyone outside the audience of a request's event that

@@ -1284,7 +1284,7 @@ class TestWaiversStayWithTheAudience:
 
         kept = await AttendanceWaiverService(
             db_session, MEETING_WORKFLOW
-        )._within_audience(
+        ).within_audience(
             department.org_id, request, [people["outsider"], people["guest"]]
         )
 

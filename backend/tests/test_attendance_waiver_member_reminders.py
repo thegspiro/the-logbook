@@ -458,6 +458,24 @@ class TestTheLastDayEscalation:
             == 2
         )
 
+    async def test_a_session_restricted_after_filing_is_not_escalated_outside_it(
+        self, db_session, dept, outbox
+    ):
+        # A Chief outside a restricted meeting's audience must not be told its
+        # title by the last-day escalation, which reads no viewer.
+        await _submit(db_session, dept, dept.sam)
+        await db_session.execute(
+            update(Event).where(Event.id == str(dept.drill)).values(is_restricted=True)
+        )
+        await db_session.flush()
+        outbox.clear()
+
+        late = await _sweep(db_session, dept, ON_THE_DAY)
+
+        assert late["officers_escalated"] == 0
+        assert await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY) == []
+        assert _to(outbox, dept.chief) == []
+
     async def test_the_chiefs_own_request_is_not_escalated(
         self, db_session, dept, outbox
     ):
