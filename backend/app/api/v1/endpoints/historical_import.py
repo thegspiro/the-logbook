@@ -135,7 +135,8 @@ async def upload_import(
 
     ``source_system`` names the system the file came from; re-importing the
     same system's export later must use the same name, so its rows are
-    recognised. ``timezone`` defaults to the department's.
+    recognised. The file is read in the department's time zone; ``timezone``
+    may name it, and naming any other is refused.
     """
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted")

@@ -25,6 +25,9 @@ vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
 
+// The department's zone, which the page compares the import's against.
+vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
+
 import HistoricalImportDetailPage from './HistoricalImportDetailPage';
 
 const detail = (overrides: Partial<HistoricalImportDetail> = {}): HistoricalImportDetail => ({
@@ -115,6 +118,22 @@ describe('HistoricalImportDetailPage', () => {
     expect(payload.hour_columns).toMatchObject({ Standby: 'shift', Recall: 'shift', Notes: null, EMSCalls: null });
     expect(payload.call_columns).toMatchObject({ EMSCalls: 'ems', Notes: 'fire', Standby: null });
     expect(payload).not.toHaveProperty('source_system');
+  });
+
+  it('shows the time zone the file is read in without offering another', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'FCVFDHours.csv' });
+
+    expect(screen.queryByLabelText('Times in the file are in')).not.toBeInTheDocument();
+    expect(screen.getByText(/Times are read in America\/New York, the department's time zone/)).toBeInTheDocument();
+  });
+
+  it('does not call a zone the department has since left its own', async () => {
+    mockGet.mockResolvedValue(detail({ import: { ...detail().import, timezone: 'America/Chicago' } }));
+    renderPage();
+    await screen.findByRole('heading', { name: 'FCVFDHours.csv' });
+
+    expect(screen.getByText('Times are read in America/Chicago.')).toBeInTheDocument();
   });
 
   it('sends shifts to review only after confirmation', async () => {

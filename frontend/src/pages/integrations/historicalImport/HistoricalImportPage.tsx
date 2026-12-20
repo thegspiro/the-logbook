@@ -21,7 +21,7 @@ import { historicalImportService } from '../../../modules/integrations/services/
 import type { HistoricalImportSummary } from '../../../modules/integrations/types/historicalImport';
 import { formatDateTime, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { timezoneOptions, zoneLabel } from '../../scheduling/admin/historyImport/historyImportTimezones';
+import { zoneLabel } from '../../scheduling/admin/historyImport/historyImportTimezones';
 
 const MAX_UPLOAD_MB = 40;
 
@@ -38,7 +38,6 @@ const HistoricalImportPage: React.FC = () => {
   const [discarding, setDiscarding] = useState<ReadonlySet<string>>(() => new Set());
   const [file, setFile] = useState<File | null>(null);
   const [sourceSystem, setSourceSystem] = useState('');
-  const [fileTimezone, setFileTimezone] = useState('');
   const [uploading, setUploading] = useState(false);
 
   const load = useCallback(async () => {
@@ -64,7 +63,7 @@ const HistoricalImportPage: React.FC = () => {
     if (!file || !sourceSystem.trim()) return;
     setUploading(true);
     try {
-      const created = await historicalImportService.upload(file, sourceSystem.trim(), fileTimezone || undefined);
+      const created = await historicalImportService.upload(file, sourceSystem.trim());
       toast.success(`Read ${formatNumber(created.row_count)} rows from ${created.source_filename}`);
       void navigate(`/integrations/historical-import/${created.id}`);
     } catch (err: unknown) {
@@ -142,23 +141,14 @@ const HistoricalImportPage: React.FC = () => {
                 Use the same name every time you import from this system, so rows already brought in are recognised.
               </p>
             </div>
+            {/* Only the department's zone is accepted: read in another, a
+                file's dates are not the department's, and drills and
+                meetings grouped by date would split or merge evenings. */}
             <div>
-              <label htmlFor="historical-upload-timezone" className="form-label">
-                Times in the file are in
-              </label>
-              <select
-                id="historical-upload-timezone"
-                className="form-input"
-                value={fileTimezone}
-                onChange={(e) => setFileTimezone(e.target.value)}
-              >
-                <option value="">The department's time zone</option>
-                {timezoneOptions(tz).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <p className="form-label">Times in the file</p>
+              <p className="text-theme-text-secondary text-sm">
+                Times are read in the department's time zone, {zoneLabel(tz)}. Export the file in that time zone.
+              </p>
             </div>
           </div>
           <div className="mt-4 flex justify-end">

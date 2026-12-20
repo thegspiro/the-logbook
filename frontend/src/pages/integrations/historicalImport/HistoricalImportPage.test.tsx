@@ -78,9 +78,17 @@ describe('HistoricalImportPage', () => {
     await user.type(screen.getByLabelText('Which system is this from?'), 'Old hours');
     await user.click(upload);
 
-    await waitFor(() => expect(mockUpload).toHaveBeenCalledWith(file, 'Old hours', undefined));
+    await waitFor(() => expect(mockUpload).toHaveBeenCalledWith(file, 'Old hours'));
     expect(mockNavigate).toHaveBeenCalledWith('/integrations/historical-import/hist-new');
     expect(mockToastSuccess).toHaveBeenCalledWith('Read 18,406 rows from h.csv');
+  });
+
+  it("reads every file in the department's time zone, with no other to choose", async () => {
+    renderWithRouter(<HistoricalImportPage />);
+    await screen.findByText('FCVFDHours.csv');
+
+    expect(screen.queryByLabelText('Times in the file are in')).not.toBeInTheDocument();
+    expect(screen.getByText(/Times are read in the department's time zone/)).toBeInTheDocument();
   });
 
   it('discards an import only after confirmation', async () => {

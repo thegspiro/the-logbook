@@ -49,11 +49,10 @@ export const historicalImportService = {
     return Array.isArray(response.data?.imports) ? response.data.imports : [];
   },
 
-  async upload(file: File, sourceSystem: string, timezone?: string): Promise<HistoricalImportSummary> {
+  async upload(file: File, sourceSystem: string): Promise<HistoricalImportSummary> {
     const form = new FormData();
     form.append('file', file);
     form.append('source_system', sourceSystem);
-    if (timezone) form.append('timezone', timezone);
     const response = await api.post<HistoricalImportSummary>(BASE, form, {
       headers: { 'Content-Type': 'multipart/form-data' },
       // A whole department's history is read, scanned and stored in one request.

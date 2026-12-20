@@ -260,11 +260,7 @@ class HistoricalImportService:
     ) -> HistoricalImport:
         headers, rows = read_csv(text)
         system = _clean_source_system(source_system)
-        if timezone_name:
-            tz_name = _validate_timezone(timezone_name)
-        else:
-            org = await self._organization(organization_id)
-            tz_name = scheduling_timezone(org).key
+        tz_name = await self._file_timezone(organization_id, timezone_name)
         column_mapping = engine.detect_column_mapping(headers)
         taken = list(column_mapping.values())
         hour_columns = engine.detect_hour_columns(headers, taken)
@@ -392,6 +388,24 @@ class HistoricalImportService:
             call_columns=_as_str_mapping(record.call_columns),
         )
 
+    async def _file_timezone(
+        self, organization_id: str, timezone_name: Optional[str]
+    ) -> str:
+        """The zone a file is read in: always the department's.
+
+        A file read in another zone has dates that are not the department's,
+        and every step that groups rows by date (drills, meetings) would then
+        split one evening across two dates or merge two into one. Naming the
+        department's own zone is accepted; any other is refused.
+        """
+        department = scheduling_timezone(await self._organization(organization_id))
+        if timezone_name and _validate_timezone(timezone_name) != department.key:
+            raise ValueError(
+                f"Files are read in the department's time zone, {department.key}. "
+                "Export the file in that time zone and upload it again."
+            )
+        return department.key
+
     async def update_settings(
         self,
         record: HistoricalImport,
@@ -418,7 +432,9 @@ class HistoricalImportService:
         if source_system is not None:
             record.source_system = _clean_source_system(source_system)
         if timezone_name is not None:
-            record.timezone = _validate_timezone(timezone_name)
+            record.timezone = await self._file_timezone(
+                record.organization_id, timezone_name
+            )
 
         mapping = (
             _as_str_mapping(record.column_mapping)

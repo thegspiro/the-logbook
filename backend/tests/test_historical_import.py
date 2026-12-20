@@ -162,6 +162,37 @@ async def _commit_all_batches(db: AsyncSession, org: str, admin: str, record_id:
 
 
 class TestUpload:
+    async def test_a_file_in_another_timezone_is_refused(self, db_session):
+        # Read in another zone, the file's dates are not the department's:
+        # every step that groups by date would split or merge its evenings.
+        org, admin = await _world(db_session)
+        service = HistoricalImportService(db_session)
+
+        with pytest.raises(ValueError, match="department's time zone"):
+            await service.create(
+                org, admin, "hours.csv", CSV, "FCVFD Hours DB", "America/Chicago"
+            )
+        record = await service.create(
+            org, admin, "hours.csv", CSV, "FCVFD Hours DB", "America/New_York"
+        )
+
+        assert record.timezone == "America/New_York"
+
+    async def test_a_saved_import_cannot_move_to_another_timezone(self, db_session):
+        org, admin = await _world(db_session)
+        record = await _upload(db_session, org, admin)
+        service = HistoricalImportService(db_session)
+
+        with pytest.raises(ValueError, match="department's time zone"):
+            await service.update_settings(
+                await service.get(org, record.id), timezone_name="America/Chicago"
+            )
+        await service.update_settings(
+            await service.get(org, record.id), timezone_name="America/New_York"
+        )
+
+        assert (await service.get(org, record.id)).timezone == "America/New_York"
+
     async def test_upload_reads_the_export_and_writes_nothing_else(self, db_session):
         org, admin = await _world(db_session)
         record = await _upload(db_session, org, admin)
@@ -215,7 +246,7 @@ class TestShiftBatches:
             )
         assert await service.discard_open_batches(org, record.id) == 1
         await service.update_settings(
-            await service.get(org, record.id), timezone_name="America/Chicago"
+            await service.get(org, record.id), source_system="Hours DB"
         )
 
     async def test_a_committed_batch_writes_what_was_asked(self, db_session):
