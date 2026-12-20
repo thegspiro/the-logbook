@@ -954,3 +954,21 @@ class TestLinkedMeetingRecordsFollowTheEvent:
         assert await found("trustee") == sorted(
             [BOARD_MEETING, f"{BOARD_MEETING} minutes", f"{BOARD_MEETING} notes"]
         )
+
+
+class TestNotPushedToSalesforce:
+    async def test_the_scheduled_push_leaves_it_out(self, db_session, department):
+        from app.services.integration_services.salesforce_sync_service import (
+            push_org_to_salesforce,
+        )
+
+        pushed = []
+
+        class _Sync:
+            async def push_event(self, event):
+                pushed.append(event["title"])
+                return "sf-id"
+
+        await push_org_to_salesforce(db_session, _Sync(), department.org_id, ["events"])
+
+        assert pushed == [OPEN_DRILL]
