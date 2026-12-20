@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**468 tables · 7093 columns · 1548 foreign keys**
+**469 tables · 7105 columns · 1551 foreign keys**
 
 ---
 
@@ -590,6 +590,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`medical_clearance_digest_sends`](#medical_clearance_digest_sends) | `MedicalClearanceDigestSend` | 5 | One daily clearance digest sent to one recipient (owner decision 2026-12-14). |
 | [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
+| [`screening_charges`](#screening_charges) | `ScreeningCharge` | 12 | What one screening visit cost, recorded once the visit has taken place. |
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
@@ -9813,6 +9814,35 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_screening_appointment_reminder` (`screening_record_id`, `scheduled_date`)
 
+### `screening_charges`
+
+**ScreeningCharge** · `app/models/medical_screening.py`
+
+> What one screening visit cost, recorded once the visit has taken place. Owner decisions of 2026-12-16 to 2026-12-18: finance learns that a visit happened, when, and what it cost -- never what kind of screening it was or how it came out. So this row carries no type, status, result or requirement: the record's own link to its requirement is ciphertext (MS-18), and a plaintext copy here would undo that. One charge per visit, by the unique ``screening_record_id``: a visit rescheduled because a device failed is the same visit carried on, not a second one (owner, 2026-12-18). ``standard_cost`` and ``billing_cadence`` are the price and billing terms when the visit was recorded, kept so that next year's price change does not rewrite what last year's visit cost. ``cost_override`` is the screening officer's figure for this one visit, and wins when set.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `screening_record_id` | VARCHAR(36) | no | FK |  | → `screening_records.id` ON DELETE CASCADE |
+| `visit_date` | DATE | no |  |  |  |
+| `standard_cost` | NUMERIC(10, 2) | yes |  |  |  |
+| `cost_override` | NUMERIC(10, 2) | yes |  |  |  |
+| `billing_cadence` | ENUM(`per_visit`, `monthly`, `quarterly`) | no |  | `per_visit` |  |
+| `paid_by` | ENUM(`department`, `member`) | no |  | `department` |  |
+| `override_set_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `override_set_at` | DATETIME | yes |  |  |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `idx_screening_charge_org_visit` (`organization_id`, `visit_date`)
+
+**Constraints**
+
+- UNIQUE `uq_screening_charge_record` (`screening_record_id`)
+
 ### `screening_info_pages`
 
 **ScreeningInfoPage** · `app/models/medical_screening.py`
@@ -15598,7 +15628,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (542 references)
+### → `users` (543 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16029,6 +16059,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `saved_reports` | `created_by` | SET NULL | yes |
 | `scheduled_emails` | `created_by` | SET NULL | yes |
 | `scheduling_module_configs` | `updated_by` | SET NULL | yes |
+| `screening_charges` | `override_set_by` | SET NULL | yes |
 | `screening_info_pages` | `updated_by` | SET NULL | yes |
 | `screening_records` | `reviewed_by` | SET NULL | yes |
 | `screening_records` | `user_id` | CASCADE | yes |
@@ -16145,7 +16176,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (376 references)
+### → `organizations` (377 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16444,6 +16475,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `scheduled_emails` | `organization_id` | CASCADE | no |
 | `scheduling_module_configs` | `organization_id` | CASCADE | no |
 | `screening_appointment_reminder_sends` | `organization_id` | CASCADE | no |
+| `screening_charges` | `organization_id` | CASCADE | no |
 | `screening_info_pages` | `organization_id` | CASCADE | no |
 | `screening_records` | `organization_id` | CASCADE | no |
 | `screening_reminder_sends` | `organization_id` | CASCADE | no |
@@ -17242,6 +17274,15 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `requirement_progress` | `enrollment_id` | CASCADE | no |
 | `shift_completion_reports` | `enrollment_id` | SET NULL | yes |
 
+### → `screening_records` (4 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `screening_appointment_reminder_sends` | `screening_record_id` | CASCADE | no |
+| `screening_charges` | `screening_record_id` | CASCADE | no |
+| `screening_reminder_sends` | `screening_record_id` | CASCADE | no |
+| `screening_schedule_notices` | `screening_record_id` | CASCADE | no |
+
 ### → `store_products` (4 references)
 
 | From table | Column | On delete | Nullable |
@@ -17331,14 +17372,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `public_portal_access_log` | `config_id` | CASCADE | yes |
 | `public_portal_api_keys` | `config_id` | CASCADE | no |
 | `public_portal_data_whitelist` | `config_id` | CASCADE | no |
-
-### → `screening_records` (3 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `screening_appointment_reminder_sends` | `screening_record_id` | CASCADE | no |
-| `screening_reminder_sends` | `screening_record_id` | CASCADE | no |
-| `screening_schedule_notices` | `screening_record_id` | CASCADE | no |
 
 ### → `shift_evaluation_templates` (3 references)
 

@@ -763,6 +763,13 @@ problems.
 Attempts that never reached The Logbook (a dropped signal) do not count
 towards the five.
 
+Each of these red messages, like every error message in the app, stays at the
+top of the screen until you tap its **X** _(2026-12-19)_. On a phone it sits
+under the header and never grows past the bottom bar: a long one, such as an
+NFC put-away naming several items that were not moved, scrolls inside itself
+with the **X** at its top. See
+[Messages in the corner of the screen](./00-getting-started.md#messages-in-the-corner-of-the-screen-2026-12-19).
+
 > **Hint:** At an event with poor coverage, check in or RSVP before you arrive,
 > while you still have signal. A QR code check-in reads the code on your phone,
 > but the check-in itself needs a connection.
@@ -784,6 +791,10 @@ out clears the work stored on the device**:
 - saved shift-report drafts,
 - equipment checks you started but did not finish, and
 - skills-test evaluations and the copies kept for scoring offline.
+
+Any red error message still open on the screen is removed as well
+_(2026-12-19)_, because one can name other members. The same happens when a
+different member signs in on that browser.
 
 The clean-up is **best effort**. If the device's storage does not respond
 within a few seconds, sign-out finishes anyway, so that nobody is left stuck

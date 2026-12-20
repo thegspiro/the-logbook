@@ -206,6 +206,12 @@ motions, action items, closed sessions (their stated reason, authority and
 times), election results and the adoption record. While a correction is under way that page says "These
 minutes are being corrected. The corrected version will replace this one."
 
+A motion's result and an action item's status are printed in words, as the
+minutes PDF words them: a motion reads "Passed · Vote 19-2" and an action
+item ends "— In progress" (`_status_words` in `app/api/public/site.py`).
+Before 2026-12-20 the page printed the stored values, "passed" and
+"in_progress".
+
 The settings screen warns, while the department does not post minutes
 publicly: "Your department does not post its minutes publicly, so this page
 is not on the website whatever this switch says. That is decided in the

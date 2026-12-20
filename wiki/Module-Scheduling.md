@@ -121,7 +121,10 @@ Every shift in the month grid carries a **status chip**:
 
 Beside the grid, a day panel shows the crew and **one button that claims the
 first open seat the member is cleared for**. Filters dim rather than hide, so
-the month keeps its shape. On a phone the board is a bar grid, a day sheet and a
+the month keeps its shape. _(2026-12-19, #5456)_ A link or refresh that opens
+the board on a week or month today is not in selects the linked day rather
+than today, so the panel no longer names an off-screen day and reads "No
+shifts scheduled". On a phone the board is a bar grid, a day sheet and a
 confirmation screen, with 44px touch targets.
 
 Every shift response carries its `roster`, so a month arrives with its seat
@@ -1154,6 +1157,22 @@ apparatus, roster and checklists — rendered from the code default
 template, and sent with `apply_template_copies=False`. It makes no claim about
 which members were emailed. It goes only when the reminder email does
 (`send_email` on, template not switched off, a non-empty roster).
+_(owner decisions 2026-12-14 and 2026-12-18, #5452)_ A **community outreach
+signup sheet** is reminded per volunteer, not once per shift: a stamped duty
+shift is skipped, but a stamped sheet is looked at again on each run.
+`_reminded_by_sheet` reads who the sheet already reminded from its
+`shift_reminder` bell entries (org-scoped, so a sheet stamped before the
+change needs no migration), and anyone already reminded, by the sheet or by
+the event, is not messaged again. A seat taken inside `LATE_SIGNUP_CUTOFF`
+(one hour) of the start gets the signup confirmation and no reminder, judged
+on when the seat was taken (`_signed_up_too_late`); where
+`scheduling_assignment.notify_on_assignment` is off no confirmation is sent,
+so that volunteer is reminded. `COPY_ROSTER_KEY` under `shifts.activities`
+records who the last roster copy named, and the copied addresses get the full
+roster again when it has a volunteer that copy lacked; a leaving volunteer
+sends nothing. A sheet that starts ahead of its event for a volunteer setup
+time is reminded as "volunteers arrive at HH:MM to set up. The event starts at
+HH:MM." (`_public_start_after_setup`, #5437).
 
 **End-of-shift summary** (`org.settings["shift_reports"]["member_summary"]`:
 `enabled` default `true`, `lookback_hours` default `4`, `require_finalized`

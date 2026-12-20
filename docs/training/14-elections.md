@@ -776,7 +776,10 @@ and **Social** classes. Each row has:
 Each attendance rule is **Attended a number of recent meetings** or
 **Attended a percentage of meetings**, with the same settings as in
 [Meeting attendance](#meeting-attendance) below, and can be limited to
-certain meeting types.
+certain meeting types. A rule added with **Add attendance rule** starts with
+**Business meeting** ticked _(2026-12-19)_, so board, trustee and committee
+meetings most members are never invited to do not lower their figure. Tick
+more types to count them too, or untick all of them to count every meeting.
 
 - **A member is judged by the row for their status**, or for their tier when
   it has a row of its own.
@@ -825,6 +828,11 @@ this election.
 - Nothing to migrate. The first time the rules are shown, each tier's old
   voting settings appear as that tier's row. A department that never opens
   the screen keeps the voters it had.
+- **A tier's old attendance percentage counts business meetings only**
+  _(2026-12-19)_. The row made from it has **Business meeting** ticked, so
+  board, trustee and committee meetings no longer lower a member's
+  percentage. Before, it counted every meeting, and a member who attended the
+  one business meeting held could read 33% and be refused a ballot.
 - **A tier's attendance threshold now also decides who gets a ballot.**
   Before, it was checked only when the member tried to vote, so a member who
   fell short could be sent a link that then refused them.
@@ -842,6 +850,12 @@ this way until it closes.
 To change them, edit them under **Rules every voter must meet** and select
 **Save voter rules**, as above.
 
+**A membership tier's own attendance rule counts business meetings only**
+_(2026-12-19)_. On these elections a tier that requires a meeting attendance
+percentage to vote judges it over business meetings, and a member who falls
+short is told "Your business meeting attendance is …". Before, every meeting recorded in the Meetings module
+counted, board and committee meetings included.
+
 #### Meeting attendance
 
 Choose a **Requirement**:
@@ -853,7 +867,9 @@ Choose a **Requirement**:
 | **Attended a percentage of meetings**    | **Minimum attendance (%)**, 1 to 100, **Over the last (months)**, 1 to 60. Starts at 50% of 12 |
 
 - **Meetings that count:** tick the meeting types to count. With none ticked,
-  every meeting counts.
+  every meeting counts. Choosing a requirement other than **No attendance
+  requirement** starts with **Business meeting** ticked _(2026-12-19)_;
+  switching between the two kinds of requirement keeps the types you chose.
 - Only meetings since the member's current period of membership began count.
   Waived meetings and meetings during a leave of absence are left out.
 - A member who has had fewer meetings than the look-back is held to the same

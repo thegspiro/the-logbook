@@ -1037,8 +1037,9 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   per org, `is_active`, optional `budget_category_id` and
   `approval_chain_id`, `cost_lines`, `preferred_vendors`, `documents`,
   `gates`), `ReimbursementRequest` (numbered `RR-YYYY-NNNN` per fiscal year;
-  statuses `draft`, `pending_approval`, `approved`, `denied`, `cancelled`;
-  `gate_warnings` frozen at submit) and `ReimbursementRequestDocument` (a file
+  statuses `draft`, `pending_approval`, `approved`, `denied`, `cancelled`,
+  and since the payout and expiry changes `paid` and `expired` (shown
+  **Lapsed**); `gate_warnings` frozen at submit) and `ReimbursementRequestDocument` (a file
   in Documents, with the label of the type's document it answers).
 - **Gates** (`app/services/reimbursement_request_gates.py`, the one
   definition read by the form, the detail page and submit):
@@ -1049,7 +1050,8 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   the fiscal year that are `pending_approval` or `approved`, with a locking
   read (CLAUDE.md pitfall #27).
 - **Submit** (`ReimbursementRequestService.submit_request`) re-checks the
-  type is active, the year accepts new requests, the total is above zero,
+  type is active, the year is not locked (`require_year_accepts`; a closing
+  year takes late requests), the total is above zero,
   every cost line is one the type lists, required cost lines have amounts,
   required documents are attached (a document marked `non_preferred_only` only
   when the vendor is not preferred), then the gates; the first `block` gate's
@@ -1088,8 +1090,11 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   - The migration's downgrade releases every approved request's hold before
     dropping the columns, leaving other holds on the line alone.
   - The line's activity lists a held request as `reimbursement_request`,
-    encumbered. An approved request does not yet hold the year's lock back:
-    nothing pays it until the payout change.
+    encumbered. An approved request does not hold the year's lock back (only
+    `pending_approval` is an open item), yet once the year is locked its
+    stages cannot be paid (`require_year_accepts` in the payout endpoints)
+    and a held one cannot be cancelled, so the hold stays. See "Not built
+    yet" under Payouts.
 - **Completion claim** (`app/services/reimbursement_request_completion.py`,
   migration `243018e18e8f`; owner decisions 2026-12-16). A type's
   `completion_questions` are `[{label, kind: yes_no | number | date,

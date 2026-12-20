@@ -16,7 +16,8 @@
 #                             started for you if nothing is listening)
 #
 # Output: video-production/build/<name>/render/ — <name>-{vertical,horizontal}.mp4
-#         for a short; <name>.mp4, <name>.chapters.txt and <name>.srt for a guide
+#         for a short; <name>.mp4, <name>.chapters.txt and <name>.srt for a guide,
+#         whose YouTube thumbnail goes to video-production/build/cards/thumbnails/
 set -eu
 
 HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -152,6 +153,11 @@ else
     RENDERED="$BUILD/render/$SHORT-vertical.mp4"
     "$PY" -I "$HERE/lib/compose.py" "$SHORT_DIR" "$BUILD" v "$RENDERED"
     "$PY" -I "$HERE/lib/compose.py" "$SHORT_DIR" "$BUILD" h "$BUILD/render/$SHORT-horizontal.mp4"
+fi
+
+if [ "$KIND_DIR" = guides ]; then
+    printf '==> Thumbnail\n'
+    node "$HERE/lib/cards.cjs" "$SHORT"
 fi
 
 if [ "$CHECK" = --check ]; then

@@ -13,6 +13,7 @@ The Compliance module provides organization-wide compliance tracking, reporting,
 - **Tiered Alerts** — Automated notifications at 90/60/30/7 days before cert expiration
 - **Escalation** — Expired certifications escalate to training, compliance, and chief officers
 - **Monthly Training Emails** — _(2026-12-09, #5095)_ A member summary, a training officer report and a chief's escalation, each switched on per department and sent in the first week of the month with compliance as of the previous month's last day. A requirement's **Tell the chief after this many days out of compliance** sets its escalation limit. See [Compliance Configuration](Compliance-Configuration#monthly-training-emails)
+- **Event Attendance Requirements** — _(2026-12-19, #5474–#5477)_ A compliance profile can require a number of check-ins at events of chosen types or categories per year, half year, quarter or month ("3 community outreach events a year"). Shown on the member's profile with the events that counted, in the **Event Attendance Requirements** report and in evaluations, with optional quarterly reminder emails; it does not change the training compliance percentage. See [Compliance Configuration](Compliance-Configuration#how-a-members-profile-is-chosen)
 - **Waiver Adjustments** — Leaves of Absence proportionally reduce requirements
 - **Compliance Calculations** — Documented formulas for every requirement type and frequency
 - **Reporting** — Annual training reports, compliance trends, member-level detail

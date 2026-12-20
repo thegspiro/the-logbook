@@ -442,6 +442,8 @@ from app.models.medical_screening import (
     MedicalClearanceDigestSend,
     ScreeningAppointmentReminderSend,
     ScreeningBillingCadence,
+    ScreeningCharge,
+    ScreeningChargePayer,
     ScreeningInfoPage,
     ScreeningRecord,
     ScreeningReminderSend,
@@ -1120,6 +1122,8 @@ __all__ = [
     # Medical screening models
     "ScreeningRequirement",
     "ScreeningRecord",
+    "ScreeningCharge",
+    "ScreeningChargePayer",
     "ScreeningReminderSend",
     "ScreeningAppointmentReminderSend",
     "MedicalClearanceDigestSend",

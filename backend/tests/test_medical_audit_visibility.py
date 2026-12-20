@@ -170,3 +170,51 @@ async def test_the_security_entries_reader_shows_a_medical_viewer(
     types, total = await _security_entries(db_session, reader)
     assert types == {AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE, "shift_created"}
     assert total == 2
+
+
+async def _exported(db, reader):
+    body = await security_monitoring.export_audit_logs(
+        request=_request(),
+        event_type=None,
+        event_category="scheduling",
+        severity=None,
+        start_id=None,
+        end_id=None,
+        limit=1000,
+        db=db,
+        current_user=reader,
+    )
+    return body
+
+
+async def test_the_export_withholds_it_but_keeps_its_place_in_the_chain(
+    db_session, monkeypatch
+):
+    """The export exists for offline verification of the hash chain, so the
+    row is not dropped: its chain fields stay and its contents go."""
+    reader, override_id = await _world(db_session)
+    _grant(monkeypatch, "audit.export")
+
+    body = await _exported(db_session, reader)
+    by_id = {entry["id"]: entry for entry in body["entries"]}
+    withheld = by_id[override_id]
+    assert withheld["withheld"] is True
+    for field in ("event_type", "event_data", "user_id", "ip_address", "username"):
+        assert field not in withheld
+    for field in ("chain_seq", "previous_hash", "current_hash", "hash_version"):
+        assert field in withheld
+    assert body["medical_entries_withheld"] is True
+    others = [e for e in body["entries"] if e["id"] != override_id]
+    assert [e["event_type"] for e in others] == ["shift_created"]
+
+
+async def test_the_export_shows_it_to_a_medical_viewer(db_session, monkeypatch):
+    reader, override_id = await _world(db_session)
+    _grant(monkeypatch, "audit.export", "medical_screening.view")
+
+    body = await _exported(db_session, reader)
+    entry = {e["id"]: e for e in body["entries"]}[override_id]
+    assert entry["event_type"] == AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE
+    assert entry["event_data"]["reason"] == "Physical booked"
+    assert "withheld" not in entry
+    assert body["medical_entries_withheld"] is False

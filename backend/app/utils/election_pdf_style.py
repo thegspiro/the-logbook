@@ -16,13 +16,14 @@ turns into a muddy block or vanishes on a copy.
 
 import html
 from io import BytesIO
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from PIL import Image
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
+from reportlab.platypus import Flowable, FrameBreak
 from reportlab.platypus import Image as PdfImage
 from reportlab.platypus import KeepTogether, Paragraph, Spacer, Table
 
@@ -411,14 +412,23 @@ class _RowNamingTable(Table):
                 return []
         head._rest, tail._rest = self._rest, True
         continued = self._continued
+        repeated: int = self.repeatRows
+        emptied = in_row and not any(tail._cellvalues[repeated])
+        if emptied:
+            # The break fell after the row's last line, and only the row's
+            # bottom padding went over. That is not a row to print, least of
+            # all under the names of who signed it.
+            if len(tail._cellvalues) == repeated + 1:
+                pieces = [head]
+            else:
+                tail._argH[repeated] = 0
         if continued is None:
             return pieces
-        repeated: int = self.repeatRows
         kept = len(head._cellvalues)
         first = kept - 1 if in_row else kept
         head._continued = continued[:kept]
         tail._continued = continued[:repeated] + continued[first:]
-        again = continued[first] if in_row else None
+        again = continued[first] if in_row and not emptied else None
         cells = again() if again is not None else []
         if cells and self._names_fit(cells, availHeight):
             for column, cell in enumerate(cells):
@@ -541,11 +551,204 @@ def padded(
     )
 
 
+class SectionPart(Flowable):
+    """Part of a preview section: one item, under a heading where it needs one.
+
+    The section's first part prints *heading* wherever it falls. A later part
+    prints the heading *continued* builds only when it is first on its page,
+    so a page a section runs onto says which section it carries on, and an
+    item that follows another on the same page gives no room to a heading.
+
+    A part is moved to the next page whole when it does not fit where it
+    stands. One too long for a page of its own is split there, and what is
+    left over is again a part, so it gets the continued heading too.
+
+    The other documents' sections use it for each thing under their band, with
+    *keep_whole* off: such a part breaks where it stands, as its table would.
+    """
+
+    # The gap a heading band has before the text under it (see ``padded``).
+    _GAP = 8
+
+    def __init__(
+        self,
+        body: Any,
+        continued: Callable[[], Any],
+        heading: Optional[Any] = None,
+        gap: float = _GAP,
+        keep_whole: bool = True,
+    ) -> None:
+        super().__init__()
+        self._keep_whole = keep_whole
+        self._body = body
+        self._continued = continued
+        self._heading = heading
+        self._gap = gap
+        # A subheading set to stay with what follows it still does. It is
+        # copied, not asked for each time: the layout clears it on a flowable
+        # it has already bound to the next, and would bind this one for ever.
+        self.keepWithNext = body.getKeepWithNext()
+        self._band: Optional[Any] = None
+        self._band_height = 0.0
+
+    def _at_top(self) -> bool:
+        # The frame is known only while it places or splits this flowable.
+        frame = getattr(self, "_frame", None)
+        return bool(frame is not None and frame._atTop)
+
+    def wrap(self, availWidth: float, availHeight: float) -> Tuple[float, float]:
+        self._band = self._heading or (self._continued() if self._at_top() else None)
+        self._band_height = 0.0
+        if self._band is not None:
+            self._band_height = (
+                self._band.wrapOn(self.canv, availWidth, availHeight)[1] + self._gap
+            )
+        width, height = self._body.wrapOn(self.canv, availWidth, availHeight)
+        self.width, self.height = width, height + self._band_height
+        return self.width, self.height
+
+    def split(self, availWidth: float, availHeight: float) -> List[Any]:
+        at_top = self._at_top()
+        if self._keep_whole and not at_top:
+            return []
+        self.wrap(availWidth, availHeight)
+        # Lower on the page nothing stands above the body, so it can be told
+        # its frame and decide from it, as it would standing there alone.
+        # Under a heading the frame overstates the room a fresh page gives.
+        if not at_top:
+            self._body._frame = getattr(self, "_frame", None)
+        try:
+            pieces = self._body.split(availWidth, availHeight - self._band_height)
+        finally:
+            if not at_top:
+                del self._body._frame
+        # One piece is all of it: a table whose last row lost only its
+        # bottom padding to the break leaves nothing for the next page.
+        if not pieces or (len(pieces) < 2 and not isinstance(self._body, Table)):
+            return []
+        return [
+            SectionPart(piece, self._continued, heading, self._gap, self._keep_whole)
+            for piece, heading in zip(pieces, [self._heading, *[None] * len(pieces)])
+        ]
+
+    def getSpaceBefore(self) -> float:
+        return float(self._body.getSpaceBefore())
+
+    def getSpaceAfter(self) -> float:
+        return float(self._body.getSpaceAfter())
+
+    def draw(self) -> None:
+        if self._band is not None:
+            self._band.drawOn(self.canv, 0, self.height - self._band_height + self._gap)
+        self._body.drawOn(self.canv, 0, 0)
+
+
+class _SectionGap(Spacer):
+    """The space between two things in a section, when both are on a page.
+
+    First on a page it separates nothing, and it would stand between the
+    top of the page and what follows it: that would no longer count as
+    first there, and would go without the section's continued heading.
+    """
+
+    def wrap(self, availWidth: float, availHeight: float) -> Tuple[float, float]:
+        frame = getattr(self, "_frame", None)
+        if frame is not None and frame._atTop:
+            return self.width, 0
+        return self.width, self.height
+
+
+class RoomToStart(Spacer):
+    """Moves a list to the next page when it cannot start on this one.
+
+    It stands before a list's *subheading* and takes no room. Where the page
+    has too little left for the subheading, the column headings and the
+    first rows of *table*, it ends the page, so a subheading is never left
+    at the foot of one with its list on the next. The rows are measured as
+    they will print: a first row with a long reason needs more than three
+    short ones do.
+    """
+
+    _ROWS = 3
+
+    def __init__(self, subheading: Any, table: Table) -> None:
+        super().__init__(0, 0)
+        self._subheading = subheading
+        self._table = table
+
+    def wrap(self, availWidth: float, availHeight: float) -> Tuple[float, float]:
+        frame = getattr(self, "_frame", None)
+        # A fresh page is as much room as there is: ending it would only
+        # produce another, and another.
+        if frame is None or frame._atTop:
+            return 0, 0
+        needed = (
+            self._subheading.getSpaceBefore()
+            + self._subheading.wrapOn(self.canv, availWidth, availHeight)[1]
+            + self._subheading.getSpaceAfter()
+        )
+        self._table.wrapOn(self.canv, availWidth, availHeight)
+        heights: List[float] = getattr(self._table, "_rowHeights", None) or []
+        needed += sum(heights[: self._table.repeatRows + self._ROWS])
+        if needed > availHeight:
+            frame.add_generated_content(FrameBreak)
+        return 0, 0
+
+
+def continued_band(
+    heading: str, styles: Dict[str, ParagraphStyle]
+) -> Callable[[], Any]:
+    """What builds the band a section prints on a page it runs onto."""
+
+    def continued() -> Any:
+        return heading_band(f"{heading} (continued)", [], styles)
+
+    return continued
+
+
 def section(
     heading: str, body: List[Any], styles: Dict[str, ParagraphStyle]
 ) -> KeepTogether:
-    """A heading band and what follows it, never split from each other."""
-    return KeepTogether([heading_band(heading, [], styles), *body, Spacer(1, 14)])
+    """A heading band and what follows it.
+
+    A section that fits a page stays on one. One that does not runs on, and
+    each later page it reaches begins with its heading, marked "(continued)":
+    these pages are filed and handed round loose, and a page that begins
+    part-way through a table does not otherwise say which table.
+    """
+    continued = continued_band(heading, styles)
+    return KeepTogether(
+        [
+            heading_band(heading, [], styles),
+            *[under_heading(part, continued) for part in body],
+            Spacer(1, 14),
+        ]
+    )
+
+
+def under_heading(part: Any, continued: Callable[[], Any]) -> Any:
+    """*part* of a section, able to head a page it is first on.
+
+    ``section`` passes its body through this. A document that sets more out
+    under a section's band than it hands to ``section`` (a list that runs
+    for pages and is not to be kept whole) passes the rest through it too.
+    """
+    if isinstance(part, Spacer):
+        return _SectionGap(part.width, part.height)
+    # Whatever is first on a page says which section it belongs to: what a
+    # break leaves of a table, and equally a note that follows a table which
+    # ended at the foot of the page before.
+    gap = _gap_under_band(part) if isinstance(part, Table) else SectionPart._GAP
+    return SectionPart(part, continued, gap=gap, keep_whole=False)
+
+
+def _gap_under_band(table: Table) -> float:
+    """The space a continued heading needs above what is left of *table*.
+
+    A ruled table repeats its column headings, which carry their own space,
+    on each page. Padded text has that space only above its first line.
+    """
+    return 0 if table.repeatRows else SectionPart._GAP
 
 
 def page_footer(

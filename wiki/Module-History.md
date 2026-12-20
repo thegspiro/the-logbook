@@ -343,7 +343,9 @@ time** holds each earlier or later name and number with **From** and **To**
 (**Add a name**); search finds the station by any of them. Changing anything a
 reader sees, names over time included, is substantial, and so is a rename
 from the settings list, so a public station's new name waits for clearance.
-A station is made from its name first, then given its details: if the details
+_(2026-12-18, owner decision)_ The source and research notes are not: an edit
+of only those, saved as Minor, reaches a public station's page at once, as for
+photos, documents, apparatus and events. A station is made from its name first, then given its details: if the details
 are refused (a closing before the opening), the draft exists with its name,
 the form keeps what was typed, and the next save finishes it.
 

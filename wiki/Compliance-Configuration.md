@@ -274,14 +274,36 @@ names the event types and custom categories that count, how many events a
 member must attend, and the period: per year, half year, quarter or month,
 starting on the month and day the department picks (a fiscal year starting
 July 1, say). A member's validated check-in counts: checked in, or an
-officer's recorded check-in, at an event that was not cancelled and started
-inside the period on the department's calendar. Time on an outreach signup
+officer's recorded check-in, at an event that was not cancelled, is not a
+draft _(#5477)_ and started inside the period on the department's calendar.
+An RSVP alone does not count. Time on an outreach signup
 sheet counts through the event it staffs. For a member who joins during a
 period the department picks per entry: no reduction, a share scaled by the
 time left (half the year left owes half, rounded up), or one fixed
-percentage. The targets come from the same profile as admin hours do, and
-they are shown on the member's profile with the events that counted; they
-do not change the training compliance percentage.
+percentage (shares are rounded up and never below one; a member who joined
+after a period ended owes nothing in it). The targets come from the same
+profile as admin hours do, and they do not change the training compliance
+percentage. A profile holds up to 20 entries, each with its own name; each
+needs at least one type or category and 1 to 1000 events, and the start day
+is 1 to 28.
+
+Where the figure shows, all from one computation
+(`EventCountRequirementService.standings`):
+
+- **The member's profile** — an **Event Attendance Requirements** card with
+  "2 of 3 events", a bar, the period's dates, **Complete** / **In progress** /
+  **Not met** / **Not required**, a "Reduced from …" note for a prorated
+  target, and **Events that counted**, each linked. Shown to the member, and
+  to officers with **View compliance records** or **Manage compliance
+  records** on anyone's profile _(#5477: before, an officer holding only
+  those saw no card)_. A failed read says so and offers **Try again**.
+- **Reports → Event Attendance Requirements** (Compliance) — one row per
+  member, requirement and period overlapping the reporting range (with no
+  range, the current period), filterable by requirement; CSV and PDF export.
+  Listed only for those two permissions, which also gate scheduled sends.
+- **Evaluations** — the data sources `events.requirements` and
+  `events.requirements_met_pct`; see
+  [Evaluations](Module-Evaluations).
 
 **Quarterly reminders** are off unless an entry's **Email quarterly
 reminders** box is ticked. Then, in the first week of each quarter of the
@@ -293,6 +315,7 @@ attendance requirement reminders** kind: on by default, a member can turn it
 off and the department can make it required. Each reminder is sent at most
 once per member and quarter; a failed send is retried the next day while the
 first week lasts, and a box ticked mid-quarter waits for the next quarter.
+The daily `event_count_reminders` task runs at 09:20.
 
 > **A profile saved with no Required Training Requirements ticked grades its
 > members against nothing**, so every one of them reads N/A and drops out of the
