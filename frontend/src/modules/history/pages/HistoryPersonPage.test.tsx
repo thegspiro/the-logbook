@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
@@ -42,6 +42,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
 
 import HistoryPersonPage from './HistoryPersonPage';
+import { useAuthStore } from '../../../stores/authStore';
 
 const base = {
   id: 'p1',
@@ -202,6 +203,33 @@ describe('HistoryPersonPage', () => {
     expect(screen.queryByText('Historian only')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Edit/ })).not.toBeInTheDocument();
     expect(mockListTitles).not.toHaveBeenCalled();
+  });
+
+  describe('the linked account', () => {
+    // The member record, with its service start and end dates, is for those
+    // who manage the membership; history.manage alone does not open it (owner
+    // decision, 2026-12-20).
+    const initialAuth = useAuthStore.getState();
+    const holding = (held: string[]) =>
+      useAuthStore.setState({ checkPermission: (permission: string) => held.includes(permission) });
+    afterEach(() => useAuthStore.setState(initialAuth, true));
+
+    it('links a membership manager to the member record', async () => {
+      holding(['history.manage', 'members.manage']);
+      mockGetPerson.mockResolvedValue(fullView({ user_id: 'u-9', linked_member_name: 'Dana Former' }));
+      renderPage();
+
+      expect(await screen.findByRole('link', { name: 'Dana Former' })).toHaveAttribute('href', '/members/u-9');
+    });
+
+    it('names the account without a link for a historian who does not manage the membership', async () => {
+      holding(['history.manage']);
+      mockGetPerson.mockResolvedValue(fullView({ user_id: 'u-9', linked_member_name: 'Dana Former' }));
+      renderPage();
+
+      expect(await screen.findByText('Dana Former')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Dana Former' })).not.toBeInTheDocument();
+    });
   });
 
   it('shows the Historian the research fields', async () => {

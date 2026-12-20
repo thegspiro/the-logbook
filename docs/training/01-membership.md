@@ -106,6 +106,15 @@ An officer who can manage members opens on **All Current**: everyone still in
 the department, which leaves out dropped, retired and archived members. To see
 them, choose **Dropped**, **Retired**, **Archived** or **All Statuses**.
 
+**Former members are for membership managers.** Only someone with the
+manage membership permission sees dropped, retired and archived members, in
+the Members list, in member pickers, or on their profile. Everyone else sees
+**Former member** where an old record (a waiver, a shift report, a grant
+assignee) names somebody who has left. A Historian can still choose a former
+member when starting a history record from the member list; changing that
+member's own record, such as their service start and end dates, needs the
+manage membership permission as well.
+
 **Member counts.** **Total Members** counts current members only (active,
 probationary, on leave, inactive and suspended), the same number the dashboard
 shows. An officer who can manage members also sees **Former**, the dropped and

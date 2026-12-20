@@ -49,6 +49,20 @@ describe('HistoryPersonFormPage', () => {
     mockUpdatePerson.mockResolvedValue({ id: 'p1' });
   });
 
+  it('offers former members to start a record from, marked as former', async () => {
+    // The member list leaves former members out unless asked (owner decision,
+    // 2026-12-20); a past member's record is what this page exists for.
+    mockGetUsers.mockResolvedValue([
+      { id: 'u-1', first_name: 'Ada', last_name: 'Current', status: 'active' },
+      { id: 'u-2', first_name: 'Bo', last_name: 'Dropped', status: 'dropped_voluntary' },
+    ]);
+    renderAt('/history/people/new');
+
+    expect(await screen.findByRole('option', { name: 'Dropped, Bo (former member)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Current, Ada' })).toBeInTheDocument();
+    expect(mockGetUsers).toHaveBeenCalledWith({ includeFormer: true });
+  });
+
   it('creates a draft with only a last name, omitting the blank fields', async () => {
     const user = userEvent.setup();
     renderAt('/history/people/new');

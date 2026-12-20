@@ -31,6 +31,7 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import toast from 'react-hot-toast';
 import AdminPageHeader from '../components/admin/AdminPageHeader';
 import { EditLeaveDialog, type EditableLeave } from '../components/members/EditLeaveDialog';
+import { FORMER_MEMBER_LABEL } from '../utils/memberName';
 
 type WaiverTab = 'active' | 'create' | 'history';
 
@@ -229,7 +230,7 @@ export const WaiverManagementPage: React.FC = () => {
       result.push({
         id: leave.id,
         user_id: leave.user_id,
-        member_name: member?.full_name || member?.username || leave.user_id,
+        member_name: member?.full_name || member?.username || FORMER_MEMBER_LABEL,
         waiver_type: leave.leave_type,
         applies_to: leave.exempt_from_training_waiver ? 'meetings' : 'all',
         reason: leave.reason,
@@ -252,7 +253,7 @@ export const WaiverManagementPage: React.FC = () => {
       result.push({
         id: waiver.id,
         user_id: waiver.user_id,
-        member_name: member?.full_name || member?.username || waiver.user_id,
+        member_name: member?.full_name || member?.username || FORMER_MEMBER_LABEL,
         waiver_type: waiver.waiver_type,
         applies_to: 'training',
         reason: waiver.reason,
