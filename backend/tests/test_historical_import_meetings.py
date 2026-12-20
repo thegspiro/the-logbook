@@ -848,6 +848,25 @@ class TestDepartmentTimezone:
 
         assert [(d["date"], d["members"]) for d in preview["dates"]] == [(JAN, 3)]
 
+    async def test_the_look_back_allows_the_widest_timezone_gap(self, db_session):
+        # 23:30 in UTC-12 is 01:30 two dates later in UTC+14: a file date
+        # two days before the window opens is the window's first day.
+        first = TODAY - relativedelta(months=engine.MEETING_LOOKBACK_MONTHS)
+        written = first - timedelta(days=2)
+        rows = [
+            f"{vid},{written},2330,2359,0.5,1,{vid}" for vid in ("101", "102", "103")
+        ]
+        service, org, _, record = await self._utc_file(db_session, rows)
+        organization = await db_session.get(Organization, org)
+        assert organization is not None
+        organization.timezone = "Pacific/Kiritimati"
+        record.timezone = "Etc/GMT+12"
+        await db_session.commit()
+
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert [(d["date"], d["members"]) for d in preview["dates"]] == [(first, 3)]
+
     async def test_today_is_the_department_date(self, db_session):
         # 26 hours apart, so the two calendars never share a date.
         service, org, _, record = await self._utc_file(db_session)

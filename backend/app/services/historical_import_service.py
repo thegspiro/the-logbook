@@ -1899,11 +1899,12 @@ class HistoricalImportService:
                 # member at one meeting.
                 if item.row_id in seen_rows or item.local_date is None:
                     continue
-                # A day's slack each side: the window is read on the
-                # department's dates below, which can differ by one.
-                if not earliest - timedelta(days=1) <= item.local_date:
+                # Two days' slack each side: the window is read on the
+                # department's dates below, and two timezones can be 26
+                # hours apart (UTC-12 to UTC+14), two dates at the extremes.
+                if not earliest - timedelta(days=2) <= item.local_date:
                     continue
-                if item.local_date > today + timedelta(days=1):
+                if item.local_date > today + timedelta(days=2):
                     continue
                 raw = raw_by_id.get(item.row_id, {})
                 if not engine.is_meeting_row(raw, item, settings):
