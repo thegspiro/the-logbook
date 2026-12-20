@@ -157,6 +157,27 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Waiver requests: the last-day escalation waits five minutes (2026-12-20)
+
+Nothing blocks a restart. No migration.
+
+- **A new task, `attendance_waiver_escalations` (every minute).** A training
+  or business-meeting waiver request made on or after its warning day is now
+  escalated to the Chief (and, for a meeting, the President) once it has
+  stayed pending five minutes, rather than when it is filed, so a member who
+  withdraws and asks again restarts the wait instead of alerting them each
+  time. A request that would close before the wait ends, or within two
+  minutes after, is still escalated when filed. The hourly closing-reminders
+  sweep applies the same wait. A host that runs the tasks from cron rather
+  than the built-in scheduler needs the new line from
+  `app/services/scheduled_tasks.py`; without it, such requests are escalated
+  only if they are filed close enough to closing to be told at once.
+- **Requests already pending.** The previous image escalated these when they
+  were filed, and the claim it recorded stops the new task telling the Chief
+  again.
+- **Rolling back.** The previous image escalates at filing again and ignores
+  the new task. The claim table is unchanged, so nothing is sent twice.
+
 ### RSVP dietary and accessibility answers are encrypted (2026-12-18)
 
 Migration `447f2eb8d66f` changes `event_rsvps.dietary_restrictions` and
