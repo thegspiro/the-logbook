@@ -2875,15 +2875,21 @@ What happens:
 
 ### Moving an event that members asked to be excused from _(2026-11-13)_
 
+<!-- video: 8fk-moving-an-excused-event-vertical.mp4 -->
+<!-- /video -->
+
 When an event's **start** moves — an edit of its date or start time, an edit of
 "this and future events" in a series, or **Postpone** — every request to be
 excused from it that is still **pending** or already **approved** goes back to
 the member who made it. The owner decided this on 2026-11-13: the member asked
 about the old date, and may not need to be excused from the new one.
 
-- The member gets a notice in the app and by email: "The training session
-  _title_ you asked to be excused from moved from _old date and time_ to _new
-  date and time_." It never repeats their reason.
+- The member gets a notice in the app and by email: 'The training session
+  "_title_" you asked to be excused from moved from _old date and time_ to
+  _new date and time_.' An approved request's notice adds that its approval
+  was for the old date, so it will be decided again, and every notice ends by
+  asking the member to confirm they still need to be excused, or withdraw. It
+  never repeats their reason.
 - The request shows **This session moved to _new date_. Do you still need to
   be excused?** with **Confirm** and **Withdraw**, on **My Training** and on
   the event's page.
@@ -2895,7 +2901,9 @@ about the old date, and may not need to be excused from the new one.
   says **Waiting for _member_ to confirm the new date**, and the queue shows a
   **Session moved: member to confirm** badge.
 - A member who does nothing is not chased. A request still undecided seven
-  days after the (new) date closes on its own and the event counts as missed.
+  days after the (new) date closes on its own and the event counts as missed —
+  but never sooner than seven days after the member was asked, so a start
+  corrected after the session still gives them a week to answer.
 - An approved business-meeting request's waiver comes off the minutes record
   until the request is approved again. Whether the member was marked present
   is not changed.

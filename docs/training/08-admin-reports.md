@@ -2191,6 +2191,9 @@ form that is later unpublished or made private simply loses its button.
 
 #### News posts _(2026-11-30)_
 
+<!-- video: 8fj-website-news-posts-vertical.mp4 -->
+<!-- /video -->
+
 1. Turn on **Show the News page** and press **Save changes**.
 2. Select **Write and manage posts**. The **Website News** page opens.
 3. Select **New post**. Type a **Title** and the **Text** (plain text; leave a

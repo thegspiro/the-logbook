@@ -145,6 +145,9 @@ audited (which fields changed, not the text).
 
 ### News posts
 
+<!-- video: 8fj-website-news-posts-vertical.mp4 -->
+<!-- /video -->
+
 **Write and manage posts** opens **Website News**
 (`/admin/public-website/news`, **settings.manage**).
 

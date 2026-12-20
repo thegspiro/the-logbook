@@ -9961,3 +9961,181 @@ to run before November 18. The card leads with the monthly pace (3/3, then
 between the two screens are kept off camera. Every name is invented; no QR
 code or URL is on screen. Narration runs 49 seconds, 54 with the end
 card.]**
+
+---
+
+## SHORT 8FJ: News Posts on Your Public Website
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "News posts" (2026-11-30),
+Public Website, in Administration & Reports; not the Events page of SHORT
+8FG, the Minutes page of SHORT 8EK or the preview of SHORT 8CN)
+**Audience:** Officers who look after the department's public website
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, **Administration → Public Website**, the
+website published. The **News page** card ("Lists the posts you have
+published, newest first, each on a page of its own. The latest three also
+appear on the home page. Drafts are never shown."); tap its switch, **Show the
+News page**, on.]**
+
+> "To post news on your department's website, open Public Website settings
+> and turn on Show the News page."
+
+**[0:06 — SCREEN: **Save changes**, "Saved. The website is published."; then
+**Write and manage posts**, and **Website News** opens.]**
+
+> "Save changes, then select Write and manage posts."
+
+**[0:10 — SCREEN: **New post**. Type the **Title**, "Free smoke alarms for
+Oakville homes", and the **Text**, two paragraphs with a blank line between
+them; the hint "Plain text. Leave a blank line between paragraphs."]**
+
+> "Select New post, and type a title and the text. Leave a blank line between
+> paragraphs."
+
+**[0:19 — SCREEN: **Status** from **Draft** to **Published**; **Save**, and
+"Saved and published".]**
+
+> "Leave Status on Draft to keep working on it, or choose Published to put it
+> on the website. Then Save."
+
+**[0:27 — SCREEN: The new post at the top of the list: "Published" and the
+date, and "Address: /news/free-smoke-alarms-for-oakville-homes".]**
+
+> "The list shows the date it was first published, and its address, made from
+> the title. That address never changes."
+
+**[0:34 — SCREEN: Tap **Take back to draft**: "Draft, first published" and
+the same date. Tap **Publish**: "Published" and the same date again.]**
+
+> "Take back to draft pulls it off the website. Publish puts it back, with its
+> first date."
+
+**[0:40 — SCREEN: The public website, **News** in its menu: the new post, then
+**Burn ban lifted**, **Thank you for a record pancake breakfast** and **Meet
+our three new firefighters**. The draft **Station hours over the holidays**
+is not there.]**
+
+> "On the website, the News page lists published posts, newest first. Drafts
+> never show."
+
+**[0:46 — SCREEN: Tap the new post's title: its own page, both paragraphs and
+**All news**.]**
+
+> "Each post has a page of its own."
+
+**[0:49 — SCREEN: The website's home page, its **Latest news** card with three
+posts and **All news**.]**
+
+> "And the home page shows the latest three."
+
+**Production:** new footage. Needs **settings.manage**. The switch is the
+**News page** section of `PublicWebsiteSettingsPage.tsx` (`show_news`, saved
+with every other field by `PUT /public-site/settings`); the editor is
+`PublicWebsiteNewsPage.tsx` (`/admin/public-website/news`), which writes with
+`POST /public-site/posts` and `PATCH /public-site/posts/{id}`. The address is
+`slugify` in `app/services/public_site_news_service.py`, cut once in
+`create_post` and never written by `update_post`; the date is `_publication`,
+which keeps the first-published date when a post goes back to draft and is
+published again. The website's pages are `news`, `news_post` and `home` in
+`backend/app/api/public/site.py` (`_published`: published, dated, and not in
+the future; newest first by `published_at`; `_HOME_POSTS = 3`,
+`_POSTS_PER_PAGE = 10`). Not shown: **Appears on the website** (a time to
+publish), **Preview**, **Edit**, **Delete**, the news feed, and the 50-post
+limit of the editor's list.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fj-website-news-posts`). Every
+write is the backend's: the short's `news_pages.py` runs each request body
+through the endpoint's own schema (`PublicSiteSettingsUpdate`,
+`PublicSitePostCreate`, `PublicSitePostUpdate`) and `PublicSiteNewsService`
+against an in-memory database, and the three website pages are the handlers'
+own output for the same rows. The capture asserts that **Save changes** sends
+`show_news: true` with every other switch unchanged, that **Save** sends the
+title, the text, `status: "published"` and `publish_at: null` (choosing
+**Published** offers **Appears on the website (optional)**, left empty, so
+the post goes on now), and that the two list buttons send `status: "draft"`
+then `status: "published"`, with the first-published date the same after
+both. Before the switch is saved the News page is asserted to be the
+website's Not Found. The editor's list is ordered by when a post was written,
+so the new post leads it; the editor shows the date as 12/19/2026 style and
+the website in words, asserted to be the same day. The post's page is loaded
+off camera after the tap. Every name is invented, the phone number is
+555-0150, and no QR code or app address is on screen. Narration runs about
+52 seconds, 56 with the end card.]**
+
+---
+
+## SHORT 8FK: Excused, Then the Drill Moved
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Moving an event that members
+asked to be excused from" (2026-11-13), Events and Meetings)
+**Audience:** Every member who asks to be excused from training; training
+officers who move sessions
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on the page of **Search and Rescue Drill**, a
+member's view: the **Postponed** badge, the new date (Saturday, 9:00 AM) and
+"Postponed from Wednesday … at 7:00 PM — The training tower is booked for a
+county class."]**
+
+> "You were excused from a drill, and your captain has postponed it to
+> Saturday morning. You asked about the old date, so your request comes back
+> to you."
+
+**[0:08 — SCREEN: The yellow card: "This session moved to Saturday, … at
+9:00 AM. Do you still need to be excused?" with **Confirm** and
+**Withdraw**.]**
+
+> "Its page asks if you still need to be excused. You also get a notice in
+> the app and an email, and neither one repeats your reason."
+
+**[0:17 — SCREEN: Hold on **Confirm** and **Withdraw**.]**
+
+> "Until you answer, nobody can approve or deny it. Tap Withdraw instead, and
+> the drill counts as usual."
+
+**[0:24 — SCREEN: Tap **Confirm**; the toast "Confirmed; your request is back
+with the officers"; the card now reads "You asked to be excused from this
+session on … It is waiting for a decision." with **Withdraw request**.]**
+
+> "If you still can't go, tap Confirm. The old approval does not carry over,
+> so the officers who decide are asked again."
+
+**[0:33 — SCREEN: **My Training**, **My Waiver Requests** opened: Search and
+Rescue Drill, the new date · Work, **Pending**, "Closes undecided on …".]**
+
+> "On My Training it is pending again. If it is still undecided seven days
+> after the new date, it closes, and the drill counts as missed."
+
+**Production:** new footage. The member (no **events.manage**, no decider
+role) had an **approved** request for the session's old date; the officer
+used **Postpone**, which never keeps a decision, so
+`reconfirm_for_rescheduled_events` (`attendance_waiver_service.py`) put it
+back to pending with `reconfirm_requested_at` set and the decision cleared.
+**Confirm** is `POST /training/waivers/requests/{id}/confirm` (no body);
+`confirm` clears the wait and prompts the deciders in the app and by email
+("… moved to …, and … confirmed they still need to be excused from it.").
+Until then `_refuse_while_reconfirming` refuses any decision. The notice and
+the email ("The training session "…" you asked to be excused from moved from
+… to …. Its approval was for the old date, so the request will be decided
+again. Open your request to confirm you still need to be excused, or withdraw
+it.") are narrated, not shown. Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fk-moving-an-excused-event`).
+Filmed as planned on the event page (`AttendanceWaiverCard`) and My Training
+(`MyAttendanceWaiverRequests`). The drill is the first Wednesday at least two
+days out, 7:00 PM, postponed to the Saturday after at 9:00 AM; the capture
+refuses to run if the new date is not a Saturday, as narrated. **Confirm** is
+asserted to send one `POST /training/waivers/requests/{id}/confirm` with no
+body, and it is the only write. The request's `expires_at` follows
+`expires_at_for`: once confirmed, the end of the seventh day after the new
+session in the department's timezone, so My Training reads "Closes undecided
+on" the following Sunday at 12:00 AM. Not shown or narrated: a move that
+keeps an approval (a session already held, or a same-day edit that is not a
+postponement), the voiding of a denied request, the business-meeting minutes
+waiver, and the officers' **Waiting for … to confirm the new date** page and
+**Session moved: member to confirm** queue badge. No email is shown, so no
+helper renders one. Narration runs about 42 seconds, 47 with the end
+card.]**

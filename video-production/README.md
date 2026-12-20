@@ -44,7 +44,8 @@ chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
   `8ek-public-minutes-page`, `8el-public-history-pages`,
   `8em-applicant-physicals-page`, `8er-undecided-requests-close`,
   `8fa-leave-reminders`, `8fb-declined-and-not-asked`,
-  `8fe-screening-reminder-emails`, `8fg-website-events-page` and `8fi-months-on-leave`. Their captures grade forms or render emails
+  `8fe-screening-reminder-emails`, `8fg-website-events-page`, `8fi-months-on-leave` and
+  `8fj-website-news-posts`. Their captures grade forms or render emails
   and public pages with the backend's own code instead of a copy of it. Set `VIDEO_BACKEND_PYTHON` to that interpreter (it defaults
   to `python3`; a relative path is read from the directory you run
   `make-short.sh` in). `make-short.sh` checks it before anything is rendered

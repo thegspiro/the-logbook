@@ -1495,6 +1495,18 @@ large messages.
 
 ## Training and Admin Hours Integration
 
+<!-- video: 8fk-moving-an-excused-event-vertical.mp4 -->
+<!-- /video -->
+
+- **Excuse requests when the start moves** _(2026-11-13)_ — moving a
+  session's or meeting's start (an edit, "this and future events", or
+  **Postpone**) sends each pending or approved request to be excused back to
+  its member to **Confirm** or **Withdraw**
+  (`reconfirm_for_rescheduled_events` in `attendance_waiver_service.py`);
+  until then nobody can decide it. A denied one is voided. An approval or
+  denial is kept only when the event had already started or the new start is
+  the same local day, and **Postpone** never keeps one. See
+  [Moving an event that members asked to be excused from](https://github.com/thegspiro/the-logbook/blob/main/docs/training/04-events-meetings.md#moving-an-event-that-members-asked-to-be-excused-from-2026-11-13).
 - **Training sessions** — a Training event carries a linked training session;
   finalizing attendance writes the training records. Since 2026-11-11 the
   training-event form sends the session as `training_details` on `POST /events`

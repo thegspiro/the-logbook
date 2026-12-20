@@ -3264,6 +3264,26 @@
       "heading": "### Members on leave"
     }
   ],
+  "8fj-website-news-posts": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### News posts _(2026-11-30)_"
+    },
+    {
+      "file": "wiki/Public-Website.md",
+      "heading": "### News posts"
+    }
+  ],
+  "8fk-moving-an-excused-event": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Moving an event that members asked to be excused from _(2026-11-13)_"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Training and Admin Hours Integration"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
