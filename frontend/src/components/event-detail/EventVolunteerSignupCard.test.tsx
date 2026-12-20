@@ -219,13 +219,16 @@ describe('EventVolunteerSignupCard', () => {
         my_role_label: 'Educator',
       })
     );
+    // A shift that has started refuses the offer (the next test), so this one
+    // must start after whenever the suite runs rather than on a fixed date.
+    const upcoming = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     getShift.mockReset();
     getShift.mockResolvedValue({
       id: 'shift-7',
       organization_id: 'org',
-      shift_date: '2026-12-20',
-      start_time: '2026-12-20T15:00:00Z',
-      end_time: '2026-12-20T18:00:00Z',
+      shift_date: upcoming.toISOString().split('T')[0] ?? '',
+      start_time: upcoming.toISOString(),
+      end_time: new Date(upcoming.getTime() + 3 * 60 * 60 * 1000).toISOString(),
       is_outreach: true,
       positions: [{ position: 'volunteer', required: true }],
       attendee_count: 1,
