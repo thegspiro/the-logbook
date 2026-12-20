@@ -82,6 +82,19 @@ here.)
 `claude/security-review-` heads) was re-run immediately before pushing and
 found no other open `claude/security-review-*` PR.
 
+**Watchdog tend (2026-12-20, ~22:51 UTC):** CI finished green on the
+current head (`b6c87ca967`) — all required jobs `success` (Migration
+Chain, CI Success, Backend Lint/Unit Tests, Frontend Tests 1/2 and 2/2,
+Docs Link Check, Changed Areas, Trivy, Gitleaks, SBOM, docs-site build,
+Claude review — 0 failing) — `mergeable_state: clean`, and no unresolved
+review thread (Codex's code and security reviews and Devin's review all
+completed with no findings). Attempted to arm auto-merge (`gh api
+.../pulls/5491/ccr/auto_merge -X PUT -f merge_method=squash`): refused by
+the auto-mode permission classifier ("Destructive or Unwanted Actions"),
+the same outcome recorded for every prior PR in this log. Per the skill,
+saying this once rather than retrying: **PR #5491 is fully green and
+needs a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 09, Medical
 screening (PHI), pass 22, PR #5481, merged), preserved for history</summary>
