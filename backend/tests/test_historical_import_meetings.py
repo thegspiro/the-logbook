@@ -16,8 +16,9 @@ Dates are built from the day the test runs (pitfall #40): the attendance rule
 reads the real clock, so fixed dates would age out of its window.
 """
 
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict
+from zoneinfo import ZoneInfo
 
 import pytest
 from dateutil.relativedelta import relativedelta
@@ -34,7 +35,7 @@ from app.api.v1.endpoints.historical_import import (
 from app.models.event import Event, EventType
 from app.models.historical_import import ImportedRecordKind, ImportedSourceRecord
 from app.models.meeting import Meeting, MeetingAttendee, MeetingStatus, MeetingType
-from app.models.user import User
+from app.models.user import Organization, User
 from app.schemas.historical_import import MeetingPreview, MeetingSettingsUpdate
 from app.services import historical_import_engine as engine
 from app.services.historical_import_service import (
@@ -606,3 +607,61 @@ class TestSecondReviewFixes:
         assert event is not None
         length = as_utc(event.end_datetime) - as_utc(event.start_datetime)
         assert length == timedelta(hours=25)
+
+
+@pytest.mark.integration
+class TestDepartmentTimezone:
+    """A file read in another timezone still dates its meetings the way the
+    department does: the meeting record carries the department's wall clock,
+    as ``MeetingsService.create_from_event`` gives it."""
+
+    CSV_HEADER = "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID"
+
+    async def _utc_file(self, db_session):
+        # 00:30 to 02:00 UTC is 19:30 to 21:00 Eastern, the evening before.
+        rows = [f"{vid},{JAN},0030,0200,1.5,1,{vid}" for vid in ("101", "102", "103")]
+        service, org, admin, record, _, _ = await _meeting_world(
+            db_session, "\n".join([self.CSV_HEADER, *rows])
+        )
+        organization = await db_session.get(Organization, org)
+        assert organization is not None
+        organization.timezone = "America/New_York"
+        record.timezone = "UTC"
+        await db_session.commit()
+        return service, org, admin, record
+
+    async def test_the_meeting_reads_the_department_clock(self, db_session):
+        service, org, admin, record = await self._utc_file(db_session)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        # JAN can fall in summer or winter, so the Eastern clock is computed.
+        eastern = ZoneInfo("America/New_York")
+        starts = datetime.combine(JAN, time(0, 30), timezone.utc).astimezone(eastern)
+        ends = datetime.combine(JAN, time(2, 0), timezone.utc).astimezone(eastern)
+        (meeting,) = await _meetings(db_session, org)
+        assert meeting.meeting_date == JAN - timedelta(days=1) == starts.date()
+        assert (meeting.start_time, meeting.end_time) == (
+            starts.time(),
+            ends.time(),
+        )
+
+    async def test_a_meeting_on_the_department_date_is_left_alone(self, db_session):
+        service, org, admin, record = await self._utc_file(db_session)
+        db_session.add(
+            Meeting(
+                organization_id=org,
+                title="Business Meeting",
+                meeting_type=MeetingType.BUSINESS,
+                meeting_date=JAN - timedelta(days=1),
+                status=MeetingStatus.DRAFT,
+                created_by=admin,
+            )
+        )
+        await db_session.commit()
+
+        preview = await service.meeting_preview(record, today=TODAY)
+        assert preview["already_held_dates"] == [JAN - timedelta(days=1)]
+        with pytest.raises(HistoricalImportNotReady):
+            await service.commit_meetings(org, record.id, admin, today=TODAY)
+        assert len(await _meetings(db_session, org)) == 1

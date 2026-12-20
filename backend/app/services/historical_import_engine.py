@@ -1136,12 +1136,17 @@ def is_scheduled_date(day: date, settings: MeetingSettings) -> bool:
 
 
 def overlaps_window(
-    start_cell: str, end_cell: str, settings: MeetingSettings
+    start_cell: str,
+    end_cell: str,
+    settings: MeetingSettings,
+    end_next_day: bool = False,
 ) -> Optional[bool]:
     """Whether a row's times overlap the meeting window; None when unknown.
 
     An end at or before the start ran past midnight, so it belongs to the
-    next day. Touching the window at an edge is not attending it.
+    next day; so does one the file wrote past 24:00 (``end_next_day``),
+    whose normalized clock can read later than the start. Touching the
+    window at an edge is not attending it.
     """
     start = shift_engine.parse_clock(start_cell) if start_cell else None
     end = shift_engine.parse_clock(end_cell) if end_cell else None
@@ -1150,7 +1155,7 @@ def overlaps_window(
     base = date(2000, 1, 1)
     row_start = datetime.combine(base, start)
     row_end = datetime.combine(base, end)
-    if row_end <= row_start:
+    if end_next_day or row_end <= row_start:
         row_end += timedelta(days=1)
     window_start = datetime.combine(base, settings.start)
     window_end = datetime.combine(base, settings.end)
@@ -1165,7 +1170,9 @@ def is_meeting_row(
         return bool(settings.column) and is_flag_set(raw.get(settings.column))
     if item.local_date is None or not is_scheduled_date(item.local_date, settings):
         return False
-    overlap = overlaps_window(item.start_cell, item.end_cell, settings)
+    overlap = overlaps_window(
+        item.start_cell, item.end_cell, settings, item.end_next_day
+    )
     if overlap is not None:
         return overlap
     # A row without both clock times says nothing about the evening, unless

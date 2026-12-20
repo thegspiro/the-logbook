@@ -16,7 +16,7 @@ import re
 from datetime import date, datetime, time, timedelta, timezone
 from difflib import SequenceMatcher
 from types import SimpleNamespace
-from typing import Any, Dict, Iterator, List, Mapping, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Mapping, NamedTuple, Optional, Tuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from dateutil.relativedelta import relativedelta
@@ -81,7 +81,12 @@ from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
     member_mapping_entries,
 )
-from app.utils.org_timezone import scheduling_timezone, today_in
+from app.utils.org_timezone import (
+    resolve_scheduling_timezone,
+    scheduling_timezone,
+    to_local,
+    today_in,
+)
 
 _DRAFT_BATCH = ShiftHistoryImportStatus.DRAFT.value
 
@@ -154,6 +159,17 @@ def _clean_source_system(value: str) -> str:
     if len(cleaned) > 100:
         raise ValueError("The source system name is longer than 100 characters.")
     return cleaned
+
+
+class _MeetingSpan(NamedTuple):
+    """When an imported meeting ran: the event's UTC bounds, and the meeting
+    record's date and times on the department's wall clock."""
+
+    starts_at: datetime
+    ends_at: datetime
+    meeting_date: date
+    start_time: time
+    end_time: time
 
 
 class HistoricalImportService:
@@ -1844,11 +1860,24 @@ class HistoricalImportService:
             ImportedRecordKind.MEETING.value,
         )
         held: set[date] = set()
+        dated: Dict[date, date] = {}
         if enough:
+            file_tz = ZoneInfo(record.timezone)
+            department_tz = await resolve_scheduling_timezone(
+                self.db, record.organization_id
+            )
+            # Existing meetings are dated on the department's clock, so the
+            # check is too: a file in another timezone can name the day after.
+            dated = {
+                d.day: self._meeting_span(
+                    d, settings, file_tz, department_tz
+                ).meeting_date
+                for d in enough
+            }
             query = select(Meeting.id, Meeting.meeting_date).where(
                 Meeting.organization_id == record.organization_id,
                 Meeting.meeting_type == MeetingType.BUSINESS,
-                Meeting.meeting_date.in_([d.day for d in enough]),
+                Meeting.meeting_date.in_(set(dated.values())),
             )
             # A commit reads under the department's lock, and must read
             # what the commit it waited on wrote: a plain read answers from
@@ -1856,7 +1885,7 @@ class HistoricalImportService:
             found = await self.db.execute(query.with_for_update() if lock else query)
             ours = set(made.values())
             held = {day for meeting_id, day in found.all() if meeting_id not in ours}
-        qualifying = [d for d in enough if d.day not in held]
+        qualifying = [d for d in enough if dated.get(d.day) not in held]
         return settings, qualifying, short, sorted(held), made, skipped
 
     async def meeting_preview(
@@ -1999,6 +2028,35 @@ class HistoricalImportService:
         # start and still read later on the clock (07:00 to 08:00 next day).
         return start.time(), end.time(), (end.date() - base.date()).days
 
+    @classmethod
+    def _meeting_span(
+        cls,
+        day: engine.MeetingDay,
+        settings: engine.MeetingSettings,
+        file_tz: ZoneInfo,
+        department_tz: ZoneInfo,
+    ) -> _MeetingSpan:
+        """The meeting's bounds, read in the file's timezone.
+
+        The event keeps UTC; the meeting record is dated on the department's
+        clock, as ``MeetingsService.create_from_event`` dates one. A file
+        read in UTC otherwise puts a 7:30 PM Eastern meeting on the next
+        day, where the existing-meeting check would not see it.
+        """
+        start, end, end_days = cls._meeting_times(day, settings)
+        starts_at = datetime.combine(day.day, start, file_tz).astimezone(timezone.utc)
+        ends_at = datetime.combine(
+            day.day + timedelta(days=end_days), end, file_tz
+        ).astimezone(timezone.utc)
+        local_start = to_local(starts_at, department_tz)
+        return _MeetingSpan(
+            starts_at=starts_at,
+            ends_at=ends_at,
+            meeting_date=local_start.date(),
+            start_time=local_start.time().replace(tzinfo=None),
+            end_time=to_local(ends_at, department_tz).time().replace(tzinfo=None),
+        )
+
     async def commit_meetings(
         self,
         organization_id: str,
@@ -2037,7 +2095,8 @@ class HistoricalImportService:
             )
         org_id = record.organization_id
         now = datetime.now(timezone.utc)
-        tz = ZoneInfo(record.timezone)
+        file_tz = ZoneInfo(record.timezone)
+        department_tz = await resolve_scheduling_timezone(self.db, org_id)
         roster = await self._meeting_roster(org_id)
         previous = results.get("meetings")
         snapshots: Dict[str, Any] = (
@@ -2048,19 +2107,15 @@ class HistoricalImportService:
         for day in qualifying:
             if engine.meeting_source_id(day.day) in made:
                 continue
-            start, end, end_days = self._meeting_times(day, settings)
+            span = self._meeting_span(day, settings, file_tz, department_tz)
             event = Event(
                 id=generate_uuid(),
                 organization_id=org_id,
                 title="Business Meeting",
                 description=note,
                 event_type=EventType.BUSINESS_MEETING,
-                start_datetime=datetime.combine(day.day, start, tz).astimezone(
-                    timezone.utc
-                ),
-                end_datetime=datetime.combine(
-                    day.day + timedelta(days=end_days), end, tz
-                ).astimezone(timezone.utc),
+                start_datetime=span.starts_at,
+                end_datetime=span.ends_at,
                 requires_rsvp=False,
                 send_reminders=False,
                 created_by=str(committed_by),
@@ -2073,9 +2128,9 @@ class HistoricalImportService:
                 organization_id=org_id,
                 title="Business Meeting",
                 meeting_type=MeetingType.BUSINESS,
-                meeting_date=day.day,
-                start_time=start,
-                end_time=end,
+                meeting_date=span.meeting_date,
+                start_time=span.start_time,
+                end_time=span.end_time,
                 event_id=event.id,
                 status=MeetingStatus.DRAFT,
                 created_by=str(committed_by),
