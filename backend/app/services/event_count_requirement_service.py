@@ -60,6 +60,12 @@ from app.utils.org_timezone import (
     today_in,
 )
 
+#: The most requirement periods one call counts, one query each: a year of
+#: monthly periods for every one of a profile's 20 requirements. A report or
+#: an evaluation over a longer span is refused rather than run (Codex review,
+#: 2026-12-20).
+MAX_PERIOD_COUNTS = 240
+
 
 @dataclass
 class MemberStanding:
@@ -242,43 +248,54 @@ class EventCountRequirementService:
                 owners[profile.id] = profile
         if not by_profile:
             return []
-        tz = await resolve_scheduling_timezone(self.db, organization_id)
-        today = today_in(tz)
-        out: List[MemberStanding] = []
-        for profile_id, group in by_profile.items():
-            profile = owners[profile_id]
-            for requirement in profile.event_count_requirements or []:
+        # Every (requirement, period) to count, settled before the first
+        # query so an oversized range is refused rather than half-run.
+        plan: List[Tuple[str, Dict[str, Any], date, date]] = []
+        for profile_id in by_profile:
+            for requirement in owners[profile_id].event_count_requirements or []:
                 if requirement_id and str(requirement.get("id")) != requirement_id:
                     continue
                 for p_start, p_end in periods_overlapping(requirement, start, end):
-                    counted = await self._counted_events(
-                        organization_id,
-                        [m.id for m in group],
-                        requirement,
-                        p_start,
-                        p_end,
-                        tz,
+                    plan.append((profile_id, requirement, p_start, p_end))
+                    if len(plan) > MAX_PERIOD_COUNTS:
+                        raise ValueError(
+                            "That range covers too many requirement periods; "
+                            "choose a shorter one"
+                        )
+        tz = await resolve_scheduling_timezone(self.db, organization_id)
+        today = today_in(tz)
+        out: List[MemberStanding] = []
+        for profile_id, requirement, p_start, p_end in plan:
+            group = by_profile[profile_id]
+            profile = owners[profile_id]
+            counted = await self._counted_events(
+                organization_id,
+                [m.id for m in group],
+                requirement,
+                p_start,
+                p_end,
+                tz,
+            )
+            for member in group:
+                target, prorated = self._target(
+                    requirement, p_start, p_end, member_join_date(member)
+                )
+                out.append(
+                    MemberStanding(
+                        member=member,
+                        profile=profile,
+                        progress=self._progress(
+                            requirement,
+                            profile,
+                            p_start,
+                            p_end,
+                            target,
+                            prorated,
+                            counted.get(str(member.id), []),
+                            today,
+                        ),
                     )
-                    for member in group:
-                        target, prorated = self._target(
-                            requirement, p_start, p_end, member_join_date(member)
-                        )
-                        out.append(
-                            MemberStanding(
-                                member=member,
-                                profile=profile,
-                                progress=self._progress(
-                                    requirement,
-                                    profile,
-                                    p_start,
-                                    p_end,
-                                    target,
-                                    prorated,
-                                    counted.get(str(member.id), []),
-                                    today,
-                                ),
-                            )
-                        )
+                )
         return out
 
     async def member_standings(

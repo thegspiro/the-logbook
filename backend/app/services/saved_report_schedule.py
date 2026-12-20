@@ -89,6 +89,30 @@ PII_REPORT_PERMISSIONS: dict[str, str] = {
     "event_requirements": "compliance.view",
 }
 
+# Further permissions that also open a report, beside the one above. The
+# event count endpoints serve compliance.view or compliance.manage, and manage
+# does not imply view, so the report over the same data takes either.
+PII_REPORT_ALTERNATES: dict[str, tuple[str, ...]] = {
+    "event_requirements": ("compliance.manage",),
+}
+
+
+def report_read_permissions(report_type: str) -> tuple[str, ...]:
+    """Every permission that opens a PII-bearing report; empty for any other."""
+    primary = PII_REPORT_PERMISSIONS.get(report_type)
+    if primary is None:
+        return ()
+    return (primary, *PII_REPORT_ALTERNATES.get(report_type, ()))
+
+
+def may_read_report(user: User, report_type: str) -> bool:
+    """Whether ``user`` holds a permission that opens ``report_type``."""
+    from app.api.dependencies import user_has_permission
+
+    needed = report_read_permissions(report_type)
+    return not needed or any(user_has_permission(user, p) for p in needed)
+
+
 MAX_RECIPIENTS = 25
 SAVED_REPORTS_PATH = "/reports/saved"
 _QUARTER_MONTHS = (1, 4, 7, 10)
@@ -209,9 +233,10 @@ def validate_schedule(
 
 
 async def permitted_members(
-    db: AsyncSession, organization_id: str, permission: str
+    db: AsyncSession, organization_id: str, *permissions: str
 ) -> dict[str, User]:
-    """Active members holding ``permission``, keyed by lower-cased email."""
+    """Active members holding any of ``permissions``, keyed by lower-cased
+    email."""
     from app.api.dependencies import user_has_permission
 
     result = await db.execute(
@@ -227,7 +252,7 @@ async def permitted_members(
     return {
         u.email.lower(): u
         for u in result.scalars().all()
-        if u.email and user_has_permission(u, permission)
+        if u.email and any(user_has_permission(u, p) for p in permissions)
     }
 
 
@@ -238,10 +263,10 @@ async def disallowed_pii_recipients(
     recipients: Iterable[str],
 ) -> list[str]:
     """Recipients a PII-bearing report may not be sent to (the PII gate)."""
-    permission = PII_REPORT_PERMISSIONS.get(report_type)
-    if not permission:
+    permissions = report_read_permissions(report_type)
+    if not permissions:
         return []
-    allowed = await permitted_members(db, organization_id, permission)
+    allowed = await permitted_members(db, organization_id, *permissions)
     return [r for r in recipients if r.lower() not in allowed]
 
 
@@ -370,8 +395,7 @@ async def _owner_may_run(db: AsyncSession, saved: SavedReport) -> Optional[User]
     ).scalar_one_or_none()
     if owner is None or not user_has_permission(owner, "reports.view"):
         return None
-    permission = PII_REPORT_PERMISSIONS.get(saved.report_type)
-    if permission is not None and not user_has_permission(owner, permission):
+    if not may_read_report(owner, saved.report_type):
         return None
     return owner
 
