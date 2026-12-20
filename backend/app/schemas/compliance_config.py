@@ -75,6 +75,10 @@ class EventCountRequirementItem(BaseModel):
     proration: EventCountProration = "time_left"
     # fixed_percent only: the share of the count a mid-period joiner owes.
     proration_percent: Optional[int] = Field(None, ge=1, le=100)
+    # Email members who have not met it yet a progress reminder at the start
+    # of each quarter of its year (owner decision 2026-12-19: the department
+    # chooses; quarterly). Read by ``event_count_reminders``.
+    quarterly_reminders: bool = False
 
     @field_validator("name")
     @classmethod

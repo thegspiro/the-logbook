@@ -238,6 +238,24 @@ const EventCountRequirementsEditor: React.FC<Props> = ({ value, onChange, catego
                 ))}
               </div>
             </div>
+
+            <label className="mobile-touch-target mt-3 flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="form-checkbox mt-0.5"
+                checked={req.quarterly_reminders}
+                onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                  update(index, { quarterly_reminders: e.target.checked })
+                }
+              />
+              <span>
+                <span className="text-theme-text-primary block">Email quarterly reminders</span>
+                <span className="text-theme-text-secondary block text-xs">
+                  At the start of each quarter, members who have not met this yet get an email with their count and the
+                  events that counted. Members can turn these emails off unless the department makes them required.
+                </span>
+              </span>
+            </label>
           </fieldset>
         );
       })}

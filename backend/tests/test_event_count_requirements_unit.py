@@ -126,6 +126,7 @@ class TestNormalize:
                 "period_start_day": 1,
                 "proration": "time_left",
                 "proration_percent": None,
+                "quarterly_reminders": False,
             }
         ]
 
