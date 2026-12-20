@@ -19,8 +19,8 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import delete, select, text
 
 from app.api.v1.endpoints import messages as messages_endpoint
-from app.models.notification import DepartmentMessage
-from app.models.user import Position, User, user_roles
+from app.models.notification import DepartmentMessage, DepartmentMessageRecipient
+from app.models.user import Position, User, UserStatus, user_roles
 from app.services.messaging_service import AudienceRefusal, MessagingService
 from app.services.role_service import role_service
 
@@ -454,6 +454,57 @@ class TestAnAudienceOfOnlyDeletedMembers:
         assert updated is not None
         assert await _stored(db_session, message_id, "scheduled_at") is None
         assert await _stored(db_session, message_id, "target_member_ids") == [stays_id]
+
+
+class TestCleanupOfADeletedRecipient:
+    async def test_a_title_edit_keeps_the_inbox_of_a_member_on_leave(
+        self, db_session, dept
+    ):
+        # Dropping a deleted id is cleanup, not an audience edit, so it must
+        # not re-resolve recipients against today's roster, which leaves out
+        # a member on leave.
+        org_id, admin_id = dept
+        away = await _member(db_session, org_id, "Away")
+        goes = await _member(db_session, org_id, "Goes")
+        away_id, goes_id = str(away.id), str(goes.id)
+        message, error = await MessagingService(db_session).create_message(
+            organization_id=org_id,
+            posted_by=admin_id,
+            title="Uniform fitting",
+            body="See the quartermaster.",
+            target_type="members",
+            target_member_ids=[away_id, goes_id],
+        )
+        assert error is None, error
+        message_id = message.id
+        away.status = UserStatus.LEAVE
+        goes.deleted_at = datetime.now(timezone.utc)
+        await db_session.commit()
+
+        _, error = await MessagingService(db_session).update_message(
+            message_id,
+            org_id,
+            {
+                "title": "Uniform fitting (room 2)",
+                "target_type": "members",
+                "target_roles": None,
+                "target_statuses": None,
+                "target_member_ids": [away_id, goes_id],
+            },
+        )
+
+        assert error is None
+        assert await _stored(db_session, message_id, "target_member_ids") == [away_id]
+        row = (
+            await db_session.execute(
+                select(DepartmentMessageRecipient).where(
+                    DepartmentMessageRecipient.message_id == message_id,
+                    DepartmentMessageRecipient.user_id == away_id,
+                )
+            )
+        ).scalar_one_or_none()
+        assert row is not None
+        assert row.revoked_at is None
 
 
 class TestDeletingARole:

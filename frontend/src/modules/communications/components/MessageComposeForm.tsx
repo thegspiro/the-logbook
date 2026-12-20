@@ -64,8 +64,12 @@ const MESSAGE_FIELD_KEYS: Record<MessageField, readonly string[]> = {
   title: ['title'],
   body: ['body'],
   priority: ['priority'],
-  target_type: ['target_type', 'target_roles', 'target_statuses', 'target_member_ids'],
-  target: ['target_type', 'target_roles', 'target_statuses', 'target_member_ids'],
+  // A refused audience also holds back the schedule: clearing it publishes
+  // the message, and a partial save must not publish to the stored audience
+  // the author was replacing, or to nobody. The message stays scheduled until
+  // the audience is fixed and saved with it.
+  target_type: ['target_type', 'target_roles', 'target_statuses', 'target_member_ids', 'scheduled_at'],
+  target: ['target_type', 'target_roles', 'target_statuses', 'target_member_ids', 'scheduled_at'],
   scheduled_at: ['scheduled_at'],
   expires_at: ['expires_at'],
 };

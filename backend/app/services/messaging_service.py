@@ -392,6 +392,12 @@ class MessagingService:
                 and "scheduled_at" in updates
                 and updates["scheduled_at"] is None
             )
+            # True when the request repeats the stored audience and the only
+            # change is dropping ids whose rows are gone. That is cleanup, not
+            # an author's audience edit, so it must not re-resolve recipients
+            # against today's roster: doing so revoked the inbox rows of
+            # members still selected but on leave, over a title fix.
+            cleanup_only = False
             if audience_fields.intersection(updates) or publishing:
                 effective_target_type = updates.get("target_type", message.target_type)
                 effective_member_ids = updates.get(
@@ -401,6 +407,19 @@ class MessagingService:
                 effective_statuses = updates.get(
                     "target_statuses", message.target_statuses
                 )
+                requested = self._audience_for_type(
+                    effective_target_type,
+                    effective_roles,
+                    effective_statuses,
+                    effective_member_ids,
+                )
+                requested_type = getattr(
+                    effective_target_type, "value", effective_target_type
+                )
+                cleanup_only = (
+                    requested_type,
+                    *(tuple(sorted(part or [])) for part in requested),
+                ) == _stored_audience(message)
                 effective_member_ids, effective_roles = (
                     await self._drop_vanished_stored_targets(
                         organization_id,
@@ -461,7 +480,9 @@ class MessagingService:
             # a published message re-resolved its audience against today's
             # roster: newcomers were added and emailed, departed members lost
             # an unread row (MSG2-10).
-            audience_changed = _stored_audience(message) != audience_before
+            audience_changed = (
+                _stored_audience(message) != audience_before and not cleanup_only
+            )
             published_by_update = was_pending and message.scheduled_at is None
             newly_targeted: Set[str] = set()
             if published_by_update:
