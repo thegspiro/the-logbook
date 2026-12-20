@@ -1655,6 +1655,20 @@ async def update_election_settings(
             detail="Percentage quorum cannot exceed 100",
         )
 
+    # The defaults seed every new election, so they may not pair a ranked
+    # method with a bar instant runoff cannot apply (checked on the merged
+    # pair, like the quorum above).
+    if {"default_voting_method", "default_victory_condition"} & set(update_data):
+        ranked_error = ranked_item_override_error(
+            election_defaults.get("voting_method"),
+            [],
+            election_defaults.get("victory_condition"),
+        )
+        if ranked_error:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=ranked_error
+            )
+
     if "proxy_voting_enabled" in update_data:
         proxy_config["enabled"] = update_data["proxy_voting_enabled"]
 
@@ -2379,10 +2393,11 @@ async def update_election(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=seat_error
             )
-    if {"voting_method", "ballot_items"} & set(update_data):
+    if {"voting_method", "ballot_items", "victory_condition"} & set(update_data):
         ranked_error = ranked_item_override_error(
             update_data.get("voting_method", election.voting_method),
             update_data.get("ballot_items", election.ballot_items),
+            update_data.get("victory_condition", election.victory_condition),
         )
         if ranked_error:
             raise HTTPException(

@@ -163,8 +163,15 @@ def seat_rule_error(
     return None
 
 
+# A bar instant runoff meets by itself: it elects the candidate holding a
+# majority of the continuing ballots, which is a majority and also the most.
+RANKED_COMPATIBLE_CONDITIONS = {"most_votes", "majority"}
+
+
 def ranked_item_override_error(
-    voting_method: Optional[str], ballot_items: Optional[List[Any]] = None
+    voting_method: Optional[str],
+    ballot_items: Optional[List[Any]] = None,
+    victory_condition: Optional[str] = None,
 ) -> Optional[str]:
     """Why a candidate ballot item's victory condition cannot apply.
 
@@ -195,6 +202,38 @@ def ranked_item_override_error(
                 "condition. Remove the item's victory condition or give it "
                 "another voting method."
             )
+    # A race that sets no bar inherits the election's, and instant runoff
+    # ignores that one too: a two-thirds election would elect a ranked race's
+    # winner on a bare majority of continuing ballots. Races are the
+    # candidate items; an election without any counts its positions by the
+    # election's own method.
+    if (victory_condition or "most_votes") in RANKED_COMPATIBLE_CONDITIONS:
+        return None
+    candidate_methods = [
+        (
+            item.get("voting_method")
+            if isinstance(item, dict)
+            else getattr(item, "voting_method", None)
+        )
+        or voting_method
+        or "simple_majority"
+        for item in ballot_items or []
+        if (
+            item.get("vote_type")
+            if isinstance(item, dict)
+            else getattr(item, "vote_type", None)
+        )
+        == "candidate_selection"
+    ]
+    if not candidate_methods:
+        candidate_methods = [voting_method or "simple_majority"]
+    if "ranked_choice" in candidate_methods:
+        return (
+            "A ranked-choice race is decided by instant runoff, which elects "
+            "the candidate holding a majority of the ballots still counted, so "
+            "the election's victory condition must be Most votes or Majority. "
+            "Choose one of those, or give the ranked race another voting method."
+        )
     return None
 
 
@@ -1009,7 +1048,9 @@ class ElectionBase(BaseModel):
         )
         if seat_error:
             raise ValueError(seat_error)
-        ranked_error = ranked_item_override_error(self.voting_method, self.ballot_items)
+        ranked_error = ranked_item_override_error(
+            self.voting_method, self.ballot_items, self.victory_condition
+        )
         if ranked_error:
             raise ValueError(ranked_error)
         return self

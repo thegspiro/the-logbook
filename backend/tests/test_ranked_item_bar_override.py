@@ -81,6 +81,58 @@ class TestRule:
     def test_no_bar_no_error(self):
         assert ranked_item_override_error("ranked_choice", [_race()]) is None
 
+    # The election's own bar is inherited by every race that sets none, and
+    # instant runoff ignores it just the same (Codex security finding on
+    # #5276): a ranked race under a two-thirds election elected a candidate
+    # on a bare majority of continuing ballots.
+    @pytest.mark.parametrize("bar", ["two_thirds", "supermajority", "threshold"])
+    def test_an_inherited_bar_on_a_ranked_race_is_refused(self, bar):
+        assert "instant runoff" in ranked_item_override_error(
+            "ranked_choice", [_race()], victory_condition=bar
+        )
+
+    def test_an_inherited_bar_on_a_positions_only_ranked_election_is_refused(self):
+        assert "instant runoff" in ranked_item_override_error(
+            "ranked_choice", [], victory_condition="two_thirds"
+        )
+
+    def test_an_inherited_bar_reaches_a_race_overridden_to_ranked(self):
+        assert "instant runoff" in ranked_item_override_error(
+            "simple_majority",
+            [_race(voting_method="ranked_choice")],
+            victory_condition="two_thirds",
+        )
+
+    @pytest.mark.parametrize("bar", ["most_votes", "majority", None])
+    def test_majority_and_plurality_suit_instant_runoff(self, bar):
+        assert (
+            ranked_item_override_error(
+                "ranked_choice", [_race()], victory_condition=bar
+            )
+            is None
+        )
+
+    def test_an_election_bar_is_fine_when_no_race_is_ranked(self):
+        assert (
+            ranked_item_override_error(
+                "ranked_choice",
+                [_race(voting_method="simple_majority")],
+                victory_condition="two_thirds",
+            )
+            is None
+        )
+
+    def test_create_refuses_an_inherited_bar(self):
+        with pytest.raises(ValidationError, match="instant runoff"):
+            ElectionCreate(
+                title="Officers",
+                start_date=NOW + timedelta(days=1),
+                end_date=NOW + timedelta(days=2),
+                voting_method="ranked_choice",
+                victory_condition="two_thirds",
+                positions=["Chief"],
+            )
+
     def test_create_refuses_it(self):
         with pytest.raises(ValidationError, match="instant runoff"):
             ElectionCreate(
@@ -116,6 +168,32 @@ class TestUpdate(TestElectionSetup):
             await update_election(
                 uuid.UUID(data["election_id"]),
                 ElectionUpdate(voting_method="ranked_choice"),
+                db=db_session,
+                current_user=user,
+            )
+        assert refused.value.status_code == 400
+        assert "instant runoff" in refused.value.detail
+
+    async def test_raising_a_ranked_election_bar_to_two_thirds_is_refused(
+        self, db_session: AsyncSession, setup_election
+    ):
+        data = setup_election
+        await db_session.execute(
+            text(
+                "UPDATE elections SET status = 'draft', ballot_items = :items, "
+                "voting_method = 'ranked_choice', victory_condition = 'majority' "
+                "WHERE id = :id"
+            ),
+            {"id": data["election_id"], "items": json.dumps([_race()])},
+        )
+        user = SimpleNamespace(
+            id=uuid.UUID(data["user1_id"]),
+            organization_id=uuid.UUID(data["org_id"]),
+        )
+        with pytest.raises(HTTPException) as refused:
+            await update_election(
+                uuid.UUID(data["election_id"]),
+                ElectionUpdate(victory_condition="two_thirds"),
                 db=db_session,
                 current_user=user,
             )
