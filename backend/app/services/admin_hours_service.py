@@ -27,6 +27,7 @@ from app.models.admin_hours import (
 from app.models.apparatus_event import EventApparatusPlan, EventApparatusSeat
 from app.models.event import Event
 from app.models.user import Organization, User
+from app.services.event_audience_service import hidden_event_ids
 from app.services.import_provenance import admin_hours_imported, label_for
 from app.services.separation_of_duties import assert_different_person
 from app.services.training_compliance import admin_hours_profile
@@ -990,6 +991,10 @@ class AdminHoursService:
         entry: Optional[AdminHoursEntry] = result.scalar_one_or_none()
         if not entry:
             raise ValueError("Pending entry not found")
+        if await self.masks_description(entry):
+            # The officer was shown "Private meeting" in place of the title,
+            # so whatever comes back is not an edit of the real description.
+            description = None
 
         await self._apply_entry_edits(
             entry,
@@ -1837,6 +1842,14 @@ class AdminHoursService:
             return AdminHoursEntryStatus.APPROVED
 
         return AdminHoursEntryStatus.PENDING
+
+    async def masks_description(self, entry: AdminHoursEntry) -> bool:
+        """Whether ``entry`` came from a restricted event the current viewer
+        may not see, so its description (the event's title) is shown to them
+        as "Private meeting"."""
+        if not entry.source_event_id:
+            return False
+        return bool(await hidden_event_ids(self.db, [entry.source_event_id]))
 
     @staticmethod
     def _entry_to_dict(

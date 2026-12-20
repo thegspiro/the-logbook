@@ -2214,3 +2214,120 @@ class TestCohortClassesFollowTheirEvent:
         assert built["outsider"].description is None
         assert built["outsider"].event_id is None
         assert built["trustee"].title == BOARD_MEETING
+
+
+class TestAdminHoursReviewKeepsTheTitleHidden:
+    async def _pending(self, db_session, department):
+        from app.models.admin_hours import (
+            AdminHoursCategory,
+            AdminHoursEntry,
+            AdminHoursEntryMethod,
+            AdminHoursEntryStatus,
+        )
+
+        category = AdminHoursCategory(organization_id=department.org_id, name="Mtg")
+        db_session.add(category)
+        await db_session.flush()
+        # An edit re-checks the times, which must be in the past.
+        held = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=2)
+        entry = AdminHoursEntry(
+            organization_id=department.org_id,
+            user_id=department.people["trustee"],
+            category_id=category.id,
+            clock_in_at=held,
+            clock_out_at=held + timedelta(hours=1),
+            duration_minutes=60,
+            description=BOARD_MEETING,
+            entry_method=AdminHoursEntryMethod.MANUAL,
+            status=AdminHoursEntryStatus.PENDING,
+            source_event_id=department.restricted_id,
+        )
+        db_session.add(entry)
+        await db_session.flush()
+        return entry
+
+    async def test_an_outsider_editing_cannot_overwrite_the_title(
+        self, db_session, department
+    ):
+        from app.core.event_audience import PRIVATE_MEETING_TITLE
+        from app.services.admin_hours_service import AdminHoursService
+
+        entry = await self._pending(db_session, department)
+        service = AdminHoursService(db_session)
+        outsider = _caller(
+            department.org_id, department.people["outsider"], ["admin_hours.manage"]
+        )
+        with as_viewer(outsider):
+            assert await service.masks_description(entry)
+            await service.edit_pending_entry(
+                entry_id=entry.id,
+                organization_id=department.org_id,
+                admin_id=department.people["outsider"],
+                description=PRIVATE_MEETING_TITLE,
+            )
+
+        assert entry.description == BOARD_MEETING
+
+    async def test_the_audience_sees_and_edits_it(self, db_session, department):
+        from app.services.admin_hours_service import AdminHoursService
+
+        entry = await self._pending(db_session, department)
+        service = AdminHoursService(db_session)
+        trustee = _caller(
+            department.org_id, department.people["trustee"], ["admin_hours.manage"]
+        )
+        with as_viewer(trustee):
+            assert not await service.masks_description(entry)
+            await service.edit_pending_entry(
+                entry_id=entry.id,
+                organization_id=department.org_id,
+                admin_id=department.people["trustee"],
+                description="Board meeting, budget",
+            )
+
+        assert entry.description == "Board meeting, budget"
+
+
+class TestPetitionDecisionsStayWithTheAudience:
+    @pytest.mark.parametrize(("who", "told"), [("outsider", 0), ("trustee", 1)])
+    async def test_the_petitioner_is_told_only_inside_it(
+        self, db_session, department, who, told
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.models.event import AttendancePetitionStatus, EventAttendancePetition
+        from app.models.notification import NotificationLog
+        from app.models.user import User
+        from app.services.event_attendance_petition_service import (
+            EventAttendancePetitionService,
+        )
+
+        petition = EventAttendancePetition(
+            organization_id=department.org_id,
+            event_id=department.restricted_id,
+            user_id=department.people[who],
+            status=AttendancePetitionStatus.REJECTED,
+            reason="Phone died",
+        )
+        db_session.add(petition)
+        await db_session.flush()
+        event = await _restricted_event(db_session, department)
+        reviewer = await db_session.get(User, department.people["organizer"])
+
+        with patch(
+            "app.services.email_service.EmailService.send_email",
+            AsyncMock(return_value=(1, [])),
+        ):
+            await EventAttendancePetitionService(db_session)._after_decision(
+                event, petition, reviewer, None, None
+            )
+        await db_session.flush()
+
+        notices = (
+            await db_session.execute(
+                select(NotificationLog.id).where(
+                    NotificationLog.recipient_id == department.people[who]
+                )
+            )
+        ).all()
+        assert len(notices) == told
