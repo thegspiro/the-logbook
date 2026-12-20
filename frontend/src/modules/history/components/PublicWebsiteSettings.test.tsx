@@ -38,7 +38,7 @@ const settings = (overrides: Partial<HistoryPublicSettings> = {}): HistoryPublic
   widget_token_created_at: null,
   portal_enabled: true,
   portal_has_key: true,
-  widget_websites: ['https://www.example-fd.org'],
+  widget_websites: ['https://www.example.org'],
   ...overrides,
 });
 

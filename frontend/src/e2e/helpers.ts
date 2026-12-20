@@ -4954,7 +4954,7 @@ const routes = ({
       widget_token_created_at: empty ? null : '2026-11-24T09:00:00Z',
       portal_enabled: true,
       portal_has_key: true,
-      widget_websites: empty ? [] : ['https://www.example-fd.org'],
+      widget_websites: empty ? [] : ['https://www.example.org'],
     }),
   ],
   // Its news posts: one published, one draft that was published before, one
@@ -5033,7 +5033,7 @@ const routes = ({
       join_text: 'We are an all-volunteer department and we are always glad to hear from new people.',
       join_form_id: 'form-join',
       program_request_form_id: null,
-      public_url: 'https://www.example-fd.org',
+      public_url: 'https://www.example.org',
       form_options: [
         { id: 'form-join', name: 'Membership interest' },
         { id: 'form-visit', name: 'Request a visit or program' },
