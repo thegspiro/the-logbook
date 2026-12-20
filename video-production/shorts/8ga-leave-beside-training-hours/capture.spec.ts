@@ -270,7 +270,7 @@ test(`capture ${ID}`, async ({ page }) => {
     main.locator('div.card').filter({ has: page.locator('p.font-medium', { hasText: new RegExp(`^${name}`) }) });
   const hours = card('Annual Training Hours');
   const shifts = card('Duty Shifts');
-  const leaveBox = main.getByText(/^Leave of absence/).locator('..');
+  const leaveBox = main.getByText('Leaves of absence', { exact: true }).locator('..');
   const medical = leaveBox.getByRole('listitem').filter({ hasText: /^medical: / });
   const personal = leaveBox.getByRole('listitem').filter({ hasText: /^personal: / });
 

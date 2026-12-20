@@ -11602,8 +11602,9 @@ the department rule itself and the officer's view of a member (short 8FI).
 Filmed as planned, as the fixtures' member on a fixed day, December 15: the
 leave must cover two months of the current quarter for the shifts target to
 reach zero. The leave box's heading read "Leave of absences" with two leaves
-listed when it was filmed (the component appended an "s"; fixed 2026-12-20
-to "Leaves of absence"), so the narration says "each leave" rather than
+listed when it was first filmed (the component appended an "s"); it was
+fixed on 2026-12-20 to "Leaves of absence", and the short was re-rendered
+showing the corrected heading. The narration says "each leave" rather than
 naming it. Every card is the backend's: the short's
 `leave_cards.py` runs `TrainingService.evaluate_requirement_detail` in
 memory, as `GET /training/module-config/my-training` does, with the medical
