@@ -9596,3 +9596,198 @@ beside it on a phone; the card now puts its controls under the text there, and
 the short was re-rendered after that fix. A first
 cut ran 59 seconds of narration; the lines were shortened to 50 (54 with the
 end card). No QR code is on screen.]**
+
+## SHORT 8FF: Training Records That Name No Course
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Course Links — Records That
+Name No Course" (2026-11-16), Training; not SHORT 8Z, which fixes a
+requirement that stored typed course names)
+**Audience:** Training officers whose typed or imported training records
+count toward no course or certification requirement
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, **Training Administration**. Under
+**Needs attention**: "2 training names can be linked to a course", "across 13
+records", **Review links**.]**
+
+> "A training record typed with its own course name counts toward no course
+> requirement. Training Administration flags the ones it can match."
+
+**[0:08 — SCREEN: Tap **Review links**. **Curriculum → Course Links**, its
+tab badged 2: "Training records that name no library course count toward no
+course or certification requirement…", **Link all suggested (2)**, **Search
+names**, "4 names to link, most records first."]**
+
+> "Select Review links. Course Links lists each name those records carry,
+> most records first."
+
+**[0:15 — SCREEN: The **Vehicle Extrication** row: "8 records · 6 members",
+its date range, "Also spelled VEHICLE EXTRICATION, CAPCE Vehicle Extrication
+(3088740)".]**
+
+> "Spellings that differ only in capitals, punctuation or a course number are
+> one row."
+
+**[0:20 — SCREEN: The same row, "Suggested: Vehicle Extrication", the course
+already chosen in its list and **Link** beside it.]**
+
+> "Where a library course looks like a match, the row says Suggested. Nothing
+> is linked until you say so."
+
+**[0:27 — SCREEN: The **Pump Ops** row, no suggestion, "Choose a course…".
+Choose **Pump Operations (PUMP-1)** and tap **Link**: "Link “Pump Ops” to
+Pump Operations?"]**
+
+> "Pump Ops has no suggestion. Choose Pump Operations, and select Link."
+
+**[0:31 — SCREEN: The confirmation: "6 records for 5 members take this
+course, its category and its training type, and count toward the
+requirements that name it. Each keeps its own name, date and hours." Tap
+**Link records**: "6 records linked to Pump Operations", and Pump Ops leaves
+the list.]**
+
+> "All six records take the course, its category and its training type. Each
+> keeps its own name, date and hours."
+
+**[0:39 — SCREEN: **Recent links**: "Pump Ops → Pump Operations", "6 records ·
+linked … by …", **Undo**. Tap it: "Undo the link of “Pump Ops” to Pump
+Operations?", **Keep it** / **Undo link**. Tap **Undo link**: "6 records
+unlinked", the row reads "undone … by …" with no Undo button.]**
+
+> "Picked the wrong course? Under Recent links, select Undo, and the records
+> go back to no course."
+
+**Production:** new footage (`CourseLinksPanel` in
+`frontend/src/pages/training/CourseLinksPanel.tsx`, the **Curriculum → Course
+Links** tab of `/training/admin`; the service is `TrainingCourseLinkService`
+in `backend/app/services/training_course_links.py`). Names are grouped by
+`name_key` (the provider-course normalizer, which drops a trailing provider id
+and a "CAPCE" prefix, then `training_match_key`, which drops case and
+punctuation); the suggestion is `SuggestionCandidates.pick` against the active
+library at 0.85 similarity. `POST /training/course-links` `{key, course_id}`
+sets `course_id`, the course's category and its training type on every
+record with that name and no course; `POST
+/training/course-links/{id}/undo` puts back no course and each record's
+previous category and type, except records changed since the link. The
+attention row is `_course_link_attention` in `admin_hub_service.py`, counting
+only names with a suggestion. Not shown: **Link all suggested**, **Search
+names**, qualification sync, and the "changed since" records an undo keeps.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ff-course-links`). The four
+names, their spellings and their suggestions were checked against the
+backend's own `name_key` and `SuggestionCandidates.pick` with this library
+(CPR for Healthcare Providers, Hazardous Materials Awareness, Ladder
+Operations, Pump Operations, Vehicle Extrication): the three Vehicle
+Extrication spellings fold to one key, it and "Hazardous Materials Awareness
+2026" get suggestions, and Pump Ops and CPR Refresher get none, so the
+attention row honestly reads 2 names across 13 records. The capture asserts
+exactly one `POST /training/course-links` with `{key: "pumpops", course_id}`
+(the Pump Operations id) after **Link records**, and exactly one bodiless
+`POST /training/course-links/<link id>/undo` after **Undo link**; the toasts,
+the row leaving and returning, and the history row reading "undone" with no
+**Undo** are asserted too. "Provider id" became "a course number" in the
+narration. One earlier link (Ladder Ops → Ladder Operations) sits in **Recent
+links** so the list is not new. The single-name link was filmed on a name
+with one spelling: for a name with several, the app records the history label
+as the alphabetically first spelling rather than the row's label (reported,
+not fixed). Every name is invented; no QR code or URL is on screen.]**
+
+## SHORT 8FG: Your Events on the Public Website
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "The Events page" (2026-11-30),
+Public Website, in Administration & Reports; not the Minutes page of SHORT
+8EK or the preview of SHORT 8CN)
+**Audience:** Officers who look after the department's public website, and
+event organizers who wonder why an event is or is not on it
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, **Administration → Public Website**, the
+website published. The **Events page** card; tap its switch, **Show the
+Events page**, on.]**
+
+> "To put your public events on the department's website, open Public Website
+> settings and turn on Show the Events page."
+
+**[0:07 — SCREEN: The card's explanation: "Lists upcoming events of four
+types: public education, fundraiser, ceremony and social. Drafts, cancelled
+events and every other type, such as training and business meetings, are
+never shown. The next three also appear on the home page."]**
+
+> "It lists upcoming events of four types: public education, fundraisers,
+> ceremonies and socials."
+
+**[0:14 — SCREEN: **Program request form**, from **No form** to
+**Community Event Request**; then **Save changes**, and "Saved. The website
+is published."]**
+
+> "Pick a Program request form if you have one, then Save changes."
+
+**[0:18 — SCREEN: The public website, **Events** in its menu, **Upcoming
+events**: **Pancake Breakfast** with **When**, **Where** (Station 1),
+**Type** (Fundraiser) and its description.]**
+
+> "Visitors see Upcoming events, soonest first, each with when, where, its
+> type and description."
+
+**[0:25 — SCREEN: Down the list: **Smoke Alarm Saturday** (Oakville Public
+Library, Community room), **Badge Pinning Ceremony**. No drill, business
+meeting, draft or cancelled event among them.]**
+
+> "There is no switch on each event. Training and business meetings never
+> show, and drafts and cancelled events are held back."
+
+**[0:32 — SCREEN: **Community outreach event**: its **When** and **Type**
+(Public education) only.]**
+
+> "An event scheduled from an outreach request reads only Community outreach
+> event, with no place or description."
+
+**[0:40 — SCREEN: Under the list, **Ask us to visit** and the **Request a
+visit or program** button; tap it.]**
+
+> "Under the list, Request a visit or program opens your form."
+
+**[0:44 — SCREEN: The website's home page, its **Upcoming events** card with
+three events and **All upcoming events**.]**
+
+> "And the home page shows the next three."
+
+**Production:** new footage. The settings card is the **Events page** section
+of `PublicWebsiteSettingsPage.tsx` (`show_events`, `program_request_form_id`,
+saved with every other field by `PUT /public-site/settings`). The website's
+pages are `events` and `home` in `backend/app/api/public/site.py` and the
+`events.html` / `home.html` templates (`_HOME_EVENTS = 3`); which events are
+listed is `upcoming_public_events` in `app/services/public_events.py`:
+`PUBLIC_EVENT_TYPES` (public education, fundraiser, ceremony, social; not
+training, business meeting, recruitment or other), not yet started, not
+cancelled, not a draft, soonest first, at most 50, and an event linked to an
+outreach request (or whose description begins "Public outreach event request
+from ") listed as **Community outreach event** with no description, location
+or location details. Times are in the department's zone. The button is
+`PublicSiteService.form_url`: the form's address at the members' sign-in
+address, and only while the Forms module is on and the form is published and
+public. Not shown: the calendar feed, the Public Portal API, **Duplicate
+Event**, and the event in progress dropping off (it is listed until it
+starts; the owner's 2026-12-16 "until it ends" decision is not built).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fg-website-events-page`). The
+two website pages are the backend's own handlers, through `events_pages.py`:
+the department's ten events, the outreach request linked to the station tour
+and the **Community Event Request** form are written to an in-memory SQLite
+database, and `events` and `home` run their own `upcoming_public_events`
+query and `form_url` lookup against it, so nothing about which events show is
+decided by the capture. The held-back five (a training drill, a business
+meeting, a draft social, a cancelled fundraiser and one three days past) are
+asserted absent from the page; the requester's name, intake text and address
+are asserted absent too. Before the save the Events page is asserted to be the
+website's Not Found. The capture asserts the one `PUT` carries
+`show_events: true`, the form's id and every other switch as it was, and runs
+it through `PublicSiteSettingsUpdate`. The form opens at the members' address,
+shown as the `.invalid` decoy (`https://logbook.oakville-fire.invalid/f/…`);
+the tap is shown and the link not followed. The website's own address in
+settings is `https://www.oakville-fire.invalid`. Event dates are counted from
+the day of the capture, so they move with each render. Every name is
+invented; no QR code is on screen. Narration runs 45 seconds, 52 with the
+end card.]**

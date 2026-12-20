@@ -2015,13 +2015,16 @@ is not served for any of them.
 
 #### The Events page _(2026-11-30)_
 
+<!-- video: 8fg-website-events-page-vertical.mp4 -->
+<!-- /video -->
+
 The Events page lists your upcoming events of four types: **public
 education**, **fundraiser**, **ceremony** and **social**. There is nothing to
 tick on each event: an event of one of those types is on the website as soon as
 it is saved, unless it is a draft or cancelled. Training, business meetings and
 every other type are never shown. Each event shows its title, when it runs (in
 the department's time zone), where, its type and its description. The home
-page shows the next three.
+page shows the next three. An event leaves both once it has started.
 
 To hold an event of a public type back, leave it a draft until you want it
 seen.

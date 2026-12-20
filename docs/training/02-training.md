@@ -831,6 +831,9 @@ certifies at that time.
 
 ### Course Links — Records That Name No Course _(2026-11-16)_
 
+<!-- video: 8ff-course-links-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles with `training.manage`.
 
 A course or certification requirement counts a training record only when the
@@ -853,7 +856,8 @@ name that unlinked records carry, most records first:
 To link one name, choose the library course in its list and select **Link**,
 then confirm (**Link records** / **Not yet**). **Link all suggested (N)** at
 the top links every name that has a suggestion, after one confirmation — check
-the suggestions first. **Search names** finds a name by any of its spellings.
+the suggestions first. **Search names** finds a name by any of its spellings, or by the name of
+the course it is suggested for.
 
 **What linking does.** Every record under that name, in every spelling, gets
 the course, the course's category and its training type, so course,

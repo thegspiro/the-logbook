@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-346 videos, 0 with a link.
+348 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -692,6 +692,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8fe-screening-reminder-emails-vertical.mp4`: When a Medical Screening Falls Due
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Reminder Emails _(2026-11-10)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › Rules and gotchas
+- `8ff-course-links-vertical.mp4`: Training Records That Name No Course
+  - Placed in [02-training.md](../docs/training/02-training.md) › Course Links — Records That Name No Course _(2026-11-16)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Course Links: records that name no course _(2026-11-16, #4345)_
+- `8fg-website-events-page-vertical.mp4`: Your Events on the Public Website
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Events page _(2026-11-30)_
+  - Placed in [Public-Website.md](../wiki/Public-Website.md) › What is on it
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)

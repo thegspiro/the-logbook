@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FF",
+  "title": "Training Records That Name No Course",
+  "callout": "Training Administration → Curriculum → Course Links",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A training record typed with its own course name counts toward no course requirement. Training Administration flags the ones it can match.",
+      "caption": "Typed names count toward nothing"
+    },
+    {
+      "id": "open",
+      "say": "Select Review links. Course Links lists each name those records carry, most records first.",
+      "caption": "Curriculum → Course Links"
+    },
+    {
+      "id": "spellings",
+      "say": "Spellings that differ only in capitals, punctuation or a course number are one row.",
+      "caption": "One row per name, however it is spelled"
+    },
+    {
+      "id": "suggest",
+      "say": "Where a library course looks like a match, the row says Suggested. Nothing is linked until you say so.",
+      "caption": "Suggested, never linked on its own"
+    },
+    {
+      "id": "pick",
+      "say": "Pump Ops has no suggestion. Choose Pump Operations, and select Link.",
+      "caption": "Choose the course, then Link"
+    },
+    {
+      "id": "confirm",
+      "say": "All six records take the course, its category and its training type. Each keeps its own name, date and hours.",
+      "caption": "Link records"
+    },
+    {
+      "id": "undo",
+      "say": "Picked the wrong course? Under Recent links, select Undo, and the records go back to no course.",
+      "caption": "Recent links → Undo"
+    }
+  ]
+}

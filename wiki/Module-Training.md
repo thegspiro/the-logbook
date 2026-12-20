@@ -393,6 +393,9 @@ checklist and knowledge test) is limited to legacy records
 
 ### Course Links: records that name no course _(2026-11-16, #4345)_
 
+<!-- video: 8ff-course-links-vertical.mp4 -->
+<!-- /video -->
+
 Compliance credits a course or certification requirement only through a
 record's `course_id`. Records with a free-text name, and imported records whose
 name matched no library course, have none, and name matching is switched off
