@@ -2166,8 +2166,13 @@ found", and it drops out of the sitemap. See
 
 #### The Join page _(2026-11-30)_
 
+<!-- video: 8fl-website-join-page-vertical.mp4 -->
+<!-- /video -->
+
 1. Turn on **Show the Join page**.
-2. Type the **Join text**: who can join, what is expected, how to start.
+2. Type the **Join text**: who can join, what is expected, how to start. It
+   is optional; with no text and no form, the page says details will be posted
+   soon.
 3. Optionally choose a **Membership interest form**. The page then shows a
    **Tell us you are interested** button that opens the form.
 4. Press **Save changes**.
@@ -2182,8 +2187,8 @@ keeps applications on file or says applications are closed; the Join page
 itself does not change. See
 [Pausing Recruitment](./15-prospective-members.md#pausing-recruitment-2026-12-04).
 
-**About the two form pickers.** They offer only forms that are published and
-public. A public form opens at the address members sign in at, so linking one
+**About the two form pickers.** They offer only your own forms that are published
+and public — not the starter templates themselves. A public form opens at the address members sign in at, so linking one
 makes that address public; the hint under each picker says so. When the Forms
 module is off, or the members' address is not a web address the public can
 reach, the pickers are greyed out and say no form can be linked right now. A

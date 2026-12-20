@@ -305,6 +305,8 @@ services.
 | 8fi | How Months on Leave Count                                                              | Standalone    |
 | 8fj | News Posts on Your Public Website                                                      | Standalone    |
 | 8fk | Excused, Then the Drill Moved                                                          | Standalone    |
+| 8fl | A Join Page on Your Public Website                                                     | Standalone    |
+| 8fm | Reading a Requirement Card                                                             | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

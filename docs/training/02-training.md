@@ -228,6 +228,9 @@ beneath their skills-test results)_.
 
 ### How a requirement card reads _(2026-11-21)_
 
+<!-- video: 8fm-reading-a-requirement-card-vertical.mp4 -->
+<!-- /video -->
+
 Each card in **Training Requirements** shows one requirement and where you
 stand on it. Officers see the same cards when they open a member's training.
 

@@ -3284,6 +3284,26 @@
       "heading": "## Training and Admin Hours Integration"
     }
   ],
+  "8fl-website-join-page": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "#### The Join page _(2026-11-30)_"
+    },
+    {
+      "file": "wiki/Public-Website.md",
+      "heading": "## Setting it up (officers)"
+    }
+  ],
+  "8fm-reading-a-requirement-card": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### How a requirement card reads _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Compliance, member files and templates, 2026-11-20 – 21"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

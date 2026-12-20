@@ -10139,3 +10139,193 @@ waiver, and the officers' **Waiting for … to confirm the new date** page and
 **Session moved: member to confirm** queue badge. No email is shown, so no
 helper renders one. Narration runs about 42 seconds, 47 with the end
 card.]**
+
+---
+
+## SHORT 8FL: A Join Page on Your Public Website
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "The Join page" (2026-11-30),
+Public Website, in Administration & Reports; not the Events page of SHORT
+8FG, the News posts of SHORT 8FJ, or the paused application form of SHORT
+8CC)
+**Audience:** Officers who look after the department's public website and
+recruitment
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, **Administration → Public Website**, the
+website published. The **Join page** card; tap its switch, **Show the Join
+page**, on.]**
+
+> "To recruit from your department's website, open Public Website settings
+> and turn on Show the Join page."
+
+**[0:07 — SCREEN: Tap **Join text** ("Plain text. Leave a blank line between
+paragraphs.") and type three short paragraphs: who can join, what is
+expected, how to start.]**
+
+> "Type the Join text: who can join, what is expected, and how to start."
+
+**[0:15 — SCREEN: **Membership interest form (optional)**: from **No form** to
+**Membership Interest Form**; the hint "Adds a "Tell us you are interested"
+button under the text. The form opens at the address members sign in at, so
+that address becomes public."]**
+
+> "Then choose a Membership interest form. It opens at the address members
+> sign in at, so that address becomes public."
+
+**[0:22 — SCREEN: **Save changes**, and "Saved. The website is published."]**
+
+> "Then press Save changes."
+
+**[0:25 — SCREEN: The public website, **Join us** in its menu: "Join Oakville
+Fire Department", the three paragraphs, and the **Tell us you are
+interested** button.]**
+
+> "On the website, the Join page shows your text, with a Tell us you are
+> interested button under it."
+
+**[0:31 — SCREEN: Tap the button: the **Membership Interest Form** opens, First
+Name, Last Name, Email Address, Phone Number.]**
+
+> "The button opens your form. The website collects nothing itself; the form
+> does."
+
+**[0:37 — SCREEN: Scroll the form to "Why are you interested in joining?" and
+**Submit**.]**
+
+> "If the form has the Membership Interest integration, as the starter
+> template does, each submission becomes an applicant in Prospective
+> Members."
+
+**[0:45 — SCREEN: The Join page again after the form has been unpublished: the
+text, no button.]**
+
+> "And if the form is later unpublished or made private, its button simply
+> goes away."
+
+**Production:** new footage. Needs **settings.manage**. The switch, text and
+picker are the **Join page** section of `PublicWebsiteSettingsPage.tsx`
+(`show_join`, `join_text`, `join_form_id`, saved with every other field by
+`PUT /public-site/settings`); the picker lists `form_options`, which
+`PublicSiteService.linkable_forms` limits to published, public, non-template
+forms, and `update_settings` refuses any other id with "Choose one of your
+published public forms". The website's page is `join` in
+`backend/app/api/public/site.py` (`join.html`: "Join" and the department's
+name, the text split on blank lines by `paragraphs`, and the button only while
+`_form_url` finds the form still linkable, the Forms module is on and the
+members' address is a web address). The integration is
+`_process_membership_interest` in `forms_service.py`; the **Membership
+Interest Form** starter template carries `integrationHint:
+'membership_interest'` (`formConstants.tsx`), which `FormsPage.tsx` sets as
+the form's `integration_type`. Not shown: the greyed-out picker when no form
+can be linked, a Join page with no text ("Details about joining will be
+posted here soon."), submitting the form, the applicant in Prospective
+Members, and paused recruitment (SHORT 8CC).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fl-website-join-page`). Every
+write is the backend's: the short's `join_pages.py` runs the PUT body through
+`PublicSiteSettingsUpdate` and then `PublicSiteService.update_settings` against
+an in-memory database holding the department's forms, and the Join page is the
+`/join` handler's own output for the same rows. The capture asserts that
+**Save changes** sends `show_join: true`, the typed text and the Membership
+Interest Form's id, with every other switch unchanged, and that the backend
+stored all three; before the save the Join page is asserted to be the
+website's Not Found, and the backend is asserted to refuse a draft form and a
+members-only one. The picker offers the two published public forms (the
+Community Event Request and the Membership Interest Form). The button is
+asserted to point at the form's public address under the decoy members'
+address (`https://logbook.oakville-fire.invalid/f/…`); the tap is shown and
+the app's own public form page, with the starter template's first fields, is
+loaded off camera at the same path. For the last shot the form is set back to
+draft in the helper's database, as **Unpublish** does, and the handler is
+asked again: the text stays and the button is asserted gone. Every name is
+invented and no QR code, phone number or working address is on screen.
+Narration runs about 51 seconds, 55 with the end card.]**
+
+---
+
+## SHORT 8FM: Reading a Requirement Card
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "How a requirement card reads"
+(2026-11-21), Training)
+**Audience:** Every member who checks their training on My Training; officers
+who read the same cards on a member's training
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **My Training**, a member's view, moving down to
+**Training Requirements**.]**
+
+> "On My Training, each card under Training Requirements is one requirement,
+> and where you stand on it."
+
+**[0:06 — SCREEN: The **Annual Minimum Training Hours** card: **6.9/6 hrs/mo
+avg**, its progress bar, **Show monthly hours** and "Due: 12/31/2026 (107
+days)".]**
+
+> "An hours card leads with your monthly average. Here, 6.9 hours a month,
+> where the requirement needs 6."
+
+**[0:12 — SCREEN: Hold on the line beneath the average: "62/72 hrs total".
+The card is not marked **Complete**.]**
+
+> "Your total sits beneath it, 62 of 72 hours. The total decides, so the card
+> turns green only when it is reached."
+
+**[0:19 — SCREEN: **CPR / BLS Provider**: **Expired** "(Aug 31, 2026)", the
+red "Certification expired — renew ASAP. This may prevent you from signing up
+for shifts." and **Expired — Renew ASAP** in the footer.]**
+
+> "A certification reads as a state. Expired gives the date it lapsed, and
+> tells you to renew it."
+
+**[0:26 — SCREEN: **Hazmat Operations**: **Not recorded**, at the top and in
+the footer.]**
+
+> "Not recorded means no certificate is on your record."
+
+**[0:30 — SCREEN: **EMT Certification**: **On file** "(Expires Jun 30,
+2027)", a full green bar and **Complete**.]**
+
+> "On file gives the date it expires."
+
+**[0:33 — SCREEN: The **Optional** heading, "Your department lists these for
+you. They do not count toward your compliance.", and **Rope Rescue
+Awareness** with its **Optional** badge, "0/1 course" and **Not required for
+compliance**.]**
+
+> "Optional requirements come last. They never count toward your compliance,
+> and are never shown as overdue."
+
+**Production:** new footage, a member's My Training
+(`GET /training/module-config/my-training`, drawn by `RequirementDetailCard`
+and `OptionalRequirementsGroup`). The hours card leads with
+`monthly_average` / `monthly_needed` from `training_compliance.monthly_pace`
+(the hours in the months nothing excused over those months; the yearly target
+over the months of the window), formatted by `utils/requirementPace.ts`, with
+the total beneath. Whether it is met is the grader's decision on the total
+(`_grade_member_requirement`). A certification reads its state through
+`utils/certificationState.ts`: met is **On file**, unmet with an expiry date is
+**Expired**, unmet without one is **Not recorded**. An optional requirement
+carries the **Optional** badge, is never overdue or due soon, and reads **Not
+required for compliance** until complete. Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fm-reading-a-requirement-card`).
+Filmed as planned. Every card is the backend's own: the short's
+`requirement_cards.py` runs `TrainingService.evaluate_requirement_detail` in
+memory, as the my-training endpoint does, for an annual 72-hour requirement,
+three certification requirements tied to their catalog courses and one
+optional courses requirement, and the capture asserts the figures narrated
+(62 of 72 hours, an average of 6.89 against 6, not met; CPR expired on Aug 31,
+2026; Hazmat with no certificate; EMT on file to Jun 30, 2027). The date is
+fixed at September 15, 2026, not the render day: being ahead of pace and
+still short of the total needs a month before December, and the nine months
+so far give 62 / 9 = 6.9. The page only reads, so the capture asserts it
+writes nothing, and fails on any GET left unmocked. The first render's **Not
+recorded** card had no "No certification on file" warning: the server set
+`blocks_activity` from the grader's `expired` only, and a certificate never
+recorded is `not_started`. The server now flags it, and the short was
+re-rendered after that fix. Not shown: **Show monthly hours**, the **Excused** card, the
+quarter-hour total and the officer's view. No QR code, phone number or URL is
+on screen. Narration runs about 41 seconds, 45 with the end card.]**

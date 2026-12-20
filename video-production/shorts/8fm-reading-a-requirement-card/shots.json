@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FM",
+  "title": "Reading a Requirement Card",
+  "callout": "My Training → Training Requirements",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "On My Training, each card under Training Requirements is one requirement, and where you stand on it.",
+      "caption": "One card per requirement"
+    },
+    {
+      "id": "average",
+      "say": "An hours card leads with your monthly average. Here, 6.9 hours a month, where the requirement needs 6.",
+      "caption": "6.9 a month, 6 needed"
+    },
+    {
+      "id": "total",
+      "say": "Your total sits beneath it, 62 of 72 hours. The total decides, so the card turns green only when it is reached.",
+      "caption": "The total decides"
+    },
+    {
+      "id": "expired",
+      "say": "A certification reads as a state. Expired gives the date it lapsed, and tells you to renew it.",
+      "caption": "Expired, and the date"
+    },
+    {
+      "id": "missing",
+      "say": "Not recorded means no certificate is on your record.",
+      "caption": "Not recorded: none on file"
+    },
+    {
+      "id": "onfile",
+      "say": "On file gives the date it expires.",
+      "caption": "On file, and when it expires"
+    },
+    {
+      "id": "optional",
+      "say": "Optional requirements come last. They never count toward your compliance, and are never shown as overdue.",
+      "caption": "Optional: never counted"
+    }
+  ]
+}

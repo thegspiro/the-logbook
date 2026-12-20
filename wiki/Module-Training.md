@@ -2227,6 +2227,9 @@ revision `561a3e9f4165`, joining two heads that both landed that day.
 
 ## Compliance, member files and templates, 2026-11-20 – 21
 
+<!-- video: 8fm-reading-a-requirement-card-vertical.mp4 -->
+<!-- /video -->
+
 **Monthly average on hours requirements** (#4454, owner decision 2026-11-20).
 `training_compliance.monthly_pace` is the one definition: `average` is the
 hours in the months nothing excused over the number of those months (hours

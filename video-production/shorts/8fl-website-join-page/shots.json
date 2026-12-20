@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FL",
+  "title": "A Join Page on Your Public Website",
+  "callout": "Public Website → Join page",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "To recruit from your department's website, open Public Website settings and turn on Show the Join page.",
+      "caption": "Public Website → Show the Join page"
+    },
+    {
+      "id": "text",
+      "say": "Type the Join text: who can join, what is expected, and how to start.",
+      "caption": "Join text"
+    },
+    {
+      "id": "form",
+      "say": "Then choose a Membership interest form. It opens at the address members sign in at, so that address becomes public.",
+      "caption": "Membership interest form"
+    },
+    {
+      "id": "save",
+      "say": "Then press Save changes.",
+      "caption": "Save changes"
+    },
+    {
+      "id": "page",
+      "say": "On the website, the Join page shows your text, with a Tell us you are interested button under it.",
+      "caption": "Tell us you are interested"
+    },
+    {
+      "id": "button",
+      "say": "The button opens your form. The website collects nothing itself; the form does.",
+      "caption": "The form collects, not the website"
+    },
+    {
+      "id": "applicant",
+      "say": "If the form has the Membership Interest integration, as the starter template does, each submission becomes an applicant in Prospective Members.",
+      "caption": "Each submission → an applicant"
+    },
+    {
+      "id": "gone",
+      "say": "And if the form is later unpublished or made private, its button simply goes away.",
+      "caption": "Unpublished form, no button"
+    }
+  ]
+}

@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-352 videos, 0 with a link.
+354 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -710,6 +710,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8fk-moving-an-excused-event-vertical.mp4`: Excused, Then the Drill Moved
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Training and Admin Hours Integration
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Moving an event that members asked to be excused from _(2026-11-13)_
+- `8fl-website-join-page-vertical.mp4`: A Join Page on Your Public Website
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Join page _(2026-11-30)_
+  - Placed in [Public-Website.md](../wiki/Public-Website.md) › Setting it up (officers)
+- `8fm-reading-a-requirement-card-vertical.mp4`: Reading a Requirement Card
+  - Placed in [02-training.md](../docs/training/02-training.md) › How a requirement card reads _(2026-11-21)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Compliance, member files and templates, 2026-11-20 – 21
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)

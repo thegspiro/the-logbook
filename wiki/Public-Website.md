@@ -96,6 +96,9 @@ hero photographs: the owner chose fixed sections with switches.
 <!-- video: 8cn-preview-website-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8fl-website-join-page-vertical.mp4 -->
+<!-- /video -->
+
 Open **Administration → Organization Settings → Public Website**
 (`/admin/public-website`). It needs **settings.manage**.
 
