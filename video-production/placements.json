@@ -3424,6 +3424,18 @@
       "heading": "### Mandatory for, suggested from the ticks _(2026-11-11)_"
     }
   ],
+  "8fz-history-on-your-website": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### The Public Website _(2026-11-24)_"
+    }
+  ],
+  "8ga-leave-beside-training-hours": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Where leave shows beside training hours _(2026-11-02)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

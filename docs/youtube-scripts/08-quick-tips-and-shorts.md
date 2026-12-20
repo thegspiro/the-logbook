@@ -11435,3 +11435,189 @@ plays. Not shown: a requirement for all members suggesting **All members**,
 the "Not pre-filled" note when nothing maps, and editing an existing event.
 Invented names throughout; no QR code, phone number or URL is on screen.
 Narration runs about 45 seconds; the short runs 56 with the end card.]**
+
+---
+
+## SHORT 8FZ: History on Your Website
+
+**Length:** 57 seconds
+**Extracted From:** Standalone (handbook: Membership, "The Public Website",
+2026-11-24)
+**Audience:** Department historians and administrators, anyone holding
+`history.manage` or `settings.manage`
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Department History** on a phone; **Titles, lists and
+clearance** at the foot of the sections list is tapped, and the page headed
+**Titles and Clearance** opens on its **Clearance list**.]**
+
+> "Choose what your department's history shows on its website. In History,
+> tap Titles, lists and clearance."
+
+**[0:07 — SCREEN: Scroll to **Public website**; its note reads "The Public
+Portal is switched off, so no other website can reach History yet. Your
+department's own website does not use the portal. **Open Public Portal
+settings**".]**
+
+> "Scroll to Public website. While the Public Portal is off, a note says no
+> other website can reach History yet."
+
+**[0:13 — SCREEN: **Show on the website**: ten boxes, all unticked —
+People, Honor Roll, Photos, Documents, Events, Apparatus, Stations,
+Articles, Timeline, Today in history. **People**, **Photos** and **Today in
+history** are ticked, one at a time.]**
+
+> "Under Show on the website, every part starts switched off. Turn on each
+> one to show, and it saves straight away."
+
+**[0:20 — SCREEN: **"Today in history" widget**: its explanation, "May be
+shown on: https://www.example.org"; **Style** set to **Dark**; **Show the
+department's name and logo** unticked.]**
+
+> "The Today in history widget shows only on the websites listed under
+> Organization Settings, Forms. Pick a Style, and whether to show the
+> department's name and logo."
+
+**[0:32 — SCREEN: **Make a widget link**; the box "Paste this into your
+website. It is shown only now; if it is lost, replace the link." holds an
+`<iframe>` line; **Copy code** turns to **Copied**.]**
+
+> "Tap Make a widget link, then Copy code, and paste it into your website.
+> The code is shown only this once."
+
+**[0:39 — SCREEN: **Replace the link** → the dialog **Replace the widget
+link** ("The current link stops working at once…") → **Replace link**; new
+code in the box.]**
+
+> "Lost it? Tap Replace the link. The old code stops working at once."
+
+**[0:45 — SCREEN: **Remove the link** → **Remove the widget link** ("Any
+website showing the widget shows nothing from now on.") → **Remove link**;
+the button reads **Make a widget link** again.]**
+
+> "Remove the link stops the widget everywhere."
+
+**[0:48 — SCREEN: **What a website can call** opened: the `X-API-Key` note,
+"A part that is switched off answers 404", and twelve
+`GET /api/public/v1/history/…` addresses.]**
+
+> "And for your web developer, What a website can call lists every address."
+
+**Production:** new footage
+(`frontend/src/modules/history/components/PublicWebsiteSettings.tsx` on
+`pages/HistorySettingsPage.tsx`, the snippet from
+`utils/widgetSnippet.ts`). The page needs `history.manage` or
+`settings.manage`, and so do its endpoints
+(`backend/app/api/v1/endpoints/history_public.py`): `GET` and `PUT
+/history/public-settings` (only the fields sent change),
+`POST /history/public-settings/widget-link` (a new secret, returned once,
+kept as a hash, replacing any earlier one) and `DELETE` of the same. An
+unsaved department's row has every switch off, **Style** "Follow the
+visitor's setting" and branding on (`HistoryPublicService.settings`). The
+widget's allowed websites are the Forms list (`department_embed_origins`).
+The public addresses are `backend/app/api/public/history.py`.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fz-history-on-your-website`).
+A historian holding `history.view` and `history.manage`, with the Public
+Portal switched off and the department's website list holding
+`https://www.example.org`. The narration says "turn on" rather than "tick",
+which the transcriber hears as "take". The capture asserts each write's
+body: `{people: true}`, `{photos: true}`, `{today: true}`,
+`{widget_theme: "dark"}`, `{widget_show_branding: false}`, then two
+`POST …/widget-link` and one `DELETE`, in that order, and that every switch
+was unticked first. The widget tokens are invented strings
+("demo-not-a-real-token", "demo-replacement-not-real") that the server would
+never accept (it looks up only tokens of 32 to 64 characters); the snippet
+is built from the page's own address, shown as the `.invalid` decoy, and the
+capture reads the clipboard back to check **Copy code** copied the same
+line. The box is three lines tall, so the token itself is mostly scrolled
+out of view. Not shown: the "no active API key" wording of the note, the
+warning when no website is listed under Forms, and the widget itself on a
+website. Invented names throughout; no QR code or phone number is on screen.
+Narration runs about 51 seconds; the short runs 57 with the end card.]**
+
+---
+
+## SHORT 8GA: Your Leave, Beside Your Hours
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (the handbook's "Where leave shows beside
+training hours" (2026-11-02), Training, the My Training half)
+**Audience:** Members who have been on a leave of absence
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **My Training**, scrolled to **Training
+Requirements**.]**
+
+> "On My Training, any leave you were on shows right beside your training
+> hours."
+
+**[0:05 — SCREEN: The blue leave box above the cards: "Medical: Sep 8, 2026 –
+Nov 30, 2026", and "Training done during leave still counts. Any day of leave
+excuses the whole month."]**
+
+> "Each leave is listed with its dates, and your department's rule. Here, any
+> day of leave excuses the whole month."
+
+**[0:10 — SCREEN: The second line: "Personal: Mar 2, 2026 – Mar 27, 2026
+(training requirements stay in force)".]**
+
+> "Your personal leave in March says training requirements stay in force, so
+> it excuses nothing."
+
+**[0:15 — SCREEN: The **Annual Training Hours** card, 30/27 hrs total,
+**Complete**, with its blue note "Adjusted for 3 months on leave (originally
+36 hrs, adjusted to 27 hrs for 9 active months)".]**
+
+> "A requirement your leave reduced has a blue note. Your 36 hours were
+> adjusted to 27, for 9 active months."
+
+**[0:23 — SCREEN: Tap **Show monthly hours**: September, October and November
+each labelled **Leave**, October with 2 hours; March, 6 hours, unlabelled.]**
+
+> "Show monthly hours labels September to November as leave. March is not,
+> and your 2 hours in October still count."
+
+**[0:31 — SCREEN: The **Duty Shifts** card (2 shifts a quarter): **Nothing
+owed (on leave)**, and "Adjusted for 2 months on leave (originally 2 shifts,
+so nothing is owed for this period)".]**
+
+> "Two months of leave this quarter bring your 2 shifts down to zero, so this
+> card reads Nothing owed, on leave."
+
+**Production:** new footage, as a member (`training.view`), with **Show
+requirement details** on in the department's member visibility settings.
+The leave box is `LeaveOfAbsenceSummary.tsx`, fed by `leaves_of_absence` and
+`leave_month_rule` on `GET /training/module-config/my-training`
+(`_member_leaves`: an exempt leave sends `excuses_training: false`); the card
+and its note are `RequirementDetailCard.tsx`, the months
+`RequirementMonthlyHours.tsx`. An exempt leave is skipped when leaves become
+waiver periods (`_leave_and_waiver_periods` in
+`backend/app/services/training_waiver_service.py`), and a shift or call
+target is rounded down (`adjust_required(..., whole_units=True)`), which is
+how two of a quarter's three months bring 2 shifts to zero. Not covered here:
+the department rule itself and the officer's view of a member (short 8FI).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ga-leave-beside-training-hours`).
+Filmed as planned, as the fixtures' member on a fixed day, December 15: the
+leave must cover two months of the current quarter for the shifts target to
+reach zero. The leave box's heading read "Leave of absences" with two leaves
+listed when it was filmed (the component appended an "s"; fixed 2026-12-20
+to "Leaves of absence"), so the narration says "each leave" rather than
+naming it. Every card is the backend's: the short's
+`leave_cards.py` runs `TrainingService.evaluate_requirement_detail` in
+memory, as `GET /training/module-config/my-training` does, with the medical
+leave as the `WaiverPeriod` the waiver service builds under Full month and
+the exempt personal leave left out, as `_leave_and_waiver_periods` leaves it
+out. The capture asserts the graded figures (27 of 36 hours, 3 months on
+leave, 9 active; September to November flagged; the quarterly 2 shifts at 0
+with October and November flagged; neither card "excused"), the on-screen
+text of both leave lines, both notes, 30/27 hrs total and Complete, the
+month labels (Oct "leave, 2 hours", Mar "6 hours", unlabelled), and that the
+page writes nothing and leaves no GET unmocked. The Duty Shifts card's own
+**Show monthly shifts** is on screen but not opened. Not shown: a training
+waiver's "waived months" wording, the 15-day or proportional rules' partial
+months, and the officer's view of the member, which short 8FI already
+covers. Invented names throughout; no URL, phone number or QR code is on
+screen. Narration runs about 39 seconds; the short runs 43 with the end
+card.]**

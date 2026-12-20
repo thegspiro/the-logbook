@@ -4207,6 +4207,9 @@ station on that list now has an **Open record** button.
 
 ### The Public Website _(2026-11-24)_
 
+<!-- video: 8fz-history-on-your-website-vertical.mp4 -->
+<!-- /video -->
+
 Your department's own website can show what History has published to the
 public. Nothing is shown until you switch it on, and only a record's cleared
 public copy is ever sent: a draft, a member-only field, an edit waiting for

@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-366 videos, 1 with a link.
+368 videos, 1 with a link.
 
 ## Generated so far
 
@@ -272,7 +272,9 @@ YouTube link; an empty one is still to upload.
 - [ ] `8fw-figures-on-the-form-vertical.mp4`: Figures on the Form
 - [ ] `8fx-meeting-waiver-more-info-vertical.mp4`: Ask Before You Excuse a Meeting
 - [ ] `8fy-mandatory-from-the-ticks-vertical.mp4`: Mandatory For, From Your Ticks
+- [ ] `8fz-history-on-your-website-vertical.mp4`: History on Your Website
 - [ ] `8g-two-factor-vertical.mp4`: Turn On Two-Factor
+- [ ] `8ga-leave-beside-training-hours-vertical.mp4`: Your Leave, Beside Your Hours
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1126,9 +1128,13 @@ YouTube link; an empty one is still to upload.
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver requests: asking for more information _(2026-11-13)_
 - `8fy-mandatory-from-the-ticks-vertical.mp4`: Mandatory For, From Your Ticks
   - Placed in [02-training.md](../docs/training/02-training.md) › Mandatory for, suggested from the ticks _(2026-11-11)_
+- `8fz-history-on-your-website-vertical.mp4`: History on Your Website
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › The Public Website _(2026-11-24)_
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)
+- `8ga-leave-beside-training-hours-vertical.mp4`: Your Leave, Beside Your Hours
+  - Placed in [02-training.md](../docs/training/02-training.md) › Where leave shows beside training hours _(2026-11-02)_
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month

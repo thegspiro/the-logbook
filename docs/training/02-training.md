@@ -3458,6 +3458,9 @@ like any other training, and the monthly hours show it under the month's
 
 ### Where leave shows beside training hours _(2026-11-02)_
 
+<!-- video: 8ga-leave-beside-training-hours-vertical.mp4 -->
+<!-- /video -->
+
 - **My Training** — each requirement card the leave reduced has a blue note,
   "Adjusted for 3 months on leave" (or "… waived months" where a training
   waiver was the reason), with the original and adjusted targets. **Show
