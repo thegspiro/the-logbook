@@ -3464,6 +3464,26 @@
       "heading": "### Shifts on an outside agency's unit _(2026-11-02)_"
     }
   ],
+  "8gd-profile-by-position": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Scoping a Compliance Profile by Position _(2026-10-29)_"
+    },
+    {
+      "file": "wiki/Compliance-Configuration.md",
+      "heading": "### How a member's profile is chosen"
+    }
+  ],
+  "8ge-nfc-tag-register": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### NFC Tag Register _(2026-10-25)_"
+    },
+    {
+      "file": "wiki/Inventory-NFC-Tags.md",
+      "heading": "## The NFC Tag Register _(2026-10-24)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

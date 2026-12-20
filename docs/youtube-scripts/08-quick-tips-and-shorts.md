@@ -11801,3 +11801,195 @@ link as well, and the short was re-rendered with the new wording. The navigation
 off camera, so the ticked box holds for a few seconds. All names are
 invented. Narration runs about 45 seconds; the short runs 53 with the end
 card.]**
+
+---
+
+## SHORT 8GD: A Compliance Profile for One Position
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "Scoping a Compliance Profile by
+Position" (2026-10-29), Training)
+**Audience:** Training officers and compliance officers whose life members
+include some who still ride and some who have stopped
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone on **Training Administration → Settings & Data →
+Compliance**: the **Compliance settings** card, listing "Compliance profiles
+for particular membership types and positions, with their own thresholds",
+and **Open compliance settings**.]**
+
+> "Life members who still ride and life members who have stopped can owe
+> different training."
+
+**[0:05 — SCREEN: Tap **Open compliance settings**; **Compliance Settings**
+opens. Tap **Profiles**: the existing **Operational Life Members** card,
+Priority: 10, Types: life, no positions.]**
+
+> "Under Training Administration, Settings and Data, Compliance, open
+> compliance settings, then Profiles."
+
+**[0:12 — SCREEN: Tap **Add Profile**; **New Profile**. Type "Life Members
+(Non-Operational)" in **Profile Name** and tick **life** under **Applies to
+Membership Types**.]**
+
+> "Tap Add Profile, name it, and tick life under membership types."
+
+**[0:20 — SCREEN: **Applies to Members Holding a Position**: tick
+**Non-Operational Life Member**.]**
+
+> "Under Applies to Members Holding a Position, tick Non-Operational Life
+> Member. A member must match both."
+
+**[0:27 — SCREEN: The hint above the list: "Leave empty to apply regardless
+of position. When membership types are also selected, a member must match
+both".]**
+
+> "With no position ticked, a profile applies whatever position a member
+> holds."
+
+**[0:32 — SCREEN: **Required Training Requirements**: tick **Bloodborne
+Pathogens Refresher**.]**
+
+> "Tick what they still owe under Required Training Requirements."
+
+**[0:37 — SCREEN: **Priority**: replace 0 with 20 (no tie warning).]**
+
+> "Operational Life Members covers every life member at priority ten, so give
+> this one twenty. A member who matches both is graded by the higher one
+> only."
+
+**[0:46 — SCREEN: Tap **Create Profile**; the toast "Profile created" and the
+new card: Priority: 20, Types: life, Positions: Non-Operational Life Member,
+Required: Bloodborne Pathogens Refresher, above Operational Life Members.]**
+
+> "Save it with Create Profile. The new card shows the position beside the
+> type."
+
+**Production:** new footage, as an officer holding `training.manage` and
+`compliance.manage`. The panel is `ComplianceSettingsPanel.tsx`
+(`/training/admin?page=settings&tab=compliance-settings`); the form is
+`ComplianceRequirementsConfigPage.tsx` (`/training/compliance-config`), which
+POSTs `/compliance/config/profiles` with the ticked positions' ids as
+`role_ids` (`ComplianceProfileCreate`; checked in-org by
+`ComplianceConfigService`). Matching is `matching_profiles` /
+`_find_matching_profile` in `backend/app/services/training_compliance.py`:
+types must match (or none listed) **and** the member must hold any one of the
+`role_ids` positions (or none listed); profiles are tried highest priority
+first (ties: oldest first) and only the first match grades. Not covered here:
+threshold overrides, optional requirements, admin hours and event attendance
+on a profile, editing an existing profile, and tie warnings.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gd-profile-by-position`).
+Filmed on a phone. The plan's "Riding Life Members" and "Non-Riding Life
+Member" were renamed Operational Life Members and Non-Operational Life
+Member, the example the form's own hint uses, because the narration
+transcriber heard "riding" as "writing" on every take; the hook still says
+"still ride". "Tap Create Profile" was heard as "TAC create profile" and
+became "Save it with Create Profile". The capture asserts that the existing
+profile lists no positions, that exactly one position is ticked, and that
+Create Profile POSTs `/compliance/config/profiles` with exactly
+`{name: "Life Members (Non-Operational)", description: null,
+membership_types: ["life"], role_ids: ["p-nonop"],
+required_requirement_ids: ["r-bbp"], optional_requirement_ids: [],
+compliant_threshold_override: null, at_risk_threshold_override: null,
+admin_hours_requirements: [], event_count_requirements: [], priority: 20}`;
+no other write is made and no GET is left unmocked. The new card is read back
+from the config, listed first because the API returns profiles in grading
+order. **Priority** is changed by selecting the 0 and typing over it:
+emptying the box first leaves a 0 the controlled input keeps, showing "020"
+(the value still saves as 20). The box was fixed after filming and now
+stays empty when cleared. All names are invented. Narration runs about
+50 seconds; the short runs 55 with the end card.]**
+
+---
+
+## SHORT 8GE: Every NFC Tag in One List
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "NFC Tag Register"
+(2026-10-25), Inventory)
+**Audience:** Quartermasters
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone on **Inventory Administration → NFC Tag
+Register**: the heading, "Every NFC tag on an item, a storage area or a
+checklist compartment", and the **Tagged** filter.]**
+
+> "A tag on the wrong coat, or one lost in the bay? Open Inventory
+> Administration, then the NFC Tag Register."
+
+**[0:07 — SCREEN: Scroll the register: Air cylinder, spare (Item, tag
+**Cylinder neck …0001**, last tapped yesterday); Bunker coat, size M (**Lost**,
+offering **Mark found**); Cab (Compartment · Engine 1 Daily Check, **Not
+recorded**); Gear room, shelf B (Storage area).]**
+
+> "Every linked tag is listed: on an item, a storage area or a compartment.
+> Each shows what it names and, for item tags, the last time staff tapped
+> it."
+
+**[0:17 — SCREEN: Tick the tags ending 0001 and 0006; the **2 selected**
+bar appears above the list; tap its **Mark lost**. Toast "2 tags marked
+lost"; both rows now read **Lost** with **Mark found**.]**
+
+> "Tap Mark lost on one tag, or tick several and use the bar above the
+> list."
+
+**[0:24 — SCREEN: **Move** on the tag ending 0002 opens **Move tag …0002**:
+"Now on Bunker coat, size L", the size L coat marked (current), and the size
+M and XL coats. Choose **Bunker coat, size XL** and tap **Move tag**. Toast
+"Tag …0002 moved to Bunker coat, size XL".]**
+
+> "Move puts a tag on another target of the same kind, like another coat."
+
+**[0:30 — SCREEN: **Unlink** on the lost coat's tag: **Unlink this NFC
+tag?**, "The tag itself is not erased, and can be linked again elsewhere."
+Tap **Unlink tag**; toast "Tag unlinked".]**
+
+> "Unlink asks you first. The tag isn't erased, so it can be linked again
+> elsewhere."
+
+**[0:39 — SCREEN: **Status** → **Lost**; two tags remain. Tap **CSV**; toast
+"CSV exported".]**
+
+> "Filter to lost tags, then tap CSV to download the filtered list."
+
+**[0:44 — SCREEN: Back at the heading.]**
+
+> "Checklist managers can open the register too, but see only compartment
+> tags."
+
+**Production:** new footage, as a quartermaster holding `inventory.manage`,
+with NFC tag tracking on. The page is `InventoryNfcRegisterPage.tsx` at
+`/inventory/admin/nfc/tags` (route open to `inventory.manage` or
+`inventory.check_manage`), fed by `GET /inventory/nfc-tags`
+(`InventoryNfcRegisterService.list_tags`, ordered by what the tag names; last
+tapped only for item tags). Mark lost/found in the bar is `POST
+/inventory/nfc-tags/bulk-status` with `{tag_ids, status}`; a row's own Mark
+lost goes through the same call. Move is `MoveNfcTagDialog.tsx`, searching
+`GET /nfc-tags/move-targets?kind=` the tag's own kind and posting `POST
+/nfc-tags/{id}/move` with one target id; Unlink is `DELETE /nfc-tags/{id}`
+after `useConfirm`; CSV is `GET /nfc-tags/export` with the page's filters
+(written with `SafeCsvWriter`). The checklist manager's limit is
+`_register_kinds` in `inventory_nfc.py` and the page's `seesEveryKind`. Not
+covered here: linking tags, Tag Items in Bulk, relabelling, the search box and
+the audit log entries.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8ge-nfc-tag-register`). Filmed
+as planned on a phone. The capture asserts that ticking the tags ending 0001
+and 0006 and the bar's **Mark lost** sends exactly `{"tag_ids":
+["tag-cylinder", "tag-monitor"], "status": "lost"}` to `bulk-status`; that
+the move dialog searches `kind=item` only, shows the current coat disabled,
+and **Move tag** POSTs `{"item_id": "item-coat-xl"}` to
+`/inventory/nfc-tags/tag-coat-l/move`; that **Unlink tag** DELETEs
+`tag-coat-m`; and that **CSV** after **Status → Lost** requests the export
+with `status=lost` and nothing else. Those three writes are the only ones
+made, and no GET is left unmocked. The row's own **Mark lost** is pointed to
+in narration but the bar is what is pressed. The checklist manager's view is
+narrated over the heading, not staged. The handbook's dated section calls the
+export button **Download**; on screen it reads **CSV** (as the later "The NFC
+Tag Register" section says), so the narration says CSV; the handbook was
+corrected after filming. On a phone the tag cell parted the "…" from its
+digits; that was fixed after filming too. Tags show only the
+four-character preview the API returns, an invented 0001–0006; all items,
+serials and names are invented. Narration runs about 49 seconds; the short
+runs 54 with the end card.]**

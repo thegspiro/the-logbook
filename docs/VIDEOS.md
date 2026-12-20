@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-370 videos, 1 with a link.
+372 videos, 1 with a link.
 
 ## Generated so far
 
@@ -277,6 +277,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ga-leave-beside-training-hours-vertical.mp4`: Your Leave, Beside Your Hours
 - [ ] `8gb-when-a-session-moves-vertical.mp4`: When a Session You Asked About Moves
 - [ ] `8gc-outside-agency-evaluations-vertical.mp4`: Evaluating Shifts With Another Agency
+- [ ] `8gd-profile-by-position-vertical.mp4`: A Compliance Profile for One Position
+- [ ] `8ge-nfc-tag-register-vertical.mp4`: Every NFC Tag in One List
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1145,6 +1147,12 @@ YouTube link; an empty one is still to upload.
   - Placed in [02-training.md](../docs/training/02-training.md) › When a session you asked about is moved _(2026-11-13)_
 - `8gc-outside-agency-evaluations-vertical.mp4`: Evaluating Shifts With Another Agency
   - Placed in [02-training.md](../docs/training/02-training.md) › Shifts on an outside agency's unit _(2026-11-02)_
+- `8gd-profile-by-position-vertical.mp4`: A Compliance Profile for One Position
+  - Placed in [02-training.md](../docs/training/02-training.md) › Scoping a Compliance Profile by Position _(2026-10-29)_
+  - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › How a member's profile is chosen
+- `8ge-nfc-tag-register-vertical.mp4`: Every NFC Tag in One List
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › NFC Tag Register _(2026-10-25)_
+  - Placed in [Inventory-NFC-Tags.md](../wiki/Inventory-NFC-Tags.md) › The NFC Tag Register _(2026-10-24)_
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month

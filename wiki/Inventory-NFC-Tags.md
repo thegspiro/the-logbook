@@ -484,6 +484,9 @@ record**: the log tracks equipment, not where members were.
 
 ## The NFC Tag Register _(2026-10-24)_
 
+<!-- video: 8ge-nfc-tag-register-vertical.mp4 -->
+<!-- /video -->
+
 **Inventory Administration → NFC Tag Register** (`/inventory/admin/nfc/tags`)
 lists every tag linked to an item, a storage area or an equipment-check
 compartment, with what it names and, for item tags, the last staff tap. Mark
