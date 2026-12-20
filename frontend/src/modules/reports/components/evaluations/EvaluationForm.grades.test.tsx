@@ -123,6 +123,27 @@ describe('EvaluationForm grades', () => {
     expect(within(overall).getByText(/3\.0 of 5 — Meets expectations/)).toBeInTheDocument();
   });
 
+  it('tells only someone who can rate that the grades update as they rate', () => {
+    const props = {
+      kind: 'evaluator' as const,
+      definition,
+      content: { answers: { scene: { rating: 3 } } },
+      data: null,
+      sources: [],
+      suggested: {},
+      overallLevels: OVERALL,
+      grades: grades(),
+    };
+    const { unmount } = render(<EvaluationForm {...props} readOnly />);
+    const read = screen.getByRole('region', { name: 'Overall grade' });
+    expect(read).toHaveTextContent("Each section's grade counts by its weight.");
+    expect(read).not.toHaveTextContent('Grades update as you rate');
+    unmount();
+
+    render(<EvaluationForm {...props} readOnly={false} onChange={vi.fn()} />);
+    expect(screen.getByRole('region', { name: 'Overall grade' })).toHaveTextContent('Grades update as you rate');
+  });
+
   it('asks for a reason only once the evaluator picks a different grade, and clears it on following the calculated one', async () => {
     const saved = vi.fn();
     const user = userEvent.setup();
