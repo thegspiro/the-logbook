@@ -60,12 +60,25 @@ from app.utils.org_timezone import (
     today_in,
 )
 
-#: The longest range one call counts. Attendance is read once per
-#: requirement for the whole range, so the work grows with the range's
-#: length and not with how many periods it touches; a calendar year of
-#: monthly requirements resetting mid-month is 13 periods each and is
+#: The longest range one call counts, in calendar years. Attendance is read
+#: once per requirement for the whole range, so the work grows with the
+#: range's length and not with how many periods it touches; a calendar year
+#: of monthly requirements resetting mid-month is 13 periods each and is
 #: answered (Codex and Devin reviews, 2026-12-20).
-MAX_RANGE_DAYS = 5 * 365 + 1
+MAX_RANGE_YEARS = 5
+
+
+def _range_too_long(start: date, end: date) -> bool:
+    """Whether ``start`` to ``end`` (inclusive) is longer than
+    ``MAX_RANGE_YEARS`` calendar years. Counted by anniversary rather than
+    days, so five years holding two leap days still fit; a start on
+    February 29 has its anniversary on March 1."""
+    year = start.year + MAX_RANGE_YEARS
+    try:
+        anniversary = start.replace(year=year)
+    except ValueError:
+        anniversary = date(year, 3, 1)
+    return end >= anniversary
 
 
 @dataclass
@@ -249,7 +262,7 @@ class EventCountRequirementService:
                 owners[profile.id] = profile
         if not by_profile:
             return []
-        if (end - start).days + 1 > MAX_RANGE_DAYS:
+        if _range_too_long(start, end):
             raise ValueError("Choose a range of five years or less")
         # Every requirement and its periods, settled before the first query
         # so a range periods_overlapping refuses is refused rather than
