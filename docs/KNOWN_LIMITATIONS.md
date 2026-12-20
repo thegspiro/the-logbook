@@ -9018,6 +9018,47 @@ counts as non-compliant (and for `applies_to_roles`, which requirements apply
 to whom) for any organization already holding a non-default value, which is
 a product decision, not a same-day patch.
 
+## MS-19 — A Shift-Date Move Names an Uncleared Crew Member to a Caller Without Medical or Scheduling Access (2026-12-20)
+
+The owner's 2026-12-14 ruling (commit `0a53959d69`) closed a clearance leak on
+the seat-_assignment_ path: under `block`, a caller who holds neither
+`scheduling.manage` nor `medical_screening.view` is refused every gated seat
+for another member before clearance is even read, so seating a member and
+removing them cannot be used to learn their status
+(`SchedulingService._check_seat_clearance_refusal`'s `clearance_withheld_from`
+parameter).
+
+That ruling did not reach the sibling check on the _date-move_ path.
+`SchedulingService._reclear_crew_for_date_change`
+(`backend/app/services/scheduling_service.py:2991-3029`), called from
+`update_shift`, refuses a shift's date move that would leave a gated seat's
+occupant uncleared on the new date — and names the member, by full name and
+seat, unconditionally. A member can be named a shift's on-duty officer
+(`shift.shift_officer_id`) without holding `scheduling.manage` or
+`medical_screening.view` — a deliberate "per-shift authority" grant
+(`_is_shift_officer`) — and that officer can edit their own shift's date
+(`PUT /scheduling/shifts/{id}`, authorized via `_authorize_shift_management`'s
+`scheduling.manage` **or** shift-officer check). If the move would un-clear a
+crew member, the refusal names them, e.g. `"Test Member (Firefighter)"` — the
+exact scenario `backend/tests/test_seat_medical_clearance.py::TestMovingTheShift::test_past_the_members_expiry_is_refused`
+already asserts. Because the edit is rolled back on this refusal, an officer
+can probe several candidate dates at no cost, learning not just that a member
+is currently uncleared but which future date restores it.
+
+Not fixed: the existing test directly asserts today's behavior (naming the
+member), so changing it would edit a passing, apparently-deliberate test and
+the code it checks in the same commit with no stated reason (CLAUDE.md
+Pitfall #37). Whether a per-shift officer — a narrower trust level than the
+org-wide `scheduling.assign`/`scheduling.manage` grants the 2026-12-14 ruling
+considered — should see this is the same disclosure-boundary question the
+owner already decided once, just not for this path. If the owner extends that
+ruling here, the mechanical fix mirrors `_check_seat_clearance_refusal`: give
+`_reclear_crew_for_date_change` the same `clearance_withheld_from`-shaped
+check, refusing the move generically (no name) for a caller holding neither
+permission, with a red-first `TestMovingTheShift` case for a shift officer
+without either. Found in `docs/security-review/MS-09-medical-screening.md`
+(feature 09, pass 22, MS-19).
+
 ## FAC-13 — Every Facility Folder Requires the Sensitive-Family Permission Set, Silencing Three Established-Baseline Categories for Their Intended Audience (2026-09-03)
 
 ✅ **Resolved 2026-10-11 (owner decision: a new "any facilities access" tier,
