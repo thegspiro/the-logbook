@@ -311,6 +311,26 @@ services.
 | 8fo | Graded by Section                                                                      | Standalone    |
 | 8fp | Your Public Website's Address                                                          | Standalone    |
 | 8fq | Write Your Department's History                                                        | Standalone    |
+| 8fr | Keep the Department's Papers                                                           | Standalone    |
+| 8fs | The Trucks and Days That Made Us                                                       | Standalone    |
+| 8ft | Attend 60% of the Drills                                                               | Standalone    |
+| 8fu | See Last Year's Review While You Write This One                                        | Standalone    |
+| 8fv | Let the Course Fill In the Session                                                     | Standalone    |
+| 8fw | Figures on the Form                                                                    | Standalone    |
+| 8fx | Ask Before You Excuse a Meeting                                                        | Standalone    |
+| 8fy | Mandatory For, From Your Ticks                                                         | Standalone    |
+| 8fz | History on Your Website                                                                | Standalone    |
+| 8ga | Your Leave, Beside Your Hours                                                          | Standalone    |
+| 8gb | When a Session You Asked About Moves                                                   | Standalone    |
+| 8gc | Evaluating Shifts With Another Agency                                                  | Standalone    |
+| 8gd | A Compliance Profile for One Position                                                  | Standalone    |
+| 8ge | Every NFC Tag in One List                                                              | Standalone    |
+| 8gf | Declined the Meeting? A Reminder to Ask                                                | Standalone    |
+| 8gg | When Nobody Decides a Meeting Waiver                                                   | Standalone    |
+| 8gh | The Department's Default Voter Rules                                                   | Standalone    |
+| 8gi | An Applicant of Your Own                                                               | Standalone    |
+| 8gj | Prep Work Before Check-In Opens                                                        | Standalone    |
+| 8gk | Reading an Applicant's Follow-up Answers                                               | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

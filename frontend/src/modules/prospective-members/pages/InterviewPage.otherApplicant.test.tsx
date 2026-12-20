@@ -33,7 +33,8 @@ vi.mock('../store/prospectiveMembersStore', () => ({
 }));
 
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: { id: 'user-1', timezone: 'UTC' } }),
+  useAuthStore: (selector: (s: unknown) => unknown) =>
+    selector({ user: { id: 'user-1', timezone: 'UTC' }, checkPermission: () => true }),
 }));
 
 vi.mock('react-hot-toast', () => ({

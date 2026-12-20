@@ -282,6 +282,9 @@ fall short. Certification-style requirements now match records by the stored
 
 ### Types, frequency and targeting
 
+<!-- video: 8ft-attend-a-share-of-drills-vertical.mp4 -->
+<!-- /video -->
+
 A requirement has a `requirement_type` (hours, courses, certification, shifts,
 calls, skills_evaluation, checklist, knowledge_test, evaluated_shifts,
 transports, refusals, evaluated_calls, session_attendance), a `frequency` (annual,
@@ -307,7 +310,8 @@ custom tier such as `senior` can be ticked; a type the requirement already
 carries is always shown. Shift and call requirements return `monthly_counts`
 from `evaluate_requirement_detail` (null for other types), the counterpart of
 `monthly_hours`, with the same leave fields; a target that leave reduces to
-zero reads "Nothing owed (on leave)". Evaluated shifts, transports,
+zero reads "Nothing owed (on leave)" ("(waived)" when a training waiver did
+it, "(on leave and waived)" when both did, since 2026-12-20). Evaluated shifts, transports,
 refusals and _(2026-11-15)_ evaluated calls requirements linked into a program
 with **Link existing** are graded
 from shift evaluations (`load_evaluation_credits`, rules in
@@ -596,6 +600,9 @@ server-computed `can_remove`; see
 <!-- /video -->
 
 <!-- video: 16-training-03-links.mp4 -->
+<!-- /video -->
+
+<!-- video: 8fv-choosing-the-course-vertical.mp4 -->
 <!-- /video -->
 
 **Event attendance is the source of training credit.** A Training event's

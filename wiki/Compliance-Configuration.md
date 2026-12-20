@@ -233,6 +233,7 @@ department.
 | Profile Name, Description              | Labels only (name up to 100 characters)                                                                                                                                                                                                                                |
 | Priority                               | **Higher number wins** when a member matches more than one profile; on a tie the older profile wins, and the editor warns                                                                                                                                              |
 | Applies to Membership Types            | `active`, `probationary`, `administrative`, `life`, `retired`, `honorary`, `associate`, `junior`; none ticked matches every type                                                                                                                                       |
+| Applies to Members Holding a Position  | The member must hold at least one ticked position, as well as a ticked type; none ticked matches any position                                                                                                                                                          |
 | Compliant / At-Risk Threshold Override | Replaces the department value for this group; empty uses the department default. The pair the profile ends up with must keep At-Risk at or below Compliant, counting a department value it inherits; otherwise the save is refused with the same reason _(2026-11-30)_ |
 | Required Training Requirements         | The requirements that grade this group — **only these**                                                                                                                                                                                                                |
 | Optional Requirements                  | Listed on the member's training page, marked Optional; never graded, reminded or counted                                                                                                                                                                               |
@@ -241,6 +242,9 @@ department.
 | Active                                 | Inactive profiles are skipped                                                                                                                                                                                                                                          |
 
 ### How a member's profile is chosen
+
+<!-- video: 8gd-profile-by-position-vertical.mp4 -->
+<!-- /video -->
 
 1. Active profiles are tried from the **highest Priority down**; the first that
    matches is used, and the rest are ignored. Two profiles at the same Priority

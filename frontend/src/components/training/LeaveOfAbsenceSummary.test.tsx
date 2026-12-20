@@ -37,6 +37,11 @@ describe('LeaveOfAbsenceSummary', () => {
     expect(screen.getByText(/Training done during leave still counts/)).toBeInTheDocument();
   });
 
+  it('heads two leaves as Leaves of absence', () => {
+    render(<LeaveOfAbsenceSummary leaves={[leave(), leave({ id: 'loa-2' })]} rule="full_month" />);
+    expect(screen.getByText('Leaves of absence')).toBeInTheDocument();
+  });
+
   it('names a permanent leave as having no end date', () => {
     render(<LeaveOfAbsenceSummary leaves={[leave({ end_date: null })]} rule="full_month" />);
     expect(screen.getByText(/no end date/)).toBeInTheDocument();

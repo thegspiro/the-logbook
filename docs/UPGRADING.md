@@ -229,11 +229,14 @@ department set and the record of which reminders were sent.
   on a requirement. A new daily task, `event_count_reminders` (09:20 in the
   in-process scheduler), sends only in the first seven days of each quarter of
   a requirement's year.
-- **External crontab.** An installation that runs scheduled tasks from its own
-  crontab should add
-  `20 9 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=event_count_reminders`.
-  The header of `backend/app/services/scheduled_tasks.py` does not list this
-  line yet.
+- **External crontab.** The in-process scheduler runs the task with no setup.
+  An installation that triggers tasks itself instead calls
+  `POST /api/v1/scheduled/run-task?task=event_count_reminders` daily at 09:20.
+  That endpoint needs a signed-in System Owner (`system.run_tasks`): a bare
+  `curl` with no session cookie or bearer token is refused with 401 and runs
+  nothing, so a crontab line must send the credentials of a System Owner
+  session. The header of `backend/app/services/scheduled_tasks.py` does not
+  list this task yet.
 
 ### Reimbursement request deadlines (2026-12-19)
 

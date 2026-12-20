@@ -1422,6 +1422,9 @@ with status badges and links.
 
 ### Voter Eligibility Defaults
 
+<!-- video: 8gh-default-voter-rules-vertical.mp4 -->
+<!-- /video -->
+
 Stored in `org.settings.election_eligibility` (`EligibilityDefaults`). Each
 part has a reader, and none of them changes an existing election:
 

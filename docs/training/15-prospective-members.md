@@ -1608,6 +1608,9 @@ sensitive.
 
 ### Reading the answers _(2026-10-29)_
 
+<!-- video: 8gk-follow-up-answers-vertical.mp4 -->
+<!-- /video -->
+
 **On the Interview page.** Select **Interview** in the applicant's drawer. A
 **Follow-up Forms** panel lists each submitted form with its stage and when it
 was submitted, then every answer in the form's order. Choices show their
@@ -1669,6 +1672,9 @@ event that first created the applicant stays with the event's history.
 ---
 
 ## Case Managers and Interviewers _(2026-10-31)_
+
+<!-- video: 8gi-my-applicants-vertical.mp4 -->
+<!-- /video -->
 
 An officer with **manage** can assign members to an applicant as a **case
 manager** or an **interviewer**. The assignment is itself the grant: a board

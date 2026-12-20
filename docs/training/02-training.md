@@ -471,7 +471,9 @@ they add up to it.
 
 **Nothing owed** _(2026-11-14)_. When leave reduces a shift or call target to
 zero, the card reads **Nothing owed (on leave)** and its note ends "so nothing
-is owed for this period", instead of "0/0 shifts". When leave and waivers
+is owed for this period", instead of "0/0 shifts". _(2026-12-20)_ When a
+training waiver, not leave, brought it to zero, it reads **Nothing owed
+(waived)**, and **Nothing owed (on leave and waived)** when both did. When leave and waivers
 excuse **every** month of the period, the card reads **Excused** instead (see
 **Excused for the whole period** under
 [Creating a Waiver](#creating-a-waiver)).
@@ -1938,6 +1940,9 @@ calls on evaluations; neither counts the other's. See
 
 ### Session Attendance — Attend a Share of the Linked Drills _(2026-11-04)_
 
+<!-- video: 8ft-attend-a-share-of-drills-vertical.mp4 -->
+<!-- /video -->
+
 Use a **Session Attendance** requirement when the rule is "attend 60% of the
 department's drills", not a number of hours. It counts sessions, so a two-hour
 drill and a four-hour drill count the same.
@@ -1950,8 +1955,8 @@ drill and a four-hour drill count the same.
    disappears: this type does not read it. (**Required Hours** shows only on an
    **Hours** requirement.)
 3. Enter **Sessions to Attend (%)**, from 1 to 100. It is required; the form
-   refuses to save without it ("Attendance percentage must be set for a session
-   attendance requirement").
+   refuses to save without it ("Enter the share of linked sessions to
+   attend.").
 4. Set the frequency and who it applies to as for any requirement, and save.
 
 **Linking the sessions it counts.** Only sessions linked to the requirement
@@ -2004,8 +2009,11 @@ period:
   member attended anyway, in which case it counts.
 - The member needs the percentage of the sessions charged to them, rounded up:
   60% of 5 sessions is 3, 60% of 4 is 3.
-- With no linked session held yet in the period, or every one excused, the
-  requirement reads met.
+- With no linked session held yet in the period, the requirement is not
+  graded: the member's card reads **No sessions held yet** and "Not graded
+  until a session is held".
+- With every session excused, it counts as met but reads **Excused for the
+  whole period** rather than met, on the card and in the Compliance Matrix.
 
 The Compliance Matrix describes the requirement as, for example, "60% of
 sessions", and counts a member's progress in sessions.
@@ -2956,6 +2964,9 @@ Voiding either record anywhere else also takes the pair off the list.
 
 ### Choosing the Course _(2026-11-11)_
 
+<!-- video: 8fv-choosing-the-course-vertical.mp4 -->
+<!-- /video -->
+
 The course is optional. On **Training Info**, under **Course**, choose one of
 three:
 
@@ -3051,6 +3062,9 @@ and attendance links included.
 
 ### Mandatory for, suggested from the ticks _(2026-11-11)_
 
+<!-- video: 8fy-mandatory-from-the-ticks-vertical.mp4 -->
+<!-- /video -->
+
 Ticking requirements under **Counts toward attendance** suggests who the
 session is mandatory for, on the **Settings** step:
 
@@ -3060,7 +3074,10 @@ session is mandatory for, on the **Settings** step:
 - A requirement no member type stands for — one for administrative or honorary
   members, a membership type with no tier on your ladder, or one scoped only by
   rank or position — is named in the note with the reason, and adds nothing.
-  If nothing ticked maps, **Mandatory for** is left as it was.
+  So is one that grades no member at all: a requirement with no member
+  categories, ranks or positions set, or one that is no longer active.
+  If nothing ticked maps, **Mandatory for** is left as it was, and the note
+  saying it was not pre-filled sits above **Mandatory for** instead of under it.
 - Ticking requirements never ticks **Mandatory attendance** itself. The
   suggestion is written in when it is ticked, or the moment you tick it.
 - Once you change **Mandatory for** yourself, the ticks stop changing it.
@@ -3340,8 +3357,13 @@ the same rules, so their figures agree:
 
 ### Scoping a Compliance Profile by Position _(2026-10-29)_
 
-**Who can do this:** officers who can change the department's settings, or who
-hold "Manage compliance records".
+<!-- video: 8gd-profile-by-position-vertical.mp4 -->
+<!-- /video -->
+
+**Who can do this:** officers who hold "Manage compliance records", or who can
+change the department's settings and also hold "Manage training records". The
+settings permission alone saves profiles but cannot open the page to reach
+them.
 
 A compliance profile can be limited to the members who hold a particular
 position, not only to membership types. Use it when two groups share a class
@@ -3457,6 +3479,9 @@ like any other training, and the monthly hours show it under the month's
 **Leave** label, so the leave and the hours are both on the record.
 
 ### Where leave shows beside training hours _(2026-11-02)_
+
+<!-- video: 8ga-leave-beside-training-hours-vertical.mp4 -->
+<!-- /video -->
 
 - **My Training** — each requirement card the leave reduced has a blue note,
   "Adjusted for 3 months on leave" (or "… waived months" where a training
@@ -4414,6 +4439,9 @@ more information**, type your question and select **Ask the member**.
   being cancelled.
 
 ### When a session you asked about is moved _(2026-11-13)_
+
+<!-- video: 8gb-when-a-session-moves-vertical.mp4 -->
+<!-- /video -->
 
 If a training session moves to a new start — its date or start time is edited,
 its series is edited from that session on, or it is postponed — a request to be
@@ -5430,6 +5458,9 @@ you had opened on the old form, so the new form starts with only the comments
 it requires open.
 
 ### Shifts on an outside agency's unit _(2026-11-02)_
+
+<!-- video: 8gc-outside-agency-evaluations-vertical.mp4 -->
+<!-- /video -->
 
 A member in a training program can ride another department's unit — an
 internship on a neighbouring agency's ambulance, say — and log it under
@@ -7798,17 +7829,22 @@ nobody named follows its position.
 
 ### The last review _(2026-11-20)_
 
+<!-- video: 8fu-the-last-review-vertical.mp4 -->
+<!-- /video -->
+
 When a member has an earlier finalized evaluation on the same form (any
 version) for a period that ended before this one began, the evaluation page
-shows a **Last review** card beside the steps: that review's period, its
-overall grade and each section's grade as they stood (the evaluator's where
-they changed the calculated one), and the text of its goals under **Goals set
-then**, so this year's review can say whether they were met. **Open the last
+shows a **Last review** card beside the steps (under them on a phone): that
+review's period, its overall grade and each section's grade as they stood (the
+evaluator's where they changed the calculated one), and each of its goals with
+its target date under **Goals set then**, so this year's review can say
+whether they were met. **Open the last
 review** opens it.
 
-You see the card only if you could open that earlier review yourself. An
-evaluator who is not allowed to read last year's review (because someone else
-wrote it and they do not hold `evaluations.view_all`) does not get it. The card
+You see the card only if you could open that earlier review yourself, by the
+same rules as opening it. For example, an evaluator who did not
+write last year's review and does not hold `evaluations.view_all` usually does
+not get it. The card
 is not printed on the PDF, which records this review alone.
 
 ![The Last review card shows the previous period and grades, a goal with its target date, and Open the last review](../../wiki/images/evaluations-last-review.png)
@@ -8020,6 +8056,9 @@ has a target, and the PDF prints them the same way.
 ![Two goals with target dates and the Add a goal button](./images/02-165-evaluation-goals-list.png)
 
 ### Figures on the form _(2026-11-14)_
+
+<!-- video: 8fw-figures-on-the-form-vertical.mp4 -->
+<!-- /video -->
 
 When you build a template, an item's **Data shown with this item** list is
 grouped by area: Training, Business meetings, Events, Shifts, Calls,

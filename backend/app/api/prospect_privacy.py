@@ -197,8 +197,11 @@ async def block_self_interview_access(
         return
 
     owner_id = await db.scalar(
-        select(ProspectInterview.prospect_id).where(
-            ProspectInterview.id == normalize_prospect_id(raw_id)
+        select(ProspectInterview.prospect_id)
+        .join(ProspectiveMember, ProspectInterview.prospect_id == ProspectiveMember.id)
+        .where(
+            ProspectInterview.id == normalize_prospect_id(raw_id),
+            ProspectiveMember.organization_id == current_user.organization_id,
         )
     )
     if owner_id is None:

@@ -203,8 +203,13 @@ export const SectionPageHeader: React.FC<SectionPageHeaderProps> = ({
   // where an officer opened Programs from, not a page within Programs.
   const hubInsideSection = Boolean(active && underHub?.startsWith(`${active.path}/`));
   const leading = hubInsideSection ? [...sectionCrumbs, ...hubCrumbs] : [...hubCrumbs, ...sectionCrumbs];
+  // A parent crumb that is the section (or hub) already leading the trail
+  // would name the same page twice: a waiver request's "Waiver requests"
+  // parent is the Governance section it sits under.
+  const leadingPaths = new Set(leading.map((crumb) => crumb.path));
+  const parents = parentCrumbs?.filter((crumb) => !crumb.path || !leadingPaths.has(crumb.path));
   const trail: BreadcrumbItem[] =
-    leading.length > 0 ? [...leading, ...(parentCrumbs ?? []), ...(pageLabel ? [{ label: pageLabel }] : [])] : [];
+    leading.length > 0 ? [...leading, ...(parents ?? []), ...(pageLabel ? [{ label: pageLabel }] : [])] : [];
   const hideTitle = titleInStrip && items.length >= 2 && active !== undefined && isSectionPage(active, pathname);
 
   if (adminHeader && typeof title === 'string') {
@@ -212,7 +217,7 @@ export const SectionPageHeader: React.FC<SectionPageHeaderProps> = ({
     // where it sits (`underHub`, `parentCrumbs`); the URL cannot — it reads
     // /inventory/storage-areas, not Inventory › Inventory Administration. The
     // trail stops at the parent either way: the <h1> below names this page.
-    const adminTrail = underHub || parentCrumbs ? [...leading, ...(parentCrumbs ?? [])] : undefined;
+    const adminTrail = underHub || parentCrumbs ? [...leading, ...(parents ?? [])] : undefined;
     return (
       <div>
         {/* Without a hub or a parent, the URL-generated trail, ending at the

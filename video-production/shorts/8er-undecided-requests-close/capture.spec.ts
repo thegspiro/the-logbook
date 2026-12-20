@@ -484,7 +484,7 @@ test('capture 8er-undecided-requests-close', async ({ page }) => {
   const { email: mail, notice } = closed();
   const sentence =
     `Your request to be excused from "${TITLE}" on ${SESSION_LABEL} was not decided within seven days ` +
-    'of the session and has closed; the session counts as missed.';
+    'of the training session and has closed; the training session counts as missed.';
   expect(mail.to).toEqual([MEMBER.email]);
   expect(mail.subject).toBe(`Waiver request closed — ${TITLE}`);
   expect(notice).toEqual({ subject: mail.subject, message: sentence });
@@ -570,7 +570,7 @@ test('capture 8er-undecided-requests-close', async ({ page }) => {
         const headers = page.getByRole('region', { name: 'Message headers' });
         await expect(headers.getByRole('heading', { name: mail.subject })).toBeVisible();
         await page.waitForTimeout(1500);
-        const body = page.getByText(/was not decided within seven days of the session/).last();
+        const body = page.getByText(/was not decided within seven days of the training session/).last();
         await centre(page, body);
         await page.waitForTimeout(2000);
         await expect(page.getByRole('link', { name: 'View Request' })).toBeVisible();

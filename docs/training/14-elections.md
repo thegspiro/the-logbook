@@ -2184,6 +2184,9 @@ _(2026-11-15; it was a gear button)_. Election Settings has six sections.
 
 ### Voter Eligibility _(2026-10-29)_
 
+<!-- video: 8gh-default-voter-rules-vertical.mp4 -->
+<!-- /video -->
+
 The department's default voter rules. Each new election copies them when it
 is created, and can change its own copy until voting opens. Changing them here
 never changes an election that already exists. Each change saves as you make

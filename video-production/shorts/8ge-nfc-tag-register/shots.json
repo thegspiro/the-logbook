@@ -1,0 +1,49 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GE",
+  "title": "Every NFC Tag in One List",
+  "callout": "Inventory Administration → NFC Tag Register",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A tag on the wrong coat, or one lost in the bay? Open Inventory Administration, then the NFC Tag Register.",
+      "speak": "A tag on the wrong coat, or one lost in the bay? Open Inventory Administration, then the N F C Tag Register.",
+      "caption": "NFC Tag Register"
+    },
+    {
+      "id": "rows",
+      "say": "Every linked tag is listed: on an item, a storage area or a compartment. Each shows what it names and, for item tags, the last time staff tapped it.",
+      "caption": "What it names, and the last tap"
+    },
+    {
+      "id": "lost",
+      "say": "Tap Mark lost on one tag, or tick several and use the bar above the list.",
+      "caption": "Mark lost or Mark found"
+    },
+    {
+      "id": "move",
+      "say": "Move puts a tag on another target of the same kind, like another coat.",
+      "caption": "Move: same kind only"
+    },
+    {
+      "id": "unlink",
+      "say": "Unlink asks you first. The tag isn't erased, so it can be linked again elsewhere.",
+      "caption": "Unlink, after a confirmation"
+    },
+    {
+      "id": "csv",
+      "say": "Filter to lost tags, then tap CSV to download the filtered list.",
+      "speak": "Filter to lost tags, then tap C S V to download the filtered list.",
+      "caption": "Download the filtered list"
+    },
+    {
+      "id": "scope",
+      "say": "Checklist managers can open the register too, but see only compartment tags.",
+      "caption": "Checklist managers: compartments only"
+    }
+  ]
+}

@@ -521,6 +521,9 @@ For each field you can set:
 
 ### Sensitive fields _(2026-10-26)_
 
+<!-- video: 07-secretary-06-documents.mp4 -->
+<!-- /video -->
+
 Some questions need more protection than the rest of the form: criminal
 history, driving record or medical history, for example. Tick **Sensitive**
 under **Required** in the field's settings, then select **Update Field** (or
@@ -746,6 +749,9 @@ form afterwards.
 > settings. A form with no such problem publishes straight away.
 
 ### Embedding a form on your website _(2026-10-25)_
+
+<!-- video: 07-secretary-06-documents.mp4 -->
+<!-- /video -->
 
 If your department already has a website, a public form can sit **inside one
 of its pages** instead of sending visitors to The Logbook. Two switches are

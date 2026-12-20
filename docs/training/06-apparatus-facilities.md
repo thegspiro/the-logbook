@@ -828,6 +828,9 @@ For setup, see
 
 ### Card Readers: Seeing Where Cards Were Tapped _(2026-10-25)_
 
+<!-- video: 8eq-who-tapped-a-card-vertical.mp4 -->
+<!-- /video -->
+
 **Locations → Card Readers** (`/locations/card-readers`) lists every active room
 with its **Badge check-in** switch and its kiosk taps over the last 7 days:
 taps, refusals and the last tap. Select a room to see its recent taps. Other

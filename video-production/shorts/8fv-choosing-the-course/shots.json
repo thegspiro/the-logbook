@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FV",
+  "title": "Let the Course Fill In the Session",
+  "callout": "Create Event → Training Info → Course",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "On the Training Info step, under Course, there are three choices. No course yet is the default.",
+      "caption": "Training Info → Course"
+    },
+    {
+      "id": "library",
+      "say": "Choose From the Course Library, then pick the course from the list.",
+      "caption": "From the Course Library"
+    },
+    {
+      "id": "card",
+      "say": "A card shows what the course brought with it: its code, type, credit hours, expiry and instructor.",
+      "caption": "The card shows what it took"
+    },
+    {
+      "id": "fields",
+      "say": "Below, the training type, lead instructor and credit hours are filled in, and you can change them. A course saved with only a duration counts as that many hours.",
+      "caption": "Filled in from the course"
+    },
+    {
+      "id": "cert",
+      "say": "The course expires, so this training issues a certification, good for twenty four months.",
+      "caption": "Expiration: 24 months"
+    },
+    {
+      "id": "settings",
+      "say": "On the Settings step, the maximum attendees came from the course too.",
+      "caption": "Max Attendees: from the course"
+    },
+    {
+      "id": "create",
+      "say": "Review names the course. Tap the Create Event button.",
+      "caption": "Create Event"
+    },
+    {
+      "id": "page",
+      "say": "The event's training details name the course, so members' records are filed under it.",
+      "caption": "Records filed under the course"
+    }
+  ]
+}

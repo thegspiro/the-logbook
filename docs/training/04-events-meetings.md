@@ -1085,6 +1085,10 @@ event's end. Select **Use the scheduled end** (or set a time) for someone who
 left without tapping out: that time is saved as their check-out, so an event
 that ran late does not credit them past it.
 
+_(2026-12-20)_ For a member who did tap out, clearing a corrected check-out
+does not credit them to the end: their own tap is credited again, and the box
+says "Left empty, the check-out they tapped is credited."
+
 #### Members who check in early
 
 Check-in usually opens an hour before the event. So a member can tap their ID
@@ -3863,6 +3867,9 @@ recorded in the audit log.
 
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
 
+<!-- video: 8fx-meeting-waiver-more-info-vertical.mp4 -->
+<!-- /video -->
+
 Members can ask to be excused from a **business meeting** the same way they ask
 to be excused from a training session. The screens are the training ones,
 working on the meeting policy.
@@ -3966,6 +3973,9 @@ to confirm a moved meeting before withdrawing the series.
 ![A business meeting's page with the member's pending series request: the waiver card with Withdraw request and Withdraw all 3](./images/04-191-meeting-withdraw-all-series.png)
 
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
+
+<!-- video: 8fx-meeting-waiver-more-info-vertical.mp4 -->
+<!-- /video -->
 
 Whoever decides a member's request to be excused from a business meeting can
 ask the member a question first, as on training requests (see
@@ -4096,6 +4106,9 @@ that counts** in
 
 ### A reminder when you declined a meeting and have not asked _(2026-11-30)_
 
+<!-- video: 8gf-declined-meeting-reminder-vertical.mp4 -->
+<!-- /video -->
+
 A member whose RSVP to a business meeting says **Not going**, and who could
 still ask to be excused, is reminded 24 hours before requests for that meeting
 close, or within 15 minutes of a later decline while requests are still open:
@@ -4119,6 +4132,9 @@ waiver policy is off. It never repeats the RSVP note.
 ![The meeting waiver reminder email shows the deadline in the subject and an Ask to Be Excused button](./images/04-139-meeting-decline-reminder-email.png)
 
 ### Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
+
+<!-- video: 8gg-meeting-waiver-closes-vertical.mp4 -->
+<!-- /video -->
 
 A member's request to be excused from a business meeting that nobody has
 approved or denied by the end of the seventh day after the meeting (in your

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GI",
+  "title": "An Applicant of Your Own",
+  "callout": "Menu → My Applicants",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "assign",
+      "say": "An officer opens an applicant and, under Assigned, makes a member their case manager. That assignment is all the member needs.",
+      "caption": "Assigned → Case manager"
+    },
+    {
+      "id": "menu",
+      "say": "With no recruitment permission, the member now finds My Applicants in their menu.",
+      "caption": "Menu → My Applicants"
+    },
+    {
+      "id": "list",
+      "say": "It lists each applicant they're assigned to, with their role: case manager, or interviewer.",
+      "caption": "Case manager · Interviewer"
+    },
+    {
+      "id": "work",
+      "say": "A case manager works the applicant: documents, checklists, and the buttons to advance, skip, or move back.",
+      "caption": "Advance, skip, move back"
+    },
+    {
+      "id": "withheld",
+      "say": "There's no Hold or Reject, and no way to assign anyone. Those stay with the officers.",
+      "caption": "No Hold, no Reject"
+    },
+    {
+      "id": "withdraw",
+      "say": "They can withdraw an application. Tap the Withdraw button, then Confirm Withdraw.",
+      "caption": "Withdraw → Confirm Withdraw"
+    },
+    {
+      "id": "interviewer",
+      "say": "An interviewer opens the Interview page and logs their own interview, without seeing anyone else's.",
+      "caption": "Interviewer: their own interview"
+    }
+  ]
+}

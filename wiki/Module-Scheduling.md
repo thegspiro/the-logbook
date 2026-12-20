@@ -666,6 +666,9 @@ call-tracking mode):
 
 ### Pre-shift work
 
+<!-- video: 8gj-pre-shift-work-vertical.mp4 -->
+<!-- /video -->
+
 A member who scans the vehicle before check-in opens can time prep work — an
 early equipment check, for example — against one of their upcoming shifts. They
 start a session (`POST /scheduling/pre-shift-work`) and end it with an optional

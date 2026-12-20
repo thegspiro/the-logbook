@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GK",
+  "title": "Reading an Applicant's Follow-up Answers",
+  "callout": "Drawer → Interview → Follow-up Forms",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "drawer",
+      "say": "Open an applicant, and Follow-up Forms shows each form sent and where it stands. This one is submitted.",
+      "caption": "Drawer → Follow-up Forms"
+    },
+    {
+      "id": "reminders",
+      "say": "This one is still out. Two of its three reminders have gone, each a week after the last contact.",
+      "caption": "Reminders: 2 of 3"
+    },
+    {
+      "id": "panel",
+      "say": "To read the answers, tap Interview. The Follow-up Forms panel lists each submitted form, its stage, and when it came in.",
+      "caption": "Interview → Follow-up Forms"
+    },
+    {
+      "id": "answers",
+      "say": "The answers follow the form's order. A choice shows its label, not a stored code.",
+      "caption": "Answers in the form's order"
+    },
+    {
+      "id": "withheld",
+      "say": "A question marked sensitive is withheld unless you may view sensitive answers, so it is never mistaken for a blank.",
+      "caption": "Sensitive: withheld"
+    },
+    {
+      "id": "blank",
+      "say": "A question left blank reads no answer. And a signature simply reads Signed.",
+      "caption": "(no answer) · Signed"
+    }
+  ]
+}
