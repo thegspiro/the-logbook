@@ -151,6 +151,9 @@ documents**, the arrows to reorder, and **Show to members** to share it.
 
 ## Documents _(2026-11-14)_
 
+<!-- video: 8fr-history-documents-vertical.mp4 -->
+<!-- /video -->
+
 **Documents** holds letters, minutes, clippings and other papers. Each has a
 **document type**, author or sender, recipient and an optional
 transcription. Filter by type and decade, and search the text.
@@ -174,6 +177,9 @@ transcription. Filter by type and decade, and search the text.
   are found only through its transcription: there is no text recognition.
 
 ## Apparatus _(2026-11-21)_
+
+<!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+<!-- /video -->
 
 **Apparatus** catalogues the department's engines and trucks, past and
 present. These are History's own records, so the archive works with the
@@ -231,6 +237,9 @@ photo or document is left out. Merging two person records moves their event
 links.
 
 ## Timeline _(2026-11-21)_
+
+<!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+<!-- /video -->
 
 **Timeline** shows events and milestones by decade, newest decade open; open
 another to load it. Milestones are read from the records each time, so

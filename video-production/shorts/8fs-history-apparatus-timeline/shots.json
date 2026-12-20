@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FS",
+  "title": "The Trucks and Days That Made Us",
+  "callout": "History → Apparatus, Events, Timeline",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Every engine and truck your department has ever run can have a record. In History, tap Apparatus.",
+      "caption": "History → Apparatus"
+    },
+    {
+      "id": "fleet",
+      "say": "Tap Add an apparatus. If you use the Apparatus module, Start from a truck in the fleet copies one truck's details, once.",
+      "caption": "Start from a truck in the fleet"
+    },
+    {
+      "id": "details",
+      "say": "Or fill it in yourself. Only the name is required. Add the years it went into and out of service.",
+      "caption": "Only the name is required"
+    },
+    {
+      "id": "units",
+      "say": "Under Unit numbers, add each number it carried, with its station and the years it began and ended.",
+      "caption": "Unit numbers: Station, From, To"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Add apparatus button. It starts as a draft, with a timeline of its own.",
+      "caption": "It starts as a draft"
+    },
+    {
+      "id": "event",
+      "say": "Under Events, tap Add an event. Only the title and the date it began are required.",
+      "caption": "Title and Began are required"
+    },
+    {
+      "id": "link",
+      "say": "Under Apparatus, search for the truck to link it. Then tap the Add event button.",
+      "caption": "Link the truck"
+    },
+    {
+      "id": "timeline",
+      "say": "The Timeline shows events by decade, with milestones like a truck going into or out of service.",
+      "caption": "Events and milestones by decade"
+    }
+  ]
+}

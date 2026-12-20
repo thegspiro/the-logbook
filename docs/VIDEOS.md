@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-358 videos, 1 with a link.
+360 videos, 1 with a link.
 
 ## Generated so far
 
@@ -264,6 +264,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8fo-grading-by-section-vertical.mp4`: Graded by Section
 - [ ] `8fp-website-address-vertical.mp4`: Your Public Website's Address
 - [ ] `8fq-articles-vertical.mp4`: Write Your Department's History
+- [ ] `8fr-history-documents-vertical.mp4`: Keep the Department's Papers
+- [ ] `8fs-history-apparatus-timeline-vertical.mp4`: The Trucks and Days That Made Us
 - [ ] `8g-two-factor-vertical.mp4`: Turn On Two-Factor
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
@@ -1094,6 +1096,13 @@ YouTube link; an empty one is still to upload.
 - `8fq-articles-vertical.mp4`: Write Your Department's History
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Articles _(2026-11-23)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Articles _(2026-11-23)_
+- `8fr-history-documents-vertical.mp4`: Keep the Department's Papers
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Documents _(2026-11-14)_
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Documents _(2026-11-14)_
+- `8fs-history-apparatus-timeline-vertical.mp4`: The Trucks and Days That Made Us
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Events, Apparatus and the Timeline _(2026-11-21)_
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Apparatus _(2026-11-21)_
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Timeline _(2026-11-21)_
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)

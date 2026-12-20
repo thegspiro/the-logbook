@@ -3344,6 +3344,30 @@
       "heading": "## Articles _(2026-11-23)_"
     }
   ],
+  "8fr-history-documents": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Documents _(2026-11-14)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Documents _(2026-11-14)_"
+    }
+  ],
+  "8fs-history-apparatus-timeline": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Events, Apparatus and the Timeline _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Apparatus _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Timeline _(2026-11-21)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

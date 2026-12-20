@@ -10681,3 +10681,215 @@ so the photo is chosen from the three offered. Not shown: **Subtitle**,
 and a download itself (no file is made on camera). No QR code, phone number
 or URL is on screen. Narration runs about 49 seconds, 54 with the end
 card.]**
+
+## SHORT 8FR: Keep the Department's Papers
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (handbook: Membership, Documents, 2026-11-14)
+**Audience:** Department historians, anyone holding `history.manage`
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Department History** on a phone; **Documents** in the
+sections list is tapped, and **Documents** shows three papers with their
+first-page previews: minutes, a newspaper clipping and a certificate.]**
+
+> "Your archive can keep the department's letters, minutes and clippings. In
+> History, tap Documents."
+
+**[0:06 — SCREEN: **Upload** → **Upload Documents**; the **Files** card
+reads "Up to 25 at a time: PDFs, or scans as JPEG, PNG or WebP, up to 50 MB
+each. Convert Word and other files to PDF first."]**
+
+> "Tap Upload. Add PDFs or scanned images, up to fifty megabytes each and
+> twenty-five at a time."
+
+**[0:12 — SCREEN: **Choose files** is given four files at once; in the queue
+the scanned letter and two PDFs of minutes read **Ready**, and "Annual dinner
+programme.docx" reads "Convert Word files to PDF first".]**
+
+> "A Word file is refused straight away. Save it as a PDF first."
+
+**[0:17 — SCREEN: **Catalogue for every file**, **Title** left empty with
+its hint "Leave blank and each file is titled with its own name."; **Upload
+3 files**; the queue marks two **Uploaded**, and "Minutes, April 1931.pdf"
+reads "This PDF is password-protected. Remove the password and upload it
+again".]**
+
+> "Leave the title blank, and each file keeps its own name. A PDF that needs a
+> password to open is refused too."
+
+**[0:25 — SCREEN: The letter's **Uploaded** link opens its page with a
+**Draft** badge; **Edit**; **Type** set to Letter, **Date** "Year only"
+1931, **Author or sender** and **Recipient** typed.]**
+
+> "Each file is now a draft. Open one, tap Edit, and fill in the type, the
+> date, who wrote it and to whom."
+
+**[0:35 — SCREEN: **Transcription** typed, its hint "The typed text of a
+handwritten or scanned page. It is searchable…"; **Save**; the toast
+"Saved", back on the page.]**
+
+> "Words in a scan are not searched, so type a transcription. Then tap Save."
+
+**[0:41 — SCREEN: **Publication** → **Publish to members**; the toast
+"Published to members".]**
+
+> "When it's ready, tap the Publish to members button."
+
+**[0:45 — SCREEN: The page's head reads **Published to members**; the scan
+and the **Open full size** button under it.]**
+
+> "Members tap Open full size to read a cleaned copy, with hidden details
+> removed."
+
+**Production:** new footage
+(`frontend/src/modules/history/pages/HistoryDocumentsPage.tsx`,
+`HistoryDocumentUploadPage.tsx`, `HistoryDocumentPage.tsx`,
+`HistoryDocumentEditPage.tsx`, `components/DocumentCatalogueFields.tsx`,
+`components/DocumentDetails.tsx`, `hooks/useUploadQueue.ts` and
+`utils/documentCatalogue.ts`). Uploading and editing need `history.manage`;
+publishing needs `history.publish`. The browser refuses a Word file, any
+other type and anything over 50 MB before sending it (`documentPrecheck`),
+and takes the first 25 files of a pick; the server checks type and size
+again (`DOCUMENT_RULES`) and refuses a PDF that needs a password to open
+(`history_document_files`). Each file is its own `POST /history/documents`
+(multipart: `file`, `catalogue` as JSON, one `batch_id` for the batch), and
+a blank title becomes the file's name without its extension
+(`default_title`). **Save** sends `PATCH /history/documents/{id}` with every
+catalogue field, a blank one as `null` (`documentCatalogueForUpdate`).
+**Open full size** (**Open the PDF** for a PDF) opens
+`/history/documents/{id}/view`, the cleaned copy, in a new tab; only
+`history.manage` gets **Original**.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fr-history-documents`). A
+historian holding `history.view`, `history.manage` and `history.publish`,
+three invented papers in the list and four invented files: "Letter to the
+council, 1931.jpg", "Minutes, March 1931.pdf", "Minutes, April
+1931.pdf" and "Annual dinner programme.docx". The scans and previews are
+drawings served as SVG with wavy strokes for words, so nothing on them is
+legible. The capture reads each multipart upload and asserts three requests
+in order (the Word file never sent), each with its own file name and type,
+the catalogue `{taken_date_precision: "year", taken_date_circa: false,
+tag_member_ids: []}` and one shared batch id; the April minutes are
+answered with the server's own password refusal. It asserts the whole
+`PATCH` body (type, `1931-01-01` at year precision, author, recipient,
+transcription, every other field `null`, `edit_kind: "minor"`) and the
+publish body `{level: "members"}`. Narration was cut from the plan to keep
+the short under a minute: the file types are named in the caption rather
+than read out, and the closing line no longer lists what the cleaned copy
+loses (scripts, attachments, location data). Not shown: the **Catalogue for
+every file** and **People in every file** fields filled in for a batch,
+tagging people, search, the **Original** download, public clearance, and
+the new tab itself. No QR code, phone number or URL is on screen. Narration
+runs about 42 seconds, 55 with the end card.]**
+
+---
+
+## SHORT 8FS: The Trucks and Days That Made Us
+
+**Length:** 64 seconds
+**Extracted From:** Standalone (handbook: Membership, Events, Apparatus and
+the Timeline, 2026-11-21)
+**Audience:** Department historians, anyone holding `history.manage`
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Department History** on a phone; **Apparatus** in the
+sections list is tapped, and **Historical apparatus** lists three old
+trucks.]**
+
+> "Every engine and truck your department has ever run can have a record. In
+> History, tap Apparatus."
+
+**[0:06 — SCREEN: **Add an apparatus**; the **Start from a truck in the
+fleet** card with its note ("Copies its name, type, year, make, model,
+figures, unit number, in-service date and disposal once. Nothing syncs
+afterwards…"), its **Truck** list and **Start record**.]**
+
+> "Tap Add an apparatus. If you use the Apparatus module, Start from a truck
+> in the fleet copies one truck's details, once."
+
+**[0:15 — SCREEN: **Name** "1958 Westbrook pumper"; **Into service** 1958
+and **Out of service** 1983, both **Year only**.]**
+
+> "Or fill it in yourself. Only the name is required. Add the years it went
+> into and out of service."
+
+**[0:22 — SCREEN: **Unit numbers** → **Add a unit number**; **Unit number
+1** filled with "Engine 3", **Station** Central Station, **From** 1958, **To**
+1971.]**
+
+> "Under Unit numbers, add each number it carried, with its station and the
+> years it began and ended."
+
+**[0:31 — SCREEN: **Add apparatus**; the toast "Apparatus added as a draft",
+the record's page with its **Draft** badge, and its **Timeline**: entered
+service, **Became Engine 3** (Central Station), left service.]**
+
+> "Tap the Add apparatus button. It starts as a draft, with a timeline of its
+> own."
+
+**[0:39 — SCREEN: **Events**; **Add an event**; **Title** "Mill Street
+lumber yard fire" and **Began** August 14, 1962 (**Exact day**).]**
+
+> "Under Events, tap Add an event. Only the title and the date it began are
+> required."
+
+**[0:45 — SCREEN: **Apparatus** → **Add an apparatus**; "Westbrook" typed,
+the truck offered as "1958 Westbrook pumper (Engine 3 · 1958–1983)" and
+chosen; **Add event**.]**
+
+> "Under Apparatus, search for the truck to link it. Then tap the Add event
+> button."
+
+**[0:53 — SCREEN: **Timeline**, its filters (**Event type**, **Show
+milestones as well as events**, the **Milestones** boxes) and the decades,
+the 1980s open with "1958 Westbrook pumper left service"; the **1960s** are
+opened to show "1931 Hartwell pumper left service" and the new fire with its
+**Draft** badge.]**
+
+> "The Timeline shows events by decade, with milestones like a truck going
+> into or out of service."
+
+**Production:** new footage
+(`frontend/src/modules/history/pages/HistoryApparatusListPage.tsx`,
+`HistoryApparatusFormPage.tsx`, `HistoryApparatusPage.tsx`,
+`HistoryEventsPage.tsx`, `HistoryEventFormPage.tsx` and
+`HistoryTimelinePage.tsx`, with `components/DesignationsEditor.tsx` and
+`ApparatusPicker.tsx`). Adding either record needs `history.manage`. **Start
+from a truck in the fleet** shows only with the Apparatus module on and at
+least one truck offered by `GET /history/apparatus/fleet-options`;
+`create_from_fleet` in `backend/app/services/history_apparatus_service.py`
+copies the name, type, year, make, model, body builder, pump, tank and ladder
+figures, the in-service date, the disposal and the unit number (with the
+truck's station) once, and nothing else. **Add apparatus** sends
+`POST /history/apparatus` (`apparatusForCreate`), blanks left out. **Add
+event** refuses a missing title or start date and sends `POST /history/events`
+(`eventForCreate`) with every link list. The apparatus picker searches
+`GET /history/apparatus?search=…&limit=10` from the first letter. The
+timeline's labels and order are `history_timeline_service.py`'s: "… entered
+service", "… left service" with the disposal as its detail, "Became …" for a
+unit number on the truck's own timeline only, the newest decade opened
+first, and drafts sent to the archive's keepers with a **Draft** badge.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fs-history-apparatus-timeline`).
+Three invented trucks (1931 Hartwell pumper, 1949 Dalton ladder truck, 1988
+Ridgeline tanker), invented stations and events, a historian holding
+`history.view`, `history.manage` and `history.publish`, and the Apparatus
+module on with one fleet truck ("Engine 5 · 2006 Example Coach pumper")
+offered. The fleet card is narrated and shown but not used, so the form can
+show **Unit numbers**. The capture asserts the whole apparatus create body
+(the name, the two year-only dates, disposition `unknown`, and one
+designation with its station and From/To), the picker's query
+(`search=Westbrook`, `limit=10`), the whole event create body (title,
+`1962-08-14` at day precision, `apparatus_ids` holding the new truck, three
+empty link lists) and the timeline's `kinds` (`event` and all six
+milestones). Cut from the plan to keep the short near a minute: **Type**,
+**What became of it** and the event's **Type** (so the timeline entry shows
+no type), **People**, and a second unit number. The moves from the apparatus
+page to **Events**, and from the event page to **Timeline**, are made off
+camera; in the app they go through the History overview's **Events** and
+**Timeline** cards, which the hook shows. The
+**Name** box's own placeholder, "1924 Ahrens-Fox pumper", names a real maker;
+it is the app's text and is on screen for the fleet shot. No QR code, phone
+number or URL is on screen. Narration runs about 46 seconds; the short
+runs 64 with the actions and the end card.]**

@@ -3951,6 +3951,9 @@ list and submit the record again.
 
 ### Documents _(2026-11-14)_
 
+<!-- video: 8fr-history-documents-vertical.mp4 -->
+<!-- /video -->
+
 **Documents** keeps the department's papers: letters, minutes, newspaper
 clippings, certificates, programmes and reports. Members read the published
 ones; adding and editing needs `history.manage`.
@@ -3996,6 +3999,9 @@ See the [History wiki page](../../wiki/Module-History.md) and
 [`HISTORY_MODULE.md`](../HISTORY_MODULE.md).
 
 ### Events, Apparatus and the Timeline _(2026-11-21)_
+
+<!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+<!-- /video -->
 
 **Apparatus** catalogues the department's engines and trucks, past and
 present. Select **Add an apparatus**; only **Name** is required. Under

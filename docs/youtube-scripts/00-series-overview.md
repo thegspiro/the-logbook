@@ -311,6 +311,8 @@ services.
 | 8fo | Graded by Section                                                                      | Standalone    |
 | 8fp | Your Public Website's Address                                                          | Standalone    |
 | 8fq | Write Your Department's History                                                        | Standalone    |
+| 8fr | Keep the Department's Papers                                                           | Standalone    |
+| 8fs | The Trucks and Days That Made Us                                                       | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
