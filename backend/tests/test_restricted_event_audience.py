@@ -1838,3 +1838,56 @@ class TestAdminHoursHideRestrictedTitles:
         assert BOARD_MEETING not in text
         assert PRIVATE_MEETING_TITLE in text
         assert OPEN_DRILL in text
+
+
+class TestHeldSessionsIgnoreWhoIsReading:
+    async def test_an_outsider_counts_the_same_held_sessions(
+        self, db_session, department
+    ):
+        from app.models.training import (
+            RequirementFrequency,
+            RequirementSource,
+            RequirementType,
+            TrainingRequirement,
+            TrainingSession,
+            TrainingSessionRequirement,
+            TrainingType,
+        )
+        from app.services.training_compliance import load_held_sessions
+
+        requirement = TrainingRequirement(
+            organization_id=department.org_id,
+            name="Board orientation sessions",
+            requirement_type=RequirementType.SESSION_ATTENDANCE,
+            source=RequirementSource.DEPARTMENT,
+            frequency=RequirementFrequency.ANNUAL,
+            required_attendance_pct=100,
+        )
+        session = TrainingSession(
+            organization_id=department.org_id,
+            event_id=department.restricted_id,
+            course_name="Board orientation",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            credit_hours=1.0,
+            is_finalized=True,
+        )
+        db_session.add_all([requirement, session])
+        await db_session.flush()
+        db_session.add(
+            TrainingSessionRequirement(
+                organization_id=department.org_id,
+                session_id=session.id,
+                requirement_id=requirement.id,
+            )
+        )
+        await db_session.flush()
+
+        outsider = _caller(department.org_id, department.people["outsider"])
+        with as_viewer(outsider):
+            held = await load_held_sessions(
+                db_session, department.org_id, [requirement]
+            )
+
+        assert [s.event_id for s in held[str(requirement.id)]] == [
+            str(department.restricted_id)
+        ]
