@@ -106,6 +106,7 @@ others) that fill in a starting configuration.
 | Interview Requirement | The required number of recorded interviews                                          | Auto-advance when interview requirement is met        |
 | Multi-Signer Approval | A sign-off from each required position                                              | The last signature advances                           |
 | Medical Screening     | A Passed or Completed record for each **Required Screening Type**                   | Auto-advance when all screenings pass                 |
+| Follow-up Form        | The applicant submitting a form emailed to them, pre-filled with what is on file    | Advance the applicant when they submit the form       |
 
 Every stage also has:
 

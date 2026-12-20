@@ -452,7 +452,7 @@ export interface FollowUpFormRequest {
   draft_saved_at?: string | null | undefined;
   submitted_at?: string | null | undefined;
   submission_id?: string | null | undefined;
-  /** Reminders the daily task has sent, at most three. */
+  /** Reminders the hourly task has sent, at most three. */
   reminder_count?: number | undefined;
   last_reminder_at?: string | null | undefined;
   changes: FollowUpChange[];
@@ -463,7 +463,8 @@ export interface FollowUpFormRequest {
 
 /**
  * One answer of a submitted follow-up form. A sensitive answer comes back as
- * null with `withheld` set unless the viewer holds sensitive_answers.view.
+ * null with `withheld` set unless the viewer holds sensitive_answers.view, or
+ * is an assigned interviewer reading it on the Interview page.
  */
 export interface FollowUpAnswer {
   field_id: string;
