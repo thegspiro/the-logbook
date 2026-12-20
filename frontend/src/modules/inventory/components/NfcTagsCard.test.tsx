@@ -209,6 +209,22 @@ describe('NfcTagsCard', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('already linked to "Radio 1"');
   });
 
+  it('ends the refusal as a sentence when a written tag could not be linked', async () => {
+    // Server refusals carry no full stop, and the message goes on after them.
+    linkItemNfcTag.mockRejectedValue(
+      Object.assign(new Error('Request failed'), {
+        isAxiosError: true,
+        response: { status: 400, data: { detail: 'Tag already linked' } },
+      })
+    );
+    const user = userEvent.setup();
+    renderCard();
+    await user.click(await screen.findByRole('button', { name: /Write a link to a blank tag/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'could not be saved: Tag already linked. Writing again overwrites it.'
+    );
+  });
+
   it('marks a tag lost', async () => {
     const user = userEvent.setup();
     renderCard();

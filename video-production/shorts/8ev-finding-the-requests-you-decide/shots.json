@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EV",
+  "title": "Find the Requests You Decide",
+  "callout": "Training → Waiver Requests",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Do you decide who is excused from training? At the top of every Training page, Waiver Requests shows how many are waiting on you.",
+      "caption": "Training → Waiver Requests"
+    },
+    {
+      "id": "who",
+      "say": "It appears only for members who decide requests, so most members never see it.",
+      "caption": "Only for the people who decide"
+    },
+    {
+      "id": "open",
+      "say": "Tap Waiver Requests. Waiting for a decision lists the requests still waiting on you. Tap one to open it and decide.",
+      "caption": "Waiting for a decision"
+    },
+    {
+      "id": "decided",
+      "say": "Below that, Decided and closed keeps the requests already settled, and who decided each one.",
+      "caption": "Decided and closed"
+    },
+    {
+      "id": "more",
+      "say": "Each list loads fifty at a time. Tap Show more decided requests to load the next ones.",
+      "caption": "Show more decided requests"
+    },
+    {
+      "id": "admin",
+      "say": "Training officers also find the same list under Training Administration, Records, Waiver Requests.",
+      "caption": "Records → Waiver Requests"
+    }
+  ]
+}

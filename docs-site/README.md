@@ -60,6 +60,11 @@ Self-hosting the video files was ruled out: serving large media from a home
 connection through a Cloudflare Tunnel is slow for viewers and uses the
 upload bandwidth the application also needs.
 
+Videos made by [`video-production/`](../video-production/README.md) need
+none of this by hand: their markers are already placed under the sections they
+demonstrate, and `python3 video-production/place_videos.py`, given a
+`youtube-links.csv` row, links them there and adds them to the Videos page.
+
 ## Building locally
 
 Needs Python 3.13.

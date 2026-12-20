@@ -10,7 +10,10 @@
     "sub": "Free & Open Source",
     "url": "TheLogbook.us/help"
   },
-  "screen": { "width": 1180, "height": 820 },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
   "shots": [
     {
       "id": "hook",
@@ -48,7 +51,7 @@
     {
       "id": "attendance",
       "section": "Comparing periods",
-      "say": "Cards marked Date Range use the reporting period. Under Events, choose Last 90 Days, then generate Event Attendance: each event, its replies, how many checked in, and the attendance rate."
+      "say": "Cards marked Date Range use the reporting period. Under Events, choose Last 90 Days, then generate Event Attendance: each event, its replies, how many said Going, how many checked in, and the rate, which is checked in out of Going."
     },
     {
       "id": "compare",

@@ -1,0 +1,48 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — PROSPECTIVE MEMBERS PIPELINE",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 4",
+  "title": "The Applicant Pipeline",
+  "callout": "Every applicant, and the stage they're at",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "board",
+      "section": "The pipeline",
+      "say": "If your department is recruiting, Prospective Members tracks each applicant from application to membership. The board has a column for each stage of your pipeline, so you can see where everyone is at a glance."
+    },
+    {
+      "id": "intake",
+      "say": "This department is running a big intake. The board shows up to two hundred applicants, and past that it says what it isn't showing, rather than leaving cards out without a word."
+    },
+    {
+      "id": "table",
+      "section": "The table view",
+      "say": "At that scale, work from the table. It pages through every applicant, with their stage and how long they've been in it."
+    },
+    {
+      "id": "drawer",
+      "section": "An applicant",
+      "say": "Open an applicant to see their progress across the stages, the stage they're on and when they entered it, and their details, documents and activity."
+    },
+    {
+      "id": "checklist",
+      "say": "Dana is on a checklist stage: two of five items done. Tick each item in the drawer as it's finished."
+    },
+    {
+      "id": "advance",
+      "say": "Then Advance. The ticks go with it, and that is what lets the stage pass. Dragging a card across the board doesn't send them, so advance a checklist stage from the drawer."
+    },
+    {
+      "id": "settings",
+      "section": "Automatic transfer",
+      "say": "In Pipeline Settings, Automatic Transfer to Membership decides whether completing the final stage makes the applicant a member on the spot. Every required stage still has to be complete first."
+    }
+  ]
+}

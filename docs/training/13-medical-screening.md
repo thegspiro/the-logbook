@@ -38,6 +38,7 @@ seat to a member who is not.
 3. [Creating Requirements](#creating-requirements)
    - [Required for Duty](#required-for-duty-2026-12-14)
    - [Starting From a Standard (NFPA 1582)](#starting-from-a-standard-nfpa-1582-2026-12-14)
+   - [Prices and Billing](#prices-and-billing)
 4. [Screening Records](#screening-records)
 5. [Recording a Screening](#recording-a-screening)
    - [The Email a Member Gets When You Schedule a Screening](#the-email-a-member-gets-when-you-schedule-a-screening)
@@ -175,18 +176,19 @@ such as **NFPA 1582**.
 
 ### Requirement Fields
 
-| Field                                      | What it means                                                                                                                                   |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name** (required)                        | A clear name, such as "Annual NFPA 1582 Physical"                                                                                               |
-| **Screening Type**                         | One of the six types above                                                                                                                      |
-| **Description**                            | Instructions or notes                                                                                                                           |
-| **One-time requirement (not recurring)**   | Tick for a screening needed only once. A new requirement starts unticked, repeating every 12 months _(2026-11-10)_                              |
-| **Frequency (months)**                     | How often it repeats. Shown only for repeating requirements; must be at least 1                                                                 |
-| **Applies to Positions (comma-separated)** | Members are graded on this only if they hold one of these positions — see [Role-Based Requirements](#role-based-requirements)                   |
-| **Grace Period (days past expiration)**    | How many days a member stays compliant after a screening falls due — see [Grace Period](#grace-period)                                          |
-| **Standard**                               | Where the requirement comes from, such as NFPA 1582 or your state's code section (up to 120 characters). Shown as a badge _(2026-12-14)_        |
-| **Required for duty**                      | Tick when this requirement decides whether a member is cleared for duty — see [Required for Duty](#required-for-duty-2026-12-14) _(2026-12-14)_ |
-| **Active**                                 | Only active requirements count toward compliance                                                                                                |
+| Field                                                                | What it means                                                                                                                                   |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name** (required)                                                  | A clear name, such as "Annual NFPA 1582 Physical"                                                                                               |
+| **Screening Type**                                                   | One of the six types above                                                                                                                      |
+| **Description**                                                      | Instructions or notes                                                                                                                           |
+| **One-time requirement (not recurring)**                             | Tick for a screening needed only once. A new requirement starts unticked, repeating every 12 months _(2026-11-10)_                              |
+| **Frequency (months)**                                               | How often it repeats. Shown only for repeating requirements; must be at least 1                                                                 |
+| **Applies to Positions (comma-separated)**                           | Members are graded on this only if they hold one of these positions — see [Role-Based Requirements](#role-based-requirements)                   |
+| **Grace Period (days past expiration)**                              | How many days a member stays compliant after a screening falls due — see [Grace Period](#grace-period)                                          |
+| **Standard**                                                         | Where the requirement comes from, such as NFPA 1582 or your state's code section (up to 120 characters). Shown as a badge _(2026-12-14)_        |
+| **Required for duty**                                                | Tick when this requirement decides whether a member is cleared for duty — see [Required for Duty](#required-for-duty-2026-12-14) _(2026-12-14)_ |
+| **Cost per visit**, **Prices for particular positions**, **Billing** | What a visit costs the department and how the clinic bills — see [Prices and Billing](#prices-and-billing)                                      |
+| **Active**                                                           | Only active requirements count toward compliance                                                                                                |
 
 ### One-Time vs Recurring Requirements
 
@@ -290,6 +292,9 @@ Plan renewals before the due date anyway: the
 
 ### Required for Duty _(2026-12-14)_
 
+<!-- video: 8cj-required-for-duty-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage member medical screenings.
 
 Not every screening decides whether a member may ride. **Required for duty**
@@ -324,6 +329,9 @@ Clearance is used in two places:
   [What Members See of Their Own Screenings](#what-members-see-of-their-own-screenings-2026-12-14).
 
 ### Starting From a Standard (NFPA 1582) _(2026-12-14)_
+
+<!-- video: 8db-start-from-a-standard-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can manage member medical screenings.
 
@@ -381,6 +389,38 @@ deactivate or delete like any other. It starts:
   field.
 
 ![NFPA 1582 standard with two requirements already added and three more selected, including one required for duty](./images/13-44-start-from-standard-dialog.png)
+
+### Prices and Billing
+
+**Who can do this:** roles that can manage member medical screenings.
+
+A requirement can say what each visit costs the department, so the treasurer
+can forecast the year's screening costs (see
+[Screening Costs](./11-finance.md#screening-costs)). The **Cost** section of
+the requirement form says _"Finance uses these prices to forecast screening
+costs. Nothing is charged from them yet."_
+
+| Field                               | What it means                                                                                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cost per visit**                  | What one visit costs, for any member no position price applies to. Leave it blank if you don't track this requirement's cost                    |
+| **Prices for particular positions** | **Add a position price** for a position whose physical costs more or less, such as Interior Firefighter. Type the position's name and its price |
+| **Billing**                         | How often the clinic bills: **Per visit**, **Monthly** or **Quarterly**. New requirements start on **Per visit**                                |
+
+- A member holding several priced positions is priced at the **highest** of
+  them; everyone else at the cost per visit.
+- Enter amounts in dollars and cents, such as 125 or 125.50.
+- A position price must name a position the department has, once. A
+  misspelled one is refused on save, for example _"No position named 'Interior
+  FF'; price a position the department has."_ Renaming a position keeps its
+  price; if a position is removed, its row says it _"is no longer a position"_
+  and must be removed or retyped before the requirement can be saved.
+- Prices belong to the requirement, never to a member's record, so Finance
+  learns only that screenings will happen and what they cost.
+
+A priced requirement shows a line on the **Requirements** tab, such as
+_"Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."_
+
+![Cost section of the screening requirement form: the note that Finance uses these prices to forecast screening costs and nothing is charged from them yet, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly](./images/13-51-requirement-cost-section.png)
 
 ---
 
@@ -625,6 +665,9 @@ no office posted, the email gives only the screening, the date and the link.
 
 #### The reminder the day before _(2026-12-05)_
 
+<!-- video: 8ec-screening-day-before-reminder-vertical.mp4 -->
+<!-- /video -->
+
 Once a day, in the morning (between 06:00 and noon on your department's
 clock, since 2026-12-09), The Logbook emails every member and applicant whose
 screening is **Scheduled** for the next day, in your department's timezone. The subject is
@@ -647,6 +690,11 @@ already did.
   the applicant has left the pipeline, or when the template is switched off.
   An applicant has no email choices of their own; switching the template off
   stops the reminder for everyone.
+- **A member's own choices** _(2026-12-19)_: turning off **Email
+  notifications** on their profile stops it too. Neither choice stops it if
+  your department has made **Training and certification reminders** required.
+  Since 2026-12-19 the list of what that choice covers names these reminders
+  and the scheduling confirmation.
 - **Once per appointment date**, never copied to anyone, and not kept in the
   message history.
 - **Changing the wording or switching it off:** the template is **Medical
@@ -657,6 +705,9 @@ already did.
   reminded all the same.
 
 #### The reminder on the day _(2026-12-07)_
+
+<!-- video: 8eg-screening-day-of-reminder-vertical.mp4 -->
+<!-- /video -->
 
 Some appointments never get the day-before reminder: one booked after the
 previous morning's reminders went out, or one they skipped because its
@@ -677,10 +728,14 @@ day-before one.
   Screening Day-Of Reminder** under **Training & Certifications** in
   **Communications → Email Templates**. It is on by default. Switching it off
   does not affect the day-before reminder.
-- If you switch off the day-before reminder but leave this one on, every
-  appointment is reminded on the morning instead.
+- If you switch off the day-before reminder but leave this one on,
+  appointments are reminded on the morning instead, except one booked that
+  same day or one whose time has already passed by the run.
 
 #### The email an applicant gets _(2026-12-05)_
+
+<!-- video: 8dy-applicant-screening-email-vertical.mp4 -->
+<!-- /video -->
 
 A prospect's record works the same way: saving it as **Scheduled** for today
 or later emails the applicant the same **Medical Screening Scheduled**
@@ -697,6 +752,10 @@ confirmation. Until 2026-12-05 only members were emailed.
   [The applicant's copy of the page](#the-applicants-copy-of-the-page-2026-12-05).
 - **Everything else is as for a member:** once per date, email only, never
   copied to anyone, and never naming a result, status or note.
+- **The label on the templates screen** _(2026-12-19)_: if your department
+  had this template before 2026-12-19, its description still says "Sent to a
+  member when an officer schedules…". That text is only a label; applicants
+  are emailed all the same.
 - **The day before, they are reminded** _(2026-12-07)_, with the same private
   link. See [The reminder the day before](#the-reminder-the-day-before-2026-12-05).
 
@@ -772,6 +831,9 @@ phone, the phone and email icons sit level with their links.
 
 ### Booking and marking done your own physical _(2026-12-07)_
 
+<!-- video: 8cf-book-your-physical-vertical.mp4 -->
+<!-- /video -->
+
 **Who can use it:** every signed-in member, for each screening requirement
 that applies to them. It is not limited to physicals: a drug screening or
 fitness test that applies to you is listed too, because some departments
@@ -844,6 +906,9 @@ What happens:
 ![Mark it done for an annual physical with a completion date and admin hours from 9:30 AM to 10:15 AM](./images/13-42-mark-done-dialog-hours.png)
 
 ### What Members See of Their Own Screenings _(2026-12-14)_
+
+<!-- video: 8cl-my-screenings-vertical.mp4 -->
+<!-- /video -->
 
 **Who can change it:** roles that can **manage** member medical screenings.
 Roles that can only view see the choice greyed out.
@@ -957,6 +1022,9 @@ The tab tells you how many files are listed now.
 
 ### The applicant's copy of the page _(2026-12-05)_
 
+<!-- video: 8em-applicant-physicals-page-vertical.mp4 -->
+<!-- /video -->
+
 An applicant has no account, so the scheduled-screening email sends them to a
 public copy of the Physicals page instead. It is headed **Physicals**, "Where
 your physical takes place, how to schedule it, and what to bring.", and shows
@@ -970,9 +1038,11 @@ with no **Edit this page** button. Its forms download straight from the page.
   turns Medical Screening off.
 - **A link that no longer works** shows **Link No Longer Active**: "This link
   has expired or is no longer active. Contact the department for directions
-  to your physical." Every reason looks the same to the applicant. If the
-  applicant needs the page again, schedule or reschedule their screening to
-  send a new email, or give them the directions yourself.
+  to your physical." Every reason looks the same to the applicant. If an
+  applicant still in the pipeline needs the page again, schedule or reschedule
+  their screening to send a new email, or give them the directions yourself.
+  An applicant who has left the pipeline is sent no email, so give them the
+  directions yourself _(2026-12-19)_.
 - **If the page cannot load** (a network or server problem), it shows **Page
   Unavailable** with **Try again**, so a working link is never called dead.
 - **Before anything is posted**, the applicant reads "The department has not
@@ -1187,6 +1257,9 @@ people the roster grades; that is not built yet.
 
 ### Reminder Emails _(2026-11-10)_
 
+<!-- video: 8fe-screening-reminder-emails-vertical.mp4 -->
+<!-- /video -->
+
 Members are emailed before one of their screenings falls due: 90, 60, 30 and 7
 days before, as for certifications. A member gets only the most urgent one
 reached, so a screening recorded 20 days before it is due sends the 30-day
@@ -1211,6 +1284,9 @@ email once, not three emails on one morning.
   Account → Notifications** gets no screening reminders either.
 
 ### Daily Clearance Digest _(2026-12-15)_
+
+<!-- video: 8cq-daily-clearance-digest-vertical.mp4 -->
+<!-- /video -->
 
 **Who receives it:** every current member who can view medical screening.
 
@@ -1254,10 +1330,7 @@ someone who can view medical screening may change it."_ A link in one of
 these templates may point only to The Logbook itself, an email address or a
 phone number.
 
-> **Screenshot needed** — the Medical Clearance Digest email as received:
-> the greeting, the list of members with their shift date and seat, and the
-> **Open Medical Screening** button. Save as
-> `images/13-50-medical-clearance-digest-email.png`.
+![Medical Clearance Digest email at phone width: the subject Scheduled members who need medical clearance (3), the heading Medical Clearance for Upcoming Shifts, a greeting to the recipient, three members each with a shift date and seat, and the Open Medical Screening button](./images/13-50-medical-clearance-digest-email.png)
 
 ---
 

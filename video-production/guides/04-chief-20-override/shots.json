@@ -1,0 +1,46 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — DRILL ATTENDANCE THAT COUNTS, AND THE CHIEF'S OVERRIDE",
+  "series": "Fire Chief Guide",
+  "chapter": "Chapter 3",
+  "title": "The Chief's Override",
+  "callout": "Tied to the Chief position, not a permission",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "matrix",
+      "section": "A missed drill",
+      "say": "Company Drills is a Session Attendance requirement: attend sixty percent of this year's drills. Morgan has two of the three. A missed drill is normally a training waiver. The override is the rare exception, and it's yours alone."
+    },
+    {
+      "id": "open",
+      "section": "The override",
+      "say": "On a requirement where Allow the Chief to override it for a member is ticked, open the member in the Compliance Matrix and choose Chief override. The dates start as the requirement's period."
+    },
+    {
+      "id": "reason",
+      "say": "A reason is required. Write down why, then Record override."
+    },
+    {
+      "id": "met",
+      "say": "The cell now reads Met by the Chief's override, and the real attendance count is still shown, two of three."
+    },
+    {
+      "id": "revoke",
+      "section": "Revoking it",
+      "say": "To undo it, open Chief override again. The override is listed there with Revoke, and a revoked override is kept on record, never deleted."
+    },
+    {
+      "id": "outro",
+      "say": "It's tied to the Chief position, not to a permission, so not even the IT Manager can use it."
+    }
+  ]
+}

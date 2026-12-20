@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
-import type { Election } from '../../../types/election';
+import type { Election, VoterRow } from '../../../types/election';
 
 const updateElection = vi.fn();
 
@@ -38,6 +38,45 @@ describe('ElectionEligibilityRulesPanel', () => {
     updateElection.mockImplementation((_id: string, data: Partial<Election>) =>
       Promise.resolve({ ...baseElection, ...data })
     );
+  });
+
+  describe("the department's rows", () => {
+    // Stored as MySQL returns a JSON object: keys sorted, not in the order
+    // written, and holding only the types that have rules of their own.
+    const typedElection = {
+      ...baseElection,
+      eligibility_rules: {
+        version: 2,
+        attendance: { mode: 'none' },
+        types: {
+          life: { may_vote: true, wait: null, attendance: [] },
+          regular: { may_vote: true, wait: null, attendance: [] },
+          senior_firefighter: { may_vote: false, wait: null, attendance: [] },
+        },
+      },
+    } as unknown as Election;
+    const voterRows: VoterRow[] = [
+      { key: 'regular', label: 'Regular', decided_by: 'status' },
+      { key: 'life', label: 'Life', decided_by: 'status' },
+      { key: 'senior_firefighter', label: 'Senior Firefighter', decided_by: 'status', counts_as: 'regular' },
+      { key: 'cadet', label: 'Cadet', decided_by: 'status', counts_as: 'regular' },
+    ];
+
+    it('lists every row from Election Settings, in its order and with its names', () => {
+      renderWithRouter(
+        <ElectionEligibilityRulesPanel election={typedElection} voterRows={voterRows} onUpdate={vi.fn()} />
+      );
+      const legends = screen.getAllByText(/ members$/, { selector: 'legend' }).map((legend) => legend.textContent);
+      expect(legends).toEqual(['Regular members', 'Life members', 'Senior Firefighter members', 'Cadet members']);
+    });
+
+    it('says which row judges a tier that has no rules of its own yet', () => {
+      renderWithRouter(
+        <ElectionEligibilityRulesPanel election={typedElection} voterRows={voterRows} onUpdate={vi.fn()} />
+      );
+      const cadet = screen.getByRole('group', { name: 'Cadet members' });
+      expect(cadet).toHaveTextContent('Not set yet, so these members are judged by the Regular row.');
+    });
   });
 
   it('saves a changed rule onto the election', async () => {

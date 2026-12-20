@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EW",
+  "title": "Run Your Own Event's Attendance",
+  "callout": "Event page → Check In",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You don't manage events, but you're the alternate organizer of tonight's officers meeting. So you run its attendance.",
+      "caption": "Organizers run their own event's attendance"
+    },
+    {
+      "id": "checkin",
+      "say": "Tap the Check In button beside the title. Everyone but you is listed. Check in Jordan Reyes.",
+      "caption": "Check In Members"
+    },
+    {
+      "id": "own",
+      "say": "Your own row has no Check In, Edit Times or Remove. Someone else vouches for you.",
+      "caption": "You can't record your own attendance"
+    },
+    {
+      "id": "limits",
+      "say": "Edit, Finalize Attendance, Record Times and the More menu stay with officers who manage events.",
+      "caption": "The rest stays with event managers"
+    },
+    {
+      "id": "training",
+      "say": "On a training event, a training manager also gets Edit, Finalize Attendance and Record Times.",
+      "caption": "Training managers run Training events"
+    },
+    {
+      "id": "credit",
+      "say": "But an organizer there doesn't get Edit Times. Those minutes become training credit.",
+      "caption": "Training times: a training manager's job"
+    }
+  ]
+}

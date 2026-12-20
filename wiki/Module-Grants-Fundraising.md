@@ -14,6 +14,12 @@ organization as well as on the permissions below.
 
 ## Key Features
 
+<!-- video: 8df-approving-donor-names-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ea-campaign-on-public-website-vertical.mp4 -->
+<!-- /video -->
+
 - **Grant opportunity library** — funding programs the department may apply
   to (agency, award range, match requirement, deadline type and date, category,
   required documents, federal program code), filterable by category and
@@ -31,6 +37,16 @@ organization as well as on the permissions below.
   federal share / local match split; expenditures are recorded against the
   application and optionally a budget line, which keeps the line's spent and
   remaining amounts current.
+- **Spending through Finance** — a Finance purchase request, check request or
+  expense line can be charged to a budget line of an Awarded, Active or
+  Reporting grant (**Paid from grant**; see
+  [Finance](Module-Finance#paying-from-a-grant)). Final approval reserves the
+  amount (the **Reserved** column; remaining = budgeted − spent − reserved);
+  payment writes a read-only expenditure linked to the Finance request (the
+  **Source** column); a denial, cancel, void or unsettle undoes it. Recording,
+  editing or deleting an expenditure by hand needs `finance.manage`, and is
+  meant for money spent outside Finance. A budget line any Finance request is
+  charged to cannot be deleted (409).
 - **Overspend warnings** — spending past the award, or past a budget line,
   is accepted but flagged: create/update expenditure responses carry
   `warnings`, the write is audited as `grant_overspend_recorded`, and the
@@ -191,9 +207,14 @@ DELETE /grants/budget-items/{item_id}                   # Delete
 
 # Expenditures
 GET    /grants/applications/{app_id}/expenditures       # List for an application
-POST   /grants/applications/{app_id}/expenditures       # Create (may return warnings)
-PUT    /grants/expenditures/{expenditure_id}            # Update (may return warnings)
-DELETE /grants/expenditures/{expenditure_id}            # Delete
+POST   /grants/applications/{app_id}/expenditures       # Create (finance.manage; may return warnings)
+PUT    /grants/expenditures/{expenditure_id}            # Update (finance.manage; 409 on a Finance-recorded row)
+DELETE /grants/expenditures/{expenditure_id}            # Delete (finance.manage; 409 on a Finance-recorded row)
+
+# Grant lines in Finance (finance endpoints)
+GET    /finance/grant-lines                             # Picker: open grants' line names (request/view/approve/manage)
+GET    /finance/grant-accounts                          # Lines with posting accounts (finance.manage)
+PUT    /finance/grant-lines/{id}/posting                # Account, offset account, functional class (finance.manage)
 
 # Compliance tasks
 GET    /grants/compliance-tasks                         # List (application_id, status, due_before)
@@ -329,6 +350,9 @@ only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
 
 ### Reminders
 
+<!-- video: 8ei-donor-names-waiting-vertical.mp4 -->
+<!-- /video -->
+
 The daily `grant_reminders` scheduled task
 (`app/services/grant_reminder_notifications.py`) sends two email-only
 reminders and one email-only notice, under the optional `fundraising_duties`
@@ -343,8 +367,9 @@ email kind:
   partial or overdue, and a balance still owed: 14 days and 1 day before the
   due date, to the active `fundraising.manage` holders. The donor is never
   emailed.
-- **Donor names waiting for review** on a campaign marked for the public
-  website, set to show names and not completed or cancelled: one email a day
+- **Donor names waiting for review** on an Active campaign marked for the
+  public website and set to show names (a Draft or Paused campaign's names
+  are counted once it is Active): one email a day
   to the active `fundraising.manage` holders with the number waiting on each
   campaign and no name. A member is sent it only when a name is waiting that
   no earlier notice to them covered. The Campaigns page shows the same count
@@ -407,6 +432,9 @@ The full column list for each table is in the generated
 | `FundraisingEventStatus` | planning, open, sold_out, completed, cancelled                                                                                          |
 
 ### Implementation notes
+
+<!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+<!-- /video -->
 
 - **`grant_notes.note_metadata`** — the column cannot be named `metadata`
   (it would shadow SQLAlchemy's `Base.metadata`). The API reads and writes it
@@ -476,6 +504,11 @@ The full column list for each table is in the generated
 | -------------------- | ---------------------------------------------------------------------------- |
 | `fundraising.view`   | Every page and every read endpoint; anonymous donor identities stay hidden   |
 | `fundraising.manage` | Create, edit and delete across the module; sees anonymous donors' identities |
+
+Grant **expenditures** are the exception: recording, editing or deleting one
+by hand, and setting a budget line's posting accounts and class, need
+`finance.manage`, not `fundraising.manage`. Spending charged through Finance
+arrives on its own and is read-only on the grant.
 
 Among the default positions, `fundraising.view` is held by the Chief, Deputy
 Chief, Assistant Chief, Captain, Lieutenant, President, Vice President,

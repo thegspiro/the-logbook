@@ -93,6 +93,7 @@ class EmailKind(str, enum.Enum):
     MINUTES_CIRCULATED = "minutes_circulated"
     WEATHER_ALERTS = "weather_alerts"
     MONTHLY_TRAINING_SUMMARY = "monthly_training_summary"
+    EVENT_REQUIREMENT_REMINDERS = "event_requirement_reminders"
 
     # Optional, sent to officers because of a role they hold
     EVENT_DUTIES = "event_duties"
@@ -316,6 +317,8 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         includes=(
             "Certifications expiring or expired",
             "A medical screening due within 90 days",
+            "A medical screening scheduled for you or moved to a new date, "
+            "and a reminder the day before or the morning of the appointment",
             "Training requirement due soon",
             "Training requirements not met",
             "Training pipeline milestones you reach",
@@ -464,6 +467,20 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         rationale=(
             "My Training shows the same standing at any time; the department "
             "can make this summary required."
+        ),
+    ),
+    EmailKind.EVENT_REQUIREMENT_REMINDERS: EmailPolicy(
+        label="Event attendance requirement reminders",
+        required=False,
+        audience=_M,
+        includes=(
+            "At the start of each quarter, how many events you have attended "
+            "toward a requirement such as community outreach, when you have "
+            "not met it yet and the department sends these reminders",
+        ),
+        rationale=(
+            "Your profile shows the same count and the events that counted at "
+            "any time; the department can make these reminders required."
         ),
     ),
     EmailKind.EVENT_DUTIES: EmailPolicy(

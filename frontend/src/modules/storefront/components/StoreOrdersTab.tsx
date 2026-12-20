@@ -517,7 +517,11 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
                   <p className="text-theme-text-muted text-xs">
                     {formatDateTime(order.submittedAt, tz)} · {order.items.length}{' '}
                     {order.items.length === 1 ? 'item' : 'items'} · {formatCurrency(Number(order.total))}
-                    {Number(order.balanceDue) > 0 ? ` · ${formatCurrency(Number(order.balanceDue))} due` : ''}
+                    {/* A cancelled order keeps its balance on the record, but nobody
+                        owes it: the order dialog and My Orders read it the same way. */}
+                    {Number(order.balanceDue) > 0 && order.status !== StoreOrderStatus.CANCELLED
+                      ? ` · ${formatCurrency(Number(order.balanceDue))} due`
+                      : ''}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

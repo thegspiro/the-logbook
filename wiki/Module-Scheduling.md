@@ -99,10 +99,16 @@ reports.
 
 ## The Shift Board
 
+<!-- video: 6-member-05-scheduling.mp4 -->
+<!-- /video -->
+
 The Schedule tab is a **board**: every shift says whether it still needs
 anybody, and claiming a seat is one tap.
 
 ### What the board shows
+
+<!-- video: 8h-schedule-board-vertical.mp4 -->
+<!-- /video -->
 
 Every shift in the month grid carries a **status chip**:
 
@@ -148,7 +154,13 @@ An empty department's board says shifts have not been published yet.
 
 ## Signing Up and Eligibility
 
+<!-- video: 8cm-shifts-you-can-open-vertical.mp4 -->
+<!-- /video -->
+
 ### Signing up
+
+<!-- video: 8ah-claim-shift-vertical.mp4 -->
+<!-- /video -->
 
 - **A signup goes straight onto the schedule.** It is stored as `assigned`; the
   member confirms it themselves. No officer queue approves signups.
@@ -197,6 +209,9 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
 
 ### Who may take which seat
 
+<!-- video: 8di-seat-by-officer-override-vertical.mp4 -->
+<!-- /video -->
+
 `get_eligible_positions` resolves the seats a member may take:
 
 1. A member whose account is not active is eligible for nothing.
@@ -236,6 +251,9 @@ driver seat empty rather than seat an unqualified member, and names each such
 seat in an 8-second notice.
 
 ### Seats that need medical clearance _(2026-12-14)_
+
+<!-- video: 8ce-medical-clearance-seats-vertical.mp4 -->
+<!-- /video -->
 
 Owner decisions of 2026-12-14. **Scheduling Settings → General → Medical
 clearance** marks the seat types a member must be **cleared for duty** in
@@ -324,6 +342,9 @@ seat active and the designation in place.
 
 ## Community Outreach Signup Sheets
 
+<!-- video: 8dp-volunteer-for-outreach-vertical.mp4 -->
+<!-- /video -->
+
 A station tour or school visit is staffed from the schedule on a **community
 outreach signup sheet** — an open-to-all shift a public request or an outreach
 event opens, whose seats are **roles** (Tour Guide, Educator) rather than
@@ -391,6 +412,9 @@ Shift Hours".
 
 ## Standing Shifts
 
+<!-- video: 8ai-standing-shift-vertical.mp4 -->
+<!-- /video -->
+
 A standing shift is a member's recurring claim on a seat — "every Tuesday
 night". It is **stored as a claim** (`standing_shift_claims`), not written once
 as a batch of assignments, so giving up a single date leaves the series intact.
@@ -422,6 +446,9 @@ Rules:
 ---
 
 ## Swaps, Trades and Time Off
+
+<!-- video: 8c-shift-swap-vertical.mp4 -->
+<!-- /video -->
 
 ### Open swaps
 
@@ -527,6 +554,12 @@ _(2026-11-21, #4531)_.
 
 ### The shift detail panel
 
+<!-- video: 8cp-trainers-for-other-seats-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 09-pipelines-officer-05-training-seats.mp4 -->
+<!-- /video -->
+
 - **Per-shift officer authority** — the officer named on a shift can manage its
   crew, attendance, calls, close-out and cancellation without a department-wide
   `scheduling.manage`/`assign` grant. Editing or deleting the shift itself
@@ -615,6 +648,9 @@ out now** — because a member cannot undo a check-out.
 
 ### Close-out rules
 
+<!-- video: 8j-end-of-shift-checks-vertical.mp4 -->
+<!-- /video -->
+
 **Settings → General → Shift close-out rules** (all off by default except the
 call-tracking mode):
 
@@ -626,6 +662,9 @@ call-tracking mode):
 | **How calls are recorded** (`call_tracking.mode`) | `detailed` | `detailed` logs individual calls on the shift panel and counts volume from those records; `count_only` swaps the finalize checklist for the three-step wizard and counts calls the officer reports; `off` hides the call log and asks nothing. Calls already recorded stay visible and removable in every mode |
 
 ### Pre-shift work
+
+<!-- video: 8gj-pre-shift-work-vertical.mp4 -->
+<!-- /video -->
 
 A member who scans the vehicle before check-in opens can time prep work — an
 early equipment check, for example — against one of their upcoming shifts. They
@@ -786,6 +825,9 @@ with a type breakdown and average response time.
 
 ## Shifts With Other Departments
 
+<!-- video: 8bn-outside-shift-vertical.mp4 -->
+<!-- /video -->
+
 _Since 2026-11-04:_ the setting `external_shifts_require_approval` holds an
 outside shift as pending until an officer approves it, with an officer notice.
 `GET /scheduling/members/{user_id}/hours-history` returns the my-hours shape for
@@ -861,6 +903,9 @@ API under `/api/v1/scheduling/external-hours` (see
 ---
 
 ## Shift Reports
+
+<!-- video: 16-reports-01-batch.mp4 -->
+<!-- /video -->
 
 ### The Shift Reports tab
 
@@ -1160,6 +1205,9 @@ Notification links open the scheduling page with the shift pre-selected;
 
 ## Member Conveniences and Automation
 
+<!-- video: 8i-calendar-feed-vertical.mp4 -->
+<!-- /video -->
+
 - **Subscribe to my shifts** — My Shifts → "Subscribe to my shifts" gives each
   member a private calendar URL for Google/Apple Calendar/Outlook
   (`GET /scheduling/calendar-feed`). The link can be reset if it leaks
@@ -1192,8 +1240,11 @@ Notification links open the scheduling page with the shift pre-selected;
 
 ## Scheduling Administration
 
+<!-- video: 04-chief-06-scheduling.mp4 -->
+<!-- /video -->
+
 `/scheduling/admin` sits in the **Administration** section of the navigation
-beside Training Admin and Inventory Admin. `/scheduling` itself is the member's
+beside Training Administration and Inventory Administration. `/scheduling` itself is the member's
 page; nothing administrative is reached from it.
 
 **One grant runs the whole area**: `scheduling.manage`, on the hub, every page
@@ -1212,6 +1263,9 @@ steps are done and can be dismissed. Empty departments' summaries say there is
 nothing to check rather than reporting every shift closed out or fully crewed.
 
 ### Shift Planning
+
+<!-- video: 8eu-pausing-a-pattern-vertical.mp4 -->
+<!-- /video -->
 
 One screen with three routed sections — staffing gaps, templates, patterns — in
 the order the work happens. The gaps view lists every short shift over a date
@@ -1322,6 +1376,12 @@ API under `/api/v1/scheduling/history-import`.
 
 ## Supply Tracking: the Shelf and the Truck as One Loop
 
+<!-- video: 04-chief-10-expiring.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ab-tell-the-truck-vertical.mp4 -->
+<!-- /video -->
+
 The supply loop behind equipment checklists is part of the Inventory module's
 checklist feature; it is described here because shift crews are the ones who
 record consumption. An equipment check is a scheduled, signed pass over a whole
@@ -1339,6 +1399,9 @@ record it at the time instead of leaving it for the next morning's check.
 | `inventory_item_id`                                          | The catalog link everything above hangs off                                                                                                                                      |
 
 ### Lots aboard, not one lot per position
+
+<!-- video: 8ae-lots-aboard-vertical.mp4 -->
+<!-- /video -->
 
 `check_item_deployed_lots` holds **one row per lot's presence on one position**.
 A position that carries four of something can be carrying units from three lots
@@ -1431,7 +1494,8 @@ check-out with `MultipleResultsFound`.
 
 **Templates and patterns.** `ShiftTemplateUpdate` and `ShiftPatternUpdate`
 accept `is_active`: templates can be reactivated, patterns paused (manual
-generation answers 409, the nightly run skips it). The generation duplicate
+generation answers 409, and the daily `shift_pattern_generation` task, which runs
+only for departments with `auto_generate_enabled`, skips it). The generation duplicate
 guard is keyed on the pattern's own template. Overnight and 24-hour shifts roll
 their end on the local date before converting to UTC. Generated seats that
 fail the candidate check come back as `seat_warnings`.
@@ -1504,7 +1568,7 @@ range's shifts under another's header. The board's first day, its **Today**
 button and the calendar's opening date use the department's day.
 
 **Failed loads say so.** The templates page shows the error with **Retry**
-instead of **No Templates Yet**. Shift Completion Reports (Training Admin)
+instead of **No Templates Yet**. Shift Completion Reports (Training Administration)
 shows the error with **Retry** instead of "No reports filed yet"; a 403 on the
 officer's list still reads as empty. Its **Acknowledge** is sent once and its
 shift date is formatted.
@@ -1559,7 +1623,9 @@ owner's 2026-12-15 decisions are in
 under "Scheduling — Found by the Line-by-Line Review, Pass 10".
 
 **Who can open a shift** (#5257). `scheduling.manage` and `scheduling.assign`
-see every shift on the calendar and lists; the outreach manager's
+see every shift on the calendar and lists (except `GET /shifts/open`, which
+gives the department-wide view to `scheduling.manage` alone and everyone else
+the shifts with a seat they could claim); the outreach manager's
 `scheduling.assign_outreach` sees every signup sheet. Anyone else sees a
 shift they hold a seat on, are the officer of, or could sign up for. A
 shift's crew, attendance and calls answer only for a shift the caller can

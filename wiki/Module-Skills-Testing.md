@@ -17,7 +17,7 @@ available whenever Training is enabled for the department.
 
 A department records practical skills **either** as Skills Testing (the
 default) **or** as sign-offs on shift completion reports. The choice is made
-under **Training Admin → Settings & Data → Practical Skills**.
+under **Training Administration → Settings & Data → Practical Skills**.
 
 - Under **Shift report sign-offs**, the Skills Testing screens are hidden from
   Training Administration, the navigation and My Training, and the server
@@ -27,15 +27,18 @@ under **Training Admin → Settings & Data → Practical Skills**.
 
 ## Where to find it
 
+<!-- video: 16-training-08-test-records.mp4 -->
+<!-- /video -->
+
 | Who                 | Where                                                                                                                                                                                                |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every member        | **Training → Skills Testing** (`/training/skills-testing`): **Available Tests** and **My Results** (a finished or voided result opens `/training/my-skill-tests/:testId`; one still running resumes) |
 | Every member        | **My Training → Skills Tests**, each result opening read-only at `/training/my-skill-tests/:testId`                                                                                                  |
-| Training officers   | **Training Admin → Evaluations → Skills Test Templates** (the skill sheets plus the summary cards)                                                                                                   |
-| Training officers   | **Training Admin → Evaluations → Skills Test Records** (every official test, the validation queue and the export)                                                                                    |
+| Training officers   | **Training Administration → Evaluations → Skills Test Templates** (the skill sheets plus the summary cards)                                                                                          |
+| Training officers   | **Training Administration → Evaluations → Skills Test Records** (every official test, the validation queue and the export)                                                                           |
 | Visibility settings | **My Training → Member Visibility Settings → Skills-Test Results** (department default for what members see of a result)                                                                             |
 
-Training Admin is `/training/admin`, which requires `training.manage`.
+Training Administration is `/training/admin`, which requires `training.manage`.
 
 ## Permissions
 
@@ -55,6 +58,9 @@ Training Admin is `/training/admin`, which requires `training.manage`.
 | Delete an **official** result                               | Nobody — it is voided instead                                               |
 | Set the department's disclosure defaults                    | `training.manage` or `training.configure`                                   |
 
+A member starts a test only on a sheet they can see, and on an **Assigned
+Members Only** sheet, below officer, only with themselves as the candidate.
+
 A member who opens a test they are not party to gets **"not found"**, not
 "forbidden": telling someone a record exists that they may not read is itself
 a disclosure.
@@ -63,14 +69,24 @@ a disclosure.
 
 ## Building a skill sheet
 
-**Training Admin → Evaluations → Skills Test Templates → New Template** (or
+<!-- video: 15-skills-01-sheet.mp4 -->
+<!-- /video -->
+
+<!-- video: 8co-who-sees-a-sheet-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8dk-skill-sheet-builder-problems-vertical.mp4 -->
+<!-- /video -->
+
+**Training Administration → Evaluations → Skills Test Templates → New Template** (or
 **Add from library** to copy a ready-made starter sheet).
 
 1. **Template settings** — name, category, visibility (**All Members**,
    **Officers Only** or **Assigned Members Only** — a member sees an
-   assigned-only sheet once a skills test on it names them as the candidate;
-   before 2026-12-12 it behaved as **Officers Only**), description, optional
-   **Global Time Limit (minutes)**, **Passing Percentage (%)**, optional
+   assigned-only sheet once a skills test on it names them as the candidate,
+   and below officer may start a test on it only with themselves as the
+   candidate; before 2026-12-12 it behaved as **Officers Only**), description,
+   optional **Global Time Limit (minutes)**, **Passing Percentage (%)**, optional
    **Valid for (months)** (1–120), tags, and two scoring switches:
    - **Require all critical criteria to pass** — any failed critical step fails
      the test whatever the score.
@@ -122,6 +138,12 @@ whole. Cancel and leaving ask before discarding. Officer guide:
 
 ## Running a test
 
+<!-- video: 15-skills-02-running.mp4 -->
+<!-- /video -->
+
+<!-- video: 15i-any-member-examines-vertical.mp4 -->
+<!-- /video -->
+
 1. Start from **Training → Skills Testing → Available Tests** (tap a sheet), or
    from **Skills Test Records → Start Test**.
 2. Choose the sheet and the **Test Mode** — **Official Evaluation** or
@@ -148,6 +170,9 @@ While a test is in progress:
 
 ### Separation of duties
 
+<!-- video: 15j-not-your-own-vertical.mp4 -->
+<!-- /video -->
+
 The examiner and the candidate on an **official** test must be different
 people, and nobody — officers included — can score, complete, validate, void
 or send back an official test in which they are the candidate. Practice runs
@@ -158,6 +183,9 @@ training officer has to decide it, and its **Skills Test Records** row reads
 checkbox. **Release** is still offered.
 
 ## Pass or fail
+
+<!-- video: 15k-deduct-not-fail-vertical.mp4 -->
+<!-- /video -->
 
 On **Finish & Review**, every step needs a result; a non-critical step can be
 recorded **Not observed** with a reason. **Submit Test** locks the marks.
@@ -181,6 +209,9 @@ result rests on the critical steps alone. That is also why a candidate can
 Fail step. The scorecard names the step that decided it.
 
 ## Officer validation
+
+<!-- video: 15-skills-03-validate.mp4 -->
+<!-- /video -->
 
 Because any member can examine, an official result from a member without
 `training.manage` is a **submission, not a record** until an officer validates
@@ -206,6 +237,12 @@ To work the queue: **Skills Test Records**, status filter **Needs Validation**
 
 ## Practice mode
 
+<!-- video: 15-skills-08-practice.mp4 -->
+<!-- /video -->
+
+<!-- video: 15h-practice-vertical.mp4 -->
+<!-- /video -->
+
 A practice run never touches records, compliance or statistics, never uses an
 attempt and never needs validation. Any member may run one on themselves or a
 peer; the candidate sees it on My Training and can discard it. Practice runs
@@ -214,6 +251,15 @@ are deleted automatically after **one year** by default (the
 officers-only in practice too.
 
 ## Who sees a result
+
+<!-- video: 15-skills-05-visibility.mp4 -->
+<!-- /video -->
+
+<!-- video: 15c-deliver-in-person-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 15d-scores-only-vertical.mp4 -->
+<!-- /video -->
 
 Three separate questions, resolved test → template → department default:
 
@@ -237,6 +283,12 @@ Three separate questions, resolved test → template → department default:
 - Emailing and printing a result follow the same rules for the reader.
 
 ## Void, cancel, delete
+
+<!-- video: 15-skills-07-withdraw.mp4 -->
+<!-- /video -->
+
+<!-- video: 15b-void-cancel-delete-vertical.mp4 -->
+<!-- /video -->
 
 | Action                    | For                                          | Effect                                                                                                               |
 | ------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |

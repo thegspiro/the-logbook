@@ -1,0 +1,47 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/06-member-guide.md — DECEMBER 2026 INSERTS, Add to Chapter 4 (Knowledge Tests)",
+  "series": "Member Guide",
+  "chapter": "Chapter 4",
+  "title": "Online Knowledge Tests",
+  "callout": "Training → Knowledge Tests",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "list",
+      "say": "If your training officer gives written tests, they're under Training, Knowledge Tests. Each card says how many questions there are, the passing score, and which requirements the test counts toward."
+    },
+    {
+      "id": "start",
+      "say": "Press Start. Your answers save as you go."
+    },
+    {
+      "id": "resume",
+      "say": "You can leave and come back. The card then says Continue, and opens the same paper."
+    },
+    {
+      "id": "lock",
+      "say": "Some questions come as a scenario, one step at a time. Lock answer and continue saves that answer for good, and shows the next question."
+    },
+    {
+      "id": "submit",
+      "say": "Write the last answer and lock it too. When you're done, select Submit answers."
+    },
+    {
+      "id": "waiting",
+      "say": "Written answers and uploads are marked by an officer. Until then, the card says Awaiting officer review, and your result and credit are on hold."
+    },
+    {
+      "id": "retake",
+      "say": "If you need another go, the card tells you when you can retake it, or that an officer has to unlock it first."
+    }
+  ]
+}

@@ -1432,6 +1432,8 @@ async function mockQuickReference(page: Page) {
     else state.unexpected.push(`${request.method()} ${path}`);
     return route.fallback();
   });
+  // The side navigation asks whether the Hours Board is switched on.
+  await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   // The routes below are registered later, so they win where they overlap.
   await page.route(
     (url) => url.pathname === '/api/v1/users' || url.pathname.startsWith('/api/v1/users/'),
@@ -1741,7 +1743,7 @@ test('capture 03-admin-10-quick-reference', async ({ page }) => {
   const rosterRows = () => main.locator('tr').filter({ has: page.locator('td[data-label="Member"]') });
   const openMemberManagement = async () => {
     await openGroup('Members');
-    await tap(page, navButton('Member Management'));
+    await tap(page, navButton('Members Administration'));
     await page.waitForURL('**/members/admin**');
     await main.getByRole('heading', { name: 'Members Administration', level: 1 }).waitFor();
     await expect(rosterRows().first()).toBeVisible();

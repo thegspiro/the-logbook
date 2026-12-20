@@ -1,5 +1,84 @@
 # Screenshot currency
 
+## Captured 2026-12-18: every open Create row with a placeholder
+
+All 41 `> **Screenshot needed**` placeholders in the guides are filled; the
+rows below that read "Captured 2026-12-18" are these. Each picture was checked
+by eye against its placeholder.
+
+Not everything pictured is a row of the demo database:
+
+- **A served or adjusted response** stands in where the state cannot be
+  reached or undone: `01-101` (reporting lines), `02-240`, `02-241`, `02-242`,
+  `04-190`, `04-191` (waiver series and reports), `14-40` (election
+  eligibility), `14-44` (a 5 to 5 motion), `08-205` (Member shown without the
+  two store grants), `05-166` (one spare radio added to the real list),
+  `11-38` (the budget figure only), `12-29` (the Finance row; the hand-entered
+  row is real), `01-100` (the switch's save is answered, not stored).
+- **`11-39` shows one grant**, not the two its placeholder asked for: the demo
+  has one awarded grant. A second needs a seeded application in an awarded
+  status.
+- **`11-38` is date-bound**: it needs the open budget year to have visits
+  still due in it, so retake it before a year closes.
+- **`13-50`** is rendered from the shipped email template with sample members
+  by `scripts/screenshots/render_medical_clearance_digest.py`.
+- **Left in the demo by the capture, because none can be deleted:** two
+  archived knowledge tests with the demo member's attempts (`02-254`), one
+  graded attempt by the administrator (`02-255`), an ended one-day standing
+  claim (`03-640`), and the
+  "EMT school" reimbursement type with one draft request (`11-37`).
+
+The rows without an id (the Learning Center lesson images) and every Replace
+row are still open.
+
+## Queued by the December 17 – 18 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-17--18-2026).
+Nothing was captured by this pass. Every Create row with an id has a
+`> **Screenshot needed**` placeholder in its guide; ids were allocated per
+guide above the highest in use and none collide. The renamed Administration
+rows (#5424, #5430, #5432) make every sidebar shot stale.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 02 (knowledge tests) | Member test cards in the retake states (#5352) | Captured 2026-12-18: `02-254-knowledge-test-retake-states` |
+| 02 (knowledge tests) | Grading Queue filtered by test, with **Review attempt** / **Unlock retake** (#5352) | Captured 2026-12-18: `02-255-knowledge-grading-queue` |
+| LEARNING_CENTER_SCREENSHOTS | Apparatus Events: Join a Crew / Coordinate a Crew lesson steps (#5419) | Create lesson images (planned in the new table; needs a coordinator account for the second lesson) |
+| 11 | New Purchase Request with **Paid from grant** and **Grant budget line** chosen, Budget hidden (#5394) | Captured 2026-12-18: `11-35-paid-from-grant-picker` |
+| 11 | **Add a reimbursement type** "EMT school": category, cost lines, preferred vendor, an "Only for other vendors" document, two limits (#5398) | Captured 2026-12-18: `11-36-reimbursement-type-dialog` |
+| 11 | Draft reimbursement request page, **Before this can be submitted:** with a missing document and a limit, Submit disabled (#5398) | Captured 2026-12-18: `11-37-reimbursement-request-blocked`|
+| 11 | **Finance > Reports > Screening costs**: summary with over-budget line, month table with an after-year-end row, requirement table (#5411) | Captured 2026-12-18: `11-38-screening-costs-report` |
+| 11 | **QuickBooks Export → Grant accounts** with a **Missing account** line and the notice (#5394) | Captured 2026-12-18: `11-39-grant-accounts` |
+| 12 | Grant **Expenditures** tab: a **Finance** row with request link beside a **Recorded outside Finance** row (#5394) | Captured 2026-12-18: `12-29-expenditures-source` |
+| 13 | Requirement form **Cost** section: cost per visit, two position prices, Billing Quarterly (#5405, #5411 note) | Captured 2026-12-18: `13-51-requirement-cost-section` |
+| 05 | Fulfil dialog with substitution override ticked (#5418) | Captured 2026-12-18: `05-166-fulfill-substitution-override` |
+| 08 | Inventory Status report cards and rows (#5416, #5423) | Captured 2026-12-18: `08-206-inventory-status-report` |
+| 16 | Integrations as a key manager only (#5425) | Captured 2026-12-18: `16-39-integrations-key-manager-only` |
+| 04 | Create Event for a Station Tour with Volunteer Setup at 30 minutes and its hint (#5409) | Captured 2026-12-18: `04-195-event-form-volunteer-setup` |
+| 04 | Outreach event page with "Volunteers arrive at … to set up" (#5409) | Captured 2026-12-18: `04-196-event-volunteers-arrive` |
+| 02 | Evaluator's suggested rating, now with the band list beneath (#5407) | Replace `02-202-evaluation-suggested-range` |
+| 11 | `11-01-finance-dashboard`: the pending row now has four tiles (**Pending Reimbursement Requests**) and Quick Links gain Reimbursement Requests / Types (#5398) | Replace `11-01-finance-dashboard` |
+| 12 | `12-06-application-budget-tab`: **Reserved** summary card and column; **Class** column for finance managers (#5394) | Replace `12-06-application-budget-tab` |
+| 00 | Member links sidebar: **My Admin Hours** (#5430) | Replace `00-15-sidebar-member` |
+| 00 | Administration section rows renamed (#5424, #5430, #5432) | Replace `00-16-sidebar-admin` |
+| 00 | Officer sidebar showing Scheduling Admin / Inventory Admin (#5430) | Replace `00-26-sidebar-officer-operations` (its alt text also names the old rows; update the alt text when re-shot) |
+| 05 | Gear Requests filter/statuses and **Deny** button (#5430, #5432) | Replace `05-100-request-review-unstocked` (shows **Decline**) |
+| 02 (knowledge tests) | Officer review dialog (#5352: scenario context and original automatic grade added in later commits on the branch) | Check `02-159-knowledge-review` |
+| 02 | `wiki/images/evaluations-in-progress.png`, the evaluator's form with a suggested rating (#5407) | Check `evaluations-in-progress` |
+| 11 | `11-08-create-purchase-request`, `11-12-create-check-request`, `11-10-create-expense-report`: show **Paid from grant** when a grant is open (#5394) | Check |
+| 13 | `13-05-add-requirement` (new **Cost** section below the grace period), `13-02-requirements-tab` (cost line on a priced row) (#5405) | Check |
+| 05 | Gear request states (#5418) | Check `05-68-equipment-request-states` (unchanged list; fine unless restaged) |
+| 05 | Inventory dashboard alert cards (#5423) | Check `05-02-inventory-dashboard` (any value/quantity shown now uses lot units) |
+| 05 | Items filter bar / location cards (#5423) | Check `05-47-items-filter-bar`, `05-53-items-variant-capsules` if location cards with values are in frame |
+| 00 | Top bar now carries Evaluations and My ID Card icons (#5425) | Check `00-28-top-bar-more-menu` |
+| 18 | Console screenshots are page content, not nav | Check `18-02-store-admin` only if its frame includes the sidebar |
+| 01 | `/members` heading now "Members" (#5424) | Check `01-*` roster shots (alt text at 01:123 says "The Member Directory") |
+| 11 | **Create Check Request** button (#5430) | Check `11-12-create-check-request` |
+| 04 | Motion badge capitalised (#5432) | Check `04-76-minutes-prepared-acceptance-motion` |
+| 04 | Create Event from the Station Tour template: the starter now carries 15 minutes, so the schedule section shows Volunteer Setup (#5409) | Check `04-168-create-event-volunteer-signup` |
+| 04 | Template form's Volunteer Sign-Up section, which now ends with Volunteer Setup (#5409) | Check any template-form image showing that section (e.g. `04-167-event-templates-starter-gallery` is the gallery, likely unaffected) |
+| 04 | Member's view of an outreach sheet on the event page, whose header may now show the arrival line (#5409) | Check `04-109-event-volunteer-signup` |
+
 ## Queued by the December 16 – 17 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-16--17-2026).
@@ -9,17 +88,17 @@ reviewer and none collide.
 
 | Guide | Screen | Action |
 | --- | --- | --- |
-| 01 | Members Admin → Settings → **Hours Board**: switch, time frame, columns, order (#5383) | Create `01-110-hours-board-settings` |
-| 01 | Hours Board settings, the lists (All Members and a leadership-only list) (#5383) | Create `01-111-hours-board-lists` |
-| 01 | The Hours Board page as a member, desktop: tabs, totals, places, **You** (#5383) | Create `01-112-hours-board-page` |
-| 01 | The Hours Board on a phone (390px card view) (#5383) | Create `01-113-hours-board-phone` |
-| 03 | Shift Details, **Cancel shift** refused because attendance is recorded (#5386) | Create `03-650-cancel-shift-attendance-refused` |
-| 04 | Public Requests Overview, the Minimum Lead Time error (#5372) | Create `04-193-public-requests-lead-time-error` |
-| 04 | Events Settings → Hour Tracking, a "(removed category)" mapping (#5381) | Create `04-194-hour-tracking-removed-category` |
-| 14 | A ranked-choice race card with the instant-runoff note and no override (#5375) | Create `14-41-ranked-race-no-override` |
-| 14 | Candidate Selection card's **Position** picker (#5380) | Create `14-42-race-position-picker` |
-| 14 | Record Paper Ballots refusing a blank ballot count (#5391) | Create `14-43-paper-ballot-count-required` |
-| 14 | Results with a tied motion that fails (#5368) | Create `14-44-tied-motion-fails` |
+| 01 | Members Admin → Settings → **Hours Board**: switch, time frame, columns, order (#5383) | Captured 2026-12-18: `01-110-hours-board-settings` |
+| 01 | Hours Board settings, the lists (All Members and a leadership-only list) (#5383) | Captured 2026-12-18: `01-111-hours-board-lists` |
+| 01 | The Hours Board page as a member, desktop: tabs, totals, places, **You** (#5383) | Captured 2026-12-18: `01-112-hours-board-page` |
+| 01 | The Hours Board on a phone (390px card view) (#5383) | Captured 2026-12-18: `01-113-hours-board-phone` |
+| 03 | Shift Details, **Cancel shift** refused because attendance is recorded (#5386) | Captured 2026-12-18: `03-650-cancel-shift-attendance-refused` |
+| 04 | Public Requests Overview, the Minimum Lead Time error (#5372) | Captured 2026-12-18: `04-193-public-requests-lead-time-error` |
+| 04 | Events Settings → Hour Tracking, a "(removed category)" mapping (#5381) | Captured 2026-12-18: `04-194-hour-tracking-removed-category` |
+| 14 | A ranked-choice race card with the instant-runoff note and no override (#5375) | Captured 2026-12-18: `14-41-ranked-race-no-override` |
+| 14 | Candidate Selection card's **Position** picker (#5380) | Captured 2026-12-18: `14-42-race-position-picker` |
+| 14 | Record Paper Ballots refusing a blank ballot count (#5391) | Captured 2026-12-18: `14-43-paper-ballot-count-required` |
+| 14 | Results with a tied motion that fails (#5368) | Captured 2026-12-18: `14-44-tied-motion-fails` |
 | 14 | `14-04-ballot-configuration` (override area, Position picker); `14-28-paper-ballots-ranked` and `19-27-paper-ballot-over-roster` (note under the ballot count); `14-17-election-results` (tied motion) | Check |
 | 04 | `04-98-public-requests-overview` (lead-time box behaviour); `04-37-hour-tracking-mapping` (custom-category mapping) | Check |
 
@@ -36,22 +115,22 @@ still outstanding.
 
 | Guide | Screen | Action |
 | --- | --- | --- |
-| 01 | Members Admin → Settings → **Suspension**, the three switches (#5328) | Create `01-100-suspension-settings` |
-| 01 | **Reporting Lines** org chart (#5327) | Create `01-101-reporting-lines` |
-| 08 | The **Review position permissions** notice (#5343) | Create `08-205-review-position-permissions` |
-| 14 | A member's own profile, **Election eligibility** card (#5278) | Create `14-40-my-election-eligibility` |
-| 02 | Training done in an excluded month: **Waits until the month closes** / **Counts now** (#5335) | Create `02-250-training-done-in-excluded-month` |
-| 02 | Compliance Matrix **Exempt** group (#5290) | Create `02-251-compliance-matrix-exempt-group` |
-| 02 | A former member's profile card, graded through the last day (#5290) | Create `02-252-profile-card-former-member-graded` |
-| 02 | Import History preview with **Needs Review** and **Import anyway** (#5290) | Create `02-253-historical-import-needs-review` |
-| 13 | The daily medical clearance digest email (#5285) | Create `13-50-medical-clearance-digest-email` |
-| 02 | My Waiver Requests, a series line with **Withdraw all** (#5279) | Create `02-240-my-waiver-requests-series-withdraw-all` |
-| 02 | Training Admin → Records → **Waiver Report** (#5289) | Create `02-241-waiver-report` |
-| 02 | Waiver queue "… · 2 shown" with **Show all sessions** (#5277) | Create `02-242-waiver-series-show-all-sessions` |
-| 04 | Meeting Attendance → **Waiver report** (#5289) | Create `04-190-meeting-waiver-report` |
-| 04 | Meeting waiver card with **Withdraw all** (#5293) | Create `04-191-meeting-withdraw-all-series` |
-| 04 | Messages tab after finalize, the three after-event types (#5319) | Create `04-192-notifications-after-finalize` |
-| 03 | **Give up this shift** with **Also remove me from the rest of this standing series** ticked (#5355) | Create `03-640-give-up-end-standing-series` |
+| 01 | Members Admin → Settings → **Suspension**, the three switches (#5328) | Captured 2026-12-18: `01-100-suspension-settings` |
+| 01 | **Reporting Lines** org chart (#5327) | Captured 2026-12-18: `01-101-reporting-lines` |
+| 08 | The **Review position permissions** notice (#5343) | Captured 2026-12-18: `08-205-review-position-permissions` |
+| 14 | A member's own profile, **Election eligibility** card (#5278) | Captured 2026-12-18: `14-40-my-election-eligibility` |
+| 02 | Training done in an excluded month: **Waits until the month closes** / **Counts now** (#5335) | Captured 2026-12-18: `02-250-training-done-in-excluded-month` |
+| 02 | Compliance Matrix **Exempt** group (#5290) | Captured 2026-12-18: `02-251-compliance-matrix-exempt-group` |
+| 02 | A former member's profile card, graded through the last day (#5290) | Captured 2026-12-18: `02-252-profile-card-former-member-graded` |
+| 02 | Import History preview with **Needs Review** and **Import anyway** (#5290) | Captured 2026-12-18: `02-253-historical-import-needs-review` |
+| 13 | The daily medical clearance digest email (#5285) | Captured 2026-12-18: `13-50-medical-clearance-digest-email` |
+| 02 | My Waiver Requests, a series line with **Withdraw all** (#5279) | Captured 2026-12-18: `02-240-my-waiver-requests-series-withdraw-all` |
+| 02 | Training Admin → Records → **Waiver Report** (#5289) | Captured 2026-12-18: `02-241-waiver-report` |
+| 02 | Waiver queue "… · 2 shown" with **Show all sessions** (#5277) | Captured 2026-12-18: `02-242-waiver-series-show-all-sessions` |
+| 04 | Meeting Attendance → **Waiver report** (#5289) | Captured 2026-12-18: `04-190-meeting-waiver-report` |
+| 04 | Meeting waiver card with **Withdraw all** (#5293) | Captured 2026-12-18: `04-191-meeting-withdraw-all-series` |
+| 04 | Messages tab after finalize, the three after-event types (#5319) | Captured 2026-12-18: `04-192-notifications-after-finalize` |
+| 03 | **Give up this shift** with **Also remove me from the rest of this standing series** ticked (#5355) | Captured 2026-12-18: `03-640-give-up-end-standing-series` |
 | 02 | `02-66-compliance-thresholds`: the excluded-month choice (#5335) | Replace |
 | 02 | `02-02-historical-import-preview`: new filters and **Checking rows…** (#5290) | Replace |
 | 08 | `20-05-members-settings-ranks`: seven sections, Leave of Absence and Suspension (#5328) | Replace |

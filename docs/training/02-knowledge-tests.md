@@ -1,8 +1,11 @@
 # Online Knowledge Tests
 
-Training officers create and publish tests in **Training Admin → Evaluations → Knowledge Tests**. Members take them in **Training → Knowledge Tests**. Use this guide to build a paper, pick a question type, take a test, or review an attempt. For officer-entered scores, see [Recording a Knowledge Test](./02-training.md#recording-a-knowledge-test).
+Training officers create and publish tests in **Training Administration → Evaluations → Knowledge Tests**. Members take them in **Training → Knowledge Tests**. Use this guide to build a paper, pick a question type, take a test, or review an attempt. For officer-entered scores, see [Recording a Knowledge Test](./02-training.md#recording-a-knowledge-test).
 
 ## Build and publish a test
+
+<!-- video: 16-training-07-knowledge-tests.mp4 -->
+<!-- /video -->
 
 1. In **Tests**, select **New test**. Enter a name; optionally add instructions, a description, a passing score and a time limit. Choose **All or nothing** or **Partial credit** and decide whether members should see the correct answers after grading.
 2. Add questions under **Questions & results**, link reusable banks under **Settings**, or do both. For a question, select the type, enter the prompt and answer key or rubric, and assign points. You can add an explanation and change its scoring mode instead of inheriting the test default.
@@ -86,7 +89,7 @@ Ask members to order the steps in a station’s documentation exercise: open the
 
 ### Fill-in-the-blank
 
-Use **Add blank** to insert placeholders in a sentence: “On the drill sheet, use the {{channel}} channel and meet at {{location}}.” Add accepted text for each blank (e.g., `Training`, `Bay 2`) and choose case sensitivity for each. Partial credit counts the proportion of blanks exactly matched after whitespace and case normalization.
+Write a sentence such as “On the drill sheet, use the ___ channel and meet at ___.” Select **Add blank** for each gap. Each blank gets its own placeholder, a generated name such as `{{blank_1a2b3c4d}}`; select **Insert** beside it to add it to the end of the question, then move it to the right place in the sentence. Each placeholder must appear in the question exactly once. Add accepted text for each blank (e.g., `Training`, `Bay 2`) and tick **Case sensitive** where case matters. Partial credit counts the proportion of blanks exactly matched after whitespace and case normalization.
 
 ![Member view of the fill-in-the-blank question](./images/02-168-knowledge-fill-in-blank.png)
 
@@ -134,7 +137,7 @@ Mark two boxes on a training panel diagram and provide **Intake** and **Discharg
 
 ### Inline dropdowns
 
-Use **Add dropdown** for each choice inside a passage, e.g., “Log the drill under {{record}} and file the training sheet with {{recipient}}.” Each dropdown has its own options and one correct choice. Partial credit counts the proportion of correct dropdowns.
+Use **Add dropdown** for each choice inside a passage, e.g., “Log the drill under ___ and file the training sheet with ___.” As with blanks, each dropdown gets a generated placeholder; use **Insert** to add it to the question and place it once in the passage. Each dropdown has its own options and one **Correct dropdown option**. Partial credit counts the proportion of correct dropdowns.
 
 ![Member view of the inline dropdowns question](./images/02-176-knowledge-inline-dropdown.png)
 
@@ -164,18 +167,30 @@ The test grade stands even when the score is not recorded on a linked requiremen
 
 ## Take a test
 
-1. Open **Training → Knowledge Tests** and choose **Start**. Choosing **Continue** resumes the same open paper instead of drawing another. Questions, keys and the passing score are fixed when the attempt starts.
+<!-- video: 6-member-10-knowledge-tests.mp4 -->
+<!-- /video -->
+
+1. Open **Training → Knowledge Tests** and choose **Start** (**Take again** for a retake). Choosing **Continue** resumes the same open paper instead of drawing another. When you cannot start yet, the card says why: **Officer unlock needed**, **Retake cooldown** with the **Next eligible** time, or **Retake unavailable**. Questions, keys and the passing score are fixed when the attempt starts.
 2. Answer the questions. Ordinary answers save as you go: wait for **Saved** before closing the page. If you see **Confirm locked answers to save them**, use **Lock answer and continue** on those questions. If there is a time limit, the server grades what was saved when time expires.
 3. Select **Submit answers** and confirm. If no response needs an officer, the score is available immediately. Otherwise the attempt reads **Awaiting officer review**; the score and requirement credit are pending.
 4. Return to the test card to open the result. If the test was set to **Show correct answers after grading**, the final result can show the key and explanations. Members are not given the keys during an attempt.
 
+![Knowledge Tests as a member: Hose Loads and Deployment Quiz reading Retake cooldown with its Next eligible time, and Pump Operations Written Review reading Officer unlock needed, each under a Not passed result](./images/02-254-knowledge-test-retake-states.png)
+
 ## Grade an attempt
 
-Open **Training Admin → Evaluations → Knowledge Tests → Grading Queue**. Find the member and test, then open the attempt. Submitted open-ended responses and evidence need an officer’s grade; short text, fill-in-the-blank and numeric questions can also be configured to hold an answer for review instead of finalizing its automatic grade.
+<!-- video: 8bx-awaiting-review-vertical.mp4 -->
+<!-- /video -->
 
-Read the rubric, inspect the answer or evidence, select **Enter grade**, enter points up to the question’s maximum, and add feedback as needed. Officers cannot grade their own attempts. **Save draft** keeps your work and leaves the attempt pending. **Finalize attempt** confirms the grade once every pending answer has a score; the final percentage, result and eligible requirement credit then become available.
+Open **Training Administration → Evaluations → Knowledge Tests → Grading Queue**. It lists the attempts awaiting review, oldest first; pick a test under **Filter by test** to see every attempt on it instead. Select **Review attempt** on the member's row. Submitted open-ended responses and evidence need an officer’s grade; short text, fill-in-the-blank and numeric questions can also be configured to hold an answer for review instead of finalizing its automatic grade.
+
+![The Grading Queue filtered to Engine 4 Training and EMS Review: a Pending review attempt with Review attempt, and a graded attempt with Review attempt and Unlock retake](./images/02-255-knowledge-grading-queue.png)
+
+Read the rubric, inspect the answer or evidence, select **Enter grade**, enter points up to the question’s maximum, and add feedback as needed. To change a question the system graded, select **Override automatic grade** and explain why. Officers cannot grade their own attempts: the dialog reads “You cannot grade your own attempt.” **Save draft** keeps your work and leaves the attempt pending. **Finalize attempt** confirms the grade once every pending answer has a score; the final percentage, result and eligible requirement credit then become available.
 
 When an officer overrides an automatic grade, the officer review shows the **Original automatic grade** alongside the officer’s points, even after reopening the attempt.
+
+A finalized attempt can be regraded with **Save regrade** only while it has not passed and its score has not been recorded on a requirement. Otherwise the dialog reads “Passed or credited attempts cannot be regraded here.”; correct a recorded score on the requirement instead.
 
 ![Officer review of a submitted simulated handoff with a rubric and grading controls](./images/02-159-knowledge-review.png)
 

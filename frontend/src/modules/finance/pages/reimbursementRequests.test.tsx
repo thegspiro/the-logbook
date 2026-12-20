@@ -11,6 +11,14 @@
  * - The reviewer sees the member's other requests in the budget year.
  * - The type dialog sends each gate on as `{value, mode}` and each gate off as
  *   null, so turning one off clears it.
+ * - An approved request takes the member's completion claim, with the
+ *   type's answers and the server's list of proof still missing; the finance
+ *   office verifies it or sends it back with a reason.
+ * - An approved request lists its payout stages; the member raises an
+ *   expense report for a stage paid to them and the finance office a check
+ *   request for one paid to the vendor, each only where the server offers it.
+ * - The type dialog sends its payout plan, and refuses shares that do not add
+ *   up to 100%.
  * - The type settings page says when the dialog's chain and category lists
  *   failed to load, and holds editing until a retry loads them; a refusal
  *   (no finance.view) is the intended "None"/"Default" and says nothing.
@@ -34,7 +42,14 @@ const api = vi.hoisted(() => ({
   createRequest: vi.fn(),
   updateRequest: vi.fn(),
   submitRequest: vi.fn(),
+  claimCompletion: vi.fn(),
+  verifyCompletion: vi.fn(),
+  returnCompletion: vi.fn(),
+  extendDeadline: vi.fn(),
+  payStageToMember: vi.fn(),
+  payStageToVendor: vi.fn(),
   routePreview: vi.fn(),
+  budgetOptions: vi.fn(),
   navigate: vi.fn(),
 }));
 
@@ -51,6 +66,12 @@ vi.mock('../services/reimbursementApi', () => ({
     update: (...args: unknown[]) => api.updateRequest(...args) as unknown,
     submit: (...args: unknown[]) => api.submitRequest(...args) as unknown,
     routePreview: (...args: unknown[]) => api.routePreview(...args) as unknown,
+    claimCompletion: (...args: unknown[]) => api.claimCompletion(...args) as unknown,
+    verifyCompletion: (...args: unknown[]) => api.verifyCompletion(...args) as unknown,
+    returnCompletion: (...args: unknown[]) => api.returnCompletion(...args) as unknown,
+    extendDeadline: (...args: unknown[]) => api.extendDeadline(...args) as unknown,
+    payStageToMember: (...args: unknown[]) => api.payStageToMember(...args) as unknown,
+    payStageToVendor: (...args: unknown[]) => api.payStageToVendor(...args) as unknown,
     cancel: vi.fn(),
     attach: vi.fn(),
     removeAttachment: vi.fn(),
@@ -60,6 +81,7 @@ vi.mock('../services/reimbursementApi', () => ({
 
 vi.mock('../services/api', () => ({
   fiscalYearService: { options: (...args: unknown[]) => api.yearOptions(...args) as unknown },
+  budgetService: { options: (...args: unknown[]) => api.budgetOptions(...args) as unknown },
   budgetCategoryService: { list: (...args: unknown[]) => api.listCategories(...args) as unknown },
   approvalChainService: { routePreview: vi.fn(), list: (...args: unknown[]) => api.listChains(...args) as unknown },
   approvalService: { manualApprove: vi.fn(), manualDeny: vi.fn() },
@@ -78,9 +100,11 @@ vi.mock('../store/financeStore', () => ({
 
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
+const auth = vi.hoisted(() => ({ isActive: true }));
 vi.mock('@/stores/authStore', () => ({
-  useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean; user: { id: string } }) => unknown) =>
-    selector({ checkPermission: (p) => p === 'finance.request', user: { id: 'u-alice' } }),
+  useAuthStore: (
+    selector: (s: { checkPermission: (p: string) => boolean; user: { id: string; is_active: boolean } }) => unknown
+  ) => selector({ checkPermission: (p) => p === 'finance.request', user: { id: 'u-alice', is_active: auth.isActive } }),
 }));
 
 import ReimbursementRequestFormPage from './ReimbursementRequestFormPage';
@@ -104,6 +128,8 @@ const EMT: ReimbursementRequestTypeRecord = {
   preferredVendors: ['County College'],
   documents: [{ label: 'Price comparison', required: true, non_preferred_only: true }],
   gates: {},
+  completionQuestions: [],
+  payoutStages: [],
   requestCount: 0,
   createdAt: '2026-12-01T00:00:00Z',
   updatedAt: '2026-12-01T00:00:00Z',
@@ -140,6 +166,15 @@ const request = (over: Partial<ReimbursementRequestRecord> = {}): ReimbursementR
   otherRequestsThisYear: [],
   approvalSteps: [],
   awaitingSecondApproval: false,
+  completionAnswers: [],
+  completionClaimNumber: 0,
+  completionQuestions: [],
+  missingProof: [],
+  payouts: [],
+  canClaim: false,
+  canVerify: false,
+  canExtendDeadline: false,
+  canAttach: true,
   canEdit: true,
   canSubmit: true,
   canCancel: true,
@@ -160,10 +195,12 @@ const renderAt = (path: string) =>
   );
 
 beforeEach(() => {
+  auth.isActive = true;
   for (const mock of Object.values(api)) mock.mockReset();
   api.listTypes.mockResolvedValue([EMT]);
   api.yearOptions.mockResolvedValue([{ id: 'fy-1', name: 'FY 2026', status: 'active' }]);
   api.routePreview.mockResolvedValue({ manual: true, steps: [], secondApproverRequired: false });
+  api.budgetOptions.mockResolvedValue([]);
 });
 
 describe('the request form', () => {
@@ -211,6 +248,7 @@ describe('the request form', () => {
     await waitFor(() =>
       expect(api.updateRequest).toHaveBeenCalledWith('rr-1', {
         fiscalYearId: 'fy-1',
+        budgetId: null,
         title: 'EMT-Basic course',
         description: null,
         vendor: null,
@@ -249,6 +287,103 @@ describe('the request form', () => {
         expect.objectContaining({ costLines: [{ label: 'Tuition', amount: '1200.00' }] })
       )
     );
+  });
+
+  it('asks which line when the year has more than one for the type, and sends the choice', async () => {
+    api.budgetOptions.mockResolvedValue([
+      { id: 'b-north', label: 'Training (North)', amountRemaining: null, categoryActive: true },
+      { id: 'b-south', label: 'Training (South)', amountRemaining: null, categoryActive: true },
+    ]);
+    api.createRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/new');
+
+    await user.selectOptions(await screen.findByLabelText(/Request type/), 't-emt');
+    await user.selectOptions(screen.getByLabelText(/Budget year/), 'fy-1');
+    await user.selectOptions(await screen.findByLabelText(/Budget line/), 'b-south');
+    await user.type(screen.getByLabelText(/Title/), 'EMT-Basic course');
+    await user.type(screen.getByLabelText(/^Tuition/), '1200');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(api.budgetOptions).toHaveBeenCalledWith('fy-1', 't-emt');
+    await waitFor(() =>
+      expect(api.createRequest).toHaveBeenCalledWith(expect.objectContaining({ budgetId: 'b-south' }))
+    );
+  });
+
+  it("clears the old year's line when the draft moves to another year", async () => {
+    api.yearOptions.mockResolvedValue([
+      { id: 'fy-1', name: 'FY 2026', status: 'active' },
+      { id: 'fy-2', name: 'FY 2027', status: 'draft' },
+    ]);
+    api.budgetOptions.mockImplementation((year: string) =>
+      Promise.resolve(
+        year === 'fy-1'
+          ? [
+              { id: 'b-north', label: 'Training (North)', amountRemaining: null, categoryActive: true },
+              { id: 'b-south', label: 'Training (South)', amountRemaining: null, categoryActive: true },
+            ]
+          : []
+      )
+    );
+    api.getRequest.mockResolvedValue(request({ budgetId: 'b-north' }));
+    api.updateRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    expect(await screen.findByLabelText(/Budget line/)).toHaveValue('b-north');
+    await user.selectOptions(screen.getByLabelText(/Budget year/), 'fy-2');
+    await waitFor(() => expect(screen.queryByLabelText(/Budget line/)).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() =>
+      expect(api.updateRequest).toHaveBeenCalledWith(
+        'rr-1',
+        expect.objectContaining({ fiscalYearId: 'fy-2', budgetId: null })
+      )
+    );
+  });
+
+  it("keeps a draft's line through a save after its category is made inactive", async () => {
+    api.budgetOptions.mockResolvedValue([
+      { id: 'b-north', label: 'Training (North)', amountRemaining: null, categoryActive: false },
+      { id: 'b-south', label: 'Training (South)', amountRemaining: null, categoryActive: true },
+    ]);
+    api.getRequest.mockResolvedValue(request({ budgetId: 'b-north' }));
+    api.updateRequest.mockResolvedValue(request());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    expect(await screen.findByLabelText(/Budget line/)).toHaveValue('b-north');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() =>
+      expect(api.updateRequest).toHaveBeenCalledWith('rr-1', expect.objectContaining({ budgetId: 'b-north' }))
+    );
+  });
+
+  it("shows a draft's only line when its category is made inactive, so it can be changed", async () => {
+    api.budgetOptions.mockResolvedValue([
+      { id: 'b-north', label: 'Training (North)', amountRemaining: null, categoryActive: false },
+    ]);
+    api.getRequest.mockResolvedValue(request({ budgetId: 'b-north' }));
+    renderAt('/finance/reimbursement-requests/rr-1/edit');
+
+    expect(await screen.findByLabelText(/Budget line/)).toHaveValue('b-north');
+    expect(screen.getByText(/no longer takes new charges/)).toBeInTheDocument();
+  });
+
+  it('asks nothing when the year has one line for the type', async () => {
+    api.budgetOptions.mockResolvedValue([
+      { id: 'b-only', label: 'Training', amountRemaining: null, categoryActive: true },
+    ]);
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/new');
+
+    await user.selectOptions(await screen.findByLabelText(/Request type/), 't-emt');
+    await user.selectOptions(screen.getByLabelText(/Budget year/), 'fy-1');
+    await waitFor(() => expect(api.budgetOptions).toHaveBeenCalledWith('fy-1', 't-emt'));
+    expect(screen.queryByLabelText(/Budget line/)).not.toBeInTheDocument();
   });
 
   it('refuses an end date before the start date', async () => {
@@ -304,6 +439,26 @@ describe("the request's page", () => {
     expect(screen.getByRole('button', { name: 'Submit for Approval' })).toBeDisabled();
   });
 
+  it('shows a draft the route it would take when submitted', async () => {
+    api.getRequest.mockResolvedValue(request());
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByRole('heading', { name: 'Who will approve this' })).toBeInTheDocument();
+    await waitFor(() => expect(api.routePreview).toHaveBeenCalledWith('rr-1'));
+  });
+
+  it('shows a suspended member their draft, with no route and nothing to change', async () => {
+    // The server refuses a suspended member the route preview and every change
+    // (owner decision 2026-12-18), so the page asks for neither.
+    auth.isActive = false;
+    api.getRequest.mockResolvedValue(request({ canEdit: false, canSubmit: false, canCancel: false }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('EMT-Basic course')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit for Approval' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Who will approve this' })).not.toBeInTheDocument();
+  });
+
   it('submits a draft with nothing missing', async () => {
     api.getRequest.mockResolvedValue(request());
     api.submitRequest.mockResolvedValue(request({ status: 'pending_approval', canEdit: false, canSubmit: false }));
@@ -314,6 +469,50 @@ describe("the request's page", () => {
 
     await waitFor(() => expect(api.submitRequest).toHaveBeenCalledWith('rr-1'));
     expect(await screen.findByText('Pending approval')).toBeInTheDocument();
+  });
+
+  it('says an approved request is held on its line', async () => {
+    api.getRequest.mockResolvedValue(
+      request({ status: 'approved', budgetId: 'b-1', budgetName: 'Training', budgetHold: 'held', canEdit: false })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('Training')).toBeInTheDocument();
+    expect(screen.getByText('$1,200.00 is held on this line.')).toBeInTheDocument();
+  });
+
+  it('says what is still held once part of the request is paid', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        status: 'approved',
+        budgetId: 'b-1',
+        budgetName: 'Training',
+        budgetHold: 'held',
+        budgetAmountHeld: '720.00',
+        canEdit: false,
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('$720.00 is held on this line.')).toBeInTheDocument();
+  });
+
+  it('says an approved request in a draft year is planned until the year starts', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        status: 'approved',
+        fiscalYearName: 'FY 2027',
+        budgetId: 'b-1',
+        budgetName: 'Training',
+        budgetHold: 'planned',
+        canEdit: false,
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText('Planned for FY 2027: held on this line when that year starts.')
+    ).toBeInTheDocument();
   });
 
   it("lists the member's other requests in the budget year", async () => {
@@ -346,7 +545,521 @@ describe("the request's page", () => {
   });
 });
 
+describe('the completion claim', () => {
+  const QUESTIONS = [
+    { label: 'Passed the course', kind: 'yes_no' as const, required: true, proof_required: false },
+    { label: 'NREMT certified', kind: 'date' as const, required: true, proof_required: true },
+    { label: 'Attendance %', kind: 'number' as const, required: false, proof_required: false },
+  ];
+  const approved = (over: Partial<ReimbursementRequestRecord> = {}) =>
+    request({
+      status: 'approved',
+      canEdit: false,
+      canSubmit: false,
+      completionQuestions: QUESTIONS,
+      canClaim: true,
+      ...over,
+    });
+
+  it('holds the claim back while proof is missing, naming it', async () => {
+    api.getRequest.mockResolvedValue(approved({ missingProof: ['NREMT certified'] }));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.selectOptions(await screen.findByLabelText(/Passed the course/), 'yes');
+    await user.type(screen.getByLabelText(/NREMT certified/), '2026-05-14');
+
+    expect(screen.getByText('Attach proof for NREMT certified.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send completion claim' })).toBeDisabled();
+    expect(
+      within(screen.getByLabelText('What it is')).getByRole('option', { name: 'NREMT certified' })
+    ).toBeInTheDocument();
+  });
+
+  it('sends every answer, a blank optional one as null', async () => {
+    api.getRequest.mockResolvedValue(approved());
+    api.claimCompletion.mockResolvedValue(
+      approved({
+        canClaim: false,
+        completionState: 'claimed',
+        completionAnswers: [
+          { label: 'Passed the course', kind: 'yes_no', value: 'yes' },
+          { label: 'NREMT certified', kind: 'date', value: '2026-05-14' },
+          { label: 'Attendance %', kind: 'number', value: null },
+        ],
+      })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.selectOptions(await screen.findByLabelText(/Passed the course/), 'yes');
+    await user.type(screen.getByLabelText(/NREMT certified/), '2026-05-14');
+    await user.click(screen.getByRole('button', { name: 'Send completion claim' }));
+
+    await waitFor(() =>
+      expect(api.claimCompletion).toHaveBeenCalledWith('rr-1', [
+        { label: 'Passed the course', value: 'yes' },
+        { label: 'NREMT certified', value: '2026-05-14' },
+        { label: 'Attendance %', value: null },
+      ])
+    );
+    expect(await screen.findByText(/waiting for the finance office to verify it/)).toBeInTheDocument();
+    expect(screen.getByText('Not answered')).toBeInTheDocument();
+  });
+
+  it('shows why the last claim was sent back, with its answers filled in again', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({
+        completionReturnReason: 'The certificate is unreadable',
+        completionAnswers: [{ label: 'Passed the course', kind: 'yes_no', value: 'yes' }],
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('The certificate is unreadable')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Passed the course/)).toHaveValue('yes');
+  });
+
+  it('lets the finance office send a claim back with a reason', async () => {
+    const claimed = approved({
+      canClaim: false,
+      canVerify: true,
+      completionState: 'claimed',
+      completionClaimNumber: 2,
+      completionAnswers: [{ label: 'Passed the course', kind: 'yes_no', value: 'yes' }],
+    });
+    api.getRequest.mockResolvedValue(claimed);
+    api.returnCompletion.mockResolvedValue(
+      approved({ canClaim: false, completionReturnReason: 'Unreadable', completionState: null })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('Yes')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Send back' }));
+    await user.type(screen.getByLabelText(/What needs fixing/), 'Unreadable');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Send back' }));
+
+    await waitFor(() => expect(api.returnCompletion).toHaveBeenCalledWith('rr-1', 'Unreadable', 2));
+  });
+
+  it('verifies a claim', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({ canClaim: false, canVerify: true, completionState: 'claimed', completionClaimNumber: 3 })
+    );
+    api.verifyCompletion.mockResolvedValue(
+      approved({ canClaim: false, completionState: 'verified', completionVerifiedAt: '2026-06-01T12:00:00Z' })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Verify claim' }));
+
+    await waitFor(() => expect(api.verifyCompletion).toHaveBeenCalledWith('rr-1', 3));
+    expect(await screen.findByText(/^Verified/)).toBeInTheDocument();
+  });
+
+  it('keeps the verified claim on show once the request is paid', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({
+        status: 'paid',
+        canClaim: false,
+        completionState: 'verified',
+        completionVerifiedAt: '2026-06-01T12:00:00Z',
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText(/^Verified/)).toBeInTheDocument();
+  });
+
+  it('leaves a changed question blank rather than seeding it with an answer of another kind', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({
+        completionReturnReason: 'Give the date you certified',
+        completionAnswers: [
+          { label: 'Passed the course', kind: 'yes_no', value: 'yes' },
+          { label: 'NREMT certified', kind: 'number', value: '12' },
+        ],
+      })
+    );
+    api.claimCompletion.mockResolvedValue(approved({ canClaim: false, completionState: 'claimed' }));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByLabelText(/NREMT certified/)).toHaveValue('');
+    expect(screen.getByText('Answer NREMT certified.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/NREMT certified/), '2026-05-14');
+    await user.click(screen.getByRole('button', { name: 'Send completion claim' }));
+
+    await waitFor(() =>
+      expect(api.claimCompletion).toHaveBeenCalledWith('rr-1', [
+        { label: 'Passed the course', value: 'yes' },
+        { label: 'NREMT certified', value: '2026-05-14' },
+        { label: 'Attendance %', value: null },
+      ])
+    );
+  });
+
+  it('shows a read-only viewer why the last claim was sent back', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({ canClaim: false, completionReturnReason: 'The certificate is unreadable' })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByRole('heading', { name: 'Completion' })).toBeInTheDocument();
+    expect(screen.getByText('The last claim was sent back:')).toBeInTheDocument();
+    expect(screen.getByText('The certificate is unreadable')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send completion claim' })).not.toBeInTheDocument();
+  });
+
+  it('offers nothing to a viewer the server gives no action', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('EMT-Basic course')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Completion' })).not.toBeInTheDocument();
+  });
+});
+
+describe('the completion deadline', () => {
+  const approved = (over: Partial<ReimbursementRequestRecord> = {}) =>
+    request({
+      status: 'approved',
+      canEdit: false,
+      canSubmit: false,
+      canClaim: true,
+      completionDueOn: '2027-08-28',
+      ...over,
+    });
+
+  it('tells the member the last day to claim', async () => {
+    api.getRequest.mockResolvedValue(approved());
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText('Send the completion claim by Aug 28, 2027, or the approval lapses.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Extend deadline' })).not.toBeInTheDocument();
+  });
+
+  it('drops the deadline once a claim has been sent', async () => {
+    api.getRequest.mockResolvedValue(
+      approved({ canClaim: false, completionState: 'claimed', completionClaimNumber: 1 })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByRole('heading', { name: 'Completion' })).toBeInTheDocument();
+    expect(screen.queryByText(/or the approval lapses/)).not.toBeInTheDocument();
+  });
+
+  it('lets a finance manager extend it with a reason', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false, canExtendDeadline: true }));
+    api.extendDeadline.mockResolvedValue(
+      approved({
+        canClaim: false,
+        canExtendDeadline: true,
+        completionDueOn: '2027-10-01',
+        completionDueExtensionReason: 'Clinicals ran late',
+      })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Extend deadline' }));
+    await user.type(screen.getByLabelText(/New last day/), '2027-10-01');
+    await user.type(screen.getByLabelText(/Reason/), 'Clinicals ran late');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Extend deadline' }));
+
+    await waitFor(() => expect(api.extendDeadline).toHaveBeenCalledWith('rr-1', '2027-10-01', 'Clinicals ran late'));
+    expect(
+      await screen.findByText('Send the completion claim by Oct 1, 2027, or the approval lapses.')
+    ).toBeInTheDocument();
+  });
+
+  it('shows the server refusing the date on the field', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false, canExtendDeadline: true }));
+    api.extendDeadline.mockRejectedValue(new Error('The new deadline must be later than the current one'));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Extend deadline' }));
+    await user.type(screen.getByLabelText(/New last day/), '2027-01-01');
+    await user.type(screen.getByLabelText(/Reason/), 'Typo');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Extend deadline' }));
+
+    expect(await screen.findByText('The new deadline must be later than the current one')).toBeInTheDocument();
+  });
+
+  it('says a lapsed request was released', async () => {
+    api.getRequest.mockResolvedValue(
+      request({ status: 'expired', canEdit: false, canSubmit: false, canCancel: false, completionDueOn: '2027-08-28' })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('This approval lapsed.')).toBeInTheDocument();
+    expect(screen.getByText(/No completion claim was sent by Aug 28, 2027/)).toBeInTheDocument();
+  });
+});
+
+describe('the payouts', () => {
+  const stage = (over: Partial<ReimbursementRequestRecord['payouts'][number]> = {}) => ({
+    position: 0,
+    label: 'Deposit',
+    amount: '480.00',
+    after: 'approval' as const,
+    payee: 'vendor' as const,
+    paidAt: null,
+    state: 'ready' as const,
+    paymentKind: null,
+    paymentId: null,
+    paymentNumber: null,
+    paymentStatus: null,
+    canPayMember: false,
+    canPayVendor: false,
+    ...over,
+  });
+  const approved = (payouts: ReimbursementRequestRecord['payouts']) =>
+    request({ status: 'approved', canEdit: false, canSubmit: false, payouts });
+
+  it('lists each stage with where it stands, and links the record paying it', async () => {
+    api.getRequest.mockResolvedValue(
+      approved([
+        stage({
+          state: 'in_progress',
+          paymentKind: 'check_request',
+          paymentId: 'ck-1',
+          paymentNumber: 'CK-2026-0002',
+        }),
+        stage({
+          position: 1,
+          label: 'Balance',
+          amount: '720.00',
+          after: 'completion',
+          payee: 'member',
+          state: 'awaiting_completion',
+        }),
+      ])
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    const panel = await screen.findByRole('region', { name: 'Payouts' });
+    expect(within(panel).getByText('Deposit')).toBeInTheDocument();
+    expect(within(panel).getByText('Waits for the verified completion claim')).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: 'CK-2026-0002' })).toHaveAttribute(
+      'href',
+      '/finance/check-requests/ck-1'
+    );
+    expect(within(panel).queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it("raises the member's expense report for a stage paid to them, and opens it", async () => {
+    api.getRequest.mockResolvedValue(
+      approved([stage({ position: 1, label: 'Balance', payee: 'member', canPayMember: true })])
+    );
+    api.payStageToMember.mockResolvedValue({ kind: 'expense_report', id: 'er-9', number: 'ER-2026-0009' });
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Claim this payment' }));
+
+    await waitFor(() => expect(api.navigate).toHaveBeenCalledWith('/finance/expenses/er-9'));
+    expect(api.payStageToMember).toHaveBeenCalledWith('rr-1', 1);
+    expect(api.payStageToVendor).not.toHaveBeenCalled();
+  });
+
+  it('raises a check request to the vendor for the finance office, and opens it', async () => {
+    api.getRequest.mockResolvedValue(approved([stage({ canPayVendor: true })]));
+    api.payStageToVendor.mockResolvedValue({ kind: 'check_request', id: 'ck-3', number: 'CK-2026-0003' });
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Pay the vendor by check' }));
+
+    await waitFor(() => expect(api.navigate).toHaveBeenCalledWith('/finance/check-requests/ck-3'));
+    expect(api.payStageToVendor).toHaveBeenCalledWith('rr-1', 0);
+  });
+
+  it('shows no payouts on a request that is not approved', async () => {
+    api.getRequest.mockResolvedValue(request());
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await screen.findByRole('heading', { name: /EMT-Basic course/ });
+    expect(screen.queryByRole('region', { name: 'Payouts' })).not.toBeInTheDocument();
+  });
+});
+
 describe('the type dialog', () => {
+  it('sends the payout plan it lists, each share to two places', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={onSaved} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add a stage' }));
+    await user.type(screen.getByLabelText('Stage 1'), 'Enrollment');
+    const firstShare = screen.getByLabelText('Share of the total for stage 1, in percent');
+    await user.clear(firstShare);
+    await user.type(firstShare, '50');
+    await user.selectOptions(screen.getByLabelText('When stage 1 is paid'), 'approval');
+    await user.selectOptions(screen.getByLabelText('Who stage 1 pays'), 'vendor');
+    await user.click(screen.getByRole('button', { name: 'Add a stage' }));
+    await user.type(screen.getByLabelText('Stage 2'), 'Certification');
+    await user.type(screen.getByLabelText('Share of the total for stage 2, in percent'), '50');
+    await user.selectOptions(screen.getByLabelText('Who stage 2 pays'), 'member');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith(
+      't-emt',
+      expect.objectContaining({
+        payoutStages: [
+          { label: 'Enrollment', share: '50.00', after: 'approval', payee: 'vendor' },
+          { label: 'Certification', share: '50.00', after: 'completion', payee: 'member' },
+        ],
+      })
+    );
+  });
+
+  it('sends the completion deadline, and a cleared one as null', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={{ ...EMT, completionWindowDays: 60 }}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+        />
+      </ConfirmProvider>
+    );
+
+    const days = screen.getByLabelText(/Completion deadline/);
+    expect(days).toHaveValue('60');
+    await user.clear(days);
+    await user.type(days, '90');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(api.updateType).toHaveBeenLastCalledWith('t-emt', expect.objectContaining({ completionWindowDays: 90 }));
+
+    await user.clear(days);
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
+    expect(api.updateType).toHaveBeenLastCalledWith('t-emt', expect.objectContaining({ completionWindowDays: null }));
+  });
+
+  it('refuses a deadline out of range', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={vi.fn()} />
+      </ConfirmProvider>
+    );
+
+    await user.type(screen.getByLabelText(/Completion deadline/), '0');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    expect(
+      await screen.findByText('Enter a whole number of days from 1 to 730, or leave it blank.')
+    ).toBeInTheDocument();
+    expect(api.updateType).not.toHaveBeenCalled();
+  });
+
+  it('refuses shares that do not add up to 100%', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={vi.fn()} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add a stage' }));
+    await user.type(screen.getByLabelText('Stage 1'), 'Deposit');
+    await user.click(screen.getByRole('button', { name: 'Add a stage' }));
+    await user.type(screen.getByLabelText('Stage 2'), 'Balance');
+    await user.type(screen.getByLabelText('Share of the total for stage 2, in percent'), '33.33');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    expect(await screen.findByText('The shares must add up to 100%.')).toBeInTheDocument();
+    expect(api.updateType).not.toHaveBeenCalled();
+  });
+
+  it('keeps a saved plan, and sends it back unchanged', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    const planned = {
+      ...EMT,
+      payoutStages: [
+        { label: 'Deposit', share: '33.33', after: 'approval' as const, payee: 'vendor' as const },
+        { label: 'Balance', share: '66.67', after: 'completion' as const, payee: 'either' as const },
+      ],
+    };
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={planned} categories={[]} chains={[]} onClose={vi.fn()} onSaved={onSaved} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith(
+      't-emt',
+      expect.objectContaining({ payoutStages: planned.payoutStages })
+    );
+  });
+
+  it('sends the completion questions it lists', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={onSaved} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add a question' }));
+    await user.type(screen.getByLabelText('Question 1'), 'NREMT certified');
+    await user.selectOptions(screen.getByLabelText('Answer for question 1'), 'date');
+    await user.click(screen.getByRole('checkbox', { name: 'Proof' }));
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith(
+      't-emt',
+      expect.objectContaining({
+        completionQuestions: [{ label: 'NREMT certified', kind: 'date', required: true, proofRequired: true }],
+      })
+    );
+  });
+
+  it('refuses a question asked twice', async () => {
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={vi.fn()} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add a question' }));
+    await user.type(screen.getByLabelText('Question 1'), 'Passed');
+    await user.click(screen.getByRole('button', { name: 'Add a question' }));
+    await user.type(screen.getByLabelText('Question 2'), 'passed');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    expect(await screen.findByText('A question is asked twice.')).toBeInTheDocument();
+    expect(api.updateType).not.toHaveBeenCalled();
+  });
+
   it('sends a gate that is on with its mode, and one turned off as null', async () => {
     api.updateType.mockResolvedValue(EMT);
     const onSaved = vi.fn();

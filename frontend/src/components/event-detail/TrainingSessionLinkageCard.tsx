@@ -290,7 +290,7 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-theme-text-secondary flex items-center gap-2 text-sm">
             <Clock className="text-theme-text-muted h-4 w-4 shrink-0" aria-hidden="true" />
-            Waiting for sign-off by the instructor or a training officer ({plural(summary.attendee_count, 'member')})
+            Waiting for sign-off by a training officer ({plural(summary.attendee_count, 'member')})
           </p>
           {canApprove && summary.token && (
             <Link to={`/training/approve/${summary.token}`} className="btn-primary px-3 py-1.5 text-sm font-medium">
@@ -332,7 +332,7 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
       {session.require_completion_confirmation && (
         <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-800 dark:text-amber-300">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          Requires sign-off by the instructor or a training officer
+          Requires sign-off by a training officer
         </p>
       )}
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">

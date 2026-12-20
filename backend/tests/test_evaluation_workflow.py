@@ -680,10 +680,20 @@ class TestWhoSeesWhat:
         ).json()
         assert seen["parts"] == []
         assert seen["data"] is None
+        # Said outright, so the screen can explain an empty page truthfully
+        # instead of calling it "nothing submitted".
+        assert seen["viewer"]["reads_content"] is False
         reader = (
             await (await make_client(dept.reader)).get(f"/evaluations/{detail['id']}")
         ).json()
         assert [p["kind"] for p in reader["parts"]] == ["evaluator"]
+        assert reader["viewer"]["reads_content"] is True
+        as_evaluator = (
+            await (await make_client(dept.evaluator)).get(
+                f"/evaluations/{detail['id']}"
+            )
+        ).json()
+        assert as_evaluator["viewer"]["reads_content"] is True
 
     async def test_only_the_author_writes_a_part(
         self, dept: _Dept, make_client: ClientFactory

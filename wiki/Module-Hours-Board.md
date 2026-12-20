@@ -15,6 +15,9 @@ The member-facing walkthrough is in
 
 ## Screens
 
+<!-- video: 6-member-09-hours-board.mp4 -->
+<!-- /video -->
+
 | Route                                 | Page                           | Who                                                                   |
 | ------------------------------------- | ------------------------------ | --------------------------------------------------------------------- |
 | `/members/hours-board`                | Hours Board                    | Every signed-in member, once the board is on (not a suspended member) |
@@ -26,6 +29,9 @@ asks the backend (`GET /hours-board/status`). It is hidden for a suspended
 member.
 
 ## Settings
+
+<!-- video: 8bw-hours-board-vertical.mp4 -->
+<!-- /video -->
 
 Stored in `Organization.settings["hours_board"]` and written **only** through
 `PUT /hours-board/settings`. `OrganizationService` refuses the key, so each
@@ -57,6 +63,12 @@ the defaults below.
   audit entry counts `hours_board_lists`).
 
 ## Who sees what
+
+<!-- video: 04-chief-17-hours-board.mp4 -->
+<!-- /video -->
+
+<!-- video: 8cy-hours-board-vertical.mp4 -->
+<!-- /video -->
 
 - Lists set to **Every member** are shown to every signed-in member.
 - Lists set to **Leadership only** are left out of `GET /hours-board` for a

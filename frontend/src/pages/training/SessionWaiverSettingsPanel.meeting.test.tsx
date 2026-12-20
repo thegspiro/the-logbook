@@ -59,6 +59,13 @@ describe('SessionWaiverSettingsPanel on the meeting workflow', () => {
     expect(screen.queryByLabelText(/Keep documents for/)).not.toBeInTheDocument();
   });
 
+  it('names the meeting email template for an emailed copy', async () => {
+    render();
+    expect(
+      await screen.findByText(/add the positions to the Meeting Waiver Decided email template/)
+    ).toBeInTheDocument();
+  });
+
   it('saves through the meeting API', async () => {
     const user = userEvent.setup();
     render();

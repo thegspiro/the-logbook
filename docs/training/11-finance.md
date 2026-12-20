@@ -19,13 +19,16 @@ software.
 7. [Purchase Requests](#purchase-requests)
 8. [Expense Reports](#expense-reports)
 9. [Check Requests](#check-requests)
-10. [Cash Advances](#cash-advances)
-11. [Dues & Assessments](#dues--assessments)
-12. [Board Reports](#board-reports)
-13. [QuickBooks Export](#quickbooks-export)
-14. [Realistic Example: Annual Budget Cycle](#realistic-example-annual-budget-cycle)
-15. [Troubleshooting](#troubleshooting)
-16. [If You Learned an Older Version](#if-you-learned-an-older-version)
+10. [Paying From a Grant](#paying-from-a-grant)
+11. [Reimbursement Requests](#reimbursement-requests)
+12. [Cash Advances](#cash-advances)
+13. [Dues & Assessments](#dues--assessments)
+14. [Board Reports](#board-reports)
+    - [Screening Costs](#screening-costs)
+15. [QuickBooks Export](#quickbooks-export)
+16. [Realistic Example: Annual Budget Cycle](#realistic-example-annual-budget-cycle)
+17. [Troubleshooting](#troubleshooting)
+18. [If You Learned an Older Version](#if-you-learned-an-older-version)
 
 ---
 
@@ -36,14 +39,14 @@ organization's module settings. Once it is on, **Finance** appears in the menu.
 
 ### Who Uses What
 
-| Who                                     | What they do                                                                                      |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **All members**                         | Raise, submit and track their own purchase requests, expense reports and check requests           |
-| **Finance viewers**                     | See budgets, the finance dashboard, dues, and every member's purchase and check requests          |
-| **Finance managers** (the Treasurer)    | Create and edit budgets, fiscal years and budget categories; mark payments; run dues; run exports |
-| **Approvers**                           | Approve or deny purchase requests, expense reports and check requests                             |
-| **Approvals administrators**            | Set up approval chains and their steps                                                            |
-| **Budget reviewers** (President, Chief) | Adjust next year's budget requests during leadership review, and confirm budget amendments        |
+| Who                                     | What they do                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **All members**                         | Raise, submit and track their own purchase requests, expense reports, check requests and reimbursement requests |
+| **Finance viewers**                     | See budgets, the finance dashboard, dues, and every member's purchase and check requests                        |
+| **Finance managers** (the Treasurer)    | Create and edit budgets, fiscal years and budget categories; mark payments; run dues; run exports               |
+| **Approvers**                           | Approve or deny purchase requests, expense reports, check requests and reimbursement requests                   |
+| **Approvals administrators**            | Set up approval chains and their steps                                                                          |
+| **Budget reviewers** (President, Chief) | Adjust next year's budget requests during leadership review, and confirm budget amendments                      |
 
 The **Treasurer** position comes with all four officer finance permissions, so
 a new department's Treasurer can build the approval chain and act on it. Nobody
@@ -91,16 +94,17 @@ guide calls their holders by the short names in brackets.
 
 The **Finance** menu shows what you can use:
 
-| Menu item              | Who sees it                                                            |
-| ---------------------- | ---------------------------------------------------------------------- |
-| **Dashboard**          | Finance viewers                                                        |
-| **My Budgets**         | Anyone whose position owns a budget line                               |
-| **Next year's budget** | Line owners while next year's budget is being planned                  |
-| **Budget requests**    | Finance managers and budget reviewers                                  |
-| **Purchase Requests**  | Everyone. Members who only raise requests see **My Purchase Requests** |
-| **Expense Reports**    | Everyone. Anyone but a finance manager sees **My Expense Reports**     |
-| **Check Requests**     | Everyone. Members who only raise requests see **My Check Requests**    |
-| **Approvals**          | Approvers                                                              |
+| Menu item                  | Who sees it                                                                 |
+| -------------------------- | --------------------------------------------------------------------------- |
+| **Dashboard**              | Finance viewers                                                             |
+| **My Budgets**             | Anyone whose position owns a budget line                                    |
+| **Next year's budget**     | Line owners while next year's budget is being planned                       |
+| **Budget requests**        | Finance managers and budget reviewers                                       |
+| **Purchase Requests**      | Everyone. Members who only raise requests see **My Purchase Requests**      |
+| **Expense Reports**        | Everyone. Anyone but a finance manager sees **My Expense Reports**          |
+| **Check Requests**         | Everyone. Members who only raise requests see **My Check Requests**         |
+| **Reimbursement Requests** | Everyone. Members who only raise requests see **My Reimbursement Requests** |
+| **Approvals**              | Approvers                                                                   |
 
 **Budgets**, **Settings** (fiscal years and budget categories), **Approval
 Chains**, **Reports**, **Dues** and **QuickBooks Export** open from the
@@ -149,13 +153,15 @@ The dashboard provides a high-level summary of your department's financial healt
 
 - **Budget Health** -- **Total Budgeted**, **Spent**, **Encumbered** and **Remaining**, and the percent used, across all budgets in the active fiscal year
 - **Pending Approvals** -- How many requests across the department are waiting on an approval step. For an approver, the card opens the [Approvals](#approving-and-denying-requests) screen
-- **Pending Purchase Requests**, **Pending Expense Reports** and **Pending Check Requests** -- how many of each are waiting for approval
+- **Pending Purchase Requests**, **Pending Expense Reports**, **Pending Check Requests** and **Pending Reimbursement Requests** -- how many of each are waiting for approval
 - **Dues Collection** -- the percentage of expected dues collected
 
 Below the cards, **Quick Links** open each area. For approvers, the list starts
 with an **Approvals** link ("Approve or deny requests waiting on a step"). It is
 hidden from everyone else, because the page behind it would only show them
-Access Denied.
+Access Denied. **Reimbursement Requests** opens the request list; a finance
+manager also sees **Reimbursement Types** ("The kinds of reimbursement members
+may ask for, and their rules").
 
 ![The Finance dashboard: four summary figures, Budget Health bars, the counts awaiting approval and Quick Links](./images/11-01-finance-dashboard.png)
 
@@ -173,11 +179,12 @@ A fiscal year defines the accounting period for your department. All budgets, pu
 
 ### Fiscal Year Statuses
 
-| Status     | Meaning                                                                                                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Draft**  | The fiscal year is being set up. Budgets can be created and edited freely. No requests can be submitted against it yet.                                            |
-| **Active** | The fiscal year is open for business. Requests can be submitted, budgets track spending, and approval workflows run. Only one fiscal year can be active at a time. |
-| **Closed** | The fiscal year is complete. No new requests can be submitted. Existing data is read-only for reporting purposes.                                                  |
+| Status      | Meaning                                                                                                                                                                          |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Draft**   | The fiscal year is being set up. Budgets can be created and edited freely. Members can already file requests for it, such as a course that will be paid from next year's budget. |
+| **Active**  | The fiscal year is open for business. Requests can be submitted, budgets track spending, and approval workflows run. Only one fiscal year can be active at a time.               |
+| **Closing** | The year is in its year-end close. Late requests can still be filed and submitted; everything submitted must be decided, and paid or cancelled, before the year is locked.       |
+| **Closed**  | The year is locked. Nothing can be filed, paid or changed in it. Its data is read-only for reporting purposes.                                                                   |
 
 ### Creating a Fiscal Year
 
@@ -223,13 +230,13 @@ When the year ends, the Treasurer closes it in two steps. Once the end date has 
 
 **1. Begin year-end close.** Select **Begin year-end close** on the active year and confirm. The year's badge reads **Closing**. From now on:
 
-- No new purchase requests, expense reports or check requests can be raised or submitted against it.
+- Members can still raise, edit and submit purchase requests, expense reports, check requests and reimbursement requests against it, for the last purchases that arrive while the books close. A request draws on the budget only once it is approved, and every submitted request must be decided, and paid or cancelled, before the year can be locked.
 - What was already submitted can still be approved, and what was approved can still be paid, issued, voided or cancelled.
 - Budget amendments are still allowed.
 
 If you began the close by mistake, **Reopen** makes it the active year again (as long as no other year has been started).
 
-**2. Lock it.** Once everything is settled, select **Lock**. The dialog lists anything still open — submitted requests awaiting a decision, approved purchases or reports not yet paid, approved checks not yet issued — each linked so you can finish it. The lock stays disabled until the list is empty. Below it, the year's **cash advances still outstanding** are listed apart, with what each member still owes and whether it is overdue. They do **not** stop the lock: a member can still account for an advance, or hand back the cash, after the year is locked. Use the list to see what may have to go on a member's W-2. Then enter your **reconciliation notes** (for example, _"Reconciled to the June 30 bank statement; reviewed by the audit committee"_) and select **Lock the year**.
+**2. Lock it.** Once everything is settled, select **Lock**. The dialog lists anything still open — submitted requests awaiting a decision (reimbursement requests included), approved purchases or reports not yet paid, approved checks not yet issued — each linked so you can finish it. The lock stays disabled until the list is empty. Below it, the year's **cash advances still outstanding** are listed apart, with what each member still owes and whether it is overdue. They do **not** stop the lock: a member can still account for an advance, or hand back the cash, after the year is locked. Use the list to see what may have to go on a member's W-2. Then enter your **reconciliation notes** (for example, _"Reconciled to the June 30 bank statement; reviewed by the audit committee"_) and select **Lock the year**.
 
 A locked year's badge reads **Closed**, and its row shows _"Locked {date} · {notes}"_ with who locked it kept on record. A locked year cannot be reopened, nothing in it can be paid or changed, and its budget amounts are final. A line's notes, station and owner can still be edited. A draft year cannot be locked.
 
@@ -283,6 +290,9 @@ _(2026-12-01)_ If more than one draft year is open and you switch **Fiscal year*
 > **Hint:** Your current lines and their spending are on **My Budgets**; next year's requests are on **Next year's budget**. You can turn the reminder emails off under your email preferences (_Next year's budget requests_), unless your department has made them required.
 
 ### Reviewing Budget Requests (Treasurer)
+
+<!-- video: 04-chief-19-second-person.mp4 -->
+<!-- /video -->
 
 As a finance manager, open **Finance > Budget requests** (or **Review requests** on the draft year's row in **Finance > Settings**). You are emailed each time an owner submits a request (_"Budget request to review: {line} ({amount})"_).
 
@@ -703,8 +713,8 @@ This is the control every set of department bylaws puts on paying out money.
 Security standards call it segregation of duties. Without it, a treasurer could
 raise a check request and walk it through its own chain alone.
 
-It applies to all three request types (purchase requests, expense reports,
-check requests). Notes:
+It applies to every request type (purchase requests, expense reports, check
+requests and reimbursement requests). Notes:
 
 - **Denying your own request is still allowed.** Withdrawing something you
   submitted is not a conflict of interest.
@@ -734,23 +744,23 @@ The chain with the highest score wins. If no chain matches at all (or the matchi
 
 ### Chain Fields
 
-| Field               | Description                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| **Name**            | A descriptive name for the chain (e.g., "Standard Purchase Approval")                       |
-| **Description**     | Optional notes about when this chain applies                                                |
-| **Applies To**      | Which request type this chain governs: Purchase Requests, Expense Reports or Check Requests |
-| **Min Amount**      | The lowest dollar amount this chain applies to, included (leave blank for no minimum)       |
-| **Max Amount**      | The highest dollar amount this chain applies to, included (leave blank for no maximum)      |
-| **Budget Category** | Optionally restrict this chain to requests in a specific budget category                    |
-| **Default chain**   | Whether this chain is the default fallback for its request type                             |
-| **Active**          | Whether the chain is in use. Inactive chains are ignored for new requests                   |
+| Field               | Description                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Name**            | A descriptive name for the chain (e.g., "Standard Purchase Approval")                                               |
+| **Description**     | Optional notes about when this chain applies                                                                        |
+| **Applies To**      | Which request type this chain governs: Purchase Requests, Expense Reports, Check Requests or Reimbursement Requests |
+| **Min Amount**      | The lowest dollar amount this chain applies to, included (leave blank for no minimum)                               |
+| **Max Amount**      | The highest dollar amount this chain applies to, included (leave blank for no maximum)                              |
+| **Budget Category** | Optionally restrict this chain to requests in a specific budget category                                            |
+| **Default chain**   | Whether this chain is the default fallback for its request type                                                     |
+| **Active**          | Whether the chain is in use. Inactive chains are ignored for new requests                                           |
 
 ### Creating an Approval Chain
 
 1. Open **Finance > Settings > Approval Chains**.
 2. Select **New Chain**.
 3. Enter the chain **Name** and optional **Description**.
-4. Choose what it **Applies To**: Purchase Requests, Expense Reports, or Check Requests.
+4. Choose what it **Applies To**: Purchase Requests, Expense Reports, Check Requests or Reimbursement Requests.
 5. Optionally choose a **Budget Category** (or leave **Any category**).
 6. Optionally set **Min Amount ($)** and **Max Amount ($)**. Both are included in the range, the minimum cannot be above the maximum, and neither can be negative or more than $9,999,999,999.99. When an amount fits two chains (for example exactly $500.00 with one chain up to $500 and another from $500), it goes to the chain with the higher minimum.
 7. Tick **Default chain (preferred when no more specific chain matches)** if this should be the fallback for its request type.
@@ -955,6 +965,9 @@ As a request moves through its approval chain, each step has a status:
 
 ### The Approvals screen
 
+<!-- video: 8bt-waiting-on-vertical.mp4 -->
+<!-- /video -->
+
 **Finance > Approvals**, also reached from the
 dashboard's **Pending Approvals** card and its **Approvals** quick link, lists
 the requests waiting on an approval step you can act on — one row per request,
@@ -1024,7 +1037,8 @@ their own page_; open one to decide it.
 ### Large Requests Need Two Approvers
 
 A department can require a **second approver** for large requests. At or above
-the amount it sets, a purchase request, check request or expense report is
+the amount it sets, a purchase request, check request, expense report or
+reimbursement request is
 approved only once two different people have approved it.
 
 - **Turning it on.** Open **Finance > Settings > Approval Chains**. The card
@@ -1091,22 +1105,23 @@ Purchase request numbers are made automatically in the form **PR-YYYY-0001**. YY
 2. Select **New Purchase Request**.
 3. Fill in the request details:
 
-| Field                | Required | Description                                                           |
-| -------------------- | -------- | --------------------------------------------------------------------- |
-| **Title**            | Yes      | Brief description of what is being purchased (max 300 characters)     |
-| **Fiscal Year**      | Yes      | The fiscal year to charge this purchase against                       |
-| **Budget**           | No       | The specific budget line item (helps approvers see remaining balance) |
-| **Estimated Amount** | Yes      | The expected total cost (must be greater than zero)                   |
-| **Vendor**           | No       | The vendor or supplier name                                           |
-| **Priority**         | Yes      | Low, Medium (default), High, or Urgent                                |
-| **Description**      | No       | Detailed justification for the purchase                               |
-| **Apparatus**        | No       | If the purchase is for a specific vehicle                             |
-| **Facility**         | No       | If the purchase is for a specific fire station or facility            |
-| **Notes**            | No       | Additional notes for approvers                                        |
+| Field                | Required | Description                                                                                          |
+| -------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| **Title**            | Yes      | Brief description of what is being purchased (max 300 characters)                                    |
+| **Fiscal Year**      | Yes      | The fiscal year to charge this purchase against                                                      |
+| **Budget**           | No       | The specific budget line item (helps approvers see remaining balance)                                |
+| **Paid from grant**  | No       | An open grant and its line, in place of **Budget** — see [Paying From a Grant](#paying-from-a-grant) |
+| **Estimated Amount** | Yes      | The expected total cost (must be greater than zero)                                                  |
+| **Vendor**           | No       | The vendor or supplier name                                                                          |
+| **Priority**         | Yes      | Low, Medium (default), High, or Urgent                                                               |
+| **Description**      | No       | Detailed justification for the purchase                                                              |
+| **Apparatus**        | No       | If the purchase is for a specific vehicle                                                            |
+| **Facility**         | No       | If the purchase is for a specific fire station or facility                                           |
+| **Notes**            | No       | Additional notes for approvers                                                                       |
 
 _(2026-12-05)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Opening a saved request keeps its line. Before, the box read **No budget linked** after a year change but the request was still saved on the old year's line. If you changed the year on a purchase request before then, open it and check its **Budget**.
 
-4. The request is saved as a **Draft** on its own as you type, as soon as it has a title, a fiscal year and an amount above zero; the line under the form shows _"Draft saved at …"_. **Save Draft** saves the latest entries and opens the request, where you submit it for approval. **Close** leaves the form with the draft kept, and asks first only when what you have entered cannot be saved yet. **Discard draft** withdraws a saved draft. A draft you reopen from the list keeps saving as you edit; once a request is submitted, changes are saved with **Save Changes**.
+4. The request is saved as a **Draft** on its own as you type, as soon as it has a title, a fiscal year and an amount above zero; the line under the form shows _"Draft saved at …"_. **Save draft** saves the latest entries and opens the request, where you submit it for approval. **Close** leaves the form with the draft kept, and asks first only when what you have entered cannot be saved yet. **Discard draft** withdraws a saved draft. A draft you reopen from the list keeps saving as you edit; once a request is submitted, changes are saved with **Save Changes**.
 
 ![Leave without saving? over a new purchase request with only a description typed: a draft is saved once the request has a title and an amount, so what has been entered so far will be lost, with Keep editing and Leave](./images/11-30-purchase-request-leave-prompt.png)
 
@@ -1225,16 +1240,17 @@ Expense report numbers are made automatically in the form **ER-YYYY-0001**, wher
 
 4. Add **line items** for each expense (can be added during creation or separately while in Draft status):
 
-| Field             | Required | Description                                              |
-| ----------------- | -------- | -------------------------------------------------------- |
-| **Description**   | Yes      | What the expense was for (max 500 characters)            |
-| **Amount**        | Yes      | Dollar amount of the expense (must be greater than zero) |
-| **Date Incurred** | Yes      | When the expense occurred                                |
-| **Expense Type**  | Yes      | Category of expense (default: General; see table below)  |
-| **Budget**        | No       | Which budget to charge this line item against            |
-| **Merchant**      | No       | Where the purchase was made                              |
+| Field               | Required | Description                                                                                          |
+| ------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| **Description**     | Yes      | What the expense was for (max 500 characters)                                                        |
+| **Amount**          | Yes      | Dollar amount of the expense (must be greater than zero)                                             |
+| **Date Incurred**   | Yes      | When the expense occurred                                                                            |
+| **Expense Type**    | Yes      | Category of expense (default: General; see table below)                                              |
+| **Budget**          | No       | Which budget to charge this line item against                                                        |
+| **Paid from grant** | No       | An open grant and its line, in place of **Budget** — see [Paying From a Grant](#paying-from-a-grant) |
+| **Merchant**        | No       | Where the purchase was made                                                                          |
 
-5. Select **Create Report**. The report is saved as a **Draft** and opens on its detail page. The total amount is automatically calculated as the sum of all line items.
+5. Select **Save draft**. The report is saved as a **Draft** and opens on its detail page. The total amount is automatically calculated as the sum of all line items.
 6. **Attach a receipt to every line.** In the **Receipt** column, select **Attach receipt** on each line and choose the file — a PDF or a photo (JPEG, PNG, GIF, WebP or an iPhone's HEIC, up to 20 MB). A HEIC is kept as a JPEG named `.jpg`, and every photo is kept without its hidden location details _(2026-12-09)_; see [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload). **Replace** attaches a different file; the earlier one stays on record. One receipt can cover several lines: upload it once, then on each other line pick it from **Use the receipt from…** (a hotel folio for the room and the parking, say). On a draft, **Remove from this line** takes it off one line and leaves the others.
 7. Select **Submit for Approval**. The button stays disabled, with _"Attach a receipt to … before submitting"_ beside it, until every line has a receipt (or, for mileage, a trip log).
 
@@ -1412,18 +1428,19 @@ Check request numbers are made automatically in the form **CK-YYYY-0001**, where
 2. Select **New Check Request**.
 3. Fill in the request details:
 
-| Field             | Required | Description                                              |
-| ----------------- | -------- | -------------------------------------------------------- |
-| **Payee Name**    | Yes      | Who the check should be made out to (max 300 characters) |
-| **Amount**        | Yes      | The check amount (must be greater than zero)             |
-| **Fiscal Year**   | Yes      | The fiscal year to charge against                        |
-| **Budget**        | No       | The specific budget line item                            |
-| **Payee Address** | No       | Mailing address for the payee                            |
-| **Memo**          | No       | Memo line for the check (max 500 characters)             |
-| **Purpose**       | No       | Internal description of why the check is needed          |
-| **Notes**         | No       | Additional notes for approvers                           |
+| Field               | Required | Description                                                                                          |
+| ------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| **Payee Name**      | Yes      | Who the check should be made out to (max 300 characters)                                             |
+| **Amount**          | Yes      | The check amount (must be greater than zero)                                                         |
+| **Fiscal Year**     | Yes      | The fiscal year to charge against                                                                    |
+| **Budget**          | No       | The specific budget line item                                                                        |
+| **Paid from grant** | No       | An open grant and its line, in place of **Budget** — see [Paying From a Grant](#paying-from-a-grant) |
+| **Payee Address**   | No       | Mailing address for the payee                                                                        |
+| **Memo**            | No       | Memo line for the check (max 500 characters)                                                         |
+| **Purpose**         | No       | Internal description of why the check is needed                                                      |
+| **Notes**           | No       | Additional notes for approvers                                                                       |
 
-4. Select **Create Check Request**. It is saved as a **Draft**; open it and select **Submit for Approval**.
+4. Select **Save draft**. It is saved as a **Draft**; open it and select **Submit for Approval**.
 
 _(2026-12-01)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Before, the box read **No budget linked** but the request was still saved on the old year's line. If you changed the year on a check request before then, open it and check its **Budget**.
 
@@ -1484,6 +1501,286 @@ A **cash advance** cannot be voided once an expense report or a returned-cash en
 
 ---
 
+## Paying From a Grant
+
+<!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
+When a grant the department was awarded pays for something, charge it on the
+Finance request itself. Approval and payment then keep the grant's own page up
+to date, so the grant's report and the treasurer's books show the same
+spending. Do not also record it by hand on the grant.
+
+**Required Permission:** anyone who can raise a request can charge a grant.
+
+### Charging a request to a grant
+
+1. On **New Purchase Request** or **New Check Request**, or on a line of an
+   expense report, open **Paid from grant**. It lists the department's open
+   grants: those that are Awarded, Active or Reporting.
+2. Choose the grant, then its line under **Grant budget line**. **Not paid
+   from a grant** takes the charge off.
+3. Save as usual.
+
+- **Names only.** The lists show grant and line names, never amounts.
+- **The grant line is the whole charge.** Choosing one clears and hides
+  **Budget** and the restricted fund. A request is never charged to a grant
+  line and a budget line or fund together; the server refuses _"Charge a grant
+  line or a department budget line, not both"_ and _"Charge a grant line or a
+  restricted fund, not both"_.
+- **A grant without a line is refused.** Choosing a grant and leaving the line
+  on **Choose a line** stops the save with _"Choose the grant's budget line,
+  or choose Not paid from a grant"_ on the line box.
+- **No box at all** when the department has no open grant (and the request is
+  not already charged to one). If the list could not be loaded, the form says
+  _"The open grants could not be loaded, so this cannot be charged to a grant
+  right now."_ with **Try again**.
+- **Not for a cash advance or a reimbursement check.** A cash advance's form
+  has no grant box; the expense report that accounts for the advance carries
+  the charges. A reimbursement check pays what its expense report owes, so its
+  charges stay on the report's lines.
+- A purchase request or check request charged to a grant shows **Paid from
+  grant** with the grant and line on its page.
+
+![New Purchase Request for a thermal imaging camera with Paid from grant set to Fire Prevention & Safety Grant and Grant budget line set to Thermal imaging cameras (4) (Equipment); the form has no Budget box](./images/11-35-paid-from-grant-picker.png)
+
+### What happens on the grant
+
+| When                                                                             | On the grant's budget line                                                                              |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The request is fully approved                                                    | The amount is **Reserved**: it lowers **Remaining** but is not spent yet                                |
+| It is paid (purchase request marked paid, check issued, expense report paid)     | The reservation becomes spending, recorded on the grant as an expenditure linked to the Finance request |
+| It is denied or cancelled after approval, or the payment is voided or taken back | Whatever was reserved or spent is undone                                                                |
+
+A spending record that Finance wrote cannot be edited or deleted on the grant;
+change the Finance request instead. See
+[Spending Recorded by Finance](./12-grants-fundraising.md#spending-recorded-by-finance).
+
+**When the grant closes.** Only Awarded, Active and Reporting grants take new
+charges. A draft charged to a grant that has since closed can still be edited,
+but submitting it is refused (for example _"AFG 2026 is closed and cannot take
+new charges"_). A request already approved still gets paid and recorded.
+
+### Over the grant's budget
+
+Going over a grant is never refused: the money may already be committed. When
+approving or paying would take the grant past its **Amount Awarded**, or a
+line past its budget, the request's page, its row on the **Approvals** screen
+and the dialog that pays it (**Mark Paid**, issuing the check, paying the
+report) show _"Over a grant's budget. It can still be
+approved and paid."_ with what is over, such as _"Budget line “Turnout gear”
+would be $250.00 over its $5,000.00 budget."_ After a payment, the same kind of
+warning appears as a notice.
+
+---
+
+## Reimbursement Requests
+
+A reimbursement request asks the department to approve a cost **before** you
+spend the money, to be paid back later — EMT school tuition, a certification
+course. The finance office sets up the kinds of reimbursement members may ask
+for, each with its own rules, documents and approval route.
+
+**Approving a request sets its money aside, but does not pay it yet.** In an
+active or closing year, approval holds the request's total on its budget line,
+the way an approved purchase request does; a line without enough left refuses
+the approval. In a **draft** year — next year's budget, still being planned —
+approval holds nothing yet: the request is listed as a planned cost on that
+year's **Budgets** page (_"$1,200 planned"_ under the line's Encumbered
+figure) and is held on its line when the year starts. A year cannot be
+started while one of its lines is too small for the requests approved against
+it; the message names the line and the requests, so raise the line or cancel a
+request first. Cancelling an approved request gives its hold back. Paying the
+member is not built yet.
+
+### Request Numbers
+
+Reimbursement request numbers take the form **RR-YYYY-0001**, counted through
+the budget year as other request numbers are.
+
+### Setting Up Reimbursement Types (Treasurer)
+
+**Required Permission:** finance manager
+
+Open **Finance**, then the **Reimbursement Types** quick link. Each type is a
+card showing what it is **Paid from**, who it is **Approved by**, its
+**Costs** and **Documents**, any limits, and how many requests were filed
+under it. Select **Add type** and fill in:
+
+| Field                          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name** (required)            | Such as "EMT school". Two types cannot share a name                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **What it covers**             | Shown to members on the request form                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Offered to members**         | Untick to stop offering the type. Requests already filed keep it                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Budget category**            | The category it is paid from                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Approval chain**             | **Default** uses the chain for reimbursement requests at the request's amount. Only a chain whose **Applies To** is Reimbursement Requests can be chosen                                                                                                                                                                                                                                                                                                                                 |
+| **Cost lines**                 | What a request is broken into, such as Tuition and Books. Tick **Required** on a line every request must price. Leave empty to let members name their own                                                                                                                                                                                                                                                                                                                                |
+| **Preferred vendors**          | One per line                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Documents**                  | What a member attaches before submitting, such as a course syllabus or a price quote. **Required**, and **Only for other vendors** to ask for it only when the member names a vendor that is not preferred                                                                                                                                                                                                                                                                               |
+| **Eligibility**                | Limits on who may ask and how much (below)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Completion questions**       | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate                                                                                                                                                                                                               |
+| **Payout plan**                | How an approved request is paid. Each stage has a name, a share of the total in percent, when it is paid (**Once approved** or **Once completion is verified**) and who it pays (**The member**, **The vendor** or **Member or vendor**). The shares must add up to 100%. With no stages, the request is paid in one payment once completion is verified. For example: _Enrollment_, 50%, once approved, to the vendor; _Certification_, 50%, once completion is verified, to the member |
+| **Completion deadline (days)** | Days after the course end date the member has to send the completion claim. The member is emailed 14 days before the last day; after it the approval lapses and what was set aside for it on the budget is released. Leave blank for no deadline                                                                                                                                                                                                                                         |
+
+Each limit is off until ticked. **When a request is over it** chooses **Stop it
+being submitted** or **Let it through and tell the approvers**:
+
+| Limit                                                  | The message a request over it gets                                                                                     |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| **Only members with these statuses**                   | "This type is open to Active, Probationary members only."                                                              |
+| **Months of membership before a member may ask**       | "This type needs 12 months of membership; the member has 7." Membership is the member's credited service on the roster |
+| **Most one request may ask for**                       | "One request of this type may ask for up to $1,500.00; this one asks for $2,000.00."                                   |
+| **Most one member may ask for in a budget year**       | "A member may ask for up to $3,000.00 of this type in a budget year; $2,000.00 is already requested or approved."      |
+| **Most requests one member may file in a budget year** | "A member may file 1 request of this type in a budget year; 1 already is requested or approved."                       |
+
+The yearly limits count the member's other requests of the same type in the
+same budget year that are pending approval or approved; drafts, denied and
+cancelled requests do not count.
+
+Changing a type applies to its drafts when they are submitted. A type with
+requests filed under it cannot be deleted (it shows no bin):
+_"… filed under this type. Turn it off instead, so they keep the rules they
+were filed under."_ Untick **Offered to members** instead. A draft of a type
+no longer offered cannot be submitted (_"EMT school is no longer offered;
+choose another type"_).
+
+![Add a reimbursement type filled in for EMT school: budget category Training & Certification, cost lines Tuition (required) and Books, preferred vendor Oakville Community College, documents Course syllabus and Price quote with Price quote marked Only for other vendors, and two eligibility limits: 12 months of membership set to Let it through and tell the approvers, and $1,500.00 per request set to Stop it being submitted](./images/11-36-reimbursement-type-dialog.png)
+
+### Asking for a Reimbursement (members)
+
+<!-- video: 6-member-11-reimbursement.mp4 -->
+<!-- /video -->
+
+<!-- video: 8by-reimbursement-vertical.mp4 -->
+<!-- /video -->
+
+**Required Permission:** every member can raise one
+
+1. Open **Finance > Reimbursement Requests** (members who only raise requests
+   see **My Reimbursement Requests**) and select **New Reimbursement
+   Request**.
+2. Choose the **Request type**, the **Budget year** ("The year whose budget
+   pays it back. Choose next year's for a course that will be paid for
+   then."), a **Title**, the **Vendor or school**, and **Starts** / **Ends**
+   if it is a course or event. The vendor box suggests the type's preferred
+   vendors and names the documents another vendor would need. If the year has
+   more than one budget line for the type (one per station, say), choose the
+   **Budget line** it comes out of; with one line it is used for you.
+3. Under **Costs**, enter an amount for each of the type's cost lines (or
+   **Add a cost** of your own, if the type lists none), and say **Why it is
+   needed**.
+4. Select **Save draft**. The request opens on its page.
+5. Under **Files**, choose **What it is** and **Attach a file** — a PDF or a
+   photo, up to 20 MB — for each document the type asks for.
+6. Select **Submit for Approval**.
+
+If no type is set up yet, the form says _"No reimbursement types are set up
+yet"_. A draft can be edited with **Edit** until it is submitted.
+
+**Before this can be submitted.** While a draft is missing something, **Submit
+for Approval** is disabled and the page lists what to do: _"Attach (document)."_,
+_"Edit the request to enter an amount for (cost line)."_, a cost line the type
+no longer lists, and the message of any limit set to stop a request. A limit
+set to tell the approvers is listed under _"Its approvers will be told:"_; once
+submitted, the request keeps that list under _"When it was submitted, its
+approvers were told:"_.
+
+![A member's draft reimbursement request for an EMT-Basic course, $2,000.00. Before this can be submitted: lists Attach Course syllabus and that one request of this type may ask for up to $1,500.00 while this one asks for $2,000.00; Submit for Approval is disabled, and the Files section below has nothing attached](./images/11-37-reimbursement-request-blocked.png)
+
+**Withdrawing.** **Withdraw Request** closes your draft (_"Withdraw this
+request?"_). After submitting, **Cancel Request** closes it for good, while it
+is pending or approved: any approval still outstanding is withdrawn and
+emailed approval links stop working. File a new request to ask again. A
+finance manager can cancel anyone's.
+
+**Files.** You can attach more files while the request is pending approval.
+A file can be removed only from a draft; once submitted, the request keeps the
+files it was decided on, and Documents refuses to delete such a file.
+
+### Claiming the Course Is Done (members)
+
+Once your request is approved and the course is over, open the request. Its
+**Completion** section asks the type's questions.
+
+1. Answer each question. One marked with **\*** must be answered.
+2. For a question that says _"Attach proof for this under Files."_, go to
+   **Files**, choose that question under **What it is** and **Attach a
+   file**. Until every such file is attached, **Send completion claim** is
+   disabled and the section lists _"Attach proof for (question)."_. Proof can
+   be removed and attached again until the claim is sent.
+3. Select **Send completion claim**.
+
+The finance office is emailed to check it. While it waits, the section says
+_"waiting for the finance office to verify it"_ and shows your answers. If it
+is sent back, you are emailed the reason, the section shows _"Your last claim
+was sent back:"_ with it, and your answers are filled in again to fix and
+send.
+
+### Getting Paid (members and finance managers)
+
+An approved request's page has a **Payouts** section listing each stage of
+the type's payout plan, its amount, when it is paid, who it pays and where it
+stands: **Ready to pay**, **Waits for the verified completion claim**,
+**Being paid** (with a link to the report or check), or **Paid**.
+
+- **Paid to you:** select **Claim this payment** on a stage that is ready. An
+  expense report opens with one line for the stage's amount on the request's
+  budget line. Attach your receipt and submit it; it is approved and paid by
+  check like any expense report. It cannot ask for more than the stage.
+- **Paid to the school or vendor** (finance managers): select **Pay the vendor
+  by check**. A check request to the request's vendor opens for the stage's
+  amount; attach the invoice and submit it as any check request.
+
+Each stage can have one report or check at a time. When every stage is paid
+and the completion claim is verified, the request shows **Paid**. If the type
+pays a stage only to the vendor, name the vendor or school before you submit
+the request. Once any stage is paid or being paid, the
+request can no longer be cancelled. Every stage is paid from the request's own
+budget year for now.
+
+### The Completion Deadline
+
+If the request type sets a **Completion deadline**, an approved request's
+**Completion** section says _"Send the completion claim by …, or the approval
+lapses."_ The date is the course end date plus the type's days, fixed when the
+request is approved. You are emailed _"Completion claim due soon"_ 14 days
+before it.
+
+Sending the claim by that day meets the deadline, even if the claim is sent
+back for a fix afterwards. If no claim is sent by then, the next morning the
+request shows **Lapsed**: what was set aside for it on the budget is released,
+anything already paid stays paid, and you are emailed _"Reimbursement approval
+lapsed"_. A lapsed request cannot be claimed or paid; file a new one.
+
+**Finance managers** can select **Extend deadline** on the request before a
+claim is sent, choose a **New last day** and give a **Reason**. The new day
+must be later than the current one and after today. You cannot extend the
+deadline on your own request.
+
+### Verifying a Completion Claim (finance managers)
+
+**Required Permission:** finance manager
+
+The email _"Completion claim to check"_ links to the request. Check the
+answers and the files marked **Completion proof**, then select **Verify
+claim**, or **Send back** and say **What needs fixing**, which the member is
+emailed. You cannot verify or send back your own claim, or a claim you sent
+for a member; another finance manager must. If the member claims again while
+you have the page open, your decision is refused: reload the request and
+review the new claim.
+
+### Deciding a Reimbursement Request (approvers)
+
+A submitted request goes to the type's approval chain, else to the department's
+chain for reimbursement requests at its amount; with no chain it waits to be
+decided by hand. It appears on the **Approvals** screen and in approval emails
+like any other request, and the department's second-approver rule applies.
+The request's page shows its costs, files, the approval route and timeline,
+any limit warnings, and the member's other reimbursement requests in the same
+budget year.
+
+---
+
 ## Cash Advances
 
 A cash advance is money the department gives a member **before** an expense — travel to a conference, a supply run — instead of reimbursing them afterwards. The IRS lets the department do this tax-free only if the member accounts for the money: receipts within 60 days of each expense, and anything not spent handed back by the advance's **deadline**. What is left after that may have to be reported as the member's wages.
@@ -1499,7 +1796,7 @@ An advance keeps the method in force on the day its check was issued, so changin
 
 1. Go to **Finance › Check Requests** and select **New Check Request**.
 2. Tick **This is a cash advance to me**. The payee is filled with your name, and the budget and fund disappear: an advance is not charged to a budget until you report what you spent.
-3. Enter the amount, the fiscal year and the purpose, then **Create Check Request** and **Submit for Approval**.
+3. Enter the amount, the fiscal year and the purpose, then **Save draft** and **Submit for Approval**.
 
 It is approved and issued like any check. The Treasurer cannot issue a check to themselves; another officer does.
 
@@ -1511,7 +1808,7 @@ The finance office can raise an advance on a member's behalf — for example, fo
 
 1. Go to **Finance › Check Requests** and select **New Check Request**.
 2. Tick **This is a cash advance**, then choose the member under **Advance for**. The payee changes to the member's legal name.
-3. Enter the amount, the fiscal year and the purpose, then **Create Check Request** and **Submit for Approval**.
+3. Enter the amount, the fiscal year and the purpose, then **Save draft** and **Submit for Approval**.
 
 The member **holds** the advance: it is paid to them, they account for it, its statements are emailed to them, and an overdue advance of theirs stops this one being submitted. The advance's page shows **Raised by** you **for** the member. Because you raised it, you **cannot approve it or issue its check** — another officer must, just as the member cannot. Only current members of the department (active or probationary) are offered.
 
@@ -1705,6 +2002,9 @@ the list it links to.
 
 ### Recording Payments
 
+<!-- video: 8n-duplicate-payment-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager
 
 1. On the **Finance > Dues** page, find the member's dues record. **Record payment** is offered while the dues are Pending, Partial or Overdue.
@@ -1810,6 +2110,9 @@ the waived amount into your collection figures.
 
 ### Reversing a Waiver
 
+<!-- video: 8m-unwaive-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager
 
 If dues were waived by mistake -- or waived and then paid anyway -- reverse the
@@ -1839,10 +2142,17 @@ The dues summary provides an overview of collection status across all members:
 | **Total Waived**      | The unpaid part of every waived record: its amount due less what was paid |
 | **Collection Rate**   | Total Collected as a percentage of Total Expected, to two decimal places  |
 | **Members Paid**      | Count of members with Paid status                                         |
-| **Members Overdue**   | Count of members with Overdue status                                      |
+| **Members Overdue**   | Members with at least one overdue record, each counted once               |
 | **Members Waived**    | Count of members with Waived status                                       |
 
-Selecting a schedule narrows the summary to that schedule.
+Selecting a schedule narrows the summary to that schedule. The Dues page shows
+the first four as cards (**Expected**, **Collected**, **Outstanding**,
+**Collection Rate**).
+
+**Members Overdue** counts members, not dues records: a member with two
+overdue bills counts once, as on the **Dues delinquency** report. Overdue here
+is what the Dues screen calls overdue, including Pending dues past their due
+date. **Members Paid** and **Members Waived** still count records.
 
 _(2026-11-27)_ **Total Waived** counts only what a waiver forgave. A member who
 paid $40 of $100 and was then waived adds $40 to Total Collected and $60 to
@@ -1936,11 +2246,54 @@ dashboard). You need to be a finance viewer. The reports sit on tabs across the 
 - **Purchases by vendor** -- a fiscal year's purchase requests by vendor:
   approved, ordered and received ones as **Open**, paid ones as **Paid**.
   Vendor names that differ only in capitals or spacing are counted together.
+- **Screening costs** -- what medical screenings are expected to cost from
+  today to the end of a fiscal year, by the month the clinic bills. See
+  [Screening Costs](#screening-costs).
 
 Each report has **Download CSV**, which opens in Excel or Google Sheets with
 amounts as numbers, and **Print**, which prints just the report under a
 heading saying what it covers. To get a PDF, choose _Save as PDF_ in the print
 dialog.
+
+### Screening Costs
+
+**Finance > Reports > Screening costs** estimates what physicals and other
+medical screenings will cost the department from today to the end of the
+chosen fiscal year. It is built from the prices on each screening requirement
+(see [Prices and Billing](./13-medical-screening.md#prices-and-billing)), and
+no member's name, result or record reaches Finance: only how many visits, when
+and at what price.
+
+- **Expected** is the total. **Booked / due** splits it: booked is screenings
+  already scheduled; due is every current member's next screening and each
+  renewal after it, on the date it falls due. Applicants count only once a
+  screening is booked for them.
+- Each visit is priced from its requirement: the highest price among the
+  member's positions that the requirement prices, otherwise its **Cost per
+  visit**.
+- Visits are placed in the month the clinic bills them: **Per visit** that
+  month, **Monthly** the month after, **Quarterly** the month after the
+  calendar quarter ends. A bill falling after the year ends is listed, marked
+  _"After the year ends, not in this year's total"_, and left out of the
+  totals.
+- **Budget** shows the chosen budget category's budget for the year, with
+  _"Expected costs exceed the budget"_ when the total is higher, or _"No budget
+  category chosen in Finance settings"_.
+- A visit with no price is not counted, and the report says how many: _"… expected
+  with no price, so not counted. Give their screening requirements a cost per
+  visit under Medical Screening."_
+- Two tables follow: by month (**Billed in**, **Booked**, **Due**, **Total**,
+  with **Total for the year**) and by requirement (**Requirement**,
+  **Billing**, **Visits**, **Amount**). **Download CSV** downloads it.
+
+**Choosing the budget category.** On **Finance > Settings**, the **Medical
+screening costs** card sets the **Budget category** the report compares with
+("Physicals and other screenings are charged to …"). Only an active category
+can be chosen; a chosen category that has since closed is shown as closed until
+you choose another, or **None**. Nothing is charged to the category: the
+setting only tells the report which budget to show.
+
+![Screening costs for the current budget year: Expected, Booked / due and Budget, with Expected costs exceed the budget under a Medical Screenings budget; the by-month table with January marked After the year ends, not in this year's total, and a Total for the year; and the by-requirement table with each requirement's visits and cost](./images/11-38-screening-costs-report.png)
 
 ### Running budget vs actual for a meeting
 
@@ -2130,6 +2483,37 @@ A cash advance is money the member owes the department until they account for it
 
 The balance of the advances account in QuickBooks is then what members still owe, and should match the total on **Finance › Reports › Cash advances**. An export with an advance in it is refused until both accounts are set; a department that never uses advances does not need them.
 
+### Grant Accounts
+
+A payment charged to a grant line (see [Paying From a Grant](#paying-from-a-grant))
+posts to that line's own accounts, not a budget category's. Under **Grant
+accounts** on **Finance › QuickBooks Export**, every line of an Awarded,
+Active, Reporting or Closed grant is listed with its **Grant**, **Posts to**,
+**Paid from** and **Class**; a line missing either account is marked
+**Missing account**.
+
+- **Edit accounts** (the pencil) sets **Posts to**, the expense account, and
+  **Paid from**, the bank or credit card account, spelled as in QuickBooks.
+  An export with a payment from a line missing either account is refused; the
+  message ends _"Set grant line accounts under Grant accounts in Finance's
+  QuickBooks settings"_.
+- **Class** sets the line's functional class. A grant payment carries no
+  budget line, so without a class on the line (or on the payment) the
+  **Functional expenses** report lists it as unclassified.
+- **Record outside spending** records money spent from the line outside
+  Finance, such as a purchase the county made or a funder paying a vendor
+  directly: **Date**, **Amount** and **Description**, with **Vendor** and
+  **Invoice number** optional. It is added to the grant's spending like any
+  hand-entered expenditure, and a line it takes over budget is warned about,
+  not refused.
+
+The section lists names and accounts only, no amounts, so a treasurer with no
+fundraising permission can still keep them. A finance manager who can open the
+grant can also set them from the **Posting accounts** button, and the class
+from the **Class** column, on the grant's **Budget** tab.
+
+![Grant accounts on the QuickBooks Export settings: each awarded grant's budget lines with their expense and offset accounts, one line marked Missing account under the notice 1 grant line is missing an account., and an Edit accounts and a Record outside spending button on every line](./images/11-39-grant-accounts.png)
+
 ### The File
 
 | Column           | Contents                                                                                     |
@@ -2144,7 +2528,7 @@ The balance of the advances account in QuickBooks is then what members still owe
 
 An expense report is one entry with a debit and credit pair for each of its lines, each charged to that line's budget.
 
-An export is **refused** — with a message naming what to fix, and no file — when any transaction in the period has no budget line, when a category it uses is not **Ready**, or when the file would reach **1,000 rows**, QuickBooks Online's import limit. Each transaction is two rows, so that is about 499 transactions; export a shorter period, then the rest.
+An export is **refused** — with a message naming what to fix, and no file — when any transaction in the period has no budget line or grant line, when a grant line it uses is missing an account, when a category it uses is not **Ready**, or when the file would reach **1,000 rows**, QuickBooks Online's import limit. Each transaction is two rows, so that is about 499 transactions; export a shorter period, then the rest.
 
 ### Running an Export
 
@@ -2261,7 +2645,7 @@ The Falls Church Fire Department operates on a July 1 -- June 30 fiscal year. In
 
 At the June board meeting the board adopts FY 2027, and the Treasurer clicks **Record adoption** on FY 2027 in **Finance > Settings** with the meeting date and motion number. On July 1, the Treasurer:
 
-1. **Begins FY 2026's year-end close:** select **Begin year-end close** on FY 2026. Nothing new can be submitted against it, but its last bills can still be paid.
+1. **Begins FY 2026's year-end close:** select **Begin year-end close** on FY 2026. Late requests can still be filed against it until it is locked, and its last bills can still be paid.
 2. **Starts FY 2027:** select **Start the year** on FY 2027. It becomes active and each line owner is emailed their adopted amounts.
 3. **Generates member dues:** Open **Finance > Dues**, find the annual dues schedule, and select **Generate Dues**. Every active member receives a Pending dues record for $150 due August 1.
 4. **Checks the dashboard:** Open **Finance** and verify the dashboard shows the new fiscal year's budgets with $0 spent and $0 encumbered.
@@ -2272,7 +2656,7 @@ At the June board meeting the board adopts FY 2027, and the Treasurer clicks **R
 
 1. The captain opens **Finance > Purchase Requests** and selects **New Purchase Request**.
 2. Fills in: Title "Hose Coupling Replacements", Budget "Equipment > Tools", Estimated Amount $350, Vendor "Fire Supply Co.", Priority "Medium".
-3. Selects **Save Draft**, then **Submit for Approval** on the draft.
+3. Selects **Save draft**, then **Submit for Approval** on the draft.
 4. The $350 request matches the "Small Purchases" chain (up to $499.99) -- only Captain approval is needed.
 5. The captain cannot approve their own request. A Position step sends no email, so the other captain sees it on **Finance > Approvals**.
 6. The other captain approves it there. The request moves to **Approved** and $350 is **encumbered** against the Tools budget.

@@ -305,8 +305,8 @@ notification. The owner chose, on 2026-12-11:
   rollback alert, for example) links to its template only; changing who gets it
   is a code change.
 - **Sensitive messages are counted but not attributed.** Any email template
-  type or in-app category with the word `evaluation`, `screening`, `medical` or
-  `leave` in its key (`open_ended_leave_digest` included) shows a total and names no member, in either view. If one of those is
+  type or in-app category with the word `evaluation`, `screening`, `medical`,
+  `leave` or `waiver` in its key (`open_ended_leave_digest` included; waivers by owner decision, 2026-12-18) shows a total and names no member, in either view. If one of those is
   what floods an officer's inbox, this tab will not show it against them; the
   History tab still lists each send.
 - **Outside addresses are one count per message**, never listed.
@@ -323,11 +323,26 @@ What the report does and does not count, settled in review on 2026-12-11:
 - **Template tests are left out** ("Send Test to Me", and the store
   settings' "Send this to me", recognised by their `[TEST]` subject and the
   sender they record). They stay in History.
-- **In-app subject lines need `notifications.manage` as well.** They are the
-  department-wide notification log's, which is gated on that permission; a
-  viewer with only `settings.manage` sees categories, counts and recipients and
-  a line saying why the subjects are missing. **Owner decision pending:**
-  whether `settings.manage` alone should show them.
+- **In-app subject lines are shown with `settings.manage` alone** (owner
+  decision, 2026-12-14). The notification Send Log shows the same subject
+  lines department-wide only with `notifications.manage`, so this tab is a
+  second, deliberate way to read them. Between 2026-12-11 and that decision
+  the tab also asked for `notifications.manage`.
+- **Only categories read and found safe list their subject lines** (owner
+  decision, 2026-12-18). A subject is free text, and many name a member
+  ("Member archived: …"), quote a record (an action item's first 80
+  characters, which may come from a closed session) or say how one member's
+  request was decided. `SUBJECT_SAFE_CATEGORIES` in
+  `recipient_report_service.py` names the categories whose subject is fixed
+  wording, a count or a date; every other category, a notification with no
+  category, and any category added later still shows its count, recipients
+  and positions, with the note "Subject lines are not shown for this
+  notification…". `tests/test_recipient_subject_categories.py` fails on a
+  category the code writes that nobody has decided on. **Held back for now,
+  and the owner's to release:** subjects that are an event's title
+  (`event_reminder`, `event_validation`, `series_end_reminder` and the like)
+  and a department message's title. They are hidden because a title is typed
+  by a person, not because one was found to be restricted.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming
@@ -656,15 +671,12 @@ An installation can now publish a website for its department's community
   (2026-12-09) exists only while the campaign is listed: a completed campaign
   has no page to look back on (owner decision). Its address cannot be chosen
   or changed; it is cut from the name the campaign was first given.
-- **Open, for the owner: a named gift from an anonymous donor still shows its
-  `donor_name` to view-only members** (found in review, 2026-12-09; older
-  than that review). `present_donation` hides a gift's identity from a
-  `fundraising.view` caller when the gift itself is marked anonymous, and does
-  not look at whether the linked donor asked to be. The wording a donor asked
-  to be shown under (`public_name_requested`) does not share the gap: no
-  view-only caller is sent it at all. Closing it for `donor_name` means
-  loading each gift's donor wherever gifts are listed; the decision is whether
-  a donor's flag should hide every gift of theirs from view-only members. ✅ **Owner decision 2026-12-16: a donor's anonymous flag hides every gift of theirs from view-only members.** Recorded, not yet built.
+- **A gift from an anonymous donor is shown to view-only members without its
+  donor** (owner decision 2026-12-16; built 2026-12-18). A donor's anonymous
+  flag hides every gift of theirs from a `fundraising.view` caller, whether
+  or not the gift itself was marked anonymous: the name, email, donor and
+  pledge links are withheld and the gift reads as anonymous. The amount, date
+  and campaign stay, and `fundraising.manage` sees the gift as recorded.
 - **A news post is a title and plain text** (2026-11-30): no pictures and
   no formatting. The RSS feed (2026-12-09) carries each post's opening lines,
   not its whole text, and exists only once the website's address is set. A published post can be given a time to appear
@@ -964,6 +976,103 @@ What it depends on and leaves open:
   fork when two migration branches merge close together, and Migration Chain
   reports it on the push to `main`.
 
+## Dashboard Staffing Tiles — The Schedule Does Not Open Filtered (Found While Filming, 2026-12-18)
+
+The seven **Scheduling Operations** tiles on the dashboard
+(`components/dashboard/SchedulingWidgets.tsx`) are each counted from the
+tile's own saved filters: a horizon of 7 to 90 days, and optionally one
+station and one platoon. A click opens `/scheduling` with those filters in the
+query string (`horizon_days`, `station_id`, `platoon`, and
+`special_operations=true` on the Special Operations tile), and each tile's
+accessible name ends "View filtered schedule."
+
+Nothing on the scheduling page reads those four parameters. It honours `tab`
+and `date` only, so a tile opens the right tab at today's date and shows
+**every** shift there: all stations, all platoons, special operations or not,
+and the page's own week or month rather than the tile's window. A captain whose
+tile counts 3 open slots at Station 2 lands on a list of every open slot in the
+department. Chapter 6 of the Fire Chief guide (THE STAFFING TILES ON YOUR
+DASHBOARD) says the schedule "opens already filtered to what that number
+counted", so that beat has not been filmed.
+
+Closing it is a feature rather than a fix. The Schedule, Open Shifts, Requests
+and Shift Reports tabs load their data four different ways, and none of them
+offers a station, platoon or special-operations filter today. A screen would
+need to apply the filter and also show it, with a way to clear it, or a member
+would be looking at a partial schedule with nothing to say so.
+
+**Decision needed:**
+
+- **Build the filters.** Each destination tab honours the tile's parameters
+  and shows a "Filtered to …" chip with a Clear control. Then film the beat as
+  scripted.
+- **Or narrow the promise.** The tile opens the relevant tab at today's date,
+  its accessible name drops "filtered", and the script says so.
+
+## Found by the December 17 – 18 Documentation Pass (2026-12-18)
+
+Found while checking the docs against the code for #5347 to #5411. None was
+fixed in this pass, which changed documentation only. The guides describe
+each as it is.
+
+**Needs a fix or a decision:**
+
+- **A requester may see grant amounts** (#5394). The owner decision of
+  2026-12-16 says a requester sees grant line names only. The shared finance
+  detail payload sets `grant_warnings` for every viewer of a pending or
+  approved purchase request, check request or expense report
+  (`endpoints/finance.py`, `service.grant_warnings`, which takes no viewer),
+  and the pages render it, so a member opening their own request can read
+  "Budget line “X” would be $250.00 over its $5,000.00 budget." Found by
+  reading the code, not run. **Decision needed:** gate the field on
+  `finance.view`, `finance.approve` or `finance.manage`, or accept it.
+- **The NFC tag lookups still show other members' holders** (#5414).
+  #5414 redacts `assigned_to_user_id` in `GET /inventory/lookup` for a
+  member who is not staff. `POST /inventory/nfc/resolve` and
+  `/inventory/nfc/resolve-any` (`inventory.view`) return the item without
+  `_redact_holder`, so tapping a tag on another member's gear names its
+  holder. Applies only where inventory NFC tags are on.
+- **Import CSV on Members** has the gap #5428 fixed for Add Member: a
+  `users.create` holder without `members.manage` sees the button, and
+  `/members/import` redirects to a hub tab that refuses them.
+- **A fleet NFC tag writer without `apparatus.view`** reaches Check-In QR
+  Codes (#5425) but gets no vehicle cards to write a tag from.
+- **Reimbursement requests stop at approval** (#5398). Approval holds no
+  budget and pays nothing; budget holds, next-year obligations, completion,
+  payout, expiry, service commitments and the training-requirement link are
+  deferred to later changes. The guides say so.
+- **A screening visit's price cannot be overridden yet** (#5405). The owner
+  decided the screening officer may override one visit's cost, with the
+  charge in a later change; nothing is charged from the prices yet.
+- **The dues summary's Members Paid and Members Waived count records**, not
+  members (#5426 fixed Members Overdue only).
+
+**Wording left mixed by the consistency rounds** (#5430, #5432):
+
+- Gear requests: the review button reads **Deny**; the status, filter, the
+  "Show Declined" button and the empty state still say **Declined**.
+- Admin hours review: the button reads **Deny**; the reason box, its refusal,
+  the toast and the status say "rejecting" / **Rejected**.
+- Two sidebar rows read **Department Store**: the member store (`/store`)
+  and, under Administration, the store console (`/inventory/admin/store`).
+- The command palette's section headings still read "Training Admin" and
+  "Store Admin".
+- A motion's vote-summary sentence prints lowercase result codes ("…
+  recorded as failed.") beside the capitalised badge.
+
+**Recorded as they are:**
+
+- **A passed knowledge-test attempt cannot be regraded**, and a credited one
+  is corrected on the requirement ("Passed or credited attempts cannot be
+  regraded here.").
+- **Knowledge-test placeholders are generated names** (`{{blank_…}}`), and
+  **Insert** adds them at the end of the question; the author moves them by
+  hand.
+- **Learning Center progress is kept in the browser** (owner choice, #5419),
+  so it does not follow a member to another device. The coordinator lesson
+  has no screenshots: the capture script signs in as the demo member, who
+  cannot open it.
+
 ## Found by the December 5 – 6 Documentation Pass (2026-12-06)
 
 Found while checking the docs against the code for #4955 to #4998. Neither was
@@ -1078,10 +1187,11 @@ stands.
   from an RSVP 30 days after its event ends (one period for every
   department, not a setting); saving Event Needs updates the member's RSVPs
   to events not yet over; and an attendance export is written to the audit
-  log before the file is made. Still as it was: the RSVP's copies are plain
-  `String(500)` columns, while the profile's are `EncryptedText`. Encrypting
-  them needs a migration over existing rows and was not part of these
-  decisions.
+  log before the file is made. The RSVP's copies were plain `String(500)` columns then,
+  while the profile's were `EncryptedText`.
+  **Owner decision of 2026-12-14:** encrypt them too. Since migration
+  `447f2eb8d66f` both are `EncryptedText`, and the rows already stored were
+  encrypted in place (EV-32, closed).
 
   **Correction (2026-12-05, security review EV-16 pass 19):** "They are
   encrypted" above is true only of the profile mirror
@@ -1096,7 +1206,8 @@ stands.
   it is about who may read the data over the API, not about storage — but it
   was reasoned about on an inaccurate premise for the specific columns it
   touches. See `docs/security-review/EV-16-events-requests.md` (EV-32) for
-  the open owner decision on whether to encrypt them too.
+  the finding. Closed 2026-12-18: the owner decided to encrypt them, and
+  migration `447f2eb8d66f` does.
 
 - **The Medical Screening documents folder is never created for an existing
   department** (#4863). The folder is added only to `SYSTEM_FOLDERS`
@@ -3398,11 +3509,31 @@ Left as they are, and worth knowing:
       and the event is still on ("Volunteer Seat Cancelled"), not that the
       event was. They are also all told when an event is cancelled with
       notices off, or deleted.
-    - **Open:** a volunteer who signs up after the sheet's own reminder has
-      gone out is not reminded by it. The reminder job stamps a shift once,
-      for duty shifts and sheets alike, as it did before this change. They
-      still get the signup confirmation. Reminding per member on a sheet is
-      a separate change awaiting the owner's decision.
+    - **Late sign-ups (owner decisions, 2026-12-14).** A volunteer who
+      takes a seat after the sheet's own reminder has gone out is reminded
+      by the next run of the job (it runs every 30 minutes), once. This
+      covers a self sign-up, a member an officer adds, and a seat picked up
+      through a swap or an offer. Nobody already reminded is messaged again
+      when somebody joins. A volunteer who takes a seat less than an hour
+      before the sheet starts is not reminded at all, on the first reminder
+      or a later one: the signup confirmation is all they get. A department
+      that has switched assignment notices off sends no confirmation, so
+      there the last-hour volunteer is still reminded. The hour is
+      measured from when the seat was taken, so a seat picked up through a
+      swap or an offer, which keeps the time the seat was first filled, can
+      still be reminded inside it. A duty shift is unchanged: it is
+      reminded once, and a member added afterwards is not.
+    - **The roster copy for late volunteers (owner decisions,
+      2026-12-18).** The addresses copied on reminders get the roster with
+      the sheet's first reminder. When a later run of the job finds a
+      volunteer their last copy did not list, they are sent the full roster
+      again, once per run however many joined. That includes a volunteer who
+      joined in the last hour and gets no reminder: the copy is how the
+      department keeps its headcount. They are not told when a volunteer
+      leaves. A sheet whose first reminder sent no copy (nobody copied at
+      the time, emails off, or every volunteer already reminded by the
+      event) gets no follow-up either. A duty shift's copy is still sent
+      once.
     - The two notices are separate email preferences ("Event changes and
       cancellations", "Shift notices"). A volunteer who turned off the
       event one gets the event's bell entry and no email for it.
@@ -12387,7 +12518,7 @@ promises that a month the leave covers entirely is always excused.
 "nothing required means met" rule, which shifts and calls already have), or
 change the documented promise.
 
-✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Partly built: a period excused in full counts as met and reads Excused (`fully_excused` in `training_waiver_service.py`, checked by `_excused_for_whole_period` in `training_compliance.py`). The floor itself is still in `adjust_required`, so a period excused for all but part of a month still owes one month's share. _(Status checked 2026-12-20.)_
 
 ### TR2-6 — "Exempt from training requirements" on a membership tier is read by one report
 
@@ -12638,7 +12769,7 @@ each item's unit value once, where the module multiplies by quantity.
 **The decision:** take low stock and value from the inventory service, so both
 screens give one answer.
 
-✅ **Owner decision 2026-12-16: take low stock and value from the inventory service.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: take low stock and value from the inventory service.** Built 2026-12-18 (#5416, #5423): the report counts in-date, unrecalled lot units, tests each category with `<=` and multiplies value by units on hand, as `/inventory/summary` does. One difference remains: the report's **Low Stock** card counts _items_ in low categories, while Inventory's lists count _categories_.
 
 ### RPT2-32 — Calls on unapproved shift reports in Call Volume
 

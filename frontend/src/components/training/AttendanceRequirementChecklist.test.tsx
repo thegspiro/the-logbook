@@ -61,6 +61,13 @@ describe('AttendanceRequirementChecklist › whom a requirement applies to', () 
     );
   });
 
+  it("capitalizes a department tier the built-in labels don't name", () => {
+    renderWith(requirement({ required_membership_types: ['senior', 'junior_cadet'] }));
+    expect(screen.getByRole('checkbox', { name: 'Drill attendance' })).toHaveAccessibleDescription(
+      'Member categories: Senior, Junior cadet'
+    );
+  });
+
   it('names the member categories, ahead of any rank or position', () => {
     renderWith(requirement({ required_membership_types: ['active', 'probationary'], required_roles: ['captain'] }));
     expect(screen.getByRole('checkbox', { name: 'Drill attendance' })).toHaveAccessibleDescription(

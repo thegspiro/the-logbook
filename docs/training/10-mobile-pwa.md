@@ -204,6 +204,9 @@ From left to right, the bar holds five items:
 
 ### The Top Bar and the Menu
 
+<!-- video: 8bj-look-under-more-vertical.mp4 -->
+<!-- /video -->
+
 The bar at the top of a phone screen shows your department's logo and name.
 Selecting it takes you to your dashboard. **There is no menu button in the top
 bar.** To open the full navigation menu, select **More** on the bottom bar.
@@ -274,6 +277,9 @@ a row that leads to an "Access Denied" page.
 ![At 390px as an ordinary member: the Quick Add sheet opened from the centre Add button of the bottom bar, listing the entry rows a member can use and none of the officer-only rows](./images/10-23-quick-add-sheet.png)
 
 ### Choosing Your Bottom-Bar Tabs
+
+<!-- video: 8s-bottom-bar-vertical.mp4 -->
+<!-- /video -->
 
 You choose the two tabs either side of **Add**:
 
@@ -841,6 +847,9 @@ sign out mid-shift.
 
 ### Queued Work Is Sent Only by the Member Who Saved It
 
+<!-- video: 8bq-held-offline-vertical.mp4 -->
+<!-- /video -->
+
 Every queued equipment check, shift report, training submission, RSVP, NFC
 put-away and shelf audit records **who saved it**. The app sends only the items
 that belong to the member signed in. Another member's items stay on the device
@@ -922,6 +931,9 @@ switches save as soon as you change them.
 > reaches you whether or not the app is open.
 
 ### Turning On Push
+
+<!-- video: 8r-push-vertical.mp4 -->
+<!-- /video -->
 
 1. Open **My Account → Notifications**.
 2. Switch on **Push Notifications on This Device**.
@@ -1027,7 +1039,7 @@ else leaves the scan waiting, with a message.
 
 For **officers who can manage inventory**:
 
-1. Open **Inventory Admin → Members** (the **Member Equipment** page).
+1. Open **Inventory Administration → Members** (the **Member Equipment** page).
 2. Select **Scan Member ID** (on a phone the button reads **Scan**).
 3. Your camera turns on. Point it at the member's ID card.
 4. The **Distribute Items** dialog opens for that member, ready for you to
@@ -1246,10 +1258,10 @@ check-in page opens. She selects **Check In to This Event**.
 During a break, Sarah needs a portable gas monitor. She goes to the
 quartermaster, Lt. Ruiz.
 
-Lt. Ruiz opens **Inventory Admin → Members** on his phone, selects **Scan**,
-and scans Sarah's ID card. The **Distribute Items** dialog opens for Sarah. He
-selects **Start Camera** and scans the barcode on the monitor: **MSA Altair
-5X**, serial **INV-000234**. He chooses **Temporary loan**, sets today as the
+Lt. Ruiz opens **Inventory Administration → Members** on his phone, selects
+**Scan**, and scans Sarah's ID card. The **Distribute Items** dialog opens for
+Sarah. He selects **Start Camera** and scans the barcode on the monitor: **MSA
+Altair 5X**, serial **INV-000234**. He chooses **Temporary loan**, sets today as the
 expected return date, selects **Review 1 Item**, and confirms.
 
 > **Edge case:** A sticker covers part of the barcode on a second monitor, and

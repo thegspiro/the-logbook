@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EX",
+  "title": "Copy Waiver Decisions to Your Captains",
+  "callout": "Session Waivers → Copy decisions to",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your captains can be told how each request to be excused from training ends, without deciding it.",
+      "caption": "Copy waiver decisions to positions"
+    },
+    {
+      "id": "settings",
+      "say": "A training officer opens Session Waivers, under Training Administration, Settings and Data.",
+      "caption": "Settings & Data → Session Waivers"
+    },
+    {
+      "id": "tick",
+      "say": "Under Copy decisions to, tick the positions to inform, like Captain.",
+      "caption": "Copy decisions to → Captain"
+    },
+    {
+      "id": "separate",
+      "say": "This is separate from Who decides. Ticking a position here doesn't let anyone approve or deny.",
+      "caption": "Informed only, never asked"
+    },
+    {
+      "id": "save",
+      "say": "Then tap the Save button.",
+      "caption": "Save"
+    },
+    {
+      "id": "notice",
+      "say": "When a request is approved or not, each captain gets one notice: who asked, which session, and the outcome.",
+      "caption": "Who asked, the session, the outcome"
+    },
+    {
+      "id": "leaves",
+      "say": "It never shows the member's reason, the category, or the note from the officer who decided.",
+      "caption": "No reason, category or note"
+    },
+    {
+      "id": "email",
+      "say": "The copy arrives in the app. For an email as well, add the positions to the Training Waiver Decided template.",
+      "caption": "Email: Training Waiver Decided → CC positions"
+    }
+  ]
+}

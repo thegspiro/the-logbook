@@ -568,7 +568,9 @@ const EvaluationDetailPage: React.FC = () => {
               <p className="text-theme-text-secondary text-sm">
                 {detail.viewer.is_member
                   ? 'Your evaluation will appear here once your evaluator has completed it.'
-                  : 'Nothing has been submitted yet.'}
+                  : detail.viewer.reads_content === false
+                    ? 'Your access shows this review’s steps, not what is written in it.'
+                    : 'Nothing has been submitted yet.'}
               </p>
             )}
           </div>

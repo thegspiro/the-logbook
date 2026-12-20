@@ -139,7 +139,7 @@ all eight types.]**
 
 **[PRODUCTION NOTE — 2026-11-05. New lines, about 20 seconds; re-time Chapter 4.
 The types are offered in the wizard's type dropdown (2026-10-31 / 11-01). Forms
-are built under Training Admin → Settings & Data → Shift Evaluations; Script 16
+are built under Training Administration → Settings & Data → Shift Evaluations; Script 16
 mentions them. Session Attendance is not a pipeline type: it belongs to a
 department requirement, covered in Script 05.]**
 
@@ -203,7 +203,7 @@ steps editor; toggle the eye icon closed on one of them.]**
 > a course imported from an outside provider should be able to satisfy this
 > requirement. Leave it off for requirements that must be delivered in-house."
 
-**[SCREEN: On the training-event form's **Training Info** step (Training Admin
+**[SCREEN: On the training-event form's **Training Info** step (Training Administration
 → Create Session), show the "Counts toward certification requirements"
 checkbox.]** **[PRODUCTION NOTE — 2026-11-16. Create Session now opens the
 training-event form shared with Events → Create Event; re-shoot this cue on

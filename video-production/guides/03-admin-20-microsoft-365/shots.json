@@ -1,0 +1,57 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — GMAIL AND MICROSOFT 365 EMAIL NEVER WORKED (ADDED 2026-09-06)",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 7",
+  "title": "Microsoft 365: Moving Off the App Password",
+  "callout": "Microsoft 365: Basic auth for SMTP is being retired",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "today",
+      "say": "Oakville sends its email through Microsoft 365, signed in with an App Password. In Organization Settings, under Email, that's the App Password method.",
+      "section": "Leaving the App Password"
+    },
+    {
+      "id": "retiring",
+      "say": "An App Password is Basic authentication, and the form says what that means. Microsoft disables it by default for existing tenants at the end of December 2026, and doesn't offer it to tenants created after that. A mailbox that stays on it will stop sending."
+    },
+    {
+      "id": "method",
+      "say": "Choose App registration, the recommended method. It needs three things from an app registration in Entra ID: the directory, or tenant, ID, the application, or client, ID, and a client secret."
+    },
+    {
+      "id": "ids",
+      "say": "Copy the secret's value, not its ID, into the last field."
+    },
+    {
+      "id": "permissions",
+      "say": "The registration needs the SMTP dot Send As App application permission for Office 365 Exchange Online, with admin consent. Your Exchange administrator then registers the application's service principal in Exchange Online PowerShell, and grants it Send As on this mailbox.",
+      "section": "Testing it"
+    },
+    {
+      "id": "refused",
+      "say": "Test Connection asks Microsoft for a token, then signs in to Exchange with it, and saves nothing. Here the token was issued, but Exchange refused it. So the registration is fine, and the Send As grant on the mailbox is what's missing."
+    },
+    {
+      "id": "granted",
+      "say": "Once the Exchange administrator grants it, test again. Now it signs in."
+    },
+    {
+      "id": "save",
+      "say": "Save Email Settings. The secret is stored, and the screen never shows it again. Nothing changes for a working App Password setup until you choose to move."
+    },
+    {
+      "id": "outro",
+      "say": "Move before the end of December 2026, and test after every change on the Microsoft side."
+    }
+  ]
+}

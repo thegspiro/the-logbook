@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CF",
+  "title": "Booked Your Physical? Put It In",
+  "callout": "Physicals → Your physicals → Set date, Mark done",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Have a physical coming up? Put it in yourself. At the top of the Physicals page is a list of each requirement that applies to you.",
+      "caption": "Physicals → Your physicals"
+    },
+    {
+      "id": "setdate",
+      "say": "Next to your annual physical, tap Set date. Enter the date of the appointment, and the time if you have one.",
+      "caption": "Set date: the day and the time"
+    },
+    {
+      "id": "save",
+      "say": "Leave the email box ticked to get a confirmation with a calendar invite, then tap the Save appointment button.",
+      "caption": "Save appointment"
+    },
+    {
+      "id": "booked",
+      "say": "It now shows as booked, and a reminder comes the day before.",
+      "caption": "Booked for 9:30 AM"
+    },
+    {
+      "id": "markdone",
+      "say": "After the visit, tap Mark done. The date it was done comes from your booking. Tap Mark done again to save it.",
+      "caption": "Mark done after the visit"
+    },
+    {
+      "id": "counts",
+      "say": "It counts toward your requirement right away, and your officers can see you recorded it yourself.",
+      "caption": "Up to date — recorded by you"
+    },
+    {
+      "id": "clearance",
+      "say": "But it does not clear you for duty until an officer who manages screenings checks and saves the record.",
+      "caption": "Cleared for duty only once an officer saves it"
+    }
+  ]
+}

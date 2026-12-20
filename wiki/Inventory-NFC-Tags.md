@@ -435,6 +435,9 @@ through `POST /member-badges/resolve`; see
 
 ### Items not seen
 
+<!-- video: 8bg-not-seen-vertical.mp4 -->
+<!-- /video -->
+
 **Inventory → Administration → Items Not Seen** (`/inventory/admin/not-seen`)
 lists active items nobody has handled in 30, 90, 180 (the default) or 365
 days, never-handled first. "Handled" is the latest of:
@@ -480,6 +483,9 @@ record**: the log tracks equipment, not where members were.
   locked tag cannot be rewritten or reused), or link them by serial instead.
 
 ## The NFC Tag Register _(2026-10-24)_
+
+<!-- video: 8ge-nfc-tag-register-vertical.mp4 -->
+<!-- /video -->
 
 **Inventory Administration → NFC Tag Register** (`/inventory/admin/nfc/tags`)
 lists every tag linked to an item, a storage area or an equipment-check

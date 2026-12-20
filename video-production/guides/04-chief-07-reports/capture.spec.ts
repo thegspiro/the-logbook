@@ -308,49 +308,51 @@ const CERT_REPORT = {
 
 // ── Event Attendance, this period and the one before ────────────────────────
 
-/** [title, days ago, replies, checked in] */
-type Turnout = [string, number, number, number];
+/** [title, days ago, replies, Going, checked in] */
+type Turnout = [string, number, number, number, number];
 
 const meeting = (offset: number) => `${month(zoneDay(offset))} Business Meeting`;
 
 // Business meetings sit 35 days apart so no two share a month name.
 const THIS_PERIOD: Turnout[] = [
-  ['Hose and Ladder Drill', 6, 18, 15],
-  [meeting(-11), 11, 22, 19],
-  ['CPR Recertification Class', 19, 12, 12],
-  ['Pancake Breakfast', 27, 9, 7],
-  ['Vehicle Extrication Drill', 34, 16, 11],
-  [meeting(-46), 46, 21, 17],
-  ['Pump Operations Drill', 55, 14, 9],
-  ['Station Open House', 63, 10, 8],
-  [meeting(-81), 81, 20, 16],
-  ['Search and Rescue Drill', 86, 15, 10],
+  ['Hose and Ladder Drill', 6, 18, 16, 15],
+  [meeting(-11), 11, 22, 21, 19],
+  ['CPR Recertification Class', 19, 12, 12, 12],
+  ['Pancake Breakfast', 27, 9, 8, 7],
+  ['Vehicle Extrication Drill', 34, 16, 14, 11],
+  [meeting(-46), 46, 21, 19, 17],
+  ['Pump Operations Drill', 55, 14, 10, 9],
+  ['Station Open House', 63, 10, 9, 8],
+  [meeting(-81), 81, 20, 18, 16],
+  ['Search and Rescue Drill', 86, 15, 13, 10],
 ];
 
 const PREVIOUS_PERIOD: Turnout[] = [
-  ['Ventilation Drill', 97, 15, 8],
-  ['Ice Rescue Awareness', 104, 11, 6],
-  [meeting(-116), 116, 19, 13],
-  ['Hose Testing Night', 125, 13, 7],
-  ['Ladder Throws Drill', 139, 14, 8],
-  [meeting(-151), 151, 18, 12],
-  ['Pump Operations Drill', 160, 12, 6],
-  ['Wildland Refresher', 174, 10, 5],
+  ['Ventilation Drill', 97, 15, 9, 8],
+  ['Ice Rescue Awareness', 104, 11, 8, 6],
+  [meeting(-116), 116, 19, 13, 13],
+  ['Hose Testing Night', 125, 13, 9, 7],
+  ['Ladder Throws Drill', 139, 14, 9, 8],
+  [meeting(-151), 151, 18, 14, 12],
+  ['Pump Operations Drill', 160, 12, 7, 6],
+  ['Wildland Refresher', 174, 10, 8, 5],
 ];
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** EventAttendanceReport, as _generate_event_attendance builds it: newest first. */
 function attendanceReport(rows: Turnout[], start: string, end: string) {
-  const events = rows.map(([title, ago, replies, attended], i) => ({
+  const events = rows.map(([title, ago, replies, going, attended], i) => ({
     event_id: `evt-${start}-${i}`,
     event_title: title,
     event_date: day(-ago),
     total_rsvps: replies,
+    going,
     attended,
-    attendance_rate: round1((attended / replies) * 100),
+    // event_attendance_rate: checked in over Going, for an event that has ended.
+    attendance_rate: round1((attended / going) * 100),
   }));
-  const rates = rows.map(([, , replies, attended]) => (attended / replies) * 100);
+  const rates = rows.map(([, , , going, attended]) => (attended / going) * 100);
   return {
     report_type: 'event_attendance',
     generated_at: new Date().toISOString(),
@@ -853,6 +855,9 @@ test('capture 04-chief-07-reports', async ({ page }) => {
         end_date: LAST_90.end,
       });
       await expect(attendance.locator('tbody tr')).toHaveCount(THIS_PERIOD.length);
+      await expect(attendance.getByRole('columnheader', { name: 'Going' })).toBeVisible();
+      // Hose and Ladder Drill: 15 checked in of 16 Going, not of its 18 replies.
+      await expect(attendance.locator('tbody tr').first()).toContainText('93.8%');
       await settle(page);
     });
 
@@ -914,7 +919,7 @@ test('capture 04-chief-07-reports', async ({ page }) => {
     await shot('hours', async () => {
       await tap(page, certs.getByRole('button', { name: 'Close report' }));
       await expect(certs).toHaveCount(0);
-      await tap(page, nav.getByRole('button', { name: 'Scheduling Admin', exact: true }));
+      await tap(page, nav.getByRole('button', { name: 'Scheduling Administration', exact: true }));
       await main.getByRole('heading', { name: 'Scheduling Administration', level: 1 }).waitFor({ timeout: 15_000 });
       await tap(page, areas.getByRole('tab', { name: 'Reports', exact: true }));
       await expect(page).toHaveURL(/\/scheduling\/admin\/reports$/);

@@ -1,5 +1,8 @@
 # Documents, Forms & Communications
 
+<!-- video: 07-secretary-06-documents.mp4 -->
+<!-- /video -->
+
 This guide covers four parts of The Logbook:
 
 - **Documents** — the department's file library: SOPs, policies and other
@@ -61,6 +64,9 @@ and [Suggestion Boxes](#suggestion-boxes).
 
 ## Documents Overview
 
+<!-- video: 6-member-06-documents.mp4 -->
+<!-- /video -->
+
 Select **Documents** in the menu. The page is called **Documents & Files**. It
 shows:
 
@@ -110,20 +116,23 @@ document managers can add more.
 
 ### Built-in folders
 
+<!-- video: 03-admin-23-folder-rights.mp4 -->
+<!-- /video -->
+
 Each built-in folder opens to the people who use that part of The Logbook, not
 to document managers in general. Only a full administrator sees every folder.
 
-| Folder                                                                                      | Who can open it                                                                                                                                  |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Meeting Minutes, SOPs & Procedures, Policies, Forms & Templates, Reports, General Documents | Everyone who can view documents                                                                                                                  |
-| Training Materials                                                                          | Members who can view or manage training                                                                                                          |
-| Event Attachments                                                                           | Members who can view, edit or manage events                                                                                                      |
-| Apparatus Files                                                                             | Members who can view, edit or manage apparatus. Photos and documents are uploaded on the vehicle's page                                          |
-| Facility Files                                                                              | Members who can see sensitive facility details, or edit or manage facilities                                                                     |
-| Finance (and Receipts)                                                                      | Members who can view, manage or approve finance. A member opens their own receipt from the request itself                                        |
-| Member Separations                                                                          | Officers who can manage members. Property-return reports are filed here, because each names a departed member, the reason and their home address |
-| Member Files                                                                                | Each member sees only their own folder                                                                                                           |
-| History _(2026-11-14)_                                                                      | Members who can manage History. Filled through History, which catalogues each document; see below                                                |
+| Folder                                                                                                         | Who can open it                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Meeting Minutes, SOPs & Procedures, Policies, Forms & Templates, Reports, General Documents, Medical Screening | Everyone who can view documents. Medical Screening holds blank forms and handouts for physicals, never a member's results                                                                                                                                                                       |
+| Training Materials                                                                                             | Members who can view or manage training                                                                                                                                                                                                                                                         |
+| Event Attachments                                                                                              | Members who can view, edit or manage events                                                                                                                                                                                                                                                     |
+| Apparatus Files                                                                                                | Members who can view, edit or manage apparatus. Photos and documents are uploaded on the vehicle's page                                                                                                                                                                                         |
+| Facility Files                                                                                                 | Members with any facilities access, including view only, for each facility's folder and its photos, maintenance records and inspection reports. Blueprints & Permits, Insurance & Leases, Capital Projects and Facility Documents need sensitive facility details, or edit or manage facilities |
+| Finance (and Receipts)                                                                                         | Members who can view, manage or approve finance. A member opens their own receipt from the request itself                                                                                                                                                                                       |
+| Member Separations                                                                                             | Officers who can manage members. Property-return reports are filed here, because each names a departed member, the reason and their home address                                                                                                                                                |
+| Member Files                                                                                                   | Each member sees only their own folder                                                                                                                                                                                                                                                          |
+| History _(2026-11-14)_                                                                                         | Members who can manage History. Filled through History, which catalogues each document; see below                                                                                                                                                                                               |
 
 **When a member is erased** _(2026-11-23)_, anonymizing or permanently
 deleting them removes the home address and the reason for leaving from their
@@ -338,8 +347,15 @@ The page has three tabs:
 | **Starter Templates** | Ready-made forms to copy                             |
 | **Submissions**       | Pick a form to see its **Responses** and **Results** |
 
-Each form card shows its status (for example **Published**), its category, and
-whether it is **Public** or **Accepting submissions**.
+Each form card shows its status (**Draft**, **Published** or **Archived**), its
+category, and whether it is **Public** or **Accepting submissions**.
+
+Use the search box and the category filter above the list to narrow it. When
+nothing matches, the list says **No forms match**, with the search term (and
+the category, if you chose one), for example _"No forms match "ladder" in
+Safety."_ A category with no forms reads _"There are no forms in Safety.
+Choose another category to see more."_ Spaces before or after the search term
+are ignored.
 
 ![Forms listing page with status, submission counts, and actions, including Unpublish on a published form](./images/07-04-forms-list.png)
 
@@ -504,6 +520,9 @@ For each field you can set:
 ![The Edit Field window for Mobile phone: Required, the width, Sensitive unticked and unavailable, and Pre-fill from applicant (follow-up forms) set to Mobile with its note that a Follow-up Form stage opens the field with what the applicant record holds](./images/07-40-field-prefill-applicant.png)
 
 ### Sensitive fields _(2026-10-26)_
+
+<!-- video: 07-secretary-06-documents.mp4 -->
+<!-- /video -->
 
 Some questions need more protection than the rest of the form: criminal
 history, driving record or medical history, for example. Tick **Sensitive**
@@ -684,6 +703,9 @@ from members, use public access with sign-in required, below.
 
 ### Public Forms
 
+<!-- video: 8be-public-form-vertical.mp4 -->
+<!-- /video -->
+
 Anyone with a public form's link can **open** it. Whether they can **send** it
 without signing in is a separate choice, and **a new form needs a signed-in
 member until you change it**.
@@ -727,6 +749,9 @@ form afterwards.
 > settings. A form with no such problem publishes straight away.
 
 ### Embedding a form on your website _(2026-10-25)_
+
+<!-- video: 07-secretary-06-documents.mp4 -->
+<!-- /video -->
 
 If your department already has a website, a public form can sit **inside one
 of its pages** instead of sending visitors to The Logbook. Two switches are
@@ -799,8 +824,9 @@ whoever runs your server changes it.
 > that the public form pages will allow the configured CAPTCHA provider, not
 > built yet.)
 
-**Event officers do not need the Forms page.** **Manage Events → Settings →
-Public Form** lists only the forms connected to event requests, for officers
+**Event officers do not need the Forms page.** **Events Administration →
+Settings → Public Form** lists only the forms connected to event requests,
+with the same **Draft**, **Published** and **Archived** labels, for officers
 who can manage events. See
 [Events & Meetings → Public Request Form](./04-events-meetings.md#public-request-form).
 
@@ -1054,6 +1080,9 @@ message down for every member (see
 
 ## Department Messages
 
+<!-- video: 07-secretary-07-elections.mp4 -->
+<!-- /video -->
+
 Department messages are announcements from leadership to the whole department
 or a chosen group.
 
@@ -1233,7 +1262,10 @@ Use it for standing notices, such as "SCBA annual inspection mandatory by March
 
 ### Member notification controls
 
-Members choose how they are reached under **Settings → Notifications**:
+<!-- video: 8ax-email-choices-vertical.mp4 -->
+<!-- /video -->
+
+Members choose how they are reached under **My Account → Notifications**:
 
 - **Email Notifications** — the main switch for the emails a member may turn
   off. Off stops all of them at once.
@@ -1259,6 +1291,9 @@ Members choose how they are reached under **Settings → Notifications**:
 The in-app notification always arrives, whatever these settings say.
 
 #### Which emails are required — Member Emails & Texts
+
+<!-- video: 8ay-required-email-vertical.mp4 -->
+<!-- /video -->
 
 **Administration → Forms & Comms → Member Emails & Texts** lists every email
 The Logbook sends to members and officers, under **Always sent** and
@@ -1296,6 +1331,12 @@ requires cannot be made optional. Each change is recorded in the audit log.
 ---
 
 ## Suggestion Boxes
+
+<!-- video: 07-secretary-03-suggestions.mp4 -->
+<!-- /video -->
+
+<!-- video: 8az-compliance-box-vertical.mp4 -->
+<!-- /video -->
 
 A department can run any number of **suggestion boxes** — "Training ideas",
 "Station 2 facilities", a complaints box. Each has its own reviewers and its
@@ -1478,6 +1519,9 @@ shows the same history when you open it with its follow-up key.
 
 ### What "anonymous" means here
 
+<!-- video: 8ar-suggestion-box-vertical.mp4 -->
+<!-- /video -->
+
 It is built into what is saved, not just hidden on screen:
 
 - **No name is saved.** The submission has no author, and nothing in the audit
@@ -1517,6 +1561,9 @@ it.
 > report, raise it with leadership another way.
 
 ### The idea board
+
+<!-- video: 8ba-idea-board-vertical.mp4 -->
+<!-- /video -->
 
 Some boxes have an **Idea board** tab on the Suggestions page. It shows ideas
 the box's reviewers chose to share with everyone, written up in their own
@@ -1567,7 +1614,7 @@ submission or a sender's reply arrives. **Neither includes the submission's
 content, only a link.** _(2026-11-30)_ The email goes out first, so a push
 service that fails or stalls no longer stops the email, which is the record
 that the reviewer was told. Members can turn the email off — **Suggestion box**
-under Settings → Notifications — unless the department has made it required.
+under My Account → Notifications — unless the department has made it required.
 The in-app notice always arrives. A department can turn the new-submission
 notices off with a **Suggestion Submitted** rule under **Notifications →
 Notification Rules**; replies and status changes still go out.
@@ -1831,7 +1878,7 @@ on screen.
 | A pipeline email does not go out when a form is sent         | The email is sent when the applicant moves to an automated email stage, not when the form is sent. Check the pipeline has that stage after the form stage                                                                                               |
 | "Required field … is missing" on a question nobody could see | Check the question's condition. A condition The Logbook cannot read counts as **showing**, so the question stays required                                                                                                                               |
 | A robot fills in a public form                               | A hidden trap field catches most robots. They get an ordinary thank-you, and nothing is saved                                                                                                                                                           |
-| You are not getting email notifications                      | In **Settings → Notifications**, **Email Notifications** must be on, and the email's own switch too (required emails always arrive). Check your address and spam folder                                                                                 |
+| You are not getting email notifications                      | In **My Account → Notifications**, **Email Notifications** must be on, and the email's own switch too (required emails always arrive). Check your address and spam folder                                                                               |
 | A Slack, Discord or Teams channel gets no posts              | Check the webhook URL and that the channel exists. Use **Test**, and the integration's **Details** page                                                                                                                                                 |
 | Calendar events do not appear                                | Check the calendar integration is connected. Some calendar apps take up to 24 hours to refresh a feed                                                                                                                                                   |
 | A rule's switch makes no difference                          | It is badged **Not enforced**: no notification reads that trigger. Or another rule for the same trigger is still on                                                                                                                                     |

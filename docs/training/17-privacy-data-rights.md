@@ -31,6 +31,12 @@ handle departures, and answer records requests.
 
 ## Your Privacy Choices
 
+<!-- video: 6-member-07-profile.mp4 -->
+<!-- /video -->
+
+<!-- video: 8l-texts-vertical.mp4 -->
+<!-- /video -->
+
 Some things the department may want to do with your information are optional.
 They are not needed to run the department, so you decide.
 
@@ -84,6 +90,12 @@ Three things worth knowing:
 ---
 
 ## Downloading Your Data
+
+<!-- video: 6-member-08-your-scope.mp4 -->
+<!-- /video -->
+
+<!-- video: 8k-data-export-vertical.mp4 -->
+<!-- /video -->
 
 You can download everything The Logbook stores about you at any time.
 

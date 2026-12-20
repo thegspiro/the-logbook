@@ -262,6 +262,10 @@ const EmailTemplatesPage: React.FC = () => {
   const currentMembers = members.filter((m) => isActiveAccount(m.status));
   const [isLoadingMembers, setIsLoadingMembers] = useState(false);
   const [previewMemberId, setPreviewMemberId] = useState<string | undefined>(undefined);
+  // Bumped when the Footers tab saves a new email appearance. The preview is
+  // rendered by the server in the department's appearance, so one rendered
+  // before the change shows a rendering the department no longer sends.
+  const [appearanceVersion, setAppearanceVersion] = useState(0);
   const [attachmentToDelete, setAttachmentToDelete] = useState<EmailAttachment | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
@@ -448,7 +452,7 @@ const EmailTemplatesPage: React.FC = () => {
     return () => {
       if (previewTimer.current) clearTimeout(previewTimer.current);
     };
-  }, [selectedTemplate, previewTemplate, previewOverrides, previewMemberId]);
+  }, [selectedTemplate, previewTemplate, previewOverrides, previewMemberId, appearanceVersion]);
 
   const handleToggleActive = async () => {
     if (!selectedTemplate || selectedTemplate.always_sent) return;
@@ -689,7 +693,7 @@ const EmailTemplatesPage: React.FC = () => {
         {/* Footers Tab */}
         {activeTab === 'footers' && (
           <div className="space-y-6">
-            <EmailAppearanceCard />
+            <EmailAppearanceCard onSaved={() => setAppearanceVersion((v) => v + 1)} />
             <FootersPanel />
           </div>
         )}

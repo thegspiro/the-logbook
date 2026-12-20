@@ -31,6 +31,15 @@ describe('DateTimeQuarterHour', () => {
     expect(onChange).toHaveBeenCalledWith('2026-09-20T10:07');
   });
 
+  it('dates a time picked first on the default date, not today', async () => {
+    // Correcting yesterday's drill: an officer who picks the hour before the
+    // date must not save today's date and credit a day of attendance.
+    const user = userEvent.setup();
+    render(<DateTimeQuarterHour value="" onChange={onChange} defaultDate="2026-09-20" />);
+    await user.selectOptions(screen.getByLabelText('Time hour'), '8');
+    expect(onChange).toHaveBeenCalledWith(expect.stringMatching(/^2026-09-20T08:/));
+  });
+
   it('keeps the exact time when the date changes', () => {
     render(<DateTimeQuarterHour value="2026-09-20T09:07" onChange={onChange} />);
     fireEvent.change(screen.getByDisplayValue('2026-09-20'), { target: { value: '2026-09-21' } });

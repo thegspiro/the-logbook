@@ -35,6 +35,12 @@ interface DateTimeQuarterHourProps {
   timeLabel?: string | undefined;
   /** Earliest selectable calendar date (YYYY-MM-DD), passed to the native date input. */
   min?: string | undefined;
+  /**
+   * The date (YYYY-MM-DD) a time picked before any date lands on, in place of
+   * today. A correction to a past event otherwise saves today's date and
+   * credits a day of attendance (Edit Times' empty check-out box).
+   */
+  defaultDate?: string | undefined;
   /** Error and required state from a wrapping FormField, carried by the date input the label names. */
   'aria-invalid'?: true | undefined;
   'aria-describedby'?: string | undefined;
@@ -50,6 +56,7 @@ const DateTimeQuarterHour: React.FC<DateTimeQuarterHourProps> = ({
   timezone,
   timeLabel,
   min,
+  defaultDate,
   'aria-invalid': ariaInvalid,
   'aria-describedby': ariaDescribedBy,
   'aria-required': ariaRequired,
@@ -74,7 +81,7 @@ const DateTimeQuarterHour: React.FC<DateTimeQuarterHourProps> = ({
   };
 
   const handleTimeChange = (newTime: string) => {
-    const date = datePart || getTodayLocalDate(timezone);
+    const date = datePart || defaultDate || getTodayLocalDate(timezone);
     onChange(`${date}T${newTime}`);
   };
 

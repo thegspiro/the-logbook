@@ -353,8 +353,8 @@ export const order = (
     memberNotes: null,
     adminNotes: null,
     submittedAt: '2027-09-14T00:45:00Z',
-    cancelledAt: null,
-    cancellationReason: null,
+    cancelledAt: null as string | null,
+    cancellationReason: null as string | null,
     fulfilledAt: null,
     items: lines.map((l, i) => ({
       id: `${id}-line-${i}`,

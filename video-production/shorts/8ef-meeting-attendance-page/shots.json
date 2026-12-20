@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EF",
+  "title": "Who Came to Meetings, Before the Vote",
+  "callout": "Elections → Meeting Attendance",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Before the ballots go out, check who has been coming to meetings. Beside the election's voter rules, tap Meeting attendance.",
+      "caption": "Voter rules → Meeting attendance"
+    },
+    {
+      "id": "filters",
+      "say": "The page opens on that election, over the last twelve months. Tick Business meeting to count only business meetings.",
+      "caption": "Period and meeting types"
+    },
+    {
+      "id": "tiles",
+      "say": "Twelve meetings fall in the period, and four of six members may vote in this election.",
+      "caption": "May vote: 4 of 6"
+    },
+    {
+      "id": "member",
+      "say": "Each member shows meetings attended, excused and on leave. Excused meetings and leave are not counted against them.",
+      "caption": "Excused and leave don't count against"
+    },
+    {
+      "id": "novote",
+      "say": "May vote is the same answer the ballots use. A member who may not vote shows the rule that stops them.",
+      "caption": "No, with the rule"
+    },
+    {
+      "id": "meetings",
+      "say": "On any row, the Meetings button lists each one: how it counted, the check-in time, and who recorded it.",
+      "caption": "The meetings behind the count"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DF",
+  "title": "Approve Donor Names Before They Go Public",
+  "callout": "Campaigns → Public website → Names to review",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A donor's name is free text, so no name reaches your public website until someone reads it. The Campaigns page says how many are waiting.",
+      "caption": "Names waiting for review"
+    },
+    {
+      "id": "open",
+      "say": "Tap Public website on a campaign with a badge. Under Donors, it is set to show the names you have approved.",
+      "caption": "Show the names you have approved"
+    },
+    {
+      "id": "list",
+      "say": "Below, under Names to review, each gift's name has its date and a badge, like Waiting for review.",
+      "caption": "Names to review"
+    },
+    {
+      "id": "decline",
+      "say": "A name that should never be published? Press Decline. Each decision is saved the moment you make it, not with the Save button.",
+      "caption": "Saved the moment you decide"
+    },
+    {
+      "id": "batch",
+      "say": "For the rest, tick Select all waiting, then tap Approve selected.",
+      "caption": "Select all waiting → Approve selected"
+    },
+    {
+      "id": "stop",
+      "say": "An approved name can be taken down again with Stop showing. The website lists the names alphabetically, never with an amount.",
+      "caption": "Alphabetical, never an amount"
+    },
+    {
+      "id": "count",
+      "say": "Close the dialog, and the count at the top goes down. Fundraising managers also get a daily email when new names are waiting.",
+      "caption": "A daily email when names wait"
+    }
+  ]
+}

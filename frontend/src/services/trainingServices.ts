@@ -2346,6 +2346,14 @@ export const complianceConfigService = {
     await api.delete(`/compliance/config/profiles/${profileId}`);
   },
 
+  /** A member's event count requirements for the current period, with the events that counted. */
+  async getMemberEventProgress(userId: string): Promise<import('../types/training').EventCountProgress[]> {
+    const response = await api.get<import('../types/training').EventCountProgress[]>(
+      `/compliance/event-requirements/members/${encodeURIComponent(userId)}`
+    );
+    return response.data;
+  },
+
   async generateReport(
     data: import('../types/training').ComplianceReportGenerate
   ): Promise<import('../types/training').ComplianceReportDetail> {

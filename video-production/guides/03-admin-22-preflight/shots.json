@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — ASK BEFORE YOU RESTART and WHEN THE APP REFUSES TO START",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 9",
+  "title": "Ask Before You Restart",
+  "callout": "--build, and the same -f files your deployment uses",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Ask before you restart",
+      "say": "Before an upgrade, you can find out whether the new version will start, while the old one is still serving."
+    },
+    {
+      "id": "command",
+      "section": "Ask before you restart",
+      "say": "Run the preflight check with the new build. Zero means this configuration starts. One means it won't, and it lists why. Two means a value is malformed."
+    },
+    {
+      "id": "details",
+      "section": "Ask before you restart",
+      "say": "Two details change the answer. Build first, or you're checking the version you're replacing. And pass the same compose files your deployment uses, or it answers for the development settings."
+    },
+    {
+      "id": "refused",
+      "section": "Ask before you restart",
+      "say": "Here's a refusal. Rate limiting is switched off, and production won't start without it."
+    },
+    {
+      "id": "source",
+      "section": "Ask before you restart",
+      "say": "Below that, it checks whether each blocking value actually reached the container. Not present means you may have set it in your environment file, and the container never received it."
+    },
+    {
+      "id": "compose",
+      "section": "Settings that never arrive",
+      "say": "To find those gaps ahead of time, mount the compose file that holds the backend's settings and pass it with compose. It lists every setting that could block a boot and can't get through."
+    },
+    {
+      "id": "refuses",
+      "section": "When the app refuses to start",
+      "say": "In production, some mistakes stop the app instead of letting it run weakened. Database or Redis TLS without a CA certificate looks secure and isn't. Accepting that risk is a setting, logged on every start. And rate limiting can't be turned off."
+    },
+    {
+      "id": "nginx",
+      "section": "Your own proxy",
+      "say": "If you run your own proxy, compare its limits with the proxy that ships with the stack: four hundred requests in flight per address, and fifty a second for the API, with a burst of six hundred. The sign-in limits didn't change."
+    }
+  ]
+}

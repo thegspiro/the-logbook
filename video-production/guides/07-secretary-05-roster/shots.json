@@ -15,7 +15,7 @@
     {
       "id": "hub",
       "section": "Managing the roster",
-      "say": "Keeping the roster current often falls to the secretary. Member Management, under Administration, opens Members Administration. Its pages sit in three areas: Roster, Add and Import, and Settings."
+      "say": "Keeping the roster current often falls to the secretary. Members Administration, under Administration, is where it's done. Its pages sit in three areas: Roster, Add and Import, and Settings."
     },
     {
       "id": "management",
@@ -63,7 +63,7 @@
     {
       "id": "log",
       "section": "Admin hours tracking",
-      "say": "Admin Hours records time spent on paperwork, meetings and outreach. Press Log Hours Manually. Choose a category, set a start and an end time, and say what you worked on."
+      "say": "My Admin Hours records time spent on paperwork, meetings and outreach. Press Log Hours Manually. Choose a category, set a start and an end time, and say what you worked on."
     },
     {
       "id": "submitted",
@@ -71,7 +71,7 @@
     },
     {
       "id": "own",
-      "say": "If you approve hours, Pending Review is on Admin Hours under Administration. You can't approve your own: somebody else has to. You can still reject or withdraw your own entry."
+      "say": "If you approve hours, Pending Review is on Admin Hours under Administration. You can't approve your own: somebody else has to. You can still deny or withdraw your own entry."
     }
   ]
 }

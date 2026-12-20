@@ -168,6 +168,9 @@ Recommended crontab (add to host or container cron):
 
 # Daily at 8:25 AM — email quarterly statements for cash advances on the periodic method
 25 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=advance_statements
+
+# Daily at 8:30 AM — lapse reimbursement requests past their completion deadline; remind members 14 days before it
+30 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=reimbursement_request_deadlines
 -----------------------------------------------------
 """
 
@@ -520,6 +523,18 @@ SCHEDULE = {
         "recommended_time": "08:20",
         "cron": "20 8 * * *",
     },
+    "reimbursement_request_deadlines": {
+        "description": (
+            "Lapse approved reimbursement requests whose completion claim was "
+            "not sent by the deadline after the course end date, releasing "
+            "what they still hold on the budget, and email the member 14 days "
+            "before the deadline (once per request and deadline — safe to run "
+            "more than once a day)"
+        ),
+        "frequency": "daily",
+        "recommended_time": "08:30",
+        "cron": "30 8 * * *",
+    },
     "advance_statements": {
         "description": (
             "Email the holder of each outstanding cash advance on the "
@@ -800,6 +815,12 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "09:15",
         "cron": "15 9 * * *",
+    },
+    "event_count_reminders": {
+        "description": "Email members who have not yet met an event attendance requirement (such as community outreach) their count and the events that counted, in the first week of each quarter, for requirements the department set to send reminders",
+        "frequency": "daily",
+        "recommended_time": "09:20",
+        "cron": "20 9 * * *",
     },
     "saved_report_delivery": {
         "description": "Email each scheduled saved report that is due today: a summary and a link, sent only to recipients the PII gate allows",
@@ -3140,6 +3161,85 @@ async def _reminded_by_event(
     }
 
 
+# An outreach volunteer who signs up this close to the start is not reminded
+# (owner decision, 2026-12-14): the signup confirmation they just received
+# says everything a reminder would.
+LATE_SIGNUP_CUTOFF = timedelta(hours=1)
+
+# Under shifts.activities: the members named in the last roster sent to the
+# addresses copied on an outreach sheet's reminders. Absent until one is sent.
+COPY_ROSTER_KEY = "start_reminder_copy_roster"
+
+
+async def _reminded_by_sheet(
+    db: AsyncSession, shift: Any, organization_id: str, user_ids: List[str]
+) -> set[str]:
+    """Who on an outreach sheet its own reminder has already reached.
+
+    Read from the bell entries ``run_shift_reminders`` logged, member by
+    member. The ``start_reminder_sent`` stamp says only that a reminder went
+    out, not to whom, so it cannot tell a volunteer who has had theirs from
+    one who signed up afterwards.
+    """
+    from app.models.notification import NotificationLog
+
+    if not user_ids:
+        return set()
+    rows = await db.execute(
+        select(NotificationLog.recipient_id).where(
+            NotificationLog.organization_id == str(organization_id),
+            NotificationLog.category == "shift_reminder",
+            NotificationLog.action_url == _reminder_action_url(shift),
+            NotificationLog.recipient_id.in_(user_ids),
+        )
+    )
+    return {str(recipient_id) for recipient_id in rows.scalars().all()}
+
+
+def _reminder_action_url(shift: Any) -> str:
+    return f"/scheduling/checkin?shift={shift.id}"
+
+
+def _signed_up_too_late(assignment: Any, shift: Any) -> bool:
+    """True for a seat taken inside ``LATE_SIGNUP_CUTOFF`` of the start.
+
+    Judged on when the seat was taken, not on when this job runs, so a
+    volunteer who signed up earlier is still reminded by a run that happens
+    to fall inside the last hour.
+    """
+    created = assignment.created_at
+    if created is None or shift.start_time is None:
+        return False
+
+    def aware(value: datetime) -> datetime:
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+    return aware(shift.start_time) - aware(created) < LATE_SIGNUP_CUTOFF
+
+
+async def _public_start_after_setup(
+    db: AsyncSession, shift: Any, organization_id: str
+) -> Optional[datetime]:
+    """When the public arrives, for an outreach sheet that starts earlier to
+    set up; None for every other shift."""
+    from app.services.event_staffing_service import sheet_event
+    from app.utils.volunteer_setup import owner_setup_minutes
+
+    if getattr(shift, "is_outreach", False) is not True or shift.start_time is None:
+        return None
+    event = await sheet_event(db, str(shift.id), str(organization_id))
+    if event is None or event.start_datetime is None:
+        return None
+    if owner_setup_minutes(event) <= 0:
+        return None
+
+    def aware(value: datetime) -> datetime:
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+    public_start = aware(event.start_datetime)
+    return public_start if public_start > aware(shift.start_time) else None
+
+
 async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
     """
     Send start-of-shift reminder notifications to assigned members.
@@ -3236,7 +3336,12 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                     # that one shift kept failing.
                     async with db.begin_nested():
                         activities = shift.activities or {}
-                        if activities.get("start_reminder_sent"):
+                        is_sheet = getattr(shift, "is_outreach", False) is True
+                        # A duty shift is reminded once, whoever is on it at
+                        # the time. An outreach sheet is looked at again for
+                        # volunteers who signed up after its reminder went out
+                        # (owner decision, 2026-12-14).
+                        if activities.get("start_reminder_sent") and not is_sheet:
                             continue
                         wording = await shift_wording(db, shift)
 
@@ -3333,8 +3438,43 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         reminded = await _reminded_by_event(
                             db, shift, org_id, [r["user_id"] for r in roster]
                         )
+                        if is_sheet:
+                            # Each volunteer is reminded once. One the sheet
+                            # has already reminded is not messaged again when
+                            # somebody joins later, and one who signed up
+                            # inside the last hour is not reminded at all.
+                            reminded |= await _reminded_by_sheet(
+                                db, shift, org_id, [r["user_id"] for r in roster]
+                            )
+                            # The cut-off rests on the signup confirmation
+                            # having just told them. A department that has
+                            # switched assignment notices off sent none, so
+                            # its late volunteers are still reminded.
+                            if (
+                                (org.settings or {})
+                                .get("scheduling_assignment", {})
+                                .get("notify_on_assignment", True)
+                            ):
+                                reminded |= {
+                                    str(a.user_id)
+                                    for a in assignments
+                                    if _signed_up_too_late(a, shift)
+                                }
                         recipients = [r for r in roster if r["user_id"] not in reminded]
-                        if not recipients:
+                        # The copied addresses are sent the roster again
+                        # when it has a volunteer their last copy did not
+                        # list (owner decision, 2026-12-18). That includes one
+                        # who joined in the last hour and is not reminded:
+                        # the copy is how the department keeps its headcount.
+                        roster_ids = [r["user_id"] for r in roster]
+                        copy_listed = activities.get(COPY_ROSTER_KEY)
+                        copy_due = (
+                            is_sheet
+                            and isinstance(copy_listed, list)
+                            and any(uid not in copy_listed for uid in roster_ids)
+                        )
+                        copy_sent = False
+                        if not recipients and not copy_due:
                             # Not stamped, for the reason given above: a
                             # volunteer who signs up before the next run has
                             # had no reminder from either job.
@@ -3369,13 +3509,16 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                             if shift.shift_date
                             else "Unknown"
                         )
+                        # to_local, not astimezone: MySQL can hand these back
+                        # naive, and a naive value is UTC, not the server's
+                        # own zone.
                         start_str = (
-                            shift.start_time.astimezone(org_tz).strftime("%H:%M")
+                            to_local(shift.start_time, org_tz).strftime("%H:%M")
                             if shift.start_time
                             else ""
                         )
                         end_str = (
-                            shift.end_time.astimezone(org_tz).strftime("%H:%M")
+                            to_local(shift.end_time, org_tz).strftime("%H:%M")
                             if shift.end_time
                             else ""
                         )
@@ -3389,6 +3532,22 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         msg_lines: list[str] = [
                             f"{wording.yours_on(shift_date_str)} starts at {start_str}.",
                         ]
+                        # A sheet that starts ahead of its event to set up
+                        # (owner decision, 2026-12-17) is not when the event
+                        # starts: the event's own reminder gives the public
+                        # start, and the two must not disagree.
+                        public_start = await _public_start_after_setup(
+                            db, shift, org_id
+                        )
+                        if public_start is not None:
+                            public_str = to_local(public_start, org_tz).strftime(
+                                "%H:%M"
+                            )
+                            msg_lines[0] = (
+                                f"{wording.yours_on(shift_date_str)}: volunteers "
+                                f"arrive at {start_str} to set up. The event "
+                                f"starts at {public_str}."
+                            )
                         if apparatus_name:
                             msg_lines.append(f"Apparatus: {apparatus_name}")
                         if roster:
@@ -3420,7 +3579,7 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                         )
 
                         # In-app notification for each assigned member
-                        check_in_url = f"/scheduling/checkin?shift={shift.id}"
+                        check_in_url = _reminder_action_url(shift)
                         shift_start_iso = (
                             shift.start_time.isoformat() if shift.start_time else None
                         )
@@ -3634,7 +3793,13 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                 # the code default, with no db, because the
                                 # department's stored reminder template speaks
                                 # to one member about their own seat.
-                                if copy_emails:
+                                # Sent with the first reminder, and again
+                                # only when the roster has gained somebody.
+                                if copy_emails and (
+                                    copy_due
+                                    or not activities.get("start_reminder_sent")
+                                ):
+                                    copy_sent = True
                                     (
                                         c_subject,
                                         c_html,
@@ -3681,10 +3846,10 @@ async def run_shift_reminders(db: AsyncSession) -> Dict[str, Any]:
                                 )
 
                         # Mark as sent
-                        shift.activities = {
-                            **activities,
-                            "start_reminder_sent": True,
-                        }
+                        stamped = {**activities, "start_reminder_sent": True}
+                        if copy_sent and is_sheet:
+                            stamped[COPY_ROSTER_KEY] = roster_ids
+                        shift.activities = stamped
                     await db.commit()
                 except Exception as e:
                     # This shift alone: its reminder is retried on the next run,
@@ -7580,6 +7745,16 @@ async def run_monthly_training_emails(db: AsyncSession) -> Dict[str, Any]:
     )
 
 
+async def run_event_count_reminders(db: AsyncSession) -> Dict[str, Any]:
+    """Quarterly event attendance requirement reminders. Email only (CLAUDE.md
+    pitfall #18); the send window and the claim that makes a rerun send
+    nothing are in ``event_count_reminders``.
+    """
+    from app.services.event_count_reminders import send_event_count_reminders
+
+    return await _for_each_org(db, "event_count_reminders", send_event_count_reminders)
+
+
 async def run_saved_report_delivery(db: AsyncSession) -> Dict[str, Any]:
     """Send the scheduled saved reports due today (RPT2-29-2).
 
@@ -7882,6 +8057,9 @@ ROLLING_OCCURRENCE_FIELDS = (
     "is_draft",
     "organizer_id",
     "alternate_organizer_id",
+    # How early the series asks its volunteers to arrive, so an occurrence
+    # generated later opens its signup sheet at the same arrival time.
+    "volunteer_setup_minutes",
 )
 
 
@@ -8969,6 +9147,18 @@ async def run_grant_reminders(db: AsyncSession) -> Dict[str, Any]:
     return await _for_each_org(db, "grant_reminders", send_grant_reminders)
 
 
+async def run_reimbursement_request_deadlines(db: AsyncSession) -> Dict[str, Any]:
+    """Lapse reimbursement requests past their completion deadline and remind
+    members before it.
+
+    Email only (CLAUDE.md pitfall #18). Why a second run changes nothing is
+    in ``reimbursement_request_expiry.run_for_org``.
+    """
+    from app.services.reimbursement_request_expiry import run_for_org
+
+    return await _for_each_org(db, "reimbursement_request_deadlines", run_for_org)
+
+
 async def run_advance_statements(db: AsyncSession) -> Dict[str, Any]:
     """Email quarterly statements for cash advances on the periodic method.
 
@@ -9674,6 +9864,7 @@ TASK_RUNNERS = {
     "compliance_auto_reports": run_compliance_auto_reports,
     "compliance_member_notices": run_compliance_member_notices,
     "monthly_training_emails": run_monthly_training_emails,
+    "event_count_reminders": run_event_count_reminders,
     "saved_report_delivery": run_saved_report_delivery,
     "message_history_cleanup": run_message_history_cleanup,
     "publish_scheduled_messages": run_publish_scheduled_messages,
@@ -9713,6 +9904,7 @@ TASK_RUNNERS = {
     "evaluation_due_notices": run_evaluation_due_notices,
     "grant_reminders": run_grant_reminders,
     "advance_statements": run_advance_statements,
+    "reimbursement_request_deadlines": run_reimbursement_request_deadlines,
 }
 
 # Interval (in seconds) at which each task auto-runs in the in-process
@@ -9806,6 +9998,9 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Daily; sends only in the first week of the month, at most once per
     # recipient, kind and period through monthly_training_email_sends.
     "monthly_training_emails": 86400,
+    # Daily; sends only in the first week of a requirement's quarter, at most
+    # once per requirement, quarter and member through event_count_reminder_sends.
+    "event_count_reminders": 86400,
     # Daily; next_run_date advances on each send, so a second run the same
     # day sends nothing (saved_report_schedule).
     "saved_report_delivery": 86400,
@@ -9860,6 +10055,9 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "grant_reminders": 86400,
     # Daily; idempotent per (advance, quarter) through a unique row.
     "advance_statements": 86400,
+    # Daily; a lapsed request is no longer approved, and a reminder records
+    # the deadline it was sent for (reimbursement_request_expiry).
+    "reimbursement_request_deadlines": 86400,
     # Weekly
     "struggling_member_check": 604800,
     "enrollment_deadline_warnings": 604800,

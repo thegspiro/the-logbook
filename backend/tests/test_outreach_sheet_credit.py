@@ -282,6 +282,29 @@ class TestTheSheetIsCarriedOntoTheEvent:
         assert rsvp.is_volunteer is True
         assert rsvp.attendance_duration_minutes == 90
 
+    async def test_setting_up_counts_when_the_event_asks_volunteers_in_early(
+        self, db_session
+    ):
+        # Owner decision, 2026-12-17: an event with a volunteer setup time
+        # asks its volunteers in early, and they are working from then.
+        org, officer, volunteer = await _dept(db_session)
+        event, sheet_id = await _event_with_sheet(db_session, org, officer)
+        event.volunteer_setup_minutes = 30
+        await _worked(
+            db_session,
+            sheet_id,
+            volunteer,
+            # Ten minutes before even the arrival time: those are not counted.
+            START - timedelta(minutes=40),
+            START + timedelta(minutes=90),
+        )
+
+        await sync_sheet_attendance(db_session, sheet_id, org.id)
+        await db_session.flush()
+
+        rsvp = await _rsvp(db_session, event, volunteer)
+        assert rsvp.attendance_duration_minutes == 120
+
     async def test_a_check_out_after_the_event_ends_counts_to_the_end(self, db_session):
         """Owner decision 2026-12-15: the end clamps a late tap-out the way
         the start clamps an early tap-in. The event runs two hours."""

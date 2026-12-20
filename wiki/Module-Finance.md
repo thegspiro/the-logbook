@@ -29,14 +29,14 @@ _(2026-11-27)_ Settings and QuickBooks Export show there only with
 
 ## Permissions
 
-| Permission                    | Grants                                                                                              | Seeded to         |
-| ----------------------------- | --------------------------------------------------------------------------------------------------- | ----------------- |
-| `finance.request`             | Raise, submit and track **your own** purchase requests, expense reports and check requests          | Member (everyone) |
-| `finance.view`                | Dashboard, budgets, reports, dues; every purchase and check request (expense reports stay own-only) | Treasurer         |
-| `finance.manage`              | Fiscal years, categories, budget lines, amendments, paying and issuing, dues, the QuickBooks export | Treasurer         |
-| `finance.approve`             | Act on approval steps; decide requests no chain applies to                                          | Treasurer         |
-| `finance.configure_approvals` | Build approval chains; override a step assigned to someone else, with a recorded reason             | Treasurer         |
-| `finance.budget_review`       | Leadership review of next year's budget; confirm or reject a budget amendment                       | Nobody — grant it |
+| Permission                    | Grants                                                                                                                                                                         | Seeded to         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| `finance.request`             | Raise, submit and track **your own** purchase requests, expense reports, check requests and reimbursement requests; charge a grant line                                        | Member (everyone) |
+| `finance.view`                | Dashboard, budgets, reports, dues; every purchase, check and reimbursement request (expense reports stay own-only)                                                             | Treasurer         |
+| `finance.manage`              | Fiscal years, categories, budget lines, amendments, paying and issuing, dues, the QuickBooks export, reimbursement types, grant line accounts, hand-entered grant expenditures | Treasurer         |
+| `finance.approve`             | Act on approval steps; decide requests no chain applies to                                                                                                                     | Treasurer         |
+| `finance.configure_approvals` | Build approval chains; override a step assigned to someone else, with a recorded reason                                                                                        | Treasurer         |
+| `finance.budget_review`       | Leadership review of next year's budget; confirm or reject a budget amendment                                                                                                  | Nobody — grant it |
 
 The IT Manager holds `*` and so has all of them. `finance.request` lives on the
 **Member** position rather than on the ranks, so a department that does not want
@@ -54,27 +54,30 @@ may still deny (withdraw) it.
 
 ## Pages
 
-| Page                     | Route                               | Who                                                   |
-| ------------------------ | ----------------------------------- | ----------------------------------------------------- |
-| Finance dashboard        | `/finance`                          | `finance.view`                                        |
-| Budgets                  | `/finance/budgets`                  | `finance.view`                                        |
-| A budget line            | `/finance/budgets/:id`              | `finance.view`, or the line's owner                   |
-| My Budgets               | `/finance/my-budgets`               | any member (lists the lines they own)                 |
-| Next year's budget       | `/finance/budget-requests`          | any member (lines they own in a draft year)           |
-| Budget requests (review) | `/finance/budget-requests/review`   | `finance.manage` or `finance.budget_review`           |
-| Purchase requests        | `/finance/purchase-requests`        | `finance.request`, `finance.view` or `finance.manage` |
-| Expense reports          | `/finance/expenses`                 | `finance.request`, `finance.view` or `finance.manage` |
-| Check requests           | `/finance/check-requests`           | `finance.request`, `finance.view` or `finance.manage` |
-| Approvals                | `/finance/approvals`                | `finance.approve`                                     |
-| Reports                  | `/finance/reports`                  | `finance.view`                                        |
-| My Dues                  | `/finance/my-dues`                  | any member (their own dues)                           |
-| Dues                     | `/finance/dues`                     | `finance.view` (writes need `finance.manage`)         |
-| Finance Settings         | `/finance/settings`                 | `finance.manage`                                      |
-| Approval Chains          | `/finance/settings/approval-chains` | `finance.configure_approvals`                         |
-| QuickBooks Export        | `/finance/settings/quickbooks`      | `finance.manage`                                      |
+| Page                     | Route                                   | Who                                                   |
+| ------------------------ | --------------------------------------- | ----------------------------------------------------- |
+| Finance dashboard        | `/finance`                              | `finance.view`                                        |
+| Budgets                  | `/finance/budgets`                      | `finance.view`                                        |
+| A budget line            | `/finance/budgets/:id`                  | `finance.view`, or the line's owner                   |
+| My Budgets               | `/finance/my-budgets`                   | any member (lists the lines they own)                 |
+| Next year's budget       | `/finance/budget-requests`              | any member (lines they own in a draft year)           |
+| Budget requests (review) | `/finance/budget-requests/review`       | `finance.manage` or `finance.budget_review`           |
+| Purchase requests        | `/finance/purchase-requests`            | `finance.request`, `finance.view` or `finance.manage` |
+| Expense reports          | `/finance/expenses`                     | `finance.request`, `finance.view` or `finance.manage` |
+| Check requests           | `/finance/check-requests`               | `finance.request`, `finance.view` or `finance.manage` |
+| Reimbursement requests   | `/finance/reimbursement-requests`       | `finance.request`, `finance.view` or `finance.manage` |
+| Approvals                | `/finance/approvals`                    | `finance.approve`                                     |
+| Reports                  | `/finance/reports`                      | `finance.view`                                        |
+| My Dues                  | `/finance/my-dues`                      | any member (their own dues)                           |
+| Dues                     | `/finance/dues`                         | `finance.view` (writes need `finance.manage`)         |
+| Finance Settings         | `/finance/settings`                     | `finance.manage`                                      |
+| Approval Chains          | `/finance/settings/approval-chains`     | `finance.configure_approvals`                         |
+| QuickBooks Export        | `/finance/settings/quickbooks`          | `finance.manage`                                      |
+| Reimbursement Types      | `/finance/settings/reimbursement-types` | `finance.manage`                                      |
 
 Request numbers are per fiscal year: `PR-2026-0001` (purchase), `ER-2026-0001`
-(expense report), `CK-2026-0001` (check).
+(expense report), `CK-2026-0001` (check), `RR-2026-0001` (reimbursement
+request).
 
 ## Setting up the year
 
@@ -150,6 +153,9 @@ Uploaded receipts are filed as documents in a **Finance → Receipts** folder th
 only finance rights open.
 
 ### Approval chains
+
+<!-- video: 8bt-waiting-on-vertical.mp4 -->
+<!-- /video -->
 
 **Approval Chains** (`finance.configure_approvals`) defines who approves what, in
 order. A chain applies to one type — purchase requests, expense reports or check
@@ -243,12 +249,108 @@ cannot give the second approval as well.
   the officer who raised it cannot approve it or issue its check.
 - **At year-end close** _(2026-11-06)_ — the lock dialog lists the year's
   outstanding advances apart; they do not stop the lock.
+- **Asking before spending** is a separate thing: see
+  [Reimbursement requests](#reimbursement-requests).
 - **Paying back a purchase** — a member who paid for an approved purchase with
   their own money chooses **Request Reimbursement** on it. That creates a draft
   expense report with the purchase copied in. Once the report is approved, the
   office chooses **Pay by Check** (which raises a check request through the
   check approval chain) or **Mark Paid**. Issuing the check marks the report paid
   and the purchase **Reimbursed**; the money is counted once.
+
+## Paying from a grant
+
+<!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
+A purchase request, check request or expense line can be charged to a budget
+line of an open grant (Awarded, Active or Reporting) in
+[Grants & Fundraising](Module-Grants-Fundraising) with **Paid from grant**,
+then **Grant budget line**. Anyone who can raise a request may do it; the
+lists show grant and line names only, no amounts.
+
+- **The grant line is the only charge.** Choosing one clears and hides the
+  budget line and restricted fund; the API refuses a document carrying both.
+  A grant picked with no line is refused: _"Choose the grant's budget line, or
+  choose Not paid from a grant"_.
+- **Approval reserves, payment spends.** Final approval reserves the amount on
+  the line (**Reserved** on the grant). Payment — purchase marked paid, check
+  issued, report paid — records it on the grant as an expenditure linked to
+  the Finance request. A denial, cancel, void or unsettle undoes it.
+- **Over budget warns, never blocks.** Approvers and the payment dialogs see
+  _"Over a grant's budget. It can still be approved and paid."_ with the
+  amounts.
+- **A closed grant takes no new charges.** A draft charged to it can still be
+  edited but is refused on submit; an approved request still settles.
+- **Not for advances or reimbursement checks**; their expense reports carry
+  the charges.
+- **Grant accounts.** Each grant line has its own QuickBooks account,
+  paid-from account and functional class, set under **QuickBooks Export →
+  Grant accounts** (`finance.manage`), where **Record outside spending** also
+  records grant spending made outside Finance.
+
+## Reimbursement requests
+
+<!-- video: 6-member-11-reimbursement.mp4 -->
+<!-- /video -->
+
+<!-- video: 8by-reimbursement-vertical.mp4 -->
+<!-- /video -->
+
+Approval asked for **before** a member spends, to be paid back later — EMT
+school tuition, say. Numbered `RR-2026-0001`.
+
+- **Types** (**Reimbursement Types**, `finance.manage`, from the dashboard's
+  Quick Links): each has a budget category, an optional approval chain
+  (**Default** uses the reimbursement-request chain at the amount), cost lines
+  (some **Required**), preferred vendors, documents to attach (optionally
+  **Only for other vendors**) and up to five eligibility limits — allowed
+  statuses, months of membership, most per request, most per member per budget
+  year, most requests per member per budget year. Each limit either **stops it
+  being submitted** or **lets it through and tells the approvers**. A type with
+  requests cannot be deleted; untick **Offered to members** instead.
+- **Filing** (`finance.request`): **New Reimbursement Request** — type, budget
+  year, title, vendor or school, dates, an amount per cost line, why it is
+  needed; **Save draft**, attach the documents on the request's page, then
+  **Submit for Approval**. The page lists what still blocks submission.
+- **Approval** uses the same engine as the other requests: chains with
+  **Applies To** Reimbursement Requests, the second-approver rule, emailed
+  approval links, the **Approvals** queue. The page shows the member's other
+  reimbursement requests in the same budget year.
+- **Budget hold:** a request comes out of a line in its type's category
+  (**Budget line** on the form when the year has more than one; otherwise the
+  one line). Approval in an active or closing year holds the total on it, and
+  a line without room refuses the approval. In a draft year it is a planned
+  cost (_"$1,200 planned"_ on **Budgets**), held when the year starts; a line
+  too small for what was promised stops the year starting. Cancelling gives
+  the hold back.
+- **Completion claim:** a type can ask completion questions (yes or no, a
+  number, a date), each optionally **Required** and needing **Proof**. Once
+  the request is approved and the course is done, the member answers them on
+  the request's page, attaches the proof under **Files** and selects **Send
+  completion claim**. Finance managers are emailed; one other than the member
+  and whoever sent the claim selects **Verify claim**, or **Send back** with a reason the member is
+  emailed, after which the member can fix it and claim again.
+- **Payouts:** a type's **Payout plan** splits a request into stages, each a
+  share of the total (adding up to 100%), paid **Once approved** or **Once
+  completion is verified**, to the member, the vendor or either; with no plan
+  it is one payment after completion. On an approved request's **Payouts**
+  section the member selects **Claim this payment** (an expense report for
+  the stage) and a finance manager **Pay the vendor by check** (a check
+  request). Each is approved and paid as usual, from the request's own budget
+  hold; once every stage is paid and completion is verified the request is
+  **Paid**, and a request with a
+  stage paid or being paid can no longer be cancelled.
+- **Completion deadline:** a type can set days after the course end date to
+  send the completion claim. The member is emailed 14 days before the last
+  day; with no claim sent by then the request **Lapses**, its budget hold is
+  released and anything already paid stays paid. A finance manager can
+  **Extend deadline** with a reason before a claim is sent.
+- **Not built yet:** stages on different budget years and service
+  commitments.
+- A member withdraws a draft or cancels their own pending or approved request;
+  a finance manager can cancel anyone's. A file on a submitted request cannot
+  be deleted from Documents.
 
 ## Restricted funds
 
@@ -259,6 +361,9 @@ records (received − spent − committed), shown on the request forms and in
 **Reports → Restricted funds**.
 
 ## Next year's budget
+
+<!-- video: 04-chief-19-second-person.mp4 -->
+<!-- /video -->
 
 Next year is built in a **draft** fiscal year, which moves through stages on
 **Finance Settings**:
@@ -300,8 +405,9 @@ or closes anything.
 
 ## Closing the year
 
-1. **Begin year-end close** on the active year. It reads **Closing**: no new
-   requests, but the last bills can still be paid and checks issued. **Reopen**
+1. **Begin year-end close** on the active year. It reads **Closing**: members
+   can still file late requests against it, which draw on the budget only once
+   approved, and the last bills can still be paid and checks issued. **Reopen**
    returns it to active.
 2. **Lock** opens a dialog listing every **open item** — requests submitted,
    pending, approved, ordered or received, and pending amendments — each linked.
@@ -309,6 +415,12 @@ or closes anything.
 3. A locked year reads **Closed** and nothing in it changes.
 
 ## Dues
+
+<!-- video: 8m-unwaive-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8n-duplicate-payment-vertical.mp4 -->
+<!-- /video -->
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
 amount, frequency, due date, grace period, late fee, fiscal year, the
@@ -343,24 +455,33 @@ a transaction reference cannot be recorded twice.
 
 ## Reports
 
-**Reports** (`finance.view`) has ten tabs, each with a CSV download and a
+**Reports** (`finance.view`) has eleven tabs, each with a CSV download and a
 **Print** view (use the browser's _Save as PDF_ for a PDF):
 
-| Report                       | Answers                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------- |
-| Budget vs actual             | Where each line stood at the end of a chosen day; "Committed" is shown only for today       |
-| Amendment log                | Every amendment of the year, who entered, approved and confirmed it                         |
-| Payments register            | Every payment in a period (up to 366 days); voided checks as a negative row on the void day |
-| Functional expenses          | Payments by program / management & general / fundraising (IRS Form 990 Part IX)             |
-| Restricted funds             | Each restricted fund's received, spent, committed and available                             |
-| Cash advances                | Advances not yet fully accounted for, and the overdue part                                  |
-| Outside the accountable plan | Expense lines claimed after the deadline, for payroll                                       |
-| Expenses by member           | What each member was reimbursed in a period (the payments register, by member)              |
-| Dues delinquency             | Dues due in a period: collection totals, and each member overdue today                      |
-| Purchases by vendor          | A year's approved and paid purchase requests, by vendor                                     |
+| Report                       | Answers                                                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Budget vs actual             | Where each line stood at the end of a chosen day; "Committed" is shown only for today                                               |
+| Amendment log                | Every amendment of the year, who entered, approved and confirmed it                                                                 |
+| Payments register            | Every payment in a period (up to 366 days); voided checks as a negative row on the void day                                         |
+| Functional expenses          | Payments by program / management & general / fundraising (IRS Form 990 Part IX)                                                     |
+| Restricted funds             | Each restricted fund's received, spent, committed and available                                                                     |
+| Cash advances                | Advances not yet fully accounted for, and the overdue part                                                                          |
+| Outside the accountable plan | Expense lines claimed after the deadline, for payroll                                                                               |
+| Expenses by member           | What each member was reimbursed in a period (the payments register, by member)                                                      |
+| Dues delinquency             | Dues due in a period: collection totals, and each member overdue today                                                              |
+| Purchases by vendor          | A year's approved and paid purchase requests, by vendor                                                                             |
+| Screening costs              | Expected medical screening costs from today to the year's end, by billing month and requirement, against the chosen budget category |
 
 The functional class is set on a budget category and inherited by its
-subcategories; the office can override it on a single payment.
+subcategories; the office can override it on a single payment. A grant-charged
+payment takes its grant line's class, and is unclassified if the line has none.
+
+**Screening costs** prices booked screenings and every current member's due
+screenings and renewals from the screening requirements' prices (see
+[Medical Screening](Module-Medical-Screening)), placing each in the month the
+clinic bills it (per visit, monthly, or the month after the quarter). The
+budget category it compares with is set on **Finance Settings → Medical
+screening costs**. No member's name or result reaches Finance.
 
 ## QuickBooks export
 
@@ -381,8 +502,8 @@ request number.
 
 Rules worth knowing:
 
-- **All or nothing.** If any payment in the period has no budget line or no
-  usable account, the export is refused with a list of the problems and no file
+- **All or nothing.** If any payment in the period has no budget line or grant
+  line, or no usable account, the export is refused with a list of the problems and no file
   is produced. A file must be under 1,000 rows; choose a shorter period if not.
 - **Accounts Payable and Accounts Receivable** cannot be used — QuickBooks needs a
   vendor or customer name on those lines, which the file has no column for.
@@ -473,7 +594,14 @@ until then the card says it is not configured and the export works as above.
   `3f3bd6f3c7e4` / `0d32069fea4d` / `a33ffa561e4f` (QuickBooks tracking, dues
   export, chart of accounts), `390fa30d0200` (functional classes),
   `3decd3ff6ce5` (restricted funds), `252c7517d80a` (charge access),
-  `a39a1999776f` (cash advances), `4250eb8b8378` (purchase reimbursement).
+  `a39a1999776f` (cash advances), `4250eb8b8378` (purchase reimbursement),
+  `91eceb9010d2` (grant spending through Finance), `5999bec5c672`
+  (reimbursement requests).
+- **Grant charges:** every Finance write to a grant line is in
+  `app/services/grant_charges.py`; reimbursement requests in
+  `reimbursement_request_service.py`, `reimbursement_request_gates.py` and
+  `api/v1/endpoints/reimbursement_requests.py`; the screening forecast in
+  `screening_cost_forecast.py`.
 
 ## Related
 

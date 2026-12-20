@@ -615,6 +615,8 @@ async function mockMaintenance(page: Page) {
     else state.unexpected.push(`${request.method()} ${path}`);
     return route.fallback();
   });
+  // The side navigation asks whether the Hours Board is switched on.
+  await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   // The routes below are registered later, so they win where they overlap.
   await page.route(
     (url) => url.pathname === '/api/v1/errors' || url.pathname.startsWith('/api/v1/errors/'),

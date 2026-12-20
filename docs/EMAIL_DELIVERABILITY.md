@@ -158,6 +158,9 @@ SMTP_FROM_NAME="Your Organization"
 
 ### Links inside emails _(2026-09-24)_
 
+<!-- video: 8aw-email-links-vertical.mp4 -->
+<!-- /video -->
+
 Delivery settings get the message into the inbox; `FRONTEND_URL` decides
 whether its links work. Every link the app emails — password resets, ballots,
 approvals, reminders, applicant status — is built from it, never from the

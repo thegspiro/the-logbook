@@ -45,10 +45,10 @@ settings. Beneath it are **Dashboard**, **Opportunities**, **Applications**,
 
 Two permissions control the module. The Role Management screen lists them as:
 
-| Permission                | What it allows                                                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **View fundraising data** | Open every page: the dashboard, opportunities, applications, campaigns, donors, donations, pledges, events and reports                      |
-| **Manage fundraising**    | Adding and changing opportunities, applications, budget items, expenditures, tasks, notes, campaigns, donors, donations, pledges and events |
+| Permission                | What it allows                                                                                                                |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **View fundraising data** | Open every page: the dashboard, opportunities, applications, campaigns, donors, donations, pledges, events and reports        |
+| **Manage fundraising**    | Adding and changing opportunities, applications, budget items, tasks, notes, campaigns, donors, donations, pledges and events |
 
 The two permissions are separate. **Manage fundraising** does not include
 viewing. An officer who has only **Manage fundraising** cannot open the
@@ -56,9 +56,17 @@ dashboard, the lists or the reports. Give officers who run fundraising **both**
 permissions.
 
 Members with view access only do not see the add and edit buttons — **New
-Campaign**, **Add Donor**, **New Application**, **Add Budget Item**, **Record
-Expenditure**, **Add Task**, **Add Note** and the rest. Those appear only for
-officers who can manage fundraising.
+Campaign**, **Add Donor**, **New Application**, **Add Budget Item**, **Add
+Task**, **Add Note** and the rest. Those appear only for officers who can
+manage fundraising.
+
+**Grant spending is a Finance permission.** Recording, editing or deleting an
+expenditure by hand (**Record Expenditure**), and setting a budget line's
+posting accounts and class, need the Finance manager permission ("Manage
+budgets, fiscal years, categories, and process payments"), usually held by the
+Treasurer. **Manage fundraising** alone no longer covers them: most grant
+spending now arrives from Finance on its own (see [Spending Recorded by
+Finance](#spending-recorded-by-finance)).
 
 ---
 
@@ -326,15 +334,31 @@ On the **Budget** tab, select **Add Budget Item** and enter:
 | **Description** | What the money is for                                                                              |
 | **Amount**      | Planned spending on this line                                                                      |
 
-The tab shows **Total Budgeted**, **Total Spent** and **Remaining**, overall and
-for each line. Spending on a line is added up from the expenditures linked to
-it.
+The tab shows **Total Budgeted**, **Reserved** ("Approved in Finance, not yet
+paid"), **Total Spent** and **Remaining**, and the table gives each line's
+**Budgeted**, **Reserved**, **Spent**, **Remaining** and **Progress**.
+Spending on a line is added up from the expenditures linked to it.
+**Remaining** is budgeted less spent less reserved, so money approved in
+Finance but not yet paid is already off it.
+
+Finance managers also see a **Class** column, for the line's functional class
+in the Finance reports, and a **Posting accounts** button on each line, for
+the QuickBooks accounts its spending posts to. See
+[Grant Accounts](./11-finance.md#grant-accounts).
 
 _(2026-11-06)_ Each line has **Edit** and **Delete** buttons for people with
 **Manage fundraising**, so a wrong category or amount no longer needs a new line.
-Deleting a line asks you to confirm.
+Deleting a line asks you to confirm. A line that any Finance request is charged
+to cannot be deleted: _"Finance documents, including closed ones, are charged
+to this grant line, so it cannot be deleted."_
 
 ### Expenditures
+
+Spending paid through Finance is recorded here on its own (see below). Record
+by hand only money spent outside Finance, such as a purchase the county made or
+a funder paying a vendor directly. **Record Expenditure** needs the Finance
+manager permission; the same entry can be made from **Record outside
+spending** under Grant accounts in Finance.
 
 On the **Expenditures** tab, record spending against the budget:
 
@@ -358,7 +382,31 @@ still appears after a save.
 
 _(2026-11-06)_ A recorded expenditure has **Edit** and **Delete** buttons too.
 Deleting one asks you to confirm with **Delete expenditure**, and the totals
-fall by that amount.
+fall by that amount. Only hand-entered expenditures have them.
+
+### Spending Recorded by Finance
+
+<!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
+When a purchase request, check request or expense line is charged to one of
+this grant's budget lines in Finance (see
+[Paying From a Grant](./11-finance.md#paying-from-a-grant)):
+
+1. **Approval reserves it.** Once the request is fully approved its amount
+   shows under **Reserved** on the line and comes off **Remaining**.
+2. **Payment records it.** When the treasurer pays it, the reservation becomes
+   an expenditure on the **Expenditures** tab, with the date it was paid.
+3. **Undoing it undoes the grant too.** A denial, cancellation, voided check or
+   reversed payment takes back whatever was reserved or recorded.
+
+The **Source** column says where each expenditure came from: **Finance** with
+the request number, linked to the request, or **Recorded outside Finance**. A
+Finance row has no **Edit** or **Delete**; it changes only through its Finance
+request. Changing it through the API is refused with _"This spending was
+recorded by (request) (number); change it there."_
+
+![Expenditures tab of the Fire Prevention & Safety Grant with two rows: one whose Source is Finance with the purchase request number as a link, and one entered by hand reading Recorded outside Finance with Edit and Delete buttons](./images/12-29-expenditures-source.png)
 
 ![Grant application budget tab with budgeted, spent, and remaining columns](./images/12-06-application-budget-tab.png)
 
@@ -583,6 +631,9 @@ did not give for a stated purpose."
 
 ### Removing a campaign entered by mistake _(2026-12-12)_
 
+<!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 Each campaign card has a bin (**Remove campaign**) beside its pencil. It is
@@ -607,6 +658,9 @@ totals, donations and restricted-fund balance keep working.
 ![Campaign card with edit and remove controls behind the Remove this campaign confirmation](./images/12-28-campaign-remove.png)
 
 ### Showing a campaign on the public website _(2026-12-05)_
+
+<!-- video: 8ea-campaign-on-public-website-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** Manage fundraising
 
@@ -701,6 +755,9 @@ were on the Support page.
 
 #### Approving donor names _(2026-12-06)_
 
+<!-- video: 8df-approving-donor-names-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 A donor's name is free text, typed by whoever recorded the gift or by the
@@ -744,12 +801,16 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
 
 #### When names are waiting _(2026-12-07)_
 
+<!-- video: 8ei-donor-names-waiting-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 A new gift's name does not reach the website until someone approves it, so
 The Logbook now tells your fundraising managers when names are waiting. It
-counts names only on a campaign that is marked for the public website, set to
-**Show the names you have approved**, and not Completed or Cancelled.
+counts names only on a campaign that is Active, marked for the public website
+and set to **Show the names you have approved**. Names on a Draft or Paused
+campaign are counted once you make it Active.
 Anonymous gifts are never counted.
 
 - **On the Campaigns page.** A note at the top says how many donor names are
@@ -1432,6 +1493,12 @@ Lt. Walsh files the final closeout report:
 If you are following older notes, an older recording or an SOP, these things
 work differently from what they may say.
 
+- **Grant spending is entered in Finance now.** Older material has a
+  fundraising officer record every grant purchase with **Record
+  Expenditure**. Charge it on the Finance request instead (**Paid from
+  grant**); the grant records it when the treasurer pays. **Record
+  Expenditure** is now for money spent outside Finance and needs the Finance
+  manager permission.
 - **Buttons were renamed.** **Start Application** (was Apply), **Add Budget
   Item** (was Add Item), **Save Changes** (was Update Application), **Clear
   filters** (was Clear). The application summary reads **Match Amount** (was

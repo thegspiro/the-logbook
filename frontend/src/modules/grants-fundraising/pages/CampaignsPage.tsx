@@ -270,7 +270,7 @@ const CampaignsPage: React.FC = () => {
       // the app can list or restore an inactive campaign, so to the officer
       // it is gone. Say so rather than calling it a hide. The backend refuses
       // a campaign anything refers to, and the toast below carries why.
-      message: `"${campaign.name}" will disappear from the campaign list, the dashboard and the campaign pickers, and it cannot be brought back from the app. This is for a campaign entered by mistake: one with donations, pledges, events or a Zeffy link is refused. To end a campaign that was used, set its status to Completed or Cancelled instead.`,
+      message: `"${campaign.name}" will disappear from the campaign list, the dashboard and the campaign pickers, and it cannot be brought back from the app. This is for a campaign entered by mistake: one with donations, pledges, events, a Zeffy link, a grant application, or a purchase request, expense or check request charged to its fund is refused. To end a campaign that was used, set its status to Completed or Cancelled instead.`,
       confirmLabel: 'Remove campaign',
       cancelLabel: 'Keep it',
     });

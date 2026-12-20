@@ -524,6 +524,8 @@ async function mockModules(page: Page) {
     else state.unexpected.push(`${request.method()} ${path}`);
     return route.fallback();
   });
+  // The side navigation asks whether the Hours Board is switched on.
+  await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   // The routes below are registered later, so they win where they overlap.
   await page.route(
     (url) => url.pathname === '/api/v1/events' || url.pathname.startsWith('/api/v1/events/'),
@@ -823,7 +825,7 @@ test('capture 03-admin-05-modules', async ({ page }) => {
     // ── Event settings ──
 
     await shot('events-open', async () => {
-      await tap(page, navButton('Manage Events'));
+      await tap(page, navButton('Events Administration'));
       await page.waitForURL('**/events/admin**');
       await main.getByRole('heading', { name: 'Events Administration', level: 1 }).waitFor();
       await settle(page);
@@ -856,7 +858,7 @@ test('capture 03-admin-05-modules', async ({ page }) => {
     const trainingAreas = main.getByRole('tablist', { name: 'Training admin areas' });
 
     await shot('training-open', async () => {
-      await tap(page, navButton('Training Admin'));
+      await tap(page, navButton('Training Administration'));
       await page.waitForURL('**/training/admin**');
       await main.getByRole('heading', { name: 'Training Administration', level: 1 }).waitFor();
       await settle(page);
@@ -894,7 +896,7 @@ test('capture 03-admin-05-modules', async ({ page }) => {
     const settingsPages = main.getByRole('navigation', { name: 'Settings pages' });
 
     await shot('sched-open', async () => {
-      await tap(page, navButton('Scheduling Admin'));
+      await tap(page, navButton('Scheduling Administration'));
       await page.waitForURL('**/scheduling/admin**');
       await main.getByRole('heading', { name: 'Scheduling Administration', level: 1 }).waitFor();
       await settle(page);

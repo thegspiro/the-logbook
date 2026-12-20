@@ -55,7 +55,7 @@ one cleanly"]**
 > which is a real decision, not a technical setting. And what to do when a result
 > shouldn't stand."
 
-**[TRANSITION: Training Admin]**
+**[TRANSITION: Training Administration]**
 
 ---
 
@@ -63,7 +63,7 @@ one cleanly"]**
 
 ### THE TEMPLATE (1:30 – 2:30)
 
-**[SCREEN: Training Admin > Skills Testing > Templates. Click New Template.]**
+**[SCREEN: Training Administration > Evaluations > Skills Test Templates. Click New Template.]**
 
 > "A template is a blank skill sheet. Give it a name, pick a category, set the
 > passing percentage, and set a time limit if the skill has one."
@@ -259,6 +259,19 @@ this device**.]**
 **[PRODUCTION: about 60 seconds; re-time Chapter 3 onward. Offline footage needs
 a device with airplane mode; never film a shared station's sign-in page with
 another member's unsent work.]**
+
+**[PRODUCTION NOTE 2026-12-18: filmed as its own guide, `15-skills-11-no-signal`,
+on a tablet rather than a phone in airplane mode. The browser's network is
+switched off and back on in place of airplane mode. The refusal beat uses a test
+an officer voided while the examiner was offline. Filming it found that the red
+banner ran the server's reason into the next sentence ("Cannot update a voided
+test The scoring is still saved…"); that is fixed, so the banner now reads "…a
+voided test. The scoring is still saved on this device." Sign Out goes through
+the app's own Confirm Logout first, then the unsent-evaluation warning. The
+save is made with the scoring screen's Save button rather than waited for (the
+autosave runs every 30 seconds); its toast said only "Progress saved" with no
+signal, and now reads "Saved on this device — it will be sent when you are back
+online".]**
 
 ### CLEARING A MIS-TAP (added 2026-08-09)
 
@@ -523,7 +536,7 @@ appears and the autosave indicator goes to "paused".]**
 
 ### THREE QUESTIONS (14:15 – 16:00)
 
-**[SCREEN: Training Admin > Configuration > the Skills-Test Results group.]**
+**[SCREEN: My Training > Member Visibility Settings > the Skills-Test Results group.]**
 
 > "So it's three separate questions now. **What** they see, **when** they see it,
 > and **who else** can."
@@ -900,11 +913,11 @@ Extracted from this script. Same format as Script 8: **Problem → Solution → 
 > whole thing — including every note you wrote. Sometimes that's not how you want
 > a failure to land."
 
-**[SCREEN: Training Admin > Configuration > Skills-Test Results; set When to "On
-release"]**
+**[SCREEN: My Training > Member Visibility Settings > Skills-Test Results; set When
+to "On release"]**
 
-> "Training Admin, Configuration, Skills-Test Results. Set **When** to 'on
-> release'."
+> "My Training, Member Visibility Settings, Skills-Test Results. Set **When** to
+> 'on release'."
 
 **[SCREEN: A completed result showing no visibility to the member]**
 
@@ -1173,6 +1186,11 @@ note.]**
 > underlying completion history, and changing the setting does not recall an
 > export already downloaded."
 
+**[PRODUCTION NOTE — 2026-12-18. The export half is filmed in
+`6-member-08-your-scope` ("Your data export"): a new export leaves hidden
+evaluation fields out, and changing the setting does not recall a file already
+downloaded. The member-screen half is `15-skills-05-visibility`.]**
+
 **[SCREEN: one point-deduction result; resume-conflict state; member result; export field summary. Never show private notes.]**
 
 **EDITOR:** Add 2:00, re-time Chapters 3 onward and shorts references. Update Short 15E narration to say resume is per-test and conflict requires refresh, not automatic retry.
@@ -1199,3 +1217,9 @@ absent]**
 
 **Production:** shoot this with an evaluator account opening its own result, so
 the absence of the controls is visible rather than asserted.
+
+**[PRODUCTION NOTE — 2026-12-18. Filmed in `15-skills-03-validate`, shots
+`self` and `own`: the officer's own result reads "Another officer decides this
+one" in Test Records, and its scorecard offers no accept, send back or void.
+The attempt-cap race is narration only and is not filmed; nothing on screen
+shows it.]**

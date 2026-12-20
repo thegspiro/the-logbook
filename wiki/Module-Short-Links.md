@@ -10,8 +10,8 @@ is no subscription, and a link cannot be withdrawn or redirected by a company
 the department has no contract with. The short address is on the department's
 own domain, so members and the public can see who it belongs to.
 
-The module is **off by default**. Switch it on under **Settings → Modules →
-Short Links**. Added 2026-12-04.
+The module is **off by default**. Switch it on under **Organization Settings →
+Modules → Additional Modules**, where it is listed as **Short Links**. Added 2026-12-04.
 
 ---
 
@@ -30,6 +30,9 @@ Short Links**. Added 2026-12-04.
   [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md#short-links-a-new-module-a-go-location-and-a-daily-clean-up-task-2026-12-04).
 
 ## Creating a link
+
+<!-- video: 8cb-short-links-vertical.mp4 -->
+<!-- /video -->
 
 Open **Short Links** in the navigation (`/links`) and choose **New link**.
 A member-facing walkthrough is in
@@ -64,13 +67,13 @@ and the module reference in
 
 Each link on the list has these controls:
 
-| Control             | What it does                                                                                             | Needs          |
-| ------------------- | -------------------------------------------------------------------------------------------------------- | -------------- |
-| **Copy short link** | Copies the full short address.                                                                           | `links.view`   |
-| **QR code**         | Shows the link's QR code, with **Download PNG** for a flyer. It is drawn in your browser.                | `links.view`   |
-| **Clicks**          | Opens the link's [click report](#the-click-report).                                                      | `links.view`   |
-| **Edit**            | Changes where the link goes, its label, its expiry, or switches it off.                                  | `links.manage` |
-| **Delete**          | Removes the link and its click history. The address stops working at once, wherever it has been printed. | `links.manage` |
+| Control             | What it does                                                                                                                                                               | Needs          |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| **Copy short link** | Copies the full short address.                                                                                                                                             | `links.view`   |
+| **QR code**         | Shows the link's QR code, with **Download PNG** for a flyer. It is drawn in your browser.                                                                                  | `links.view`   |
+| **Clicks**          | Opens the link's [click report](#the-click-report).                                                                                                                        | `links.view`   |
+| **Edit**            | Changes where the link goes, its label, its expiry, or switches it off.                                                                                                    | `links.manage` |
+| **Delete**          | Removes the link and its click history. The address stops working at once, wherever it has been printed. It asks first: **Delete link** confirms, **Keep link** backs out. | `links.manage` |
 
 The search box matches a short name, a label or a destination address.
 

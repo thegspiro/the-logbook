@@ -343,6 +343,9 @@ is locked.
 
 #### Recertification Cycle (Progress Reset)
 
+<!-- video: 09-pipelines-officer-03-recert.mp4 -->
+<!-- /video -->
+
 Certifications that expire — NREMT, for example, requires resubmission every two
 years — need a member's accumulated progress cleared so a fresh cycle can begin.
 The pipeline supports both a manual and an automatic reset:
@@ -721,7 +724,7 @@ matched; other providers' completions wait for officer review.
 
 ### Setting Up an Integration
 
-1. Navigate to **Training Admin → Settings & Data → Integrations**
+1. Navigate to **Training Administration → Settings & Data → Integrations**
 2. Click **Add Provider**
 3. Select the provider type
 4. Enter connection details:
@@ -1735,7 +1738,7 @@ hours count toward that requirement's Airway section.
 > Training Programs → Requirements tab has an **Edit** button (plus a **New
 > Requirement** button on the tab) using the shared
 > `components/training/RequirementModal` — you no longer have to detour to the
-> Training Admin requirements page to change a requirement you created or
+> Training Administration requirements page to change a requirement you created or
 > imported here. Registry-imported requirements (`is_editable = false`) show a
 > read-only marker because the backend refuses to update them — customize by
 > creating a department copy instead.
@@ -2630,7 +2633,7 @@ the session carries what is training-specific: the course (or none), training
 type, credit hours, instructor, certification, the requirement and program
 links, the completion flags and the **Counts toward attendance** links.
 
-_(2026-11-11)_ **One form creates and edits both.** Training Admin's **Create
+_(2026-11-11)_ **One form creates and edits both.** Training Administration's **Create
 Session**, Events → **Create Event** with the type set to Training, and **Edit**
 on a Training event all open the same step-by-step training-event form, which
 saves through the events endpoints with the session as `training_details`

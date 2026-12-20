@@ -13,6 +13,27 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 
 ## Key Features
 
+<!-- video: 16-training-05-workflow.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ci-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ep-asking-for-more-information-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8er-undecided-requests-close-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8et-requests-from-the-chief-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8fb-declined-and-not-asked-vertical.mp4 -->
+<!-- /video -->
+
 - **Training Requirements** — Hours, courses, certifications, shifts, calls,
   skills evaluations, checklists, and knowledge tests with annual, biannual,
   quarterly, monthly or one-time frequencies (plus rolling, certification-period
@@ -33,7 +54,7 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 - **Department-Date Grading** — The compliance engine, program deadlines, recert
   windows and qualification/EVOC expiry judge "today" as the department's date,
   not the UTC server date
-- **Department Qualifications** _(2026-12-11, #5150)_ — **Training Admin →
+- **Department Qualifications** _(2026-12-11, #5150)_ — **Training Administration →
   Curriculum → Qualifications** lets anyone with `training.manage` define the
   department's own qualifications (Rescue Swimmer, Tiller Operator) beside the
   nine built-in ones, put them on members, have a course **Certifies** them,
@@ -112,9 +133,20 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 - **Session Waiver Requests** _(2026-11-11)_ — a member asks to be excused from
   one training session that counts toward their attendance requirement
   (**Request to be excused** on the event page; **My Training > My Waiver
-  Requests**). Policy at **Training Admin > Settings & Data > Session
-  Waivers**; deciders use **Training Admin > Records > Waiver Requests** or
-  `/attendance-waivers/{id}`, which never decides on load. Optional supporting
+  Requests**). Policy at **Training Administration > Settings & Data > Session
+  Waivers**; deciders use **Training > Waiver Requests** (`/attendance-waivers`,
+  shown only to members who decide), **Training Administration > Records >
+  Waiver Requests**, or `/attendance-waivers/{id}`, which never decides on load. A decider can
+  **Ask for more information** instead (`POST /training/waivers/requests/{id}/request-info`,
+  one open question at a time); the request stays pending with a **Waiting on
+  member** badge, the member answers under My Waiver Requests
+  (`.../respond`), and deciding closes an open question _(2026-11-13)_.
+  Training officers
+  (`training.manage`) see every request, its status and who decided it,
+  latest session first, at **Training Administration > Records > Waiver
+  Report**, filtered by session dates and status, with **Export CSV**; neither
+  the page nor the file carries the reason or category, and each page viewed
+  and each export is audited _(2026-12-15)_. Optional supporting
   documents, emails at each step, a seven-day expiry. Answering Not going to
   a session the member could ask about adds an **Ask to be excused** section
   to the RSVP form, ticked by default, so one **Submit RSVP** saves the
@@ -142,8 +174,10 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   2026-12-15). _(2026-12-16, #5379, #5389)_ A request made on its last open
   day gets no list but is still escalated, once, under the claim stage
   `escalation`; so is one closing by 09:00 and made that morning, whose
-  `warning_day` was the day before, while a sweep still runs before it
-  closes. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
+  `warning_day` was the day before. _(2026-12-17, #5392)_ That escalation is
+  sent as soon as the request is filed, at any hour, so a request made in its
+  last hour, after the last hourly sweep, is not missed; the sweep then finds
+  it claimed and sends nothing more. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
   Requests"
 - **Bulk Record Creation** — Up to 500 records per request with duplicate
   detection (same member + course name + completion date within ±1 day)
@@ -202,7 +236,7 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   annually_weekday, custom)
 - **Manual Shift Report Page** — `/training/log-shift`, for departments without
   the Scheduling module
-- **Manual Entry Admin Config** — `ManualEntrySettingsPanel` (Training Admin →
+- **Manual Entry Admin Config** — `ManualEntrySettingsPanel` (Training Administration →
   Settings & Data → Manual Entry) controls manual entry availability,
   allowed apparatus types, default start times, and default shift duration
 
@@ -210,7 +244,16 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 
 ## Training Requirements
 
+<!-- video: 05-officer-04-programs.mp4 -->
+
+> **Video:** [Training Programs and Requirements](https://www.youtube.com/watch?v=PAQM-Ibk_Gk)
+
+<!-- /video -->
+
 ### Session attendance and the Chief's override
+
+<!-- video: 04-chief-20-override.mp4 -->
+<!-- /video -->
 
 `session_attendance` (2026-11-04) is met by attending `required_attendance_pct`
 of the sessions linked to it that were held in its window. Sessions link through
@@ -239,6 +282,9 @@ fall short. Certification-style requirements now match records by the stored
 
 ### Types, frequency and targeting
 
+<!-- video: 8ft-attend-a-share-of-drills-vertical.mp4 -->
+<!-- /video -->
+
 A requirement has a `requirement_type` (hours, courses, certification, shifts,
 calls, skills_evaluation, checklist, knowledge_test, evaluated_shifts,
 transports, refusals, evaluated_calls, session_attendance), a `frequency` (annual,
@@ -264,7 +310,8 @@ custom tier such as `senior` can be ticked; a type the requirement already
 carries is always shown. Shift and call requirements return `monthly_counts`
 from `evaluate_requirement_detail` (null for other types), the counterpart of
 `monthly_hours`, with the same leave fields; a target that leave reduces to
-zero reads "Nothing owed (on leave)". Evaluated shifts, transports,
+zero reads "Nothing owed (on leave)" ("(waived)" when a training waiver did
+it, "(on leave and waived)" when both did, since 2026-12-20). Evaluated shifts, transports,
 refusals and _(2026-11-15)_ evaluated calls requirements linked into a program
 with **Link existing** are graded
 from shift evaluations (`load_evaluation_credits`, rules in
@@ -333,6 +380,9 @@ registries) a citation link.
 
 ### Course-library links
 
+<!-- video: 8z-course-ids-vertical.mp4 -->
+<!-- /video -->
+
 Course and certification requirements pick from the department's course catalog
 (`CourseLibraryPicker`, shared by the create-pipeline wizard, the pipeline
 requirement modal, and the department requirements page); every evaluator
@@ -350,10 +400,13 @@ checklist and knowledge test) is limited to legacy records
 
 ### Course Links: records that name no course _(2026-11-16, #4345)_
 
+<!-- video: 8ff-course-links-vertical.mp4 -->
+<!-- /video -->
+
 Compliance credits a course or certification requirement only through a
 record's `course_id`. Records with a free-text name, and imported records whose
 name matched no library course, have none, and name matching is switched off
-for requirements created since 2026-10 (`name_match_until`). **Training Admin →
+for requirements created since 2026-10 (`name_match_until`). **Training Administration →
 Curriculum → Course Links** (`CourseLinksPanel`, a tab inside `/training/admin`)
 lists those names and lets an officer link each to a library course.
 
@@ -414,6 +467,9 @@ course_id}`, `POST /training/course-links/link-suggested`. Snake_case like the
 
 ### Freshness window
 
+<!-- video: 8y-freshness-vertical.mp4 -->
+<!-- /video -->
+
 `recency_days` demands that the completion itself be recent ("CPR taken within
 the last 180 days"), off by default. It is distinct from
 `rolling_period_months`: that sets a recurring **obligation**, this is a
@@ -465,6 +521,9 @@ forecast print N/A where a requirement does not apply.
 
 ## Training Records
 
+<!-- video: 05-officer-02-recording.mp4 -->
+<!-- /video -->
+
 - **Paging.** `GET /training/records` pages with `skip`/`limit` (at most 500)
   and returns `X-Total-Count`. Officers may list any member's records; others
   see only their own. **My Training** keeps records awaiting approval visible
@@ -505,6 +564,9 @@ forecast print N/A where a requirement does not apply.
 
 ### Attachments
 
+<!-- video: 8es-removing-an-attachment-vertical.mp4 -->
+<!-- /video -->
+
 `POST /training/records/{id}/attachments` stores the uploaded file (≤25MB; PDF,
 JPEG, PNG, GIF, WEBP, HEIC converted to JPEG, DOC or DOCX, detected by magic
 bytes and malware-scanned)
@@ -526,6 +588,18 @@ server-computed `can_remove`; see
 ---
 
 ## Training Sessions & Attendance Credit
+
+<!-- video: 05-officer-06-sign-off.mp4 -->
+<!-- /video -->
+
+<!-- video: 16-training-01-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 16-training-03-links.mp4 -->
+<!-- /video -->
+
+<!-- video: 8fv-choosing-the-course-vertical.mp4 -->
+<!-- /video -->
 
 **Event attendance is the source of training credit.** A Training event's
 Finalize Attendance writes each attendee's training record itself, crediting
@@ -591,7 +665,7 @@ the recurring events via `EventService` and links a `TrainingSession` to each
 occurrence.
 
 **One form creates and edits a Training event** _(2026-11-16, #4347)_. Training
-Admin's **Create Session**, Events → **Create Event** with the type
+Administration's **Create Session**, Events → **Create Event** with the type
 **Training**, and **Edit** on a Training event open the same four-step
 training-event form (`TrainingEventWizard`). The course is optional; with none,
 records are filed under the event's title. Developer detail is in
@@ -612,6 +686,9 @@ records are filed under the event's title. Developer detail is in
 ---
 
 ## Self-Reported Training
+
+<!-- video: 05-officer-03-submissions.mp4 -->
+<!-- /video -->
 
 `/training/submit` asks for the training, a start time and a length (a
 `DurationStepper`; hours are derived from the pair), and the certificate. A
@@ -716,6 +793,12 @@ like `flexible`.
 
 ### Building & enrolling
 
+<!-- video: 09-pipelines-officer-01-enrolling.mp4 -->
+<!-- /video -->
+
+<!-- video: 11-build-01-program.mp4 -->
+<!-- /video -->
+
 - **Atomic wizard build** — the create-pipeline wizard saves the whole program
   (phases, requirements, milestones, program code, version and each phase's
   "require officer approval to advance" flag) in one request via
@@ -749,6 +832,9 @@ An officer opens an enrolled member and works one requirement at a time
 
 ### Phases that gate
 
+<!-- video: 09-pipelines-officer-02-progress.mp4 -->
+<!-- /video -->
+
 - A **phase is complete** when all of its _required_ requirements are at 100%
   (a phase with no required items is trivially complete).
 - **Auto-advance** — after any progress update, the member automatically moves
@@ -769,6 +855,9 @@ An officer opens an enrolled member and works one requirement at a time
   [Training, compliance and waivers, 2026-11-23](#training-compliance-and-waivers-2026-11-23)).
 
 ### What updates pipeline progress automatically
+
+<!-- video: 10-pipelines-02-automatic.mp4 -->
+<!-- /video -->
 
 - **Shift completion reports** — an approved (non-draft) report credits shifts
   / calls / hours / observed skills to matching requirements.
@@ -809,6 +898,9 @@ same path:
 
 ### Student progress view
 
+<!-- video: 10-pipelines-01-progress.mp4 -->
+<!-- /video -->
+
 From **My Training**, a member opens **"View full progress"** for an enrollment
 to reach a read-only progression page (`/training/my-progress/:enrollmentId`).
 It shows:
@@ -825,6 +917,9 @@ Members may read their own enrollment; officers need `training.view_all` or
 
 ### Attendance phase warning
 
+<!-- video: 10-pipelines-03-pace.mp4 -->
+<!-- /video -->
+
 When a member **RSVPs to** or **self-checks-into** a training session that
 belongs to a phase **ahead** of their current phase, they get a **soft warning**
 and can **proceed anyway** — the check-in retries with the override flag after
@@ -834,6 +929,12 @@ queued offline after the member agreed keeps the override when it is sent. Offic
 nudge for self-service actions, not a hard block.
 
 ### Recert cycle
+
+<!-- video: 09-pipelines-officer-03-recert.mp4 -->
+<!-- /video -->
+
+<!-- video: 11-build-04-rules.mp4 -->
+<!-- /video -->
 
 Pipelines can reset an enrolled member's accumulated progress for a new
 certification cycle. Officers reset a single requirement or a whole enrollment
@@ -851,6 +952,9 @@ soft: the record is kept but removed from the active dashboard and its warnings,
 and the member can be re-enrolled later.
 
 ### Enrollment expiry and reopen
+
+<!-- video: 09-pipelines-officer-04-alerts.mp4 -->
+<!-- /video -->
 
 An enrollment past its `target_completion_date` moves to `expired`.
 
@@ -882,6 +986,9 @@ it.
 
 ### Building a syllabus
 
+<!-- video: 14-cohorts-01-syllabus.mp4 -->
+<!-- /video -->
+
 **Course Library → Manage classes.** A class links to a catalog course — that
 link supplies its credit hours, certification settings and category tagging —
 and is timed _relative to the course start_ rather than on a calendar date:
@@ -901,6 +1008,9 @@ from a weekly cadence — fifteen classes on Tue/Thu becomes offsets 1, 3, 8,
 one inline.
 
 ### Generating a cohort
+
+<!-- video: 14-cohorts-02-generate.mp4 -->
+<!-- /video -->
 
 **Training → Records → Course Cohorts → New cohort.** The wizard runs Course →
 Schedule → **Preview** → Roster → Generate.
@@ -924,6 +1034,12 @@ wizard also builds the matching pipeline (phases from the syllabus sections, one
 so later cohorts of the same course reuse it.
 
 ### Running a cohort
+
+<!-- video: 14-cohorts-03-changes.mp4 -->
+<!-- /video -->
+
+<!-- video: 8bs-late-recruit-vertical.mp4 -->
+<!-- /video -->
 
 | Action                  | Effect                                                                                                                       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -976,6 +1092,9 @@ third of the course by an hour.
 
 ### Edge cases
 
+<!-- video: 14-cohorts-04-gotchas.mp4 -->
+<!-- /video -->
+
 The syllabus is a **template**; a cohort is a **materialized copy**. Nearly every
 surprise comes from that distinction. The full table lives in
 [docs/TRAINING_PROGRAMS.md](https://github.com/thegspiro/the-logbook/blob/main/docs/TRAINING_PROGRAMS.md#edge-cases--things-that-surprise-people);
@@ -993,6 +1112,9 @@ the ones that come up most:
 ---
 
 ## Knowledge Tests
+
+<!-- video: 16-training-07-knowledge-tests.mp4 -->
+<!-- /video -->
 
 For authoring, screenshots of all 19 question types, and the member and grading
 workflows, see the [Online Knowledge Tests guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-knowledge-tests.md).
@@ -1017,6 +1139,18 @@ typed scores, without counting one attempt twice; on every requirement an
 **open attempt on a published test** now counts too. A program-owned
 requirement still keeps its ledger on `progress_notes`, which an officer reset
 clears.
+
+_(2026-12-17, #5347, #5352)_ A test can count toward up to 25 requirements and
+draw from reusable question banks, with draw quotas by topic and question type
+and scenario blocks whose questions can be revealed one at a time. Open-ended
+and file/video answers, and any short text, fill-in-the-blank or numeric
+question set for officer review, leave the attempt **Awaiting officer review**
+until an officer finalizes it in **Grading Queue**; until then it counts like
+an attempt still being sat, and no requirement is credited. Each linked
+requirement is graded against a pass mark fixed when the attempt started: the
+test's own passing score if it has one, otherwise the requirement's.
+Retakes can draw a fresh paper, wait out a cooldown, or need an officer's
+one-use unlock. An officer cannot grade their own attempt.
 
 ---
 
@@ -1245,6 +1379,9 @@ shared table is `EVALUATION_REQUIREMENT_TARGETS` in
 
 ## Shift Completion Reports
 
+<!-- video: 16-reports-00-completion.mp4 -->
+<!-- /video -->
+
 Officers file a report per trainee after a shift; an approved report credits
 hours, shifts, calls and observed skills to the trainee's pipeline
 requirements. Filing needs `training.manage`, or being the linked shift's own
@@ -1378,6 +1515,9 @@ default duration come from **Manual Entry** in the admin hub.
 ---
 
 ## External Training Integration
+
+<!-- video: 16-training-02-external.mp4 -->
+<!-- /video -->
 
 Providers: Vector Solutions, Target Solutions, Lexipol, I Am Responding and
 Custom API, each with category, course and user mappings. Imports preserve CE
@@ -1568,8 +1708,12 @@ as a printable grid:
 
 ### Members on leave
 
+<!-- video: 8fi-months-on-leave-vertical.mp4 -->
+<!-- /video -->
+
 Only the **quantitative** requirements bend for leave: a waiver lowers that
-requirement's own numeric target for hours, shifts and calls. A course,
+requirement's own numeric target for hours, shifts and calls, and for
+evaluated shifts, calls, transports and refusals. A course,
 certification or knowledge test is unchanged by leave, and the member's
 requirement _count_ never moves. No print page shows the leave period, the
 waived months or the adjusted target — the sheet reports the outcome, not the
@@ -1701,6 +1845,12 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
 ---
 
 ## Training, compliance and waivers, 2026-11-23
+
+<!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ex-copying-decisions-to-positions-vertical.mp4 -->
+<!-- /video -->
 
 Officer guide: [Training & Certification](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md).
 
@@ -2087,6 +2237,9 @@ revision `561a3e9f4165`, joining two heads that both landed that day.
 
 ## Compliance, member files and templates, 2026-11-20 – 21
 
+<!-- video: 8fm-reading-a-requirement-card-vertical.mp4 -->
+<!-- /video -->
+
 **Monthly average on hours requirements** (#4454, owner decision 2026-11-20).
 `training_compliance.monthly_pace` is the one definition: `average` is the
 hours in the months nothing excused over the number of those months (hours
@@ -2178,7 +2331,7 @@ record is still on the link's course and untouched since the link
 or none), training type, credit hours and their source, lead instructor and
 certification settings, and since 2026-11-23 the category, program and phase,
 requirement link, Counts toward attendance and completion settings (ids
-checked in-org on save). Picking the template on Training Admin's
+checked in-org on save). Picking the template on Training Administration's
 **Create Session** or Events' **Create Event** fills **Training Info**;
 `reconcileTemplateTraining` falls back to No course yet for a course no longer
 in the library, clears an instructor who is no longer a current member, and
@@ -2321,6 +2474,9 @@ heat map (`GET /training/competency/department`) and the per-position
 
 ## Permissions
 
+<!-- video: 8ev-finding-the-requests-you-decide-vertical.mp4 -->
+<!-- /video -->
+
 | Permission                | Scope                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `training.view`           | View training records, courses, programs (own data); skills-test candidate lookup                                              |
@@ -2359,6 +2515,9 @@ should not have been able to open.
 ---
 
 ## Related Documentation
+
+<!-- video: 16-training-06-wrap-up.mp4 -->
+<!-- /video -->
 
 - **[Skills Testing Training Guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/09-skills-testing.md)** — Skills testing user guide with realistic NREMT example
 - **[Skills Testing Feature Spec](https://github.com/thegspiro/the-logbook/blob/main/docs/SKILLS_TESTING_FEATURE.md)** — Full requirements and data model

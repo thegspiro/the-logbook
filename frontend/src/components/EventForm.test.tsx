@@ -39,6 +39,10 @@ vi.mock('../services/api', () => ({
   userService: {
     getUsers: vi.fn(),
   },
+  // Which event types can have a volunteer signup sheet, and so a setup time.
+  eventRequestService: {
+    getStaffingVocabulary: vi.fn(),
+  },
 }));
 
 // The form reads only who is signed in, for the organizer default.
@@ -79,6 +83,11 @@ describe('EventForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(apiModule.locationsService.getLocations).mockResolvedValue(mockLocations as unknown as Location[]);
+    vi.mocked(apiModule.eventRequestService.getStaffingVocabulary).mockReset();
+    vi.mocked(apiModule.eventRequestService.getStaffingVocabulary).mockResolvedValue({
+      roles: [],
+      staffableEventTypes: [],
+    });
     vi.mocked(apiModule.eventService.getVisibleEventTypesWithCategories).mockReset();
     vi.mocked(apiModule.eventService.getVisibleEventTypesWithCategories).mockResolvedValue(visibleTypesWith());
   });
@@ -1152,9 +1161,16 @@ describe('EventForm', () => {
         check_in_minutes_before: /minutes before start/i,
         check_in_minutes_after: /minutes after end/i,
         require_checkout: /require manual check-out/i,
+        volunteer_setup_minutes: /^volunteer setup$/i,
       };
+      // The setup time is offered only for a type that can have a signup sheet.
+      vi.mocked(apiModule.eventRequestService.getStaffingVocabulary).mockResolvedValue({
+        roles: [],
+        staffableEventTypes: [finalized.event_type],
+      });
       renderLocked();
       await screen.findByLabelText(/^category$/i);
+      await screen.findByLabelText(/^volunteer setup$/i);
 
       for (const field of ATTENDANCE_LOCKED_EVENT_FIELDS) {
         expect(screen.getByLabelText(controlFor[field]), field).toBeDisabled();

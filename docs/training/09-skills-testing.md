@@ -66,7 +66,7 @@ Skills Testing gives you:
 | Who                                  | Where                                                                                                                                              |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every member                         | **Training > Skills Testing**. Two tabs: **Available Tests** (tap one to start it) and **My Results**                                              |
-| Officers who manage training records | **Training Admin > Evaluations**. **Skills Test Templates** holds the skill sheets and the summary cards; **Skills Test Records** holds every test |
+| Officers who manage training records | **Training Administration > Evaluations**. **Skills Test Templates** holds the skill sheets and the summary cards; **Skills Test Records** holds every test |
 
 Your own results also appear on **My Training**, in the **Skills Tests**
 section.
@@ -103,9 +103,12 @@ buttons along the bottom of the card.
 
 ## Creating a Template
 
+<!-- video: 15-skills-01-sheet.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers with the **Manage training records** permission.
 
-Go to **Training Admin > Evaluations > Skills Test Templates** and select
+Go to **Training Administration > Evaluations > Skills Test Templates** and select
 **New Template**. (On a phone the button reads **New**.)
 
 _(2026-12-14)_ The template builder (new, edit and view) opens under the
@@ -230,6 +233,9 @@ it is saved, a **Publish** button appears next to **Save Draft**.
 
 ### When the builder finds a problem _(2026-11-23)_
 
+<!-- video: 8dk-skill-sheet-builder-problems-vertical.mp4 -->
+<!-- /video -->
+
 The builder marks every problem on the control it belongs to, and lists them
 all in **Fix these and save again** at the top, each named by where it is —
 for example _"Section 1, Criterion 2: Give the criterion a label."_ A
@@ -323,9 +329,15 @@ and the **Archived** filter still finds it.
 
 ## Administering a Skills Test
 
+<!-- video: 15-skills-02-running.mp4 -->
+<!-- /video -->
+
 **Who can do this:** any member. You are the examiner of any test you start.
 
 ### Who can run a test
+
+<!-- video: 15i-any-member-examines-vertical.mp4 -->
+<!-- /video -->
 
 **Any member can run an official skills test.** In most departments a senior
 member often holds the clipboard. What a member cannot do is decide that the
@@ -342,7 +354,7 @@ Start from either place:
 
 - **Training > Skills Testing > Available Tests** — tap a test. The **Start
   Skill Test** page opens with that sheet already chosen.
-- **Training Admin > Evaluations > Skills Test Records** — select **Start
+- **Training Administration > Evaluations > Skills Test Records** — select **Start
   Test** (officers).
 
 Then, on **Start Skill Test**:
@@ -396,6 +408,9 @@ why every member can use it without opening the member directory.
 
 ### Separation of Duties
 
+<!-- video: 15j-not-your-own-vertical.mp4 -->
+<!-- /video -->
+
 The examiner and the candidate on an **official** test must be different
 people. A passing test can complete a training requirement and count toward
 certification, so nobody can examine themselves. The Logbook refuses to create
@@ -437,6 +452,12 @@ allowed.
 
 ### Your scoring saves itself
 
+<!-- video: 15-skills-04-conflict.mp4 -->
+<!-- /video -->
+
+<!-- video: 15e-autosave-vertical.mp4 -->
+<!-- /video -->
+
 While a test is in progress, the scoring screen **saves on its own**, every
 30 seconds. The **Save** button still works if you want to save by hand.
 
@@ -455,6 +476,9 @@ While a test is in progress, the scoring screen **saves on its own**, every
 > examiner's marks.
 
 ### Scoring with no signal
+
+<!-- video: 15-skills-11-no-signal.mp4 -->
+<!-- /video -->
 
 A test you have opened on your phone keeps working when the signal drops. Your
 scoring is saved **on the device** and sent when the signal comes back. You
@@ -501,6 +525,9 @@ don't have to do anything.
   loaded, and for good if a load was slow.
 
 ### The timer records what you measured
+
+<!-- video: 15f-seven-hours-vertical.mp4 -->
+<!-- /video -->
 
 The examiner's stopwatch reading is what gets recorded. A test begun at 09:00
 and finished after lunch records the time you actually measured, not the hours
@@ -640,6 +667,9 @@ Two things make this readable:
 > result, make it **Critical**.
 
 #### A failed step that costs points without ending the test
+
+<!-- video: 15k-deduct-not-fail-vertical.mp4 -->
+<!-- /video -->
 
 A step set to **Deducts points — taken off if failed** costs a fixed number of
 points when the examiner records a fail. It ends the test only if it is also
@@ -815,6 +845,9 @@ completed requirement moves a program forward.
 
 ## Officer Validation
 
+<!-- video: 15-skills-03-validate.mp4 -->
+<!-- /video -->
+
 Any member can run a test, so somebody has to decide that a member-run result
 stands. That is a training officer, and the step is called **validation**.
 
@@ -844,7 +877,7 @@ authority validation exists to get, so there is no queue of your own tests.
 
 To work through tests other members ran:
 
-1. Go to **Training Admin > Evaluations > Skills Test Records**, or select the
+1. Go to **Training Administration > Evaluations > Skills Test Records**, or select the
    **Needs Validation** card on **Skills Test Templates**.
 2. Set the status filter to **Needs Validation**. A **Needs validation** badge
    also marks these rows in the full list.
@@ -916,7 +949,7 @@ reason, which is true only for a result that had been accepted.
 
 ### Individual Test Results
 
-Go to **Training Admin > Evaluations > Skills Test Records** and select a
+Go to **Training Administration > Evaluations > Skills Test Records** and select a
 completed test to see:
 
 - The candidate and the examiner
@@ -927,6 +960,9 @@ completed test to see:
 - When it was completed
 
 ### Test History
+
+<!-- video: 16-training-08-test-records.mp4 -->
+<!-- /video -->
 
 **Skills Test Records** can be filtered by:
 
@@ -980,6 +1016,12 @@ _(2026-12-08)_ Three more screens do the same:
 
 ### What the member sees
 
+<!-- video: 15-skills-09-member.mp4 -->
+<!-- /video -->
+
+<!-- video: 15a-my-results-vertical.mp4 -->
+<!-- /video -->
+
 **My Training** has a **Skills Tests** section. It lists the member's own
 official and practice results, and each one opens a read-only page.
 **My Results** on **Training > Skills Testing** opens the same page for a
@@ -1011,6 +1053,12 @@ are told how it went.
 
 ### A completed scorecard is frozen
 
+<!-- video: 15-skills-10-snapshot.mp4 -->
+<!-- /video -->
+
+<!-- video: 15g-snapshot-vertical.mp4 -->
+<!-- /video -->
+
 Every test keeps a copy of the template it was scored against, taken when the
 test was created. Editing a published template afterwards only changes future
 tests. Inserting or deleting a step, or raising the passing mark, never moves
@@ -1022,7 +1070,7 @@ a recorded mark or turns a recorded pass into a fail.
 
 ## Skills Testing Summary Dashboard
 
-The summary is the row of cards across the top of **Training Admin >
+The summary is the row of cards across the top of **Training Administration >
 Evaluations > Skills Test Templates**. Only officers who can manage training
 records reach this page.
 
@@ -1062,7 +1110,7 @@ Assessment sheet and evaluate EMT **Firefighter Jake Thompson**.
 
 ### Part 1: Creating the Template
 
-Lt. Santos goes to **Training Admin > Evaluations > Skills Test Templates** and
+Lt. Santos goes to **Training Administration > Evaluations > Skills Test Templates** and
 selects **New Template**.
 
 **Template settings:**
@@ -1140,7 +1188,7 @@ Lt. Santos selects **Create Template**, reviews the draft, and selects
 
 ### Part 2: Administering the Test
 
-On evaluation day, Lt. Santos opens **Training Admin > Evaluations > Skills
+On evaluation day, Lt. Santos opens **Training Administration > Evaluations > Skills
 Test Records** and selects **Start Test**.
 
 1. **Select Template:** "Patient Assessment/Management — Trauma"
@@ -1269,6 +1317,12 @@ NREMT rules.
 
 ## Practice Mode
 
+<!-- video: 15-skills-08-practice.mp4 -->
+<!-- /video -->
+
+<!-- video: 15h-practice-vertical.mp4 -->
+<!-- /video -->
+
 A **Practice Run** is for training. It never touches official records or
 compliance.
 
@@ -1306,6 +1360,9 @@ the candidate's own drill notes, not the department's evaluation record.
 
 #### Who can see a sheet _(2026-12-12)_
 
+<!-- video: 8co-who-sees-a-sheet-vertical.mp4 -->
+<!-- /video -->
+
 - **All Members** — every member, in the templates list and when a test is
   run on them.
 - **Officers Only** — training officers only. A member is never shown it,
@@ -1313,7 +1370,11 @@ the candidate's own drill notes, not the department's evaluation record.
 - **Assigned Members Only** — training officers, and any member who is the
   candidate on a skills test run from this sheet, whatever that test's
   status. The member can then open the sheet and start a practice run on it.
-  Other members do not see it.
+  Other members do not see it. Below officer, a test on this sheet can only be
+  on yourself: choosing a colleague as the candidate shows "This skill sheet is
+  for assigned members only, so only an officer can test someone else on it",
+  and the server refuses the test. Otherwise each candidate it was run on
+  could pass the sheet on to whoever they chose.
 
 Before 2026-12-12 **Assigned Members Only** worked exactly like **Officers
 Only**: the member being tested could not open the sheet. A visibility the
@@ -1324,6 +1385,9 @@ from every member.
 ---
 
 ## Who Sees a Result — Disclosure Settings
+
+<!-- video: 15-skills-05-visibility.mp4 -->
+<!-- /video -->
 
 Showing the candidate the whole scorecard is right for a routine drill. It is
 wrong for, say, a promotional evaluation. Examiner notes are often frank
@@ -1336,6 +1400,9 @@ The third is set on the template or the test.
 
 ### What the member sees — Results disclosure
 
+<!-- video: 15d-scores-only-vertical.mp4 -->
+<!-- /video -->
+
 | Setting                                                  | The candidate sees                                   |
 | -------------------------------------------------------- | ---------------------------------------------------- |
 | **Full results — scores and examiner notes** _(default)_ | Every mark, every point, every written note          |
@@ -1343,6 +1410,9 @@ The third is set on the template or the test.
 | **Nothing — results are never shown to the member**      | The result does not appear for them at all           |
 
 ### When they see it — Release
+
+<!-- video: 15c-deliver-in-person-vertical.mp4 -->
+<!-- /video -->
 
 | Setting                                         | What happens                                                  |
 | ----------------------------------------------- | ------------------------------------------------------------- |
@@ -1429,6 +1499,9 @@ they see pass or fail and the points, but none of the examiner's written notes.
 
 ### Releasing a withheld result
 
+<!-- video: 15-skills-06-release.mp4 -->
+<!-- /video -->
+
 In **Skills Test Records**, a completed official result that has not been
 released has a release icon next to the void icon. It appears on any
 unreleased result, whatever the release setting, except a result still
@@ -1492,6 +1565,12 @@ so nobody goes looking for notes that were held back on purpose.
 ---
 
 ## Withdrawing a Result — Void, Cancel, Delete
+
+<!-- video: 15-skills-07-withdraw.mp4 -->
+<!-- /video -->
+
+<!-- video: 15b-void-cancel-delete-vertical.mp4 -->
+<!-- /video -->
 
 Three different things can go wrong with a test, and each has its own action.
 **Skills Test Records** offers the one that fits on each official test's row. It
@@ -1722,7 +1801,7 @@ Under shift report sign-offs:
   are set by the department; see
   [Scheduling → Score Labels](./03-scheduling.md#score-labels).
 - When the report is **approved**, each demonstrated skill whose name matches
-  a skill under **Training Admin > Evaluations > Skill Evaluations** is
+  a skill under **Training Administration > Evaluations > Skill Evaluations** is
   recorded as a sign-off for the member, with its score. The member's
   competency history and the competency view update.
 - A skill with no matching name stays on the report but goes no further.
@@ -1762,7 +1841,7 @@ The competency view shows the new scores
 | Test shows FAIL but the score is above the passing mark         | Check whether **Require all critical criteria to pass** is ticked. If a critical step was not passed, the result is FAIL whatever the score                                                                                                                                                                        |
 | Candidate doesn't appear in the search                          | Type at least **two characters** of their name — nothing shows before that, and there is no way to browse everyone. Only the first 15 matches appear, so type more of the name. The candidate must also be an **active** member; check their account status                                                        |
 | The candidate search does not work for me                       | Looking up a candidate needs the **View training records** or **Manage training records** permission. Ask an administrator to add it to your position                                                                                                                                                              |
-| A member ran a test but nothing shows on the candidate's record | Expected. An official test run by a member who is not a training officer is a **submission** until an officer validates it. Open **Training Admin > Evaluations > Skills Test Records**, set the status filter to **Needs Validation**, and accept, send back or void it                                           |
+| A member ran a test but nothing shows on the candidate's record | Expected. An official test run by a member who is not a training officer is a **submission** until an officer validates it. Open **Training Administration > Evaluations > Skills Test Records**, set the status filter to **Needs Validation**, and accept, send back or void it                                           |
 | "You cannot validate your own skills test"                      | Separation of duties. You cannot sign off your own evaluation, even when someone else examined you. Another officer has to validate it                                                                                                                                                                             |
 | Validation is refused                                           | Practice runs are never recorded, so there is nothing to sign off. Voided results and tests still in progress are refused too: only a completed, official, unvoided test has a result to validate                                                                                                                  |
 | Template is archived — can I still see old tests?               | Yes. Each test keeps a copy of the sheet it was taken against. Archived templates just can't be used for new tests                                                                                                                                                                                                 |
@@ -1785,11 +1864,11 @@ If you are following older notes, an older recording or an SOP, these things
 have moved, been renamed or work differently.
 
 - **The officer screens moved.** Templates and test records are under
-  **Training Admin > Evaluations**, as **Skills Test Templates** and **Skills
+  **Training Administration > Evaluations**, as **Skills Test Templates** and **Skills
   Test Records**. There is no separate **Summary** tab: the summary is the row
   of cards on **Skills Test Templates**.
 - **Skill Evaluations moved** from **Training Admin > Setup** to **Training
-  Admin > Evaluations**.
+  Administration > Evaluations**.
 - **Any member can run an official test.** Before, only officers could, so
   every official result from before that change already counts as validated
   by its examiner. Nothing from that time lands in the review queue. If old

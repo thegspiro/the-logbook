@@ -1,0 +1,46 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 9, THE SEPTEMBER 6 UPGRADE: TWO MODULES CHANGED ADDRESS",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 9",
+  "title": "Checklists and the Inventory Wildcard",
+  "callout": "Untick a box, and the wildcard becomes the rest of Inventory",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Checklists and the wildcard",
+      "say": "Equipment checklists moved into Inventory, so a custom position holding the Inventory wildcard can now build and submit checklists. Oakville made one, Station Supply Lead."
+    },
+    {
+      "id": "quartermaster",
+      "say": "No position that came with the app holds that wildcard. Open the Quartermaster, and it has one checklist permission, given by name: creating and editing check templates."
+    },
+    {
+      "id": "open",
+      "section": "Narrowing the wildcard",
+      "say": "Select Edit on Station Supply Lead. Under Inventory, the wildcard ticks every box it covers. The store boxes below are a separate module, so they stay clear."
+    },
+    {
+      "id": "untick",
+      "say": "If that's wider than you want, untick the two checklist boxes, for templates and for submitting checks. The wildcard becomes the other Inventory permissions, and they stay ticked."
+    },
+    {
+      "id": "save",
+      "section": "Saving the change",
+      "say": "Save Changes. The position now lists each Inventory permission by name, and the two checklist permissions are gone."
+    },
+    {
+      "id": "outro",
+      "say": "Members who hold it lose checklist access at once. Tick the boxes again to give it back."
+    }
+  ]
+}

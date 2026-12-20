@@ -757,8 +757,7 @@ const PositionSetup: React.FC = () => {
       if (retained.length > 0) {
         toast.error(
           `Still in use, so not removed: ${retained.join(', ')}. Move the members holding ` +
-            'these to another position first, then remove them under Settings → Role Management.',
-          { duration: 8000 }
+            'these to another position first, then remove them under Settings → Role Management.'
         );
       }
       void navigate(nextStepPath('positions'));

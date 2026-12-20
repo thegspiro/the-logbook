@@ -1,0 +1,62 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 7, SALESFORCE SERVICE-ACCOUNT SYNC",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 7",
+  "title": "Salesforce Service-Account Sync",
+  "callout": "Dedicated Run As user · API Enabled · least privilege",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "card",
+      "section": "Two ways to connect",
+      "say": "Salesforce connects two ways. Connect with Salesforce is the interactive one: an administrator signs in, and the stored refresh token keeps access renewed. For unattended sync, use a Connected App with the client credentials flow and a dedicated Run As user."
+    },
+    {
+      "id": "service-account",
+      "section": "The service account",
+      "say": "For the service account, enter the org's My Domain address, then the Connected App's client ID and secret. Leave Refresh Token empty. Never paste the Run As user's password here: The Logbook doesn't need it or store it."
+    },
+    {
+      "id": "direction",
+      "say": "Sync Direction is the conflict control: Push, Pull, or Bidirectional. There's no separate rule for which side wins. Scheduled sync runs only if you tick Sync automatically every 30 minutes."
+    },
+    {
+      "id": "connect",
+      "say": "Connecting is a sensitive action, so confirm it's you with your authenticator code. In Salesforce, give the Run As user API Enabled, and only the permissions your sync types need."
+    },
+    {
+      "id": "readiness",
+      "section": "Readiness and preview",
+      "say": "Before the first write, open Sync and select Check readiness. It lists the fields each object is missing. Contacts can fall back to email, but Tasks and Events can duplicate without the Logbook external ID fields."
+    },
+    {
+      "id": "ready",
+      "say": "Create those fields in Salesforce, then check again. Ready means a sync won't create duplicates."
+    },
+    {
+      "id": "preview",
+      "say": "Preview member sync shows what a push would do: new Contacts, updates, and existing Contacts it would match. Nothing is written."
+    },
+    {
+      "id": "push",
+      "say": "Then push the members with Members to Contacts. These manual buttons still work alongside the automatic schedule."
+    },
+    {
+      "id": "directions",
+      "say": "Pulling Contacts only updates members it can match, and never creates or deletes one. Rate limits retry with a bounded backoff, and if a later page of a pull fails, the whole pull fails rather than apply part of it."
+    },
+    {
+      "id": "outro",
+      "say": "Webhook updates from Salesforce arrive whether or not automatic sync is on."
+    }
+  ]
+}

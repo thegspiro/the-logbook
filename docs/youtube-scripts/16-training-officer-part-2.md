@@ -35,6 +35,13 @@ with the at-risk and non-compliant groups open above it.]**
 replaced by a triage rail grouped by standing. Re-shoot the cold open; the old
 footage shows a screen that no longer exists.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `16-training-00-cold-open` over
+the Compliance Matrix queue with Part 1's closing data (the data of
+`05-officer-05-bookends`). The queue opens on the worst member, so no tap is
+needed. The narration says "six of twenty-four hours" and that the CPR
+certificate "has lapsed". It does not say "41 days ago", because that figure
+is relative to the render day.]**
+
 > "At the end of Part 1 you had a training program, a set of requirements, and a
 > way to record completions. Which means the system now knows what your department
 > owes — and, for the first time, it can tell you who hasn't paid up."
@@ -66,6 +73,12 @@ assumes they exist."]**
 ---
 
 ## CHAPTER 2: Skills Testing (1:15 – 5:15)
+
+**[PRODUCTION NOTE — 2026-12-18. Not filmed as a Part 2 cut. The script asks for a
+summary, and the Skills Testing series already films every beat in depth:
+`15-skills-01-sheet` (templates), `15-skills-02-running` (conducting a test),
+`15-skills-03-validate` and `15-skills-09-member` (records and results). Link
+those here rather than re-shooting a shorter version of them.]**
 
 ### WHAT IS SKILLS TESTING? (1:15 – 2:15)
 
@@ -174,6 +187,18 @@ Test Records screen (SKT3-2): paged list, server-side search, date range
 defaulting to twelve months, Export disabled with a reason when the range is
 missing or over 366 days.]**
 
+**[PRODUCTION NOTE — 2026-12-19. Filmed as `16-training-08-test-records`
+(about 1:05), covering this beat, the NFPA line and the Needs Validation
+filter; the Delete / Void / Cancel rows stay with `15-skills-07-withdraw`.
+Differences from the lines above, which the narration follows the app on: the
+tab is **Skills Test Records**, under Training Administration → Evaluations;
+the filter is a **status** filter (All Statuses, Needs Validation, In
+Progress, Completed, Cancelled, Voided), not a result filter; the export takes
+the search, status and date range across every page, not just the page on
+screen, and writes one row per scored step; Export is also disabled when the
+start date is after the end date. The Needs Validation card opens the tab with
+no date range, so Export is disabled there until one is chosen.]**
+
 **[SCREEN: Show filtering and browsing test records]**
 
 > "This is your documentation for NFPA compliance — proof that your members are
@@ -246,6 +271,16 @@ self-evaluation is in, the page lines it up beside the evaluator's ratings and
 marks where you're far apart."_ The period tools (grades by evaluator, signed
 PDFs, review history) belong to the Chief's script, Script 04.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `16-training-04-evaluations`, with
+two wording changes to match the app. **Graded by section** is not a switch:
+it is an option of the builder's **Overall rating** list, beside "Calculated
+from item weights (percentage)", "Chosen by the evaluator" and "No overall
+rating". And the Annual Member Evaluation starter's workflow is
+self-evaluation, evaluator and **Member acknowledgement**; calibration and
+approval are steps you add on **Workflow & deadlines**, so the narration says
+so rather than listing calibration as a default step. The regrade beat is shown
+in the builder's Preview, where the evaluator's controls are live.]**
+
 **[TRANSITION: Compliance and reporting]**
 
 ---
@@ -298,7 +333,7 @@ the next ninety days — certificates, not people."]**
 
 ### COMPLIANCE REQUIREMENTS CONFIGURATION (6:15 – 7:15)
 
-**[SCREEN: Training Admin → Settings & Data → Compliance, then the
+**[SCREEN: Training Administration → Settings & Data → Compliance, then the
 Configure page it opens (ComplianceRequirementsConfigPage)]**
 
 > "This is where you define what 'compliance' means for your department. Which
@@ -426,6 +461,15 @@ Since 2026-12-12 (#5194) the **Required** box, like the rest of the card, takes
 effect only on **Save Configuration**: if the beat shows ticking it, show the
 save too. A card whose positions nobody holds now carries a warning; film with
 a position someone holds.]**
+
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `16-compliance-05-monthly-emails`
+(about 1:50). It shows all three switches turned on, Required ticked by the
+chief's switch, Save Configuration, CPR given a 60-day limit on its
+requirement form, and the chief's preview sent. The email on screen is the
+backend's own rendering of invented lapses. The narration names "Requirements
+that escalate", the list of limits on the chief's card, which the script does
+not mention. It also says that 0 means the next month end, which is the form's
+own hint.]**
 
 ### GENERATING COMPLIANCE REPORTS (7:15 – 8:15)
 
@@ -561,6 +605,9 @@ re-time Chapter 4 and the clip table when it is re-recorded.]**
 
 ### MULTI-CLASS COURSES & COHORTS (9:15 – 10:45)
 
+**[PRODUCTION NOTE — 2026-12-18. Not filmed as a Part 2 cut: this summarizes Script 14,
+filmed as `14-cohorts-01-syllabus` and `14-cohorts-02-generate`. Link those.]**
+
 > "That works beautifully for a single class. But what about a recruit school?
 > Fifteen classes, over two months, every one a different subject. Are you
 > going to build fifteen events by hand — and then do it again next spring?"
@@ -640,6 +687,9 @@ Cohort Detail page with the full class timeline]**
 
 ### WHEN PLANS CHANGE (10:45 – 11:15)
 
+**[PRODUCTION NOTE — 2026-12-18. Not filmed as a Part 2 cut: `14-cohorts-03-changes`
+films Reschedule and Shift remaining. Link it.]**
+
 > "And they will. Your SCBA instructor calls out. Weather kills a live-fire
 > night. Somebody joins two weeks late."
 
@@ -666,7 +716,7 @@ Shift remaining control]**
 
 ### EXTERNAL TRAINING (11:15 – 11:45)
 
-**[SCREEN: Training Admin → Records → Submissions to Review]**
+**[SCREEN: Training Administration → Records → Submissions to Review]**
 
 > "Training taken outside the department — courses at the fire academy,
 > conferences, mutual aid training — reaches you two ways. Members submit it
@@ -674,7 +724,7 @@ Shift remaining control]**
 > to Review**. Once approved, it counts toward any requirements it matches,
 > just like internal training."
 
-**[SCREEN: Training Admin → Settings & Data → Integrations (External Training
+**[SCREEN: Training Administration → Settings & Data → Integrations (External Training
 Integrations): a provider card with Sync Now and Mappings, then the Import
 Queue]**
 
@@ -724,7 +774,7 @@ progress, Submitted — linking to their evaluation page.]**
 > trainee is in a program that uses it, they get that form instead of a single
 > rating box. Each trainee who needs one has a status line under their name —
 > not started, in progress, submitted — that opens their evaluation. You build the
-> forms under **Training Admin, Settings and Data, Shift Evaluations**, link one to a
+> forms under **Training Administration, Settings and Data, Shift Evaluations**, link one to a
 > program, and you can never fill one out for yourself. A trainee with no form
 > still gets the 1-to-5 performance rating."
 
@@ -736,7 +786,7 @@ program requirements are credited from submitted evaluations.]**
 
 **[PRODUCTION NOTE — 2026-10-04. Re-record this cue. The previous take filmed
 "Training Admin > Shift Reports > Create"; there is no Create there. Training
-Admin's **New Report** tab only points to Scheduling (**Go to Shift Reports**),
+Administration's **New Report** tab only points to Scheduling (**Go to Shift Reports**),
 or, for a department without the Scheduling module, to **Log Shift Report**.
 Wrong before this window; found, not caused, by it.]**
 
@@ -800,6 +850,15 @@ the demonstrated checkbox, and comment field._
 **[PRODUCTION NOTE — 2026-12-11. Line extended for the monthly training emails
 (#5095); keep the original if the take predates them.]**
 
+**[PRODUCTION NOTE 2026-12-18: filmed as `16-training-05-workflow`, with the
+extended monthly line. The callout runs as the closing card ("Weekly · Before
+events · After events · Monthly · Quarterly") rather than one step at a time,
+and each step plays over the screen it uses: the Overview, the Skills Testing
+templates, an accepted scorecard, the Compliance Matrix queue and Reports. The
+weekly review of submissions and shift reports is narrated over the
+administration areas rather than opened. It ends on an added line, "That's
+the rhythm. The system does the tracking, so your routine stays short."]**
+
 > "**Quarterly:** Generate compliance reports for the Chief and officers.
 > Review and update training requirements if state mandates have changed."
 
@@ -820,6 +879,12 @@ the demonstrated checkbox, and comment field._
 > your training, view the schedule."
 
 **[SCREEN: End card with subscribe, next video link, and playlist link]**
+
+**[PRODUCTION NOTE — 2026-12-18. Recorded as `16-training-06-wrap-up`, as title
+cards. "Script 15 / 11 / 14" are named by their series titles (Skills Testing,
+Building a Training Pipeline, Multi-Class Courses & Cohorts), and "RSVP" is
+"replying to events". "The Logbook automates…" is narrated as "The system
+handles…": the transcriber hears the product name as "law book".]**
 
 ---
 
@@ -852,6 +917,10 @@ the demonstrated checkbox, and comment field._
 
 ### Add to Skills Testing — 1:00
 
+**[PRODUCTION NOTE — 2026-12-18. Not filmed separately, per the note to keep Script 15
+canonical: the timer and two-examiner beats are `15-skills-04-conflict`, and
+the export beat is `6-member-08-your-scope`.]**
+
 > "A failed step can cost points without automatically failing the entire test;
 > critical criteria and the configured passing rule still control the result.
 > Resume conflicts are scoped to the current test and require refresh/reconcile,
@@ -863,15 +932,25 @@ the demonstrated checkbox, and comment field._
 **[SCREEN: session editor with Requirement, Course, and Program.]**
 
 > "Link a session to the requirement, course, and program it should advance.
-> Cross-organization or mismatched links are rejected. Finalized attendance feeds
-> only the owned requirement, and deleting a program cannot take a requirement it
-> does not own with it."
+> Before attendance is finalized, **Edit training details** on the event page
+> opens the whole Training Info step. The server checks every link when it
+> saves: a category, program, phase or requirement from outside this
+> department is refused. A Session Attendance requirement is not linked here
+> at all — it goes under **Counts toward attendance**."
+
+**[PRODUCTION NOTE — 2026-12-18. Narration brought into line with the filmed
+`16-training-03-links` (#5410). Two lines of the earlier wording are cut, not
+re-recorded: "mismatched links are rejected" is wrong — the service
+deliberately does not require the phase to belong to the program — and the
+claim that deleting a program cannot take a requirement it does not own was
+not verified against the code. Shoot the session editor with
+`16-training-03-links`.]**
 
 ## DECEMBER 2026 INSERT — DEPARTMENT QUALIFICATIONS
 
 ### Add after Compliance Requirements Configuration — about 0:40 (optional)
 
-**[SCREEN: Training Admin → Curriculum → Qualifications. Add "Rescue Swimmer",
+**[SCREEN: Training Administration → Curriculum → Qualifications. Add "Rescue Swimmer",
 then the Course Library with a course's Certifies set to it.]**
 
 > "Not every speciality is on the built-in list. Under Curriculum,
@@ -893,4 +972,83 @@ is shown, its remove button is now **Withdraw**: the card stays on the profile
 marked **Withdrawn**, and only an officer's **Restore** brings it back. Do not
 narrate "remove it" over that button.]**
 
+**[PRODUCTION NOTE — 2026-12-19. Filmed as `16-compliance-06-withdraw`, about
+1:35 on its own, as an officer holding **Manage member profiles** (EMT is a
+built-in qualification, which a training manager alone cannot change). Where
+the app differs from the note above: **Withdraw** and **Restore** are icon
+buttons (the bin, and a circular arrow) whose names show only as their tooltip
+and accessible label, so the take hovers the bin before selecting it. The
+**Withdraw qualification?** dialog has an optional **Reason** and the buttons
+**Keep it** / **Withdraw**; the card then reads "Withdrawn _date_ by _name_:
+_reason_". **Restore qualification?** (**Leave withdrawn** / **Restore**)
+counts the card again only while completed training still supports it, and
+removes it otherwise; editing and saving a withdrawn card also brings it back,
+as a direct entry. An **Entered directly** card keeps **Remove** with no
+reason field and is deleted — unless completed training also supports it, in
+which case a **From a training record** line stays.]**
+
 **EDITOR:** Add 1:45 and re-time Chapters 2–4 and the clip table. Keep Script 15 as the canonical detailed skills-testing demonstration.
+
+## DECEMBER 2026 INSERT — ONLINE KNOWLEDGE TESTS
+
+### Add after Skills Testing (Chapter 2) — about 1:00
+
+**[SCREEN: Training Administration → Evaluations → **Knowledge Tests**. The
+section buttons **Tests**, **Question Banks & Topics** and **Grading Queue**;
+select **New test**.]**
+
+> "Skills testing is hands-on. For the written side there are **Knowledge
+> Tests**, under Evaluations. Select **New test**, give it a name and a passing
+> score, and choose **All or nothing** or **Partial credit** — partial credit
+> means three right matches out of four earns three points, not zero."
+
+**[SCREEN: Adding a question: the question-type list open; then a scenario
+block with **Locked progression** on.]**
+
+> "There are nineteen question types — multiple choice, matching, ordering,
+> numeric with a tolerance, a hotspot on a photo, even a file or video upload.
+> Group questions into a scenario, like a dispatch report followed by the
+> questions it raises, and turn on **Locked progression** so members answer
+> one at a time and can't go back."
+
+**[SCREEN: Test **Settings**: **Counts toward requirements** with two
+requirements ticked; **Reusable question banks**; **Draw and shuffle** with a
+draw quota row; **Retake rules**.]**
+
+> "Under **Settings**, tick the requirements it **Counts toward** — one test
+> can credit up to twenty-five, each with its own passing score. Link a
+> reusable question bank, so radio terminology lives in one place and every
+> test can draw from it. **Draw and shuffle** gives each member a different
+> paper, with quotas by topic or question type. And **Retake rules** decide
+> whether a retake draws a fresh paper, waits a cooldown, or needs an officer
+> to unlock it."
+
+**[SCREEN: **Publish**; then **Grading Queue** with an attempt under **Pending
+review** → **Grade questions** → **Finalize attempt**.]**
+
+> "Publish it. If the banks and quotas can't make a complete paper, publishing
+> is refused rather than handing someone a short test. Open-ended answers and
+> uploads wait in the **Grading Queue**: grade them against your rubric, then
+> **Finalize attempt**. Until you do, the member sees **Awaiting officer
+> review**, and no pass and no credit are recorded."
+
+**[PRODUCTION NOTE — 2026-12-18. New, about 1:00 (#5347, #5352). Use a seeded
+test like the one behind the user guide's screenshots
+(`scripts/screenshots/seed_knowledge_tests.py`): a bank, a scenario block and
+one attempt awaiting review. Details, including how each type is scored:
+docs/training/02-knowledge-tests.md. The member's side is in Script 06's
+December insert and short 8BX; do not repeat it here.]**
+
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`16-training-07-knowledge-tests`).
+Four differences from the beats above. Linked requirements, banks, draw quotas
+and retake rules are all set in the one **New knowledge test** form, not a
+separate settings step. A test's own passing score overrides every linked
+requirement's for an online attempt, so the take leaves **Passing score**
+blank and lets each requirement keep its own. Partial credit on a matching
+question is the question's points times the share matched — three of four
+right earns three quarters of the points, which is three only on a
+four-point question. And "Grade questions" is a screen-reader label; the
+on-screen steps are **Review attempt**, **Enter grade**, **Finalize
+attempt**, then **Finalize**.]**
+
+**EDITOR:** Add 1:00 and re-time Chapters 2–4 and the clip table.

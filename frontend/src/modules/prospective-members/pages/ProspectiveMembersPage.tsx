@@ -373,7 +373,7 @@ export const ProspectiveMembersPage: React.FC = () => {
         .map((r) => `${r.name ?? 'Unknown'} (${r.error ?? 'failed'})`)
         .join('; ');
       const more = skipped.length > 3 ? ` and ${skipped.length - 3} more` : '';
-      toast.error(`Skipped ${failed}: ${named}${more}`, { duration: 8000 });
+      toast.error(`Skipped ${failed}: ${named}${more}`);
     }
   };
 

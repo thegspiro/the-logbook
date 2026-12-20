@@ -578,6 +578,8 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
         return 'Refusals';
       case 'evaluated_calls':
         return 'Evaluated Calls';
+      case 'session_attendance':
+        return 'Session Attendance';
       default:
         return type;
     }
@@ -830,6 +832,12 @@ const RequirementCard: React.FC<RequirementCardProps> = ({
                 )}
                 {requirement.required_shifts != null && (
                   <DetailRow label="Required Shifts" value={String(requirement.required_shifts)} />
+                )}
+                {requirement.required_attendance_pct != null && (
+                  <DetailRow
+                    label="Sessions to Attend"
+                    value={`${requirement.required_attendance_pct}% of linked sessions`}
+                  />
                 )}
                 {requirement.credited_seat && (
                   <DetailRow label="Counts Time As" value={positionLabel(requirement.credited_seat)} />

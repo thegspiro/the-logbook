@@ -53,3 +53,19 @@ def arrival_if_earlier(start: Optional[datetime], minutes: Any) -> Optional[date
     if start is None or setup_minutes(minutes) == 0:
         return None
     return volunteer_arrival(start, minutes)
+
+
+def credited_from(event: Any, rsvp: Any) -> Optional[datetime]:
+    """The earliest moment attendance at an event counts for one RSVP.
+
+    The scheduled start, for everybody but a volunteer from the signup sheet
+    of an event with a setup time: they are asked to arrive earlier and are
+    working from then, so their time counts from the arrival time. Any other
+    attendee who turns up early is still credited from the start.
+    """
+    start = getattr(event, "start_datetime", None)
+    if start is None:
+        return None
+    if getattr(rsvp, "is_volunteer", False) is True:
+        return volunteer_arrival(start, owner_setup_minutes(event))
+    return volunteer_arrival(start, 0)

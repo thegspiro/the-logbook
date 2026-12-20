@@ -85,10 +85,10 @@ test('capture 04-chief-01-dashboard', async ({ page }) => {
       await centre(page, nav.getByText('Administration', { exact: true }));
       for (const name of [
         'Department Setup',
-        'Manage Events',
-        'Training Admin',
-        'Scheduling Admin',
-        'Inventory Admin',
+        'Events Administration',
+        'Training Administration',
+        'Scheduling Administration',
+        'Inventory Administration',
       ]) {
         await expect(navButton(name)).toBeVisible();
       }
@@ -107,8 +107,9 @@ test('capture 04-chief-01-dashboard', async ({ page }) => {
 
     await shot('limits', async () => {
       // admin_hours.manage is not the chief's: the approval page is absent,
-      // and the one Admin Hours left is the chief's own log.
-      await expect(navButton('Admin Hours')).toHaveCount(1);
+      // and the one admin-hours item left is the chief's own log.
+      await expect(navButton('Admin Hours')).toHaveCount(0);
+      await expect(navButton('My Admin Hours')).toHaveCount(1);
       await centre(page, group('Forms-Comms'));
       await page.waitForTimeout(600);
     });

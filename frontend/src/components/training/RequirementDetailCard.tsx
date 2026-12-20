@@ -70,6 +70,13 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
   // of leave can bring it to zero. That is met, and reads as such, not 0/0.
   const nothingOwed =
     !notYetHeld && req.required_hours === 0 && (req.original_required_hours ?? 0) > 0 && (req.waived_months ?? 0) > 0;
+  // A training waiver can bring a target to zero as well as leave can, so the
+  // reason follows the same split as the note's excusedMonthsPhrase. A server
+  // that does not split the count only ever meant leave.
+  const leaveMonths = req.leave_months ?? 0;
+  const waiverMonths = req.waiver_months ?? 0;
+  const nothingOwedReason =
+    waiverMonths > 0 && leaveMonths > 0 ? 'on leave and waived' : waiverMonths > 0 ? 'waived' : 'on leave';
   // An hours requirement leads with the member's monthly average, and the
   // total moves to a line underneath. The total is still what decides
   // whether the requirement is met, so it stays on the card.
@@ -123,7 +130,7 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
             ) : excused ? (
               <span className="text-theme-text-primary font-normal">Excused for the whole period</span>
             ) : nothingOwed ? (
-              <>Nothing owed (on leave)</>
+              <>Nothing owed ({nothingOwedReason})</>
             ) : certState === 'on_file' ? (
               <>On file</>
             ) : certState === 'expired' ? (

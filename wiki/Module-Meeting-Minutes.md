@@ -17,7 +17,9 @@ page.
 minutes API and takes the public minutes page down; no data is deleted.
 
 The pages are under **Governance** in the navigation: **Minutes** (`/minutes`)
-and **Action Items** (`/action-items`).
+and **Action Items** (`/action-items`). Both follow the Meeting Minutes switch:
+with it off, `/action-items` shows **Meeting Minutes is not enabled** and
+Quick Add no longer offers **Add an action item**.
 
 ## Meetings and minutes are two records
 
@@ -61,6 +63,9 @@ in the list, the search, the files and the PDF alike. Anything else answers as
 not found.
 
 ## The life of a set of minutes
+
+<!-- video: 07-secretary-01-minutes.mp4 -->
+<!-- /video -->
 
 The screens use **Circulated for review**, **Adopted** and **Returned for
 changes**; the API's statuses are `submitted`, `approved` and `rejected`. Since
@@ -119,6 +124,9 @@ approved (MM7-8, not yet built).
 
 ## Roll call and quorum
 
+<!-- video: 8dg-who-counts-toward-quorum-vertical.mp4 -->
+<!-- /video -->
+
 Each person on the roll is **present**, **late**, **left early**, **excused**,
 **absent** or a **guest**, and, where the department uses proxies,
 **represented by proxy**. Who counts toward quorum is the department's choice
@@ -176,6 +184,9 @@ existed before keeps naming everyone until it changes the setting.
 - **How each member voted is never printed or published** — the PDF and the
   published copies show totals and the result only.
 - A motion can link to the election and ballot item that decided it.
+- A motion's result reads **Pending**, **Passed**, **Failed**, **Tabled** or
+  **Withdrawn**, capitalized on the badge as in the result picker; the badge
+  used to print the stored lowercase code.
 
 ## Election results
 
@@ -259,6 +270,9 @@ copies are re-rendered to show the correction.
 
 ## Publishing
 
+<!-- video: 07-secretary-02-publishing.mp4 -->
+<!-- /video -->
+
 **Minutes → Settings → Publishing** holds three switches, all **off by
 default**:
 
@@ -272,8 +286,8 @@ default**:
   note naming the version it replaced.
 - The **public copy is narrower than the PDF**: attendance as counts plus the
   officers present, sections, motions with mover, seconder and result, action
-  items, closed sessions as reason and times only, election counts, and the
-  adoption line. It leaves out the roll, individual votes, discussion notes,
+  items, closed sessions as reason, legal basis and times only, election
+  counts, and the adoption line. It leaves out the roll, individual votes, discussion notes,
   attachments and library links.
 - The public copy can be taken down without touching the library copy.
 - The public page answers only on a deployment that hosts **exactly one**
@@ -318,6 +332,21 @@ default**:
   see; a quoted phrase must match as typed.
 
 ## Meeting attendance and waivers
+
+<!-- video: 8cu-withdraw-a-series-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8da-meeting-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8dq-decline-a-meeting-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8gf-declined-meeting-reminder-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8gg-meeting-waiver-closes-vertical.mp4 -->
+<!-- /video -->
 
 **Minutes → Attendance** (`/minutes/attendance`, `meetings.manage`) is the
 **Meeting Attendance** dashboard: each current member's attendance over a chosen
@@ -364,8 +393,8 @@ period, waived meetings and meetings during leave, and a **Voting** column.
   (`GET /meetings/waiver-requests/series-eligibility`), and the event's
   **Attendance** tab shows **Excuse pending**, **Excused**, **Excuse denied**
   or **Excuse expired** beside a Not Going line, never the reason. One
-  left on Not going without a request is reminded once, 24 hours before the deadline, in the
-  app and by email (Event reminders), by the
+  left on Not going without a request is reminded once, 24 hours before the deadline (or
+  within 15 minutes of a decline made later than that), in the app and by email (Event reminders), by the
   `attendance_waiver_decline_reminders` task. The member guide is
   [Events & Meetings](https://github.com/thegspiro/the-logbook/blob/main/docs/training/04-events-meetings.md#business-meeting-waiver-requests-the-screens-2026-11-13).
 - **Waiver rules of 2026-11-23** (owner decisions, #4608, #4619), shared with

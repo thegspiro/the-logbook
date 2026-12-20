@@ -13,6 +13,12 @@ vi.mock('../../../services/api', () => ({
   memberStatusService: { getReportingLines: (...a: unknown[]) => mocks.getReportingLines(...a) as unknown },
 }));
 
+vi.mock('../../../hooks/useRanks', () => ({
+  useRanks: () => ({
+    formatRank: (code: string | null | undefined) => (code === 'fire_chief' ? 'Chief' : (code ?? '')),
+  }),
+}));
+
 import ReportingLinesPage from './ReportingLinesPage';
 
 const m = (id: string, name: string, supervisor_id: string | null = null, extra: Partial<ReportingLineMember> = {}) =>
@@ -41,6 +47,17 @@ const renderPage = () =>
 describe('ReportingLinesPage', () => {
   beforeEach(() => {
     mocks.getReportingLines.mockReset();
+  });
+
+  it("prints a rank by the department's name for it, not its stored code", async () => {
+    mocks.getReportingLines.mockResolvedValue(
+      lines([m('chief', 'Morgan Chief', null, { rank: 'fire_chief' }), m('cpt', 'Casey Captain', 'chief')])
+    );
+    renderPage();
+
+    const chart = await screen.findByRole('list', { name: 'Reporting lines' });
+    expect(within(chart).getByText('Chief')).toBeInTheDocument();
+    expect(within(chart).queryByText('fire_chief')).not.toBeInTheDocument();
   });
 
   it('draws each line under its top with links to the profiles', async () => {

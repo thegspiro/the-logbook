@@ -26,7 +26,7 @@
     },
     {
       "id": "opt-out",
-      "say": "The bundled MySQL and Redis have no TLS, so on them, set Security Require TLS to false. That is a risk decision, for a network that already protects this traffic, not a troubleshooting shortcut. The server still logs a warning on every start."
+      "say": "Out of the box, the bundled MySQL and Redis speak plain text, so the installer sets Security Require TLS to false. That is a risk decision, for a network that already protects this traffic, and the server logs a warning on every start. The TLS setup script in the scripts folder gives them TLS instead."
     },
     {
       "id": "backup",

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EJ",
+  "title": "Every Firehouse, Past and Present",
+  "callout": "History → Stations",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Every fire station your department has ever had can have its own page. In History, tap Stations.",
+      "caption": "History → Stations"
+    },
+    {
+      "id": "search",
+      "say": "Search by name, number or street. It also finds a station by the names it went by before.",
+      "caption": "Search finds earlier names too"
+    },
+    {
+      "id": "decade",
+      "say": "Open during narrows the list to the stations that were open in one decade.",
+      "caption": "Open during: the 1920s"
+    },
+    {
+      "id": "add",
+      "say": "To add one, tap Add a station. Only the name is required. Fill in what you know, like its number, its address and the year it opened.",
+      "caption": "Only the name is required"
+    },
+    {
+      "id": "names",
+      "say": "Under Names over time, tap Add a name for each earlier name, with the year it began and the year it ended.",
+      "caption": "Names over time → Add a name"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Add station button. The new station starts as a draft.",
+      "caption": "It starts as a draft"
+    },
+    {
+      "id": "draft",
+      "say": "Members can't open its page until you publish it. When it's ready, tap Publish to members.",
+      "caption": "Publish to members"
+    }
+  ]
+}

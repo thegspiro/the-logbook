@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EN",
+  "title": "Can't Make Training? Ask to Be Excused",
+  "callout": "Training session → Request to be excused",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Can't make a training session that counts toward your requirement? Open its page. The card says when to ask by, and how many waivers you have left.",
+      "caption": "Can't make it? Ask to be excused."
+    },
+    {
+      "id": "dialog",
+      "say": "Tap Request to be excused. The form asks only for what your department asks for.",
+      "caption": "Request to be excused"
+    },
+    {
+      "id": "fill",
+      "say": "Pick a reason category and write a short explanation. Here, a supporting document is optional.",
+      "caption": "Reason category + explanation"
+    },
+    {
+      "id": "send",
+      "say": "When it's ready, tap the Send request button. Only you and the officers who decide can see what you wrote.",
+      "caption": "Send request"
+    },
+    {
+      "id": "decides",
+      "say": "The officers your department chose to decide get a notice and an email. With none chosen, it goes to the Chief. Until then, you can withdraw it.",
+      "caption": "Waiting for a decision"
+    },
+    {
+      "id": "mine",
+      "say": "On My Training, My Waiver Requests lists it as pending. If nobody decides it by seven days after the session, it closes undecided.",
+      "caption": "My Training → My Waiver Requests"
+    }
+  ]
+}

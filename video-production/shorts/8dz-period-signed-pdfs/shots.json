@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DZ",
+  "title": "Every Signed Review in One Download",
+  "callout": "All evaluations → Period → Download signed PDFs",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "An auditor wants every signed review from last year. On All evaluations, choose the period.",
+      "caption": "Choose the review period"
+    },
+    {
+      "id": "greyed",
+      "say": "Beside Export CSV sits Download signed PDFs. This year has nothing finalized yet, so it's greyed out.",
+      "caption": "Greyed out until one is finalized"
+    },
+    {
+      "id": "ready",
+      "say": "Last year has four finalized reviews, so it's ready.",
+      "caption": "4 of 5 complete"
+    },
+    {
+      "id": "stepup",
+      "say": "Tap it, and confirm it's you with your password. It reads Preparing while the zip is built.",
+      "caption": "Confirm it's you"
+    },
+    {
+      "id": "saved",
+      "say": "You get one zip, with the signed PDF of every finalized review in the period.",
+      "caption": "evaluation-pdfs.zip"
+    },
+    {
+      "id": "names",
+      "say": "Each file is named for the member, the form and the period's end. Your own review is left out.",
+      "caption": "Member · form · period end"
+    },
+    {
+      "id": "signed",
+      "say": "Each is the copy as signed, without any response added later. Every download is recorded in the audit log.",
+      "caption": "As signed · audited"
+    }
+  ]
+}

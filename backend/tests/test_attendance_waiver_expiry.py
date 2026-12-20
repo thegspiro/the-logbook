@@ -477,3 +477,7 @@ class TestABusinessMeetingRequest:
         assert attendee is None or not attendee.waiver_reason
         (mail,) = outbox
         assert mail.to_emails == [member.email]
+        # The meeting workflow's own noun, not the training session's.
+        assert "within seven days of the business meeting" in mail.text_body
+        assert "the business meeting counts as missed" in mail.text_body
+        assert "session" not in mail.text_body

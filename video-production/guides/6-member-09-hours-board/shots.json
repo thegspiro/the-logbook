@@ -1,0 +1,39 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/06-member-guide.md — THE HOURS BOARD",
+  "series": "Member Guide",
+  "chapter": "Chapter 6",
+  "title": "The Hours Board",
+  "callout": "Your own row is marked You",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "menu",
+      "say": "If your department has turned it on, there's an Hours Board in your menu. It's how a lot of departments pick their year-end awards. Each tab is a list your department set up."
+    },
+    {
+      "id": "totals",
+      "say": "It shows everyone's shift, training and admin hours, and calls, for the year. The cards at the top add up the whole list."
+    },
+    {
+      "id": "you",
+      "say": "Your own row is marked You. It's marked on every list you're on."
+    },
+    {
+      "id": "earlier",
+      "say": "Use Earlier to look back at last year, and Later to come forward again."
+    },
+    {
+      "id": "figures",
+      "say": "The numbers are the same ones on your own hours page. If something looks low, check that the shift was finalized or the training was approved. New hours can take a few minutes to show up."
+    }
+  ]
+}

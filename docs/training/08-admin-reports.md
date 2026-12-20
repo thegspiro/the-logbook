@@ -1,5 +1,8 @@
 # Administration, Reports & Settings
 
+<!-- video: 03-admin-10-quick-reference.mp4 -->
+<!-- /video -->
+
 This guide is for the officers who run The Logbook for the department: the
 first setup, department settings, modules, roles, reports, email, the audit
 log and the other administration screens.
@@ -107,7 +110,7 @@ on the **Integrations** page; before, it could never be completed. The two "Revi
 to reopen the step. When every step is done the page reads **All done** —
 "Every step is complete. Come back here any time to review your setup."
 
-The shift-templates step opens **Scheduling Admin → Planning → Templates**,
+The shift-templates step opens **Scheduling Administration → Planning → Templates**,
 and the email step opens **Settings → Email**.
 
 ![Department setup checklist with each step and its completion state](./images/08-01-setup-checklist.png)
@@ -130,6 +133,9 @@ The EMT rank and position carry the same everyday member permissions as
 Firefighter, so an EMT-only member can use the app on day one.
 
 ### The installation wizard
+
+<!-- video: 02-setup-01-organization.mp4 -->
+<!-- /video -->
 
 Before anyone can sign in, the one-time **installation wizard** creates the
 department, its first administrator (the System Owner), and optionally its
@@ -264,6 +270,9 @@ stepping away to find an email password does not cost you the install.
 ---
 
 ## Organization Settings
+
+<!-- video: 03-admin-01-organization.mp4 -->
+<!-- /video -->
 
 **Who can open it:** officers with **settings.manage**.
 
@@ -579,6 +588,9 @@ printer](./05-inventory.md#direct-printing-to-a-network-label-printer).
 
 ## Module Management
 
+<!-- video: 03-admin-05-modules.mp4 -->
+<!-- /video -->
+
 **Who can change modules:** officers with **settings.manage**.
 
 Open **Administration > Organization Settings > Organization** and choose
@@ -639,6 +651,9 @@ reads the switch yet, so turning one on adds no pages or features.
 ---
 
 ## Role and Permission Management
+
+<!-- video: 03-admin-03-positions.mp4 -->
+<!-- /video -->
 
 **Who can open it:** officers with **positions.manage_permissions** ("Manage
 position permissions").
@@ -733,10 +748,7 @@ and permissions, is on the **Role Management** screen.
 > coordinator already existed. Decide who should hold which, and move members
 > and permissions by hand.
 
-> **Screenshot needed** — Role Management with the **Review position
-> permissions** notice: **Member: storefront.view, storefront.order** with
-> **Review permissions** beside it. Save as
-> `images/08-205-review-position-permissions.png`.
+![Role Management with the Review position permissions notice above the list: Member: storefront.view, storefront.order, with Review permissions beside it](./images/08-205-review-position-permissions.png)
 
 > **Positions with "all of a module" access.** A position can hold access to
 > everything (the IT Manager), or everything in one module — the kind of grant
@@ -795,7 +807,8 @@ that area's full set.
 
 ### Assigning Positions to Members
 
-1. Open **Administration > Members > Member Management**.
+1. Open **Administration > Members > Members Administration** (the **Member
+   Management** tab).
 2. On the member's row, select **Manage Positions**.
 3. Tick or untick positions ("Select the positions to assign to this member").
 4. Select **Save Changes**.
@@ -831,6 +844,9 @@ same way:
 4. The module's sections, shown as cards, underneath.
 
 ### Choosing the metrics
+
+<!-- video: 04-chief-18-admin-numbers.mp4 -->
+<!-- /video -->
 
 The metrics row shows four numbers. Three are the department's choice. **The
 fourth is always the count the Needs attention list is about**, so a page can
@@ -916,10 +932,10 @@ Needs attention also shows:
 - **Store:** order windows still open more than an hour after they were meant
   to close.
 
-### Scheduling Admin
+### Scheduling Administration
 
-**Scheduling Admin** sits beside Training Admin and Inventory Admin in the
-Administration section. **One permission runs it all:** **scheduling.manage**
+**Scheduling Administration** sits beside Training Administration and
+Inventory Administration in the Administration section. **One permission runs it all:** **scheduling.manage**
 ("Manage schedules") opens the hub, every page behind it and its menu rows. It
 also opens the Administration section itself, so a scheduling officer with no
 other admin access still sees the section. That does not widen what anyone can
@@ -938,13 +954,14 @@ Scheduling's numbers count what officers expect:
   from then.
 - **Hours this month** counts this month only.
 
-### Inventory Admin
+### Inventory Administration
 
-The Inventory Admin hub links to the equipment-check console and the department
+The Inventory Administration hub links to the equipment-check console and the department
 store. It opens for officers who manage inventory, who create and edit
 equipment check templates (**inventory.check_manage**), or who manage the store.
-Each card still checks its own permission. The **Inventory Admin** menu row
-shows for the first two; store managers use their own **Store Admin** row.
+Each card still checks its own permission. The **Inventory Administration** menu
+row shows for the first two; store managers use their own **Department Store**
+row under Administration.
 
 ### Breadcrumbs
 
@@ -1018,6 +1035,9 @@ from, so they work the same from an emailed link or a bookmark.
 
 ## Reports
 
+<!-- video: 04-chief-07-reports.mp4 -->
+<!-- /video -->
+
 **Who can open it:** officers with **reports.view** ("View and generate
 reports"), with the **Reports & Analytics** module turned on.
 
@@ -1039,6 +1059,7 @@ now.
 | **Training Progress**                   | Training   |            | Each member's progress through their training programs and requirements                                                                                     |
 | **Annual Training Report**              | Training   | ✓          | Training hours, shift experience, calls, performance ratings and leave of absence for each member serving in the period                                     |
 | **Admin Hours Report**                  | Admin      | ✓          | Administrative hours logged by members, broken down by category                                                                                             |
+| **Event Attendance Requirements**       | Compliance | ✓          | Members' check-ins against event attendance requirements, period by period, with the events that counted                                                    |
 | **Department Overview**                 | Compliance | ✓          | Department totals for members, training, events, and open action items                                                                                      |
 | **Certification Expiration**            | Compliance |            | Every member's certifications and expiration dates, flagging expired and expiring ones                                                                      |
 | **Program Requirement Progress**        | Compliance |            | Each member's progress on training requirements through their training programs, with outstanding items and upcoming deadlines — not requirement compliance |
@@ -1159,18 +1180,37 @@ run again for an earlier period can read differently from a copy you kept.
   Report**: **By Training Type** counts completed records of current members
   only, so it adds up to **Completions**. **Department Overview**: **Total
   Hours** is shown to the quarter hour (12.75 used to read as 13).
-- **Inventory Status**: **Available** is the number on hand, and **Total
-  Qty** is on hand plus issued. Before, issued units were taken off the
-  on-hand count a second time (6 on hand with 4 issued read as 2 available),
-  and an item with none on hand read as a total of one. Retired items are no
-  longer listed. The report's low-stock count and total value still use their
-  own rules and can differ from the Inventory module's. The owner decided on
-  2026-12-16 that they will be taken from the Inventory module (RPT2-31); that
-  is not built yet.
+- _(2026-12-18)_ **Department Overview**: **Total Events** and **Total
+  Check-ins** leave out draft events as well as cancelled ones, as Event
+  Attendance does. A draft used to be counted.
+- **Inventory Status**: **Available** is the number on hand, and **Total**
+  (**Total Qty** in a download) is on hand plus issued. Before, issued units
+  were taken off the on-hand count a second time (6 on hand with 4 issued read
+  as 2 available), and an item with none on hand read as a total of one.
+  Retired items are no longer listed. _(2026-12-18)_ The report now reads
+  stock the way the Inventory module does:
+  - An item stocked in lots counts the units in its in-date lots that are not
+    recalled, so an item whose lots have all expired or been recalled reads 0.
+    Before, any item stocked in lots read 0 available, and was marked low,
+    however many units its lots held.
+  - An individual item assigned to a member reads **Assigned** 1 and
+    **Available** 0. It used to read as available.
+  - **Low Stock** follows the category's low-stock threshold, the rule
+    **Waiting for action** on **Inventory Administration** uses: a category is
+    low when its items together hold the threshold or fewer, and then every
+    item in it is marked. A category exactly at its threshold now counts. The
+    **Low Stock** card counts the items marked, not the categories. The **Low
+    Stock Alerts** card on **Pool Items** uses each item's own reorder point
+    instead, so it can give a different number.
+  - **Total Value** is each item's value times its units on hand; for a
+    medical supply that includes the in-date units aboard the apparatus. It
+    used to add each item's value once, whatever the quantity.
 - **Member Roster**: **Joined** is the member's hire date, or the day the
   account was created when no hire date is recorded. It used to be the
   account's creation date always, so an imported roster showed the import day
   for everyone.
+
+![The Inventory Status report: the Total Items, Low Stock, Assigned and Total Value cards above rows that include Bag Valve Mask, stocked in lots, and Bunker Coat, an assigned item reading Assigned 1 and Available 0](./images/08-206-inventory-status-report.png)
 
 On **Certification Expiration**, the colour of **Days Left** now follows the
 status beside it (expired, expiring soon), which uses the department's
@@ -1278,6 +1318,9 @@ the file to Drive and open it, or use **File → Import**. Sending a report
 to OneDrive is not built.
 
 #### Sending a report to Google Sheets _(2026-12-13)_
+
+<!-- video: 8dd-report-to-google-sheets-vertical.mp4 -->
+<!-- /video -->
 
 When your department's Google Workspace integration has a **Reports folder for
 Google Sheets** (set by an administrator; see
@@ -1508,6 +1551,9 @@ their own.
 
 ### Hours for Year-End Awards: the Hours Board _(2026-12-16)_
 
+<!-- video: 8bw-hours-board-vertical.mp4 -->
+<!-- /video -->
+
 For awards, a department can turn on the **Hours Board** instead of running a
 report. It is a page every member can open, ranking each member's shift,
 training and admin hours, calls, events and meetings for the year (or a half,
@@ -1525,6 +1571,9 @@ walkthrough is in
 ---
 
 ## The Dashboard for Administrators
+
+<!-- video: 04-chief-01-dashboard.mp4 -->
+<!-- /video -->
 
 The dashboard is described for everyone in
 [Getting Started](./00-getting-started.md). This section covers the parts that
@@ -1552,6 +1601,10 @@ access**:
   ("Manage budgets, fiscal years, categories, and process payments");
 - fundraising needs **fundraising.view** ("View fundraising data");
 - outreach needs permission to manage all events.
+
+The **Dues**, **Cash flow** and **Budget threshold** cards link to Finance only
+if you also hold **finance.view**. With **finance.manage** alone they show
+their figures but are not links.
 
 Asset cards show counts and links only — never facility codes, accounts,
 budgets or leases.
@@ -1672,6 +1725,9 @@ It does not show member, training or event attendance figures. For those, use
 
 ## Short Links _(2026-12-04)_
 
+<!-- video: 8cb-short-links-vertical.mp4 -->
+<!-- /video -->
+
 **Who can use it:** officers with **View the department's short links and
 their click counts** (`links.view`) read the links and their clicks; **Create,
 change and delete short links** (`links.manage`) also makes and changes them.
@@ -1734,7 +1790,7 @@ The buttons on each link are **Copy short link**, **QR code** (with
 - **Delete** asks first: "The link stops working at once, including anywhere
   it is already printed or posted, and its click history is deleted. To pause
   it instead, edit the link and switch it off." **Delete link** confirms;
-  **Keep it** backs out.
+  **Keep link** backs out.
 
 ### What a visitor sees
 
@@ -1782,6 +1838,9 @@ Every create, edit and delete is written to the audit log.
 ---
 
 ## Public Portal Configuration
+
+<!-- video: 07-secretary-07-elections.mp4 -->
+<!-- /video -->
 
 **Who can use it:** officers with **settings.manage**, with the **Public
 Information** module turned on.
@@ -1917,9 +1976,15 @@ Logbook.)_
 
 #### Previewing the website _(2026-12-10)_
 
-**Preview website** sits under **Publish the website** on the settings
-screen. It opens the website in a new browser tab, whether or not it is
-published, so you can check how it looks before the public sees it.
+<!-- video: 8cn-preview-website-vertical.mp4 -->
+<!-- /video -->
+
+**Preview website** sits under the **Publish the website** switch, at the top
+of the settings screen in the card headed "The website is set to not
+published" (or "…set to published"). The switch carries no printed label of
+its own; a screen reader announces it as **Publish the website**. It opens
+the website in a new browser tab, whether or not it is published, so you can
+check how it looks before the public sees it.
 
 - **It shows the settings as they were last saved.** Press **Save changes**
   first: while the screen has unsaved changes, the hint beside the button
@@ -1951,13 +2016,16 @@ is not served for any of them.
 
 #### The Events page _(2026-11-30)_
 
+<!-- video: 8fg-website-events-page-vertical.mp4 -->
+<!-- /video -->
+
 The Events page lists your upcoming events of four types: **public
 education**, **fundraiser**, **ceremony** and **social**. There is nothing to
 tick on each event: an event of one of those types is on the website as soon as
 it is saved, unless it is a draft or cancelled. Training, business meetings and
 every other type are never shown. Each event shows its title, when it runs (in
 the department's time zone), where, its type and its description. The home
-page shows the next three.
+page shows the next three. An event leaves both once it has started.
 
 To hold an event of a public type back, leave it a draft until you want it
 seen.
@@ -1984,11 +2052,14 @@ the page gains a **Request a visit or program** button under the list.
 
 #### The Minutes page _(2026-12-02)_
 
+<!-- video: 8ek-public-minutes-page-vertical.mp4 -->
+<!-- /video -->
+
 The Minutes page, headed **Meeting minutes**, lists the minutes your
 department has **posted publicly**, newest first, twenty to a page. Each set
 has its own page with what the public copy holds: attendance, sections,
-motions, action items, closed sessions (their reason and times only),
-election results and the adoption record.
+motions, action items, closed sessions (their reason, the authority for
+closing and the times only), election results and the adoption record.
 
 Two switches must both be on. The website's **Show the Minutes page** can
 hide minutes from the website; it cannot show any the department holds back.
@@ -2005,13 +2076,17 @@ rules there as well.
 
 #### The History pages _(2026-12-02)_
 
+<!-- video: 8el-public-history-pages-vertical.mp4 -->
+<!-- /video -->
+
 **Show the History pages** opens the website's **Our history** pages: a
 "Today in history" landing page and a page for each part of History that is
 public — the timeline, the honor roll, people, articles, events, photos,
-documents, apparatus and _(2026-12-07)_ stations. What each shows is decided in **History →
-Settings**, under its public website settings, the same switches the portal
-uses. The website's switch can hide History; it cannot show a part History
-has off. While History has no part on, this section says so.
+documents, apparatus and _(2026-12-07)_ stations. What each shows is decided
+in **History → Titles, lists and clearance → Public website**, the same
+switches the portal uses. The website does not need the Public Portal to be on
+_(2026-12-19)_. The website's switch can hide History; it cannot show a part
+History has off. While History has no part on, this section says so.
 
 Only each record's cleared public copy is shown. A draft, a withdrawn
 record, a member-only field or an edit still on the clearance list never
@@ -2020,6 +2095,9 @@ reaches the website. Recordings and films are listed but not played.
 ![The public Our history page shows a station anniversary and links to the timeline, honor roll and photos](./images/08-145-public-website-history.png)
 
 #### The Support page _(2026-12-02)_
+
+<!-- video: 8ck-support-page-vertical.mp4 -->
+<!-- /video -->
 
 1. Turn on **Show the Support page**.
 2. Type the **Support text**: what gifts pay for, and any other way to give.
@@ -2089,8 +2167,13 @@ found", and it drops out of the sitemap. See
 
 #### The Join page _(2026-11-30)_
 
+<!-- video: 8fl-website-join-page-vertical.mp4 -->
+<!-- /video -->
+
 1. Turn on **Show the Join page**.
-2. Type the **Join text**: who can join, what is expected, how to start.
+2. Type the **Join text**: who can join, what is expected, how to start. It
+   is optional; with no text and no form, the page says details will be posted
+   soon.
 3. Optionally choose a **Membership interest form**. The page then shows a
    **Tell us you are interested** button that opens the form.
 4. Press **Save changes**.
@@ -2105,14 +2188,17 @@ keeps applications on file or says applications are closed; the Join page
 itself does not change. See
 [Pausing Recruitment](./15-prospective-members.md#pausing-recruitment-2026-12-04).
 
-**About the two form pickers.** They offer only forms that are published and
-public. A public form opens at the address members sign in at, so linking one
+**About the two form pickers.** They offer only your own forms that are published
+and public — not the starter templates themselves. A public form opens at the address members sign in at, so linking one
 makes that address public; the hint under each picker says so. When the Forms
 module is off, or the members' address is not a web address the public can
 reach, the pickers are greyed out and say no form can be linked right now. A
 form that is later unpublished or made private simply loses its button.
 
 #### News posts _(2026-11-30)_
+
+<!-- video: 8fj-website-news-posts-vertical.mp4 -->
+<!-- /video -->
 
 1. Turn on **Show the News page** and press **Save changes**.
 2. Select **Write and manage posts**. The **Website News** page opens.
@@ -2184,6 +2270,9 @@ has no **Preview** button; see it on the website, or in **Preview website**.
 
 #### The website's address _(2026-11-30)_
 
+<!-- video: 8fp-website-address-vertical.mp4 -->
+<!-- /video -->
+
 The Logbook cannot tell what address the public uses to reach the website.
 Once whoever runs the server has pointed your public address at it, type that
 address into **Website address** (for example `https://www.yourdepartment.org`,
@@ -2224,6 +2313,9 @@ page is off, there is no feed and no link to one.
 
 ## Integrations
 
+<!-- video: 03-admin-06-integrations.mp4 -->
+<!-- /video -->
+
 **Who can open it:** officers with **settings.manage**, with the **External
 Integrations** module turned on.
 
@@ -2245,6 +2337,9 @@ Admin hours are the time members log for administrative work — meetings,
 paperwork, station duties — by clocking in and out against a category.
 
 ### My Admin Hours
+
+<!-- video: 8bc-hours-resubmit-vertical.mp4 -->
+<!-- /video -->
 
 Every member's **My Admin Hours** page shows **their own hours only** — even
 for officers who can manage everyone's hours. It has:
@@ -2300,6 +2395,9 @@ Elsewhere, a line says which of the two is missing, **Tap Tag** does not
 appear, and the QR code still works.
 
 ### Hours from a member's own physical _(2026-12-07)_
+
+<!-- video: 8dl-hours-for-your-physical-vertical.mp4 -->
+<!-- /video -->
 
 If your department wants members credited for time at their physicals, open
 **Administration → Members → Medical Screening → Info Page** and choose a
@@ -2399,6 +2497,8 @@ the tab shows the error with **Try again**.
 
 **Reviewing entries on Pending Review** _(2026-12-06)_:
 
+- Each entry has **Edit**, **Approve** and **Deny**. **Deny** opens a **Reason
+  for rejecting** box; select **Deny** again to send it, or **Cancel**.
 - After you approve, reject, edit or bulk-approve, the list stays on the page
   you were on, with your filters. Before, it jumped back to page 1. If the
   page is now empty, it steps back one page.
@@ -2441,7 +2541,7 @@ greyed out while an ending is being sent, so it cannot be sent twice.
 > | **Clock Out** fails and the clocked-in card goes away                       | _(2026-11-28)_ The session had already been ended by an officer, the 30-minute check or another device. The card clears itself and your entry is in the list                                                                                                                               |
 > | "That session had already ended, so there was nothing to clock out."        | _(2026-12-01)_ The same case on a category's QR or NFC clock-in page. The page checks what is still running and offers **Clock In** again. Before, every later **Clock Out** was refused until you reloaded                                                                                |
 > | The **Categories** tab says "The categories could not be loaded."           | _(2026-12-01)_ Select **Try again**. The tab no longer offers **Load Default Categories** after a failed load: that button matches by name, so it would re-create every default your department had renamed                                                                                |
-> | **Reject** opens with a reason already typed                                | It no longer does _(2026-12-01)_. Each entry's rejection starts empty, so a reason typed for one member cannot be filed against the next                                                                                                                                                   |
+> | **Deny** opens with a reason already typed                                  | It no longer does _(2026-12-01)_. Each entry's rejection starts empty, so a reason typed for one member cannot be filed against the next                                                                                                                                                   |
 
 ---
 
@@ -2511,6 +2611,9 @@ own notification settings, see
 
 ### The notifications inbox
 
+<!-- video: 07-secretary-10-prompts-clear.mp4 -->
+<!-- /video -->
+
 The bell in the top bar and the **Notifications** link in the side menu show
 how many notifications you have not read. The count updates on its own while
 the tab is open, pauses while the tab is hidden, and refreshes as soon as you
@@ -2534,6 +2637,14 @@ Unread ones keep both.
 ![Notifications inbox with the mark-all-as-read action](./images/08-33-notifications-inbox.png)
 
 ![The notifications inbox with its Show read checkbox, unread count and Load more button](./images/08-63-inbox-show-read.png)
+
+**A prompt to act clears itself once the action is done.** Approving or
+rejecting a training submission, validating a shift's or an event's
+attendance, and deciding an attendance waiver or petition each archive the
+in-app prompts about **that one item**, for every officer who received them.
+Prompts about other items, and unrelated notifications such as event
+reminders, stay where they are. Several prompts of the same kind fold into one
+stack ("2 training submissions awaiting approval"); open it to see each.
 
 ### Notification Channel Filter
 
@@ -2581,6 +2692,9 @@ Open **Administration > Organization Settings > Organization** and choose
 see the [Email Deliverability Guide](../EMAIL_DELIVERABILITY.md).
 
 ### The email link address
+
+<!-- video: 8aw-email-links-vertical.mp4 -->
+<!-- /video -->
 
 **Changing it needs:** **system.manage_link_domain** ("Change the address links
 in outgoing email use"). Only the IT Manager has it by default, through full
@@ -2648,6 +2762,12 @@ template editor; it uses whatever platform is saved here.
 ![Email configuration with the sending platform and credentials](./images/08-38-email-configuration.png)
 
 #### Gmail and Microsoft 365
+
+<!-- video: 03-admin-18-email-methods.mp4 -->
+<!-- /video -->
+
+<!-- video: 03-admin-20-microsoft-365.mp4 -->
+<!-- /video -->
 
 **Gmail** and **Microsoft 365** with **App Password** need only the From
 address and an app password. The server address, port and encryption come from a
@@ -2744,6 +2864,9 @@ your provider sits underneath it.
 
 #### Cloudflare
 
+<!-- video: 03-admin-18-email-methods.mp4 -->
+<!-- /video -->
+
 Choose **Cloudflare**, then enter:
 
 - **Account ID** — the 32-character code (letters a–f and digits) from your
@@ -2786,6 +2909,9 @@ server's own configuration.
 ---
 
 ## Email Templates
+
+<!-- video: 07-secretary-08-email-templates.mp4 -->
+<!-- /video -->
 
 **Who can open it:** officers with **settings.manage**.
 
@@ -2996,6 +3122,9 @@ cannot be reset.
 
 #### Previous version (wording from before the redesign)
 
+<!-- video: 8av-old-wording-vertical.mp4 -->
+<!-- /video -->
+
 When every template moved to the current design, each template's earlier
 wording was saved first, including templates your department had edited. To
 bring your wording back:
@@ -3065,6 +3194,9 @@ button reports the failure and the reason instead of claiming success.
 
 ### Light and dark mode _(2026-12-13)_
 
+<!-- video: 8bz-dark-mode-email-vertical.mp4 -->
+<!-- /video -->
+
 The **Footers** tab opens with a **Light and dark mode** card. It decides how
 every email your department sends looks in a mail app set to dark mode:
 
@@ -3075,10 +3207,12 @@ every email your department sends looks in a mail app set to dark mode:
 
 - The choice saves as soon as you pick it ("Email appearance saved"); there is
   no **Save** button.
-- Changing it needs **settings.manage** or **organization.update_settings**.
-  Without either, the choices are shown greyed out.
+- Changing it needs **settings.manage**, which the Email Templates page
+  itself requires, so anyone who can open the page can change it.
 - It applies to every email, test sends and the template preview included.
-  Under **Always light** the preview has no **Light** / **Dark** switch.
+  Under **Always light** the preview has no **Light** / **Dark** switch. An
+  open template's preview renders again as soon as the choice saves, so you
+  do not need to press **Refresh** to see it _(2026-12-19)_.
 - Gmail's apps and older Outlook recolour mail themselves, whichever you
   choose. The card says so.
 - Each change is recorded in the audit log as `email_appearance_updated`, with
@@ -3090,6 +3224,9 @@ member's browser, and the server sending a reminder never sees it.
 ![Email Templates Footers tab with Follow the reader's device selected above Always light and the footer library](./images/08-186-email-appearance-card.png)
 
 ### Email footers
+
+<!-- video: 8aa-email-footer-vertical.mp4 -->
+<!-- /video -->
 
 Each template ends with a footer chosen from a **library your department edits
 once**. Three footers are built in, so you can speak differently to different
@@ -3182,6 +3319,9 @@ addresses.
 
 ### Signing notices with an officer's name
 
+<!-- video: 8w-officer-signature-vertical.mp4 -->
+<!-- /video -->
+
 A notice sent by a clerk — or by an automatic nightly job — can carry the name
 of the officer it should come from. For each office, four variables work in
 any template:
@@ -3224,6 +3364,9 @@ See [Department Officers](../DEPARTMENT_OFFICERS.md) for the full list of
 variables.
 
 ### Department Store templates
+
+<!-- video: 13m-rewrite-store-email-vertical.mp4 -->
+<!-- /video -->
 
 If your department uses the **Department Store** module, ten more templates
 appear, all named **Store —**. They are the store's emails: order confirmations,
@@ -3278,6 +3421,9 @@ show whichever version is in use, so edit here, then check there.
 
 ### The Recipients tab _(2026-12-11)_
 
+<!-- video: 03-admin-19-recipients.mp4 -->
+<!-- /video -->
+
 **Who can open it:** officers with **settings.manage**, like the rest of Email
 Templates.
 
@@ -3323,15 +3469,18 @@ What it counts:
 - **The weekly security report and the admin-only folder digest** are counted
   _(2026-12-13)_. They are now sent with your department's own mail settings
   and appear in History; before, they were missing from both.
-- **Evaluation, medical screening and leave messages** are counted in the
-  totals but show no names, positions or subjects: "Recipients are not shown
-  for evaluation, medical screening and leave messages."
+- **Evaluation, medical screening, leave and waiver messages** are counted in
+  the totals but show no names, positions or subjects: "Recipients are not
+  shown for evaluation, medical screening, leave and waiver messages."
 - **A position** is credited only with what was sent while each member held
   it, including messages sent to them as an ordinary member. The report
   shows who received a message, not why.
-- **In-app subject lines** are shown only to an officer who also has the
-  **Manage Notifications** permission. Without it the page says the subject
-  lines are left out.
+- **In-app subject lines** are listed only for notifications whose subject is
+  fixed wording, a count or a date, such as shift and stock reminders. Where a
+  subject can name a member or quote a record (an archived member, an action
+  item, a training submission), the notification still shows its count,
+  recipients and positions, and reads "Subject lines are not shown for this
+  notification because they can name a member or quote a record."
 
 Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 
@@ -3462,6 +3611,9 @@ where.
 
 ### Exporting the audit log _(2026-12-13)_
 
+<!-- video: 8cz-export-audit-log-vertical.mp4 -->
+<!-- /video -->
+
 **Who sees it:** officers with **audit.export** ("Export audit logs") as well
 as **audit.view**. Without it the button is not shown.
 
@@ -3508,6 +3660,9 @@ Things to know:
 ---
 
 ## Error Monitoring
+
+<!-- video: 03-admin-07-monitoring.mp4 -->
+<!-- /video -->
 
 **Who can open it:** officers with **settings.manage**. Reading the list also
 needs **audit.view**; an officer without it sees only "Could not load error
@@ -3605,6 +3760,9 @@ Some background jobs still report only to the server's own log. See
 
 ## Privacy, Retention & Data Rights
 
+<!-- video: 03-admin-09-privacy.mp4 -->
+<!-- /video -->
+
 The full walkthrough, including what members see, is in
 [Privacy & Your Data](./17-privacy-data-rights.md). This is the administrator's
 summary.
@@ -3665,6 +3823,9 @@ kept elsewhere survives everything being deleted. Ask whoever runs your server.
 
 ## Security and Compliance
 
+<!-- video: 03-admin-04-security.mp4 -->
+<!-- /video -->
+
 Most of the controls in this section are set by **whoever runs the server**,
 not on a screen in The Logbook. They are described here so you know what
 members will meet. The operator's reference is
@@ -3710,6 +3871,9 @@ email means the scheduler or mail is broken, not that the week was calm.
 ![The same Security Report settings once a member holds the IT Manager position: the recipient line names them and the administrator notice is gone](./images/08-115-security-report-it-manager.png)
 
 ### Too many sign-in attempts
+
+<!-- video: 03-admin-14-brute-force.mp4 -->
+<!-- /video -->
 
 Sign-in, registration, password reset and staying signed in are each limited to
 a few attempts in a short time from one place. When a member hits the limit,
@@ -4018,6 +4182,9 @@ immediately. The version published now is archived, not deleted."
 
 ## Governance: Organizational Chart
 
+<!-- video: 8am-org-chart-vertical.mp4 -->
+<!-- /video -->
+
 **Where:** **Governance → Org Chart**. **Reading:** every signed-in member.
 **Editing:** officers with **orgchart.manage** ("Maintain the department
 organizational chart") or **settings.manage**.
@@ -4075,6 +4242,9 @@ top seat and work down.
 ---
 
 ## Testing Checklist Module
+
+<!-- video: 8ao-testing-module-vertical.mp4 -->
+<!-- /video -->
 
 **Module:** Testing Checklist (an Additional Module, **off by default**).
 **Who:** officers with **settings.manage**.
@@ -4136,11 +4306,14 @@ blocked), and `n` jumps to the next page with no mark.
 
 ## Compliance Settings
 
+<!-- video: 16-compliance-02-configure.mp4 -->
+<!-- /video -->
+
 **Who can open it:** officers with **settings.manage** or **compliance.manage**
 ("Manage compliance records"), with the Training module turned on. Generating a
 report on demand also needs permission to manage training.
 
-_(2026-11-04)_ Open **Training Admin → Settings & Data → Compliance Settings**
+_(2026-11-04)_ Open **Training Administration → Settings & Data → Compliance Settings**
 and select **Open compliance settings**. **Compliance Settings** is listed only
 for officers who hold **settings.manage** or **compliance.manage**; a training
 officer without either does not see it. The **Configure** button at the top of
@@ -4220,6 +4393,12 @@ Profiles let different groups be held to different standards.
      standing or percentage, and no reminders are sent. Ticking a requirement
      Required takes it out of this list;
    - **Required Admin Hours** — admin-hours categories and the hours required.
+   - **Required Event Attendance** — events of chosen types or categories a
+     member must check in to each period ("3 community outreach events a
+     year"), the period and the day it starts, and how a member who joins
+     during the period is treated: no reduction, scaled by the time left, or
+     a fixed percentage. Members see their count and the events that counted
+     on their profile.
 3. Save.
 
 ![A new compliance profile being filled in: Priority 10 with the amber warning that Line Officers also has priority 10 and which profile grades a member who matches both, and the Required and Optional requirement lists with one ticked in each](./images/08-124-profile-priority-tie-warning.png)
@@ -4587,7 +4766,7 @@ them in **Facilities** and **Apparatus**:
 ### Step 6: Set Up Training Requirements
 
 With the Training Officer, Steve adds the state's training requirements in
-Training Admin (see [Training](./02-training.md)):
+Training Administration (see [Training](./02-training.md)):
 
 | Requirement                | What it asks for        | How often           |
 | -------------------------- | ----------------------- | ------------------- |
@@ -4608,7 +4787,7 @@ Steve works through the rest of the checklist:
   settings, and a rule only switches one off, so he adds none.
 - **Email** — he sets up the department's email in **Settings → Email**,
   selects **Test Connection**, then sends himself a test from Email Templates.
-- **Shift templates** — in **Scheduling Admin → Planning → Templates** he builds
+- **Shift templates** — in **Scheduling Administration → Planning → Templates** he builds
   the templates for the 24/48 rotation.
 - **Documents** — he checks the folders and adds "Mutual Aid Agreements" and
   "Budget".
@@ -4649,7 +4828,7 @@ spreadsheet import did most of the data entry.
 | Equipment Check Reports are missing                                                                                                                                                            | You need **inventory.check_view** ("View equipment check templates and results") and the Inventory module. At least one check must have been submitted                                                                                                                             |
 | A dialog will not close                                                                                                                                                                        | Dialogs close with **Escape** or their close button (✕), not by selecting outside them. This stops a stray tap from throwing away what you typed                                                                                                                                   |
 | Times show in the wrong timezone                                                                                                                                                               | Check **Settings → Organization → Profile → Timezone**                                                                                                                                                                                                                             |
-| A scheduling admin bookmark opens the dashboard                                                                                                                                                | Scheduling setup pages are under **Administration > Scheduling Admin**. Open them from there and update the bookmark                                                                                                                                                               |
+| A scheduling admin bookmark opens the dashboard                                                                                                                                                | Scheduling setup pages are under **Administration > Scheduling Administration**. Open them from there and update the bookmark                                                                                                                                                      |
 
 ---
 
@@ -4664,7 +4843,7 @@ have moved, been renamed or work differently.
   Administration → Settings**, not Organization Settings. Old links still arrive
   at them.
 - **Scheduling setup** — settings, templates, patterns, reports, platoons and
-  qualifications — is under **Administration → Scheduling Admin**. Old addresses
+  qualifications — is under **Administration → Scheduling Administration**. Old addresses
   for those pages open the dashboard instead of an error. Open them from the menu
   and update the link.
 - **"Analytics"** in Organization Settings is **QR Code Analytics**. It shows

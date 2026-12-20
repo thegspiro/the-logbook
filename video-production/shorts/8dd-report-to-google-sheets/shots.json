@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DD",
+  "title": "Send a Report to Google Sheets",
+  "callout": "Reports → Generate Report → Google Sheets",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Need a report in a spreadsheet the whole crew can open? Once an administrator sets a reports folder on the Google Workspace integration, reports can go straight to Google Sheets.",
+      "caption": "Reports → Google Sheets"
+    },
+    {
+      "id": "open",
+      "say": "Generate the Member Roster. After CSV, Excel and PDF, there is a Google Sheets button.",
+      "speak": "Generate the Member Roster. After C S V, Excel and P D F, there is a Google Sheets button.",
+      "caption": "CSV · Excel · PDF · Google Sheets"
+    },
+    {
+      "id": "send",
+      "say": "Tap it. Nothing downloads. The report goes to the department's shared drive as a sheet, named after the report and the date.",
+      "caption": "Saved to the department's Google Drive"
+    },
+    {
+      "id": "link",
+      "say": "Open the sheet appears beside the buttons. It opens the sheet in a new tab.",
+      "caption": "Open the sheet"
+    },
+    {
+      "id": "drive",
+      "say": "Anyone with access to that shared drive can read the sheet, whatever they can see here. Send only what they may see.",
+      "caption": "The drive's members can read it"
+    },
+    {
+      "id": "again",
+      "say": "Each tap makes a new sheet, and each one is recorded in the audit log. If an error shows, check the folder before you try again.",
+      "caption": "One tap, one new sheet"
+    }
+  ]
+}

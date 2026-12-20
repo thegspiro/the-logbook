@@ -191,3 +191,33 @@ class TestExpenseReportScoping:
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+class TestEventRequirementsReportGate:
+    """The event count endpoints serve compliance.view or compliance.manage,
+    and manage does not imply view, so the report takes either."""
+
+    @pytest.mark.parametrize("held", ["compliance.view", "compliance.manage"])
+    def test_either_compliance_permission_opens_it(self, held):
+        user = SimpleNamespace()
+        with patch.object(
+            reports_ep, "user_has_permission", side_effect=lambda _u, p: p == held
+        ):
+            reports_ep._enforce_report_pii_permission(user, "event_requirements")
+
+    def test_neither_is_refused(self):
+        user = SimpleNamespace()
+        with patch.object(reports_ep, "user_has_permission", return_value=False):
+            with pytest.raises(HTTPException) as exc:
+                reports_ep._enforce_report_pii_permission(user, "event_requirements")
+        assert exc.value.status_code == 403
+
+    def test_scheduled_sends_take_the_same_permissions(self):
+        from app.services.saved_report_schedule import report_read_permissions
+
+        assert report_read_permissions("event_requirements") == (
+            "compliance.view",
+            "compliance.manage",
+        )
+        assert report_read_permissions("member_roster") == ("members.view",)
+        assert report_read_permissions("event_attendance") == ()

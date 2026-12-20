@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EI",
+  "title": "Donor Names Waiting for Review",
+  "callout": "Campaigns → names to review",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A donor's name waits for review before your public website shows it. The Campaigns page says how many are waiting, and in how many campaigns.",
+      "caption": "3 donor names are waiting for review"
+    },
+    {
+      "id": "badge",
+      "say": "Each of those campaigns has a badge beside its Public website button, like two names to review.",
+      "caption": "Beside Public website: 2 names to review"
+    },
+    {
+      "id": "review",
+      "say": "Open Public website, and the names are listed under Names to review, each waiting for a decision.",
+      "caption": "Names to review"
+    },
+    {
+      "id": "approve",
+      "say": "Approve a name, and the decision is saved as soon as you make it.",
+      "caption": "Saved as soon as you decide"
+    },
+    {
+      "id": "drops",
+      "say": "Close the dialog, and the count has dropped: one name left on this campaign.",
+      "caption": "The count drops: 1 name to review"
+    },
+    {
+      "id": "email",
+      "say": "Once a day, fundraising managers also get an email with the count on each campaign. It never names a donor.",
+      "caption": "Daily email: counts, never a donor's name"
+    },
+    {
+      "id": "repeat",
+      "say": "It is sent only when something new is waiting, so an unchanged backlog is not repeated. It is part of Grants and fundraising reminders.",
+      "caption": "Email preferences → Grants and fundraising reminders"
+    }
+  ]
+}

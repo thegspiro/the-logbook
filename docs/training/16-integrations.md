@@ -9,7 +9,7 @@ is switched on and managed from one page.
 |                     |                                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------- |
 | **Who this is for** | Administrators and IT officers who set up integrations. Training officers, for training providers |
-| **What you need**   | A position that can manage organization settings and third-party integrations                     |
+| **What you need**   | A position that can manage third-party integrations                                               |
 | **Essential path**  | About 30 minutes: the overview, connecting, and the integrations your department uses             |
 | **Full guide**      | About 2 hours                                                                                     |
 | **Last verified**   | 2026-10-14                                                                                        |
@@ -52,18 +52,27 @@ Most members never open this page. The parts a member may meet are the
 
 ## Integrations Overview
 
+<!-- video: 03-admin-06-integrations.mp4 -->
+<!-- /video -->
+
 Open **Administration → Forms & Comms → Integrations**. The menu entry appears
 only when the Integrations module is turned on for your department.
 
 Who can do what:
 
-| To                                    | You need a position with                     |
-| ------------------------------------- | -------------------------------------------- |
-| Open the Integrations page            | **Full settings and admin management**       |
-| Connect, change, test or disconnect   | **Manage third-party integrations** as well  |
-| Issue Claude service keys and clients | **Issue and revoke Claude MCP service keys** |
+| To                                                                          | You need a position with                                                                   |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Open the Integrations page and connect, change, test or disconnect services | **Manage third-party integrations**                                                        |
+| Open an integration's detail page (health, run history, **Retry Sync**)     | **Manage third-party integrations**                                                        |
+| Issue Claude service keys and clients                                       | **Issue and revoke Claude MCP service keys** (this alone also opens the Integrations page) |
 
-These are the names the Role Management screen shows.
+These are the names the Role Management screen shows. **Full settings and
+admin management** no longer opens the Integrations page by itself. Someone
+who holds only **Issue and revoke Claude MCP service keys** sees the Claude
+service key panel on the page, and not the list of integrations or their
+settings.
+
+![Integrations as a member who holds only Issue and revoke Claude MCP service keys: one Claude (MCP) card and the Claude (MCP) service key panel open beneath it, with no other integration cards](./images/16-39-integrations-key-manager-only.png)
 
 The page shows:
 
@@ -243,6 +252,9 @@ again.
 ![Salesforce settings on a connected card: the Instance URL and Environment shown read-only with the note to disconnect and connect again to change org, Contact Matching, the Re-authorize with Salesforce button, the Client ID, Client Secret and Refresh Token boxes with notes that blank keeps what is saved, Sync Direction, the two tick boxes, and the notice that saved settings apply from the next sync](./images/16-29-salesforce-settings.png)
 
 ### Choose an Authentication Method
+
+<!-- video: 03-admin-17-salesforce.mp4 -->
+<!-- /video -->
 
 **Interactive (best when an administrator manages Salesforce):** select
 **Connect with Salesforce**. You are sent to Salesforce to allow access, then
@@ -1101,6 +1113,9 @@ delivery and whether it worked.
 
 ## Historical Data Import
 
+<!-- video: 03-admin-16-historical-import.mp4 -->
+<!-- /video -->
+
 **Integrations → Historical Data Import** brings in the hours members logged in
 the system the department used before The Logbook: shifts on a unit, on-call
 (recall) time, training and administrative hours, from one CSV export (up to
@@ -1115,8 +1130,9 @@ the system the department used before The Logbook: shifts on a unit, on-call
    as `2445` roll to the next day. The **Imported by** column says which step
    below takes each kind of row.
 4. **3. Shifts and on-call time.** **Send to shift review** turns shift and
-   on-call rows into monthly review batches in the shift history import,
-   where you match members, units and crews and commit.
+   on-call rows into review batches in the shift history import — whole
+   months, packed to about 5,000 rows a batch — where you match members,
+   units and crews and commit.
 5. **4. Administrative hours.** **Set up administrative hours**, choose each
    row's category, and import. Entries arrive approved and marked _Imported_.
 6. **5. Training** _(2026-11-04)_. See [Importing training](#importing-training)
@@ -1611,6 +1627,9 @@ tag written again.
 
 ### Looking after every card at once _(2026-10-24)_
 
+<!-- video: 8ey-managing-id-cards-vertical.mp4 -->
+<!-- /video -->
+
 **Members Admin → Member ID cards** lists every card, who has none, cards still
 held by former members, unused cards, and every tap, with a tap-log retention
 setting (24 months by default). Cards stop by themselves when a member becomes
@@ -1624,7 +1643,7 @@ event page: see
 
 ## Training Provider Integrations
 
-Training providers are set up in **Training Admin > Settings & Data >
+Training providers are set up in **Training Administration > Settings & Data >
 Integrations**, on
 the **External Training Integrations** screen. That is separate from the
 Integrations page. See
@@ -1869,6 +1888,9 @@ own page repeats them.
 ---
 
 ## Claude (MCP) — asking questions of your Logbook
+
+<!-- video: 03-admin-13-claude.mp4 -->
+<!-- /video -->
 
 **Claude (MCP)** lets Claude answer questions about your department's Logbook.
 It works with Claude Code, Claude Desktop and claude.ai. MCP stands for Model
@@ -2261,7 +2283,11 @@ work differently from what they describe.
   button; connect first, then select **Test** on the card.
 - **Training provider integrations are under Settings & Data.** Older notes
   say **Training Admin > Setup > Integrations**. There is no Setup area in
-  Training Admin any more.
+  Training Administration any more.
+- **Opening Integrations needs the integrations permission.** Older notes say
+  the page needs full settings access. It now needs **Manage third-party
+  integrations**, or **Issue and revoke Claude MCP service keys** for the
+  service key panel only.
 - **NFC ID Cards is something you switch on.** A department that has not
   activated it has no ID Cards section and no check-in station.
 - **An older Target Solutions setup may need entering again.** Older versions

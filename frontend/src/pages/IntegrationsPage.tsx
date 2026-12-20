@@ -3250,8 +3250,9 @@ const IntegrationsPage: React.FC = () => {
                 )}
 
                 <p className="text-theme-text-muted text-xs">
-                  With automatic sync on, members, training and events are also pushed every 30 minutes when sync
-                  direction is &quot;Push&quot; or &quot;Bidirectional&quot;.
+                  With automatic sync on, a sync also runs every 30 minutes in the sync direction: &quot;Push&quot;
+                  sends members, training and events, &quot;Pull&quot; applies Contacts changed since the last sync to
+                  members, and &quot;Bidirectional&quot; does both.
                 </p>
               </div>
 

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EM",
+  "title": "When an Applicant's Physicals Link Stops Working",
+  "callout": "Their own link · 90 days",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "An applicant can't sign in, so the link in their screening email opens their own copy of the Physicals page.",
+      "caption": "The applicant's own Physicals page"
+    },
+    {
+      "id": "forms",
+      "say": "The same office and instructions. Forms download straight from the page, and there's no Edit this page button.",
+      "caption": "Forms download · nothing to edit"
+    },
+    {
+      "id": "personal",
+      "say": "The link is personal. It names your department and that applicant, and it works for 90 days from the email.",
+      "caption": "Personal, for 90 days"
+    },
+    {
+      "id": "unavailable",
+      "say": "If the page can't load, because of a network or server problem, it says Page Unavailable.",
+      "caption": "Network or server problem"
+    },
+    {
+      "id": "retry",
+      "say": "Tap Try again, and the page comes back. A working link is never called dead.",
+      "caption": "Try again"
+    },
+    {
+      "id": "gone",
+      "say": "But once the applicant leaves the pipeline, or Medical Screening is turned off, the link stops working at once.",
+      "caption": "Left the pipeline, or module off"
+    },
+    {
+      "id": "same",
+      "say": "Every reason shows the same Link No Longer Active page. For an applicant still in the pipeline, a new appointment sends a fresh link.",
+      "caption": "Still applying? A new appointment, a new link"
+    }
+  ]
+}

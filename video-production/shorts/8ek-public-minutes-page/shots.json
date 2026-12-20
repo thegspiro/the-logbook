@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EK",
+  "title": "Put Your Minutes on the Website",
+  "callout": "Public Website → Minutes page",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want your meeting minutes on the department's website? In Public Website settings, turn on Show the Minutes page.",
+      "caption": "Public Website → Show the Minutes page"
+    },
+    {
+      "id": "note",
+      "say": "A note says the department does not post its minutes publicly, so the page stays off whatever this switch says. Save changes anyway.",
+      "caption": "Not posted publicly → no page"
+    },
+    {
+      "id": "posting",
+      "say": "That choice lives in Minutes Settings, under Publishing. Tick Also post a public copy on the public minutes page.",
+      "caption": "Minutes Settings → Publishing"
+    },
+    {
+      "id": "save",
+      "say": "Press Save. Back in Public Website settings, the note is gone, because both switches are now on.",
+      "caption": "Both switches on"
+    },
+    {
+      "id": "list",
+      "say": "Visitors now find Meeting minutes, newest meeting first. One set here is marked as being corrected.",
+      "caption": "Meeting minutes, newest first"
+    },
+    {
+      "id": "set",
+      "say": "Each set has its own page: attendance, the sections, then motions and action items.",
+      "caption": "Attendance, sections, motions"
+    },
+    {
+      "id": "closed",
+      "say": "Closed sessions show only their reason, authority and times. Then come election results and the adoption record.",
+      "caption": "Closed sessions: reason, authority, times"
+    }
+  ]
+}

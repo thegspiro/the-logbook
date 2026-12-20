@@ -1,5 +1,8 @@
 # Membership Management
 
+<!-- video: 07-secretary-05-roster.mp4 -->
+<!-- /video -->
+
 The Membership part of The Logbook holds your department's member list and
 each member's profile. It also covers applicants, member status, leave,
 waivers, membership tiers and ID cards — everything from the day someone
@@ -58,15 +61,19 @@ _member class_, _membership status_, _position_, _rank_ and _waiver_.
 
 ## Member Directory
 
+<!-- video: 6-member-06-documents.mp4 -->
+<!-- /video -->
+
 Select **Members** in the menu to see your department's roster. Every member
 can open it.
 
-What you see depends on who you are:
+The page is headed **Members** for everyone. What you see depends on who you
+are:
 
-| You are…                          | The page is called        | You see                                                                                                     |
-| --------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| A member                          | **Member Directory**      | Name, rank, membership number, status, and the contact details your department and each member allow        |
-| An officer who can manage members | **Membership Management** | All of the above, plus each member's username, a **Hire Date** column, an **Actions** column and **Export** |
+| You are…                          | You see                                                                                                     |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| A member                          | Name, rank, membership number, status, and the contact details your department and each member allow        |
+| An officer who can manage members | All of the above, plus each member's username, a **Hire Date** column, an **Actions** column and **Export** |
 
 Everyone gets the status counters at the top, search, the status filter and
 page controls.
@@ -206,6 +213,9 @@ every field.
 
 ### Scan Member ID
 
+<!-- video: 03-admin-11-scanner.mp4 -->
+<!-- /video -->
+
 **Scan Member ID** looks a member up from their badge. It lives under
 **Members** in the **Administration** section of the menu. It is not part of
 the ordinary **Members** link, which is the directory.
@@ -327,10 +337,15 @@ only, so they look the same on a black-only ribbon as on a colour one.
 
 ### Managing NFC ID Cards for the Department _(2026-10-25)_
 
-If your department issues NFC ID cards, **Members → Member ID Cards**
-(`/members/admin/id-cards`) is the one page for all of them. It needs the
-**Manage ID cards** permission alone, so a card clerk who cannot edit the
-roster can still use it. When NFC ID cards are off, the page says so at the
+<!-- video: 8ey-managing-id-cards-vertical.mp4 -->
+<!-- /video -->
+
+If your department issues NFC ID cards, **ID Cards** under **Members** in the
+Administration menu (`/members/admin/id-cards`, also the **Member ID cards**
+button on Members Administration) is the one page for all of them. It needs
+the **Manage ID cards** permission alone, so a card clerk who cannot edit the
+roster can still use it, and finds it in the menu _(2026-12-19: before this
+the menu entry was hidden from a clerk with no other members permission)_. When NFC ID cards are off, the page says so at the
 top and tells you where to turn them on.
 
 | Tab          | What it is for                                                                                                                                                                                   |
@@ -340,8 +355,9 @@ top and tells you where to turn them on.
 | **Tap log**  | Every tap at a station or room kiosk, including refusals. Filter it, page through it, or download it as a CSV. A card the system does not know is kept only as an unreadable hash.               |
 | **Settings** | How long taps are kept. The default is 24 months; you can choose 3 to 84. Older taps are deleted each night.                                                                                     |
 
-When a member moves to a status whose taps are already refused (for example
-retired or dropped), their active cards are suspended automatically and marked
+When a member moves to a status whose taps are already refused (inactive,
+suspended, dropped or archived — not retired or on leave, whose cards keep
+working), their active cards are suspended automatically and marked
 as suspended by the system. If the member returns, only those cards come back;
 a card an officer suspended or reported lost stays that way.
 
@@ -349,6 +365,9 @@ a card an officer suspended or reported lost stays that way.
 > tab. See [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 ### Badge Codes
+
+<!-- video: 8bo-new-badge-code-vertical.mp4 -->
+<!-- /video -->
 
 Every badge carries a **badge code**, such as `MB-7KQ2W9HXRT`. That includes
 the printed card, the sticker label and the digital ID card on a member's
@@ -405,6 +424,9 @@ after that date. If none of your current certificates expires, no date shows.
 ---
 
 ## Member Profiles
+
+<!-- video: 04-chief-04-members.mp4 -->
+<!-- /video -->
 
 Select any member in the directory to open their profile.
 
@@ -518,13 +540,19 @@ A supervisor is also emailed when a member of their crew asks for time off, and
 can approve or deny the request from Scheduling's requests list alongside the
 scheduling officers. See [Scheduling](./03-scheduling.md).
 
-**Reporting Lines** _(2026-12-16)_. Officers who can manage members can see
-the whole picture at **Administration > Members > Reporting Lines**
-(`/members/admin/reporting-lines`), also reached from **Reporting lines** on
-the Members admin page. It is drawn from each member's **Reports To** as of
+**Reporting Lines** _(2026-12-16)_
+
+<!-- video: 8ch-reporting-lines-vertical.mp4 -->
+<!-- /video -->
+
+Officers who can manage members can see the whole picture at
+**Administration > Members > Reporting Lines**
+(`/members/admin/reporting-lines`), also reached from the **Reporting lines** icon
+button (a small chart, beside the scanner icon under the title) on the Members
+admin page. It is drawn from each member's **Reports To** as of
 today, counting only current (Active or Probationary) members:
 
-- A line opening sentence: "As of (date): _N_ members report to someone, in
+- An opening sentence: "As of (date): _N_ members report to someone, in
   _M_ lines."
 - **Reporting lines** — each line starts at a member with nobody above them
   and at least one report, with their direct reports beneath them ("_n_
@@ -546,10 +574,7 @@ reads **No reporting lines yet**. This is not the same as **Governance →
 Organizational Chart**, which leadership draws by hand and every member can
 see.
 
-> **Screenshot needed** — Reporting Lines: the opening sentence, a line
-> starting at the Chief with two captains beneath, one branch folded, and the
-> **Not in a reporting line** list. Save as
-> `images/01-101-reporting-lines.png`.
+![Reporting Lines page: the opening sentence, a line starting at Chief Dana Ruiz with Captain Owen Kittredge's three members shown and Captain Sofia Marchetti's branch folded, and the Not in a reporting line list](./images/01-101-reporting-lines.png)
 
 **Shift & Call History** _(2026-11-04)_. The profile shows the member's hours,
 calls and outside-agency hours by month, year and all time (the same figures My
@@ -705,13 +730,18 @@ can always see both.
 
 ## Adding Members
 
-**Who can do this:** officers who can create new users (**Create new users**
-on the Role Management screen). They also need **Manage member profiles** to
-open the Members administration area.
+<!-- video: 8f-new-member-vertical.mp4 -->
+<!-- /video -->
 
-Go to **Administration > Members > Member Management**, then open the
-**Add Member** tab. Officers who can create users also see an **Add Member**
-button on the **Members** page, which goes to the same place.
+**Who can do this:** officers who can create new users (**Create new users**
+on the Role Management screen).
+
+Select **Add Member** on the **Members** page (or **Add a member** in Quick
+Add, or **Add Member** in the command palette). It opens the **Add New
+Member** page, which needs only **Create new users**. Officers who can also
+manage member profiles find the same form as the **Add Member** tab in
+**Administration > Members > Members Administration**, under **Add &
+Import**.
 
 1. Fill in the required fields:
    - first and last name;
@@ -980,13 +1010,19 @@ hire date.
 
 ## Importing Members from CSV
 
+<!-- video: 03-admin-02-members.mp4 -->
+<!-- /video -->
+
+<!-- video: 8t-csv-import-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can create new users.
 
 To add many members at once, import them from a spreadsheet saved as a CSV
 file.
 
-1. Go to **Administration > Members > Member Management** and open the
-   **Import Members** tab.
+1. Go to **Administration > Members > Members Administration** (the **Member
+   Management** tab) and open the **Import Members** tab.
 2. Select **Download CSV Template** to see the columns.
 3. Fill in your member data. **Delete the example row** (see below).
 4. Upload the finished file. Every row is checked straight away.
@@ -1086,6 +1122,9 @@ unchanged**, with the reasons in a new first column called `errorReason`.
 
 ### Welcome Emails Are Off by Default for Imports
 
+<!-- video: 8u-quiet-import-vertical.mp4 -->
+<!-- /video -->
+
 Creating a member emails them a temporary password and a sign-in link
 **straight away**. An import creates members by the dozen, and those emails
 cannot be called back.
@@ -1142,8 +1181,8 @@ afterwards."
 
 **Who can do this:** officers who can manage members.
 
-Open **Administration > Members > Member Management** and select **Edit** on
-the member's row.
+Open **Administration > Members > Members Administration** (the **Member
+Management** tab) and select **Edit** on the member's row.
 
 The page is titled **Edit Member:** _name_. To go back, use the trail above
 the title, "Administration > Members > Members Administration" _(2026-12-14;
@@ -1321,7 +1360,7 @@ To permanently delete a member:
 
 1. Open **Members** and find the member's row. (The Member Management tab
    opens the same dialog.)
-2. Select the **trash icon** in the row's Actions column. On the Member
+2. Select the **trash icon** (**Remove _name_**) in the row's Actions column. On the Member
    Management and Former Members pages it is **Delete** in the row's **⋯**
    (More actions) menu. You cannot delete yourself, so your own row has no
    delete control.
@@ -1413,11 +1452,16 @@ profile and select their status. In Members Administration, archived and
 dropped members are on the **Former Members** page, not Member Management.
 
 > **What if a dropped member never becomes archived?** If they held
-> department property, a departure clearance is opened for them. At present
-> no screen can complete that clearance, so the member can stay dropped. See
-> [KNOWN_LIMITATIONS.md](../KNOWN_LIMITATIONS.md).
+> department property, a departure clearance is opened for them, and they stay
+> dropped until it is completed (or closed incomplete) and nothing is left on
+> their record. A quartermaster works the clearance from **Inventory
+> Administration**; see
+> [Departure Clearance](./05-inventory.md#departure-clearance).
 
 ### When Deletion Is Refused
+
+<!-- video: 8v-cant-delete-vertical.mp4 -->
+<!-- /video -->
 
 Some records must keep their owner. Clearing the owner would hide who asked
 for or filed them. Examples are **budgets, purchase requests, expense reports
@@ -1615,16 +1659,24 @@ More detail is in
 
 #### Documents
 
+<!-- video: 8eh-applicant-documents-vertical.mp4 -->
+<!-- /video -->
+
 The **Documents** area is in the applicant's drawer, below Linked Events.
 
-- **Upload** opens the file picker.
+- **Upload** opens the file picker, and the file is filed as an
+  **Application**. The button is there only when the current stage names no
+  documents of its own _(2026-12-19)_.
 - Each file can be up to **50 MB**. Allowed types are PDF, Word (DOC or DOCX),
   JPEG, PNG, GIF and HEIC. A HEIC photo is kept as a JPEG named `.jpg`
   _(2026-12-09)_, and every photo is kept without the hidden details a phone
   records, such as where it was taken (GIF since 2026-12-09); see
   [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload).
 - If the current stage needs certain documents, there is one button for each
-  one. A green tick shows that document is filed.
+  one instead, and the file is filed under that button's name. A green tick
+  shows that document has been filed **at this stage**. A document of the same
+  name filed at an earlier stage shows no tick and does not count towards this
+  one, so upload it again here _(2026-12-19)_.
 - Each file is listed with its type, its size and the date it arrived. Select
   its name to download it.
 - The bin icon removes a file filed by mistake. The Logbook asks you to confirm
@@ -1632,9 +1684,11 @@ The **Documents** area is in the applicant's drawer, below Linked Events.
 
 ![An applicant's documents — each with its type, size and upload date, and a link that downloads it](./images/01-31-applicant-documents.png)
 
-You can upload and remove documents only for **active** applicants. For a
-withdrawn or rejected applicant, the papers stay readable, because they are
-part of the record of the decision. But you can no longer change them.
+The drawer offers uploading and removing only for **active** applicants. For
+a withdrawn or rejected applicant, the papers stay readable, because they are
+part of the record of the decision, and the drawer no longer offers to change
+them _(2026-12-19: the server does not yet refuse such a change made outside
+the drawer)_.
 
 #### The Action Bar
 
@@ -2009,6 +2063,9 @@ show **Rank**.
 
 ### How class and status affect elections
 
+<!-- video: 8an-life-members-ballot-vertical.mp4 -->
+<!-- /video -->
+
 The built-in voter groups for ballots read both class and status:
 
 | Voter group    | Who gets a ballot                                   |
@@ -2162,6 +2219,9 @@ A member gets a qualification in one of two ways:
   spreadsheet file (see below).
 
 ### Entering Qualifications Directly
+
+<!-- video: 16-compliance-06-withdraw.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage member profiles (the **Manage
 member profiles** permission in Role Management), for any qualification.
@@ -2415,6 +2475,9 @@ station. See
 
 ### What a Suspension Blocks _(2026-12-16)_
 
+<!-- video: 8cd-suspension-blocks-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage members or the department's
 settings.
 
@@ -2455,10 +2518,7 @@ Only **Suspended** is affected. Inactive, On Leave, Retired, Dropped and
 Archived members keep every restriction. A suspended member's ID cards stay
 suspended even when the events switch is on.
 
-> **Screenshot needed** — Members Admin → Settings, **Suspension** section: the three
-> switches **Suspended members may sign in**, **Suspended members may attend
-> training and events** and **Suspended members may be scheduled for shifts**,
-> one turned on. Save as `images/01-100-suspension-settings.png`.
+![Members settings, Suspension: the three switches for what a suspended member may still do, with Suspended members may attend training and events turned on](./images/01-100-suspension-settings.png)
 
 > **What if you don't want probationary members signing themselves up for
 > shifts?** In Scheduling settings, add Probationary under **Excluded from
@@ -2550,6 +2610,9 @@ cannot assign them _(2026-12-02)_. See
 
 ### Managing Leaves
 
+<!-- video: 8bl-leave-covers-vertical.mp4 -->
+<!-- /video -->
+
 You create and list leaves on the **Waivers** page: **Members >
 Admin > Waivers** (see [Waivers](#waivers)). A leave of
 absence is one kind of waiver.
@@ -2606,7 +2669,7 @@ Email Templates → Training & Certifications**.
 ### Viewing Leaves
 
 - **Active Waivers** tab on the Waivers page: every leave in effect now.
-  The **Training Waivers** view in Training Admin lists them too.
+  The **Training Waivers** view in Training Administration lists them too.
 - **Member profile**: shows every leave that has not been deactivated, in the
   **Leave of Absence** card, each badged by its dates. You can't edit them
   there.
@@ -2648,21 +2711,28 @@ When you create a leave with **Training Requirements** ticked, The Logbook
 
 ### Leave reminders, the open-ended digest and leave requests _(2026-11-14)_
 
+<!-- video: 8fa-leave-reminders-vertical.mp4 -->
+<!-- /video -->
+
 Set in **Members Admin → Settings → Leave of Absence**
 (`/members/admin/settings/leave`), by officers who can manage member profiles.
 The **Waivers** page links to it. Every change is recorded in the audit log.
 
 **Before a leave ends.** Under **Remind the member this many days ahead**, the
-member is emailed that many days before their leave's end date (7 by default;
-0 sends none), saying when their
+member is emailed once their leave's end date is that many days away or fewer
+(7 by default; 0 sends none). A leave recorded, or moved, to end sooner than
+that is reminded on the next daily run, with fewer days' notice
+_(clarified 2026-12-20)_. The email says when their
 training requirements apply again under the department's **Months on leave**
 rule. With **Copy the officers who manage leave** on (the default), everyone
 who can record leave is emailed the same day. Each leave is reminded once;
 moving its end date earns a new reminder.
 
-**Open-ended leaves.** On the first run of each month, the officers who manage
-leave receive one email listing every leave with no end date that began six or
-more months ago, so none is forgotten. Nothing is sent when there are none.
+**Open-ended leaves.** Once a month, the officers who manage leave receive one
+email listing every leave with no end date that began six or
+more months ago, so none is forgotten. It goes out on the 1st, or on the first
+later day of the month that has such a leave; nothing is sent in a month with
+none _(clarified 2026-12-20)_.
 
 **Leave requests** (off until the department turns on **Members may ask for
 leave**):
@@ -2698,6 +2768,7 @@ leave**):
    waiver, the dropped shift assignments, and the member's **Leave of absence
    recorded** email. A denial emails the member with the approver's note. A
    member can **Withdraw** a request while it waits, under **Your requests**.
+   Each request shows **Pending**, **Approved**, **Denied** or **Withdrawn**.
 
 **Finding requests** _(2026-11-16)_. **Leave Requests** appears in the menu
 for every member when the department takes requests, and for anyone with a
@@ -2916,7 +2987,7 @@ training permission. Leaves of absence are shown."_
 
 ### Training Waivers View for Training Officers
 
-Training officers can also see training waivers in **Training Admin →
+Training officers can also see training waivers in **Training Administration →
 Overview → Training Waivers**. This view has:
 
 - summary cards: **Active**, **Future**, **Expired** and **Total**;
@@ -3049,7 +3120,7 @@ Life rungs are the built-in statuses themselves and need nothing here.
 > fully exempt. The screen shows that list in a yellow note, but cannot change
 > it yet. Ask your administrator if it needs changing.
 
-**Changing one member's tier.** Open **Members Admin → Member Management**,
+**Changing one member's tier.** Open **Members Administration → Member Management**,
 select **Edit** beside the member, and change the **Membership status** field
 _(2026-10-29; it was the single **Membership Type** field)_.
 This is separate from the member's status on their profile.
@@ -3111,6 +3182,9 @@ actually in the department:
   day served: a stint from 1 January 2000 to 31 December 2019 is 20 years.
 
 ### Former Members Who Rejoin
+
+<!-- video: 8bb-former-member-vertical.mp4 -->
+<!-- /video -->
 
 Bringing a former member back starts a new stint. This happens when you
 select **Reactivate** for an archived member, or change a dropped or retired
@@ -3200,20 +3274,20 @@ count the **Needs attention** list is about. See
 
 ### Where Each Lifecycle Task Lives
 
-| Task                                         | Where to do it                                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                            |
-| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                             |
-| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                   |
-| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                             |
-| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                       |
-| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                               |
-| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14)) |
-| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                     |
-| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                             |
-| **Chase property a former member still has** | Inventory → Member Equipment, or Members Admin → Member Management. Use **Send due reminders** to email everyone who is due     |
-| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                         |
-| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                             |
+| Task                                         | Where to do it                                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                 |
+| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                  |
+| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                        |
+| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                  |
+| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                            |
+| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                    |
+| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))      |
+| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                          |
+| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                  |
+| **Chase property a former member still has** | Inventory → Member Equipment, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
+| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                              |
+| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                  |
 
 > **Tip.** A leave of absence lives on the Waivers page, not on the member's
 > profile. The profile only shows it, and an approved leave request is
@@ -3442,6 +3516,9 @@ admin-hours check can tell a station tap from a member's own scan.
 
 ### The Member ID Cards page
 
+<!-- video: 03-admin-15-id-cards.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers with the **Issue and revoke member ID card (NFC)
 credentials** permission. They do not need permission to edit the roster.
 
@@ -3492,6 +3569,9 @@ lost or revoked stays as it is.
 
 ## Hours Board _(2026-12-16)_
 
+<!-- video: 8cy-hours-board-vertical.mp4 -->
+<!-- /video -->
+
 The Hours Board shows each member's hours and calls for the year, side by side.
 Departments use it to pick year-end awards: top responder, most training
 hours, and so on. It is **off until your department turns it on**.
@@ -3526,13 +3606,12 @@ member's hours and calls, for awards". Every change saves as you make it.
 To turn the board off again, turn off **Show the board**. The menu item goes
 away for everyone. Nothing about members' hours changes.
 
-> **Screenshot needed** — Members Admin → Settings, **Hours Board** section:
-> **Show the board** turned on, **Time frame** set to a year starting January
-> 1, **Columns** with the first five ticked, and **Order** set to **Highest
-> first**, ranked by **Total hours** with **Medals for the top three**. Save as
-> `images/01-110-hours-board-settings.png`.
+![Members settings, Hours Board: Show the board turned on, the time frame a year from January 1, the first five columns ticked, and the order Highest first, ranked by Total hours with medals for the top three](./images/01-110-hours-board-settings.png)
 
 ### Setting Up Lists
+
+<!-- video: 04-chief-17-hours-board.mp4 -->
+<!-- /video -->
 
 Each list is a tab on the board, so you can rank officers, firefighters and
 administrative members separately. A new board has one list, **All
@@ -3559,12 +3638,12 @@ If a rank or position a list uses is later deleted, it stays ticked on the
 list, marked "(no longer offered)" for a rank or "A position that was removed",
 so you can untick it. Renaming a rank's code carries the lists along with it.
 
-> **Screenshot needed** — Members Admin → Settings → Hours Board, the
-> **Lists** part: **All Members** and an "Officers" list set to **Leadership
-> only**, with two ranks ticked under **Rank**, and the **Add list** button.
-> Save as `images/01-111-hours-board-lists.png`.
+![Hours Board settings, Lists: All Members and Firefighters shown to every member, an Officers list set to Leadership only with the Captain and Lieutenant ranks ticked, and the Add list button](./images/01-111-hours-board-lists.png)
 
 ### Reading the Board
+
+<!-- video: 6-member-09-hours-board.mp4 -->
+<!-- /video -->
 
 Open **Hours Board** in the menu (`/members/hours-board`). The page says
 "Credited hours and calls for each member", followed by the dates of the
@@ -3586,14 +3665,9 @@ period.
 
 On a phone, each member's row becomes a card.
 
-> **Screenshot needed** — Hours Board page as an ordinary member, with the
-> board on: two list tabs, the totals cards, and the table ranked by **Total
-> hours** with gold, silver and bronze places and the member's own row marked
-> **You**. Save as `images/01-112-hours-board-page.png`.
+![The Hours Board as an ordinary member: the All Members and Firefighters tabs, the totals cards, and the table ranked by Total hours with gold, silver and bronze places and the member's own row marked You](./images/01-112-hours-board-page.png)
 
-> **Screenshot needed** — Hours Board page on a phone (390px): the same list
-> shown as cards, one per member. Save as
-> `images/01-113-hours-board-phone.png`.
+![The Hours Board on a phone: the same list as cards, one per member, each with its place and figures](./images/01-113-hours-board-phone.png)
 
 ### What Counts
 
@@ -3676,8 +3750,9 @@ History is an optional module, and it is off until an administrator turns it
 on in **Settings → Modules → Additional Modules**.
 
 Once it is on, select **History** in the menu. Its overview leads to
-**Past members**, **Photos and media**, **Documents**, **Articles**,
-**Stations** and **Honor Roll**. You need no permission to
+**Past members**, **Photos and media**, **Documents**, **Timeline**,
+**Events**, **Articles**, **Apparatus**, **Stations** and **Honor Roll**.
+You need no permission to
 read published records. Being a signed-in member of the department is
 enough.
 
@@ -3876,6 +3951,9 @@ list and submit the record again.
 
 ### Documents _(2026-11-14)_
 
+<!-- video: 8fr-history-documents-vertical.mp4 -->
+<!-- /video -->
+
 **Documents** keeps the department's papers: letters, minutes, newspaper
 clippings, certificates, programmes and reports. Members read the published
 ones; adding and editing needs `history.manage`.
@@ -3884,11 +3962,14 @@ ones; adding and editing needs `history.manage`.
 2. Add PDFs or scanned images (JPEG, PNG or WebP), up to 50 MB each and 25 at
    a time. A Word file is refused with a note to save it as PDF first, and so
    is a PDF that needs a password to open.
-3. Each file becomes a draft. Open it, select **Edit**, and fill in what you
+3. Anything the files share can be filled in once, before uploading:
+   **Catalogue for every file** and **People in every file** apply to the
+   whole batch. A file uploaded without a title is named after its file name.
+4. Each file becomes a draft. Open it, select **Edit**, and fill in what you
    know: title, date (a year alone is fine), place, source or donor, a
    **document type**, **author or sender**, **recipient**, and a
    **transcription**. Tag the past members it names.
-4. Publish it to members, or send it for public clearance, exactly as for a
+5. Publish it to members, or send it for public clearance, exactly as for a
    person's record.
 
 **Finding a document.** Search reads the title, description, place, author,
@@ -3902,9 +3983,9 @@ hidden in the file (scripts, attachments, location data) is removed. Only
 editors see **Original**, which downloads the file as uploaded.
 
 **In Documents.** The originals are kept in a protected **History** folder in
-the Documents module. They can be downloaded there by anyone who can open the
-folder, but not renamed, moved or deleted, and nothing can be uploaded into
-that folder from Documents. Use **History → Documents** instead, so every
+the Documents module. Only holders of `history.manage` can open that folder.
+They can download the originals there, but not rename, move or delete them,
+and nothing can be uploaded into that folder from Documents. Use **History → Documents** instead, so every
 file is catalogued and cleaned.
 
 A document can be deleted only while it is a draft. Document types are
@@ -3918,6 +3999,9 @@ See the [History wiki page](../../wiki/Module-History.md) and
 [`HISTORY_MODULE.md`](../HISTORY_MODULE.md).
 
 ### Events, Apparatus and the Timeline _(2026-11-21)_
+
+<!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+<!-- /video -->
 
 **Apparatus** catalogues the department's engines and trucks, past and
 present. Select **Add an apparatus**; only **Name** is required. Under
@@ -3964,6 +4048,9 @@ also a record of its own; see [Stations](#stations-2026-12-07).
 ![The Today in history card on a member's Dashboard.](./images/01-67-today-in-history-dashboard.png)
 
 ### Articles _(2026-11-23)_
+
+<!-- video: 8fq-articles-vertical.mp4 -->
+<!-- /video -->
 
 **Articles** holds the archive's written pieces: a station's history, a past
 chief's profile, the story of a fire. Every member reads the published ones;
@@ -4023,6 +4110,9 @@ Articles are not placed on the timeline or in **Today in history**.
 
 ### Stations _(2026-12-07)_
 
+<!-- video: 8ej-history-stations-vertical.mp4 -->
+<!-- /video -->
+
 **Stations** keeps the department's firehouses, past and present. Until now a
 station was only a name on a list, used by events and unit numbers. Each
 station is now a record with its own page. Every member reads the published
@@ -4035,9 +4125,10 @@ events and unit numbers keep their station, and its name still shows on them.
 But each one starts as a **Draft**, so members cannot open a station's page
 until the historian publishes it.
 
-**Finding a station.** Open **History → Stations**. Search by name, number or
-street (**Search** also finds a station by its earlier names). Narrow the
-list with **Open during** (a decade). The archive's keepers also have a
+**Finding a station.** Open **History → Stations**. Search by name, number,
+street, description or what the building is used for today (**Search** also
+finds a station by its earlier names). Narrow the list with **Open during**
+(a decade). The archive's keepers also have a
 **Publication** filter and see a **Retired** badge on retired stations.
 
 **To add a station** (needs `history.manage`):
@@ -4116,17 +4207,23 @@ station on that list now has an **Open record** button.
 
 ### The Public Website _(2026-11-24)_
 
+<!-- video: 8fz-history-on-your-website-vertical.mp4 -->
+<!-- /video -->
+
 Your department's own website can show what History has published to the
-public, through the **Public Portal** and its API keys. Nothing is shown
-until you switch it on, and only a record's cleared public copy is ever
-sent: a draft, a member-only field, an edit waiting for clearance or the
-research notes never reach the website.
+public. Nothing is shown until you switch it on, and only a record's cleared
+public copy is ever sent: a draft, a member-only field, an edit waiting for
+clearance or the research notes never reach the website. _(2026-12-19)_ The
+built-in public website reads History directly; the **Public Portal** and its
+API keys are needed only for any other website your department runs.
 
 Open **History → Titles, lists and clearance** and find **Public website**
 (needs `history.manage` or permission to manage the department's settings).
 
-- If the Public Portal is off, or has no active API key, a note says so with
-  **Open Public Portal settings**.
+- If the Public Portal is off, or has no active API key, a note says so ("The
+  Public Portal is switched off, so no other website can reach History yet."),
+  with **Open Public Portal settings**. Your department's own website does not
+  use the portal.
 - Under **Show on the website**, tick each part the website may show:
   **People**, **Honor Roll**, **Photos**, **Documents**, **Events**,
   **Apparatus**, **Stations** _(2026-12-07)_, **Articles**, **Timeline** and
@@ -4146,7 +4243,9 @@ coming week is empty too.
 3. Choose a **Style** (**Follow the visitor's setting**, **Light** or
    **Dark**) and whether to **Show the department's name and logo**.
 4. Select **Make a widget link**, then **Copy code**, and paste the code
-   into your website. The code is shown only this once. If it is lost,
+   into your website. The code is shown only this once. _(2026-12-20)_ If
+   the browser will not copy it, the button stays **Copy code** and a message
+   asks you to select the code and copy it yourself. If it is lost,
    select **Replace the link**: the old code stops working at once.
    **Remove the link** stops the widget everywhere.
 
@@ -4216,7 +4315,7 @@ The Public Portal's **Configuration** tab points to this section.
 | A leave of absence did not adjust training                     | On the Waivers page, look at the leave's **Applies to** column. **Meetings & Shifts** means training was left out. Create a separate training waiver on the same page.                                                                                                                                                                           |
 | A rank shows as not recognised                                 | The member's rank must exactly match a rank your department has set up, including capitals and spaces. Edit the member's rank, or add it under **Members Admin → Settings → Operational Ranks**.                                                                                                                                                 |
 | A member's audit history is empty                              | The history only holds changes made since the feature was turned on. Older changes do not appear.                                                                                                                                                                                                                                                |
-| You cannot find the Admin Edit page                            | Open **Members Admin → Member Management** and select **Edit** beside the member.                                                                                                                                                                                                                                                                |
+| You cannot find the Admin Edit page                            | Open **Members Administration → Member Management** and select **Edit** beside the member.                                                                                                                                                                                                                                                       |
 | A photo upload fails                                           | Use a JPEG, PNG or WebP image no larger than 5 MB. If it still fails, ask your administrator.                                                                                                                                                                                                                                                    |
 | The compliance card shows an unexpected colour                 | Refresh the page. **Red (Non-Compliant):** an expired certification, or fewer than half the requirements met. **Yellow (At Risk):** a certification expiring soon, or some requirements unmet. **Green (Compliant):** everything met. **Not Applicable:** no requirements apply to this member. **Exempt:** the member is excused from training. |
 
@@ -4605,11 +4704,11 @@ have moved, been renamed or work differently.
 
 - **Membership Committee Chair** is now the **Membership Coordinator**
   position. A position your department created for itself kept its name.
-- For ordinary members, the roster page is now called **Member Directory**. It
-  shows a **Rank** column, opens on **Active** members, and does not list
-  former (archived) members. Officers who manage members still see
-  **Membership Management** with usernames, hire dates, row actions and
-  **Export**.
+- The roster page is now headed **Members** for everyone; it read **Member
+  Directory** for members and **Membership Management** for officers. For
+  ordinary members it shows a **Rank** column, opens on **Active** members,
+  and does not list former (archived) members. Officers who manage members
+  also see usernames, hire dates, row actions and **Export**.
 - To open a profile, select the member's row or name. There is no pencil
   button for most members.
 - There is no **Member Lifecycle Management** page, no **Leave of Absence**

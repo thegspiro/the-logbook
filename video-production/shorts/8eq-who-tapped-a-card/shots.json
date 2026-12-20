@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EQ",
+  "title": "Who Tapped a Card",
+  "callout": "Event → Attendance → Card taps",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Taylor says their ID card would not check them in at the drill. On the event page, open the Attendance tab and scroll to Card taps.",
+      "caption": "Attendance → Card taps"
+    },
+    {
+      "id": "list",
+      "say": "Every card tap for this event is listed, refused ones too. Taylor's card is not active, at the check-in station Pat Morgan ran.",
+      "caption": "Card not active"
+    },
+    {
+      "id": "admin",
+      "say": "For every event at once, Events Admin has Card Check-ins. Filter it by outcome, reader or date.",
+      "caption": "Events Admin → Card Check-ins"
+    },
+    {
+      "id": "readers",
+      "say": "Card Readers lists every room, whether its reader is on, and its kiosk taps over the last seven days.",
+      "caption": "Card Readers: the last 7 days"
+    },
+    {
+      "id": "recent",
+      "say": "Tap Recent taps to see who tapped at that room, and what happened.",
+      "caption": "Recent taps"
+    },
+    {
+      "id": "switch",
+      "say": "The switch beside a room turns its reader off, and the very next tap there is turned away.",
+      "caption": "Reader off"
+    }
+  ]
+}

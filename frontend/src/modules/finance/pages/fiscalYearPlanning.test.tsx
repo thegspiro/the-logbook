@@ -387,7 +387,9 @@ describe('the year-end close', () => {
     expect(screen.queryByRole('button', { name: 'Lock' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Begin year-end close' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('No new purchase requests, expense reports or check requests');
+    // Owner decision 2026-12-18: a closing year still takes late requests.
+    expect(dialog).toHaveTextContent('Members can still raise and submit requests against it');
+    expect(dialog).not.toHaveTextContent('No new');
     await user.click(within(dialog).getByRole('button', { name: 'Begin close' }));
 
     await waitFor(() => expect(beginClose).toHaveBeenCalledWith('fy-active'));
@@ -398,6 +400,7 @@ describe('the year-end close', () => {
     renderPage([year('fy-active', 'FY2026', 'active', { closeDue: true })]);
 
     expect(screen.getByRole('status')).toHaveTextContent('FY2026 ended 12/31/2026. Begin its year-end close');
+    expect(screen.getByRole('status')).not.toHaveTextContent('stop new requests');
   });
 
   it('says nothing while the year is still running', () => {
@@ -411,6 +414,7 @@ describe('the year-end close', () => {
 
     expect(screen.getByText('Closing')).toBeInTheDocument();
     expect(screen.getByText(/Year-end close began 1\/4\/2027/)).toBeInTheDocument();
+    expect(screen.getByText(/Late requests are still taken/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reopen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Lock' })).toBeInTheDocument();
   });

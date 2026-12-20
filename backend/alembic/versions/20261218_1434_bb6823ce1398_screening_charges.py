@@ -22,7 +22,7 @@ payer. The previous release reads neither, so it boots against the
 downgraded database.
 
 Revision ID: bb6823ce1398
-Revises: c4e19a7d3b58
+Revises: 3c12c630ac5a
 Create Date: 2026-12-18 14:34:00.000000
 """
 
@@ -33,7 +33,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "bb6823ce1398"
-down_revision: Union[str, None] = "c4e19a7d3b58"
+down_revision: Union[str, None] = "3c12c630ac5a"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

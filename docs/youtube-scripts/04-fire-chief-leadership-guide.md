@@ -181,11 +181,11 @@ training details needs **Manage all events**. New footage needed.]**
 > organization default**, or pick **Everyone in the department** for a drill
 > where members want to know who else is coming. They see names only — never
 > contact details, notes or accessibility information. The department-wide
-> default lives under **Manage Events → Settings → Attendance**, and it starts
+> default lives under **Events Administration → Settings → Attendance**, and it starts
 > out as **Only event managers**."
 
 **[SCREEN: The Who can see who's going dropdown on the event form, open on its
-three choices; then Manage Events → Settings → Attendance.]**
+three choices; then Events Administration → Settings → Attendance.]**
 
 **EDITOR (2026-09-24):** This beat adds about 0:20 to Chapter 3. Fold it into
 the re-timing of later chapters that the elections note below already calls
@@ -279,6 +279,17 @@ seconds; fold into the pending Chapter 3 re-timing. The two switches in the
 beat above are unchanged. Guests are not counted in event attendance — the card
 says so.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-21-guest-qr`. On the
+event's QR page the Guest Check-In card has **Print Guest QR Code** and **Reset
+code**, but not **Show full size**: that button is on the event page's copy of
+the card, where it links to this page. The narration leaves it out. The public
+guest page is shown at a recruitment event: an applicant's email is answered
+"Is this you, Taylor Q.?", **Yes, check me in** signs them in against the
+application, and a walk-in's email gets "We couldn't find you. Please see a
+member of staff to sign in." **Add guest** is narrated over that, since
+`04-chief-03-events` already shows the dialog. Both QR codes on screen are
+decoys and the link reads a `.invalid` address.]**
+
 ### EVENT TEMPLATES (7:00 – 8:00)
 
 **[SCREEN: Navigate to Events → Templates (EventTemplatesPage)]**
@@ -313,6 +324,24 @@ and now open with the administration header: a trail starting "Administration
 › Events" above the Events sections row, then the small ADMINISTRATION label
 and the title, with no icon beside it. Footage from before shows the Events
 header with an icon. Narration unchanged.]**
+
+**[PRODUCTION NOTE — 2026-12-18. Filmed as its own guide,
+`04-chief-12-templates`. "Pre-fill all the fields so you just pick a date"
+holds for the event's own fields: a template sets the type, title,
+description, place, RSVP and attendance settings, and its length sets the end
+time an hour after the next full hour; the date is yours to pick. The
+recording creates the Monthly Business Meeting template beside an existing
+Weekly Drill Night, adds the Station Tour starter, and starts an event from
+it.]**
+
+**[PRODUCTION NOTE — 2026-12-18 (#5409). Optional extra line, about 10
+seconds, while the new event's Volunteer Sign-Up section is on screen: "Each
+starter also sets a **Volunteer Setup** time, so the sheet starts before the
+public does: fifteen minutes for a station tour, up to an hour for an open
+house. The public is told the start time; volunteers see when to arrive." The
+starters carry 15 (Station Tour), 30 (School Fire Safety Visit, CPR / First Aid
+Class) and 60 minutes (Smoke Alarm Install Day, Open House). Footage from
+before shows no Volunteer Setup select on the event form.]**
 
 ### MONITORING ATTENDANCE (8:00 – 9:00)
 
@@ -367,6 +396,17 @@ real child's details on screen. Narration unchanged.]**
 > Settings. A red count on a card means the Needs attention list has something
 > in that area."
 
+**[PRODUCTION NOTE — 2026-12-18. Re-shot as its own guide,
+`04-chief-13-monitoring`. The monitoring view is the event page's **More →
+Monitoring Dashboard**, and it needs Manage events: an organizer without that
+grant runs check-in from the event page, not from this view. Its rate is out of
+the department's members who can attend events, not out of the RSVPs, so it
+reads lower than the strip suggests; the narration says "out of the
+department's members". It refreshes every ten seconds rather than streaming,
+and it lists anyone who tapped in ten or more minutes early, whose hours are
+credited from the start. The recording adds that beat and opens **Check-ins →
+Card Check-ins** with tonight's kiosk taps.]**
+
 ### DRILL ATTENDANCE THAT COUNTS, AND THE CHIEF'S OVERRIDE (added 2026-11-05)
 
 **[SCREEN: The training-event form's **Training Info** step, **Counts toward
@@ -402,6 +442,15 @@ reading **Met by the Chief's override**.]**
 the Counts toward attendance badge are Training Officer territory too — Scripts
 05 and 16.]**
 
+**[PRODUCTION NOTE — 2026-12-18. The override half is filmed as
+`04-chief-20-override`: Training Admin → Compliance Matrix, a member at "2 of 3
+sessions" on a Session Attendance requirement, **Chief override** with the
+dates pre-filled from the requirement's period, a reason, **Record override**,
+then the cell reading **Met by the Chief's override** with "2 of 3 sessions"
+still shown and **Revoke** beside the override. The tick box is named in the
+narration rather than shown. The Counts toward attendance half is left to the
+Training Officer scripts, as the note above says.]**
+
 ### EVENT ANALYTICS (9:00 – 10:00)
 
 **[SCREEN: Navigate to Event Analytics (EventAnalyticsPage)]**
@@ -427,6 +476,18 @@ no-shows") has been wrong since 2026-10-11 (W21-6); the Reports page's Event
 Attendance report has used the same rule since 2026-12-15 (#5269). Top Events
 by Attendance still lists upcoming events at 0%. Re-shoot also for the
 administration header (#5237, see the Event Templates note).]**
+
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-11-analytics`. The page
+is titled **Attendance Trends** (Events → Attendance Trends,
+`/events/analytics`), so the narration names it that rather than "Event
+Analytics". Top Events by Attendance is the ten events with the most
+check-ins, so an upcoming event (0 checked in) appears there only when fewer
+than ten events had anyone check in; with a year of data it does not, and the
+"upcoming at 0%" aside was not narrated. The **Period** selector is a start and
+end date with a **Presets** menu (Today, Last 7 days, Last 30 days, This month,
+Last 90 days, This year); the shoot uses Last 90 days. Filming also found the
+Monthly Event Trend's month labels cut to "Jan 2…" once a year of months was on
+screen; they now show the month over the year.]**
 
 **[TRANSITION: Member management]**
 
@@ -512,6 +573,28 @@ dialog; the finalized PDF.]**
 > figures with a suggested rating, and a rating that departs from it needs a
 > reason."
 
+**[PRODUCTION NOTE — 2026-12-18 (#5407). Under each suggested rating the form
+now lists every range of that item's scoring rule, lowest first, with the
+member's own range in bold — for example "under 24 h", "24 h to under 40 h",
+"40 h or more". Hold on it for a beat when filming the evaluation page;
+footage from before shows the suggestion line alone. Optional added line:
+"Under the suggestion you see the whole scale, so you know what a different
+figure would have suggested." An evaluation snapshotted before the change shows
+no list until its figures are updated.]**
+
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-22-evaluations`.
+Evaluations is its own side-navigation entry, not under Reports, and opens on My
+evaluations; **Draft a review period** is on All evaluations. Drafting previews
+the members first, leaves out anyone already drafted, without a matching form or
+without a full month's service (saying why), and the drafter's own row must be
+given an evaluator or unticked. The Annual Member Evaluation's hours scale has
+five ranges (0, 12, 24, 36 and 48 h), each line led by its rating, with the
+member's range marked current; the example ranges above are illustrative. The
+reason for departing from the suggestion is required at submit, not at Save
+draft. Deleting needs `evaluations.delete`, which the Chief holds by default and
+can be granted to others. Period results are filmed on last year's closed
+period, since a freshly drafted period has nothing complete.]**
+
 > "The approving position signs, the member acknowledges, and the last signature
 > freezes a PDF on your letterhead. The member then has thirty days to write a
 > response. Nobody evaluates, amends or deletes their own — and only the Chief
@@ -579,6 +662,9 @@ on the conduct list and the **Hand over open work** preview with a
 **Met / Partly met / Not met / No longer applies** choices.]**
 
 ### MEMBER ID CARDS (12:00 – 12:30)
+
+**[PRODUCTION NOTE — 2026-12-18. No chief-specific cut. The cards are filmed for
+administrators as `03-admin-15-id-cards`; link that video here.]**
 
 **[SCREEN: Navigate to Member ID Card page (MemberIdCardPage)]**
 
@@ -657,6 +743,37 @@ fac8959a, a61a6ad6). An upgrade also resets old stage rows left "in progress"
 ahead of an applicant's current stage (migration 99b16109d44c), so an applicant
 no longer shows chips for stages they haven't reached — retake any older
 drawer [SCREEN] that does.]**
+
+**[PRODUCTION NOTE — 2026-12-18. The beats above, from the opening through the
+settings card, are filmed as their own guide, `04-chief-14-pipeline`, about
+1:20. It drops the "before August 2026" history line: the board's reach is
+narrated as it is now, up to two hundred applicants with a notice past that.
+The stages are the pipeline's own names, so the recording uses an example
+department's (Application Received, Background Check, Orientation Checklist,
+Officer Interview, Membership Vote) rather than the list in the narration. On a
+tablet the table shows each applicant as a card, and its page arrows now have
+names a screen reader can read ("Previous page", "Next page"), fixed while
+filming. The settings card is reached by picking the pipeline from the list on
+Pipeline Settings first. The bulk advance and the beats after it are not in
+this cut.]**
+
+**[PRODUCTION NOTE — 2026-12-18. The bulk advance, the meeting stage, the
+membership vote, Sign-offs and Convert to Member are filmed as a second guide,
+`04-chief-15-pipeline-decisions`, about 1:40, on a six-stage example pipeline
+whose vote stage comes before a Chief's Sign-off. The bulk advance's result is
+two notices: "Advanced 10 applicants", and "Skipped 2:" with each name and the
+server's reason (here, a checklist short of its five items). The meeting
+refusal is the server's text for an applicant who checked in at an event
+nobody has finalized; the narration keeps "tell your event organizers to
+finalize" and drops the history lines (the old single-click exemption, the
+pre-August false success). The vote beat shows the drawer's "was not elected"
+banner and Advance refusing, as the 2026-09-24 correction asks; Convert is not
+in that frame. Conversion's refusal names the unfinished stage, not who still
+has to sign, so the narration does not claim it does: the Sign-offs page is
+where the signers find it, and the recording signs there as the chief. The
+password choices are the dialog's three: email a temporary password, set one
+now, or set it later. The Follow-up Form, view-all and public status page
+beats are not in either cut.]**
 
 **[SCREEN: Select twelve applicants; run a bulk advance; the itemized result
 appears — ten advanced, two named and skipped with reasons.]**
@@ -767,6 +884,17 @@ the next meeting, **Add to calendar** and **Get directions**.]**
 Chapter 4. Applicant emails are editable templates under Prospective Members
 in Email Templates; switching one off stops it, except Application Follow-up
 Form and Application Contact Details Changed, which cannot be switched off.]**
+
+**[PRODUCTION NOTE — 2026-12-18. The Follow-up Form and "Your next step"
+beats are filmed as a third guide, `04-chief-16-follow-up`, about 1:10. It
+adds the stage in Pipeline Settings (Add Stage, Follow-up Form, a published
+form, "Advance the applicant when they submit the form" left on), opens the
+applicant's link pre-filled, corrects a phone number and submits, shows the
+answers in the Interview page's **Follow-up Forms** panel, and ends on a
+status page's **Your next step** card with **Add to calendar** and **Get
+directions**. The reminders and the coordinator's notice are not shown, and
+the view-all change (the "Second, who sees whom" paragraph) is not in any cut:
+it changes who sees a list, which a single signed-in recording cannot show.]**
 
 **[TRANSITION: Elections section]**
 
@@ -1085,6 +1213,18 @@ in all four states — expiring with stock, expired, short of par, and reported
 used by a crew member. Without it this page is empty and the beat has nothing
 behind it.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-10-expiring`, with the
+screen directions corrected to the app. The page is under **Inventory
+Administration → Readiness & Compliance → Expiring on Apparatus**
+(`/inventory/admin/checklists/supply`), not Scheduling → Supply: it moved with
+the equipment pages. The "three summary pills" are four count chips that are
+also the filters — **All**, **Needs restock**, **Used or short**, **Expired**.
+What shows struck through is an expired **lot on the shelf**, in a row's lot
+list (tooltip "Expired — cannot be deployed"); an expired item on the truck
+carries a red **Expired** badge instead. The weekly notification is an email
+on Mondays at 07:15, with an in-app copy. The narration says "Under Inventory"
+and "every Monday morning" to match.]**
+
 > "You can also require that only rostered members check in, so attendance
 > matches the crew that actually worked. And if something needs fixing after a
 > shift is closed, an officer can reopen it, make the correction, and finalize
@@ -1183,6 +1323,14 @@ showing the screening tile reading 'unknown']**
 > and file a ticket. A tile that says it can't tell you is answering the
 > question."
 
+**[PRODUCTION NOTE — 2026-12-18. Recorded as `04-chief-18-admin-numbers`. The
+card does not print the word "unknown": it shows a dash (`—`, `UNKNOWN_VALUE`
+in `admin_hub_service.py`), and the members attention queue is empty for that
+account. The narration says "a dash". The metrics settings are the page's
+**Settings** tab, under **Headline metrics**; the scope switch is "Apply these
+four metrics to everyone who can see this page", and "keep their own" is that
+switch turned off. The video saves the department default with the switch on.]**
+
 ### THE STAFFING TILES ON YOUR DASHBOARD (ADDED 2026-08-24)
 
 **[SCREEN: The dashboard, showing the seven scheduling tiles]**
@@ -1192,6 +1340,13 @@ showing the screening tile reading 'unknown']**
 > special operations."
 
 **[SCREEN: Click one; show the schedule opening already filtered]**
+
+**[PRODUCTION NOTE — 2026-12-18. Not filmed. The click-through does not do
+what this beat says: the tile opens the right Scheduling tab at today's date,
+but nothing on that page reads the tile's station, platoon, window or
+special-operations filter, so the schedule is not filtered. This is recorded in
+`docs/KNOWN_LIMITATIONS.md` under "Dashboard Staffing Tiles — The Schedule Does
+Not Open Filtered" for an owner decision. Film this beat once that is settled.]**
 
 > "Click any of them and the schedule opens already filtered to what that
 > number counted. That's the part that matters — a number you then have to go
@@ -1259,7 +1414,7 @@ Written by me, Review Queue, Flagged, Drafts — and the New report button]**
 > **Flagged** when your department reviews reports before trainees see them."
 
 **[PRODUCTION NOTE — 2026-10-04. Re-record. The previous cue pointed at
-"ShiftReportPage", the Training Admin view that now only forwards to
+"ShiftReportPage", the Training Administration view that now only forwards to
 Scheduling. Review Queue and Flagged appear only when report review is switched
 on.]**
 
@@ -1284,6 +1439,58 @@ approve."]**
 Budget requests and IP exceptions have no new screen; the refusal appears as a
 message on **Record decision**. Reimbursement approvals already refuse the
 requester in the same way.]**
+
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-19-second-person`, on
+Finance → Budget requests (`/finance/budget-requests/review`) as the
+Treasurer. Record decision on the Treasurer's own request, and then on a line
+the Treasurer position owns, is refused in the API's words: "You cannot decide
+a request for a line you own or a request you submitted. Another finance
+manager has to decide it." A request someone else made, for someone else's
+line, is approved. The minutes half is narrated over the list rather than shown
+again: `07-secretary-02-publishing` films the waiting notice, Adopt Minutes and
+the meeting reading Approved.]**
+
+### GRANT MONEY GOES THROUGH FINANCE (added 2026-12-18)
+
+**[SCREEN: Finance → a new purchase request: **Paid from grant** set to an
+open grant, then **Grant budget line**; the request submitted and approved.]**
+
+> "If you run on grants, the money for a grant purchase now goes through
+> Finance like everything else. On a purchase request, a check request or an
+> expense report, **Paid from grant** names the grant and the budget line it
+> comes out of. Only grants that are awarded, active or in reporting are
+> offered."
+
+**[SCREEN: The grant's page → **Budget** tab: the **Reserved** card, "Approved
+in Finance, not yet paid"; then the **Expenditures** tab, a row whose
+**Source** reads Finance with the document number as a link.]**
+
+> "Final approval reserves the amount on that line. When the treasurer pays it,
+> the grant's expenditure is written for you and links back to the document.
+> Void or cancel it, and the grant gives the money back. One trail, so the grant
+> report and the books can't disagree."
+
+**[SCREEN: An approval with the warning "Over a grant's budget. It can still be
+approved and paid."]**
+
+> "Going over a line warns the approver and the treasurer. It doesn't block
+> them — that's your call."
+
+**[PRODUCTION NOTE — 2026-12-18. New, about 45 seconds (#5394). The member
+raising the request sees grant and line names only, never amounts. Spending
+Finance records is read-only on the grant page; **Record Expenditure** by hand
+needs `finance.manage`. Each line's QuickBooks accounts are set under Finance's
+QuickBooks export settings, **Grant accounts**. Details:
+docs/FINANCE_MODULE.md and docs/GRANTS_FUNDRAISING_MODULE.md.]**
+
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `04-chief-23-grant-finance`. A
+requester cannot approve their own request (`assert_different_person`), so
+"submitted and approved" is two people: a member raises and submits it, and the
+chief approves it on Finance › **Approvals**. Choosing a grant line hides the
+**Budget** box (and the restricted-fund box, which this demo department does
+not have). Payment, void and cancel are narrated over the **Expenditures** tab
+rather than performed. The over-budget warning is filmed on the Approvals row;
+it also shows on the document's own page and in the payment dialogs.]**
 
 ### YEAR-END AWARDS: THE HOURS BOARD (added 2026-12-16)
 
@@ -1315,6 +1522,12 @@ hours**.]**
 with **members.manage** or **settings.manage** to set up; see guide 01, "Hours
 Board".]**
 
+**[PRODUCTION NOTE — 2026-12-18. Recorded as `04-chief-17-hours-board`, about
+1:20. The settings screen saves each change as it is made, so the video has no
+Save step. **Ranked by** and **Places** sit under **Order**, after the time
+frame; the video shows them before adding the list. The board is shown on the
+Officers tab, which carries a "Leadership only" badge.]**
+
 ### USING DATA FOR DECISIONS (24:15 – 25:15)
 
 > "Here's the bigger picture on reports. The Logbook replaces the filing cabinet,
@@ -1336,6 +1549,10 @@ ended event as checked in ÷ Going, leaves out cancelled and draft events,
 shows "-" for an event with no rate, and has a new Going column. If the
 report is on screen, re-record it.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Re-recorded in `04-chief-07-reports`: the
+Event Attendance table now has its Going column, each rate is checked in out
+of Going, and the narration says so.]**
+
 > "And if your members help staff other departments' units, Scheduling Reports,
 > **Member Hours** now shows it under **Outside apparatus staffed** — shifts,
 > hours and member counts per unit. Those outside shifts count toward the
@@ -1356,6 +1573,13 @@ department sets it up under Compliance Settings → Thresholds → Monthly
 training emails (Script 16, Chapter 3), and the limit is per requirement.
 Film a "[Preview]" copy sent from that page rather than a real member list,
 and blur names.]**
+
+**[PRODUCTION NOTE — 2026-12-18. The escalation email is shown in
+`16-compliance-05-monthly-emails` (Training Officer Part 2, Chapter 3): a
+"[Preview]" copy, rendered by the backend from invented lapses. It shows one
+member past the limit, one who will pass it before the next report, and one
+missed monthly window. Link that video here rather than filming this beat
+again.]**
 
 > "Having this data readily available transforms officer meetings from guessing
 > games into informed decision-making."

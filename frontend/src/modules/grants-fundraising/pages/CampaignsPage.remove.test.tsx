@@ -91,6 +91,28 @@ describe('CampaignsPage remove', () => {
     expect(mockToastSuccess).not.toHaveBeenCalled();
   });
 
+  it('warns of every record the server refuses a removal over', async () => {
+    // FundraisingService._CAMPAIGN_REFERENCES: a warning that names only some of
+    // them tells an officer a campaign tied to a grant or a purchase can go.
+    const user = userEvent.setup();
+    renderWithRouter(<CampaignsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Remove Engine Fund' }));
+
+    const dialog = await screen.findByRole('dialog');
+    for (const kind of [
+      'donations',
+      'pledges',
+      'events',
+      'Zeffy',
+      'grant application',
+      'purchase request',
+      'expense',
+      'check request',
+    ]) {
+      expect(dialog).toHaveTextContent(kind);
+    }
+  });
+
   it('leaves the campaign alone when the officer keeps it', async () => {
     const user = userEvent.setup();
     renderWithRouter(<CampaignsPage />);

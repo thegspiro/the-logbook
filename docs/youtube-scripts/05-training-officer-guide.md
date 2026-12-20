@@ -273,7 +273,7 @@ open item". Do not narrate a pre-upgrade percentage as the current one.]**
 
 ### CREATING A TRAINING PROGRAM (5:00 – 6:30)
 
-**[SCREEN: Navigate to Training Admin → Curriculum → Programs. The department's
+**[SCREEN: Navigate to Training Administration → Curriculum → Programs. The department's
 existing programs are listed; click "New Pipeline."]**
 
 > "Programs live under **Curriculum**. That tab shows the programs you already
@@ -569,6 +569,28 @@ confirmation" and moved from step 3 to step 2 when Create Session became the
 training-event form (#4347). The training card on the event page is now the
 read-only **Training details** card; **Review and approve** is still on it.]**
 
+**[PRODUCTION NOTE — 2026-12-19. Filmed as guide `05-officer-06-sign-off`
+(about three minutes). The recording follows the app where this beat is
+silent or loose: (1) it turns the box on from **Edit training details** on an
+ended, not-yet-finalized event, since the box is locked once attendance is
+finalized; (2) ticking it shows an **Approval deadline (days)** field,
+default 7, which the narration names; (3) the box, the review step and the
+card said "the instructor or a training officer" until 2026-12-19, but the
+approval page and its endpoints need **Training management**
+(`training.manage`) and the email goes to holders of the Training Officer
+position, so an instructor without that permission could never approve; the
+app now says "a training officer", as the narration does; (4) the approval page's per-member column is **Approved minutes**,
+starting at the credited minutes, with an optional **Note** per member; 0
+gives no credit; **Approve and record** asks "Record training credit?" before
+recording, and the card then reads "Approved _date_"; (5) an officer who is
+on the roster cannot approve it — another training officer or the Chief must,
+which the closing line adds. The recording also covers what the script does
+not: **Approve by** is the class's end plus the deadline days; while the
+sign-off waits nobody is credited and the class does not count as held for a
+Session Attendance requirement; reminders go out at one and two weeks; a
+figure above the scheduled length is flagged "More than the 240-minute
+session" as a warning, not an error; and **Approval notes** are optional.]**
+
 ![Training completion settings with the Require sign-off checkbox and its explanation](../training/images/02-91-session-confirmation-toggle.png)
 
 > "Use the default for routine drills you want closed out the moment you
@@ -576,7 +598,7 @@ read-only **Training details** card; **Review and approve** is still on it.]**
 
 ### BULK RECORDING AFTER A CLASS (9:30 – 11:00)
 
-**[SCREEN: Navigate to Training Admin (TrainingAdminPage)]**
+**[SCREEN: Navigate to Training Administration (TrainingAdminPage)]**
 
 > "After running a training session — say you just did a department-wide CPR
 > class — you don't want to enter completions one member at a time. Use the
@@ -593,7 +615,7 @@ read-only **Training details** card; **Review and approve** is still on it.]**
 > "One click and everyone's records are updated. This is the fastest way to
 > process training after a class."
 
-**[SCREEN: Training Admin → Settings & Data → Import History, the preview
+**[SCREEN: Training Administration → Settings & Data → Import History, the preview
 step.]**
 
 > "Moving over from another system? **Import History**, under Settings and

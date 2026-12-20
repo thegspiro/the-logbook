@@ -181,6 +181,7 @@ from app.services.election_service import (
 from app.services.membership_tier_service import MembershipTierService
 from app.services.voter_rules import (
     CLASS_ROW_KEYS,
+    TIER_ATTENDANCE_MEETING_TYPES,
     AttendanceCheck,
     RowWait,
     member_row_keys,
@@ -1198,6 +1199,7 @@ def _tier_voting_rules(org_settings: dict) -> list:
                 "attendance_period_months": int(
                     benefits.get("voting_attendance_period_months", 12) or 12
                 ),
+                "meeting_types": list(TIER_ATTENDANCE_MEETING_TYPES),
             }
         )
     return rules

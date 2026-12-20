@@ -283,6 +283,9 @@ groups the Role Management screen shows.
 
 ### Grants worth knowing
 
+<!-- video: 03-admin-24-wildcard.mp4 -->
+<!-- /video -->
+
 - **`members.view`** is the redacted member directory. The ID-card scanner
   (`/members/scan`) needs `users.view` or `members.manage`.
 - **Another member's ID card page** needs `members.manage` or
@@ -303,6 +306,25 @@ groups the Role Management screen shows.
   which writes years of every member's hours in one pass) and
   **`system.manage_link_domain`** (the address emailed links use) are held by
   no default position; only the IT Manager's `*` matches them.
+- **The Integrations screen follows the integrations grants, not
+  `settings.manage`.** `/integrations` opens for `integrations.manage` or
+  `integrations.mcp_keys`; a key manager holding only the latter sees the
+  Claude service key panel and no catalog. An integration's detail page needs
+  `integrations.manage`. `settings.manage` alone no longer reaches either.
+- **Some screens need two grants, as their API calls do.** Editing an
+  apparatus (`/apparatus/:id/edit`) needs `apparatus.manage`, or
+  `apparatus.edit` together with `apparatus.view`, because the form loads the
+  unit first. **Add Facility** needs `facilities.create` or
+  `facilities.manage`; `facilities.edit` still adds rooms, inspections and
+  other records inside a facility. The **Add Member** page (`/members/add`)
+  needs only `users.create`, the grant `POST /users` checks, so a delegated
+  creator reaches the form without the Members Administration hub
+  (`members.manage`). The dashboard's **Dues**, **Cash flow** and **Budget
+  threshold** cards link to Finance only for `finance.view` holders; with
+  `finance.manage` alone they show their figures without a link.
+- **Grant expenditures are a finance write.** Recording, editing or deleting a
+  hand-entered grant expenditure, and setting a grant budget line's posting
+  accounts, need `finance.manage`; `fundraising.manage` does not cover them.
 - **`compliance.view`** is accepted, alongside `training.manage` and
   `reports.view`, by `GET /api/v1/compliance/contributed-hours`.
 - **The Hours Board is a setting, not a permission** _(2026-12-16, #5383)_.
@@ -345,6 +367,9 @@ groups the Role Management screen shows.
   keeps that access on those endpoints only. Grant the `positions.*` names.
 
 ## Using the system
+
+<!-- video: 03-admin-03-positions.mp4 -->
+<!-- /video -->
 
 ### Screens
 
@@ -413,7 +438,15 @@ Member position can be removed only from an archived member.
   members sign in ever authorizes one, and `_collect_user_permissions` then
   returns `SUSPENDED_MEMBER_PERMISSIONS` (`organization.view`,
   `documents.view`, `events.view`, `training.view`, `scheduling.view`,
-  `scheduling.swap`) instead of what their positions and rank carry; `/auth/me`
+  `scheduling.swap`, `finance.request`) instead of what their positions and
+  rank carry; `finance.request` is there so they still see the finance
+  requests they submitted _(2026-12-18)_, which those pages confine to their
+  own, and files nothing because no finance change is a suspended write
+  endpoint. Because the same grant also opens department-wide finance reads
+  (restricted funds, approval rules and approvers, budget lines), a
+  suspended member reaches only the finance reads named in
+  `SUSPENDED_FINANCE_READS`, and a document folder restricted to
+  `finance.request` stays closed to them. `/auth/me`
   serves the same set. `get_current_user` also refuses every POST, PUT, PATCH
   and DELETE from them except the auth endpoints and the handlers named in
   `SUSPENDED_WRITE_ENDPOINTS` (`app/services/suspension_policy.py`), with

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CB",
+  "title": "One Short Link for the Open House Flyer",
+  "callout": "Short Links → New link",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Put a short, easy address on your open house flyer. Open Short Links, and tap the New link button.",
+      "caption": "Short Links → New link"
+    },
+    {
+      "id": "goes",
+      "say": "In Goes to, paste the long sign-up address. You can change it later without reprinting the flyer.",
+      "caption": "Goes to: the full address"
+    },
+    {
+      "id": "label",
+      "say": "The Label is only for your department. Call it Open house flyer.",
+      "caption": "Label: only your department sees it"
+    },
+    {
+      "id": "name",
+      "say": "Now type a Short name. Under the box, the finished address appears as you type. Choose it with care, because it can't be changed later.",
+      "caption": "Short name → your finished /go/ address"
+    },
+    {
+      "id": "create",
+      "say": "Leave Expires blank to keep the link going, and tap Create link.",
+      "caption": "Create link"
+    },
+    {
+      "id": "list",
+      "say": "The new link is On, and starts at zero clicks. Each person who opens it adds one, and tapping its name opens the click report.",
+      "caption": "0 clicks → tap the name for the report"
+    },
+    {
+      "id": "module",
+      "say": "Don't see Short Links? It's off until an administrator turns it on, under Organization Settings, Modules.",
+      "caption": "Organization Settings → Modules → Additional Modules"
+    }
+  ]
+}

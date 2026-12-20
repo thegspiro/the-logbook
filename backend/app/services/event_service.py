@@ -118,6 +118,7 @@ from app.utils.org_timezone import (
     resolve_scheduling_timezone,
     to_local,
 )
+from app.utils.volunteer_setup import credited_from, setup_minutes
 
 if TYPE_CHECKING:
     # Typing only: training_session_service imports this module.
@@ -382,6 +383,10 @@ ATTENDANCE_SENSITIVE_UPDATE_FIELDS = frozenset(
         "check_in_minutes_after",
         "event_type",
         "custom_category",
+        # A signup-sheet volunteer is credited from the arrival time this sets
+        # (volunteer_setup.credited_from), so changing it on a closed event
+        # would move credit the ledger already holds.
+        "volunteer_setup_minutes",
     }
 )
 
@@ -423,6 +428,10 @@ def _effective_attendance_values(values: Dict[str, Any]) -> Dict[str, Any]:
     if effective["check_in_minutes_after"] is None:
         effective["check_in_minutes_after"] = DEFAULT_WINDOW_CHECK_IN_MINUTES_AFTER
     effective["require_checkout"] = bool(effective["require_checkout"])
+    # NULL and 0 both mean no setup time, and the form sends either.
+    effective["volunteer_setup_minutes"] = setup_minutes(
+        effective["volunteer_setup_minutes"]
+    )
     return effective
 
 
@@ -599,6 +608,10 @@ class EventService:
         # caller that reached it through end_event or record_actual_times,
         # whose return shapes predate the training report.
         self.last_finalize_outcome: Optional[FinalizeOutcome] = None
+        # Whether this caller may reschedule the public request an event came
+        # from. The endpoints clear it for an editor admitted without
+        # events.manage; see RequestMoveNotAllowedError.
+        self.may_move_requests = True
         # What the most recent edit's training details changed, session by
         # session, for the audit entry: the form restates every field on each
         # save, so what was sent says nothing about what changed.
@@ -3219,7 +3232,12 @@ class EventService:
             if isinstance(event, Event):
                 from app.services.event_request_service import follow_calendar_event
 
-                await follow_calendar_event(self.db, event, event.updated_by)
+                await follow_calendar_event(
+                    self.db,
+                    event,
+                    event.updated_by,
+                    may_move_request=getattr(self, "may_move_requests", True),
+                )
             return
         from app.services.event_staffing_service import move_event_staffing
 
@@ -4897,6 +4915,27 @@ class EventService:
         )
         if check_in and check_out and check_out <= check_in:
             return None, "Override check-out time must be after check-in time"
+        # A corrected check-out left with only a tap to measure from is
+        # compared with the check-in crediting will use (the tap clamped to
+        # the start, pitfall #29): one at or before it would be stored and
+        # then credited as zero minutes by override_span's floor. Checked when
+        # this request sets the check-out or clears the corrected check-in
+        # beneath a stored one. Correcting only the check-in of a member who
+        # tapped in and out after the end leaves no check-out override, so
+        # there is nothing to compare.
+        times_touched = (
+            "override_check_out_at" in override_fields
+            or "override_check_in_at" in override_fields
+        )
+        if check_out and not check_in and times_touched:
+            tapped_in = self._credited_tap_check_in_time(event, rsvp)
+            check_out_utc = self._as_utc(check_out)
+            if (
+                tapped_in is not None
+                and check_out_utc is not None
+                and check_out_utc <= tapped_in
+            ):
+                return None, "Check-out must be after check-in"
 
         # A correction to one time stores no minutes: it is credited when read
         # (credited_minutes), from the corrected time and the member's other
@@ -6804,12 +6843,23 @@ class EventService:
         override = cls._as_utc(rsvp.override_check_in_at)
         if override:
             return override
+        return cls._credited_tap_check_in_time(event, rsvp)
 
+    @classmethod
+    def _credited_tap_check_in_time(
+        cls, event: Event, rsvp: EventRSVP
+    ) -> Optional[datetime]:
+        """The member's own check-in as credited, ignoring any override: the
+        tap clamped forward to the scheduled start (see
+        ``_credited_check_in_time``)."""
         checked_in_at = cls._as_utc(rsvp.checked_in_at)
         if checked_in_at is None:
             return None
 
-        scheduled_start = cls._as_utc(event.start_datetime)
+        # The scheduled start, or for a signup-sheet volunteer at an event
+        # with a setup time the earlier arrival time they were asked to work
+        # from (owner decision, 2026-12-17).
+        scheduled_start = credited_from(event, rsvp)
         if scheduled_start is None:
             return checked_in_at
         return max(checked_in_at, scheduled_start)

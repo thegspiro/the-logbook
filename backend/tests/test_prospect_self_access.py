@@ -642,6 +642,68 @@ class TestInterviewRouteGuard:
         assert untouched is not None
         assert untouched.notes != "trying to edit my own file"
 
+    async def test_another_orgs_interview_is_not_reachable_by_id(
+        self, db_session: AsyncSession, org_and_viewer
+    ):
+        """``require_interview_access`` resolves ``interview_id`` with no
+        ``{prospect_id}`` in the path to constrain it. ``ProspectInterview``
+        carries no ``organization_id`` of its own (CLAUDE.md Pitfall #14a), so
+        the dependency's own by-id lookup must join through the owning
+        prospect and filter on it directly, rather than relying only on the
+        org-scoped service call the endpoint happens to make afterward — a
+        caller who holds both prospective_members.manage and
+        prospective_members.view_all (a common coordinator grant) must not be
+        able to resolve another organization's interview at all."""
+        org_id, viewer = org_and_viewer
+        await self._grant_manage(db_session, org_id, viewer)
+        other_org = _uid()
+        other_interviewer = _uid()
+        await db_session.execute(
+            text(
+                "INSERT INTO organizations (id, name, organization_type, slug,"
+                " timezone) VALUES (:id, 'Other Dept', 'fire_department', :slug,"
+                " 'UTC')"
+            ),
+            {"id": other_org, "slug": f"other-{other_org[:8]}"},
+        )
+        await db_session.execute(
+            text(
+                "INSERT INTO users (id, organization_id, username, first_name,"
+                " last_name, email, password_hash, status) VALUES (:id, :org,"
+                " :un, 'Theirs', 'Interviewer', :em, 'hashed', 'active')"
+            ),
+            {
+                "id": other_interviewer,
+                "org": other_org,
+                "un": f"ti-{other_interviewer[:8]}",
+                "em": f"ti-{other_interviewer[:8]}@other.example",
+            },
+        )
+        await db_session.flush()
+        svc = MembershipPipelineService(db_session)
+        theirs = await _make_prospect(svc, other_org)
+        other_interview = await svc.create_interview(
+            prospect_id=theirs.id,
+            organization_id=other_org,
+            interviewer_id=other_interviewer,
+        )
+
+        async with await self._client(db_session, viewer) as client:
+            cross_org_update = await client.put(
+                f"/prospective-members/interviews/{other_interview.id}",
+                json={"notes": "reached from the wrong organization"},
+            )
+            cross_org_delete = await client.delete(
+                f"/prospective-members/interviews/{other_interview.id}"
+            )
+
+        assert cross_org_update.status_code == 404
+        assert cross_org_delete.status_code == 404
+
+        untouched = await svc.get_interview(other_interview.id, other_org)
+        assert untouched is not None
+        assert untouched.notes != "reached from the wrong organization"
+
     async def _client(self, db_session, viewer):
         from fastapi import FastAPI
         from httpx import ASGITransport, AsyncClient

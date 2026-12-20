@@ -87,8 +87,54 @@ frontend/src/modules/medical-screening/
 | `required_for_duty`      | `Boolean`       | _(2026-12-14)_ Decides duty clearance. NOT NULL, server default false, so existing rows are unmarked                                          |
 | `standard_reference`     | `String(120)`   | _(2026-12-14)_ Where the requirement comes from ("NFPA 1582", a state code section). Nullable                                                 |
 | `standard_component_key` | `String(64)`    | _(2026-12-14)_ The library component it was adopted from. Unique per organization (`uq_screening_req_org_component`); NULL for hand-made rows |
+| `standard_cost`          | `Numeric(10,2)` | _(2026-12-17)_ Price of one visit for a member no position price applies to; 0 to 99,999,999.99. Nullable (unpriced)                          |
+| `position_costs`         | `JSON`          | _(2026-12-17)_ `[{"position_id", "position", "cost": "125.00"}]`, at most 50; written by `app/services/screening_costs.py`, read defensively  |
+| `billing_cadence`        | enum            | _(2026-12-17)_ `per_visit`, `monthly` or `quarterly`. NOT NULL, server default `per_visit`                                                    |
 | `created_at`             | `DateTime`      | Creation timestamp                                                                                                                            |
 | `updated_at`             | `DateTime`      | Last update timestamp                                                                                                                         |
+
+### Screening costs _(2026-12-17)_
+
+Owner decisions of 2026-12-16 and 2026-12-17: finance learns only that a
+screening will happen and what it costs. Prices belong to the requirement and
+are never written to a member's record.
+
+- **Columns** above, migration `7ae174f4c2a9` (three guarded `add_column`s;
+  existing rows come out unpriced and billed per visit; downgrade drops them).
+- **Position prices** (`MedicalScreeningService._settle_position_costs`)
+  must name a position of the caller's organization, by name or slug, and
+  each position once; a name and a slug for the same position count as one.
+  A refusal is a 400 naming the entry: "No position named 'X'; price a
+  position the department has.", "More than one position answers to 'X';
+  type the position's full name.", "'X' is priced more than once.", or, for a
+  saved price whose position was removed, "'X' is no longer a position;
+  remove this price or choose a current position." Prices are matched to a
+  member by `position_id`, so a renamed position keeps its price and a
+  removed one's applies to nobody. An update replaces the whole list; null or
+  `[]` clears it; a null `billing_cadence` is a 400.
+- **Pricing a visit** (`visit_cost`): the highest price among the member's
+  positions that the requirement lists, else `standard_cost`, else unpriced.
+- **Expected visits** (`MedicalScreeningService.expected_visits`): booked
+  (a scheduled record in the window, for a current member or an open
+  applicant) and due (each current member's next due date by
+  `screening_deadline`, and each renewal after it by the frequency, for every
+  active requirement graded on them). A booking stands in for the earliest due
+  visit of the same member and requirement. Applicants count only when
+  booked. At most three years ahead.
+- **Forecast** (`app/services/screening_cost_forecast.py`,
+  `GET /finance/reports/screening-costs?fiscal_year_id=&format=json|csv`,
+  `finance.view`): the window is the fiscal year from today. `billing_date`
+  places a visit on its own day (per visit), the first of the next month
+  (monthly) or the first of the month after its calendar quarter
+  (quarterly). Bills before the year or before this month are dropped; bills
+  after the year ends are listed as `after_year_end` and left out of the
+  totals. Unpriced visits are counted, not priced. The budget figure is the
+  chosen category's budget for the year.
+- **Category setting**: `Organization.settings["finance"]["screening_cost_budget_category_id"]`,
+  `GET /finance/settings/screening-costs` (`finance.view` or
+  `finance.manage`) and `PUT` (`finance.manage`, audited). The category must be
+  the caller's and active, with no inactive ancestor: "Choose one of the
+  department's active budget categories."
 
 ### `screening_records` Table
 
@@ -317,6 +363,7 @@ Create/edit form with:
 - Role applicability selector
 - Grace period configuration
 - **Standard** (`standard_reference`, cleared with `blankToNull` on update) and **Required for duty** _(2026-12-14)_
+- **Cost** _(2026-12-17)_: **Cost per visit**, **Prices for particular positions** (**Add a position price**) and **Billing**. A blank cost is omitted on create and sent as `null` on edit; costs are sent as decimal strings (`utils/screeningCost.ts` `parseCost`). The note reads "Finance uses these prices to forecast screening costs. Nothing is charged from them yet." The list shows `costSummary`, e.g. "Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."
 - Active/inactive toggle
 
 `AdoptStandardDialog` _(2026-12-14)_ is opened by **Start from a standard** on the Requirements tab; `MemberViewSetting` sits at the top of the Info Page tab, editable with `.manage`.

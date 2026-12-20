@@ -13,7 +13,7 @@ import { Link } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { electionService } from '../../../services/api';
-import type { Election, ElectionEligibilityRules } from '../../../types/election';
+import type { Election, ElectionEligibilityRules, VoterRow } from '../../../types/election';
 import { ElectionStatus, MeetingKind } from '../../../constants/enums';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -34,12 +34,22 @@ import { OVERRIDE_REASON_MAX } from './CreateVoterRulesSection';
  */
 interface ElectionEligibilityRulesPanelProps {
   election: Election;
+  /**
+   * The department's per-type rows (`ElectionSettings.voter_rows`). Without
+   * them only the types the stored rules name get a row, in the order the
+   * database returns the keys, and a tier shows its id instead of its name.
+   */
+  voterRows?: VoterRow[] | undefined;
   onUpdate: (updated: Election) => void;
 }
 
 const rulesOf = (election: Election): ElectionEligibilityRules => election.eligibility_rules ?? EMPTY_ELIGIBILITY_RULES;
 
-export const ElectionEligibilityRulesPanel: React.FC<ElectionEligibilityRulesPanelProps> = ({ election, onUpdate }) => {
+export const ElectionEligibilityRulesPanel: React.FC<ElectionEligibilityRulesPanelProps> = ({
+  election,
+  voterRows,
+  onUpdate,
+}) => {
   const editable = election.status === ElectionStatus.DRAFT || election.status === ElectionStatus.NOMINATIONS;
   const [rules, setRules] = useState<ElectionEligibilityRules>(() => rulesOf(election));
   const storedReason = election.eligibility_override_reason ?? '';
@@ -92,7 +102,7 @@ export const ElectionEligibilityRulesPanel: React.FC<ElectionEligibilityRulesPan
     }
   };
 
-  const summary = describeEligibilityRules(election.eligibility_rules);
+  const summary = describeEligibilityRules(election.eligibility_rules, voterRows);
 
   return (
     <section className="card p-6" aria-labelledby="election-eligibility-rules-heading">
@@ -136,7 +146,7 @@ export const ElectionEligibilityRulesPanel: React.FC<ElectionEligibilityRulesPan
               key={editorKey}
               idPrefix={`election-${election.id}-eligibility`}
               value={rules}
-              rows={rowsForRules(rules)}
+              rows={rowsForRules(rules, voterRows)}
               onChange={setRules}
             />
           ) : (
