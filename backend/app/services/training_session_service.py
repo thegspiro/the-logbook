@@ -156,6 +156,8 @@ def _course_fills_blanks(
     credit_hours = session_data.credit_hours
     if credit_hours is None and course is not None:
         credit_hours = course.credit_hours
+    if credit_hours is None and course is not None:
+        credit_hours = course.duration_hours
     if credit_hours is None:
         credit_hours = scheduled_hours(
             session_data.start_datetime, session_data.end_datetime
@@ -664,9 +666,13 @@ class TrainingSessionService:
             training_type = TrainingType.CONTINUING_EDUCATION
 
         # credit_hours is NOT NULL on the session.
+        # The same order as the form's applyLibraryCourse: the course's credit
+        # hours, else how long it takes, else the scheduled length.
         credit_hours = details.credit_hours
         if credit_hours is None and course is not None:
             credit_hours = course.credit_hours
+        if credit_hours is None and course is not None:
+            credit_hours = course.duration_hours
         if credit_hours is None:
             credit_hours = scheduled_hours(event.start_datetime, event.end_datetime)
 
