@@ -242,7 +242,7 @@ describe('PublicWebsiteSettingsPage', () => {
     await user.click(screen.getByRole('switch', { name: 'Show the Events page' }));
     await user.selectOptions(screen.getByLabelText(/^Program request form/), 'Request a visit');
     await user.selectOptions(screen.getByLabelText(/^Membership interest form/), 'No form');
-    await user.type(screen.getByLabelText(/^Website address/), 'https://www.example-fd.org');
+    await user.type(screen.getByLabelText(/^Website address/), 'https://www.example.org');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() =>
@@ -251,7 +251,7 @@ describe('PublicWebsiteSettingsPage', () => {
         show_events: true,
         program_request_form_id: 'form-visit',
         join_form_id: null,
-        public_url: 'https://www.example-fd.org',
+        public_url: 'https://www.example.org',
       })
     );
   });

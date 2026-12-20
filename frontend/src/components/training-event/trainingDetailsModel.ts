@@ -715,6 +715,14 @@ export const reconcileTemplateTraining = (
         hours === undefined
           ? { ...next, credit_hours: '', credit_hours_source: 'duration' }
           : { ...next, credit_hours: String(hours) };
+    } else if (hoursUntouched && value.credit_hours_source === 'duration') {
+      // Saved while the course had no hours. Once it has some, the length is
+      // no longer what a save is credited: a length-following figure is left
+      // out of the request and the backend fills the course's. Taking them up
+      // here, as withCourseChoice does for a course picked on the form, keeps
+      // Review showing what is saved.
+      const hours = courseCreditHours(course);
+      if (hours !== undefined) next = { ...next, credit_hours: String(hours), credit_hours_source: 'course' };
     }
   }
   if (

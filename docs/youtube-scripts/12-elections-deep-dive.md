@@ -736,6 +736,17 @@ explanation: "And if two candidates tie for last in an early round, your
 department decides: look back at earlier rounds, drop them both, or stop and
 hold a runoff."]**
 
+**[PRODUCTION NOTE — 2026-12-19. Filmed as guide `12-elections-12-ties`
+(Chapter 17, "Ties: Ranked Choice and Motions"), which follows the app where
+this chapter is silent. The create form shows **If Candidates Tie for Last in
+a Round** only once **Ranked Choice Voting** is chosen, directly under **If
+the Top Candidates Tie**, and its hint ends "A tie between the last two
+candidates follows the tie rule above." A ranked race's results show the final
+round only, so a candidate eliminated earlier reads 0 votes, and the race's
+header counts vote rows, one per ranking, not ballots: the guide's 5–5 Captain
+race, ten ballots, reads "12 votes". Neither is a defect to re-shoot around;
+narrate the rows, not the header.]**
+
 > "If quorum failed, the banner says so, the winner flags are cleared, and
 > the numbers stand as advisory. What your bylaws do next is up to you — the
 > system just refuses to call it a valid result."
@@ -1069,6 +1080,18 @@ no co-winners: under co-winners it reads "Tie for … — the motion fails; a
 tied question does not carry." and the report says **Motion failed**.
 Shoot the flagged tie on a candidate race. Optional line after "co-winners":
 "— for candidates. A tied motion simply fails."]**
+
+**[PRODUCTION NOTE — 2026-12-19. Checked against the app for guide
+`12-elections-12-ties`. The tie notice appears on a motion only when its rule
+lets Approve and Deny both "win" an even split: **Most Votes Wins**, or a bar
+of 50% or less. Under the usual **Majority Required (>50%)** a 4–4 motion
+clears no bar, is never flagged as a tie, and simply fails with no notice on
+the results screen, so the guide films the tied motion on a plurality ballot.
+**Motion failed** is printed by the emailed results report (under its tie line
+"Tie — the motion fails; a tied question does not carry"); the certified
+results PDF prints the tie line, "TIE for … — the motion fails; a tied
+question does not carry.", and no separate **Motion failed** line. Narrate
+"the report", not "the certified results", for **Motion failed**.]**
 
 **[SCREEN: Merge Write-Ins modal — "J. Smith", "John Smith" merged into one
 candidate; results re-tally]**

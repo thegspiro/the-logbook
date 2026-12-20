@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GA",
+  "title": "Your Leave, Beside Your Hours",
+  "callout": "My Training → Training Requirements",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "On My Training, any leave you were on shows right beside your training hours.",
+      "caption": "Leave beside your hours"
+    },
+    {
+      "id": "rule",
+      "say": "Each leave is listed with its dates, and your department's rule. Here, any day of leave excuses the whole month.",
+      "caption": "Your leaves, and the rule"
+    },
+    {
+      "id": "exempt",
+      "say": "Your personal leave in March says training requirements stay in force, so it excuses nothing.",
+      "caption": "Requirements stay in force"
+    },
+    {
+      "id": "note",
+      "say": "A requirement your leave reduced has a blue note. Your 36 hours were adjusted to 27, for 9 active months.",
+      "caption": "36 hours, adjusted to 27"
+    },
+    {
+      "id": "months",
+      "say": "Show monthly hours labels September to November as leave. March is not, and your 2 hours in October still count.",
+      "caption": "Each leave month labelled"
+    },
+    {
+      "id": "nothing",
+      "say": "Two months of leave this quarter bring your 2 shifts down to zero, so this card reads Nothing owed, on leave.",
+      "caption": "Nothing owed (on leave)"
+    }
+  ]
+}

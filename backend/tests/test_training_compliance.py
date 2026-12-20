@@ -786,9 +786,10 @@ class TestEvaluateRequirementDetailCertification:
         result = TrainingService.evaluate_requirement_detail(req, [], date(2026, 6, 15))
         assert result["is_met"] is False
         # Never held is not expired: the shared grader reads it not_started,
-        # and the card says "not met" rather than "Expired - renew ASAP".
+        # and the card says "Not recorded" rather than "Expired - renew ASAP".
+        # It is still flagged, so the card warns "No certification on file".
         assert result["cert_expired"] is False
-        assert result["blocks_activity"] is False
+        assert result["blocks_activity"] is True
 
     def test_certification_matched_by_registry_code(self):
         req = _make_requirement(

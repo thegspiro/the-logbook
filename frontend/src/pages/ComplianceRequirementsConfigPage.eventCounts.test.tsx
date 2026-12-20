@@ -61,6 +61,7 @@ const outreach: EventCountRequirementItem = {
   period_start_day: 1,
   proration: 'time_left',
   proration_percent: null,
+  quarterly_reminders: false,
 };
 
 const profile: ComplianceProfile = {
@@ -154,6 +155,18 @@ describe('ComplianceRequirementsConfigPage — event attendance requirements', (
 
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
     expect(sentRequirements()).toEqual([{ ...outreach, proration: 'fixed_percent', proration_percent: 25 }]);
+  });
+
+  it('sends the quarterly reminder switch the officer ticked', async () => {
+    await openEditForm();
+
+    const reminders = screen.getByRole('checkbox', { name: /Email quarterly reminders/ });
+    expect(reminders).not.toBeChecked();
+    await userEvent.click(reminders);
+    await userEvent.click(screen.getByRole('button', { name: 'Update Profile' }));
+
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
+    expect(sentRequirements()).toEqual([{ ...outreach, quarterly_reminders: true }]);
   });
 
   it('refuses a new requirement with nothing to count before sending it', async () => {

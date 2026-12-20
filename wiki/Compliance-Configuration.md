@@ -107,6 +107,9 @@ Registry-imported requirements are read-only there.
 
 ### Training done in an excluded month
 
+<!-- video: 8ct-excluded-month-training-vertical.mp4 -->
+<!-- /video -->
+
 With the current month left out, by the checkbox above or by one
 requirement's own setting, the department chooses what happens to training
 dated in that month (owner decision 2026-12-14):
@@ -230,6 +233,7 @@ department.
 | Profile Name, Description              | Labels only (name up to 100 characters)                                                                                                                                                                                                                                |
 | Priority                               | **Higher number wins** when a member matches more than one profile; on a tie the older profile wins, and the editor warns                                                                                                                                              |
 | Applies to Membership Types            | `active`, `probationary`, `administrative`, `life`, `retired`, `honorary`, `associate`, `junior`; none ticked matches every type                                                                                                                                       |
+| Applies to Members Holding a Position  | The member must hold at least one ticked position, as well as a ticked type; none ticked matches any position                                                                                                                                                          |
 | Compliant / At-Risk Threshold Override | Replaces the department value for this group; empty uses the department default. The pair the profile ends up with must keep At-Risk at or below Compliant, counting a department value it inherits; otherwise the save is refused with the same reason _(2026-11-30)_ |
 | Required Training Requirements         | The requirements that grade this group — **only these**                                                                                                                                                                                                                |
 | Optional Requirements                  | Listed on the member's training page, marked Optional; never graded, reminded or counted                                                                                                                                                                               |
@@ -238,6 +242,9 @@ department.
 | Active                                 | Inactive profiles are skipped                                                                                                                                                                                                                                          |
 
 ### How a member's profile is chosen
+
+<!-- video: 8gd-profile-by-position-vertical.mp4 -->
+<!-- /video -->
 
 1. Active profiles are tried from the **highest Priority down**; the first that
    matches is used, and the rest are ignored. Two profiles at the same Priority
@@ -275,6 +282,17 @@ time left (half the year left owes half, rounded up), or one fixed
 percentage. The targets come from the same profile as admin hours do, and
 they are shown on the member's profile with the events that counted; they
 do not change the training compliance percentage.
+
+**Quarterly reminders** are off unless an entry's **Email quarterly
+reminders** box is ticked. Then, in the first week of each quarter of the
+entry's year (quarters start on its start month and day), each member who
+owes it and has not met it yet gets one email listing their count, what is
+left, when the period ends and the events that counted. A member who has
+met it, or who owes nothing, gets none. The email is the optional **Event
+attendance requirement reminders** kind: on by default, a member can turn it
+off and the department can make it required. Each reminder is sent at most
+once per member and quarter; a failed send is retried the next day while the
+first week lasts, and a box ticked mid-quarter waits for the next quarter.
 
 > **A profile saved with no Required Training Requirements ticked grades its
 > members against nothing**, so every one of them reads N/A and drops out of the

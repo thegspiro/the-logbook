@@ -145,7 +145,12 @@ class TestConversionFromVersion1:
         types = self._converted({"attendance": COUNT_6_OF_12, "waiting_periods": {}})
         assert types["regular"]["attendance"] == [
             COUNT_6_OF_12,
-            {"mode": "percent", "min_pct": 50.0, "period_months": 12},
+            {
+                "mode": "percent",
+                "min_pct": 50.0,
+                "period_months": 12,
+                "meeting_types": ["business"],
+            },
         ]
         # A row whose tier sets no attendance keeps only the shared rule.
         assert types["life"]["attendance"] == [COUNT_6_OF_12]
@@ -415,7 +420,14 @@ class TestNewElections:
         assert rules.types["probationary"].may_vote is False
         assert [
             a.model_dump(exclude_none=True) for a in rules.types["regular"].attendance
-        ] == [{"mode": "percent", "min_pct": 50.0, "period_months": 12}]
+        ] == [
+            {
+                "mode": "percent",
+                "min_pct": 50.0,
+                "period_months": 12,
+                "meeting_types": ["business"],
+            }
+        ]
 
 
 def _settings_db(org_settings):

@@ -2203,12 +2203,16 @@ class ElectionService:
                         from app.services.membership_tier_service import (
                             MembershipTierService,
                         )
+                        from app.services.voter_rules import (
+                            TIER_ATTENDANCE_MEETING_TYPES,
+                        )
 
                         tier_svc = MembershipTierService(self.db)
                         actual_pct = await tier_svc.get_meeting_attendance_pct(
                             user_id=str(user_id),
                             organization_id=str(organization_id),
                             period_months=period,
+                            meeting_types=TIER_ATTENDANCE_MEETING_TYPES,
                         )
                         if actual_pct < min_pct:
                             return VoterEligibility(
@@ -2217,7 +2221,7 @@ class ElectionService:
                                 positions_voted=[],
                                 positions_remaining=[],
                                 reason=(
-                                    f"Your meeting attendance is {actual_pct:.1f}% over the last "
+                                    f"Your business meeting attendance is {actual_pct:.1f}% over the last "
                                     f"{period} months, below the {min_pct:.0f}% minimum required to vote"
                                 ),
                             )

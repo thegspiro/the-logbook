@@ -447,6 +447,32 @@ describe('EvaluationDetailPage', () => {
     expect(screen.queryByText('Figures')).not.toBeInTheDocument();
   });
 
+  describe('a viewer with nothing to read', () => {
+    const watching = {
+      is_member: false,
+      is_evaluator: false,
+      can_edit_self_evaluation: false,
+      can_edit_evaluation: false,
+      can_refresh_data: false,
+      can_calibrate: false,
+    };
+
+    it('tells a manager their access does not read the content, not that nothing was submitted', async () => {
+      get.mockResolvedValue(detail({ parts: [], viewer: { ...watching, reads_content: false } }));
+      renderPage();
+      expect(
+        await screen.findByText('Your access shows this review’s steps, not what is written in it.')
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Nothing has been submitted yet.')).not.toBeInTheDocument();
+    });
+
+    it('says nothing has been submitted to a reader when nothing has', async () => {
+      get.mockResolvedValue(detail({ parts: [], viewer: { ...watching, reads_content: true } }));
+      renderPage();
+      expect(await screen.findByText('Nothing has been submitted yet.')).toBeInTheDocument();
+    });
+  });
+
   it('lets a calibrator record calibration after confirming', async () => {
     get.mockResolvedValue(
       detail({

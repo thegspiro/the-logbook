@@ -146,7 +146,8 @@ export const HistoryEventFormPage: React.FC = () => {
             />
           </label>
           <PartialDateInput
-            label="Began *"
+            label="Began"
+            required
             value={form.start_date}
             precision={form.start_precision}
             circa={form.start_circa}

@@ -295,14 +295,17 @@ the dialog it starts from your current answer and notes, so nothing is lost.
 
 #### Saved event needs _(2026-12-02)_
 
+<!-- video: 8ds-saved-event-needs-vertical.mp4 -->
+<!-- /video -->
+
 Your dietary restrictions and accessibility needs live on your profile, under
 **My Account → Event Needs** (the RSVP form links there as **your profile**).
 Every RSVP form starts with them, and whatever you send on an RSVP becomes the
 saved value; clearing a box on an RSVP clears it on your profile too. Only an
 RSVP of **Going** or **Maybe** sends them, and dietary restrictions only where
-the event asks. The copy on your profile is encrypted at rest; the copy kept
-with each RSVP is not (whether to encrypt it too is an open decision, EV-32 in
-`docs/KNOWN_LIMITATIONS.md`). Both are shown only to the people running
+the event asks. Both copies are encrypted at rest: the one on your profile
+and the one kept with each RSVP _(2026-12-18, EV-32 in
+`docs/KNOWN_LIMITATIONS.md`)_. Both are shown only to the people running
 an event you RSVP **Going** or **Maybe** to (never to other members), and
 removed if your account is anonymized. _(2026-12-03)_ **Event Needs** says this in a note
 headed **Shared with the people running an event**, and adds that both boxes
@@ -404,7 +407,7 @@ overrides the default in either direction.
 4. You are told in the app and by email (_"You're off the waitlist: …"_, with
    the event's time and place and a link to it).
 
-You can turn the email off under **Settings → Notifications → Off the
+You can turn the email off under **My Account → Notifications → Off the
 waitlist**. The in-app notice stays either way, and a department can make the
 email required. Its wording is the **Off the Waitlist** template under
 **Communications → Email Templates**.
@@ -507,6 +510,9 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
 
 #### Members' requests on the attendance list _(2026-12-03)_
 
+<!-- video: 8dt-requests-on-the-attendance-list-vertical.mp4 -->
+<!-- /video -->
+
 What members enter in **Dietary Restrictions** and **Accessibility Needs**
 reaches whoever runs the event's attendance: its organizer and alternate,
 officers who manage events, and training managers on a Training event. Until
@@ -559,6 +565,9 @@ this change no screen showed it.
 ![The attendance roster is filtered to three members with requests, with two dietary and one accessibility request and one check-in](./images/04-153-attendance-requests-summary.png)
 
 #### Who asked to be excused _(2026-12-05)_
+
+<!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+<!-- /video -->
 
 On a training session or business meeting, a **Not Going** line also says
 whether the member asked to be excused and where that stands: **Excuse
@@ -959,14 +968,19 @@ What matters for events:
 
 ### Seeing who tapped a card _(2026-10-24)_
 
+<!-- video: 8eq-who-tapped-a-card-vertical.mp4 -->
+<!-- /video -->
+
 Every ID-card tap, at a station or a room kiosk, is logged, including the ones
-that were refused. Three places show it:
+that were refused. A kiosk tap made while that room's reader or ID cards are
+switched off is turned away before it reaches the log _(2026-12-19)_. Three
+places show it:
 
 - **On the event page's Attendance tab**, officers who can **Manage all
-  events** see a **Card taps** section: each tap for this event, its outcome (**Checked in**,
-  **Checked out**, **Already checked in**, **Unknown card**, **Card not
-  active**, **Member not active** or **Refused**) and its reader (**Check-in
-  station** or **Room kiosk**).
+  events** see a **Card taps** section: each tap for this event, its outcome
+  (**Checked in**, **Checked out**, **Already checked in**, **Already checked
+  out**, **Unknown card**, **Card not active**, **Member not active** or
+  **Refused**) and its reader (**Check-in station** or **Room kiosk**).
 - **Events Admin → Card Check-ins** lists taps across all events, filterable by
   outcome, reader and date.
 - **Card Readers** (from **Locations**, **Check-In QR Codes** or the command
@@ -1056,6 +1070,17 @@ the pickers is only the difference between the two times as typed: it is not
 the figure that will be credited, and it can show a negative number for a
 check-out before the check-in, which the save then refuses.
 
+_(2026-12-19)_ For a member with no check-out, the **Check-out Time** box opens
+empty, with "No check-out recorded. Left empty, they are credited until the
+event ends." Leave it empty for someone still there, or to credit them to the
+event's end. Select **Use the scheduled end** (or set a time) for someone who
+left without tapping out: that time is saved as their check-out, so an event
+that ran late does not credit them past it.
+
+_(2026-12-20)_ For a member who did tap out, clearing a corrected check-out
+does not credit them to the end: their own tap is credited again, and the box
+says "Left empty, the check-out they tapped is credited."
+
 #### Members who check in early
 
 Check-in usually opens an hour before the event. So a member can tap their ID
@@ -1071,9 +1096,14 @@ happens:
 
 #### Members an officer checks in after the start _(2026-11-17)_
 
-When an officer, or the event's organizer or alternate, checks someone in from
-**Check In Members** (the **Check In** button beside the title; before
-check-in opens, **More → Check In Members**) after the event has started, the member is credited from
+<!-- video: 8dx-checked-in-after-the-start-vertical.mp4 -->
+<!-- /video -->
+
+When an officer (or, on a Training event, a holder of `training.manage`), or
+the event's organizer or alternate, checks someone in from **Check In
+Members** (the **Check In** button beside the title, under it on a phone;
+before check-in opens, **More → Check In Members**) or with the **Check In**
+on a member's line under **Attendance** after the event has started, the member is credited from
 the **scheduled start**, not from the moment of the click. Working down the
 list ten minutes in used to cost everyone near the bottom ten minutes they were
 present for. An officer checking someone in is vouching that they were there.
@@ -1164,13 +1194,22 @@ leaked before the event.
 
 ### Signing in a walk-in yourself _(2026-10-25)_
 
+<!-- video: 8eo-signing-in-a-walk-in-vertical.mp4 -->
+<!-- /video -->
+
 On the event page's **Staffing & outreach** tab, the **Guests** card has
 **Add guest** (first and last name
 required; email and phone optional), which adds and signs in the guest in one
 step, and **Sign in** on any listed guest who has not signed in. At an event
 that feeds the pipeline, a walk-in with an email who is not already an
 applicant gets an application opened, marked as entered by staff. A member
-account is left alone.
+account is left alone, and no application is opened while recruitment is
+closed to new applicants. The first and last names become the application's
+name.
+
+Only officers who can manage events (**events.manage**) see the **Guests**
+card. An event's organizer and alternate run its members' attendance but not
+its guests _(2026-12-19)_.
 
 ![The Guests card on the Fall Recruitment Open House's page: Add guest beside the heading, the note that guests are not counted in attendance, and four guests signed in at the kiosk, each with email, phone and sign-in time](./images/04-95-event-guests-card.png)
 
@@ -1616,13 +1655,16 @@ hand the event over.
 
 ### Who runs an event's attendance _(2026-10-27)_
 
+<!-- video: 8ew-who-runs-attendance-vertical.mp4 -->
+<!-- /video -->
+
 Officers who can manage events (**events.manage**) run attendance on every
 event. Two more groups now do too, without that permission.
 
 **The organizer and alternate run their own event's attendance.** On the event
 page they see the **Attendance** tab with the attendance list, the counts in
 the summary strip, and the **Check In** button beside the title, which opens
-**Check In Members**. They can add and check in members,
+**Check In Members**. They can add and check in members (not guests),
 **Remove** them, and use **Edit Times**. Two limits apply:
 
 - **You cannot record your own attendance** at an event you organize. You are
@@ -1803,6 +1845,9 @@ lost when you save.
 ![Editing a finalized event: the "Attendance for this event is finalized" notice at the top, the type, schedule and check-in controls greyed out, and the title still editable](./images/04-60-finalized-event-edit.png)
 
 ### Training Credit from Events
+
+<!-- video: 05-officer-06-sign-off.mp4 -->
+<!-- /video -->
 
 Any event with type **Training** credits its attendees' training records when
 its attendance is finalized — however the event was created.
@@ -2742,7 +2787,7 @@ that the event is off. Before, a member waiting for a seat heard nothing.
 Only current members (active or probationary) are told; a member
 who has since left is not. The email's wording is the **Event Cancelled** template under
 **Communications → Email Templates**. A member can turn the email off under
-**Settings → Notifications → Event changes and cancellations**; the in-app
+**My Account → Notifications → Event changes and cancellations**; the in-app
 notice stays either way, and a department can make the email required.
 
 On a recurring event, **More → Cancel Entire Series** cancels the whole
@@ -2786,6 +2831,9 @@ cancelled.
 > left alone.
 
 ### Postponing an event to a new time _(2026-11-10)_
+
+<!-- video: 8de-postpone-an-event-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** whoever can edit the event (a training officer can
 postpone a Training event).
@@ -2831,15 +2879,21 @@ What happens:
 
 ### Moving an event that members asked to be excused from _(2026-11-13)_
 
+<!-- video: 8fk-moving-an-excused-event-vertical.mp4 -->
+<!-- /video -->
+
 When an event's **start** moves — an edit of its date or start time, an edit of
 "this and future events" in a series, or **Postpone** — every request to be
 excused from it that is still **pending** or already **approved** goes back to
 the member who made it. The owner decided this on 2026-11-13: the member asked
 about the old date, and may not need to be excused from the new one.
 
-- The member gets a notice in the app and by email: "The training session
-  _title_ you asked to be excused from moved from _old date and time_ to _new
-  date and time_." It never repeats their reason.
+- The member gets a notice in the app and by email: 'The training session
+  "_title_" you asked to be excused from moved from _old date and time_ to
+  _new date and time_.' An approved request's notice adds that its approval
+  was for the old date, so it will be decided again, and every notice ends by
+  asking the member to confirm they still need to be excused, or withdraw. It
+  never repeats their reason.
 - The request shows **This session moved to _new date_. Do you still need to
   be excused?** with **Confirm** and **Withdraw**, on **My Training** and on
   the event's page.
@@ -2851,7 +2905,9 @@ about the old date, and may not need to be excused from the new one.
   says **Waiting for _member_ to confirm the new date**, and the queue shows a
   **Session moved: member to confirm** badge.
 - A member who does nothing is not chased. A request still undecided seven
-  days after the (new) date closes on its own and the event counts as missed.
+  days after the (new) date closes on its own and the event counts as missed —
+  but never sooner than seven days after the member was asked, so a start
+  corrected after the session still gives them a week to answer.
 - An approved business-meeting request's waiver comes off the minutes record
   until the request is approved again. Whether the member was marked present
   is not changed.
@@ -3346,6 +3402,9 @@ action items — is recorded in the audit log.
 
 ### Who counts toward quorum _(2026-11-06)_
 
+<!-- video: 8dg-who-counts-toward-quorum-vertical.mp4 -->
+<!-- /video -->
+
 Under **Minutes → Settings → Quorum**, a settings administrator chooses:
 
 | Setting                        | Default | Effect                                                         |
@@ -3781,6 +3840,9 @@ granted from the meeting.
 
 ### Business-meeting waiver report _(2026-12-15)_
 
+<!-- video: 8da-meeting-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** members who manage meetings (`meetings.manage`).
 
 **Meeting Attendance → Waiver report** (`/minutes/attendance/waiver-report`)
@@ -3796,6 +3858,9 @@ recorded in the audit log.
 ![Meeting Attendance, Waiver report: the meeting date and Status filters, Export CSV, and rows of meeting waiver requests with who decided each](./images/04-190-meeting-waiver-report.png)
 
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
+
+<!-- video: 8fx-meeting-waiver-more-info-vertical.mp4 -->
+<!-- /video -->
 
 Members can ask to be excused from a **business meeting** the same way they ask
 to be excused from a training session. The screens are the training ones,
@@ -3873,6 +3938,9 @@ meeting request.
 
 ### Withdrawing a whole series of meeting requests _(2026-12-15)_
 
+<!-- video: 8cu-withdraw-a-series-vertical.mp4 -->
+<!-- /video -->
+
 Meetings have no list like My Training's, so a series is withdrawn from a
 meeting's page. When the request on that page was made for several meetings
 of a series in one go, and two or more of them are still waiting, the card
@@ -3890,6 +3958,9 @@ to confirm a moved meeting before withdrawing the series.
 ![A business meeting's page with the member's pending series request: the waiver card with Withdraw request and Withdraw all 3](./images/04-191-meeting-withdraw-all-series.png)
 
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
+
+<!-- video: 8fx-meeting-waiver-more-info-vertical.mp4 -->
+<!-- /video -->
 
 Whoever decides a member's request to be excused from a business meeting can
 ask the member a question first, as on training requests (see
@@ -3935,6 +4006,9 @@ filled it in.
 
 ### A Waived Meeting and the Meeting-Count Voting Rule _(2026-11-13)_
 
+<!-- video: 8fn-waived-meeting-voting-rule-vertical.mp4 -->
+<!-- /video -->
+
 An election can require a member to have attended a number of their most
 recent meetings, such as **6 of the last 12** (see
 [Elections & Voting → Meeting attendance](./14-elections.md#meeting-attendance)).
@@ -3960,6 +4034,9 @@ many were waived, for example "Attended 4 of 11 meetings counted (the last
 The percentage rule, and this dashboard, are unchanged.
 
 ### Declining a business meeting that counts _(2026-11-30)_
+
+<!-- video: 8dq-decline-a-meeting-vertical.mp4 -->
+<!-- /video -->
 
 Business meetings now work the way training sessions do. Answering **Not
 going** does not excuse you from a meeting. When you could ask to be excused
@@ -4014,6 +4091,9 @@ that counts** in
 
 ### A reminder when you declined a meeting and have not asked _(2026-11-30)_
 
+<!-- video: 8gf-declined-meeting-reminder-vertical.mp4 -->
+<!-- /video -->
+
 A member whose RSVP to a business meeting says **Not going**, and who could
 still ask to be excused, is reminded 24 hours before requests for that meeting
 close, or within 15 minutes of a later decline while requests are still open:
@@ -4023,7 +4103,7 @@ button to the meeting's page), once per meeting. Changing the answer, asking
 to be excused, checking in, being excused by the Secretary or a leave that
 covers the meeting stops it; a member who never answered is not reminded.
 The email is an **Event reminders** email, which members can turn off under
-**Settings → Notifications** unless the department requires it; the
+**My Account → Notifications** unless the department requires it; the
 reminder in the app stays. Nothing is sent while the department's meeting
 waiver policy is off. It never repeats the RSVP note.
 
@@ -4037,6 +4117,9 @@ waiver policy is off. It never repeats the RSVP note.
 ![The meeting waiver reminder email shows the deadline in the subject and an Ask to Be Excused button](./images/04-139-meeting-decline-reminder-email.png)
 
 ### Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
+
+<!-- video: 8gg-meeting-waiver-closes-vertical.mp4 -->
+<!-- /video -->
 
 A member's request to be excused from a business meeting that nobody has
 approved or denied by the end of the seventh day after the meeting (in your
@@ -4068,6 +4151,9 @@ a link to the meeting's page.
 
 ### Requests from the Chief or the President _(2026-11-13)_
 
+<!-- video: 8et-requests-from-the-chief-vertical.mp4 -->
+<!-- /video -->
+
 When members ask to be excused from a business meeting, the Chief and the
 President can decide any member's request, alongside the positions the
 Secretary chose.
@@ -4082,9 +4168,12 @@ Their own requests work differently:
 - If no alternate is named, or the named member is no longer a current member,
   the Chief or President cannot file the request. They are told why, and should
   ask an officer to name an alternate.
+- A member who holds both offices is decided by anyone else who holds either
+  one. Nobody decides their own request, so naming the Chief or the President
+  as the alternate does not help them _(2026-12-19)_.
 
-The alternate is set on **Waiver settings**, with the rest of the meeting
-policy.
+The alternate is set on **Meeting Waiver Requests** (the breadcrumb reads
+**Waiver settings**), with the rest of the meeting policy.
 
 ---
 
@@ -4416,6 +4505,9 @@ On the request's page you can also:
 
 ### Entering a request taken by phone _(2026-11-21)_
 
+<!-- video: 8dm-request-taken-by-phone-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events.
 
 Not every group uses the public form. When a request reaches you by phone,
@@ -4429,7 +4521,8 @@ other:
    enough), the **Type of event** and **What they asked for**. The rest is
    optional and matches the public form: **Organization**, **Expected
    audience**, **Age group**, **Dates** (with **Earliest date** and **Latest
-   date**, or a **Timeframe**), **Time of day**, **Where** and **Special
+   date**, or a **Timeframe**), **Time of day**, **Where**, an **Address**
+   (offered unless **Where** is **At our station**) and **Special
    requests**.
 4. Leave **Coordinator** on **Department default**, or choose a current
    member to take it.
@@ -4453,6 +4546,9 @@ How it differs from a public submission:
 ![The New request dialog with How it came in set to Phone call, a requester name and phone filled in and no email, so Email the requester a confirmation is unticked and greyed with the line Needs an email address](./images/04-103-new-request-dialog.png)
 
 ### Volunteers for an outreach event you created yourself _(2026-11-21)_
+
+<!-- video: 8fh-outreach-volunteers-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage events.
 
@@ -4799,6 +4895,9 @@ child, so think before sharing the printed summary.
 
 ### Signing up to volunteer at an outreach event _(2026-11-22)_
 
+<!-- video: 8dp-volunteer-for-outreach-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** any member, within the sheet's signup rules.
 
 An outreach signup sheet asks what job you will do — tour guide, educator,
@@ -4817,8 +4916,8 @@ There are three places to sign up, and they all work the same way:
   The role is named on each row, so pick the row for the job you want, for
   example a **Tour Guide** seat. A seat for a role marked optional reads
   **Optional position**, and essential roles are listed first. Once you are
-  on the sheet, your row shows **(You)** and **Give up my spot**, which asks
-  you to confirm, and the card reads "You are signed up as Tour Guide. You
+  on the sheet, your row shows **(You)** and **Give up my spot** (on a phone,
+  **Give up**), which asks you to confirm, and the card reads "You are signed up as Tour Guide. You
   can give your spot up above, or from My Shifts." The card is not shown on a
   cancelled event, and offers no seat once the event is over or after you
   hold one. _(Until 2026-11-23 this card listed role counts with a **What
@@ -4947,6 +5046,9 @@ after the sheet's own reminder has gone out is not reminded by the sheet.
 
 ### Volunteer setup time _(2026-12-17)_
 
+<!-- video: 8ca-volunteer-setup-vertical.mp4 -->
+<!-- /video -->
+
 An outreach event has two times. The **start** is what the public and the
 requester are told. **Volunteer Setup** is how long before the start the
 members staffing it should arrive to get ready.
@@ -4973,10 +5075,10 @@ members staffing it should arrive to get ready.
 **What it changes**
 
 - The volunteer signup sheet starts at the arrival time and ends when the
-  event ends, so volunteers are scheduled from setup onwards. **Their hours
-  are still credited from the event's start**, as for any member who checks
-  in early: setup time is not counted on its own. To credit a volunteer's
-  setup, use **Edit Times** on their line of the event's attendance list (see
+  event ends, so volunteers are scheduled from setup onwards. **A volunteer
+  from the signup sheet is credited from the arrival time**, so setup counts
+  toward their hours. Anyone else who comes early, such as a member who RSVP'd
+  without taking a seat, is still credited from the event's start (see
   [Members who check in early](#members-who-check-in-early)).
 - The event page shows "Volunteers arrive at 9:30 AM to set up" under the
   date and time. A request shows **Volunteers arrive** under its confirmed
@@ -5171,6 +5273,9 @@ credited time.
 
 #### Outreach reminders _(2026-12-13)_
 
+<!-- video: 8cw-outreach-reminders-vertical.mp4 -->
+<!-- /video -->
+
 Two reminders keep an outreach event from being short of people beforehand
 or left without its record afterwards. Both are an email and a bell
 notification with a link to the event, and both go to the event's organizer
@@ -5215,6 +5320,9 @@ preferences; the notification still arrives.
 
 #### Recording how it went _(2026-11-21)_
 
+<!-- video: 8dv-outreach-close-out-vertical.mp4 -->
+<!-- /video -->
+
 Under **Guest headcount** on the **Staffing & outreach** tab, an outreach
 event that has started carries a **How it went** line, for the same officers. Select **Write it up** to open
 the card (it shows in full once something is saved), fill in what you know and select
@@ -5230,6 +5338,7 @@ attendance is finalized included.
 - **Photos** — **No photos were taken**, **Photos taken, with the host's
   consent**, or **Photos taken, without consent — do not publish**, so whoever
   posts to the department's social media knows which pictures they may use.
+  The box starts at **Not recorded** until you choose one.
 
 **Outreach Impact** totals **Materials handed out** across the period
 you chose, in its own card under the figures, and **Export CSV** gains three

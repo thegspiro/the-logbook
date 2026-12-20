@@ -187,6 +187,30 @@ describe('ElectionAttendancePage', () => {
     expect(mockGetAttendance.mock.calls.length).toBe(calls);
   });
 
+  it('names a meeting brought in by the Historical Data Import', async () => {
+    mockGetMemberMeetings.mockResolvedValue({
+      ...LAPSED_MEETINGS,
+      meetings: [
+        {
+          meeting_id: 'm-2019',
+          title: 'March business meeting',
+          meeting_type: 'business',
+          meeting_date: '2026-03-13',
+          status: 'present',
+          recorded_via: 'historical_import',
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ElectionAttendancePage />);
+    await screen.findByText('Lee Lapsed');
+    await user.click(screen.getByRole('button', { name: 'Meetings for Lee Lapsed' }));
+
+    const list = await screen.findByRole('list', { name: 'Meetings for Lee Lapsed' });
+    expect(within(list).getByRole('listitem')).toHaveTextContent('Historical Data Import');
+    expect(list).not.toHaveTextContent('historical_import');
+  });
+
   it('opens a member’s meetings with how each counts and who recorded it', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ElectionAttendancePage />);

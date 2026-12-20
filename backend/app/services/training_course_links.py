@@ -111,8 +111,7 @@ class UnlinkedName:
 
     @property
     def label(self) -> str:
-        """The spelling most records use, as the name to show."""
-        return max(self.spellings, key=lambda s: (s.records, s.name)).name
+        return _label_of(self.spellings)
 
 
 @dataclass
@@ -121,8 +120,12 @@ class UnlinkResult:
     kept: int
 
 
-def _label_of(spellings: Sequence[str]) -> str:
-    return sorted(spellings)[0] if spellings else ""
+def _label_of(spellings: Sequence[Spelling]) -> str:
+    """The spelling most records use, as the name to show. A link is recorded
+    under it too, so Recent links names it as the row did."""
+    if not spellings:
+        return ""
+    return max(spellings, key=lambda s: (s.records, s.name)).name
 
 
 @dataclass
@@ -225,7 +228,7 @@ class TrainingCourseLinkService:
         try:
             records = await self._apply(
                 org_id,
-                spellings[key],
+                [s.name for s in spellings[key]],
                 course,
                 key,
                 _label_of(spellings[key]),
@@ -264,21 +267,22 @@ class TrainingCourseLinkService:
 
     async def _spellings(
         self, org_id: str, keys: Sequence[str]
-    ) -> Dict[str, List[str]]:
-        """The stored spellings of each name, read now rather than trusted
-        from the client, which only ever sends the grouped key."""
+    ) -> Dict[str, List[Spelling]]:
+        """The stored spellings of each name and how many unlinked records
+        use each, read now rather than trusted from the client, which only
+        ever sends the grouped key."""
         wanted = set(keys)
         rows = await self.db.execute(
-            select(TrainingRecord.course_name)
+            select(TrainingRecord.course_name, func.count(TrainingRecord.id))
             .where(TrainingRecord.organization_id == org_id)
             .where(TrainingRecord.course_id.is_(None))
-            .distinct()
+            .group_by(TrainingRecord.course_name)
         )
-        found: Dict[str, List[str]] = {}
-        for (course_name,) in rows.all():
+        found: Dict[str, List[Spelling]] = {}
+        for course_name, count in rows.all():
             key = name_key(course_name)
             if key in wanted:
-                found.setdefault(key, []).append(course_name)
+                found.setdefault(key, []).append(Spelling(course_name, count))
         return found
 
     async def _apply(

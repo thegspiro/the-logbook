@@ -96,6 +96,18 @@ class TestTheList:
 
         assert is_never_copied(EmailTemplateType.MEDICAL_CLEARANCE_DIGEST)
 
+    def test_the_preview_names_a_seat_the_way_a_real_digest_does(self):
+        # The editor's preview is the only digest an officer sees before one
+        # arrives; a seat called "Driver" there and "Driver/Operator" in the
+        # inbox reads as two different seats.
+        from app.services.email_templates_medical_screening import SAMPLE_CONTEXT
+        from app.utils.positions import POSITION_LABELS
+
+        sample = SAMPLE_CONTEXT[EmailTemplateType.MEDICAL_CLEARANCE_DIGEST.value]
+        seat = sample["members_text"].rsplit(", ", 1)[-1]
+        assert seat in POSITION_LABELS.values()
+        assert f"&middot; {seat}<" in sample["members_html"]
+
 
 # ---------------------------------------------------------------------------
 # Against the database

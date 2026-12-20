@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CV",
+  "title": "Can You Vote? Check Your Profile",
+  "callout": "Your profile → Election eligibility",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Could you vote at the next meeting? Open your own profile and scroll down to the Election eligibility card.",
+      "caption": "Your profile → Election eligibility"
+    },
+    {
+      "id": "type",
+      "say": "It shows your member type and since when. Then each kind of meeting is marked Eligible or Not eligible.",
+      "caption": "Eligible or Not eligible, per meeting"
+    },
+    {
+      "id": "regular",
+      "say": "Under each one: the waiting period, your own attendance, and whether you must check in at the meeting to vote.",
+      "caption": "Waiting period, attendance, check-in"
+    },
+    {
+      "id": "positions",
+      "say": "Under Positions you can vote on, each one is ticked or crossed. This member can vote for President, but not Fire Chief.",
+      "caption": "Positions you can vote on"
+    },
+    {
+      "id": "bylaws",
+      "say": "For a bylaws amendment, seven of the last twelve meetings is not enough, so the card says you cannot vote on any position.",
+      "caption": "Bylaws amendment: Not eligible"
+    },
+    {
+      "id": "private",
+      "say": "Only you see this card, on your own profile. It leaves out the secretary's notes, and nothing on it can be changed.",
+      "caption": "Only on your own profile"
+    },
+    {
+      "id": "note",
+      "say": "This is your usual standing. A specific election may have different rules. Questions? Reach out to the secretary.",
+      "caption": "Questions? Reach out to the secretary"
+    }
+  ]
+}

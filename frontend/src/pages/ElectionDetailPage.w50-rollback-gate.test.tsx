@@ -182,4 +182,16 @@ describe('ElectionDetailPage rollback gate (W50-29)', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Keep it open' }));
     expect(closeElection).not.toHaveBeenCalled();
   });
+
+  it('asks to close in the warning style, since closing deletes nothing', async () => {
+    getElection.mockResolvedValue({ ...baseElection, status: 'open', anonymous_voting: false });
+    renderWithRouter(<ElectionDetailPage />);
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Close Election' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Close election' });
+    const confirmButton = within(dialog).getByRole('button', { name: 'Close election' });
+    expect(confirmButton).toHaveClass('bg-yellow-700');
+    expect(confirmButton).not.toHaveClass('bg-red-800');
+  });
 });

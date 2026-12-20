@@ -48,6 +48,7 @@ const stored: ElectionSettings = {
       requires_meeting_attendance: false,
       min_attendance_pct: 0,
       attendance_period_months: 12,
+      meeting_types: ['business'],
     },
     {
       tier_id: 'active',
@@ -56,6 +57,7 @@ const stored: ElectionSettings = {
       requires_meeting_attendance: true,
       min_attendance_pct: 50,
       attendance_period_months: 12,
+      meeting_types: ['business'],
     },
   ],
 };
@@ -98,6 +100,8 @@ describe('ElectionsSettingsPage — voter eligibility', () => {
     await waitFor(() => expect(mockUpdateSettings).toHaveBeenCalled(), SETTLE);
     expect(lastSentEligibility().rules.attendance).toEqual({
       mode: 'count',
+      // Switching the rule on starts it on business meetings only.
+      meeting_types: ['business'],
       min_meetings: 6,
       of_last_meetings: 12,
     });
@@ -184,7 +188,7 @@ describe('ElectionsSettingsPage — voter eligibility', () => {
   it('shows each tier rule read-only', async () => {
     renderWithRouter(<ElectionsSettingsPage />);
 
-    expect(await screen.findByText('50% of meetings over 12 months')).toBeInTheDocument();
+    expect(await screen.findByText('50% of business meetings over 12 months')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'membership tier settings' })).toHaveAttribute(
       'href',
       '/members/admin/settings/tiers'

@@ -24,3 +24,8 @@ fa4b8b37698f571b0fac3d95542991dd69eddd0e:video-production/guides/03-admin-08-mai
 # A made-up ballot token ("0123456789abcdef" twice) for the mocked ballot page
 # in the elections journey end-to-end spec. Reviewed 2026-12-15.
 c9cc55b140d960cc583dcc1c6e699e2397410814:frontend/src/e2e/elections-journey.spec.ts:generic-api-key:6
+
+# An NFPA 1582 component key ("nfpa1582.ecg") the required-for-duty video
+# short asserts in a mocked adopt request; flagged only because the property
+# is named `key`. Not a credential; reviewed 2026-12-19.
+0989a5ddf077026390ceeceabe62581febf42554:video-production/shorts/8cj-required-for-duty/capture.spec.ts:generic-api-key:334

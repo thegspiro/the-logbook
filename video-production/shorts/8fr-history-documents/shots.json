@@ -1,0 +1,55 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FR",
+  "title": "Keep the Department's Papers",
+  "callout": "History → Documents",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your archive can keep the department's letters, minutes and clippings. In History, tap Documents.",
+      "caption": "History → Documents"
+    },
+    {
+      "id": "upload",
+      "say": "Tap Upload. Add PDFs or scanned images, up to fifty megabytes each and twenty-five at a time.",
+      "speak": "Tap Upload. Add P D Fs or scanned images, up to fifty megabytes each and twenty-five at a time.",
+      "caption": "PDF, JPEG, PNG, WebP · 50 MB · 25 at a time"
+    },
+    {
+      "id": "word",
+      "say": "A Word file is refused straight away. Save it as a PDF first.",
+      "speak": "A Word file is refused straight away. Save it as a P D F first.",
+      "caption": "Word file → save as PDF first"
+    },
+    {
+      "id": "send",
+      "say": "Leave the title blank, and each file keeps its own name. A PDF that needs a password to open is refused too.",
+      "speak": "Leave the title blank, and each file keeps its own name. A P D F that needs a password to open is refused too.",
+      "caption": "Password-protected PDF → refused"
+    },
+    {
+      "id": "describe",
+      "say": "Each file is now a draft. Open one, tap Edit, and fill in the type, the date, who wrote it and to whom.",
+      "caption": "Edit → Type, Date, Author, Recipient"
+    },
+    {
+      "id": "transcription",
+      "say": "Words in a scan are not searched, so type a transcription. Then tap Save.",
+      "caption": "Transcription makes a scan searchable"
+    },
+    {
+      "id": "publish",
+      "say": "When it's ready, tap the Publish to members button.",
+      "caption": "Publish to members"
+    },
+    {
+      "id": "read",
+      "say": "Members tap Open full size to read a cleaned copy, with hidden details removed.",
+      "caption": "Members read a cleaned copy"
+    }
+  ]
+}

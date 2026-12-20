@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FX",
+  "title": "Ask Before You Excuse a Meeting",
+  "callout": "Governance → Waiver Requests → Ask for more information",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member asked to be excused from a business meeting, and you need to know more first. In Governance, open Waiver Requests and tap the request.",
+      "caption": "Governance → Waiver Requests"
+    },
+    {
+      "id": "ask",
+      "say": "Under Ask for more information, type your question. Only the member and the officers who decide can read it.",
+      "caption": "Ask for more information"
+    },
+    {
+      "id": "sent",
+      "say": "Tap the Ask the member button. The request stays pending, and you can still decide without the answer.",
+      "caption": "Still pending"
+    },
+    {
+      "id": "queue",
+      "say": "Back on the list, the request is marked Waiting on member.",
+      "caption": "Waiting on member"
+    },
+    {
+      "id": "member",
+      "say": "The member gets an email and a notice, never the question itself. Both open the meeting's page, where the question waits with a box for the answer.",
+      "caption": "Answered on the meeting's page"
+    },
+    {
+      "id": "answer",
+      "say": "They tap Send answer. Everyone who decides is told, and the request is back with them for a decision.",
+      "caption": "Back with the deciders"
+    }
+  ]
+}

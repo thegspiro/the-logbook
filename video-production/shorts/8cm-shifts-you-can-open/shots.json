@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CM",
+  "title": "Why a Shift Isn't on Your Schedule",
+  "callout": "Scheduling → Schedule",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Not every shift in the department is on your schedule. You see the ones you're allowed to open.",
+      "caption": "Only the shifts you can open"
+    },
+    {
+      "id": "rule",
+      "say": "That's a shift you hold a seat on, one you're the named officer of, or one with a seat you could sign up for.",
+      "caption": "Your seat, your officer shift, or a seat you could take"
+    },
+    {
+      "id": "driver",
+      "say": "Wednesday is here because it has Firefighter seats. The only open seat is Driver Operator, and you aren't cleared for that.",
+      "caption": "Open seat: Driver/Operator"
+    },
+    {
+      "id": "take",
+      "say": "Thursday has an open Firefighter seat. Tap Take a seat on this shift, and it's yours.",
+      "caption": "Take a seat on this shift"
+    },
+    {
+      "id": "checkin",
+      "say": "Checking in doesn't open a shift. In My Shifts, under Past, your hours still count.",
+      "caption": "A check-in doesn't open the shift"
+    },
+    {
+      "id": "crew",
+      "say": "But if you couldn't have signed up for it, its crew isn't shown.",
+      "caption": "Its crew stays hidden"
+    },
+    {
+      "id": "officer",
+      "say": "Officers who can assign members see every shift, like Rescue 1, so they can staff seats they couldn't take themselves.",
+      "caption": "Assigners see every shift"
+    }
+  ]
+}

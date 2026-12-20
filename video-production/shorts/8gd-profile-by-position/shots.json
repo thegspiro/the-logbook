@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GD",
+  "title": "A Compliance Profile for One Position",
+  "callout": "Profiles → Applies to Members Holding a Position",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Life members who still ride and life members who have stopped can owe different training.",
+      "caption": "Same type, different training"
+    },
+    {
+      "id": "open",
+      "say": "Under Training Administration, Settings and Data, Compliance, open compliance settings, then Profiles.",
+      "caption": "Compliance settings → Profiles"
+    },
+    {
+      "id": "add",
+      "say": "Tap Add Profile, name it, and tick life under membership types.",
+      "caption": "Name it, tick life"
+    },
+    {
+      "id": "position",
+      "say": "Under Applies to Members Holding a Position, tick Non-Operational Life Member. A member must match both.",
+      "caption": "Type and position must both match"
+    },
+    {
+      "id": "empty",
+      "say": "With no position ticked, a profile applies whatever position a member holds.",
+      "caption": "None ticked: any position"
+    },
+    {
+      "id": "required",
+      "say": "Tick what they still owe under Required Training Requirements.",
+      "caption": "What they still owe"
+    },
+    {
+      "id": "priority",
+      "say": "Operational Life Members covers every life member at priority ten, so give this one twenty. A member who matches both is graded by the higher one only.",
+      "caption": "Highest priority grades"
+    },
+    {
+      "id": "create",
+      "say": "Save it with Create Profile. The new card shows the position beside the type.",
+      "caption": "Positions beside Types"
+    }
+  ]
+}

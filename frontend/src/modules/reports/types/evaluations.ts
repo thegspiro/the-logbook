@@ -299,7 +299,11 @@ export interface ItemAnswer {
   comment?: string | null | undefined;
   example?: string | null | undefined;
   justification?: string | null | undefined;
-  /** A goal-review item's result for each goal the previous review set, keyed by that review's goals item. */
+  /**
+   * A goal-review item's result for each goal the previous review set, keyed
+   * `<goals item>:<goal id>`; an answer saved before 2026-11-22 uses the bare
+   * goals-item key.
+   */
   goal_ratings?: Record<string, GoalRating> | undefined;
   /** A Goals item's goals. An answer saved before goals were a list holds them as `text` instead. */
   goals?: GoalEntry[] | undefined;
@@ -467,6 +471,9 @@ export interface EvaluationViewer {
   /** A holder of evaluations.manage, on an evaluation in progress not their
    * own: may name who acts on an approval or calibration step not yet done. */
   can_assign_steps?: boolean | undefined;
+  /** False for a holder of evaluations.manage alone, and for a supervisor
+   * before release: neither is sent the written parts. */
+  reads_content?: boolean | undefined;
 }
 
 /** A finalized evaluation reopened as a new revision, and why. */

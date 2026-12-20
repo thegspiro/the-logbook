@@ -1,0 +1,96 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/05-training-officer-guide.md — FINALIZING A TRAINING SESSION",
+  "series": "Training Officer, Part 1",
+  "chapter": "Chapter 4",
+  "title": "Finalizing a Session with Sign-off",
+  "callout": "Require sign-off → finalize → review and approve",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Require sign-off",
+      "say": "Yesterday's extrication class has ended, and its attendance is still open. Before anyone finalizes it, decide whether its training credit needs a sign-off."
+    },
+    {
+      "id": "edit",
+      "say": "On the Training details card, select Edit training details. The training form opens on its second step, Training Info. It is the same step you fill in when you create a training session."
+    },
+    {
+      "id": "box",
+      "say": "Under Training completion is the Require sign-off box. It is off by default. Left off, finalizing completes every checked-in member's training record, for the minutes they were actually there."
+    },
+    {
+      "id": "tick",
+      "say": "Tick it, and those records stay pending until a training officer approves them. An approval deadline appears as well: the number of days they have to approve, seven unless you change it."
+    },
+    {
+      "id": "save",
+      "say": "Go on to Review, where Sign-off reads Required, within seven days. Save, and back on the event, the Training details card says the session requires sign-off."
+    },
+    {
+      "id": "finalize",
+      "section": "Finalize attendance",
+      "say": "When the class is over, select Finalize Attendance. With sign-off on, the dialog adds a line: credit waits for a training officer's approval, and the records show In Progress until then."
+    },
+    {
+      "id": "finalized",
+      "say": "Finalize and close. All eight members are waiting for approval, and the department's training officers are emailed a link to review them."
+    },
+    {
+      "id": "waiting",
+      "say": "The card says the same. It is waiting for sign-off, and if you hold the Training management permission, Review and approve takes you straight there."
+    },
+    {
+      "id": "held",
+      "say": "Until somebody approves, nobody is credited, and the class does not count as held for a Session Attendance requirement either. If it is still waiting a week after finalizing, the training officers get a reminder email, and one more at two weeks."
+    },
+    {
+      "id": "page",
+      "section": "Review and approve",
+      "say": "The approval page names the course, the day of the class, and Approve by, the deadline: seven days from the end of the class. Until you approve, these members' training records show In Progress."
+    },
+    {
+      "id": "roster",
+      "say": "Below is everyone on the roster, with their check-in, their check-out, and the minutes that finalizing credited them. Approved minutes start at that credited time."
+    },
+    {
+      "id": "adjust",
+      "say": "Rosa checked in late, but she was setting up the cribbing from the start, so she should be credited for the whole class. Select her approved minutes, and type the new figure."
+    },
+    {
+      "id": "typo",
+      "say": "One zero too many, and the page flags it: more than the 240-minute session. It is a warning, not an error, because a class can run long.",
+      "speak": "One zero too many, and the page flags it: more than the two hundred and forty minute session. It is a warning, not an error, because a class can run long."
+    },
+    {
+      "id": "fix",
+      "say": "Delete the extra zero for the full 240 minutes, and say why in her note. Every other row stays at the minutes it was credited.",
+      "speak": "Delete the extra zero for the full two hundred and forty minutes, and say why in her note. Every other row stays at the minutes it was credited."
+    },
+    {
+      "id": "notes",
+      "say": "Approval notes are optional, for anything the training record should say about this approval as a whole."
+    },
+    {
+      "id": "approve",
+      "say": "When the roster is right, select Approve and record. The dialog counts the members it records credit for. An approved figure of zero gives that member no credit."
+    },
+    {
+      "id": "done",
+      "say": "Approve and record. Credit is recorded for all eight members, their records are completed, and the event's card shows the date it was approved."
+    },
+    {
+      "id": "outro",
+      "say": "One rule to know: an officer on the roster cannot approve it. Another training officer, or the Chief, signs off instead. Leave sign-off off for routine drills, and turn it on when a second officer must confirm the credit."
+    }
+  ]
+}

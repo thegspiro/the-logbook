@@ -6,13 +6,14 @@ must be met for a member to be considered "compliant", including
 thresholds, role-based profiles, and report scheduling.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum as PyEnum
 from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
@@ -466,5 +467,50 @@ class MonthlyTrainingEmailSend(Base):
             "period",
             "recipient_key",
             name="uq_monthly_training_email_send",
+        ),
+    )
+
+
+class EventCountReminderSend(Base):
+    """One quarterly reminder about one event count requirement to one member.
+
+    The row is the idempotency key (pitfall #36): the sender inserts and
+    commits it before sending, so a rerun or a second worker finds it and
+    sends nothing. ``quarter_start`` is the first day of the requirement's
+    quarter on the department's calendar.
+    """
+
+    __tablename__ = "event_count_reminder_sends"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # The id inside ComplianceProfile.event_count_requirements, which is JSON
+    # and so cannot be a foreign key.
+    requirement_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    quarter_start: Mapped[date] = mapped_column(Date, nullable=False)
+    # The member's user id. Not a foreign key, for the reason
+    # MonthlyTrainingEmailSend.recipient_key gives.
+    recipient_key: Mapped[str] = mapped_column(String(36), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="claimed", server_default="claimed"
+    )
+    sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "requirement_id",
+            "quarter_start",
+            "recipient_key",
+            name="uq_event_count_reminder_send",
         ),
     )

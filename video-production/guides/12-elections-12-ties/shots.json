@@ -1,0 +1,87 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/12-elections-deep-dive.md — CHAPTERS 11 and 16, December 2026 notes",
+  "series": "Elections Deep Dive",
+  "chapter": "Chapter 17",
+  "title": "Ties: Ranked Choice and Motions",
+  "callout": "Choose the tie rules before anyone sees a tally. A level final round is a tie, and a tied motion fails.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Deciding the rule before the vote",
+      "say": "When two candidates finish level, what happens next should be settled before anyone votes, not argued over after the count. This guide follows ties through the settings, a ranked choice race, and a motion."
+    },
+    {
+      "id": "defaults",
+      "say": "Election Settings, Defaults, holds one tie setting for the whole department. Ranked choice: if candidates tie for last in a round. It starts on Look back at earlier rounds."
+    },
+    {
+      "id": "defaults-hint",
+      "say": "Of the candidates tied for last, the one with fewer votes in the most recent round that separated them is removed. If no round did, a fixed draw decides. Every new ranked choice election starts from this choice."
+    },
+    {
+      "id": "form-ranked",
+      "say": "Each election can still change it. On the Create Election form, choose Ranked Choice Voting, and a second tie setting appears under the first."
+    },
+    {
+      "id": "form-top",
+      "say": "If the Top Candidates Tie is the tie rule for the seat itself, whatever the voting method. Declare all tied candidates winners is the default. A runoff, a revote or the chair declares no winner, and the tie is flagged in the results."
+    },
+    {
+      "id": "form-last",
+      "say": "If Candidates Tie for Last in a Round covers an earlier round of the count. Remove all of the tied candidates drops every one of them, together, in that round."
+    },
+    {
+      "id": "form-stop",
+      "say": "Stop the count and hold a runoff ends the count with no winner, and the candidates still in it go to a runoff. A tie between the last two candidates always follows the tie rule above."
+    },
+    {
+      "id": "ballot",
+      "section": "A ranked race takes no override",
+      "say": "The line officer election is ranked choice. Open the Captain race on its Ballot page. Instant runoff decides it, so this race cannot set its own victory condition, and a ranked race saved with one is refused."
+    },
+    {
+      "id": "ballot-motion",
+      "say": "The duty crew question on the same ballot is never ranked. It is counted on its own, so it still offers Override election default."
+    },
+    {
+      "id": "line-closed",
+      "section": "A tie in the final round",
+      "say": "The meeting is over, and the election has closed. Lieutenant was settled in the first round: Priya Nandakumar held six of ten first choices, a majority, so she is the winner."
+    },
+    {
+      "id": "captain",
+      "say": "Captain took two rounds. Sam Whitaker had the fewest first choices and was eliminated, so his row reads zero. His two ballots went one each way, and Avery Brandt and Luis Ortega finished the final round at five each."
+    },
+    {
+      "id": "captain-tie",
+      "say": "A final round that ends level is a tie, and the election's tie rule decides it, as in any race. This one is Revote at the meeting, so both are marked Tied and no winner is declared. And a ranked race with no ballots elects nobody."
+    },
+    {
+      "id": "chair-tie",
+      "section": "A tied motion fails",
+      "say": "An earlier business meeting ballot used Most Votes Wins and the default tie rule. Fundraising Chair finished four votes each, so Morgan Tate and Dana Morales are both co-winners."
+    },
+    {
+      "id": "motion-tie",
+      "say": "The pancake breakfast question also split four to four. Co-winners fill seats, and a question has none, so the motion fails: a tied question does not carry. Approve and Deny both read Tied."
+    },
+    {
+      "id": "report",
+      "say": "The results report emailed at close prints the same tie line, then Motion failed. So co-winners is a rule for candidates. A tied motion simply fails."
+    },
+    {
+      "id": "outro",
+      "say": "Pick both tie rules when you create the election, before anyone sees a tally. That is the end of this guide. Thanks for watching."
+    }
+  ]
+}

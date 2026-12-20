@@ -275,6 +275,9 @@ every screen. Some screens still use older wording: the expanded row on
 
 ### Planning, compliance and suppliers
 
+<!-- video: 8dc-lists-that-fail-to-load-vertical.mp4 -->
+<!-- /video -->
+
 - **Inventory Impact Planner** — scoping tool for a prospective new issue
   (see [Impact Planner](#impact-planner))
 - **Reorder Requests** — workflow (pending → approved → ordered → partially
@@ -906,6 +909,12 @@ return reminders can also be run on demand with
 ---
 
 ## Cross-Module Connections
+
+<!-- video: 8dh-record-a-refund-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8fc-cancelling-an-order-vertical.mp4 -->
+<!-- /video -->
 
 - **Scheduling** — shift check-in and the shift detail panel link to My
   Checklists; shift templates name the checklists their shifts carry;

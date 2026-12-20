@@ -501,6 +501,26 @@ describe('PatternsTab pausing a pattern', () => {
     expect(await screen.findByRole('button', { name: 'Resume A-Shift 24/48' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Generate shifts from A-Shift 24/48' })).toBeDisabled();
   });
+
+  // The refresh after a pause replaced the whole list with a spinner, so the
+  // page lost its scroll position and the next card jumped under the pointer.
+  it('keeps the list on screen while it refreshes', async () => {
+    const user = userEvent.setup();
+    let release: (value: unknown) => void = () => undefined;
+    mockGetPatterns.mockReset();
+    mockGetPatterns
+      .mockResolvedValueOnce([PATTERN])
+      .mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    renderWithRouter(<PatternsTab />);
+
+    await user.click(await screen.findByRole('button', { name: 'Pause A-Shift 24/48' }));
+    await waitFor(() => expect(mockGetPatterns).toHaveBeenCalledTimes(2));
+
+    expect(screen.queryByText('Loading shift patterns…')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pause A-Shift 24/48' })).toBeInTheDocument();
+    release([{ ...PATTERN, is_active: false }]);
+    expect(await screen.findByRole('button', { name: 'Resume A-Shift 24/48' })).toBeInTheDocument();
+  });
 });
 
 // Pausing a pattern sets it inactive, and the list endpoint answers active

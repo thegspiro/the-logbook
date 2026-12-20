@@ -228,6 +228,9 @@ beneath their skills-test results)_.
 
 ### How a requirement card reads _(2026-11-21)_
 
+<!-- video: 8fm-reading-a-requirement-card-vertical.mp4 -->
+<!-- /video -->
+
 Each card in **Training Requirements** shows one requirement and where you
 stand on it. Officers see the same cards when they open a member's training.
 
@@ -458,7 +461,9 @@ they add up to it.
 
 **Nothing owed** _(2026-11-14)_. When leave reduces a shift or call target to
 zero, the card reads **Nothing owed (on leave)** and its note ends "so nothing
-is owed for this period", instead of "0/0 shifts". When leave and waivers
+is owed for this period", instead of "0/0 shifts". _(2026-12-20)_ When a
+training waiver, not leave, brought it to zero, it reads **Nothing owed
+(waived)**, and **Nothing owed (on leave and waived)** when both did. When leave and waivers
 excuse **every** month of the period, the card reads **Excused** instead (see
 **Excused for the whole period** under
 [Creating a Waiver](#creating-a-waiver)).
@@ -670,6 +675,9 @@ refresher — show a class count and a **Manage classes** action. See
 <!-- video: 16-compliance-04-qualifications.mp4 -->
 <!-- /video -->
 
+<!-- video: 16-compliance-06-withdraw.mp4 -->
+<!-- /video -->
+
 The Logbook comes with a fixed list of qualifications: Firefighter I and II,
 Driver / Operator, EMT, Advanced EMT, Paramedic, Officer in Charge, Driver
 Trainer and Officer Trainer. A department qualification is one you add
@@ -828,6 +836,9 @@ certifies at that time.
 
 ### Course Links — Records That Name No Course _(2026-11-16)_
 
+<!-- video: 8ff-course-links-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles with `training.manage`.
 
 A course or certification requirement counts a training record only when the
@@ -850,7 +861,8 @@ name that unlinked records carry, most records first:
 To link one name, choose the library course in its list and select **Link**,
 then confirm (**Link records** / **Not yet**). **Link all suggested (N)** at
 the top links every name that has a suggestion, after one confirmation — check
-the suggestions first. **Search names** finds a name by any of its spellings.
+the suggestions first. **Search names** finds a name by any of its spellings, or by the name of
+the course it is suggested for.
 
 **What linking does.** Every record under that name, in every spelling, gets
 the course, the course's category and its training type, so course,
@@ -1803,6 +1815,9 @@ officer planning a session for one phase should say so in its description.
 ## Training Requirements
 
 <!-- video: 05-officer-04-programs.mp4 -->
+
+> **Video:** [Training Programs and Requirements](https://www.youtube.com/watch?v=PAQM-Ibk_Gk)
+
 <!-- /video -->
 
 **Who can do this:** training officers.
@@ -1908,6 +1923,9 @@ calls on evaluations; neither counts the other's. See
 
 ### Session Attendance — Attend a Share of the Linked Drills _(2026-11-04)_
 
+<!-- video: 8ft-attend-a-share-of-drills-vertical.mp4 -->
+<!-- /video -->
+
 Use a **Session Attendance** requirement when the rule is "attend 60% of the
 department's drills", not a number of hours. It counts sessions, so a two-hour
 drill and a four-hour drill count the same.
@@ -1920,8 +1938,8 @@ drill and a four-hour drill count the same.
    disappears: this type does not read it. (**Required Hours** shows only on an
    **Hours** requirement.)
 3. Enter **Sessions to Attend (%)**, from 1 to 100. It is required; the form
-   refuses to save without it ("Attendance percentage must be set for a session
-   attendance requirement").
+   refuses to save without it ("Enter the share of linked sessions to
+   attend.").
 4. Set the frequency and who it applies to as for any requirement, and save.
 
 **Linking the sessions it counts.** Only sessions linked to the requirement
@@ -1974,8 +1992,11 @@ period:
   member attended anyway, in which case it counts.
 - The member needs the percentage of the sessions charged to them, rounded up:
   60% of 5 sessions is 3, 60% of 4 is 3.
-- With no linked session held yet in the period, or every one excused, the
-  requirement reads met.
+- With no linked session held yet in the period, the requirement is not
+  graded: the member's card reads **No sessions held yet** and "Not graded
+  until a session is held".
+- With every session excused, it counts as met but reads **Excused for the
+  whole period** rather than met, on the card and in the Compliance Matrix.
 
 The Compliance Matrix describes the requirement as, for example, "60% of
 sessions", and counts a member's progress in sessions.
@@ -2801,6 +2822,9 @@ Both need **Manage training records** and are recorded in the audit log.
 
 ## Finalizing a Training Session
 
+<!-- video: 05-officer-06-sign-off.mp4 -->
+<!-- /video -->
+
 <!-- video: 16-training-01-events.mp4 -->
 <!-- /video -->
 
@@ -2923,6 +2947,9 @@ Voiding either record anywhere else also takes the pair off the list.
 
 ### Choosing the Course _(2026-11-11)_
 
+<!-- video: 8fv-choosing-the-course-vertical.mp4 -->
+<!-- /video -->
+
 The course is optional. On **Training Info**, under **Course**, choose one of
 three:
 
@@ -3018,6 +3045,9 @@ and attendance links included.
 
 ### Mandatory for, suggested from the ticks _(2026-11-11)_
 
+<!-- video: 8fy-mandatory-from-the-ticks-vertical.mp4 -->
+<!-- /video -->
+
 Ticking requirements under **Counts toward attendance** suggests who the
 session is mandatory for, on the **Settings** step:
 
@@ -3027,7 +3057,10 @@ session is mandatory for, on the **Settings** step:
 - A requirement no member type stands for — one for administrative or honorary
   members, a membership type with no tier on your ladder, or one scoped only by
   rank or position — is named in the note with the reason, and adds nothing.
-  If nothing ticked maps, **Mandatory for** is left as it was.
+  So is one that grades no member at all: a requirement with no member
+  categories, ranks or positions set, or one that is no longer active.
+  If nothing ticked maps, **Mandatory for** is left as it was, and the note
+  saying it was not pre-filled sits above **Mandatory for** instead of under it.
 - Ticking requirements never ticks **Mandatory attendance** itself. The
   suggestion is written in when it is ticked, or the moment you tick it.
 - Once you change **Mandatory for** yourself, the ticks stop changing it.
@@ -3307,8 +3340,13 @@ the same rules, so their figures agree:
 
 ### Scoping a Compliance Profile by Position _(2026-10-29)_
 
-**Who can do this:** officers who can change the department's settings, or who
-hold "Manage compliance records".
+<!-- video: 8gd-profile-by-position-vertical.mp4 -->
+<!-- /video -->
+
+**Who can do this:** officers who hold "Manage compliance records", or who can
+change the department's settings and also hold "Manage training records". The
+settings permission alone saves profiles but cannot open the page to reach
+them.
 
 A compliance profile can be limited to the members who hold a particular
 position, not only to membership types. Use it when two groups share a class
@@ -3425,6 +3463,9 @@ like any other training, and the monthly hours show it under the month's
 
 ### Where leave shows beside training hours _(2026-11-02)_
 
+<!-- video: 8ga-leave-beside-training-hours-vertical.mp4 -->
+<!-- /video -->
+
 - **My Training** — each requirement card the leave reduced has a blue note,
   "Adjusted for 3 months on leave" (or "… waived months" where a training
   waiver was the reason), with the original and adjusted targets. **Show
@@ -3469,6 +3510,9 @@ like any other training, and the monthly hours show it under the month's
 
 ### Months on leave — the department rule _(2026-11-02)_
 
+<!-- video: 8fi-months-on-leave-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** compliance officers (`compliance.manage`) or
 administrators (`settings.manage`).
 
@@ -3490,12 +3534,15 @@ Under every option, a month that leave covers entirely is excused in full. The
 rule applies to leaves of absence and training waivers alike, and to every
 hours, shift and call requirement on every screen above.
 
-> **One month's share is always left owed.** A requirement is never reduced
-> below one month of its period. A member on leave for the whole of a monthly
-> requirement's month still owes that month's target, and a member on leave
-> for a whole annual period still owes one twelfth of it _(noted 2026-11-27,
-> TR2-5)_. The project owner decided on 2026-12-15 to remove this floor, so
-> that a period excused in full counts as met; that is not built yet.
+> **A period excused in full is met; a period nearly excused still owes one
+> month's share.** When leave or waivers excuse every month of a
+> requirement's period — the whole of a monthly requirement's month, or a
+> whole annual period — the requirement counts as met and reads **Excused**.
+> A period that is excused for all but part of a month is still never reduced
+> below one month of its target: eleven and a half months on leave in a year
+> leaves one twelfth owed, not half of one _(noted 2026-11-27, TR2-5)_. The
+> project owner decided on 2026-12-15 to remove that floor; the "excused in
+> full" half is built, the rest is not yet.
 
 **Example.** A member's leave covers February through April and May 1–14. The
 requirement is 36 hours a year.
@@ -3747,6 +3794,9 @@ requirement (**Training Administration → Curriculum → Requirements**), use t
 
 ### Training done in an excluded month _(2026-12-15)_
 
+<!-- video: 8ct-excluded-month-training-vertical.mp4 -->
+<!-- /video -->
+
 When the current month is left out, by the department setting or by a single
 requirement, the department chooses whether training dated in that month
 still counts. The choice is under **Training done in an excluded month**, just
@@ -3895,6 +3945,9 @@ This one page covers:
   and keep members off the schedule, during leave.
 
 ### Asking to be excused from a training session _(2026-11-11)_
+
+<!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
+<!-- /video -->
 
 A member can ask to be excused from one training session that counts toward
 their session-attendance requirement. An approved request takes that session
@@ -4171,6 +4224,9 @@ ask again.
 
 ### A reminder when you declined and have not asked _(2026-11-30)_
 
+<!-- video: 8fb-declined-and-not-asked-vertical.mp4 -->
+<!-- /video -->
+
 If your RSVP to a session that counts against you says **Not going** and you
 have not asked to be excused, you are reminded 24 hours before requests for
 the session close: in the app and by email, headed **Waiver Reminder** and
@@ -4183,7 +4239,7 @@ never if you change your answer, ask to be excused, untick **Ask to be
 excused** when you decline _(2026-12-05)_, check in, have no waivers left, are already on leave for the session _(2026-11-30)_, or the
 deadline has passed, or while the department has session waivers turned off. A member who never answered the RSVP is not
 reminded. The email is a **Training and certification reminders** email, so
-you can turn it off under **Settings → Notifications** unless your
+you can turn it off under **My Account → Notifications** unless your
 department requires it; the reminder in the app stays. It never repeats your
 RSVP note.
 
@@ -4192,6 +4248,9 @@ RSVP note.
 ![The Waiver Reminder email for a training session shows the deadline, one of three waivers used, and Ask to Be Excused](./images/02-186-decline-reminder-email.png)
 
 ### Requests nobody decides close after seven days _(2026-11-13)_
+
+<!-- video: 8er-undecided-requests-close-vertical.mp4 -->
+<!-- /video -->
 
 A member's request to be excused that nobody has approved or denied by seven
 days after the session closes on its own. Its status becomes **Expired**, the
@@ -4212,8 +4271,11 @@ saying the officers did not decide.
   date, closes the same way.
 - **Where you see it.** A pending request shows **Closes undecided on** and
   the date and time on the member's **My Waiver Requests** list, in the
-  approver's queue and on the request's own page. Expired requests are listed
-  with the decided ones.
+  approver's queue and on the request's own page (under **If nobody
+  decides**). The time is the department's midnight that ends the seventh
+  day, so a request whose last open day is a Monday reads "Closes undecided
+  on Tuesday … at 12:00 AM" _(2026-12-19)_. Expired requests are listed with
+  the decided ones.
 - **In the annual review** the waiver summary counts them as **expired**, on
   their own, not as denials.
 
@@ -4253,15 +4315,21 @@ still waiting then closes, and the session counts as missed.
 
 ### Finding the requests you decide _(2026-11-14)_
 
+<!-- video: 8ev-finding-the-requests-you-decide-vertical.mp4 -->
+<!-- /video -->
+
 **Who sees it:** anyone who decides session waiver requests: a holder of a
 position chosen under **Who decides**, the Chief or President, the alternate,
 or a training manager when the chain reaches them.
 
-**Training → Waiver Requests** lists the requests waiting on you and the ones
-you have decided. It appears only for members who decide requests; at the top
-of every Training page it carries the number waiting on you. The email about
-each new request links to it too. Training officers also reach the same list
-from **Training Administration → Records → Waiver Requests**.
+**Training → Waiver Requests** lists the requests waiting on you and, under
+**Decided and closed**, the ones already settled: decided by you or by someone
+else, withdrawn, voided or closed undecided _(corrected 2026-12-19)_. It
+appears only for members who decide requests; at the top of every Training
+page it carries the number waiting on you. The email about a new request links
+to that request's own page, and the email about a series links to this list.
+Training officers also reach the same list from **Training Administration →
+Records → Waiver Requests**.
 
 _(2026-11-23)_ **Waiting for a decision** and the decided list each load 50
 requests at a time, with their own **Show more waiting requests** and **Show
@@ -4269,6 +4337,9 @@ more decided requests** buttons. Before, a page of decided requests could come
 up short, and waiting requests past the 200th could not be reached at all.
 
 ### Approving a whole series at once _(2026-12-12)_
+
+<!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** anyone who decides the member's requests.
 
@@ -4321,11 +4392,14 @@ requests approved".
 
 ### Asking a member for more information _(2026-11-13)_
 
+<!-- video: 8ep-asking-for-more-information-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** anyone who decides a member's request to be excused.
 
 Sometimes a request needs one more detail before you can decide it. On the
-request's page (**Attendance waiver requests**, then the request), use **Ask
-for more information**, type your question and select **Ask the member**.
+request's page (the **Waiver Requests** tab, then the request), use **Ask for
+more information**, type your question and select **Ask the member**.
 
 - The request stays **pending**. The queue shows it with a **Waiting on
   member** badge, and its page says it is waiting on the member's answer.
@@ -4348,6 +4422,9 @@ for more information**, type your question and select **Ask the member**.
   being cancelled.
 
 ### When a session you asked about is moved _(2026-11-13)_
+
+<!-- video: 8gb-when-a-session-moves-vertical.mp4 -->
+<!-- /video -->
 
 If a training session moves to a new start — its date or start time is edited,
 its series is edited from that session on, or it is postponed — a request to be
@@ -4441,6 +4518,9 @@ longer the member's reason, documents or anyone else's notes.
 
 ### Requests from the Chief or the President _(2026-11-13)_
 
+<!-- video: 8et-requests-from-the-chief-vertical.mp4 -->
+<!-- /video -->
+
 **Who can set this up:** training officers with `training.manage`.
 
 The Chief and the President can decide any member's request to be excused
@@ -4456,6 +4536,11 @@ own requests work differently:
   the Chief or President cannot file the request. The session page tells them
   why: "No one can decide this request: your department has no President and
   no alternate is named in the waiver settings. Ask an officer to name one."
+- A member who holds both offices is decided by anyone else who holds either
+  one, and goes to the alternate only when nobody else does.
+- Nobody decides their own request, so naming the Chief or the President as
+  the alternate does not help them: the session page says the alternate named
+  is the member themselves, and to name someone else _(2026-12-19)_.
 
 To name the alternate:
 
@@ -4591,6 +4676,9 @@ Overview**. It shows:
 
 ### The Waiver Report _(2026-12-15)_
 
+<!-- video: 8ci-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** training officers (`training.manage`).
 
 **Training Administration → Records → Waiver Report** lists every waiver request in the
@@ -4598,6 +4686,8 @@ department, latest session first: the member, the session and its date, the
 status, when it was asked, and who decided it and when. Filter it by session
 dates and status, and **Export CSV** downloads the same rows, with times on the
 department's clock.
+**Export CSV** is greyed out while no request matches the filters, or while
+the end date is before the start date.
 
 The member's reason and category are not in the report or the file, because
 either can be medical. Open the request from **Waiver Requests** to read them.
@@ -4607,6 +4697,9 @@ log.
 ![Training Administration, Records, Waiver Report: the session date and Status filters, Export CSV, and rows listing members, sessions, statuses and who decided each](./images/02-241-waiver-report.png)
 
 ### Copying Waiver Request Decisions to Positions _(2026-11-13)_
+
+<!-- video: 8ex-copying-decisions-to-positions-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** training officers (`training.manage`).
 
@@ -4618,7 +4711,7 @@ from **Who decides**: ticking a position here does not let its holders approve
 or deny anything.
 
 When a request is approved, not approved, or approved by the Chief on review,
-everyone holding a ticked position gets a notification and an email saying who
+everyone holding a ticked position gets a notification in the app saying who
 asked, for which session and date, and the outcome. Each person gets one
 notice, however many ticked positions they hold. The member who asked and the
 officer who decided are not copied, and neither is anyone whose account is no
@@ -4640,14 +4733,16 @@ longer current.
   will be decided again."_ No email, and nobody decided it, so the officer who
   approved hears too if they hold a ticked position. The member is not
   copied: they get their own notice.
-- **Email.** The copy is sent under the **Training officer duties** email setting, so
-  an officer who turned that off still sees it in the app.
+- **Email** _(corrected 2026-12-19)_. The copy is a notice in the app only. To
+  email the decision to the same people, add their positions to the **CC
+  positions** of the **Training Waiver Decided** email template in
+  Communications.
 - **A position that was deleted** after being ticked is listed as "no longer
   exists" and is removed the next time you save.
 
-Business-meeting requests carry the same setting in their own policy (sent
-under **Event officer duties** email), set on **Meeting Attendance → Waiver
-settings**.
+Business-meeting requests carry the same setting in their own policy, set on
+**Meeting Waiver Requests** (the breadcrumb reads **Waiver settings**); an
+emailed copy comes from the **Meeting Waiver Decided** template's CC positions.
 
 ---
 
@@ -5343,6 +5438,9 @@ you had opened on the old form, so the new form starts with only the comments
 it requires open.
 
 ### Shifts on an outside agency's unit _(2026-11-02)_
+
+<!-- video: 8gc-outside-agency-evaluations-vertical.mp4 -->
+<!-- /video -->
 
 A member in a training program can ride another department's unit — an
 internship on a neighbouring agency's ambulance, say — and log it under
@@ -6452,6 +6550,9 @@ later.
 
 ### Removing an Attachment _(2026-11-21)_
 
+<!-- video: 8es-removing-an-attachment-vertical.mp4 -->
+<!-- /video -->
+
 Select the bin icon beside a file, then **Remove file** to confirm (or
 **Keep it** to cancel). The file is deleted; the training record stays.
 
@@ -6471,9 +6572,12 @@ beside a removable file._
   type that is not allowed is refused even if it is renamed.
 - A voided (cancelled) record cannot take a new file: "A voided training
   record can't take new attachments" _(2026-11-20)_.
-- A record's file cannot be removed from this panel. It leaves only through
-  the department's retention period (for a file that came with a
-  self-report), the member's anonymisation or permanent deletion.
+- The certificate that came with an approved self-report, and any file on a
+  voided record, cannot be removed from this panel. They leave only through
+  the department's retention period (for a self-report's file), the member's
+  anonymisation or permanent deletion. Other files can be removed as
+  described in [Removing an Attachment](#removing-an-attachment-2026-11-21)
+  _(2026-12-19)_.
 - A file the retention period or the malware scan removed is listed as a note
   instead of a file — _"Certificate file removed under the department's
   retention policy on_ date _"_, or _"…removed by the malware scan on_ date _:
@@ -6545,7 +6649,7 @@ Configuration**).
 | An hours requirement shows no due date                            | This is intended for an hours requirement that rolls. It is a running count, so the card shows the months it counts and the upcoming list shows the hours still to go.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Program progress does not update after a shift                    | A shift completion report must be filed. Automatic credit only works for enrolled members with matching requirement types.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | The Compliance Matrix looks wrong                                 | Check the requirement's frequency and due-date type. Rolling periods count whole months ending with this one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| A member on leave still shows non-compliant                       | Check the leave of absence is active under **Members > Admin > Waivers**. Check the department's **Months on leave** setting: under a 15-day rule, a month with only a few days of leave is still mostly or wholly owed. Only hours, shifts and calls requirements are adjusted.                                                                                                                                                                                                                                                                                                        |
+| A member on leave still shows non-compliant                       | Check the leave of absence is active under **Members > Admin > Waivers**. Check the department's **Months on leave** setting: under a 15-day rule, a month with only a few days of leave is still mostly or wholly owed. Only requirements with a count are adjusted: hours, shifts, calls, and evaluated shifts, calls, transports and refusals.                                                                                                                                                                                                                                       |
 | A leave was created but training was not adjusted                 | The leave may have been created with **Meeting Attendance & Shift Requirements** only. Its training waiver should appear on the Training Waivers tab. If it is missing, create a training waiver on the Waivers page.                                                                                                                                                                                                                                                                                                                                                                   |
 | A duplicate training record warning                               | The Logbook spots records with the same member, the same course name (ignoring capitals) and a completion date within a day. Check the warning, then go ahead or skip the duplicate.                                                                                                                                                                                                                                                                                                                                                                                                    |
 | The compliance card shows the wrong color                         | Red = an expired certification or fewer than half the requirements met. Yellow = a certification expiring soon, or some requirements not met. Green = all met. Check each requirement's progress.                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -7595,6 +7699,9 @@ from then on read "Page X of Y".
 
 ### Naming who takes a step _(2026-11-16)_
 
+<!-- video: 8dw-naming-who-takes-a-step-vertical.mp4 -->
+<!-- /video -->
+
 Because the evaluator can no longer calibrate or approve their own evaluation,
 a small department can end up with nobody eligible for a step: the only Captain
 wrote the evaluation, and the approval step is the Captain's. An evaluations
@@ -7612,8 +7719,10 @@ The step then reads **Assigned to** _name_. That person is the only one who can
 complete the step on this evaluation, in place of the position's holders (or,
 for calibration, the `evaluations.view_all` holders). They can read the
 evaluation as an approver does, and are emailed straight away if the step is
-already open. To hand the step back, choose **No one named** and select **Hand
-back**. Each change is recorded in the audit log. An amendment starts its new
+already open. To hand the step back, choose **No one named** (it reads "No one
+named: the holders of the step's position", or for calibration "anyone who may
+read every evaluation") and select **Hand back**, which asks you to confirm
+your identity in the same way. Each change is recorded in the audit log. An amendment starts its new
 revision with no one named. A position holder replaced by a name no longer sees
 the evaluation unless they have another part in it.
 
@@ -7624,6 +7733,9 @@ the evaluation unless they have another part in it.
 > someone.
 
 ### Handing over open work _(2026-11-21)_
+
+<!-- video: 8dr-hand-over-open-work-vertical.mp4 -->
+<!-- /video -->
 
 When an evaluator or approver leaves the department or changes role, you no
 longer have to reassign their evaluations one at a time. An evaluations
@@ -7641,7 +7753,8 @@ review period to someone else:
    what would move (**Evaluator**, or the name of an approval or calibration
    step), or **Skipped:** and the reason it cannot move.
 4. Select **Hand over N evaluations** and confirm your identity. The result
-   lists what moved; select **Done**.
+   lists what moved and, still with its reason, anything skipped; select
+   **Done**.
 
 What moves, on evaluations still in progress:
 
@@ -7674,22 +7787,30 @@ nobody named follows its position.
 
 ### The last review _(2026-11-20)_
 
+<!-- video: 8fu-the-last-review-vertical.mp4 -->
+<!-- /video -->
+
 When a member has an earlier finalized evaluation on the same form (any
 version) for a period that ended before this one began, the evaluation page
-shows a **Last review** card beside the steps: that review's period, its
-overall grade and each section's grade as they stood (the evaluator's where
-they changed the calculated one), and the text of its goals under **Goals set
-then**, so this year's review can say whether they were met. **Open the last
+shows a **Last review** card beside the steps (under them on a phone): that
+review's period, its overall grade and each section's grade as they stood (the
+evaluator's where they changed the calculated one), and each of its goals with
+its target date under **Goals set then**, so this year's review can say
+whether they were met. **Open the last
 review** opens it.
 
-You see the card only if you could open that earlier review yourself. An
-evaluator who is not allowed to read last year's review (because someone else
-wrote it and they do not hold `evaluations.view_all`) does not get it. The card
+You see the card only if you could open that earlier review yourself, by the
+same rules as opening it. For example, an evaluator who did not
+write last year's review and does not hold `evaluations.view_all` usually does
+not get it. The card
 is not printed on the PDF, which records this review alone.
 
 ![The Last review card shows the previous period and grades, a goal with its target date, and Open the last review](../../wiki/images/evaluations-last-review.png)
 
 ### Rating last year's goals _(2026-11-21)_
+
+<!-- video: 8ee-rating-last-years-goals-vertical.mp4 -->
+<!-- /video -->
 
 The **Last review** card lets you read last year's goals; a **Last review's
 goals** item lets you rate them, on the record. In the builder, choose
@@ -7698,18 +7819,20 @@ shows no figure and cannot be marked N/A as a whole, and the builder hides
 the comment and data settings it does not use.
 
 On the evaluation, the item lists each goal the member's previous review on
-the same form set ("Goals set in the review for 2025 Annual Review"), and for
+the same form set ("Goals set in the review for" and the period's name), and for
 each one asks for a result: **Met**, **Partly met**, **Not met** or **No
 longer applies** (for a goal an assignment change made moot), with an
-optional **Comment**. You cannot submit your part until every goal has a
+optional **Comment on** that goal. You cannot submit your part until every goal has a
 result. If the item is in the self-evaluation, the member rates them too.
 
 - **The goals are copied into this evaluation** when it is drafted, and copied
-  again by **Update figures** until the evaluator locks their part. After
+  again by **Update figures**, run by the evaluator or a manager, until the
+  evaluator locks their part. After
   that, amending last year's review does not change them.
-- **Everyone who can read this evaluation sees the goals it rates**, including
-  an evaluator who cannot open last year's review (unlike the **Last review**
-  card). The department chose this so the record and its PDF carry the goals
+- **Everyone who reads this evaluation's content sees the goals it rates**,
+  including an evaluator who cannot open last year's review (unlike the **Last
+  review** card). A manager on that permission alone, and a supervisor before
+  the review is released to the member, are not sent them. The department chose this so the record and its PDF carry the goals
   they rate.
 - **The goals and results are printed on the PDF** and covered by the
   signatures, but **do not count toward any grade**.
@@ -7737,7 +7860,9 @@ On **Evaluations I conduct** / **All evaluations**, a **Period** list beside
 - an **Overall grade** column, filled in for finalized evaluations (blank, —,
   while a review is still in progress, since its grade is not settled);
 - with a period chosen, a **Period results** card: how many of its reviews are
-  complete ("12 of 15 complete") and how many stand at each grade; and
+  complete ("12 of 15 complete") and how many stand at each grade (a review
+  on a form graded as a weighted percentage gets a chip of its own, such as
+  "84% (weighted)"); and
 - **Export CSV** on that card, which downloads the period as
   `evaluation-results.csv`, one row per evaluation with its grade. Each export
   is recorded in the audit log.
@@ -7750,13 +7875,16 @@ both the list and the export.
 
 ### Grades by evaluator _(2026-11-23)_
 
+<!-- video: 8dn-grades-by-evaluator-vertical.mp4 -->
+<!-- /video -->
+
 With a period chosen, a holder of `evaluations.view_all` also sees **Grades by
 evaluator** at the foot of the **Period results** card. The first line,
 **Whole department**, counts the period's finalized reviews at each of the
 five grades (**Unsatisfactory**, **Needs improvement**, **Meets
-expectations**, **Exceeds expectations**, **Outstanding**). Below it, each
-evaluator has a line of their own, with how many reviews they finalized in
-brackets. Use it to spot an evaluator who rates everyone the same, or much
+expectations**, **Exceeds expectations**, **Outstanding**), with the period's
+total in brackets. Below it, each evaluator has a line of their own, with how
+many reviews they finalized in brackets. Use it to spot an evaluator who rates everyone the same, or much
 harder or softer than everyone else, before the results go further.
 
 - The counts come from the same reviews and grades as the list and the CSV, so
@@ -7770,6 +7898,9 @@ harder or softer than everyone else, before the results go further.
   evaluator. The section appears once the period has a finalized review.
 
 ### Downloading a period's signed PDFs _(2026-11-22)_
+
+<!-- video: 8dz-period-signed-pdfs-vertical.mp4 -->
+<!-- /video -->
 
 Beside **Export CSV** on the **Period results** card, a holder of
 `evaluations.view_all` can select **Download signed PDFs**. It downloads
@@ -7786,8 +7917,12 @@ the period, for your records or an auditor.
   without any response the member added afterwards. Open the evaluation to
   download the copy with the response.
 - Files are named _Member - Form - period end.pdf_. Characters that cannot go
-  in a file name are replaced with `_`.
-- The zip holds the evaluations the list shows you, so your own is left out.
+  in a file name are replaced with `_`, and a second file of the same name gets
+  " (2)".
+- The zip holds every finalized evaluation in the period that you may read,
+  whatever **Show** is set to, so your own is left out. The button counts the
+  list as filtered, so it can be greyed out under a filter that hides every
+  finalized one.
 - If a PDF cannot be read from storage, it is named in a **NOT INCLUDED.txt**
   file inside the zip instead of the download failing. Tell your system
   administrator if you see one.
@@ -7795,7 +7930,11 @@ the period, for your records or an auditor.
 
 ### Review history _(2026-11-23)_
 
-The **Last review** card shows one year back. For a holder of
+<!-- video: 8du-review-history-vertical.mp4 -->
+<!-- /video -->
+
+The **Last review** card shows only the review before this one, on the same
+form. For a holder of
 `evaluations.view_all`, the evaluation page also shows a **Review history**
 card below it, listing every other finalized review of the member, newest
 first and on any form. Each entry gives the review period (select it to open
@@ -7811,25 +7950,38 @@ finalized review reads "No other finalized reviews of this member."
 
 ### Self-evaluation beside the evaluation _(2026-11-22)_
 
+<!-- video: 8ed-self-evaluation-beside-vertical.mp4 -->
+<!-- /video -->
+
 Once the member has submitted their self-evaluation, the evaluation page shows
-a **Self-evaluation beside the evaluation** card. It lists each rated item the
-member answered in their self-evaluation, with **Self:** their rating and
+a **Self-evaluation beside the evaluation** card. It lists every rated item
+(a scale or meets / does not meet) the self-evaluation includes, with **Self:** their rating and
 **Evaluator:** the evaluator's, and marks **Far apart** on the items where the
 two are two or more levels apart on a scale, or opposite on meets / does not
 meet. Those are the points worth raising when you sit down to discuss the
 review. The line under the heading says how many there are (or "No rated item
-is far apart."), and **Show only those** hides the rest.
+is far apart."), and **Show only those**, offered only while at least one
+item is far apart, hides the rest.
 
 - An item left unrated, or marked not applicable, reads **Not rated** or
   **Not applicable** and is never marked far apart.
 - While the evaluator is writing their part, the card follows their ratings
   as they change them, before they save.
-- It shows nobody anything new. The evaluator sees it only once the
+- **No card at all** while the self-evaluation is not yet submitted, or when
+  the self-evaluation has no rated item. Nothing on the page stands in for it.
+- **Rerating the last far-apart item** _(2026-12-19)_ with **Show only those**
+  ticked lists every item again. Before that the list was left empty, with no
+  box to untick.
+- It shows nobody anything new. Anyone but the member who may read the
+  review's contents, the evaluator included, sees it only once the
   self-evaluation is submitted, and the member only once the evaluator's
   ratings are released to them.
 - It is not printed on the PDF, which carries both parts in full.
 
 ### Setting goals _(2026-11-22)_
+
+<!-- video: 8do-setting-goals-vertical.mp4 -->
+<!-- /video -->
 
 A **Goals** item is now a list of goals, each with its own target date,
 instead of one box of text.
@@ -7862,6 +8014,9 @@ has a target, and the PDF prints them the same way.
 ![Two goals with target dates and the Add a goal button](./images/02-165-evaluation-goals-list.png)
 
 ### Figures on the form _(2026-11-14)_
+
+<!-- video: 8fw-figures-on-the-form-vertical.mp4 -->
+<!-- /video -->
 
 When you build a template, an item's **Data shown with this item** list is
 grouped by area: Training, Business meetings, Events, Shifts, Calls,
@@ -7907,6 +8062,9 @@ member's reason or a decider's note).
   module off does not stop their data, and the other two follow their groups.
 
 ### Grading by section _(2026-11-04)_
+
+<!-- video: 8fo-grading-by-section-vertical.mp4 -->
+<!-- /video -->
 
 A form can be **Graded by section** instead of showing one percentage. This
 fixes the old weighted total, where "Meets expectations" counted as 50% and a

@@ -43,6 +43,7 @@ export const newEventCountRequirement = (): EventCountRequirementItem => ({
   period_start_day: 1,
   proration: 'time_left',
   proration_percent: null,
+  quarterly_reminders: false,
 });
 
 /** "3 events / year". */

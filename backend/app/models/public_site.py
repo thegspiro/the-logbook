@@ -170,7 +170,7 @@ class PublicSiteSettings(Base):
     program_request_form_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("forms.id", ondelete="SET NULL"), nullable=True
     )
-    # Where the public reaches the website, e.g. https://www.example-fd.org.
+    # Where the public reaches the website, e.g. https://www.example.org.
     # The application cannot learn this from a request (the proxy in front
     # may rewrite the host), so the canonical link and the sitemap are
     # written only once somebody has stated it.

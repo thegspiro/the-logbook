@@ -82,6 +82,17 @@ describe('AttendanceWaiverReportPage', () => {
     });
   });
 
+  it('names a Chief override only on an approval, as the exported file does', async () => {
+    // Voiding an overridden approval leaves chief_override set; the backend's
+    // status_label reads that row as plain "Voided", so the screen must too.
+    mockTrainingReport.mockResolvedValue(page([row('a', { status: 'voided', chief_override: true })]));
+    renderWithRouter(<AttendanceWaiverReportPage embedded />);
+
+    expect(await screen.findByText('Member a')).toBeInTheDocument();
+    expect(screen.getByText('Voided', { selector: 'span.badge' })).toBeInTheDocument();
+    expect(screen.queryByText(/Chief override/)).not.toBeInTheDocument();
+  });
+
   it('reads the report again for a new status and dates', async () => {
     const user = userEvent.setup();
     renderWithRouter(<AttendanceWaiverReportPage embedded />);

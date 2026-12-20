@@ -45,6 +45,9 @@ certified results, audit logging and ballot forensics.
 
 ## Navigation _(2026-11-15)_
 
+<!-- video: 8fd-an-elections-page-vertical.mp4 -->
+<!-- /video -->
+
 - **Elections pages row.** The list (`/elections`), **Meeting Attendance**
   (`/elections/attendance`) and **Settings** (`/elections/settings`) share a
   row of links (`ElectionsAreaNav`) for `elections.manage` holders, replacing
@@ -251,6 +254,9 @@ Beyond standing, a member may also be restricted by:
 
 ### Voter Rules by Member Type (Version 2) _(2026-11-13)_
 
+<!-- video: 8eb-voter-rules-by-member-type-vertical.mp4 -->
+<!-- /video -->
+
 Since #4265 an election's `eligibility_rules`, and the department's defaults,
 are **version 2** (`{"version": 2, "types": {...}}`), defined in
 `app/services/voter_rules.py`. They replace both the version 1 election-wide
@@ -304,7 +310,17 @@ the roll frozen at open holds everyone eligible for at least one item. Items
 without a carve-out are stored without the new keys, so resaving an
 unchanged ballot retires no links.
 
+**Waived meetings.** A version 2 type's meeting-count rule counts waived
+meetings the same way as the version 1 rule below: a waived meeting shortens
+the look-back rather than reaching past it, and one the member attended
+anyway counts as attended. Both go through `attendance_check` /
+`type_attendance_checks`; see **A waived meeting shortens the window** under
+Election-Wide Voter Rules.
+
 ### Election-Wide Voter Rules
+
+<!-- video: 8fn-waived-meeting-voting-rule-vertical.mp4 -->
+<!-- /video -->
 
 This is version 1, which elections created before 2026-11-13 still carry.
 `elections.eligibility_rules` (`ElectionEligibilityRules`) is copied from
@@ -453,6 +469,9 @@ positions after the items too, as voters see them.
 
 ### Election Eligibility on Your Profile _(2026-12-15)_
 
+<!-- video: 8cv-elections-on-your-profile-vertical.mp4 -->
+<!-- /video -->
+
 A member's own profile carries an **Election eligibility** card
 (`ElectionEligibilityCard`, `GET /elections/me/eligibility`) showing whether
 they can typically vote at each kind of meeting: regular business meeting,
@@ -545,6 +564,9 @@ the condition in the same save.
 
 ### Ballot Definition Rules
 
+<!-- video: 12-elections-12-ties.mp4 -->
+<!-- /video -->
+
 Enforced on create and update:
 
 - ballot-item ids match `^[A-Za-z0-9_-]+$` and are unique per ballot;
@@ -575,6 +597,9 @@ Enforced on create and update:
 <!-- /video -->
 
 <!-- video: 12p-merge-write-ins-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 12-elections-12-ties.mp4 -->
 <!-- /video -->
 
 | Setting           | Values                                                               |
@@ -750,6 +775,9 @@ is generated) — and optionally copies accepted candidates.
 <!-- /video -->
 
 ### In-App Ballot
+
+<!-- video: 8dj-voting-on-a-phone-vertical.mp4 -->
+<!-- /video -->
 
 `GET /elections/{id}/ballot` returns every item and position with the
 member's per-item standing; `POST /elections/{id}/ballot` casts the whole
@@ -1316,6 +1344,9 @@ and statements, the voter-eligibility roster and a per-item eligibility block
 
 ## Meeting Attendance Page _(2026-11-13)_
 
+<!-- video: 8ef-meeting-attendance-page-vertical.mp4 -->
+<!-- /video -->
+
 `/elections/attendance` (`elections.manage`), reached from the Elections
 pages row and from **Meeting attendance** on an election's voter rules
 (`?election=<id>`). It shows each member's meetings over a chosen period and
@@ -1332,7 +1363,8 @@ whether they may vote in the chosen election.
   from.
 - `meeting_attendees` gains `checked_in_at`, `recorded_by` (`SET NULL`) and
   `recorded_via` (`manual`, `event_check_in`, `event_rsvp`, `waiver`,
-  `waiver_request`), migration `7d4374ffee39`. Existing rows keep NULL.
+  `waiver_request`, and later `historical_import`), migration
+  `7d4374ffee39`. Existing rows keep NULL.
 - The **Voting** column on **Minutes → Attendance** moved onto the same gate
   (`voting_reason_under_rules`), so it agrees with the ballots again.
 
@@ -1381,6 +1413,9 @@ with status badges and links.
 | **Security**          | The integrity guarantees in force                              |
 
 ### Voter Eligibility Defaults
+
+<!-- video: 8gh-default-voter-rules-vertical.mp4 -->
+<!-- /video -->
 
 Stored in `org.settings.election_eligibility` (`EligibilityDefaults`). Each
 part has a reader, and none of them changes an existing election:

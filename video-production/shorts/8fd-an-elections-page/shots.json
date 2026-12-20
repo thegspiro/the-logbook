@@ -1,0 +1,56 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FD",
+  "title": "An Election's Page, Section by Section",
+  "callout": "Header → Overview → a section, each at its own address",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 820,
+    "height": 1180
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "On a tablet or computer, an election's page opens with a header: the stages, with the current one marked.",
+      "caption": "The stages, the current one marked"
+    },
+    {
+      "id": "facts",
+      "say": "Then when voting closes, the time left, the turnout so far, and the Winner rule.",
+      "caption": "Voting closes · Turnout · Winner"
+    },
+    {
+      "id": "button",
+      "say": "Beside the status badge, Close Election moves it on. It asks first, and Keep it open backs out.",
+      "caption": "Close Election → Keep it open"
+    },
+    {
+      "id": "overview",
+      "say": "This address is the Overview: the details card and every other control.",
+      "caption": "The Overview"
+    },
+    {
+      "id": "candidates",
+      "say": "Each section has its own link and its own address. Candidates shows its count.",
+      "caption": "Each section, its own address"
+    },
+    {
+      "id": "integrity",
+      "say": "Integrity and Audit has the check and the voided votes. Send a fellow officer the link.",
+      "caption": "Integrity & Audit"
+    },
+    {
+      "id": "back",
+      "say": "The browser's Back button steps back through the sections you opened.",
+      "caption": "Back steps through sections"
+    },
+    {
+      "id": "old",
+      "say": "Links in emails already sent, written the old way, still open the right section.",
+      "caption": "Old ?tab= links still work"
+    }
+  ]
+}

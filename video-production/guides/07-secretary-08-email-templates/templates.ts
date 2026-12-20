@@ -951,6 +951,9 @@ export async function mock(page: Page) {
         return json(route, footerLibrary());
       }
       if (path === 'footers') return json(route, footerLibrary());
+      // The Footers tab opens with the light/dark card; the department has
+      // made no choice, so it reads the server's default.
+      if (path === 'appearance' && method === 'GET') return json(route, { appearance: 'auto' });
 
       const [id = '', sub = ''] = path.split('/');
       const target = templates.find((t) => t.id === id);

@@ -2015,6 +2015,9 @@ Tags**. Managing inventory alone does not open that setting.
 
 ### NFC Tag Register _(2026-10-25)_
 
+<!-- video: 8ge-nfc-tag-register-vertical.mp4 -->
+<!-- /video -->
+
 **Inventory Administration → NFC Tag Register** (`/inventory/admin/nfc/tags`)
 lists every tag your department has linked, whether it is on an item, a storage
 area or an equipment-check compartment. Each row shows what the tag names and,
@@ -2025,7 +2028,7 @@ and equipment** and NFC tracking turned on.
 - **Move** a tag onto another target of the same kind (an item tag to another
   item). Use it when a tag was stuck on the wrong thing.
 - **Unlink** removes the tag from what it names, after a confirmation.
-- **Download** saves the filtered list as a CSV.
+- **CSV** saves the filtered list as a spreadsheet file.
 
 People who manage equipment checklists (**Manage equipment check templates**)
 can open the register too, but see only compartment tags. They cannot list item
@@ -2301,6 +2304,9 @@ _(2026-10-29)_ The preview now sits directly under the controls instead of a scr
 ![The items list right after Add Item: the green line "1 item added. Label it now?" with Print label and Dismiss](./images/05-119-item-added-label-prompt.png)
 
 ### Before you print _(2026-10-27)_
+
+<!-- video: 8as-label-room-vertical.mp4 -->
+<!-- /video -->
 
 A web page cannot choose the printer's paper. The printer feeds whatever stock
 its driver's paper size setting names, so a Rollo left on its 4" x 6"
@@ -3234,7 +3240,7 @@ The **Overview** dashboard shows:
    day it was filed, as if it had missed a deadline. A loan or a departure
    clearance with no due date reads "Loaned …" or "Opened …" the same way.
    One with a due date, and an overdue delivery, still
-   reads "_n_d overdue · due …", and a date-only due date (a delivery, a
+   reads "*n*d overdue · due …", and a date-only due date (a delivery, a
    maintenance due date) is now compared on your department's calendar: a
    delivery due today is not overdue until today ends. Before, it turned
    overdue around 7 pm the evening before in US Eastern time. The
@@ -4211,6 +4217,9 @@ do not know them.
 | An item with no barcode, asset tag or serial number is marked as labelled | It is skipped; it has nothing to print, so it is never marked                                                                     |
 
 ### Lists that fail to load _(2026-12-10)_
+
+<!-- video: 8dc-lists-that-fail-to-load-vertical.mp4 -->
+<!-- /video -->
 
 When one of these screens cannot load its list, it now shows the reason with
 **Try again** where the list would be. Before, a failed load showed the

@@ -20,6 +20,7 @@ Stored shape, settled on every write by
         "period_start_day": int,      # 1-28, so every month has it
         "proration": "none" | "time_left" | "fixed_percent",
         "proration_percent": int | None,  # 1-100, fixed_percent only
+        "quarterly_reminders": bool,  # email unmet members each quarter
     }
 
 An event counts when its type is one of ``event_types`` or its custom
@@ -41,6 +42,7 @@ __all__ = [
     "period_bounds",
     "periods_overlapping",
     "prorated_target",
+    "reminder_quarter",
 ]
 
 _TYPE_ORDER = {t.value: i for i, t in enumerate(EventType)}
@@ -95,6 +97,7 @@ def normalize_event_count_requirements(
                     if proration == "fixed_percent" and item.get("proration_percent")
                     else None
                 ),
+                "quarterly_reminders": bool(item.get("quarterly_reminders")),
             }
         )
     return out
@@ -118,6 +121,17 @@ def period_bounds(requirement: Dict[str, Any], day: date) -> Tuple[date, date]:
     while _add_months(start, length) <= day:
         start = _add_months(start, length)
     return start, _add_months(start, length) - timedelta(days=1)
+
+
+def reminder_quarter(requirement: Dict[str, Any], day: date) -> Tuple[date, date]:
+    """The quarter of the requirement's year that contains ``day``.
+
+    Quarters run from the requirement's own start month and day, so a year
+    starting July 1 is reminded on July 1, October 1, January 1 and April 1,
+    whatever its period: a monthly requirement is reminded about its current
+    month on those days.
+    """
+    return period_bounds({**requirement, "period": "quarter"}, day)
 
 
 #: A range longer than this many periods is refused: a monthly requirement

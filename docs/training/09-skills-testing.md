@@ -233,6 +233,9 @@ it is saved, a **Publish** button appears next to **Save Draft**.
 
 ### When the builder finds a problem _(2026-11-23)_
 
+<!-- video: 8dk-skill-sheet-builder-problems-vertical.mp4 -->
+<!-- /video -->
+
 The builder marks every problem on the control it belongs to, and lists them
 all in **Fix these and save again** at the top, each named by where it is —
 for example _"Section 1, Criterion 2: Give the criterion a label."_ A
@@ -958,6 +961,9 @@ completed test to see:
 
 ### Test History
 
+<!-- video: 16-training-08-test-records.mp4 -->
+<!-- /video -->
+
 **Skills Test Records** can be filtered by:
 
 - **Status** — In Progress, Completed, Cancelled, Voided, or **Needs
@@ -1354,6 +1360,9 @@ the candidate's own drill notes, not the department's evaluation record.
 
 #### Who can see a sheet _(2026-12-12)_
 
+<!-- video: 8co-who-sees-a-sheet-vertical.mp4 -->
+<!-- /video -->
+
 - **All Members** — every member, in the templates list and when a test is
   run on them.
 - **Officers Only** — training officers only. A member is never shown it,
@@ -1361,7 +1370,11 @@ the candidate's own drill notes, not the department's evaluation record.
 - **Assigned Members Only** — training officers, and any member who is the
   candidate on a skills test run from this sheet, whatever that test's
   status. The member can then open the sheet and start a practice run on it.
-  Other members do not see it.
+  Other members do not see it. Below officer, a test on this sheet can only be
+  on yourself: choosing a colleague as the candidate shows "This skill sheet is
+  for assigned members only, so only an officer can test someone else on it",
+  and the server refuses the test. Otherwise each candidate it was run on
+  could pass the sheet on to whoever they chose.
 
 Before 2026-12-12 **Assigned Members Only** worked exactly like **Officers
 Only**: the member being tested could not open the sheet. A visibility the

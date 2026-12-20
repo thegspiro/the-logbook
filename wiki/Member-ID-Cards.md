@@ -287,6 +287,9 @@ roster can reach it. Four tabs:
 
 ### Leavers' cards suspend themselves
 
+<!-- video: 8ey-managing-id-cards-vertical.mp4 -->
+<!-- /video -->
+
 Moving a member to Inactive, Suspended, Dropped (either kind) or Archived
 suspends their active cards and flags them `auto_suspended`; returning
 restores only those. The set is the same one the tap-time refusal reads
@@ -297,6 +300,9 @@ Every status-change path calls it, guarded by an AST sweep. The migration
 backfills existing cards and its downgrade restores them.
 
 ## Where cards were tapped _(2026-10-24)_
+
+<!-- video: 8eq-who-tapped-a-card-vertical.mp4 -->
+<!-- /video -->
 
 Read from the same tap log, seen from the place rather than the card
 (`/api/v1/nfc-activity`, in `UNCACHEABLE_PREFIXES`):

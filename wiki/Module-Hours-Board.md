@@ -67,6 +67,9 @@ the defaults below.
 <!-- video: 04-chief-17-hours-board.mp4 -->
 <!-- /video -->
 
+<!-- video: 8cy-hours-board-vertical.mp4 -->
+<!-- /video -->
+
 - Lists set to **Every member** are shown to every signed-in member.
 - Lists set to **Leadership only** are left out of `GET /hours-board` for a
   member without `settings.manage`, `members.manage` or `reports.view`.

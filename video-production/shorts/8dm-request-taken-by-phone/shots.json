@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DM",
+  "title": "A Request Taken by Phone",
+  "callout": "Outreach Requests → New request → Phone call",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A group called instead of using the public form? On the Outreach Requests tab, tap the New request button.",
+      "caption": "Outreach Requests → New request"
+    },
+    {
+      "id": "caller",
+      "say": "How it came in is already Phone call. Type the requester's name, their organization, and the phone number they gave.",
+      "caption": "How it came in: Phone call"
+    },
+    {
+      "id": "details",
+      "say": "Choose the type of event, note what they asked for, and how many people to expect.",
+      "caption": "Type of event, What they asked for"
+    },
+    {
+      "id": "confirm",
+      "say": "With no email, the requester's confirmation can't be ticked. You will send them the status link yourself.",
+      "caption": "No email: no confirmation"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Add request button. The request's own page opens, and says it came in by phone call.",
+      "caption": "Came in by: Phone call"
+    },
+    {
+      "id": "board",
+      "say": "Back on the board, it waits under Needs a reply, and is worked like any request from the public form.",
+      "caption": "Outreach Requests → Needs a reply"
+    }
+  ]
+}

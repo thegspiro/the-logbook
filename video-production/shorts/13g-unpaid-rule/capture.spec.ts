@@ -12,7 +12,7 @@ import { NOW, mockStore, state } from '../../guides/13-store-05-orders/orders';
  * On a phone, as the quartermaster: Store Settings, "What happens to an
  * unpaid order?", the three choices, and "Payment required before pickup"
  * picked and saved (asserted). The mocks are Chapter 6's. The browser clock
- * is fixed at 7:30 PM on Thursday, September 16, 2027.
+ * is fixed at 7:30 PM on Friday, September 17, 2027.
  */
 
 test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });

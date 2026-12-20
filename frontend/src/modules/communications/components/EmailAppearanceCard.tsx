@@ -33,7 +33,12 @@ const CHOICES: { value: EmailAppearanceChoice; label: string; description: strin
   },
 ];
 
-const EmailAppearanceCard: React.FC = () => {
+interface EmailAppearanceCardProps {
+  /** Told the choice once the server has saved it, so a preview can re-render. */
+  onSaved?: ((appearance: EmailAppearanceChoice) => void) | undefined;
+}
+
+const EmailAppearanceCard: React.FC<EmailAppearanceCardProps> = ({ onSaved }) => {
   const checkPermission = useAuthStore((s) => s.checkPermission);
   const canEdit = checkPermission('settings.manage') || checkPermission('organization.update_settings');
   const [appearance, setAppearance] = useState<EmailAppearanceChoice | null>(null);
@@ -63,6 +68,7 @@ const EmailAppearanceCard: React.FC = () => {
     try {
       const saved = await emailTemplatesService.updateAppearance(next);
       setAppearance(saved.appearance);
+      onSaved?.(saved.appearance);
       toast.success('Email appearance saved');
     } catch (err: unknown) {
       setAppearance(previous);

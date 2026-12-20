@@ -218,7 +218,12 @@ export default function ComplianceRequirementsConfigPage() {
   const [profileRequiredUnset, setProfileRequiredUnset] = useState(false);
   const [profileCompliantOverride, setProfileCompliantOverride] = useState('');
   const [profileAtRiskOverride, setProfileAtRiskOverride] = useState('');
-  const [profilePriority, setProfilePriority] = useState(0);
+  // Held as typed: a number state put 0 back the moment the box was emptied,
+  // so typing 20 next read 020.
+  const [profilePriorityText, setProfilePriorityText] = useState('0');
+  // Not rounded: a fraction goes to the server, which refuses it, rather than
+  // saving a different priority than the one typed.
+  const profilePriority = profilePriorityText.trim() === '' ? 0 : Number(profilePriorityText);
   const [profileHoursReqs, setProfileHoursReqs] = useState<AdminHoursRequirementItem[]>([]);
   const [adminHoursCategories, setAdminHoursCategories] = useState<AdminHoursCategory[]>([]);
   const [profileEventReqs, setProfileEventReqs] = useState<EventCountRequirementItem[]>([]);
@@ -514,7 +519,7 @@ export default function ComplianceRequirementsConfigPage() {
     setProfileRequiredUnset(false);
     setProfileCompliantOverride('');
     setProfileAtRiskOverride('');
-    setProfilePriority(0);
+    setProfilePriorityText('0');
     setProfileHoursReqs([]);
     setProfileEventReqs([]);
     setShowProfileForm(false);
@@ -531,7 +536,7 @@ export default function ComplianceRequirementsConfigPage() {
     setProfileRequiredUnset(profile.requiredRequirementIds == null);
     setProfileCompliantOverride(profile.compliantThresholdOverride?.toString() ?? '');
     setProfileAtRiskOverride(profile.atRiskThresholdOverride?.toString() ?? '');
-    setProfilePriority(profile.priority);
+    setProfilePriorityText(String(profile.priority));
     setProfileHoursReqs(profile.adminHoursRequirements ?? []);
     setProfileEventReqs(profile.eventCountRequirements ?? []);
     setShowProfileForm(true);
@@ -1198,8 +1203,8 @@ export default function ComplianceRequirementsConfigPage() {
                     id="compliance-priority"
                     type="number"
                     className={inputClass}
-                    value={profilePriority}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setProfilePriority(Number(e.target.value))}
+                    value={profilePriorityText}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => setProfilePriorityText(e.target.value)}
                     min={0}
                   />
                   <p className="text-theme-text-secondary mt-1 text-xs">
@@ -1643,6 +1648,7 @@ export default function ComplianceRequirementsConfigPage() {
                         className="rounded bg-green-50 px-2 py-0.5 text-xs text-green-800 dark:bg-green-900/20 dark:text-green-300"
                       >
                         {req.name}: {describeEventCount(req)}
+                        {req.quarterly_reminders ? ', quarterly reminders' : ''}
                       </span>
                     ))}
                   </div>

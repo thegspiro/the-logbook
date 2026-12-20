@@ -231,6 +231,9 @@ and drop-down lists also close when you click away.
 
 ### Using a screen reader _(2026-12-16)_
 
+<!-- video: 8cx-screen-reader-vertical.mp4 -->
+<!-- /video -->
+
 When you follow a link to another page, a screen reader (NVDA, JAWS,
 VoiceOver or TalkBack) now reads out the new page's heading, so you know the
 page has changed and where you are. It waits until the page has finished
@@ -599,6 +602,9 @@ two-step sign-in first.
 
 ### Using a passkey for two-step sign-in _(2026-10-26)_
 
+<!-- video: 8ez-using-a-passkey-vertical.mp4 -->
+<!-- /video -->
+
 A passkey lets you confirm sign-in with Face ID, a fingerprint or your
 phone's PIN instead of typing a code. It still comes after your password (or
 Google or Microsoft); it does not replace it.
@@ -607,8 +613,8 @@ Google or Microsoft); it does not replace it.
 
 1. Open **My Account → Security**. Under **Passkeys**, select **Add a
    passkey**.
-2. Type a name in **Name this passkey**, such as "My phone", so you can tell
-   your devices apart later.
+2. **Name this passkey** starts as "My phone". Change it if that is not the
+   device, so you can tell your devices apart later.
 3. Select **Create passkey** and confirm on your device.
 4. If this is your first second step, the page shows **Save your recovery
    codes**. Copy them somewhere safe and select **Done**. They are not shown

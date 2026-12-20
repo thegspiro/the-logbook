@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EA",
+  "title": "Put a Campaign on Your Website",
+  "callout": "Campaigns → Public website",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want a fundraising campaign on your department's website? On Campaigns, tap Public website on its card.",
+      "caption": "Campaigns → Public website"
+    },
+    {
+      "id": "mark",
+      "say": "Everything starts off. Tick Show this campaign on the public website, and its name and description are listed.",
+      "caption": "Show this campaign on the public website"
+    },
+    {
+      "id": "figures",
+      "say": "Each figure is its own choice. Here we show the goal and the amount raised, and leave the progress bar off.",
+      "caption": "Each figure is a separate choice"
+    },
+    {
+      "id": "save",
+      "say": "Under Donors, leave the first choice, which says nothing about donors. Then press Save.",
+      "caption": "Say nothing about donors → Save"
+    },
+    {
+      "id": "card",
+      "say": "The card is now marked for the public website, with the address of the campaign's own page.",
+      "caption": "Its own page: /support/…"
+    },
+    {
+      "id": "support",
+      "say": "Visitors find it on the Support page, under What we are raising for, with only the figures you chose.",
+      "caption": "What we are raising for"
+    },
+    {
+      "id": "own",
+      "say": "Its name opens that page. Both stay up only while the campaign is Active and the website lists fundraising goals.",
+      "caption": "Only while Active"
+    }
+  ]
+}

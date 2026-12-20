@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FQ",
+  "title": "Write Your Department's History",
+  "callout": "History → Articles",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your archive can hold written pieces, like a station's story or a past chief's profile. In History, tap Articles.",
+      "caption": "History → Articles"
+    },
+    {
+      "id": "title",
+      "say": "Tap Write an article. Only the title is required. Leave the byline blank, and your own name is used.",
+      "caption": "Byline blank: your name is used"
+    },
+    {
+      "id": "text",
+      "say": "Under The article, write in the first text block. It's the same editor as meeting minutes.",
+      "caption": "The article → text block"
+    },
+    {
+      "id": "photo",
+      "say": "Tap Add photo below to pick a photo from the archive, and give it its own caption.",
+      "caption": "Add photo below → Caption"
+    },
+    {
+      "id": "sources",
+      "say": "Under Sources, tap Add a reference for each book, newspaper or interview you used.",
+      "caption": "Sources → Add a reference"
+    },
+    {
+      "id": "notes",
+      "say": "Research notes are never shown to readers and never printed. Tap Save as a draft.",
+      "caption": "Research notes (Historian only)"
+    },
+    {
+      "id": "page",
+      "say": "Anyone who can read the article can download it as a PDF or a Word file.",
+      "caption": "PDF or Word"
+    }
+  ]
+}

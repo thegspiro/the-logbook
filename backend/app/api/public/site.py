@@ -837,6 +837,12 @@ def _joined(*parts: Optional[str], separator: str = ", ") -> Optional[str]:
     return separator.join(part for part in parts if part) or None
 
 
+def _status_words(value: Any) -> Optional[str]:
+    """A stored status value (``in_progress``) as a visitor reads it."""
+    raw = _text_or_none(value)
+    return raw.replace("_", " ").capitalize() if raw else None
+
+
 def _minutes_detail(copy: MinutesPublicCopy, org: Organization) -> dict[str, Any]:
     content = copy.content if isinstance(copy.content, dict) else {}
     text = _text_or_none
@@ -872,7 +878,7 @@ def _minutes_detail(copy: MinutesPublicCopy, org: Organization) -> dict[str, Any
                     f"seconded by {seconded}" if seconded else None,
                 ),
                 "outcome": _joined(
-                    text(motion.get("status")),
+                    _status_words(motion.get("status")),
                     text(motion.get("vote_display")),
                     text(motion.get("acceptance")),
                     separator=" · ",
@@ -887,7 +893,7 @@ def _minutes_detail(copy: MinutesPublicCopy, org: Organization) -> dict[str, Any
                 text(item.get("description")),
                 f"assigned to {assignee}" if assignee else None,
                 f"due {due}" if due else None,
-                text(item.get("status")),
+                _status_words(item.get("status")),
                 separator=" — ",
             )
         )

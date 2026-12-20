@@ -1319,6 +1319,9 @@ to OneDrive is not built.
 
 #### Sending a report to Google Sheets _(2026-12-13)_
 
+<!-- video: 8dd-report-to-google-sheets-vertical.mp4 -->
+<!-- /video -->
+
 When your department's Google Workspace integration has a **Reports folder for
 Google Sheets** (set by an administrator; see
 [Integrations → Google Workspace](./16-integrations.md#google-workspace--member-accounts)), open reports show a
@@ -1722,6 +1725,9 @@ It does not show member, training or event attendance figures. For those, use
 
 ## Short Links _(2026-12-04)_
 
+<!-- video: 8cb-short-links-vertical.mp4 -->
+<!-- /video -->
+
 **Who can use it:** officers with **View the department's short links and
 their click counts** (`links.view`) read the links and their clicks; **Create,
 change and delete short links** (`links.manage`) also makes and changes them.
@@ -1970,9 +1976,15 @@ Logbook.)_
 
 #### Previewing the website _(2026-12-10)_
 
-**Preview website** sits under **Publish the website** on the settings
-screen. It opens the website in a new browser tab, whether or not it is
-published, so you can check how it looks before the public sees it.
+<!-- video: 8cn-preview-website-vertical.mp4 -->
+<!-- /video -->
+
+**Preview website** sits under the **Publish the website** switch, at the top
+of the settings screen in the card headed "The website is set to not
+published" (or "…set to published"). The switch carries no printed label of
+its own; a screen reader announces it as **Publish the website**. It opens
+the website in a new browser tab, whether or not it is published, so you can
+check how it looks before the public sees it.
 
 - **It shows the settings as they were last saved.** Press **Save changes**
   first: while the screen has unsaved changes, the hint beside the button
@@ -2004,13 +2016,16 @@ is not served for any of them.
 
 #### The Events page _(2026-11-30)_
 
+<!-- video: 8fg-website-events-page-vertical.mp4 -->
+<!-- /video -->
+
 The Events page lists your upcoming events of four types: **public
 education**, **fundraiser**, **ceremony** and **social**. There is nothing to
 tick on each event: an event of one of those types is on the website as soon as
 it is saved, unless it is a draft or cancelled. Training, business meetings and
 every other type are never shown. Each event shows its title, when it runs (in
 the department's time zone), where, its type and its description. The home
-page shows the next three.
+page shows the next three. An event leaves both once it has started.
 
 To hold an event of a public type back, leave it a draft until you want it
 seen.
@@ -2037,11 +2052,14 @@ the page gains a **Request a visit or program** button under the list.
 
 #### The Minutes page _(2026-12-02)_
 
+<!-- video: 8ek-public-minutes-page-vertical.mp4 -->
+<!-- /video -->
+
 The Minutes page, headed **Meeting minutes**, lists the minutes your
 department has **posted publicly**, newest first, twenty to a page. Each set
 has its own page with what the public copy holds: attendance, sections,
-motions, action items, closed sessions (their reason and times only),
-election results and the adoption record.
+motions, action items, closed sessions (their reason, the authority for
+closing and the times only), election results and the adoption record.
 
 Two switches must both be on. The website's **Show the Minutes page** can
 hide minutes from the website; it cannot show any the department holds back.
@@ -2058,13 +2076,17 @@ rules there as well.
 
 #### The History pages _(2026-12-02)_
 
+<!-- video: 8el-public-history-pages-vertical.mp4 -->
+<!-- /video -->
+
 **Show the History pages** opens the website's **Our history** pages: a
 "Today in history" landing page and a page for each part of History that is
 public — the timeline, the honor roll, people, articles, events, photos,
-documents, apparatus and _(2026-12-07)_ stations. What each shows is decided in **History →
-Settings**, under its public website settings, the same switches the portal
-uses. The website's switch can hide History; it cannot show a part History
-has off. While History has no part on, this section says so.
+documents, apparatus and _(2026-12-07)_ stations. What each shows is decided
+in **History → Titles, lists and clearance → Public website**, the same
+switches the portal uses. The website does not need the Public Portal to be on
+_(2026-12-19)_. The website's switch can hide History; it cannot show a part
+History has off. While History has no part on, this section says so.
 
 Only each record's cleared public copy is shown. A draft, a withdrawn
 record, a member-only field or an edit still on the clearance list never
@@ -2073,6 +2095,9 @@ reaches the website. Recordings and films are listed but not played.
 ![The public Our history page shows a station anniversary and links to the timeline, honor roll and photos](./images/08-145-public-website-history.png)
 
 #### The Support page _(2026-12-02)_
+
+<!-- video: 8ck-support-page-vertical.mp4 -->
+<!-- /video -->
 
 1. Turn on **Show the Support page**.
 2. Type the **Support text**: what gifts pay for, and any other way to give.
@@ -2142,8 +2167,13 @@ found", and it drops out of the sitemap. See
 
 #### The Join page _(2026-11-30)_
 
+<!-- video: 8fl-website-join-page-vertical.mp4 -->
+<!-- /video -->
+
 1. Turn on **Show the Join page**.
-2. Type the **Join text**: who can join, what is expected, how to start.
+2. Type the **Join text**: who can join, what is expected, how to start. It
+   is optional; with no text and no form, the page says details will be posted
+   soon.
 3. Optionally choose a **Membership interest form**. The page then shows a
    **Tell us you are interested** button that opens the form.
 4. Press **Save changes**.
@@ -2158,14 +2188,17 @@ keeps applications on file or says applications are closed; the Join page
 itself does not change. See
 [Pausing Recruitment](./15-prospective-members.md#pausing-recruitment-2026-12-04).
 
-**About the two form pickers.** They offer only forms that are published and
-public. A public form opens at the address members sign in at, so linking one
+**About the two form pickers.** They offer only your own forms that are published
+and public — not the starter templates themselves. A public form opens at the address members sign in at, so linking one
 makes that address public; the hint under each picker says so. When the Forms
 module is off, or the members' address is not a web address the public can
 reach, the pickers are greyed out and say no form can be linked right now. A
 form that is later unpublished or made private simply loses its button.
 
 #### News posts _(2026-11-30)_
+
+<!-- video: 8fj-website-news-posts-vertical.mp4 -->
+<!-- /video -->
 
 1. Turn on **Show the News page** and press **Save changes**.
 2. Select **Write and manage posts**. The **Website News** page opens.
@@ -2236,6 +2269,9 @@ has no **Preview** button; see it on the website, or in **Preview website**.
   2026-12-16 to add a **Load more** control; it is not built yet.
 
 #### The website's address _(2026-11-30)_
+
+<!-- video: 8fp-website-address-vertical.mp4 -->
+<!-- /video -->
 
 The Logbook cannot tell what address the public uses to reach the website.
 Once whoever runs the server has pointed your public address at it, type that
@@ -2359,6 +2395,9 @@ Elsewhere, a line says which of the two is missing, **Tap Tag** does not
 appear, and the QR code still works.
 
 ### Hours from a member's own physical _(2026-12-07)_
+
+<!-- video: 8dl-hours-for-your-physical-vertical.mp4 -->
+<!-- /video -->
 
 If your department wants members credited for time at their physicals, open
 **Administration → Members → Medical Screening → Info Page** and choose a
@@ -3155,6 +3194,9 @@ button reports the failure and the reason instead of claiming success.
 
 ### Light and dark mode _(2026-12-13)_
 
+<!-- video: 8bz-dark-mode-email-vertical.mp4 -->
+<!-- /video -->
+
 The **Footers** tab opens with a **Light and dark mode** card. It decides how
 every email your department sends looks in a mail app set to dark mode:
 
@@ -3165,10 +3207,12 @@ every email your department sends looks in a mail app set to dark mode:
 
 - The choice saves as soon as you pick it ("Email appearance saved"); there is
   no **Save** button.
-- Changing it needs **settings.manage** or **organization.update_settings**.
-  Without either, the choices are shown greyed out.
+- Changing it needs **settings.manage**, which the Email Templates page
+  itself requires, so anyone who can open the page can change it.
 - It applies to every email, test sends and the template preview included.
-  Under **Always light** the preview has no **Light** / **Dark** switch.
+  Under **Always light** the preview has no **Light** / **Dark** switch. An
+  open template's preview renders again as soon as the choice saves, so you
+  do not need to press **Refresh** to see it _(2026-12-19)_.
 - Gmail's apps and older Outlook recolour mail themselves, whichever you
   choose. The card says so.
 - Each change is recorded in the audit log as `email_appearance_updated`, with
@@ -3566,6 +3610,9 @@ where.
 ![The audit log filtered to the medical screening category](./images/08-55-audit-medical.png)
 
 ### Exporting the audit log _(2026-12-13)_
+
+<!-- video: 8cz-export-audit-log-vertical.mp4 -->
+<!-- /video -->
 
 **Who sees it:** officers with **audit.export** ("Export audit logs") as well
 as **audit.view**. Without it the button is not shown.

@@ -1309,7 +1309,8 @@ class FollowUpAnswer(BaseModel):
     """One answer of a submitted follow-up form.
 
     A sensitive answer reaches a client only for a viewer holding
-    ``sensitive_answers.view``; for anyone else ``answer`` is None and
+    ``sensitive_answers.view``, or for an assigned interviewer reading it
+    through the Interview page's route; for anyone else ``answer`` is None and
     ``withheld`` is set.
     """
 

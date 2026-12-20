@@ -55,6 +55,8 @@ export interface AttendanceWaiverWorkflow {
   memberListPath: string | null;
   /** Who decides when the chosen positions leave nobody, for the settings screen. */
   fallbackDeciders: string;
+  /** The decided-notice email template, by the name Communications lists it under. */
+  decidedTemplateName: string;
   /** The permission that saves the policy, names the alternate and is the routing's last step. */
   managePermission: string;
 }
@@ -77,6 +79,7 @@ export const TRAINING_WAIVER_WORKFLOW: AttendanceWaiverWorkflow = {
   takesDocuments: true,
   memberListPath: '/training/my-training',
   fallbackDeciders: 'the Chief, and failing a Chief the training managers',
+  decidedTemplateName: 'Training Waiver Decided',
   managePermission: 'training.manage',
 };
 
@@ -96,6 +99,7 @@ export const MEETING_WAIVER_WORKFLOW: AttendanceWaiverWorkflow = {
   takesDocuments: false,
   memberListPath: null,
   fallbackDeciders: 'the Secretary, and failing a Secretary the members who manage meetings',
+  decidedTemplateName: 'Meeting Waiver Decided',
   managePermission: 'meetings.manage',
 };
 

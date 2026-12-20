@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FT",
+  "title": "Attend 60% of the Drills",
+  "callout": "Training Administration → Requirements",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "When the rule is to attend sixty percent of the drills, not a number of hours, use a Session Attendance requirement.",
+      "caption": "Attend 60% of the drills"
+    },
+    {
+      "id": "type",
+      "say": "Create a requirement, and set Requirement Type to Session Attendance. Training Type goes away, because this type counts sessions.",
+      "caption": "Requirement Type: Session Attendance"
+    },
+    {
+      "id": "share",
+      "say": "Enter Sessions to Attend, as a percentage. A two-hour drill and a four-hour drill count the same.",
+      "caption": "Sessions to Attend: 60%"
+    },
+    {
+      "id": "which",
+      "say": "Only sessions linked to it count. Tick it under Counts toward attendance when you create a drill. Sessions not linked are optional.",
+      "caption": "Only linked sessions count"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Create Requirement button.",
+      "caption": "Create Requirement"
+    },
+    {
+      "id": "card",
+      "say": "On My Training, the card counts sessions. Five linked drills were held this year, and sixty percent of five is three, so it reads two of three.",
+      "caption": "2 of 3 sessions"
+    },
+    {
+      "id": "rules",
+      "say": "A drill counts once its attendance is finalized. Drills before a member joined, or on a day a waiver or leave covers, are not charged.",
+      "caption": "Counted once finalized"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FG",
+  "title": "Your Events on the Public Website",
+  "callout": "Public Website → Events page",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "To put your public events on the department's website, open Public Website settings and turn on Show the Events page.",
+      "caption": "Public Website → Show the Events page"
+    },
+    {
+      "id": "types",
+      "say": "It lists upcoming events of four types: public education, fundraisers, ceremonies and socials.",
+      "caption": "Four types of event"
+    },
+    {
+      "id": "form",
+      "say": "Pick a Program request form if you have one, then Save changes.",
+      "caption": "Program request form → Save changes"
+    },
+    {
+      "id": "list",
+      "say": "Visitors see Upcoming events, soonest first, each with when, where, its type and description.",
+      "caption": "When, where, type, description"
+    },
+    {
+      "id": "held",
+      "say": "There is no switch on each event. Training and business meetings never show, and drafts and cancelled events are held back.",
+      "caption": "No drafts, no cancelled, no training"
+    },
+    {
+      "id": "outreach",
+      "say": "An event scheduled from an outreach request reads only Community outreach event, with no place or description.",
+      "caption": "Outreach requests stay private"
+    },
+    {
+      "id": "button",
+      "say": "Under the list, Request a visit or program opens your form.",
+      "caption": "Request a visit or program"
+    },
+    {
+      "id": "home",
+      "say": "And the home page shows the next three.",
+      "caption": "Home page: the next three"
+    }
+  ]
+}

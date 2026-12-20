@@ -555,6 +555,7 @@ export const ElectionDetailPage: React.FC = () => {
         message: closeMessage,
         confirmLabel: 'Close election',
         cancelLabel: 'Keep it open',
+        variant: 'warning',
       }))
     ) {
       return;
@@ -2046,6 +2047,7 @@ export const ElectionDetailPage: React.FC = () => {
                   <ElectionEligibilityRulesPanel
                     key={`${election.status}:${election.meeting_kind ?? MeetingKind.REGULAR}:${JSON.stringify(election.eligibility_rules ?? null)}`}
                     election={election}
+                    voterRows={eligibilitySettings?.voter_rows}
                     onUpdate={(updated) => {
                       setElection(updated);
                       setRosterVersion((v) => v + 1);

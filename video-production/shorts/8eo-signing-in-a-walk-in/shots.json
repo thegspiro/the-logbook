@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EO",
+  "title": "Sign In a Walk-In Yourself",
+  "callout": "Staffing & outreach → Guests → Add guest",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "At a recruitment open house, the kiosk sends first-time visitors to staff. Sign them in yourself: on the event page, open Staffing and outreach.",
+      "caption": "Event page → Staffing & outreach"
+    },
+    {
+      "id": "card",
+      "say": "The Guests card lists everyone who signed in. Guests are not counted in member attendance.",
+      "caption": "Guests are not counted in attendance"
+    },
+    {
+      "id": "add",
+      "say": "Tap Add guest. First and last name are required.",
+      "caption": "Add guest"
+    },
+    {
+      "id": "contact",
+      "say": "Email and phone are optional. With an email, a visitor who isn't an applicant yet gets an application opened.",
+      "caption": "An email opens an application"
+    },
+    {
+      "id": "save",
+      "say": "Tap Add and sign in. They are added and signed in at once, and their application is marked as entered by staff.",
+      "caption": "Add and sign in"
+    },
+    {
+      "id": "earlier",
+      "say": "A guest entered earlier who hasn't signed in has a Sign in button of their own.",
+      "caption": "Sign in"
+    },
+    {
+      "id": "member",
+      "say": "A member's email opens no application. And only officers who manage events see this card.",
+      "caption": "Members are left alone"
+    }
+  ]
+}

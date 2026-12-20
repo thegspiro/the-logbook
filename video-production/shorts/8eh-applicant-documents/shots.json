@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EH",
+  "title": "An Applicant's Documents",
+  "callout": "Applicant drawer → Documents",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Tap the applicant to open them, and scroll past Linked Events to Documents.",
+      "caption": "Drawer → Documents"
+    },
+    {
+      "id": "buttons",
+      "say": "This stage needs a photo ID and a signed application, so each has its own button. The button you tap sets the type.",
+      "caption": "One button per required document"
+    },
+    {
+      "id": "earlier",
+      "say": "The license filed at the first stage gets no tick here. A required document counts only when it's filed at this stage.",
+      "caption": "Only this stage's documents count"
+    },
+    {
+      "id": "upload",
+      "say": "Tap Photo ID and choose the file. It's filed as a photo ID, and the button turns green, with a tick.",
+      "caption": "Filed as Photo ID"
+    },
+    {
+      "id": "second",
+      "say": "Do the same for the signed application. Both are ticked now, so the stage is ready to advance.",
+      "caption": "Both ticked"
+    },
+    {
+      "id": "list",
+      "say": "Each file shows its type, its size and the day it arrived. Tap a name to download it.",
+      "caption": "Type · size · date"
+    },
+    {
+      "id": "remove",
+      "say": "The old copy isn't needed. Tap its bin icon, then Remove document.",
+      "caption": "Bin icon → Remove document"
+    }
+  ]
+}

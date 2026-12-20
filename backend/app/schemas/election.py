@@ -752,6 +752,9 @@ class TierVotingRule(BaseModel):
     requires_meeting_attendance: bool
     min_attendance_pct: float
     attendance_period_months: int
+    # The meeting types the tier's percentage counts. Fixed, not a tier
+    # setting: see voter_rules.TIER_ATTENDANCE_MEETING_TYPES.
+    meeting_types: List[str]
 
 
 # Election Schemas

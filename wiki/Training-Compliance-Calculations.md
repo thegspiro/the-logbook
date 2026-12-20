@@ -64,8 +64,10 @@ or `compliance.manage`).
 - Profiles are tried **highest Priority first**; the first one that matches
   the member is used and the rest are ignored. At equal Priority the older
   profile is tried first.
-- A profile matches on **Applies to Membership Types**. A profile with no
-  membership types selected **matches every member**.
+- A profile matches on **Applies to Membership Types** and **Applies to
+  Members Holding a Position**: the member's type must be ticked (or none
+  ticked) and the member must hold one of the ticked positions (or none
+  ticked). A profile with neither ticked **matches every member**.
 - **Required Training Requirements** replaces the department's list for those
   members. If you save a profile with **none** ticked, the members it matches
   are graded against nothing and read **N/A**.
@@ -296,6 +298,9 @@ a rolling window, a catch-up deadline passing, a new calendar period starting
 with nothing in it yet. A certificate no requirement reads does not.
 
 ## Waivers and leave
+
+<!-- video: 8fa-leave-reminders-vertical.mp4 -->
+<!-- /video -->
 
 A training waiver or a leave of absence **reduces the target** of Hours,
 Shifts and Calls requirements in proportion to the months excused. Courses and

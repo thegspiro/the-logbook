@@ -640,6 +640,25 @@ describe('template training details', () => {
       expect(value.credit_hours_source).toBe('duration');
     });
 
+    // A template saved while its course had no hours follows the length. The
+    // course gaining hours since then must reach the form, or Review shows the
+    // length while the save, which omits a length-following figure, is given
+    // the course's hours by the backend (build_session_for_event).
+    it('takes up hours the course gained since the template was saved', () => {
+      const lengthSeeded = { ...seeded, credit_hours: '', credit_hours_source: 'duration' as const };
+      const { credit_hours: _hours, ...durationOnly } = { ...COURSE, duration_hours: 4 };
+      const { value } = reconcileTemplateTraining(lengthSeeded, lengthSeeded, [durationOnly], members);
+      expect(value.credit_hours).toBe('4');
+      expect(value.credit_hours_source).toBe('course');
+    });
+
+    it('leaves length-following hours alone while the course still has none', () => {
+      const lengthSeeded = { ...seeded, credit_hours: '', credit_hours_source: 'duration' as const };
+      const { credit_hours: _hours, duration_hours: _duration, ...bare } = COURSE;
+      const { value } = reconcileTemplateTraining(lengthSeeded, lengthSeeded, [bare], members);
+      expect(value.credit_hours_source).toBe('duration');
+    });
+
     it('clears a former or unknown instructor, with a note', () => {
       for (const id of ['m-2', 'm-gone']) {
         const s = { ...seeded, instructor_id: id, instructor: 'Someone' };
