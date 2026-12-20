@@ -1522,6 +1522,35 @@ class TestSeatRequestMailStaysWithTheAudience:
             f"{department.people['trustee'][:8]}@test.com"
         )
 
+    async def test_a_creator_outside_the_audience_is_not_asked(
+        self, db_session, department, monkeypatch
+    ):
+        from app.models.user import User
+        from app.services import apparatus_seat_request_notices as notices
+
+        event = await _restricted_event(db_session, department)
+        from sqlalchemy.orm import selectinload
+
+        loaded = (
+            await db_session.execute(
+                select(User)
+                .where(
+                    User.id.in_([department.people[w] for w in ("outsider", "trustee")])
+                )
+                .options(selectinload(User.positions))
+            )
+        ).scalars()
+        people = {str(u.id): u for u in loaded}
+        # As if both held apparatus_events.manage and the creator fallback
+        # named them; only the one in the audience is asked.
+        monkeypatch.setattr(
+            notices, "answerers", lambda _event, _people: list(people.values())
+        )
+
+        told = await notices._answerers_in_audience(db_session, event, {})
+
+        assert {str(u.id) for u in told} == {department.people["trustee"]}
+
 
 class TestAttendanceRequestsSkipOfficesOutsideTheAudience:
     async def test_a_fallback_office_outside_it_is_not_asked(
@@ -2453,3 +2482,86 @@ class TestMissedClassesFollowTheirEvent:
             titles[who] = listed[0].title
 
         assert titles == {"outsider": PRIVATE_MEETING_TITLE, "trustee": BOARD_MEETING}
+
+
+class TestOfficerAttendanceScreensIgnoreWhoIsReading:
+    """The secretary's dashboard and the election attendance page show the
+    voting check's figures, which read every meeting whoever opens them."""
+
+    async def _attended_board_meeting(self, db_session, department):
+        from app.models.meeting import Meeting, MeetingAttendee, MeetingType
+
+        linked = await _board_minutes(db_session, department)
+        db_session.add(
+            Meeting(
+                organization_id=department.org_id,
+                title=OPEN_DRILL,
+                meeting_type=MeetingType.BUSINESS,
+                meeting_date=linked.record.meeting_date,
+            )
+        )
+        db_session.add(
+            MeetingAttendee(
+                organization_id=department.org_id,
+                meeting_id=linked.record.id,
+                user_id=department.people["trustee"],
+                present=True,
+            )
+        )
+        await db_session.flush()
+        return linked.record
+
+    async def test_the_attendance_dashboard(self, db_session, department):
+        from app.services.attendance_dashboard_service import (
+            AttendanceDashboardService,
+        )
+
+        await self._attended_board_meeting(db_session, department)
+        service = AttendanceDashboardService(db_session)
+
+        def trustee_row(dashboard):
+            (row,) = [
+                r
+                for r in dashboard["members"]
+                if r["user_id"] == department.people["trustee"]
+            ]
+            return row["meetings_attended"], row["total_meetings"]
+
+        unseen = trustee_row(await service.get_dashboard(department.org_id))
+        with as_viewer(_caller(department.org_id, department.people["outsider"])):
+            read_by_outsider = trustee_row(
+                await service.get_dashboard(department.org_id)
+            )
+
+        assert unseen == (1, 2)
+        assert read_by_outsider == unseen
+
+    async def test_a_members_meeting_list_masks_the_title(self, db_session, department):
+        from datetime import date
+
+        from app.core.event_audience import PRIVATE_MEETING_TITLE
+        from app.models.user import User
+        from app.services.election_attendance_service import (
+            ElectionAttendanceService,
+        )
+
+        record = await self._attended_board_meeting(db_session, department)
+        member = await db_session.get(User, department.people["trustee"])
+        service = ElectionAttendanceService(db_session)
+
+        async def read():
+            listed = await service.member_meetings(
+                member,
+                department.org_id,
+                date(2026, 1, 1),
+                record.meeting_date,
+                None,
+            )
+            return sorted(r["title"] for r in listed["meetings"])
+
+        unseen = await read()
+        with as_viewer(_caller(department.org_id, department.people["outsider"])):
+            read_by_outsider = await read()
+
+        assert unseen == [BOARD_MEETING, OPEN_DRILL]
+        assert read_by_outsider == [OPEN_DRILL, PRIVATE_MEETING_TITLE]

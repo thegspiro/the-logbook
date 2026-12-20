@@ -20,6 +20,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.event_audience import INCLUDE_RESTRICTED, PRIVATE_MEETING_TITLE
 from app.models.election import Election
 from app.models.meeting import Meeting, MeetingAttendee
 from app.models.user import (
@@ -29,6 +30,7 @@ from app.models.user import (
     User,
 )
 from app.services.election_service import ElectionService
+from app.services.event_audience_service import hidden_event_ids
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.membership_tier_service import (
     AttendanceTally,
@@ -81,8 +83,13 @@ class ElectionAttendanceService:
         )
         if meeting_types:
             query = query.where(Meeting.meeting_type.in_(list(meeting_types)))
+        # Every meeting counts toward the figures whoever reads them, so they
+        # match the voting check beside them; a restricted meeting's title is
+        # masked where a row is shown (``member_meetings``).
         result = await self.db.execute(
-            query.order_by(Meeting.meeting_date.desc(), Meeting.title)
+            query.order_by(
+                Meeting.meeting_date.desc(), Meeting.title
+            ).execution_options(**{INCLUDE_RESTRICTED: True})
         )
         return list(result.scalars().all())
 
@@ -92,11 +99,13 @@ class ElectionAttendanceService:
         if not meeting_ids or not user_ids:
             return []
         result = await self.db.execute(
-            select(MeetingAttendee).where(
+            select(MeetingAttendee)
+            .where(
                 MeetingAttendee.organization_id == organization_id,
                 MeetingAttendee.meeting_id.in_(meeting_ids),
                 MeetingAttendee.user_id.in_(user_ids),
             )
+            .execution_options(**{INCLUDE_RESTRICTED: True})
         )
         return list(result.scalars().all())
 
@@ -270,6 +279,7 @@ class ElectionAttendanceService:
             )
             names = {str(u.id): u.display_name for u in result.scalars().all()}
 
+        hidden = await hidden_event_ids(self.db, (m.event_id for m in meetings))
         rows = []
         for meeting in meetings:
             mid = str(meeting.id)
@@ -290,7 +300,11 @@ class ElectionAttendanceService:
             rows.append(
                 {
                     "meeting_id": mid,
-                    "title": meeting.title,
+                    "title": (
+                        PRIVATE_MEETING_TITLE
+                        if str(meeting.event_id) in hidden
+                        else meeting.title
+                    ),
                     "meeting_type": getattr(
                         meeting.meeting_type, "value", meeting.meeting_type
                     ),

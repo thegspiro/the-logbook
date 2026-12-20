@@ -50,7 +50,11 @@ from app.services.email_policy import (
     member_receives_email,
 )
 from app.services.event_audience_service import EventAudienceService
-from app.services.event_organizer_service import eligible_member_clause, organizer_ids
+from app.services.event_organizer_service import (
+    EVENT_MANAGER_PERMISSION,
+    eligible_member_clause,
+    organizer_ids,
+)
 from app.utils.event_links import event_staffing_path
 from app.utils.member_names import format_display_name
 from app.utils.org_timezone import resolve_scheduling_timezone, to_local
@@ -78,6 +82,25 @@ def answerers(event: Event, people: Dict[str, User]) -> List[User]:
     if creator is not None and user_has_permission(creator, MANAGE_PERMISSION):
         return [creator]
     return []
+
+
+async def _answerers_in_audience(
+    db: AsyncSession, event: Event, people: Dict[str, User]
+) -> List[User]:
+    """``answerers`` less, for a restricted night, anyone outside its audience
+    who does not manage events. The creator fallback is not the organizer:
+    one outside the audience is not sent the night's title and time."""
+    told = answerers(event, people)
+    if not event.is_restricted or not told:
+        return told
+    kept = set(
+        await EventAudienceService(db).keep_audience(event, (u.id for u in told))
+    )
+    return [
+        u
+        for u in told
+        if str(u.id) in kept or user_has_permission(u, EVENT_MANAGER_PERMISSION)
+    ]
 
 
 async def _people(
@@ -179,7 +202,8 @@ async def _tell_answerers(
         requester = people.get(str(request.user_id))
         who = _name(requester) if requester else "A member"
         when = await _when(db, organization_id, event)
-        for recipient in answerers(event, people):
+        told = await _answerers_in_audience(db, event, people)
+        for recipient in told:
             if not recipient.email or not member_receives_email(
                 recipient.notification_preferences, EmailKind.EVENT_DUTIES, required
             ):
