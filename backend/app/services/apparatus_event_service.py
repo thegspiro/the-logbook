@@ -56,6 +56,10 @@ from app.schemas.apparatus_event import (
     ScheduleNightsRequest,
 )
 from app.services.admin_hours_service import AdminHoursService
+from app.services.event_audience_service import (
+    NOT_IN_AUDIENCE,
+    EventAudienceService,
+)
 from app.services.event_service import attendance_is_finalized
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.utils.member_names import format_display_name
@@ -1427,6 +1431,10 @@ class ApparatusEventService:
         ).scalar_one_or_none()
         if target is None:
             raise ValueError("Invalid member")
+        if event.is_restricted and not await EventAudienceService(
+            self.db
+        ).keep_audience(event, [target.id]):
+            raise ValueError(NOT_IN_AUDIENCE)
 
         warnings: List[Dict[str, Any]] = []
         if seat.seat_type == ApparatusEventSeatType.DRIVER.value:

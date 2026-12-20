@@ -71,6 +71,7 @@ SIGNUPS_REFUSAL = (
     "A restricted event cannot take volunteer signups: its signup sheet "
     "would be on the schedule every member sees."
 )
+NOT_IN_AUDIENCE = "That member is not in this meeting's audience. Add them to it first."
 
 
 def refuse_planned_signups(is_restricted: Any, staffing_roles: Any) -> None:

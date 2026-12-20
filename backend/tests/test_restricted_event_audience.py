@@ -974,60 +974,149 @@ class TestNotPushedToSalesforce:
         assert pushed == [OPEN_DRILL]
 
 
+async def _crewed_board_meeting(db_session, department, seated=()):
+    """An engine planned onto the restricted meeting, one general seat per
+    name in *seated* plus one left open."""
+    from app.models.apparatus import Apparatus, ApparatusStatus, ApparatusType
+    from app.models.apparatus_event import (
+        EventApparatusPlan,
+        EventApparatusSeat,
+        EventApparatusUnit,
+    )
+
+    org = department.org_id
+    unit_type = ApparatusType(organization_id=org, name="Engine", code="ENG")
+    status = ApparatusStatus(
+        organization_id=org, name="In Service", code="IS", is_available=True
+    )
+    db_session.add_all([unit_type, status])
+    await db_session.flush()
+    engine = Apparatus(
+        organization_id=org,
+        unit_number="E1",
+        apparatus_type_id=unit_type.id,
+        status_id=status.id,
+    )
+    db_session.add(engine)
+    await db_session.flush()
+    plan = EventApparatusPlan(
+        organization_id=org,
+        event_id=department.restricted_id,
+        series_id=_uid(),
+        allow_self_signup=True,
+    )
+    db_session.add(plan)
+    await db_session.flush()
+    unit = EventApparatusUnit(
+        organization_id=org,
+        plan_id=plan.id,
+        event_id=department.restricted_id,
+        apparatus_id=engine.id,
+        sort_order=0,
+    )
+    db_session.add(unit)
+    await db_session.flush()
+    seats = [
+        EventApparatusSeat(
+            organization_id=org,
+            event_id=department.restricted_id,
+            unit_id=unit.id,
+            name=f"Seat {index + 1}",
+            seat_type="general",
+            sort_order=index,
+            user_id=department.people[who] if who else None,
+        )
+        for index, who in enumerate([*seated, None])
+    ]
+    db_session.add_all(seats)
+    await db_session.flush()
+    return SimpleNamespace(engine=engine, plan=plan, open_seat=seats[-1])
+
+
 class TestApparatusOnARestrictedEventIsStillBooked:
     async def test_the_conflict_is_reported_without_its_name(
         self, db_session, department
     ):
-        from app.models.apparatus import Apparatus, ApparatusStatus, ApparatusType
-        from app.models.apparatus_event import EventApparatusPlan, EventApparatusUnit
         from app.schemas.apparatus_event import NightSpec
         from app.services.apparatus_event_service import ApparatusEventService
 
-        org = department.org_id
-        unit_type = ApparatusType(organization_id=org, name="Engine", code="ENG")
-        status = ApparatusStatus(
-            organization_id=org, name="In Service", code="IS", is_available=True
-        )
-        db_session.add_all([unit_type, status])
-        await db_session.flush()
-        engine = Apparatus(
-            organization_id=org,
-            unit_number="E1",
-            apparatus_type_id=unit_type.id,
-            status_id=status.id,
-        )
-        db_session.add(engine)
-        await db_session.flush()
-        plan = EventApparatusPlan(
-            organization_id=org,
-            event_id=department.restricted_id,
-            series_id=_uid(),
-        )
-        db_session.add(plan)
-        await db_session.flush()
-        db_session.add(
-            EventApparatusUnit(
-                organization_id=org,
-                plan_id=plan.id,
-                event_id=department.restricted_id,
-                apparatus_id=engine.id,
-                sort_order=0,
-            )
-        )
-        await db_session.flush()
+        crew = await _crewed_board_meeting(db_session, department)
+        await db_session.refresh(crew.engine, ["status_record"])
         night = NightSpec(
             start_datetime=department.start,
             end_datetime=department.start + timedelta(hours=1),
         )
-        outsider = _caller(org, department.people["outsider"])
+        outsider = _caller(department.org_id, department.people["outsider"])
 
         with as_viewer(outsider):
             conflicts = await ApparatusEventService(db_session).find_conflicts(
-                org, {str(engine.id): engine}, [night]
+                department.org_id, {str(crew.engine.id): crew.engine}, [night]
             )
 
         assert [c.conflicting_title for c in conflicts] == [PRIVATE_MEETING_TITLE]
         assert BOARD_MEETING not in conflicts[0].reason
+
+
+class TestApparatusMailStaysWithTheAudience:
+    async def test_a_seat_call_never_advertises_a_restricted_night(
+        self, db_session, department
+    ):
+        from app.services.apparatus_seat_call_service import ApparatusSeatCallService
+
+        crew = await _crewed_board_meeting(db_session, department)
+        manager = _caller(
+            department.org_id, department.people["manager"], ["events.manage"]
+        )
+
+        with as_viewer(manager):
+            nights = await ApparatusSeatCallService(db_session).open_nights(
+                crew.plan.series_id, department.org_id
+            )
+
+        assert nights == []
+
+    async def test_a_crew_message_skips_a_seat_outside_the_audience(
+        self, db_session, department
+    ):
+        from app.services.apparatus_crew_message_service import (
+            ApparatusCrewMessageService,
+        )
+
+        await _crewed_board_meeting(
+            db_session, department, seated=("trustee", "outsider")
+        )
+        manager = _caller(
+            department.org_id, department.people["manager"], ["events.manage"]
+        )
+
+        with as_viewer(manager):
+            count = await ApparatusCrewMessageService(db_session).crew_count(
+                department.restricted_id, department.org_id
+            )
+
+        assert count == 1
+
+    async def test_a_member_outside_the_audience_is_not_seated(
+        self, db_session, department
+    ):
+        from app.models.user import User
+        from app.services.apparatus_event_service import ApparatusEventService
+        from app.services.event_audience_service import NOT_IN_AUDIENCE
+
+        crew = await _crewed_board_meeting(db_session, department)
+        actor = await db_session.get(User, department.people["manager"])
+        manager = _caller(
+            department.org_id, department.people["manager"], ["events.manage"]
+        )
+
+        with as_viewer(manager), pytest.raises(ValueError, match=NOT_IN_AUDIENCE):
+            await ApparatusEventService(db_session).assign_seat(
+                department.restricted_id,
+                str(crew.open_seat.id),
+                department.people["outsider"],
+                department.org_id,
+                actor,
+            )
 
 
 class TestTheWaitlistServesOnlyTheAudience:
