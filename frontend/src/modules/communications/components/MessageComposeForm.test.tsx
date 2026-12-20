@@ -414,6 +414,81 @@ describe('MessageComposeForm editing a message whose audience has since gone', (
     expect(retry.scheduled_at).toEqual(expect.stringContaining('Z'));
   });
 
+  it('holds back an earlier schedule when the server refuses the audience', async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockReset();
+    mockUpdate
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'target_member_ids', message: 'At least one target member is required' }] },
+        },
+      })
+      .mockResolvedValue({ id: 'm1' });
+    render(
+      <MessageComposeForm
+        message={{
+          ...storedMessage,
+          target_type: 'members',
+          target_member_ids: ['u-removed'],
+          scheduled_at: '2099-01-02T14:00:00Z',
+        }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    fireEvent.change(await screen.findByLabelText('Schedule for later (optional)'), {
+      target: { value: '2099-01-01T09:00' },
+    });
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByText('At least one target member is required')).toBeInTheDocument();
+    const [, retry] = mockUpdate.mock.calls[1] as [string, Record<string, unknown>];
+    expect(retry).toHaveProperty('title');
+    expect(retry).not.toHaveProperty('scheduled_at');
+  });
+
+  it('sends a restored original time after a partial save postponed the message', async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockReset();
+    mockUpdate
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'target_member_ids', message: 'At least one target member is required' }] },
+        },
+      })
+      .mockResolvedValue({ id: 'm1' });
+    render(
+      <MessageComposeForm
+        message={{
+          ...storedMessage,
+          target_type: 'members',
+          target_member_ids: ['u1', 'u-removed'],
+          scheduled_at: '2099-01-01T14:00:00Z',
+        }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+    const schedule = await screen.findByLabelText('Schedule for later (optional)');
+    const original = (schedule as HTMLInputElement).value;
+
+    fireEvent.change(schedule, { target: { value: '2099-01-03T09:00' } });
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(await screen.findByText('At least one target member is required')).toBeInTheDocument();
+    const [, postponed] = mockUpdate.mock.calls[1] as [string, Record<string, unknown>];
+    expect(postponed.scheduled_at).toEqual(expect.stringContaining('Z'));
+
+    fireEvent.change(schedule, { target: { value: original } });
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(mockUpdate.mock.calls.length).toBe(3));
+    const [, restored] = mockUpdate.mock.calls[2] as [string, Record<string, unknown>];
+    expect(restored.scheduled_at).toEqual(expect.stringContaining('Z'));
+  });
+
   it('lets the author untick a former member the list does not hold', async () => {
     const user = userEvent.setup();
     render(

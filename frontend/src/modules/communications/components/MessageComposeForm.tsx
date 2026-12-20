@@ -96,6 +96,11 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
   const loadedScheduledAt = message?.scheduled_at ? formatForDateTimeInput(message.scheduled_at, tz) : '';
   const [expiresAt, setExpiresAt] = useState(loadedExpiresAt);
   const [scheduledAt, setScheduledAt] = useState(loadedScheduledAt);
+  // The times the server holds now. A partial save keeps the form open with
+  // the original record, so comparing against the loaded values would omit a
+  // time the author restored after a partial save had changed it.
+  const [savedExpiresAt, setSavedExpiresAt] = useState(loadedExpiresAt);
+  const [savedScheduledAt, setSavedScheduledAt] = useState(loadedScheduledAt);
   // A published message cannot be rescheduled; the server refuses it (MSG2-8).
   const canSchedule = !isEditing || Boolean(message?.scheduled_at);
 
@@ -194,8 +199,8 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
           // Sent only when changed (null when cleared). The server checks the
           // expiry whenever it is present, so re-sending a past one refused
           // every edit of an expired message, even a typo fix (MSG2-7).
-          ...(expiresAt !== loadedExpiresAt ? { expires_at: expiresAt ? localToUTC(expiresAt, tz) : null } : {}),
-          ...(scheduledAt !== loadedScheduledAt
+          ...(expiresAt !== savedExpiresAt ? { expires_at: expiresAt ? localToUTC(expiresAt, tz) : null } : {}),
+          ...(scheduledAt !== savedScheduledAt
             ? { scheduled_at: scheduledAt ? localToUTC(scheduledAt, tz) : null }
             : {}),
         };
@@ -252,6 +257,12 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
    * value, the rest is written, and the form stays open with the field
    * flagged until it is fixed.
    */
+  /** Whether a scheduled_at value moves a pending message later, not sooner. */
+  const isPostponement = (value: unknown): boolean => {
+    if (typeof value !== 'string' || !savedScheduledAt) return false;
+    return new Date(value).getTime() > new Date(localToUTC(savedScheduledAt, tz)).getTime();
+  };
+
   const saveEdit = async (
     messageId: string,
     update: Record<string, unknown>,
@@ -263,23 +274,30 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
       for (const field of Object.keys(refused) as MessageField[]) {
         for (const key of MESSAGE_FIELD_KEYS[field]) delete rest[key];
       }
-      // A refused audience also holds back a cleared schedule: clearing it
-      // publishes the message, and a partial save must not publish to the
-      // stored audience the author was replacing, or to nobody. A new future
-      // time is still saved, so a postponed message does not go out early.
-      if ((refused.target || refused.target_type) && rest.scheduled_at === null) delete rest.scheduled_at;
+      // A refused audience holds back any schedule change but a postponement.
+      // The stored audience is the one the author was replacing, so clearing
+      // the schedule (which publishes) or moving it earlier would send to
+      // them sooner than planned. A later time is still saved, so a postponed
+      // message does not go out at its old time.
+      if ((refused.target || refused.target_type) && 'scheduled_at' in rest && !isPostponement(rest.scheduled_at)) {
+        delete rest.scheduled_at;
+      }
       return rest;
     };
+    let sent = without();
     try {
-      await messagesService.updateMessage(messageId, without());
+      await messagesService.updateMessage(messageId, sent);
     } catch (err: unknown) {
       const mapped = mapServerFieldErrors(err, MESSAGE_FIELDS);
       if (!mapped || Object.keys(mapped.fieldErrors).length === 0 || mapped.unmatched.length > 0) {
         throw err;
       }
       refused = { ...refused, ...mapped.fieldErrors };
-      await messagesService.updateMessage(messageId, without());
+      sent = without();
+      await messagesService.updateMessage(messageId, sent);
     }
+    if ('scheduled_at' in sent) setSavedScheduledAt(scheduledAt);
+    if ('expires_at' in sent) setSavedExpiresAt(expiresAt);
     if (Object.keys(refused).length > 0) {
       showErrors(refused);
       setSavedExcept(true);
