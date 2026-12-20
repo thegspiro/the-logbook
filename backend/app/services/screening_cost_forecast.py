@@ -144,6 +144,10 @@ def _money(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.01"))
 
 
+#: The forecast's row for visits linked to no requirement.
+UNLINKED_NAME = "Not linked to a requirement"
+
+
 async def screening_cost_forecast(
     db: AsyncSession, org_id: str, fiscal_year_id: str
 ) -> Dict[str, Any]:
@@ -192,16 +196,17 @@ async def screening_cost_forecast(
     unpriced = 0
     for visit in visits:
         requirement, cost = visit.requirement, visit.cost
-        billed = billing_date(
-            visit.visit_on, requirement.billing_cadence if requirement else None
+        cadence = visit.billing_cadence or (
+            requirement.billing_cadence if requirement else None
         )
+        billed = billing_date(visit.visit_on, cadence)
         if billed < year_start or billed < this_month:
             # From the year before, or from a month already past and paid.
             # This month's bills count in full: nothing yet records which
             # of them are paid.
             continue
         this_year = billed <= year_end
-        if requirement is None or cost is None:
+        if cost is None:
             unpriced += int(this_year)
             continue
         bucket = months[(billed.replace(day=1), not this_year)]
@@ -212,17 +217,34 @@ async def screening_cost_forecast(
             # Listed by month for planning; next year's money, so not in the
             # requirement totals that add up to this year's.
             continue
+        # A visit linked to no requirement has a cost only from its charge:
+        # the officer's figure, or a requirement deleted since. It goes in a
+        # row of its own per billing cadence, so the rows still add up to the
+        # year's total.
+        unlinked_cadence = str(getattr(cadence, "value", cadence) or "per_visit")
         row = by_requirement.setdefault(
-            str(requirement.id),
-            {
-                "requirement_id": str(requirement.id),
-                "name": requirement.name,
-                "billing_cadence": getattr(
-                    requirement.billing_cadence, "value", requirement.billing_cadence
-                ),
-                "visits": 0,
-                "amount": ZERO,
-            },
+            str(requirement.id) if requirement else f"unlinked:{unlinked_cadence}",
+            (
+                {
+                    "requirement_id": str(requirement.id),
+                    "name": requirement.name,
+                    "billing_cadence": getattr(
+                        requirement.billing_cadence,
+                        "value",
+                        requirement.billing_cadence,
+                    ),
+                    "visits": 0,
+                    "amount": ZERO,
+                }
+                if requirement
+                else {
+                    "requirement_id": "",
+                    "name": UNLINKED_NAME,
+                    "billing_cadence": unlinked_cadence,
+                    "visits": 0,
+                    "amount": ZERO,
+                }
+            ),
         )
         row["visits"] += 1
         row["amount"] += cost

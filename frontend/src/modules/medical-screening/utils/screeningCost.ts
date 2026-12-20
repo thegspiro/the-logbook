@@ -9,7 +9,7 @@
  */
 
 import { formatCurrency } from '../../../utils/currencyFormatting';
-import { BILLING_CADENCE_LABELS, type ScreeningRequirement } from '../types';
+import { BILLING_CADENCE_LABELS, ScreeningStatus, type ScreeningRecord, type ScreeningRequirement } from '../types';
 
 /** The largest price the column holds (`MAX_SCREENING_COST` in schemas/medical_screening.py). */
 export const MAX_SCREENING_COST = 99_999_999.99;
@@ -54,4 +54,18 @@ export function costSummary(
   if (parts.length === 0) return null;
   const billing = BILLING_CADENCE_LABELS[requirement.billing_cadence] ?? requirement.billing_cadence;
   return `Cost: ${parts.join(', ')}. Billed ${billing.toLowerCase()}.`;
+}
+
+/**
+ * Whether a saved record says a paid visit took place: any outcome but a
+ * booking or a waiver, once it has the date it happened and that date is not
+ * after `today` (the department's `YYYY-MM-DD`). Mirrors `visit_held_on` in
+ * services/medical_screening_service.py, which decides whether the visit has
+ * a charge: a result dated next week is not charged, nor its cost set, until
+ * next week.
+ */
+export function recordsAVisit(record: Pick<ScreeningRecord, 'status' | 'completed_date'>, today: string): boolean {
+  if (record.status === ScreeningStatus.SCHEDULED || record.status === ScreeningStatus.WAIVED) return false;
+  const day = record.completed_date?.slice(0, 10) ?? '';
+  return day !== '' && day <= today;
 }

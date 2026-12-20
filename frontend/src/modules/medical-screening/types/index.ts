@@ -144,6 +144,44 @@ export interface ScreeningRequirementUpdate {
   billing_cadence?: ScreeningBillingCadence | undefined;
 }
 
+// --- Screening Charge ---
+
+/** Who paid the clinic for a visit (owner, 2026-12-16). */
+export const ScreeningChargePayer = {
+  DEPARTMENT: 'department',
+  MEMBER: 'member',
+} as const;
+export type ScreeningChargePayer = (typeof ScreeningChargePayer)[keyof typeof ScreeningChargePayer];
+
+export const CHARGE_PAYER_LABELS: Record<ScreeningChargePayer, string> = {
+  department: 'The department paid the clinic',
+  member: 'The member paid, to be reimbursed',
+};
+
+/**
+ * What one visit cost (owner decisions 2026-12-16 to 2026-12-18): no type,
+ * status or result, because finance reads it. Costs are decimal strings.
+ */
+export interface ScreeningCharge {
+  screening_record_id: string;
+  visit_date: string;
+  /** The visit's price when it was recorded; null when nothing priced it. */
+  standard_cost?: string | null | undefined;
+  /** The screening officer's figure for this visit, when set. */
+  cost_override?: string | null | undefined;
+  /** What the visit cost: the officer's figure, else the price. */
+  cost?: string | null | undefined;
+  paid_by: ScreeningChargePayer;
+  override_set_by?: string | null | undefined;
+  override_set_at?: string | null | undefined;
+}
+
+export interface ScreeningChargeUpdate {
+  /** null returns the visit to its price. */
+  cost_override?: string | null | undefined;
+  paid_by?: ScreeningChargePayer | undefined;
+}
+
 // --- Screening Record ---
 
 export interface ScreeningRecord {
