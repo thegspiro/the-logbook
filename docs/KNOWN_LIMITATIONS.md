@@ -157,11 +157,17 @@ chose:
 
 What it leaves open:
 
-- **An audit export still carries the override entry.** The two export
-  routes (`audit.export`, behind step-up) hand over the sealed chain so it
-  can be verified offline, and a chain with rows taken out no longer
-  verifies. Whoever holds `audit.export` therefore receives these entries
-  whether or not they hold `medical_screening.view`.
+- **An audit export withholds the override entry's contents, not its
+  place** _(owner decision, 2026-12-18)_. Both export routes
+  (`audit.export`, behind step-up) still hand over the sealed chain for
+  offline verification, so for a reader without `medical_screening.view`
+  the row stays in the file with only its chain fields (`id`, `chain_seq`,
+  `previous_hash`, `current_hash`, `hash_version`, `signing_key_id`,
+  `organization_id`) and `"withheld": true`, and the file's header says
+  `"medical_entries_withheld": true`. The links on either side of it still
+  check; that one row's own hash cannot be recomputed by such a reader,
+  which is the cost of not showing it to them. The file still reveals that
+  a withheld event happened, and at which position in the chain.
 - **A refusal tells a manager something.** It never names medical
   screening — it says the member "does not currently meet a requirement the
   department set" for the seat — but anyone who can see which seats are
