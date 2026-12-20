@@ -4208,16 +4208,19 @@ station on that list now has an **Open record** button.
 ### The Public Website _(2026-11-24)_
 
 Your department's own website can show what History has published to the
-public, through the **Public Portal** and its API keys. Nothing is shown
-until you switch it on, and only a record's cleared public copy is ever
-sent: a draft, a member-only field, an edit waiting for clearance or the
-research notes never reach the website.
+public. Nothing is shown until you switch it on, and only a record's cleared
+public copy is ever sent: a draft, a member-only field, an edit waiting for
+clearance or the research notes never reach the website. _(2026-12-19)_ The
+built-in public website reads History directly; the **Public Portal** and its
+API keys are needed only for any other website your department runs.
 
 Open **History → Titles, lists and clearance** and find **Public website**
 (needs `history.manage` or permission to manage the department's settings).
 
-- If the Public Portal is off, or has no active API key, a note says so with
-  **Open Public Portal settings**.
+- If the Public Portal is off, or has no active API key, a note says so ("The
+  Public Portal is switched off, so no other website can reach History yet."),
+  with **Open Public Portal settings**. Your department's own website does not
+  use the portal.
 - Under **Show on the website**, tick each part the website may show:
   **People**, **Honor Roll**, **Photos**, **Documents**, **Events**,
   **Apparatus**, **Stations** _(2026-12-07)_, **Articles**, **Timeline** and
@@ -4237,7 +4240,9 @@ coming week is empty too.
 3. Choose a **Style** (**Follow the visitor's setting**, **Light** or
    **Dark**) and whether to **Show the department's name and logo**.
 4. Select **Make a widget link**, then **Copy code**, and paste the code
-   into your website. The code is shown only this once. If it is lost,
+   into your website. The code is shown only this once. _(2026-12-20)_ If
+   the browser will not copy it, the button stays **Copy code** and a message
+   asks you to select the code and copy it yourself. If it is lost,
    select **Replace the link**: the old code stops working at once.
    **Remove the link** stops the widget everywhere.
 
