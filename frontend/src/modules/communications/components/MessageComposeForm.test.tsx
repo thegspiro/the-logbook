@@ -308,8 +308,30 @@ describe('MessageComposeForm editing a message whose audience has since gone', (
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(mockUpdate.mock.calls.length).toBe(1));
+    // Unchanged, so the audience is not sent at all and the server keeps it
+    // as stored; re-sending it would have it validated again.
     const [, payload] = mockUpdate.mock.calls[0] as [string, Record<string, unknown>];
-    expect(payload.target_member_ids).toEqual(['u1', 'u-removed']);
+    expect(payload).not.toHaveProperty('target_type');
+    expect(payload).not.toHaveProperty('target_member_ids');
+  });
+
+  it('sends the audience when only the title changed but a recipient was unticked', async () => {
+    const user = userEvent.setup();
+    render(
+      <MessageComposeForm
+        message={{ ...storedMessage, target_type: 'members', target_member_ids: ['u1', 'u-removed'] }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    await user.click(await screen.findByRole('checkbox', { name: /Jordan Avery/ }));
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(mockUpdate.mock.calls.length).toBe(1));
+    const [, payload] = mockUpdate.mock.calls[0] as [string, Record<string, unknown>];
+    expect(payload.target_type).toBe('members');
+    expect(payload.target_member_ids).toEqual(['u-removed']);
   });
 
   it('lets the author untick a former member the list does not hold', async () => {

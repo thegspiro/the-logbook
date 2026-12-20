@@ -1032,11 +1032,17 @@ class MessagingService:
     async def _existing_member_ids(
         self, organization_id: str, member_ids: List[str]
     ) -> Set[str]:
-        """Which of ``member_ids`` are member rows of this organization."""
+        """Which of ``member_ids`` are undeleted members of this organization.
+
+        A soft-deleted account is never delivered to (``_targeted_users``), so
+        counting it here let an audience of nobody but deleted accounts pass
+        the "at least one member" check and save a message no one receives.
+        """
         result = await self.db.execute(
             select(User.id).where(
                 User.organization_id == organization_id,
                 User.id.in_([str(m) for m in member_ids]),
+                User.deleted_at.is_(None),
             )
         )
         return {str(r) for r in result.scalars().all()}

@@ -257,6 +257,87 @@ class TestAnEditAfterAMemberIsHardDeleted:
         assert "target members" in error
 
 
+class TestAnEditAfterAMemberIsSoftDeleted:
+    """A soft-deleted account is never delivered to, so it is not a recipient."""
+
+    async def _message(self, db, org_id, admin_id, member_ids):
+        message, error = await MessagingService(db).create_message(
+            organization_id=org_id,
+            posted_by=admin_id,
+            title="Uniform fitting",
+            body="See the quartermaster.",
+            target_type="members",
+            target_member_ids=member_ids,
+            scheduled_at=datetime.now(timezone.utc) + timedelta(days=2),
+        )
+        assert error is None, error
+        return message.id
+
+    async def test_it_is_dropped_from_a_saved_audience(self, db_session, dept):
+        org_id, admin_id = dept
+        stays = await _member(db_session, org_id, "Stays")
+        goes = await _member(db_session, org_id, "Goes")
+        stays_id, goes_id = str(stays.id), str(goes.id)
+        message_id = await self._message(
+            db_session, org_id, admin_id, [stays_id, goes_id]
+        )
+        goes.deleted_at = datetime.now(timezone.utc)
+        await db_session.commit()
+
+        _, error = await MessagingService(db_session).update_message(
+            message_id,
+            org_id,
+            {"target_type": "members", "target_member_ids": [stays_id, goes_id]},
+        )
+
+        assert error is None
+        assert await _stored(db_session, message_id, "target_member_ids") == [stays_id]
+
+    async def test_an_audience_of_only_deleted_accounts_is_refused(
+        self, db_session, dept
+    ):
+        org_id, admin_id = dept
+        stays = await _member(db_session, org_id, "Stays")
+        goes = await _member(db_session, org_id, "Goes")
+        stays_id, goes_id = str(stays.id), str(goes.id)
+        message_id = await self._message(
+            db_session, org_id, admin_id, [stays_id, goes_id]
+        )
+        goes.deleted_at = datetime.now(timezone.utc)
+        await db_session.commit()
+
+        _, error = await MessagingService(db_session).update_message(
+            message_id,
+            org_id,
+            {"target_type": "members", "target_member_ids": [goes_id]},
+        )
+
+        assert error is not None
+        assert "target member" in error
+        assert await _stored(db_session, message_id, "target_member_ids") == [
+            stays_id,
+            goes_id,
+        ]
+
+    async def test_adding_a_deleted_account_is_refused(self, db_session, dept):
+        org_id, admin_id = dept
+        stays = await _member(db_session, org_id, "Stays")
+        gone = await _member(db_session, org_id, "Gone")
+        gone.deleted_at = datetime.now(timezone.utc)
+        stays_id, gone_id = str(stays.id), str(gone.id)
+        message_id = await self._message(db_session, org_id, admin_id, [stays_id])
+        await db_session.commit()
+
+        _, error = await MessagingService(db_session).update_message(
+            message_id,
+            org_id,
+            {"target_type": "members", "target_member_ids": [stays_id, gone_id]},
+        )
+
+        assert error is not None
+        assert "target members" in error
+
+
 class TestDeletingARole:
     async def test_it_leaves_every_message_audience_that_names_it(
         self, db_session, dept
