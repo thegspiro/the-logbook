@@ -276,6 +276,17 @@ percentage. The targets come from the same profile as admin hours do, and
 they are shown on the member's profile with the events that counted; they
 do not change the training compliance percentage.
 
+**Quarterly reminders** are off unless an entry's **Email quarterly
+reminders** box is ticked. Then, in the first week of each quarter of the
+entry's year (quarters start on its start month and day), each member who
+owes it and has not met it yet gets one email listing their count, what is
+left, when the period ends and the events that counted. A member who has
+met it, or who owes nothing, gets none. The email is the optional **Event
+attendance requirement reminders** kind: on by default, a member can turn it
+off and the department can make it required. Each reminder is sent at most
+once per member and quarter; a failed send is retried the next day while the
+first week lasts, and a box ticked mid-quarter waits for the next quarter.
+
 > **A profile saved with no Required Training Requirements ticked grades its
 > members against nothing**, so every one of them reads N/A and drops out of the
 > department percentage. Tick at least one requirement for any group you want

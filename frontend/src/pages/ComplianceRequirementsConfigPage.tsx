@@ -1643,6 +1643,7 @@ export default function ComplianceRequirementsConfigPage() {
                         className="rounded bg-green-50 px-2 py-0.5 text-xs text-green-800 dark:bg-green-900/20 dark:text-green-300"
                       >
                         {req.name}: {describeEventCount(req)}
+                        {req.quarterly_reminders ? ', quarterly reminders' : ''}
                       </span>
                     ))}
                   </div>

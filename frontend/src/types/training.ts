@@ -3241,6 +3241,8 @@ export interface EventCountRequirementItem {
   period_start_day: number;
   proration: EventCountProration;
   proration_percent: number | null;
+  /** Email members who have not met it a progress reminder each quarter. */
+  quarterly_reminders: boolean;
 }
 
 export type EventCountStatus = 'met' | 'in_progress' | 'not_met' | 'not_applicable';

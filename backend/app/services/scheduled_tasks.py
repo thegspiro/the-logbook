@@ -816,6 +816,12 @@ SCHEDULE = {
         "recommended_time": "09:15",
         "cron": "15 9 * * *",
     },
+    "event_count_reminders": {
+        "description": "Email members who have not yet met an event attendance requirement (such as community outreach) their count and the events that counted, in the first week of each quarter, for requirements the department set to send reminders",
+        "frequency": "daily",
+        "recommended_time": "09:20",
+        "cron": "20 9 * * *",
+    },
     "saved_report_delivery": {
         "description": "Email each scheduled saved report that is due today: a summary and a link, sent only to recipients the PII gate allows",
         "frequency": "daily",
@@ -7739,6 +7745,16 @@ async def run_monthly_training_emails(db: AsyncSession) -> Dict[str, Any]:
     )
 
 
+async def run_event_count_reminders(db: AsyncSession) -> Dict[str, Any]:
+    """Quarterly event attendance requirement reminders. Email only (CLAUDE.md
+    pitfall #18); the send window and the claim that makes a rerun send
+    nothing are in ``event_count_reminders``.
+    """
+    from app.services.event_count_reminders import send_event_count_reminders
+
+    return await _for_each_org(db, "event_count_reminders", send_event_count_reminders)
+
+
 async def run_saved_report_delivery(db: AsyncSession) -> Dict[str, Any]:
     """Send the scheduled saved reports due today (RPT2-29-2).
 
@@ -9848,6 +9864,7 @@ TASK_RUNNERS = {
     "compliance_auto_reports": run_compliance_auto_reports,
     "compliance_member_notices": run_compliance_member_notices,
     "monthly_training_emails": run_monthly_training_emails,
+    "event_count_reminders": run_event_count_reminders,
     "saved_report_delivery": run_saved_report_delivery,
     "message_history_cleanup": run_message_history_cleanup,
     "publish_scheduled_messages": run_publish_scheduled_messages,
@@ -9981,6 +9998,9 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Daily; sends only in the first week of the month, at most once per
     # recipient, kind and period through monthly_training_email_sends.
     "monthly_training_emails": 86400,
+    # Daily; sends only in the first week of a requirement's quarter, at most
+    # once per requirement, quarter and member through event_count_reminder_sends.
+    "event_count_reminders": 86400,
     # Daily; next_run_date advances on each send, so a second run the same
     # day sends nothing (saved_report_schedule).
     "saved_report_delivery": 86400,
