@@ -7,6 +7,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const { RED, LOGO, LOGO_TILE: logo, esc, page, BG_CSS, SPLIT_CSS, PILL_CSS, splitBar, FIT_SCRIPT, fit } = require('./brand.cjs');
 
 const [shortDir, buildDir] = process.argv.slice(2);
 if (!shortDir || !buildDir) {
@@ -14,13 +15,6 @@ if (!shortDir || !buildDir) {
   process.exit(2);
 }
 const spec = JSON.parse(fs.readFileSync(path.join(shortDir, 'shots.json'), 'utf8'));
-const logoFile = path.join(__dirname, '..', '..', 'frontend', 'public', 'logo-256.png');
-const logo = 'data:image/png;base64,' + fs.readFileSync(logoFile).toString('base64');
-
-// The app's primary fill (red-800): white on it clears AAA.
-const RED = '#991b1b';
-// shots.json is ours, but it is still text going into HTML.
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // The screen keeps the recording's 390:640 aspect (900x1476 at 9:16).
 // Where the recording sits in each frame. The phone boxes (the default 390x640
@@ -65,13 +59,6 @@ const LAYOUTS = GUIDE
       h: { W: 1920, H: 1080, screen: screenBox('h', SCREEN_SIZE), caption: { x: 120, y: 500, w: 960, h: 480 } },
     };
 
-const page = (W, H, body, css = '') => `<!doctype html><html><head><meta charset="utf-8"><style>
-  html,body{margin:0;width:${W}px;height:${H}px;background:transparent;overflow:hidden}
-  *{box-sizing:border-box;font-family:Inter,'DejaVu Sans',sans-serif}
-  ${css}</style></head><body>${body}</body></html>`;
-
-const BG_CSS = `.bg{position:absolute;inset:0;background:radial-gradient(120% 80% at 20% 0%,#7f1d1d 0%,#1f2937 55%,#0b1120 100%)}`;
-
 const brand = (size) => `<div style="display:flex;align-items:center;gap:${size * 0.35}px">
     <img src="${logo}" style="width:${size}px;height:${size}px;border-radius:${size * 0.22}px;background:#fff;padding:${size * 0.06}px">
     <div style="color:#fff;font-weight:800;font-size:${size * 0.5}px;letter-spacing:-.01em">The Logbook</div>
@@ -89,12 +76,17 @@ function guideLayers() {
         ${brand(64)}<div style="color:#fff;font-weight:700;font-size:30px;opacity:.92">${label}</div></div>
       ${screenShadow(S)}`, BG_CSS);
   out.mask = page(S.w, S.h, `<div style="position:absolute;inset:0;border-radius:${S.r}px;background:#fff"></div>`, 'html,body{background:#000}');
+  // The chapter line is omitted when the series has none, rather than left as
+  // an empty gap above the title.
   out.title = page(W, H, `<div class="bg"></div>
-      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;color:#fff;text-align:center">
-        ${brand(110)}
-        <div style="display:inline-block;background:${RED};font-weight:800;font-size:30px;letter-spacing:.08em;text-transform:uppercase;padding:10px 22px;border-radius:999px">${label}</div>
-        <div style="font-weight:800;font-size:96px;letter-spacing:-.02em">${esc(spec.title)}</div>
-      </div>`, BG_CSS);
+      <div style="position:absolute;left:140px;right:140px;top:0;bottom:0;display:flex;align-items:center;gap:90px;color:#fff">
+        <img src="${LOGO}" style="width:460px;height:460px;flex:none">
+        <div style="min-width:0">
+          ${spec.series ? `<div class="pill" style="font-size:32px;padding:10px 24px">${esc(spec.series)}</div>` : ''}
+          ${spec.chapter ? `<div style="font-weight:800;font-size:44px;margin-top:34px;opacity:.85">${esc(spec.chapter)}</div>` : ''}
+          <div ${fit(110, 64, 3, 1)} style="font-weight:900;margin-top:10px;letter-spacing:-.03em">${esc(spec.title)}</div>
+        </div></div>
+      ${splitBar(18)}<script>${FIT_SCRIPT}</script>`, BG_CSS + SPLIT_CSS + PILL_CSS);
   const banner = (kicker, text, accent) =>
     page(B.w, B.h, `<div style="position:absolute;left:0;bottom:0;max-width:${B.w}px;display:flex;align-items:stretch;border-radius:22px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.45)">
         <div style="width:14px;background:${RED}"></div>
@@ -110,17 +102,30 @@ function guideLayers() {
   return out;
 }
 
+// The 16:9 end card keeps its right half empty: YouTube's end screen puts its
+// "next video" and Subscribe elements over the last seconds of a video, and
+// on the old centred card they covered the logo and the address. The 9:16
+// card is for Shorts, which have no end screen, so it stays centred.
 function endCard(fmt) {
   const { W, H } = LAYOUTS[fmt];
-  const vertical = fmt === 'v';
   const e = spec.endCard;
-  return page(W, H, `<div class="bg"></div>
-    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;gap:${vertical ? 40 : 30}px">
-      <img src="${logo}" style="width:${vertical ? 260 : 200}px;height:${vertical ? 260 : 200}px;border-radius:48px;background:#fff;padding:16px">
-      <div style="font-weight:800;font-size:${vertical ? 96 : 92}px;letter-spacing:-.02em">${esc(e.headline)}</div>
-      <div style="font-weight:600;font-size:${vertical ? 54 : 52}px;opacity:.92">${esc(e.sub)}</div>
+  if (fmt === 'v') {
+    return page(W, H, `<div class="bg"></div>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;gap:40px">
+      <img src="${logo}" style="width:260px;height:260px;border-radius:48px;background:#fff;padding:16px">
+      <div style="font-weight:800;font-size:96px;letter-spacing:-.02em">${esc(e.headline)}</div>
+      <div style="font-weight:600;font-size:54px;opacity:.92">${esc(e.sub)}</div>
       <div style="font-weight:700;font-size:40px;background:rgba(255,255,255,.12);padding:16px 30px;border-radius:999px">${esc(e.url)}</div>
     </div>`, BG_CSS);
+  }
+  return page(W, H, `<div class="bg"></div>
+    <div style="position:absolute;left:110px;top:0;bottom:0;width:720px;display:flex;flex-direction:column;justify-content:center;gap:30px;color:#fff">
+      <img src="${LOGO}" style="width:260px;height:260px">
+      <div style="font-weight:900;font-size:96px;letter-spacing:-.03em;line-height:1">${esc(e.headline)}</div>
+      <div style="font-weight:600;font-size:48px;opacity:.92">${esc(e.sub)}</div>
+      <div style="align-self:flex-start;font-weight:700;font-size:40px;background:rgba(255,255,255,.12);padding:16px 30px;border-radius:999px">${esc(e.url)}</div>
+    </div>
+    ${splitBar(18)}`, BG_CSS + SPLIT_CSS);
 }
 
 // The 16:9 title sits left of the screen and above the caption box, which
@@ -183,6 +188,7 @@ function layers(fmt) {
         await tab.setViewportSize({ width: w, height: h });
         await tab.evaluate(() => document.fonts.ready);
         await tab.evaluate(() => window.fitTitle?.());
+        await tab.evaluate(() => window.fitText?.());
         await tab.screenshot({ path: path.join(dir, `${name}.png`), omitBackground: true });
         await tab.close();
       }

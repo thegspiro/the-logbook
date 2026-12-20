@@ -1,0 +1,109 @@
+{
+  "playlists": {
+    "1": {
+      "name": "Installing The Logbook",
+      "tag": "Install",
+      "description": "From zero to running, on your own server"
+    },
+    "2": {
+      "name": "First-Time Setup",
+      "tag": "Setup",
+      "description": "Your department, modules and first administrator"
+    },
+    "3": {
+      "name": "IT Manager Guide",
+      "tag": "IT Manager",
+      "description": "Running the platform for your department"
+    },
+    "4": {
+      "name": "Fire Chief Guide",
+      "tag": "Fire Chief",
+      "description": "Leading the department from one dashboard"
+    },
+    "5": {
+      "name": "Training Officer, Part 1",
+      "tag": "Training Officer",
+      "description": "Building your training program"
+    },
+    "6": {
+      "name": "Member Guide",
+      "tag": "Member",
+      "description": "Your day-to-day in The Logbook"
+    },
+    "7": {
+      "name": "Secretary Guide",
+      "tag": "Secretary",
+      "description": "Minutes, roster, documents and the weekly routine"
+    },
+    "9": {
+      "name": "Training Pipelines: Officers",
+      "tag": "Pipelines",
+      "description": "Enrolling, tracking and recertifying members"
+    },
+    "10": {
+      "name": "Training Pipelines: Members",
+      "tag": "Pipelines",
+      "description": "Following your own path through training"
+    },
+    "11": {
+      "name": "Building a Training Pipeline",
+      "tag": "Pipelines",
+      "description": "Step-by-step setup for training officers"
+    },
+    "12": {
+      "name": "Elections Deep Dive",
+      "tag": "Elections",
+      "description": "Running a fair vote, start to finish"
+    },
+    "13": {
+      "name": "The Department Store",
+      "tag": "Store",
+      "description": "Selling merch without becoming a payment processor"
+    },
+    "14": {
+      "name": "Multi-Class Courses",
+      "tag": "Courses",
+      "description": "Scheduling a whole class series"
+    },
+    "15": {
+      "name": "Skills Testing",
+      "tag": "Skills Testing",
+      "description": "Evaluations the member can actually see"
+    },
+    "16": {
+      "name": "Training Officer, Part 2",
+      "tag": "Training Officer",
+      "description": "Evaluating, reporting and running the calendar"
+    }
+  },
+  "thumbnails": {
+    "07-secretary-06-documents": {
+      "title": "Managing Documents"
+    },
+    "07-secretary-07-elections": {
+      "title": "Elections & the Public Portal",
+      "shot": "results"
+    },
+    "07-secretary-08-email-templates": {
+      "shot": "search"
+    },
+    "07-secretary-09-weekly": {
+      "title": "The Weekly Workflow"
+    },
+    "12-elections-03-voters": {
+      "title": "Who Can Vote"
+    },
+    "12-elections-04-voting": {
+      "title": "How Members Vote"
+    },
+    "12-elections-05-proxy-monitor": {
+      "title": "Proxy Voting"
+    },
+    "12-elections-06-results": {
+      "title": "Closing & Results"
+    },
+    "6-member-07-profile": {
+      "title": "Your Profile & Settings"
+    }
+  }
+}
