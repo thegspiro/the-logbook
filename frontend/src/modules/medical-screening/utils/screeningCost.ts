@@ -58,11 +58,14 @@ export function costSummary(
 
 /**
  * Whether a saved record says a paid visit took place: any outcome but a
- * booking or a waiver, once it has the date it happened. Mirrors
- * `visit_held_on` in services/medical_screening_service.py, which decides
- * whether the visit has a charge.
+ * booking or a waiver, once it has the date it happened and that date is not
+ * after `today` (the department's `YYYY-MM-DD`). Mirrors `visit_held_on` in
+ * services/medical_screening_service.py, which decides whether the visit has
+ * a charge: a result dated next week is not charged, nor its cost set, until
+ * next week.
  */
-export function recordsAVisit(record: Pick<ScreeningRecord, 'status' | 'completed_date'>): boolean {
+export function recordsAVisit(record: Pick<ScreeningRecord, 'status' | 'completed_date'>, today: string): boolean {
   if (record.status === ScreeningStatus.SCHEDULED || record.status === ScreeningStatus.WAIVED) return false;
-  return Boolean(record.completed_date);
+  const day = record.completed_date?.slice(0, 10) ?? '';
+  return day !== '' && day <= today;
 }

@@ -457,17 +457,22 @@ def visit_cost(
 MAX_FORECAST_YEARS = 3
 
 
-def visit_held_on(record: ScreeningRecord) -> Optional[date]:
+def visit_held_on(record: ScreeningRecord, today: date) -> Optional[date]:
     """The day a record says a paid visit took place, or None if it says none.
 
     Any outcome but a booking or a waiver is a visit the clinic saw the
     member for -- a failed physical is still billed -- once it has the date
     it happened. The one rule the forecast and the visit's charge both use
     (pitfall #29), so a visit counted as held is a visit that has a charge.
+
+    A result dated after the department's ``today`` has not happened yet,
+    as :func:`_in_effect` already holds for compliance: its charge is made,
+    and priced, once that day arrives, not when the result is typed in.
     """
     if record.status in (ScreeningStatus.SCHEDULED.value, ScreeningStatus.WAIVED.value):
         return None
-    return record.completed_date
+    day = record.completed_date
+    return day if day is not None and day <= today else None
 
 
 def _visit_day(
@@ -485,8 +490,8 @@ def _visit_day(
         return day if day is not None and day >= start else None
     if held_since is None:
         return None
-    day = visit_held_on(record)
-    return day if day is not None and held_since <= day <= start else None
+    day = visit_held_on(record, start)
+    return day if day is not None and held_since <= day else None
 
 
 class ExpectedVisit(NamedTuple):
@@ -1221,7 +1226,9 @@ class MedicalScreeningService:
         a later price change does not rewrite what a past visit cost.
         """
         charge = await self._locked_charge(record)
-        held_on = visit_held_on(record)
+        held_on = visit_held_on(
+            record, await resolve_org_today(self.db, record.organization_id)
+        )
         if held_on is None:
             if charge is not None:
                 await self.db.delete(charge)
@@ -1279,10 +1286,12 @@ class MedicalScreeningService:
             raise LookupError("Screening record not found")
         charge = await self._locked_charge(record)
         if charge is None:
-            if visit_held_on(record) is None:
+            today = await resolve_org_today(self.db, organization_id)
+            if visit_held_on(record, today) is None:
                 raise ValueError(
                     "A cost can be set once the visit has taken place. "
-                    "Save the record with the date it was done first."
+                    "Save the record with the date it was done, and set the "
+                    "cost on or after that day."
                 )
             charge = await self.sync_charge(record)
             if charge is None:

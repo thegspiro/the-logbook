@@ -31,6 +31,7 @@ from app.schemas.medical_screening import (
     ScreeningRecordCreate,
     ScreeningRecordUpdate,
 )
+from app.services import medical_screening_service as screening_service
 from app.services.medical_screening_service import (
     MedicalScreeningService,
     visit_held_on,
@@ -56,6 +57,9 @@ def _today() -> date:
     return datetime.now(timezone.utc).date()
 
 
+_LATER = date(2027, 12, 31)
+
+
 def _stub(status, completed=None):
     return SimpleNamespace(status=status, completed_date=completed)
 
@@ -74,16 +78,24 @@ class TestWhenAVisitTookPlace:
     )
     def test_any_outcome_with_its_date_is_a_visit(self, status):
         # A failed physical is still a visit the clinic bills for.
-        assert visit_held_on(_stub(status.value, date(2027, 3, 1))) == date(2027, 3, 1)
+        held = _stub(status.value, date(2027, 3, 1))
+        assert visit_held_on(held, date(2027, 3, 1)) == date(2027, 3, 1)
 
     @pytest.mark.parametrize(
         "status", [ScreeningStatus.SCHEDULED, ScreeningStatus.WAIVED]
     )
     def test_a_booking_or_a_waiver_is_no_visit(self, status):
-        assert visit_held_on(_stub(status.value, date(2027, 3, 1))) is None
+        assert visit_held_on(_stub(status.value, date(2027, 3, 1)), _LATER) is None
 
     def test_a_result_without_its_date_is_not_yet_a_visit(self):
-        assert visit_held_on(_stub(ScreeningStatus.PASSED.value)) is None
+        assert visit_held_on(_stub(ScreeningStatus.PASSED.value), _LATER) is None
+
+    def test_a_result_dated_after_today_is_not_yet_a_visit(self):
+        # Compliance does not count next week's pass until next week; a
+        # charge priced today for it would be priced before the visit.
+        ahead = _stub(ScreeningStatus.PASSED.value, date(2027, 3, 2))
+        assert visit_held_on(ahead, date(2027, 3, 1)) is None
+        assert visit_held_on(ahead, date(2027, 3, 2)) == date(2027, 3, 2)
 
 
 @pytest.mark.unit
@@ -199,6 +211,49 @@ class TestACompletedVisitIsCharged:
 
         [charge] = await _charges(db_session, record.id)
         assert (charge.visit_date, charge.cost) == (_today(), Decimal("150.00"))
+
+    async def test_a_result_dated_ahead_is_charged_once_its_day_arrives(
+        self, db_session, monkeypatch
+    ):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org)
+        officer = await _member(db_session, org)
+        service = MedicalScreeningService(db_session)
+        ahead = _today() + timedelta(days=5)
+
+        record = await service.create_record(
+            org, _create(member, requirement, status="passed", completed_date=ahead)
+        )
+
+        assert await _charges(db_session, record.id) == []
+        with pytest.raises(ValueError, match="once the visit has taken place"):
+            await service.update_charge(
+                record.id, org, ScreeningChargeUpdate(paid_by="member"), officer
+            )
+
+        async def _that_day(db, organization_id):
+            return ahead
+
+        monkeypatch.setattr(screening_service, "resolve_org_today", _that_day)
+        charge = await service.update_charge(
+            record.id, org, ScreeningChargeUpdate(paid_by="member"), officer
+        )
+
+        assert (charge.visit_date, charge.cost) == (ahead, Decimal("150.00"))
+        assert charge.paid_by == ScreeningChargePayer.MEMBER
+
+    async def test_moving_a_visit_to_a_later_day_removes_its_charge(self, db_session):
+        org, record = await _held_visit(db_session)
+        service = MedicalScreeningService(db_session)
+
+        await service.update_record(
+            record.id,
+            org,
+            ScreeningRecordUpdate(completed_date=_today() + timedelta(days=3)),
+        )
+
+        assert await _charges(db_session, record.id) == []
 
     async def test_a_waiver_is_not_charged(self, db_session):
         org = await _org(db_session)

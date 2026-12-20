@@ -220,7 +220,10 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
       // the rest of an edit saves, and what did not stays in front of them).
       // A save that waives the visit, books it again or clears its date
       // removes its charge, so a pending cost has nothing left to apply to.
-      if (chargeDirty && recordsAVisit({ status: recordStatus as ScreeningStatus, completed_date: completedDate })) {
+      if (
+        chargeDirty &&
+        recordsAVisit({ status: recordStatus as ScreeningStatus, completed_date: completedDate }, getTodayLocalDate(tz))
+      ) {
         await onSave(data, { keepOpen: true });
         setCostPending(true);
       } else {
@@ -677,7 +680,7 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
 
           {/* Read from the saved record: a charge exists once a saved record
               says the visit took place, not while the form is mid-edit. */}
-          {record && recordsAVisit(record) && (
+          {record && recordsAVisit(record, getTodayLocalDate(tz)) && (
             <ScreeningChargeSection recordId={record.id} onDirtyChange={setChargeDirty} />
           )}
 
