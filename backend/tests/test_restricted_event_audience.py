@@ -2076,3 +2076,26 @@ class TestDeletingKeepsTheRestriction:
         assert await EventService(db_session).delete_event(
             department.restricted_id, department.org_id
         )
+
+
+class TestDutyRemindersSkipACreatorOutsideTheAudience:
+    @pytest.mark.parametrize(("creator", "told"), [("outsider", 0), ("trustee", 1)])
+    async def test_the_creator_fallback(self, db_session, department, creator, told):
+        from app.services.event_organizer_service import EventOrganizerService
+
+        event = await _restricted_event(db_session, department)
+        # No organizer or alternate, so the duty falls to the creator.
+        # Detached first, so the change is never written.
+        db_session.expunge(event)
+        event.organizer_id = None
+        event.alternate_organizer_id = None
+        event.created_by = department.people[creator]
+
+        told_ids = [
+            str(u.id)
+            for u in await EventOrganizerService(db_session).organizer_duty_recipients(
+                event
+            )
+        ]
+
+        assert told_ids == [department.people[creator]] * told

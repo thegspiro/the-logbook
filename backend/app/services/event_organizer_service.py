@@ -323,7 +323,27 @@ class EventOrganizerService:
         recipients = await self._active_users(organizer_ids(event), organization_id)
         if recipients or not event.created_by:
             return recipients
-        return await self._active_users([str(event.created_by)], organization_id)
+        creators = await self._active_users([str(event.created_by)], organization_id)
+        if not creators or not event.is_restricted:
+            return creators
+        # These reminders run with no viewer and carry the event's title and
+        # details, so a creator who is neither in a restricted meeting's
+        # audience nor an events manager any more is not told.
+        if await EventAudienceService(self.db).keep_audience(
+            event, [str(event.created_by)]
+        ):
+            return creators
+        managers = await self.db.execute(
+            select(User)
+            .options(selectinload(User.positions))
+            .where(User.id == str(event.created_by))
+            .execution_options(populate_existing=True)
+        )
+        return [
+            u
+            for u in managers.scalars().all()
+            if user_has_permission(u, EVENT_MANAGER_PERMISSION)
+        ]
 
     # ------------------------------------------------------------------
     # Transfer
