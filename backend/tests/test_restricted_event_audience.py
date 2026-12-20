@@ -7,6 +7,7 @@ absent from the list and a request for it by id is a 404. Public and outbound
 readers never carry one.
 """
 
+import json
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -1520,6 +1521,43 @@ class TestSeatRequestMailStaysWithTheAudience:
         assert send.await_args.args[1] == (
             f"{department.people['trustee'][:8]}@test.com"
         )
+
+
+class TestAttendanceRequestsSkipOfficesOutsideTheAudience:
+    async def test_a_fallback_office_outside_it_is_not_asked(
+        self, db_session, department
+    ):
+        from app.services.event_organizer_service import (
+            FALLBACK_POSITIONS_SETTING,
+            EventOrganizerService,
+        )
+
+        await db_session.execute(
+            text("UPDATE organizations SET settings = :s WHERE id = :id"),
+            {
+                "s": json.dumps(
+                    {
+                        "events": {
+                            FALLBACK_POSITIONS_SETTING: {
+                                "business_meeting": department.other
+                            }
+                        }
+                    }
+                ),
+                "id": department.org_id,
+            },
+        )
+        event = await _restricted_event(db_session, department)
+        # No organizer, so the request falls to the configured office. Detached
+        # first, so the change is never written.
+        db_session.expunge(event)
+        event.organizer_id = None
+
+        asked = await EventOrganizerService(db_session).attendance_request_recipients(
+            event
+        )
+
+        assert department.people["outsider"] not in {str(u.id) for u in asked}
 
 
 class TestNotPushedToSalesforce:

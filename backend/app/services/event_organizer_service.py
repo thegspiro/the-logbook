@@ -35,6 +35,7 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.services.event_audience_service import EventAudienceService
 from app.services.suspension_policy import is_suspended
 
 # The permission that lets anyone decide or reassign any event. The organizer
@@ -267,6 +268,15 @@ class EventOrganizerService:
             recipients = without_requester(
                 await self._position_members(position_id, organization_id)
             )
+            if recipients and event.is_restricted:
+                # A fallback office outside a restricted meeting's audience
+                # is skipped; the events managers below always see it.
+                keep = set(
+                    await EventAudienceService(self.db).keep_audience(
+                        event, (u.id for u in recipients)
+                    )
+                )
+                recipients = [u for u in recipients if str(u.id) in keep]
             if recipients:
                 return recipients
 
