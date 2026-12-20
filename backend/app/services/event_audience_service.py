@@ -29,6 +29,12 @@ AUDIENCE_REQUEST_FIELDS: dict[str, AudienceEntryKind] = {
 }
 
 
+_OPPOSITES = {
+    AudienceEntryKind.MEMBER_ADDED: AudienceEntryKind.MEMBER_REMOVED,
+    AudienceEntryKind.MEMBER_REMOVED: AudienceEntryKind.MEMBER_ADDED,
+}
+
+
 def pop_audience(data: dict[str, Any]) -> dict[AudienceEntryKind, list[str]]:
     """Take the audience lists out of a request dict, which is then safe to
     spread into ``Event(**data)``. A list that was not sent is left out of the
@@ -115,6 +121,18 @@ class EventAudienceService:
             .where(EventAudienceEntry.kind.in_([k.value for k in lists]))
             .execution_options(synchronize_session=False)
         )
+        # Adding a member lifts a removal kept from an earlier save, and
+        # removing one withdraws an addition: the latest choice wins, so no
+        # member is ever both. The schema refuses both in one request.
+        for kind, opposite in _OPPOSITES.items():
+            if kind in lists and opposite not in lists and lists[kind]:
+                await self.db.execute(
+                    delete(EventAudienceEntry)
+                    .where(EventAudienceEntry.event_id.in_(event_ids))
+                    .where(EventAudienceEntry.kind == opposite.value)
+                    .where(EventAudienceEntry.user_id.in_(lists[kind]))
+                    .execution_options(synchronize_session=False)
+                )
         for event_id in event_ids:
             for kind, refs in lists.items():
                 self._add_rows(event_id, kind, refs, organization_id, actor_id)

@@ -282,6 +282,31 @@ class TestSavingTheAudience:
         outsider = _caller(department.org_id, department.people["outsider"])
         assert BOARD_MEETING in await _titles(db_session, outsider)
 
+    async def test_adding_a_recused_member_lifts_the_recusal(
+        self, db_session, department
+    ):
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                audience_added_member_ids=[uuid.UUID(department.people["recused"])]
+            ),
+            department.people["manager"],
+            defer_commit=True,
+        )
+
+        recused = _caller(department.org_id, department.people["recused"])
+        assert BOARD_MEETING in await _titles(db_session, recused)
+        removed = (
+            await db_session.execute(
+                select(EventAudienceEntry.user_id).where(
+                    EventAudienceEntry.event_id == department.restricted_id,
+                    EventAudienceEntry.kind == AudienceEntryKind.MEMBER_REMOVED.value,
+                )
+            )
+        ).scalars()
+        assert list(removed) == []
+
     async def test_another_departments_position_is_refused(
         self, db_session, department
     ):
@@ -387,6 +412,36 @@ class TestSeries:
         assert counts == 3
         outsider = _caller(department.org_id, department.people["outsider"])
         assert "Monthly board" not in await _titles(db_session, outsider)
+
+    async def test_a_series_cannot_go_virtual_while_a_later_date_has_a_room(
+        self, db_session, department
+    ):
+        service = EventService(db_session)
+        events, error = await service.create_recurring_event(
+            {
+                "title": "Board",
+                "event_type": "business_meeting",
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=2),
+                "recurrence_pattern": "weekly",
+                "recurrence_end_date": department.start + timedelta(days=14),
+            },
+            department.org_id,
+            department.people["manager"],
+        )
+        assert error is None
+        await db_session.execute(
+            text("UPDATE events SET location = 'Room 2' WHERE id = :id"),
+            {"id": str(events[-1].id)},
+        )
+
+        with pytest.raises(ValueError, match="does not book a room"):
+            await service.update_future_events(
+                events[0].id,
+                department.org_id,
+                EventUpdate(attendance_mode="virtual"),
+                department.people["manager"],
+            )
 
     async def test_a_rolling_series_grows_with_its_positions_only(
         self, db_session, department

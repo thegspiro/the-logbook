@@ -608,6 +608,9 @@ def _training_details_from(
 
 
 AUDIENCE_FIELDS = set(AUDIENCE_REQUEST_FIELDS)
+# The fields whose change can leave a virtual event holding a room, or an
+# in-person one holding a link.
+MODE_FIELDS = {"attendance_mode", "virtual_meeting_url", "location_id", "location"}
 
 
 class EventService:
@@ -1509,7 +1512,7 @@ class EventService:
         # TypeError there, and a null title or flag an IntegrityError at flush.
         reject_null_for_required(event, update_data)
         audience = await self._settle_audience_update(
-            event, update_data, organization_id
+            [event], update_data, organization_id
         )
 
         # Validate dates if being updated
@@ -1555,6 +1558,7 @@ class EventService:
         old_cap = event.max_attendees if cap_sent else None
         for field, value in update_data.items():
             setattr(event, field, value)
+        self._settle_meeting_link(event, update_data)
         await EventAudienceService(self.db).replace(
             [event], audience, organization_id, updated_by
         )
@@ -1623,36 +1627,36 @@ class EventService:
 
     async def _settle_audience_update(
         self,
-        event: Event,
+        events: Sequence[Event],
         update_data: Dict[str, Any],
         organization_id: UUID | str,
     ) -> Dict[Any, List[str]]:
         """Take the audience lists out of ``update_data``, validate them, and
-        settle the attendance mode against the room the event will have.
+        refuse the save if it would leave any of ``events`` virtual with a room.
+
+        Each event is judged on its own room and mode: the occurrences of a
+        series can have been edited one by one, so the anchor's are not theirs.
         """
         audience = pop_audience(update_data)
         await EventAudienceService(self.db).validate(audience, organization_id)
-        if not {
-            "attendance_mode",
-            "virtual_meeting_url",
-            "location_id",
-            "location",
-        } & update_data.keys():
-            return audience
-        mode = update_data.get("attendance_mode", event.attendance_mode)
-        if mode is None:
+        if "attendance_mode" in update_data and update_data["attendance_mode"] is None:
             raise ValueError("attendance_mode cannot be cleared")
-        settle_attendance_mode(
-            mode,
-            update_data.get("location_id", event.location_id),
-            update_data.get("location", event.location),
-        )
-        if "virtual_meeting_url" in update_data or "attendance_mode" in update_data:
-            update_data["virtual_meeting_url"] = link_for_mode(
-                mode,
-                update_data.get("virtual_meeting_url", event.virtual_meeting_url),
-            )
+        if MODE_FIELDS & update_data.keys():
+            for event in events:
+                settle_attendance_mode(
+                    update_data.get("attendance_mode", event.attendance_mode),
+                    update_data.get("location_id", event.location_id),
+                    update_data.get("location", event.location),
+                )
         return audience
+
+    @staticmethod
+    def _settle_meeting_link(event: Event, update_data: Dict[str, Any]) -> None:
+        """After an edit is applied: an event left in person keeps no link."""
+        if MODE_FIELDS & update_data.keys():
+            event.virtual_meeting_url = link_for_mode(
+                event.attendance_mode, event.virtual_meeting_url
+            )
 
     async def _apply_training_details(
         self,
@@ -2005,7 +2009,7 @@ class EventService:
         # A series edit names the audience of every date it reaches: positions,
         # and members added to or removed from the series from here on.
         audience = await self._settle_audience_update(
-            anchor, update_data, organization_id
+            future_events, update_data, organization_id
         )
         times_change = False
         shift = length = timedelta(0)
@@ -2152,6 +2156,7 @@ class EventService:
                 if field == "custom_fields":
                     value = self._with_own_lifecycle_markers(event, value)
                 setattr(event, field, value)
+            self._settle_meeting_link(event, update_data)
             follow_up = await self._follow_training_changes(
                 event, was_training, old_title, organization_id
             )
