@@ -1394,6 +1394,134 @@ class TestActionItemMailStaysWithTheAudience:
         assert sent_to == [f"{department.people['trustee'][:8]}@test.com"]
 
 
+async def _training_officers(db_session, department, *who):
+    position_id = _uid()
+    await db_session.execute(
+        text(
+            "INSERT INTO positions (id, organization_id, name, slug, permissions) "
+            "VALUES (:id, :org, 'Training Officer', 'training_officer', '[]')"
+        ),
+        {"id": position_id, "org": department.org_id},
+    )
+    for name in who:
+        await _hold(db_session, department.people[name], position_id)
+
+
+class TestTrainingApprovalMailStaysWithTheAudience:
+    async def test_the_request_skips_officers_outside_the_audience(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.services.email_service import EmailService
+        from app.services.training_session_service import TrainingSessionService
+
+        await _training_officers(db_session, department, "trustee", "outsider")
+        event = await _restricted_event(db_session, department)
+        send = AsyncMock()
+
+        with patch.object(EmailService, "send_training_approval_request", send):
+            await TrainingSessionService(db_session)._notify_training_officers(
+                organization_id=department.org_id,
+                event_title=event.title,
+                event_start=event.start_datetime,
+                course_name=BOARD_MEETING,
+                approval_token="t",
+                attendee_count=1,
+                approval_deadline=department.start,
+                finalized_by=department.people["manager"],
+                event=event,
+            )
+
+        assert send.await_args.kwargs["to_emails"] == [
+            f"{department.people['trustee'][:8]}@test.com"
+        ]
+
+    async def test_the_scheduled_reminder_skips_them_too(self, db_session, department):
+        from unittest.mock import patch
+
+        from app.models.training import (
+            ApprovalStatus,
+            TrainingApproval,
+            TrainingSession,
+        )
+        from app.models.user import Organization
+        from app.services import training_approval_reminders as reminders
+
+        await _training_officers(db_session, department, "trustee", "outsider")
+        session = TrainingSession(
+            organization_id=department.org_id,
+            event_id=department.restricted_id,
+            course_name=BOARD_MEETING,
+            training_type="continuing_education",
+            credit_hours=1,
+        )
+        db_session.add(session)
+        await db_session.flush()
+        now = department.start + timedelta(days=10)
+        db_session.add(
+            TrainingApproval(
+                organization_id=department.org_id,
+                training_session_id=session.id,
+                event_id=department.restricted_id,
+                approval_token=_uid(),
+                status=ApprovalStatus.PENDING,
+                token_expires_at=now + timedelta(days=30),
+                approval_deadline=now + timedelta(days=30),
+                attendee_data=[{"user_id": department.people["trustee"]}],
+                created_at=now - timedelta(days=8),
+            )
+        )
+        await db_session.flush()
+        organization = await db_session.get(Organization, department.org_id)
+        told = []
+
+        async def _send(_db, _org, _svc, officers, _item):
+            told.extend(str(o.id) for o in officers)
+            return len(officers)
+
+        with patch.object(reminders, "_send", _send):
+            counts = await reminders.send_approval_reminders(
+                db_session, organization, now=now
+            )
+        assert counts.approvals == 1
+
+        assert told == [department.people["trustee"]]
+
+
+class TestSeatRequestMailStaysWithTheAudience:
+    async def test_a_member_outside_the_audience_is_not_told(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.services import apparatus_seat_request_notices as notices
+        from app.services.apparatus_event_service import RequestDecision
+
+        decisions = [
+            RequestDecision(
+                request_id=_uid(),
+                event_id=department.restricted_id,
+                user_id=department.people[who],
+                seat_name="Driver",
+                status="declined",
+                note=None,
+            )
+            for who in ("trustee", "outsider")
+        ]
+        send = AsyncMock()
+
+        with patch.object(notices, "_send", send):
+            sent = await notices._tell_members(
+                db_session, None, department.org_id, decisions, frozenset()
+            )
+
+        assert sent == 1
+        assert send.await_args.args[1] == (
+            f"{department.people['trustee'][:8]}@test.com"
+        )
+
+
 class TestNotPushedToSalesforce:
     async def test_the_scheduled_push_leaves_it_out(self, db_session, department):
         from app.services.integration_services.salesforce_sync_service import (

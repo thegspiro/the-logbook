@@ -49,6 +49,7 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.services.event_audience_service import EventAudienceService
 from app.services.event_organizer_service import eligible_member_clause, organizer_ids
 from app.utils.event_links import event_staffing_path
 from app.utils.member_names import format_display_name
@@ -225,6 +226,13 @@ async def _tell_members(
         .scalars()
         .all()
     }
+    audience = EventAudienceService(db)
+    outside: set[tuple[str, str]] = set()
+    for event in events.values():
+        if event.is_restricted:
+            asked = [d.user_id for d in decisions if d.event_id == str(event.id)]
+            kept = set(await audience.keep_audience(event, asked))
+            outside |= {(str(event.id), u) for u in asked if u not in kept}
     sent = 0
     for decision in decisions:
         member = people.get(decision.user_id)
@@ -232,6 +240,7 @@ async def _tell_members(
         if (
             member is None
             or event is None
+            or (decision.event_id, decision.user_id) in outside
             or not member.email
             or not member_receives_email(
                 member.notification_preferences, EmailKind.EVENT_CHANGES, required

@@ -59,6 +59,7 @@ from app.schemas.training_session import (
     TrainingSessionLinkageUpdate,
 )
 from app.services.admin_hours_service import AdminHoursService
+from app.services.event_audience_service import EventAudienceService
 from app.services.event_service import (
     EventService,
     attendance_is_finalized,
@@ -1972,6 +1973,7 @@ class TrainingSessionService:
                     "attendee_count": len(attendee_data),
                     "approval_deadline": approval.approval_deadline,
                     "finalized_by": actor,
+                    "event": event,
                 }
             else:
                 approval.status = ApprovalStatus.APPROVED
@@ -2769,6 +2771,7 @@ class TrainingSessionService:
         attendee_count: int,
         approval_deadline: datetime,
         finalized_by: UUID,
+        event: Optional[Event] = None,
     ) -> None:
         """
         Send email notifications to training officers about pending approval.
@@ -2802,6 +2805,13 @@ class TrainingSessionService:
                 .where(User.organization_id == str(organization_id))
             )
             training_officers = list(users_result.scalars().all())
+            if event is not None and event.is_restricted:
+                keep = set(
+                    await EventAudienceService(self.db).keep_audience(
+                        event, (o.id for o in training_officers)
+                    )
+                )
+                training_officers = [o for o in training_officers if str(o.id) in keep]
 
             if not training_officers:
                 return
