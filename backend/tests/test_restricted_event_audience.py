@@ -750,3 +750,148 @@ class TestATrainingSessionFollowsItsEvent:
 
         assert hidden is None
         assert shown is not None
+
+
+class TestAttendanceCreditOutlivesTheAudience:
+    """A member who attended a restricted meeting and then left its audience
+    keeps the credit; only the meeting's name is held back from them."""
+
+    async def test_the_count_stays_and_the_title_is_hidden(self, db_session):
+        from tests.test_event_count_requirement_service import (
+            OUTREACH,
+            _at,
+            _event,
+            _member,
+            _org,
+            _profile,
+            _progress,
+            _rsvp,
+        )
+
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        await _profile(db_session, org, [OUTREACH])
+        for day in (1, 2, 3):
+            meeting = await _event(
+                db_session,
+                org,
+                _at(2, day),
+                title=f"{BOARD_MEETING} {day}",
+                is_restricted=True,
+            )
+            await _rsvp(db_session, org, meeting, member, checked_in=True)
+
+        with as_viewer(_caller(org.id, member.id)):
+            [progress] = await _progress(db_session, org, member)
+
+        assert progress.attended_count == 3
+        assert progress.status == "met"
+        assert {e.title for e in progress.events} == {PRIVATE_MEETING_TITLE}
+
+
+class TestNoVolunteerSheetOnARestrictedEvent:
+    """A signup sheet is a shift every member sees, with the event's title,
+    time and place in its notes."""
+
+    async def test_a_restricted_event_cannot_plan_signups(self, db_session, department):
+        with pytest.raises(ValueError, match="volunteer signups"):
+            await EventService(db_session).create_event(
+                EventCreate(
+                    title="Board open house",
+                    event_type="public_education",
+                    start_datetime=department.start,
+                    end_datetime=department.start + timedelta(hours=2),
+                    is_restricted=True,
+                    staffing_roles=[{"role": "greeter", "count": 2}],
+                ),
+                department.org_id,
+                department.people["manager"],
+                defer_commit=True,
+            )
+
+    async def test_a_restricted_event_cannot_open_signups(self, db_session, department):
+        from app.services.event_staffing_service import open_event_staffing
+
+        event = await EventService(db_session).create_event(
+            EventCreate(
+                title="Board open house",
+                event_type="public_education",
+                start_datetime=department.start,
+                end_datetime=department.start + timedelta(hours=2),
+                is_restricted=True,
+            ),
+            department.org_id,
+            department.people["manager"],
+            defer_commit=True,
+        )
+
+        error = await open_event_staffing(
+            db_session,
+            event,
+            None,
+            [{"role": "greeter", "count": 2}],
+            department.people["manager"],
+        )
+
+        assert error is not None
+        assert "volunteer signups" in error
+
+    async def test_an_event_with_an_open_sheet_cannot_be_restricted(
+        self, db_session, department
+    ):
+        from app.services.event_staffing_service import open_event_staffing
+
+        service = EventService(db_session)
+        fair = await service.create_event(
+            EventCreate(
+                title="Fair booth",
+                event_type="public_education",
+                start_datetime=department.start,
+                end_datetime=department.start + timedelta(hours=2),
+            ),
+            department.org_id,
+            department.people["manager"],
+            defer_commit=True,
+        )
+        assert (
+            await open_event_staffing(
+                db_session,
+                fair,
+                None,
+                [{"role": "greeter", "count": 2}],
+                department.people["manager"],
+            )
+            is None
+        )
+
+        with pytest.raises(ValueError, match="volunteer signups"):
+            await service.update_event(
+                uuid.UUID(str(fair.id)),
+                department.org_id,
+                EventUpdate(is_restricted=True),
+                department.people["manager"],
+            )
+
+
+class TestALocationAnotherEventHoldsIsKept:
+    async def test_a_room_only_a_restricted_event_uses_is_deactivated(
+        self, db_session, department
+    ):
+        from app.models.location import Location
+
+        room = Location(
+            organization_id=department.org_id, name="Board room", is_active=True
+        )
+        db_session.add(room)
+        await db_session.flush()
+        await db_session.execute(
+            text("UPDATE events SET location_id = :room WHERE id = :id"),
+            {"room": str(room.id), "id": department.restricted_id},
+        )
+        outsider = _caller(department.org_id, department.people["outsider"])
+
+        with as_viewer(outsider):
+            deleted = await LocationService(db_session).remove_location(room)
+
+        assert deleted is False
+        assert room.is_active is False

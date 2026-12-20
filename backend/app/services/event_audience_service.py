@@ -66,6 +66,24 @@ def settle_attendance_mode(
         )
 
 
+#: Why a restricted event takes no volunteer signups.
+SIGNUPS_REFUSAL = (
+    "A restricted event cannot take volunteer signups: its signup sheet "
+    "would be on the schedule every member sees."
+)
+
+
+def refuse_planned_signups(is_restricted: Any, staffing_roles: Any) -> None:
+    """Refuse a restricted event that plans a volunteer signup sheet.
+
+    The sheet is a shift on the schedule, open to every member and carrying
+    the event's title, time and place in its notes, so it would show a
+    restricted meeting to everyone outside its audience.
+    """
+    if is_restricted and staffing_roles:
+        raise ValueError(SIGNUPS_REFUSAL)
+
+
 def link_for_mode(mode: Optional[str], link: Optional[str]) -> Optional[str]:
     """An in-person event keeps no meeting link."""
     if mode == AttendanceMode.IN_PERSON.value:
@@ -170,6 +188,23 @@ class EventAudienceService:
                     organization_id,
                     created_by,
                 )
+
+    async def refuse_open_signups(self, events: Sequence[Event]) -> None:
+        """Refuse restricting any of ``events`` while a signup sheet of its
+        own, or of the request it was scheduled from, is still open."""
+        # Local import: the staffing services import the event service.
+        from app.services.event_request_service import get_live_staffing_shift
+        from app.services.event_staffing_service import linked_request
+
+        for event in events:
+            if await get_live_staffing_shift(self.db, event) is not None:
+                raise ValueError(SIGNUPS_REFUSAL)
+            request = await linked_request(self.db, event)
+            if (
+                request is not None
+                and await get_live_staffing_shift(self.db, request) is not None
+            ):
+                raise ValueError(SIGNUPS_REFUSAL)
 
     async def member_ids(self, event: Event) -> Optional[set[str]]:
         """The members a restricted ``event`` is for, or None when it is not

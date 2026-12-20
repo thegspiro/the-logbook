@@ -102,6 +102,7 @@ from app.services.event_audience_service import (
     EventAudienceService,
     link_for_mode,
     pop_audience,
+    refuse_planned_signups,
     settle_attendance_mode,
 )
 from app.services.event_leave import as_leave_event, on_leave_by_event
@@ -708,6 +709,7 @@ class EventService:
         settle_attendance_mode(
             event_data.attendance_mode, event_data.location_id, event_data.location
         )
+        refuse_planned_signups(event_data.is_restricted, event_data.staffing_roles)
         audience_service = EventAudienceService(self.db)
         audience = pop_audience(event_data.model_dump(include=AUDIENCE_FIELDS))
         await audience_service.validate(audience, organization_id)
@@ -1642,6 +1644,21 @@ class EventService:
         await EventAudienceService(self.db).validate(audience, organization_id)
         if "attendance_mode" in update_data and update_data["attendance_mode"] is None:
             raise ValueError("attendance_mode cannot be cleared")
+        restricting = (
+            [
+                event
+                for event in events
+                if update_data.get("is_restricted", event.is_restricted)
+            ]
+            if {"is_restricted", "staffing_roles"} & update_data.keys()
+            else []
+        )
+        for event in restricting:
+            refuse_planned_signups(
+                True, update_data.get("staffing_roles", event.staffing_roles)
+            )
+        newly_restricted = [e for e in restricting if not e.is_restricted]
+        await EventAudienceService(self.db).refuse_open_signups(newly_restricted)
         if MODE_FIELDS & update_data.keys():
             for event in events:
                 settle_attendance_mode(
@@ -8039,6 +8056,9 @@ class EventService:
                 event_data.get("attendance_mode"),
                 event_data.get("location_id"),
                 event_data.get("location"),
+            )
+            refuse_planned_signups(
+                event_data.get("is_restricted"), event_data.get("staffing_roles")
             )
         except ValueError as exc:
             return [], str(exc)

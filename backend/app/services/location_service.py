@@ -458,6 +458,8 @@ class LocationService:
                     select(func.count())
                     .select_from(column.class_)
                     .where(column == location_id)
+                    # An event the caller cannot see still holds the key.
+                    .execution_options(**{INCLUDE_RESTRICTED: True})
                 )
                 or 0
             )
