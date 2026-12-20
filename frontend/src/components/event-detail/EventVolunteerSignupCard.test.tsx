@@ -219,13 +219,16 @@ describe('EventVolunteerSignupCard', () => {
         my_role_label: 'Educator',
       })
     );
+    // Built from the clock as the test runs: a fixed date stops offering the
+    // spot the moment that shift's end passes.
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
     getShift.mockReset();
     getShift.mockResolvedValue({
       id: 'shift-7',
       organization_id: 'org',
-      shift_date: '2026-12-20',
-      start_time: '2026-12-20T15:00:00Z',
-      end_time: '2026-12-20T18:00:00Z',
+      shift_date: tomorrow.toISOString().split('T')[0] ?? '',
+      start_time: tomorrow.toISOString(),
+      end_time: new Date(tomorrow.getTime() + 3 * 60 * 60 * 1000).toISOString(),
       is_outreach: true,
       positions: [{ position: 'volunteer', required: true }],
       attendee_count: 1,
