@@ -152,6 +152,9 @@ from that election's own endpoints (W50-78):
 ## Voter Eligibility
 
 <!-- video: 12-elections-03-voters.mp4 -->
+
+> **Video:** [Who Can Vote, Test Ballots and Opening the Election](https://www.youtube.com/watch?v=ggghOhk67AM)
+
 <!-- /video -->
 
 Voter eligibility for each ballot item is determined by the member's
@@ -772,6 +775,9 @@ is generated) — and optionally copies accepted candidates.
 ## Casting Votes
 
 <!-- video: 12-elections-04-voting.mp4 -->
+
+> **Video:** [The Voting Experience](https://www.youtube.com/watch?v=rRIihPM2NQA)
+
 <!-- /video -->
 
 ### In-App Ballot
@@ -848,6 +854,9 @@ it has rendered, so this no longer happens.
 ### Proxy Voting
 
 <!-- video: 12-elections-05-proxy-monitor.mp4 -->
+
+> **Video:** [Proxy Voting and Watching the Vote](https://www.youtube.com/watch?v=RT4-r2dU2-A)
+
 <!-- /video -->
 
 <!-- video: 12e-proxy-vertical.mp4 -->
@@ -1126,6 +1135,9 @@ ballots count. A disputed batch is voided with a reason.
 ## Closing, Results and Reporting
 
 <!-- video: 12-elections-06-results.mp4 -->
+
+> **Video:** [Closing, Results and Quorum](https://www.youtube.com/watch?v=_mSMqeXZKQU)
+
 <!-- /video -->
 
 ### Closing
