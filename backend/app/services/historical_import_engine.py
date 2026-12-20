@@ -25,7 +25,7 @@ import json
 import math
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from app.services import shift_history_import_engine as shift_engine
@@ -1225,9 +1225,13 @@ def flagged_meeting_item(
     )
 
 
-def meeting_source_id(day: date) -> str:
-    """The ledger key of the meeting record the import makes for a date."""
-    return f"{MEETING_SOURCE_PREFIX}{day.isoformat()}"
+def meeting_source_id(starts_at: datetime) -> str:
+    """The ledger key of the meeting record the import makes: when it began,
+    in UTC to the minute. Not its date, which is the department's and moves
+    with the department's timezone."""
+    return (
+        f"{MEETING_SOURCE_PREFIX}{starts_at.astimezone(timezone.utc):%Y-%m-%dT%H:%MZ}"
+    )
 
 
 @dataclass

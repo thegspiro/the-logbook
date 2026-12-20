@@ -6,7 +6,8 @@ column per kind of hour, military times written past 2400, a date column
 carrying a midnight timestamp — because those are what the rules exist for.
 """
 
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -547,7 +548,11 @@ class TestMeetingRules:
         assert engine.MeetingSettings.from_stored(None).mode == "schedule"
 
     def test_source_id(self):
-        assert engine.meeting_source_id(date(2026, 1, 12)) == "meeting:2026-01-12"
+        # Keyed on the UTC start, so a change of department timezone, which
+        # moves the meeting's date, leaves its key alone.
+        eastern = ZoneInfo("America/New_York")
+        starts = datetime(2026, 1, 12, 19, 30, tzinfo=eastern)
+        assert engine.meeting_source_id(starts) == "meeting:2026-01-13T00:30Z"
 
     def test_a_day_qualifies_on_distinct_members(self):
         day = engine.MeetingDay(day=date(2026, 1, 12), user_ids={"a", "b"})

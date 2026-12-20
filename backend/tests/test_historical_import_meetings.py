@@ -734,3 +734,49 @@ class TestDepartmentTimezone:
             (before, 2),
             (JAN, 1),
         ]
+
+    async def test_an_untimed_row_joins_the_evening_its_file_date_names(
+        self, db_session
+    ):
+        # Two rows on JAN started at 00:30 UTC, the Eastern evening before;
+        # the third logged hours and the flag but no clock.
+        rows = [
+            f"101,{JAN},0030,0200,1.5,1,a",
+            f"102,{JAN},0030,0200,1.5,1,b",
+            f"103,{JAN},,,1.5,1,c",
+        ]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        assert meeting.meeting_date == JAN - timedelta(days=1)
+        assert sum((await _attendance(db_session, meeting.id)).values()) == 3
+
+    async def test_a_new_department_timezone_does_not_make_the_meeting_twice(
+        self, db_session
+    ):
+        # 05:30 UTC is JAN in New York and the evening before in Honolulu.
+        rows = [f"{vid},{JAN},0530,0630,1,1,{vid}" for vid in ("101", "102", "103")]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        organization = await db_session.get(Organization, org)
+        assert organization is not None
+        organization.timezone = "Pacific/Honolulu"
+        await db_session.commit()
+
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert preview["can_commit"] is False
+        assert len(await _meetings(db_session, org)) == 1
+
+    async def test_the_look_back_is_read_on_the_department_date(self, db_session):
+        # On the file's first day in the window, 00:30 UTC is the Eastern
+        # evening before it, which is outside the 24 months.
+        first = TODAY - relativedelta(months=engine.MEETING_LOOKBACK_MONTHS)
+        rows = [f"{vid},{first},0030,0200,1.5,1,{vid}" for vid in ("101", "102", "103")]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert (preview["qualifying_dates"], preview["short_dates"]) == (0, [])
