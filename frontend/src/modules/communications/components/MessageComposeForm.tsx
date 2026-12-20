@@ -64,12 +64,8 @@ const MESSAGE_FIELD_KEYS: Record<MessageField, readonly string[]> = {
   title: ['title'],
   body: ['body'],
   priority: ['priority'],
-  // A refused audience also holds back the schedule: clearing it publishes
-  // the message, and a partial save must not publish to the stored audience
-  // the author was replacing, or to nobody. The message stays scheduled until
-  // the audience is fixed and saved with it.
-  target_type: ['target_type', 'target_roles', 'target_statuses', 'target_member_ids', 'scheduled_at'],
-  target: ['target_type', 'target_roles', 'target_statuses', 'target_member_ids', 'scheduled_at'],
+  target_type: ['target_type', 'target_roles', 'target_statuses', 'target_member_ids'],
+  target: ['target_type', 'target_roles', 'target_statuses', 'target_member_ids'],
   scheduled_at: ['scheduled_at'],
   expires_at: ['expires_at'],
 };
@@ -267,6 +263,11 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
       for (const field of Object.keys(refused) as MessageField[]) {
         for (const key of MESSAGE_FIELD_KEYS[field]) delete rest[key];
       }
+      // A refused audience also holds back a cleared schedule: clearing it
+      // publishes the message, and a partial save must not publish to the
+      // stored audience the author was replacing, or to nobody. A new future
+      // time is still saved, so a postponed message does not go out early.
+      if ((refused.target || refused.target_type) && rest.scheduled_at === null) delete rest.scheduled_at;
       return rest;
     };
     try {

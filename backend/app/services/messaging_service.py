@@ -489,6 +489,11 @@ class MessagingService:
                 await self.materialize_recipients(message)
             elif audience_changed and message.scheduled_at is None:
                 newly_targeted = await self.reconcile_recipients(message)
+            elif cleanup_only and message.scheduled_at is None:
+                # Only the dropped ids lose their rows; everyone still
+                # selected keeps theirs, whatever today's roster says.
+                dropped = set(audience_before[3]) - set(_stored_audience(message)[3])
+                await self._retire_recipients(message, dropped)
 
             # The endpoint uses these transient flags to enqueue the same
             # channel fan-out as a scheduler publication without persisting
@@ -774,6 +779,33 @@ class MessagingService:
                 )
             )
         return len(users)
+
+    async def _retire_recipients(
+        self, message: DepartmentMessage, user_ids: Set[str]
+    ) -> None:
+        """Take the message away from ``user_ids``, keeping receipts as evidence.
+
+        The same rule ``reconcile_recipients`` applies to a member dropped from
+        the audience: a row with no read or acknowledgment is deleted, and one
+        with a receipt is revoked, so it stops counting as owed or granting
+        access without losing the record.
+        """
+        if not user_ids:
+            return
+        result = await self.db.execute(
+            select(DepartmentMessageRecipient).where(
+                DepartmentMessageRecipient.message_id == message.id,
+                DepartmentMessageRecipient.organization_id
+                == str(message.organization_id),
+                DepartmentMessageRecipient.user_id.in_(sorted(user_ids)),
+            )
+        )
+        now = datetime.now(timezone.utc)
+        for row in result.scalars().all():
+            if row.read_at is None and row.acknowledged_at is None:
+                await self.db.delete(row)
+            elif row.revoked_at is None:
+                row.revoked_at = now
 
     async def reconcile_recipients(self, message: DepartmentMessage) -> Set[str]:
         """Rebuild a live audience while retaining resolution for members kept.

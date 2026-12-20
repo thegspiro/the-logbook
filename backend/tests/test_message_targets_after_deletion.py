@@ -505,6 +505,66 @@ class TestCleanupOfADeletedRecipient:
         ).scalar_one_or_none()
         assert row is not None
         assert row.revoked_at is None
+        gone_row = (
+            await db_session.execute(
+                select(DepartmentMessageRecipient).where(
+                    DepartmentMessageRecipient.message_id == message_id,
+                    DepartmentMessageRecipient.user_id == goes_id,
+                )
+            )
+        ).scalar_one_or_none()
+        assert gone_row is None
+
+    async def test_a_deleted_recipient_who_read_it_keeps_a_revoked_receipt(
+        self, db_session, dept
+    ):
+        org_id, admin_id = dept
+        stays = await _member(db_session, org_id, "Stays")
+        goes = await _member(db_session, org_id, "Goes")
+        stays_id, goes_id = str(stays.id), str(goes.id)
+        message, error = await MessagingService(db_session).create_message(
+            organization_id=org_id,
+            posted_by=admin_id,
+            title="Uniform fitting",
+            body="See the quartermaster.",
+            target_type="members",
+            target_member_ids=[stays_id, goes_id],
+            requires_acknowledgment=True,
+        )
+        assert error is None, error
+        message_id = message.id
+        await db_session.execute(
+            DepartmentMessageRecipient.__table__.update()
+            .where(
+                DepartmentMessageRecipient.message_id == message_id,
+                DepartmentMessageRecipient.user_id == goes_id,
+            )
+            .values(read_at=datetime.now(timezone.utc))
+        )
+        goes.deleted_at = datetime.now(timezone.utc)
+        await db_session.commit()
+
+        _, error = await MessagingService(db_session).update_message(
+            message_id,
+            org_id,
+            {
+                "title": "Uniform fitting (room 2)",
+                "target_type": "members",
+                "target_member_ids": [stays_id, goes_id],
+            },
+        )
+
+        assert error is None
+        receipt = (
+            await db_session.execute(
+                select(DepartmentMessageRecipient).where(
+                    DepartmentMessageRecipient.message_id == message_id,
+                    DepartmentMessageRecipient.user_id == goes_id,
+                )
+            )
+        ).scalar_one()
+        assert receipt.read_at is not None
+        assert receipt.revoked_at is not None
 
 
 class TestDeletingARole:
