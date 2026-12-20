@@ -3859,6 +3859,9 @@ recorded in the audit log.
 
 ### Business-meeting waiver requests: the screens _(2026-11-13)_
 
+<!-- video: 8fx-meeting-waiver-more-info-vertical.mp4 -->
+<!-- /video -->
+
 Members can ask to be excused from a **business meeting** the same way they ask
 to be excused from a training session. The screens are the training ones,
 working on the meeting policy.
@@ -3955,6 +3958,9 @@ to confirm a moved meeting before withdrawing the series.
 ![A business meeting's page with the member's pending series request: the waiver card with Withdraw request and Withdraw all 3](./images/04-191-meeting-withdraw-all-series.png)
 
 ### Business-meeting waiver requests: asking for more information _(2026-11-13)_
+
+<!-- video: 8fx-meeting-waiver-more-info-vertical.mp4 -->
+<!-- /video -->
 
 Whoever decides a member's request to be excused from a business meeting can
 ask the member a question first, as on training requests (see

@@ -11243,3 +11243,195 @@ the right edge. Not shown: a scoring rule and its "No rating is suggested for
 values …" warning, the "(turned off)" warning under a chosen figure, and the
 PDF. Invented names throughout; no QR code, phone number or URL is on screen.
 Narration runs about 45 seconds; the short runs 50 with the end card.]**
+
+## SHORT 8FX: Ask Before You Excuse a Meeting
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Business-meeting waiver
+requests: the screens" and "Business-meeting waiver requests: asking for more
+information" (2026-11-13), Events & Meetings)
+**Audience:** Officers who decide members' requests to be excused from
+business meetings, and the members who ask
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone, on **Governance → Waiver Requests** (**Attendance
+waiver requests**, "Members asking to be excused from a business meeting"):
+under **Waiting for a decision (1)**, Morgan Vale's request for Monthly
+Business Meeting · the date · Family, **Pending**. Tap it: "Morgan Vale asks
+to be excused", with the meeting, date, category and reason.]**
+
+> "A member asked to be excused from a business meeting, and you need to know
+> more first. In Governance, open Waiver Requests and tap the request."
+
+**[0:10 — SCREEN: Scroll to **Ask for more information**, above **Decide**:
+"The request stays pending. The member is told there is a question, by email
+and in the app, and the question itself is shown only here and to them."
+Type in **Your question**.]**
+
+> "Under Ask for more information, type your question. Only the member and the
+> officers who decide can read it."
+
+**[0:18 — SCREEN: Tap **Ask the member**; toast "Question sent to the
+member". The page reads "Waiting on Morgan Vale's answer to the question asked
+… You can still decide without it.", and the question is listed under
+**Questions and answers**.]**
+
+> "Tap the Ask the member button. The request stays pending, and you can still
+> decide without the answer."
+
+**[0:25 — SCREEN: Tap **Waiver Requests** in the Governance strip: the row
+now carries **Pending** and **Waiting on member**.]**
+
+> "Back on the list, the request is marked Waiting on member."
+
+**[0:30 — SCREEN: The member, on the meeting's page: the waiver card, "You
+asked to be excused from this meeting on … It is waiting for a decision.",
+then "Alex Tester asked for more information before deciding:", the question,
+and **Your answer**. Type the answer.]**
+
+> "The member gets an email and a notice, never the question itself. Both
+> open the meeting's page, where the question waits with a box for the
+> answer."
+
+**[0:40 — SCREEN: Tap **Send answer**; toast "Answer sent". The card is back
+to "It is waiting for a decision." with **Withdraw request**.]**
+
+> "They tap Send answer. Everyone who decides is told, and the request is back
+> with them for a decision."
+
+**Production:** new footage, the meeting workflow's queue and request pages
+(`AttendanceWaiverQueuePage.tsx` and `AttendanceWaiverDecisionPage.tsx` with
+`MEETING_WAIVER_WORKFLOW`) and the event page's `AttendanceWaiverCard.tsx`,
+which holds the answer form for meetings because they have no list like My
+Training's (`memberListPath: null`). The backend is `request_info` and
+`respond` in `attendance_waiver_service.py`: the member's in-app notice and
+email (subject "Question about your waiver request — …") never carry the
+question and link to `member_answer_url`, the meeting's event page; the
+answer prompts the deciders in the app and by email. The officer decides as
+the Secretary, with no **meetings.manage**: **Waiver Requests** is offered
+because `GET /meetings/waiver-requests/attention` says `decides`. Morgan
+Vale's request (Family) for the Monthly Business Meeting. Every name is
+invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fx-meeting-waiver-more-info`).
+Filmed as planned. The capture asserts the two writes and nothing else: `POST
+/meetings/waiver-requests/{id}/request-info` with exactly `{note}` (the
+question) and `POST …/respond` with exactly `{note}` (the answer). The mock
+then answers as the response builder does: after the question, still
+**Pending** with `info_requested_at` set, `can_request_info` off and
+`can_decide` still on; after the answer, `info_requested_at` cleared and
+`can_respond` off. The **Waiver Requests** count on the Governance strip stays
+at 1 after the question, as `attention` counts a request with an open
+question: it can still be decided. The return to the list is a tap on the
+strip's **Waiver Requests**, not the breadcrumb, whose trail on the request
+page reads "Waiver Requests › Waiver requests › Attendance waiver request"
+(the section and the parent crumb name the same page). The member's notice
+itself (the bell row and the email) is not shown; the member is cut to on the
+meeting's page, where it links. Not shown: deciding after the answer, and the
+answer prompting the Chief or President who asked. Invented names throughout;
+no QR code, phone number or URL is on screen. Narration runs about 45
+seconds; the short runs 50 with the end card.]**
+
+---
+
+## SHORT 8FY: Mandatory For, From Your Ticks
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "Mandatory for, suggested from
+the ticks" (2026-11-11), Training, with "Counting is not the same as
+mandatory" under Session Attendance)
+**Audience:** Training officers and event managers who set up drills that
+count toward a Session Attendance requirement
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The training-event form on **Training Info**, under
+**Counts toward attendance**: its note, then **Monthly Drills (60%)**
+"Member categories: Active, Probationary", **Officer Drills (50%)** "Applies
+to members by rank or position" and **Life Member Drills (30%)** "Member
+categories: Life".]**
+
+> "On Training Info, Counts toward attendance lists your attendance
+> requirements, and who each one applies to."
+
+**[0:06 — SCREEN: Tick **Monthly Drills (60%)**, then **Officer Drills
+(50%)**; **Life Member Drills** stays unticked.]**
+
+> "Select each one this drill counts toward: Monthly Drills, for active and
+> probationary members, and Officer Drills, which goes by rank."
+
+**[0:14 — SCREEN: The note above the list: "It does not make attending
+mandatory; that is set under Mandatory attendance on the Settings step,
+which uses these ticks to suggest who."]**
+
+> "A tick counts attendance toward the percentage. It doesn't make the drill
+> mandatory."
+
+**[0:18 — SCREEN: **Next** to **Settings**: under **Attendance**,
+**Mandatory attendance** unticked; tick it.]**
+
+> "On the Settings step, Mandatory attendance is still off. Turn it on."
+
+**[0:23 — SCREEN: **Mandatory for** opens on **Only these member types**
+with **Probationary** and **Active Member** ticked, **Senior Member** and
+**Life Member** not; below, the note **Pre-filled from Counts toward
+attendance**, "Monthly Drills → Probationary, Active Member."]**
+
+> "Mandatory for is filled in from what you selected: probationary and active
+> members."
+
+**[0:28 — SCREEN: The note's second line: "Officer Drills: It applies by
+rank or position, which can't be chosen as a member type; choose All members
+if they must attend."]**
+
+> "Officer Drills goes by rank, which isn't a member type, so it adds no one.
+> The note says why."
+
+**[0:34 — SCREEN: Tick **Life Member** by hand; the line under the note,
+"Once you change these, ticks on Training Info no longer update them."
+**Next** to **Review**.]**
+
+> "It's a suggestion. Life members must come too? Select Life Member. From now
+> on, your choices on Training Info stop changing it."
+
+**[0:42 — SCREEN: Tap **Create Event**; the event page's header carries
+**Training**, **Mandatory** and **Counts toward attendance**.]**
+
+> "Create the event. The drill is mandatory, and it counts toward both
+> requirements."
+
+**Production:** new footage. Needs **events.manage** (the suggestion is
+`POST /training/sessions/mandatory-tiers`, gated on events.manage or
+training.manage) and three Session Attendance requirements: one by member
+category (Active, Probationary), one by rank, one for Life members. The
+checklist is `AttendanceRequirementChecklist.tsx`; the suggestion and its
+"stop once edited" rule are `useMandatoryTierPrefill.ts`, its note
+`MandatoryPrefillNote.tsx`; who a requirement stands for is
+`mandatory_tiers_for_requirements` in
+`backend/app/services/training_compliance.py`, over the department's ladder
+(`mandatory_for_tiers`).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fy-mandatory-from-the-ticks`).
+The form is opened from Events Administration → **Create Event** with the
+type set to **Training**; Event Details ("Pump Operations Drill", a Tuesday
+7–9 PM, Station 2 Training Ground) is filled before the recording starts, so
+the short opens on Training Info, no course chosen. The planned Senior
+Member requirement became **Life Member Drills**, because the checklist
+wrote a Senior requirement's scope in lower case ("Member categories:
+senior") when it was filmed; it has since been fixed to read "Senior", so a
+re-film could use Senior again. The narration says "select" and "turn it on" for the ticks,
+because the transcriber heard "tick" as "take". The suggestion's answers are
+the backend's own: the short's `mandatory_tiers.py` runs
+`mandatory_tiers_for_requirements` over the same requirements and the
+default ladder (Probationary, Active Member, Senior Member, Life Member),
+which also supplies the Settings step's member types. The capture asserts
+the two bodies the ticks send (`{requirement_ids: [Monthly]}`, then
+`[Monthly, Officer]`), that Mandatory attendance is still unticked on
+Settings, and that `POST /events` carries `is_mandatory` true,
+`mandatory_membership_types` `["probationary", "active", "life"]` and
+`training_details` with no course, the completion defaults and both
+requirements in `attendance_requirement_ids`. The step to Review is taken at
+the end of the "own" beat, so the event page shows while the last line
+plays. Not shown: a requirement for all members suggesting **All members**,
+the "Not pre-filled" note when nothing maps, and editing an existing event.
+Invented names throughout; no QR code, phone number or URL is on screen.
+Narration runs about 45 seconds; the short runs 56 with the end card.]**

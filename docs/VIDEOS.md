@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-364 videos, 1 with a link.
+366 videos, 1 with a link.
 
 ## Generated so far
 
@@ -270,6 +270,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8fu-the-last-review-vertical.mp4`: See Last Year's Review While You Write This One
 - [ ] `8fv-choosing-the-course-vertical.mp4`: Let the Course Fill In the Session
 - [ ] `8fw-figures-on-the-form-vertical.mp4`: Figures on the Form
+- [ ] `8fx-meeting-waiver-more-info-vertical.mp4`: Ask Before You Excuse a Meeting
+- [ ] `8fy-mandatory-from-the-ticks-vertical.mp4`: Mandatory For, From Your Ticks
 - [ ] `8g-two-factor-vertical.mp4`: Turn On Two-Factor
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
@@ -1119,6 +1121,11 @@ YouTube link; an empty one is still to upload.
 - `8fw-figures-on-the-form-vertical.mp4`: Figures on the Form
   - Placed in [02-training.md](../docs/training/02-training.md) › Figures on the form _(2026-11-14)_
   - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Figures on the form
+- `8fx-meeting-waiver-more-info-vertical.mp4`: Ask Before You Excuse a Meeting
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver requests: the screens _(2026-11-13)_
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver requests: asking for more information _(2026-11-13)_
+- `8fy-mandatory-from-the-ticks-vertical.mp4`: Mandatory For, From Your Ticks
+  - Placed in [02-training.md](../docs/training/02-training.md) › Mandatory for, suggested from the ticks _(2026-11-11)_
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)

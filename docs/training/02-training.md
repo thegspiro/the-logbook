@@ -3043,6 +3043,9 @@ and attendance links included.
 
 ### Mandatory for, suggested from the ticks _(2026-11-11)_
 
+<!-- video: 8fy-mandatory-from-the-ticks-vertical.mp4 -->
+<!-- /video -->
+
 Ticking requirements under **Counts toward attendance** suggests who the
 session is mandatory for, on the **Settings** step:
 
