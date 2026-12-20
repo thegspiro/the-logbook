@@ -5,8 +5,8 @@ import { TEST_USER, json, signIn } from './helpers';
  * A notification rule's card put its name and description in one row with the
  * status, edit, delete and on/off controls. Those controls do not shrink, so on
  * a phone they took most of the row and left the rule's own text a column one
- * word wide: "Screening / due / reminders". On a phone the controls sit under
- * the text instead, and the name keeps the card's width.
+ * word wide: "Screening / due / reminders". When the card is too narrow for
+ * both, the controls wrap under the text, and the name keeps the card's width.
  */
 
 const NAME = 'Screening due reminders';
