@@ -97,6 +97,26 @@ this pass used a new pass-numbered name). The race guard (`gh api
 again immediately before opening the PR, and found no other open
 `claude/security-review-*` PR either time.
 
+**Watchdog tend (2026-12-20, ~12:42 UTC):** CI finished green on the current
+head (`445e3c5c`) — all required jobs `success` (Migration Chain, CI Success,
+Backend Lint/Type Check/Security Scan/Unit/Integration/Contract Tests,
+Frontend Tests 1/2 and 2/2, Docker Image Build, Trivy, SBOM, Gitleaks, Docs
+Link Check, Claude review — 0 failing, 0 pending check-runs) — and
+`pulls/5466/ccr/review_threads` returned `[]` (Devin's review already posted
+"No Issues Found"; Copilot could not run, quota). `mergeable_state` reads
+`unstable` rather than `clean`, but the only non-success item on the commit
+is a stray external `Devin Review` commit status still reading "Analyzing
+your changes" from the moment the PR opened (2026-12-19T02:10 UTC) — stale,
+since Devin's own PR review (a separate API object from a commit status) has
+already completed with no findings, and this status is not among the two
+contexts (`Migration Chain`, `CI Success`) this repo's ruleset actually
+requires. Per the skill, attempted to arm auto-merge anyway: `gh api
+repos/thegspiro/the-logbook/pulls/5466/ccr/auto_merge -X PUT -f
+merge_method=squash` was refused by the auto-mode permission classifier
+("Destructive or Unwanted Actions") — the same outcome recorded for every
+prior PR in this log. Per the skill, saying this once rather than retrying
+the call: **PR #5466 is fully green and needs a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 07, Users & organizations,
 pass 22, PR #5445, merged), preserved for history</summary>
