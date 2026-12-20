@@ -221,7 +221,9 @@ export default function ComplianceRequirementsConfigPage() {
   // Held as typed: a number state put 0 back the moment the box was emptied,
   // so typing 20 next read 020.
   const [profilePriorityText, setProfilePriorityText] = useState('0');
-  const profilePriority = Math.trunc(Number(profilePriorityText)) || 0;
+  // Not rounded: a fraction goes to the server, which refuses it, rather than
+  // saving a different priority than the one typed.
+  const profilePriority = profilePriorityText.trim() === '' ? 0 : Number(profilePriorityText);
   const [profileHoursReqs, setProfileHoursReqs] = useState<AdminHoursRequirementItem[]>([]);
   const [adminHoursCategories, setAdminHoursCategories] = useState<AdminHoursCategory[]>([]);
   const [profileEventReqs, setProfileEventReqs] = useState<EventCountRequirementItem[]>([]);

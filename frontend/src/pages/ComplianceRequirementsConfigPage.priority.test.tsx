@@ -138,6 +138,18 @@ describe('ComplianceRequirementsConfigPage — the Priority box', () => {
     expect(mockUpdateProfile).toHaveBeenCalledWith('profile-1', expect.objectContaining({ priority: 20 }));
   });
 
+  it('sends a fraction as typed, for the server to refuse, rather than rounding it', async () => {
+    await openEditForm();
+
+    const box = screen.getByLabelText('Priority');
+    await userEvent.clear(box);
+    await userEvent.type(box, '20.5');
+    await userEvent.click(screen.getByRole('button', { name: 'Update Profile' }));
+
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledTimes(1));
+    expect(mockUpdateProfile).toHaveBeenCalledWith('profile-1', expect.objectContaining({ priority: 20.5 }));
+  });
+
   it('saves an empty box as 0', async () => {
     await openEditForm();
 
