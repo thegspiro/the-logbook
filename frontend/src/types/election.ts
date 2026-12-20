@@ -212,6 +212,8 @@ export interface TierVotingRule {
   requires_meeting_attendance: boolean;
   min_attendance_pct: number;
   attendance_period_months: number;
+  /** The meeting types the tier's percentage counts; fixed by the backend. */
+  meeting_types: string[];
 }
 
 export interface Election {
