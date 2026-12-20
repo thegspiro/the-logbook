@@ -17,6 +17,10 @@ vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
 }));
 
 const mockToastSuccess = vi.fn();
+// The zone the form shows, which the upload repeats so the server can refuse
+// it when the department's setting has moved since the session loaded.
+vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
+
 vi.mock('react-hot-toast', () => ({
   default: { success: (...a: unknown[]) => mockToastSuccess(...a) as unknown, error: vi.fn() },
 }));
@@ -78,7 +82,7 @@ describe('HistoricalImportPage', () => {
     await user.type(screen.getByLabelText('Which system is this from?'), 'Old hours');
     await user.click(upload);
 
-    await waitFor(() => expect(mockUpload).toHaveBeenCalledWith(file, 'Old hours'));
+    await waitFor(() => expect(mockUpload).toHaveBeenCalledWith(file, 'Old hours', 'America/New_York'));
     expect(mockNavigate).toHaveBeenCalledWith('/integrations/historical-import/hist-new');
     expect(mockToastSuccess).toHaveBeenCalledWith('Read 18,406 rows from h.csv');
   });

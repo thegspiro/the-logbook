@@ -63,7 +63,7 @@ const HistoricalImportPage: React.FC = () => {
     if (!file || !sourceSystem.trim()) return;
     setUploading(true);
     try {
-      const created = await historicalImportService.upload(file, sourceSystem.trim());
+      const created = await historicalImportService.upload(file, sourceSystem.trim(), tz);
       toast.success(`Read ${formatNumber(created.row_count)} rows from ${created.source_filename}`);
       void navigate(`/integrations/historical-import/${created.id}`);
     } catch (err: unknown) {

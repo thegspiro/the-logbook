@@ -49,10 +49,17 @@ export const historicalImportService = {
     return Array.isArray(response.data?.imports) ? response.data.imports : [];
   },
 
-  async upload(file: File, sourceSystem: string): Promise<HistoricalImportSummary> {
+  /**
+   * `timezone` is the zone the form told the user to export in. It is not a
+   * choice: the server reads every file in the department's zone and refuses
+   * the upload when this one differs, which catches a form showing a zone the
+   * department has since changed.
+   */
+  async upload(file: File, sourceSystem: string, timezone: string): Promise<HistoricalImportSummary> {
     const form = new FormData();
     form.append('file', file);
     form.append('source_system', sourceSystem);
+    form.append('timezone', timezone);
     const response = await api.post<HistoricalImportSummary>(BASE, form, {
       headers: { 'Content-Type': 'multipart/form-data' },
       // A whole department's history is read, scanned and stored in one request.
