@@ -234,6 +234,11 @@ member) and emails the member; the confirmation names any money already
 recorded, which cancelling does not refund. A cancelled order's dialog then
 offers **Refund** and nothing the server would refuse.
 
+A cancelled order keeps `balance_due = total - paid` on the record; every
+screen reads it as owed by nobody. The dialog and **My Orders** always did,
+and since 2026-12-20 the admin **Orders** list (`StoreOrdersTab.tsx`) leaves
+the "$… due" off a cancelled row as well as its **Mark paid** button.
+
 **Cancelling and fulfilling a window** (W67b-12, 2026-11-21):
 
 - **Cancelling a window** (`POST /store/windows/{id}/cancel`, `storefront.manage`;

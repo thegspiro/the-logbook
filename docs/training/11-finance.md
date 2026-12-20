@@ -68,6 +68,16 @@ draft; once submitted, only the finance office can cancel it. A department that
 does not want members raising requests removes that permission from the
 **Member** position.
 
+**A suspended member** _(2026-12-18)_ whose department lets suspended members
+sign in can still open their own purchase requests, expense reports, check
+requests, cash advances and reimbursement requests, with their files, and their
+own dues. They see no **New**, **Edit**, **Submit**, **Cancel** or **Claim**
+button, and anything they try to change is refused with _"Your membership is
+suspended. You can view your own records, but not make changes."_ They see
+nothing else in Finance — not the department's funds, approval chains or
+budget lines — and cannot act as an approver. See [Membership — What a
+Suspension Blocks](./01-membership.md#what-a-suspension-blocks-2026-12-16).
+
 ### Permissions
 
 The Role Management screen describes the finance permissions like this. This
@@ -230,13 +240,15 @@ When the year ends, the Treasurer closes it in two steps. Once the end date has 
 
 **1. Begin year-end close.** Select **Begin year-end close** on the active year and confirm. The year's badge reads **Closing**. From now on:
 
-- Members can still raise, edit and submit purchase requests, expense reports, check requests and reimbursement requests against it, for the last purchases that arrive while the books close. A request draws on the budget only once it is approved, and every submitted request must be decided, and paid or cancelled, before the year can be locked.
+- Members can still raise, edit and submit purchase requests, expense reports, check requests and reimbursement requests against it, for the last purchases that arrive while the books close. A request draws on the budget only once it is approved, and every submitted request must be decided, and paid or cancelled, before the year can be locked. On the request forms the year is listed as _"FY 2026 (Closing)"_, so members can tell it from the new year. The year's row reads _"Late requests are still taken; everything must be decided and paid or cancelled before it is locked."_
 - What was already submitted can still be approved, and what was approved can still be paid, issued, voided or cancelled.
 - Budget amendments are still allowed.
 
 If you began the close by mistake, **Reopen** makes it the active year again (as long as no other year has been started).
 
 **2. Lock it.** Once everything is settled, select **Lock**. The dialog lists anything still open — submitted requests awaiting a decision (reimbursement requests included), approved purchases or reports not yet paid, approved checks not yet issued — each linked so you can finish it. The lock stays disabled until the list is empty. Below it, the year's **cash advances still outstanding** are listed apart, with what each member still owes and whether it is overdue. They do **not** stop the lock: a member can still account for an advance, or hand back the cash, after the year is locked. Use the list to see what may have to go on a member's W-2. Then enter your **reconciliation notes** (for example, _"Reconciled to the June 30 bank statement; reviewed by the audit committee"_) and select **Lock the year**.
+
+> **Hint:** An **approved** reimbursement request is not on the open-items list and does not stop the lock — it is a promise to pay later, not a payment in flight. But once the year is locked, its payout stages cannot be paid from that year, and a request holding money on its line cannot be cancelled either. Before you lock, open **Finance > Reimbursement Requests** and pay or cancel each approved request in the closing year.
 
 A locked year's badge reads **Closed**, and its row shows _"Locked {date} · {notes}"_ with who locked it kept on record. A locked year cannot be reopened, nothing in it can be paid or changed, and its budget amounts are final. A line's notes, station and owner can still be edited. A draft year cannot be locked.
 
@@ -1581,17 +1593,27 @@ spend the money, to be paid back later — EMT school tuition, a certification
 course. The finance office sets up the kinds of reimbursement members may ask
 for, each with its own rules, documents and approval route.
 
+A request goes through four steps: the member files it, approvers decide it,
+the member sends a **completion claim** once the course is done, and the
+finance office pays it out in the stages its type sets.
+
 **Approving a request sets its money aside, but does not pay it yet.** In an
 active or closing year, approval holds the request's total on its budget line,
 the way an approved purchase request does; a line without enough left refuses
 the approval. In a **draft** year — next year's budget, still being planned —
 approval holds nothing yet: the request is listed as a planned cost on that
 year's **Budgets** page (_"$1,200 planned"_ under the line's Encumbered
-figure) and is held on its line when the year starts. A year cannot be
+figure, and a note above the table with the year's total planned) and is held
+on its line when the year starts. A year cannot be
 started while one of its lines is too small for the requests approved against
 it; the message names the line and the requests, so raise the line or cancel a
-request first. Cancelling an approved request gives its hold back. Paying the
-member is not built yet.
+request first. Cancelling an approved request gives its hold back.
+
+The request's page says where its money stands under **Budget line**:
+_"$1,200.00 is held on this line."_, or _"Planned for FY 2027: held on this
+line when that year starts."_. As each payout stage is paid, its share leaves
+the hold and becomes spending, so the amount held goes down. The line's
+activity lists the request as **Reimbursement request**.
 
 ### Request Numbers
 
@@ -1705,23 +1727,51 @@ Once your request is approved and the course is over, open the request. Its
 1. Answer each question. One marked with **\*** must be answered.
 2. For a question that says _"Attach proof for this under Files."_, go to
    **Files**, choose that question under **What it is** and **Attach a
-   file**. Until every such file is attached, **Send completion claim** is
-   disabled and the section lists _"Attach proof for (question)."_. Proof can
-   be removed and attached again until the claim is sent.
+   file**. Until every such file is attached and every required question is
+   answered, **Send completion claim** is disabled and the section lists what
+   is left under _"Before you can send the claim:"_ (_"Attach proof for
+   (question)."_, _"Answer (question)."_). Proof can be removed and attached
+   again until the claim is sent.
 3. Select **Send completion claim**.
 
 The finance office is emailed to check it. While it waits, the section says
-_"waiting for the finance office to verify it"_ and shows your answers. If it
-is sent back, you are emailed the reason, the section shows _"Your last claim
-was sent back:"_ with it, and your answers are filled in again to fix and
-send.
+_"waiting for the finance office to verify it"_ and shows your answers. Once
+it is verified you are emailed _"Completion claim verified"_ and the section
+reads **Verified** with the date. If it is sent back, you are emailed
+_"Completion claim sent back"_ with the reason, the section shows _"Your last
+claim was sent back:"_ with it, and your answers are filled in again to fix
+and send.
+
+A finance manager can also send the claim for a member, for example from a
+certificate the member handed in. That works only while another finance
+manager can check it, because nobody verifies a claim they sent.
+
+> **Screenshot needed**: `11-40-reimbursement-completion-claim` — at 1280px,
+> as the member, an approved reimbursement request's **Completion** section:
+> _"Send the completion claim by …, or the approval lapses."_, a yes-or-no
+> question answered and a date question marked _"Attach proof for this under
+> Files."_, and the _"Before you can send the claim:"_ box listing the missing
+> proof above the disabled **Send completion claim** button.
 
 ### Getting Paid (members and finance managers)
 
 An approved request's page has a **Payouts** section listing each stage of
 the type's payout plan, its amount, when it is paid, who it pays and where it
-stands: **Ready to pay**, **Waits for the verified completion claim**,
-**Being paid** (with a link to the report or check), or **Paid**.
+stands:
+
+| Shows                                       | Means                                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Ready to pay**                            | It can be paid now                                                                                                        |
+| **Waits for the verified completion claim** | The stage is paid once completion is verified, and that has not happened yet                                              |
+| **Waits for its fiscal year to start**      | The request is planned against next year's budget; nothing is held to pay it from until that year starts                  |
+| **Being paid**                              | An expense report or check request for it is under way, with its number                                                   |
+| **Paid**                                    | Paid, with the date                                                                                                       |
+| **Not payable**                             | The request is no longer approved (it lapsed, or was cancelled before anything was paid); a stage already paid reads Paid |
+
+The report's or check's number is a link for anyone who may open that
+record: the member and finance managers for an expense report, finance
+readers for a check request, and that record's own approvers. Others see only
+that the stage is being paid.
 
 - **Paid to you:** select **Claim this payment** on a stage that is ready. An
   expense report opens with one line for the stage's amount on the request's
@@ -1738,24 +1788,42 @@ the request. Once any stage is paid or being paid, the
 request can no longer be cancelled. Every stage is paid from the request's own
 budget year for now.
 
+> **Pay or cancel approved requests before you lock their year.** An approved
+> reimbursement request does not stop the lock, but once its year is locked
+> none of its stages can be paid, and one holding money on its line can no
+> longer be cancelled, so the hold stays there. See [Closing and Locking a Fiscal
+> Year](#closing-and-locking-a-fiscal-year).
+
+> **Screenshot needed**: `11-41-reimbursement-payouts` — at 1280px, as the
+> member, an approved request's **Payouts** section with a two-stage plan:
+> _Enrollment_, 50%, **Once approved**, to the vendor, showing **Being paid**
+> with its check request number, and _Certification_, 50%, **Once completion
+> is verified**, to the member, its completion claim verified, showing **Ready
+> to pay** with the **Claim this payment** button.
+
 ### The Completion Deadline
 
 If the request type sets a **Completion deadline**, an approved request's
 **Completion** section says _"Send the completion claim by …, or the approval
 lapses."_ The date is the course end date plus the type's days, fixed when the
-request is approved. You are emailed _"Completion claim due soon"_ 14 days
-before it.
+request is approved. A request with no **Ends** date has no deadline. You are
+emailed _"Completion claim due soon"_ 14 days before it.
 
 Sending the claim by that day meets the deadline, even if the claim is sent
 back for a fix afterwards. If no claim is sent by then, the next morning the
 request shows **Lapsed**: what was set aside for it on the budget is released,
 anything already paid stays paid, and you are emailed _"Reimbursement approval
-lapsed"_. A lapsed request cannot be claimed or paid; file a new one.
+lapsed"_. A lapsed request cannot be claimed or paid; file a new one. The
+check runs once a day, in the morning. A request with a payment under way, or
+in a locked year, is left alone and checked again the next day. Once the date
+has passed, **Send completion claim** is no longer offered, even before the
+request shows **Lapsed**.
 
 **Finance managers** can select **Extend deadline** on the request before a
 claim is sent, choose a **New last day** and give a **Reason**. The new day
-must be later than the current one and after today. You cannot extend the
-deadline on your own request.
+must be later than the current one and after today. The member is emailed
+again 14 days before the new day, and the section shows _"Extended"_ with the
+date and the reason. You cannot extend the deadline on your own request.
 
 ### Verifying a Completion Claim (finance managers)
 

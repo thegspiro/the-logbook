@@ -648,8 +648,12 @@ When the record has an **Appointment time**, the date reads, for example,
   **Scheduled**.
 - **Who gets it:** current members with an email address. A member who turns
   off **Training and certification reminders** in **My Account →
-  Notifications** gets no confirmation, as for the screening reminders.
-  Applicants are emailed too; see
+  Notifications**, or the master **Email Notifications** switch, gets no
+  confirmation, as for the screening reminders — unless your department has
+  made **Training and certification reminders** required. Since 2026-12-19
+  that choice's list on **My Account → Notifications** names this
+  confirmation and the appointment reminders, so a member turning it off is
+  told it stops them. Applicants are emailed too; see
   [The email an applicant gets](#the-email-an-applicant-gets-2026-12-05).
 - **Email only.** No text message and no bell notice. It is never copied to
   anyone, and it is not kept in the department's message history, because it

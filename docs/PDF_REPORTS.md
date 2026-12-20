@@ -349,7 +349,11 @@ frame. Laid out top to bottom:
    cell its column's room as `cell(..., fit_width=...)` when it can hold an
    email or a web address: ReportLab wraps only at spaces and otherwise cuts
    a long word where the column ends, and `fit_token` breaks it after an
-   `@`, `.`, `/`, `_` or `-` instead.
+   `@`, `.`, `/`, `_` or `-` instead. _(2026-12-19)_ A row taller than a page
+   (a member's long list of events that counted, on the Event Attendance
+   Requirements report) continues on the next page (`splitInRow=1`); before,
+   it failed the whole document with a `LayoutError`. Rows that fit are laid
+   out as before.
 6. **Footer on every page**: department and report, "Page X of Y",
    "Generated: <time and zone> by <member>", and a confidentiality notice. The
    document is laid out twice so the total is known.

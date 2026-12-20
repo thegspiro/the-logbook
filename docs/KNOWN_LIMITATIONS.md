@@ -1015,6 +1015,49 @@ would be looking at a partial schedule with nothing to say so.
 - **Or narrow the promise.** The tile opens the relevant tab at today's date,
   its accessible name drops "filtered", and the script says so.
 
+## Found by the December 18 – 20 Documentation Pass (2026-12-20)
+
+Found while checking the docs against the code for #5436 to #5477. None was
+fixed in this pass, which changed documentation and video capture fixtures
+only. The guides describe each as it is.
+
+**Needs a fix or a decision:**
+
+- **An approved reimbursement request is stranded when its year is locked**
+  (found 2026-12-20, read from the code, not run). Locking checks only
+  requests still **Pending approval** (`finance_service.py` `list_open_items`,
+  the `reimbursement_request` row), so a year locks with an approved request
+  still holding budget. After the lock no stage can be paid
+  (`require_year_accepts`), the request cannot be cancelled because releasing
+  its hold rewrites a final figure (`reimbursement_request_service.py`
+  `cancel`), and the daily expiry check skips locked years. The hold stays on
+  the final year and the member cannot be paid. The guides tell the Treasurer
+  to pay or cancel first. **Decision needed:** should an approved request with
+  a hold or an unpaid stage block the lock, or be listed as a non-blocking
+  open item the way cash advances are?
+- **No screen calls the event attendance roster** (#5474). The PR announced
+  an officer roster screen, but nothing in the frontend calls
+  `GET /compliance/event-requirements` or `GET /compliance/event-requirements/{id}/roster`
+  (`backend/app/api/v1/endpoints/compliance_config.py`). Officers read the
+  figures through the **Event Attendance Requirements** report (#5475) and
+  each member's profile card. **Decision needed:** build the roster screen,
+  or accept the report in its place and retire the two endpoints.
+- **Engineers see every colleague's event attendance** (#5477). The card is
+  shown to holders of View or Manage compliance records, and the default
+  `engineer` rank holds `compliance.view`
+  (`backend/app/core/permissions.py`). **Owner check:** confirm that is
+  intended, or narrow the card's audience.
+
+**Small follow-ups in code comments** (no behaviour is wrong):
+
+- The crontab example at the top of `backend/app/services/scheduled_tasks.py`
+  has no `event_count_reminders` line (daily, `20 9 * * *`). A site that runs
+  tasks from its own crontab rather than the built-in scheduler would send no
+  quarterly reminders; `docs/UPGRADING.md` gives the line.
+- `frontend/src/hooks/useOverrideAttendance.ts` says the API checks a
+  check-out override's order only against a check-in override. Since
+  dabf39a7 it also checks against a tapped check-in.
+
 ## Found by the December 17 – 18 Documentation Pass (2026-12-18)
 
 Found while checking the docs against the code for #5347 to #5411. None was
@@ -1043,10 +1086,10 @@ each as it is.
   `/members/import` redirects to a hub tab that refuses them.
 - **A fleet NFC tag writer without `apparatus.view`** reaches Check-In QR
   Codes (#5425) but gets no vehicle cards to write a tag from.
-- **Reimbursement requests stop at approval** (#5398). Approval holds no
-  budget and pays nothing; budget holds, next-year obligations, completion,
-  payout, expiry, service commitments and the training-requirement link are
-  deferred to later changes. The guides say so.
+- **Reimbursement requests: what is still not built** (#5398). Budget holds
+  (#5460), completion claims (#5464), payouts (#5465, #5469) and expiry
+  (#5471) are built. Service commitments, the training-requirement link and
+  stages paid from different budget years are not.
 - **A screening visit's price cannot be overridden yet** (#5405). The owner
   decided the screening officer may override one visit's cost, with the
   charge in a later change; nothing is charged from the prices yet.
@@ -16139,7 +16182,7 @@ day-cut start.
 **The decision:** which start both screens use. The scheduling review (B19)
 can then make them share one definition.
 
-✅ **Owner decision 2026-12-16: both use whole calendar months, like the training grader; Shift Compliance and `test_rolling_bounds` change.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: both use whole calendar months, like the training grader; Shift Compliance and `test_rolling_bounds` change.** Built: #5456 (2026-12-18) removed `_compute_period_bounds` and `test_rolling_bounds`; the Shift Compliance report grades over the training grader's `completion_window`.
 
 ### TR2-34 (MED) — Reversing an approval commits partway through
 

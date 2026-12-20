@@ -1070,6 +1070,14 @@ the pickers is only the difference between the two times as typed: it is not
 the figure that will be credited, and it can show a negative number for a
 check-out before the check-in, which the save then refuses.
 
+_(2026-12-20)_ The check is made against the check-in that will actually be
+credited, not only against a check-in you typed. Clearing the **Check-in
+Time** box under a check-out you set earlier, so that the member's own tap
+(credited from the scheduled start) would apply again, is refused with
+"Check-out must be after check-in" when that check-out falls at or before it. Before, the save was
+accepted and the member was credited zero minutes. Set the check-out after
+the credited check-in, or keep a check-in time of your own.
+
 _(2026-12-19)_ For a member with no check-out, the **Check-out Time** box opens
 empty, with "No check-out recorded. Left empty, they are credited until the
 event ends." Leave it empty for someone still there, or to credit them to the
@@ -3879,6 +3887,13 @@ request (added to training requests on 2026-11-23, see
 _"This department does not take requests to be excused from meetings."_
 rather than showing nothing _(2026-12-02)_.
 
+_(2026-12-19)_ **Copy decisions to** sends a notice in the app only. To email
+the decision to the same people, add their positions to the **CC positions**
+of the **Meeting Waiver Decided** email template in Communications; the
+settings screen names that template. Waiver notices, copies and reminders
+included, are labelled **Event** in the notifications list, as attendance
+requests are. Before, a copy read "Attendance Waiver Cc".
+
 **Asking.** On a business meeting's event page, a member sees **Request to be
 excused** while the deadline is open, and the same card shows the request
 afterwards: waiting, approved or not approved. A question from an officer is
@@ -4583,6 +4598,14 @@ wait on the **Volunteer staffing** card for you to open.
 
 ![Create Event from the Station Tour template shows two essential Tour Guide roles and one optional Greeter](./images/04-168-create-event-volunteer-signup.png)
 
+**On a phone, each role's picker has its own line** _(2026-12-20)_. Below
+640px the role list puts the role picker across the full width, with the
+number of people, **Essential** and the remove button on the line beneath.
+Before, all four shared one line and the picker was squeezed to about four
+letters ("Tour", "Gree"), so you could not tell which role a row was. This is
+the same role list on **Create Event**, on an event template and on the
+**Volunteer staffing** card.
+
 The card then lists every seat on the sheet, one row each, the way the shift
 crew board does _(2026-11-23)_: the member holding it, or **Open position**
 (**Optional position** for a role that is not essential) with **Sign myself
@@ -5030,7 +5053,11 @@ you a second one when the event's has reached you:
   event's last reminder went out, or everyone when the event sends none. On
   an event with a [volunteer setup time](#volunteer-setup-time-2026-12-17),
   the sheet reminds every volunteer, because only its reminder gives the
-  arrival time.
+  arrival time. _(2026-12-18)_ A volunteer who joins after the sheet's
+  reminder went out is reminded on the next check, once, unless they took the
+  seat less than an hour before the start, when the signup confirmation is
+  all they get. See **Start-of-Shift Reminders** in the
+  [Scheduling guide](./03-scheduling.md).
 - **Cancellations.** If the event is cancelled with notices on, its notice is
   the one you get. If only the sheet is cancelled, from **Scheduling**, the
   event still stands, and every volunteer gets **Volunteer Seat Cancelled**,
@@ -5062,7 +5089,9 @@ members staffing it should arrive to get ready.
   signup sheet starts at the arrival time." The field appears for event
   types that can have a volunteer signup sheet. It is not offered while you
   create a recurring series, which opens no sheets; set it on each
-  occurrence afterwards.
+  occurrence afterwards. _(2026-12-18)_ A series that keeps adding dates as
+  it goes copies the setup time of its latest occurrence onto each new one,
+  so set it on the last occurrence and later dates follow it.
 - **On a public request.** The **Schedule Event** form has the same
   **Volunteer Setup** choice next to the start and end.
 - **On a template.** An outreach template's **Volunteer Sign-Up** section has
@@ -5090,7 +5119,10 @@ members staffing it should arrive to get ready.
 - Volunteers on the sheet get the signup sheet's reminder, which gives the
   arrival time, even when the event's own reminder (which gives the public
   start) has already reached them. Without a setup time a volunteer the event
-  reminded is not reminded a second time.
+  reminded is not reminded a second time. _(2026-12-18)_ The sheet's reminder
+  reads, for example, "volunteers arrive at 17:30 to set up. The event starts
+  at 18:00." Before, it said the event started at the arrival time, which
+  contradicted the event's own reminder.
 - **Save as Template** on the event carries its setup time into the template.
 
 There is no separate cleanup time: the sheet ends when the event does.
@@ -5112,7 +5144,10 @@ Moving a request takes an event manager. A training manager, who can edit a
 Training event without being one, is refused when the change would move the
 date, time or volunteer setup time of an event that came from a request: "This
 event came from a public request, so its date, time and volunteer setup time
-are changed by an event manager." Their other edits to that event still save.
+are changed by an event manager." The refused save changes nothing, other
+edits on the form included, and **Postpone** is refused the same way. Save
+again with the date, time and setup time left as they were and the other edits
+go through.
 
 ### The Outreach Overview
 

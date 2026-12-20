@@ -1304,6 +1304,17 @@ override (`override_check_in_at`, `override_check_out_at`,
 start is credited from the start, but a manager's override is taken verbatim,
 so pre-filling the raw tap would turn an early tap into credited minutes.
 
+**Order check against the tap** _(2026-12-20)_. `override_rsvp_attendance`
+used to compare the times only when both overrides were present, so a
+check-out override at or before a tapped check-in was stored and credited as
+zero minutes, and clearing the check-in override beneath a stored check-out
+could reach the same state. When a request sets the check-out or clears the
+check-in and a check-out override would stand with no check-in override, the
+check-out is now compared with `_credited_tap_check_in_time` (the tap clamped
+forward to the scheduled start — the crediting rule, split out of
+`_credited_check_in_time`) and refused with 400 "Check-out must be after
+check-in" before anything is written.
+
 ---
 
 ## Attendance Requests ("I was there")
@@ -1964,7 +1975,9 @@ event type is not on it.
   any other early check-in is still clamped to the scheduled start.
   On an event with a setup time the sheet reminds every volunteer
   (`_reminded_by_event` returns no one), since only its reminder gives the
-  arrival time. The field is not offered while creating a recurring series.
+  arrival time. The field is not offered while creating a recurring series;
+  `volunteer_setup_minutes` is in `ROLLING_OCCURRENCE_FIELDS` (#5437), so a
+  rolling series' later occurrences copy the latest occurrence's setup time.
 - **A calendar edit moves the request and its sheet** _(owner decision
   2026-12-17)_ — editing or postponing a calendar entry that a request was
   scheduled as now writes its start, end and setup time back to the request

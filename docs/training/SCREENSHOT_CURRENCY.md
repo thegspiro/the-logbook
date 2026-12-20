@@ -31,6 +31,44 @@ Not everything pictured is a row of the demo database:
 The rows without an id (the Learning Center lesson images) and every Replace
 row are still open.
 
+## Queued by the December 18 – 20 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-18--20-2026).
+Nothing was captured by this pass. Every Create row with an id has a
+`> **Screenshot needed**` placeholder in its guide; ids were allocated per
+guide above the highest in use and none collide. Red error notices now stay
+until closed (#5467, #5470), so any shot that catches one shows its close
+button.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 00 | A red error notice with its X beside a green one at 1280px, and a long notice scrolled at 390px (#5467, #5470) | Create `00-37-error-notice-close` |
+| 02 | An evaluation section whose grade the evaluator confirmed: "Confirmed by the evaluator." (#5441) | Create `02-256-evaluation-grade-confirmed` |
+| 07 | Notification Rules at 390px, controls wrapped under each rule's name (d3ae2c72, 834e9649) | Create `07-59-notification-rules-phone` |
+| 08 | Compliance profile form, **Required Event Attendance** section, and the profile card's tag (#5474) | Create `08-207-event-attendance-requirement-editor` |
+| 08 | A member's profile card for an event attendance requirement, **Events that counted** open (#5474, #5477) | Create `08-208-member-event-attendance-card` |
+| 08 | **Event Attendance Requirements** report: summary cards, period rows, Requirement filter (#5475) | Create `08-209-event-attendance-requirements-report` |
+| 08 | In-app recipients report with subjects hidden for a sensitive category (#5447) | Create `08-210-inapp-recipients-subjects-hidden` |
+| 11 | Reimbursement request **Completion** section: deadline line, proof hint, blocked list, disabled **Send completion claim** (#5464, #5471) | Create `11-40-reimbursement-completion-claim` |
+| 11 | Two-stage **Payouts** section: one **Being paid** with its check number, one **Ready to pay** with **Claim this payment** (#5465, #5469) | Create `11-41-reimbursement-payouts` |
+| 04 | Volunteer role list at 390px, the role picker on its own line (c5902de4) | Create, optional (no placeholder; allocate an id above the highest 04 id when taken) |
+| 11 | `11-36-reimbursement-type-dialog`: captured 2026-12-18 before the dialog gained **Completion questions**, **Completion deadline (days)** and **Payout plan** (#5464, #5465, #5471) | Replace `11-36-reimbursement-type-dialog` |
+| 08 | `08-183-email-recipients-by-message`: the sensitive-row sentence now ends "…leave and waiver messages" (#5447) | Replace `08-183-email-recipients-by-message` |
+| 11 | Draft request may now show a **Budget line** (#5460) | Check `11-37-reimbursement-request-blocked` |
+| 11 | A Closing year's row text changed (#5459) | Check `11-02-fiscal-year-settings` |
+| 11 | The Fiscal Year list may read "FY 2026 (Closing)" (#5444) | Check `11-08-create-purchase-request`, `11-12-create-check-request` |
+| 08 | Profile form now has a Required Event Attendance section; cards may show its tag (#5474) | Check `08-124-profile-priority-tie-warning`, `08-70-compliance-profiles` |
+| 08 | Reports grid gains **Event Attendance Requirements** under Compliance, for compliance-record holders (#5475) | Check `08-06-reports` |
+| 01 | Member profile gains the event attendance card where a requirement applies (#5474) | Check `01-02-member-profile` |
+| 01 | Portal-off note now says the built-in website does not use the portal (ec17a0a1) | Check `01-78-history-public-website` if the note is in frame |
+| 02 | **No certification on file** warning, shown for real data only since 23f9886b | Check `02-149-requirement-card-certification-states` |
+| 02 | Confirmed-grade line; signed PDFs now split long sections with "(continued)" headings (#5441, #5451) | Check `02-224-evaluation-section-grade` and any multi-page signed-PDF image in 02 |
+| 03 | The shift pattern list now sits under **Shift Templates**; alt text was fixed (100e8097) | Check `03-129-template-reactivate` |
+| 14 | Attendance line may now read "business meetings" (#5473) | Check `14-40-my-election-eligibility` |
+| 14 | The capture now closes the error notice before the shot (manifest fix) | Check `14-24-ballot-send-skipped` on re-capture |
+| 15 | The "Skipped…" notice is an error, so it now carries an X (#5467) | Check `15-09-bulk-action-result` |
+| 18 | A cancelled order shows no amount due and no **Mark paid** (56800000) | Check `19-06-store-admin-orders` |
+
 ## Queued by the December 17 – 18 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-17--18-2026).
