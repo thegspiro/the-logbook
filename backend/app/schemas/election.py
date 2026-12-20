@@ -163,8 +163,16 @@ def seat_rule_error(
     return None
 
 
+# A bar instant runoff meets by itself: it elects the candidate holding a
+# majority of the continuing ballots, which is a majority and also the most.
+RANKED_COMPATIBLE_CONDITIONS = {"most_votes", "majority"}
+
+
 def ranked_item_override_error(
-    voting_method: Optional[str], ballot_items: Optional[List[Any]] = None
+    voting_method: Optional[str],
+    ballot_items: Optional[List[Any]] = None,
+    victory_condition: Optional[str] = None,
+    positions: Optional[List[str]] = None,
 ) -> Optional[str]:
     """Why a candidate ballot item's victory condition cannot apply.
 
@@ -195,6 +203,54 @@ def ranked_item_override_error(
                 "condition. Remove the item's victory condition or give it "
                 "another voting method."
             )
+    # A race that sets no bar inherits the election's, and instant runoff
+    # ignores that one too: a two-thirds election would elect a ranked race's
+    # winner on a bare majority of continuing ballots. The races are the ones
+    # the tally counts: every plain position (through the ballot item its
+    # candidates belong to, else by the election's own method) and every
+    # candidate item. An Approve/Deny item is never ranked. An election with
+    # neither yet is judged by its own method, which any race added later
+    # would inherit.
+    if (victory_condition or "most_votes") in RANKED_COMPATIBLE_CONDITIONS:
+        return None
+
+    def item_field(item: Any, name: str) -> Any:
+        if isinstance(item, dict):
+            return item.get(name)
+        return getattr(item, name, None)
+
+    def item_aliases(item: Any) -> set:
+        # The alias set ballot_item_candidate_positions gives the tally.
+        own = item_field(item, "position")
+        if own:
+            return {own}
+        return {v for v in (item_field(item, "title"), item_field(item, "id")) if v}
+
+    def method_of(item: Any) -> str:
+        return item_field(item, "voting_method") or voting_method or "simple_majority"
+
+    items = list(ballot_items or [])
+    candidate_methods = [
+        method_of(item)
+        for item in items
+        if item_field(item, "vote_type") == "candidate_selection"
+    ]
+    for position in positions or []:
+        item = next((i for i in items if position in item_aliases(i)), None)
+        if item is not None and item_field(item, "vote_type") == "approval":
+            continue
+        candidate_methods.append(
+            method_of(item) if item is not None else voting_method or "simple_majority"
+        )
+    if not items and not positions:
+        candidate_methods = [voting_method or "simple_majority"]
+    if "ranked_choice" in candidate_methods:
+        return (
+            "A ranked-choice race is decided by instant runoff, which elects "
+            "the candidate holding a majority of the ballots still counted, so "
+            "the election's victory condition must be Most votes or Majority. "
+            "Choose one of those, or give the ranked race another voting method."
+        )
     return None
 
 
@@ -1009,7 +1065,12 @@ class ElectionBase(BaseModel):
         )
         if seat_error:
             raise ValueError(seat_error)
-        ranked_error = ranked_item_override_error(self.voting_method, self.ballot_items)
+        ranked_error = ranked_item_override_error(
+            self.voting_method,
+            self.ballot_items,
+            self.victory_condition,
+            self.positions,
+        )
         if ranked_error:
             raise ValueError(ranked_error)
         return self
