@@ -60,11 +60,12 @@ from app.utils.org_timezone import (
     today_in,
 )
 
-#: The most requirement periods one call counts, one query each: a year of
-#: monthly periods for every one of a profile's 20 requirements. A report or
-#: an evaluation over a longer span is refused rather than run (Codex review,
-#: 2026-12-20).
-MAX_PERIOD_COUNTS = 240
+#: The longest range one call counts. Attendance is read once per
+#: requirement for the whole range, so the work grows with the range's
+#: length and not with how many periods it touches; a calendar year of
+#: monthly requirements resetting mid-month is 13 periods each and is
+#: answered (Codex and Devin reviews, 2026-12-20).
+MAX_RANGE_DAYS = 5 * 365 + 1
 
 
 @dataclass
@@ -232,8 +233,8 @@ class EventCountRequirementService:
         for every period of it that shares a day with ``start`` to ``end``.
 
         ``members`` defaults to the department's current members; each must
-        have ``positions`` loaded. One query per requirement and period,
-        whatever the number of members. Ordered by requirement, period and
+        have ``positions`` loaded. One attendance query per requirement for
+        the whole range, whatever the number of members or periods. Ordered by requirement, period and
         then the order of ``members``.
         """
         profiles = await self._profiles(organization_id)
@@ -248,54 +249,58 @@ class EventCountRequirementService:
                 owners[profile.id] = profile
         if not by_profile:
             return []
-        # Every (requirement, period) to count, settled before the first
-        # query so an oversized range is refused rather than half-run.
-        plan: List[Tuple[str, Dict[str, Any], date, date]] = []
+        if (end - start).days + 1 > MAX_RANGE_DAYS:
+            raise ValueError("Choose a range of five years or less")
+        # Every requirement and its periods, settled before the first query
+        # so a range periods_overlapping refuses is refused rather than
+        # half-run.
+        plan: List[Tuple[str, Dict[str, Any], List[Tuple[date, date]]]] = []
         for profile_id in by_profile:
             for requirement in owners[profile_id].event_count_requirements or []:
                 if requirement_id and str(requirement.get("id")) != requirement_id:
                     continue
-                for p_start, p_end in periods_overlapping(requirement, start, end):
-                    plan.append((profile_id, requirement, p_start, p_end))
-                    if len(plan) > MAX_PERIOD_COUNTS:
-                        raise ValueError(
-                            "That range covers too many requirement periods; "
-                            "choose a shorter one"
-                        )
+                periods = periods_overlapping(requirement, start, end)
+                plan.append((profile_id, requirement, periods))
         tz = await resolve_scheduling_timezone(self.db, organization_id)
         today = today_in(tz)
         out: List[MemberStanding] = []
-        for profile_id, requirement, p_start, p_end in plan:
+        for profile_id, requirement, periods in plan:
             group = by_profile[profile_id]
             profile = owners[profile_id]
             counted = await self._counted_events(
                 organization_id,
                 [m.id for m in group],
                 requirement,
-                p_start,
-                p_end,
+                periods[0][0],
+                periods[-1][1],
                 tz,
             )
-            for member in group:
-                target, prorated = self._target(
-                    requirement, p_start, p_end, member_join_date(member)
-                )
-                out.append(
-                    MemberStanding(
-                        member=member,
-                        profile=profile,
-                        progress=self._progress(
-                            requirement,
-                            profile,
-                            p_start,
-                            p_end,
-                            target,
-                            prorated,
-                            counted.get(str(member.id), []),
-                            today,
-                        ),
+            for p_start, p_end in periods:
+                for member in group:
+                    target, prorated = self._target(
+                        requirement, p_start, p_end, member_join_date(member)
                     )
-                )
+                    events = [
+                        e
+                        for e in counted.get(str(member.id), [])
+                        if p_start <= local_date(e.start_datetime, tz) <= p_end
+                    ]
+                    out.append(
+                        MemberStanding(
+                            member=member,
+                            profile=profile,
+                            progress=self._progress(
+                                requirement,
+                                profile,
+                                p_start,
+                                p_end,
+                                target,
+                                prorated,
+                                events,
+                                today,
+                            ),
+                        )
+                    )
         return out
 
     async def member_standings(

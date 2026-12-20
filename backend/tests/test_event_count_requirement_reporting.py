@@ -9,6 +9,7 @@ from datetime import date
 from zoneinfo import ZoneInfo
 
 import pytest
+from sqlalchemy import event as sa_event
 
 from app.services.evaluation_data_service import (
     EvaluationDataService,
@@ -156,21 +157,62 @@ async def test_reversed_dates_are_refused_with_a_reason(db_session):
     assert report == {"error": "The start date is after the end date"}
 
 
-async def test_a_range_with_too_many_periods_is_refused(db_session):
+async def test_a_year_of_mid_month_requirements_is_counted_in_one_query_each(
+    db_session,
+):
+    # Twenty monthly requirements that reset on the 15th touch 13 periods
+    # each in a calendar year: 260 in all, which the default report range
+    # must still answer (Devin review, 2026-12-20).
     monthly = [
-        {**OUTREACH, "id": f"m{i}", "name": f"Monthly {i}", "period": "month"}
+        {
+            **OUTREACH,
+            "id": f"m{i}",
+            "name": f"Monthly {i}",
+            "period": "month",
+            "period_start_day": 15,
+            "required_count": 1,
+        }
         for i in range(20)
     ]
-    org, member = await _setup(db_session, monthly)
+    org, _member_ = await _setup(db_session, monthly)
+    statements: list = []
+
+    def _record(_conn, _cursor, statement, *_rest):
+        statements.append(statement)
+
+    engine = db_session.bind.sync_engine
+    sa_event.listen(engine, "before_cursor_execute", _record)
+    try:
+        db_session.expunge_all()
+        report = await ReportsService(db_session).generate_report(
+            org.id, "event_requirements", date(2025, 1, 1), date(2025, 12, 31)
+        )
+    finally:
+        sa_event.remove(engine, "before_cursor_execute", _record)
+
+    assert "error" not in report
+    assert len(report["entries"]) == 260
+    attendance_reads = [s for s in statements if "event_rsvps" in s]
+    assert len(attendance_reads) == 20
+    february = [
+        r
+        for r in report["entries"]
+        if r["requirement_id"] == "m0" and r["period_start"] == "2025-01-15"
+    ]
+    assert [r["attended_count"] for r in february] == [1]
+
+
+async def test_a_range_over_five_years_is_refused(db_session):
+    org, member = await _setup(db_session, [QUARTERLY])
 
     db_session.expunge_all()
     report = await ReportsService(db_session).generate_report(
-        org.id, "event_requirements", date(2024, 1, 1), date(2025, 12, 31)
+        org.id, "event_requirements", date(2019, 1, 1), date(2025, 12, 31)
     )
-    assert "too many requirement periods" in report["error"]
+    assert report == {"error": "Choose a range of five years or less"}
 
     figures = await _figures(
-        db_session, org, member, date(2024, 1, 1), date(2025, 12, 31)
+        db_session, org, member, date(2019, 1, 1), date(2025, 12, 31)
     )
     assert figures["events.requirements"]["available"] is False
-    assert "too many" in figures["events.requirements"]["note"]
+    assert "five years" in figures["events.requirements"]["note"]

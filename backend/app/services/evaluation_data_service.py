@@ -1003,10 +1003,12 @@ class EvaluationDataService:
             standings = await EventCountRequirementService(self.db).member_standings(
                 org_id, str(member.id), coverage.start, coverage.end
             )
-        except ValueError:
+        except ValueError as exc:
+            # The service's refusals are written for the person who picked
+            # the range, so they are passed on as they are.
             return [], (
-                "The review covers too many event attendance requirement "
-                "periods to count."
+                "The review period is too long to count event attendance "
+                f"requirements. {exc}."
             )
         if not standings:
             return [], "No event attendance requirements apply to this member."
