@@ -1,0 +1,174 @@
+"""Writes the audience of a restricted event and settles how it is attended.
+
+The read side, who may see an event, lives in ``app/core/event_audience.py``.
+This module owns the rows that rule reads (``event_audience_entries``) and the
+two attendance fields that decide whether a room is booked.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Iterable, Optional, Sequence
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.event import (
+    AttendanceMode,
+    AudienceEntryKind,
+    Event,
+    EventAudienceEntry,
+)
+from app.models.user import Position, User
+from app.utils.org_scoping import assert_all_in_org
+
+#: The request fields that carry an audience, by the entry kind they write.
+AUDIENCE_REQUEST_FIELDS: dict[str, AudienceEntryKind] = {
+    "audience_position_ids": AudienceEntryKind.POSITION,
+    "audience_added_member_ids": AudienceEntryKind.MEMBER_ADDED,
+    "audience_removed_member_ids": AudienceEntryKind.MEMBER_REMOVED,
+}
+
+
+def pop_audience(data: dict[str, Any]) -> dict[AudienceEntryKind, list[str]]:
+    """Take the audience lists out of a request dict, which is then safe to
+    spread into ``Event(**data)``. A list that was not sent is left out of the
+    result, so an edit can tell "leave alone" from "clear".
+    """
+    lists: dict[AudienceEntryKind, list[str]] = {}
+    for field, kind in AUDIENCE_REQUEST_FIELDS.items():
+        if field not in data:
+            continue
+        value = data.pop(field)
+        if value is None:
+            continue
+        lists[kind] = [str(v) for v in value]
+    return lists
+
+
+def settle_attendance_mode(
+    mode: Optional[str], location_id: Any, location: Any
+) -> None:
+    """Refuse a virtual meeting that books a room.
+
+    The point of a virtual meeting (owner decision, 2026-12-19) is that it
+    reserves no room, so outsiders see nothing at all; a room on it would
+    quietly put a busy block back on the room's calendar.
+    """
+    if mode == AttendanceMode.VIRTUAL.value and (location_id or location):
+        raise ValueError(
+            "A virtual meeting does not book a room. Choose hybrid to use both."
+        )
+
+
+def link_for_mode(mode: Optional[str], link: Optional[str]) -> Optional[str]:
+    """An in-person event keeps no meeting link."""
+    if mode == AttendanceMode.IN_PERSON.value:
+        return None
+    return link
+
+
+class EventAudienceService:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def validate(
+        self,
+        lists: dict[AudienceEntryKind, list[str]],
+        organization_id: Any,
+    ) -> None:
+        """Every position and member named belongs to this department (XC-1).
+
+        Reports only that something was invalid, never which id, so it cannot
+        be used to probe another organization.
+        """
+        await assert_all_in_org(
+            self.db,
+            Position,
+            lists.get(AudienceEntryKind.POSITION),
+            organization_id,
+            label="position",
+        )
+        members = [
+            *lists.get(AudienceEntryKind.MEMBER_ADDED, []),
+            *lists.get(AudienceEntryKind.MEMBER_REMOVED, []),
+        ]
+        await assert_all_in_org(self.db, User, members, organization_id, label="member")
+
+    async def replace(
+        self,
+        events: Sequence[Event],
+        lists: dict[AudienceEntryKind, list[str]],
+        organization_id: Any,
+        actor_id: Any,
+    ) -> None:
+        """Replace, on each event, the kinds present in ``lists``.
+
+        Kinds left out of ``lists`` are untouched. Callers validate first.
+        The events must have ids (flushed).
+        """
+        if not events or not lists:
+            return
+        event_ids = [str(e.id) for e in events]
+        await self.db.execute(
+            delete(EventAudienceEntry)
+            .where(EventAudienceEntry.event_id.in_(event_ids))
+            .where(EventAudienceEntry.kind.in_([k.value for k in lists]))
+            .execution_options(synchronize_session=False)
+        )
+        for event_id in event_ids:
+            for kind, refs in lists.items():
+                self._add_rows(event_id, kind, refs, organization_id, actor_id)
+        # The delete above bypassed the identity map; drop any loaded
+        # collection so a response built next reads the rows just written.
+        for evt in events:
+            self.db.expire(evt, ["audience_entries"])
+
+    async def copy_positions(
+        self,
+        source_event_id: Any,
+        targets: Iterable[Event],
+        organization_id: Any,
+    ) -> None:
+        """Give each target the positions of the source event.
+
+        Positions carry along a series (an occurrence a rolling series adds,
+        a duplicate); named additions and removals belong to the date they
+        were made on (owner decision, 2026-12-19), so they do not.
+        """
+        rows = await self.db.execute(
+            select(EventAudienceEntry.position_id, EventAudienceEntry.created_by)
+            .where(EventAudienceEntry.event_id == str(source_event_id))
+            .where(EventAudienceEntry.kind == AudienceEntryKind.POSITION.value)
+        )
+        positions = [(str(p), c) for p, c in rows.all() if p is not None]
+        if not positions:
+            return
+        for target in targets:
+            for position_id, created_by in positions:
+                self._add_rows(
+                    str(target.id),
+                    AudienceEntryKind.POSITION,
+                    [position_id],
+                    organization_id,
+                    created_by,
+                )
+
+    def _add_rows(
+        self,
+        event_id: str,
+        kind: AudienceEntryKind,
+        refs: Iterable[str],
+        organization_id: Any,
+        actor_id: Any,
+    ) -> None:
+        for ref in dict.fromkeys(refs):
+            self.db.add(
+                EventAudienceEntry(
+                    organization_id=str(organization_id),
+                    event_id=event_id,
+                    kind=kind.value,
+                    position_id=ref if kind == AudienceEntryKind.POSITION else None,
+                    user_id=None if kind == AudienceEntryKind.POSITION else ref,
+                    created_by=str(actor_id) if actor_id else None,
+                )
+            )

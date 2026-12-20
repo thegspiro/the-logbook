@@ -19,6 +19,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.constants import ROLE_TRAINING_OFFICER
+from app.core.event_audience import conflict_titles
 from app.core.utils import generate_uuid
 from app.models.event import (
     CheckInWindowType,
@@ -1287,7 +1288,7 @@ class TrainingSessionService:
                 end_datetime=session_data.end_datetime,
             )
             if overlapping:
-                titles = ", ".join(f'"{e.title}"' for e in overlapping[:3])
+                titles = conflict_titles(overlapping)
                 return None, (
                     f"Location is already booked during this time. "
                     f"Conflicting event(s): {titles}"

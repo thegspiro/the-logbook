@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
+from app.core.event_audience import public_event_clause
 from app.core.security import email_fingerprints
 from app.core.utils import generate_uuid
 from app.models.event import Event, EventExternalAttendee
@@ -834,6 +835,9 @@ class GuestCheckInService:
                     Event.guest_check_in_token == token,
                     Event.is_cancelled.is_(False),
                     Event.is_draft.is_(False),
+                    # A restricted meeting takes no guest sign-ins: the sign-in
+                    # page would name it to anyone holding the code.
+                    public_event_clause(),
                 )
                 .options(selectinload(Event.location_obj))
             )

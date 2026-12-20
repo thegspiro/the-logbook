@@ -38,6 +38,7 @@ from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.config import settings
+from app.core.event_audience import conflict_titles
 from app.models.admin_hours import EVENT_TYPES_WITHOUT_ADMIN_HOURS, AdminHoursCategory
 from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
@@ -94,6 +95,13 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
     recipients_for,
+)
+from app.services.event_audience_service import (
+    AUDIENCE_REQUEST_FIELDS,
+    EventAudienceService,
+    link_for_mode,
+    pop_audience,
+    settle_attendance_mode,
 )
 from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
@@ -599,6 +607,9 @@ def _training_details_from(
     return TrainingSessionDetailsUpdate.model_validate(raw)
 
 
+AUDIENCE_FIELDS = set(AUDIENCE_REQUEST_FIELDS)
+
+
 class EventService:
     """Service for event management"""
 
@@ -690,6 +701,13 @@ class EventService:
         # own org and read it there.
         validate_attachments_for_org(event_data.attachments, organization_id)
 
+        settle_attendance_mode(
+            event_data.attendance_mode, event_data.location_id, event_data.location
+        )
+        audience_service = EventAudienceService(self.db)
+        audience = pop_audience(event_data.model_dump(include=AUDIENCE_FIELDS))
+        await audience_service.validate(audience, organization_id)
+
         # Check for location double-booking
         if event_data.location_id:
             location_service = LocationService(self.db)
@@ -709,7 +727,7 @@ class EventService:
                 end_datetime=event_data.end_datetime,
             )
             if overlapping:
-                titles = ", ".join(f'"{e.title}"' for e in overlapping[:3])
+                titles = conflict_titles(overlapping)
                 raise ValueError(
                     f"Location is already booked during this time. "
                     f"Conflicting event(s): {titles}"
@@ -717,7 +735,12 @@ class EventService:
 
         # Prepare event data. training_details is not an event column: it
         # becomes a training session attached below.
-        event_dict = event_data.model_dump(exclude={"training_details"})
+        event_dict = event_data.model_dump(
+            exclude={"training_details", *AUDIENCE_FIELDS}
+        )
+        event_dict["virtual_meeting_url"] = link_for_mode(
+            event_dict.get("attendance_mode"), event_dict.get("virtual_meeting_url")
+        )
         training_details = event_data.training_details
         training = None
         course = None
@@ -766,6 +789,11 @@ class EventService:
         )
 
         self.db.add(event)
+        if audience:
+            await self.db.flush()
+            await audience_service.replace(
+                [event], audience, organization_id, created_by
+            )
         if training is not None and training_details is not None:
             # One commit for all of it, so an event is never left behind
             # without the details the officer picked for it.
@@ -777,6 +805,7 @@ class EventService:
         else:
             await self.db.commit()
         await self.db.refresh(event)
+        await self.db.refresh(event, ["audience_entries"])
 
         # Eagerly load location relationship for the response
         if event.location_id:
@@ -834,7 +863,10 @@ class EventService:
         the RSVP collection unloaded for a caller that only reads the event
         row, so a well-attended event does not cost its whole roster.
         """
-        options = [selectinload(Event.location_obj)]
+        options = [
+            selectinload(Event.location_obj),
+            selectinload(Event.audience_entries),
+        ]
         if load_rsvps:
             options.append(selectinload(Event.rsvps))
         result = await self.db.execute(
@@ -1476,6 +1508,9 @@ class EventService:
         # Before the date arithmetic below: a null start or end would raise a
         # TypeError there, and a null title or flag an IntegrityError at flush.
         reject_null_for_required(event, update_data)
+        audience = await self._settle_audience_update(
+            event, update_data, organization_id
+        )
 
         # Validate dates if being updated
         start_dt = update_data.get("start_datetime", event.start_datetime)
@@ -1506,7 +1541,7 @@ class EventService:
                 exclude_event_id=event_id,
             )
             if overlapping:
-                titles = ", ".join(f'"{e.title}"' for e in overlapping[:3])
+                titles = conflict_titles(overlapping)
                 raise ValueError(
                     f"Location is already booked during this time. "
                     f"Conflicting event(s): {titles}"
@@ -1520,6 +1555,9 @@ class EventService:
         old_cap = event.max_attendees if cap_sent else None
         for field, value in update_data.items():
             setattr(event, field, value)
+        await EventAudienceService(self.db).replace(
+            [event], audience, organization_id, updated_by
+        )
         self._forget_sent_reminders_if_moved(event, old_start)
         capacity_opened = cap_sent and self._capacity_opened(old_cap, event)
 
@@ -1558,6 +1596,7 @@ class EventService:
 
         await self.db.commit()
         await self.db.refresh(event)
+        await self.db.refresh(event, ["audience_entries"])
         if training_follow_up:
             await self._reverse_pipeline_after_commit(
                 [training_follow_up], organization_id
@@ -1581,6 +1620,39 @@ class EventService:
             event = reread.scalar_one()
 
         return event
+
+    async def _settle_audience_update(
+        self,
+        event: Event,
+        update_data: Dict[str, Any],
+        organization_id: UUID | str,
+    ) -> Dict[Any, List[str]]:
+        """Take the audience lists out of ``update_data``, validate them, and
+        settle the attendance mode against the room the event will have.
+        """
+        audience = pop_audience(update_data)
+        await EventAudienceService(self.db).validate(audience, organization_id)
+        if not {
+            "attendance_mode",
+            "virtual_meeting_url",
+            "location_id",
+            "location",
+        } & update_data.keys():
+            return audience
+        mode = update_data.get("attendance_mode", event.attendance_mode)
+        if mode is None:
+            raise ValueError("attendance_mode cannot be cleared")
+        settle_attendance_mode(
+            mode,
+            update_data.get("location_id", event.location_id),
+            update_data.get("location", event.location),
+        )
+        if "virtual_meeting_url" in update_data or "attendance_mode" in update_data:
+            update_data["virtual_meeting_url"] = link_for_mode(
+                mode,
+                update_data.get("virtual_meeting_url", event.virtual_meeting_url),
+            )
+        return audience
 
     async def _apply_training_details(
         self,
@@ -1825,7 +1897,7 @@ class EventService:
                 for booking in overlapping:
                     clashes.setdefault(str(booking.id), booking)
         if clashes:
-            titles = ", ".join(f'"{e.title}"' for e in list(clashes.values())[:3])
+            titles = conflict_titles(clashes.values())
             more = len(clashes) - 3
             raise ValueError(
                 "Location is already booked during this time for "
@@ -1930,6 +2002,11 @@ class EventService:
             raise ValueError("An event's start and end cannot be cleared")
         if future_events:
             reject_null_for_required(future_events[0], update_data)
+        # A series edit names the audience of every date it reaches: positions,
+        # and members added to or removed from the series from here on.
+        audience = await self._settle_audience_update(
+            anchor, update_data, organization_id
+        )
         times_change = False
         shift = length = timedelta(0)
         deadline_lead: Optional[timedelta] = None
@@ -2122,6 +2199,9 @@ class EventService:
             await self._follow_event_length(
                 previous_times, training_details, organization_id
             )
+        await EventAudienceService(self.db).replace(
+            list(future_events), audience, organization_id, updated_by
+        )
 
         waiver_notices = await self._reconfirm_waiver_requests_if_moved(
             previous_starts, list(future_events), organization_id, actor_id=updated_by
@@ -2367,7 +2447,7 @@ class EventService:
                 exclude_event_id=str(event.id),
             )
             if overlapping:
-                titles = ", ".join(f'"{e.title}"' for e in overlapping[:3])
+                titles = conflict_titles(overlapping)
                 raise ValueError(
                     f"Location is already booked during the new time. "
                     f"Conflicting event(s): {titles}"
@@ -2963,10 +3043,19 @@ class EventService:
             # who signed up for the source is carried over.
             staffing_roles=copy.deepcopy(source_event.staffing_roles),
             volunteer_setup_minutes=source_event.volunteer_setup_minutes,
+            # A copy of a restricted meeting stays restricted, to the same
+            # positions; see EventAudienceService.copy_positions.
+            is_restricted=source_event.is_restricted,
+            attendance_mode=source_event.attendance_mode,
+            virtual_meeting_url=source_event.virtual_meeting_url,
             # Explicitly NOT copying: RSVPs, cancellation state, actual times, recurrence
         )
 
         self.db.add(new_event)
+        await self.db.flush()
+        await EventAudienceService(self.db).copy_positions(
+            source_event.id, [new_event], organization_id
+        )
         if self.event_credits_training(source_event):
             # Local import: training_session_service imports this module.
             from app.services.training_session_service import TrainingSessionService
@@ -7921,8 +8010,19 @@ class EventService:
                     created_by,
                 )
             )
+            audience = pop_audience(event_data)
+            await EventAudienceService(self.db).validate(audience, organization_id)
+            settle_attendance_mode(
+                event_data.get("attendance_mode"),
+                event_data.get("location_id"),
+                event_data.get("location"),
+            )
         except ValueError as exc:
             return [], str(exc)
+        if "virtual_meeting_url" in event_data:
+            event_data["virtual_meeting_url"] = link_for_mode(
+                event_data.get("attendance_mode"), event_data["virtual_meeting_url"]
+            )
 
         # Generate occurrence dates
         tz = await resolve_scheduling_timezone(self.db, organization_id)
@@ -8010,6 +8110,12 @@ class EventService:
             )
             self.db.add(child_event)
             created_events.append(child_event)
+
+        if audience:
+            await self.db.flush()
+            await EventAudienceService(self.db).replace(
+                created_events, audience, organization_id, created_by
+            )
 
         if training is not None and training_details is not None:
             await training.add_sessions_for_events(

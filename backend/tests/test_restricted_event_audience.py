@@ -1,0 +1,536 @@
+"""Restricted events are seen only by their audience (owner decisions, 2026-12-19).
+
+The audience is the event's positions (live: whoever holds one now), members
+added to a date by name, minus members removed from it, plus the organizers
+and anyone holding ``events.manage``. Everyone else gets nothing: the event is
+absent from the list and a request for it by id is a 404. Public and outbound
+readers never carry one.
+"""
+
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import bindparam, select, text
+
+from app.api.v1.endpoints import events as ep
+from app.core.event_audience import (
+    PRIVATE_MEETING_TITLE,
+    reset_event_viewer,
+    set_event_viewer,
+)
+from app.models.event import AudienceEntryKind, Event, EventAudienceEntry
+from app.schemas.event import EventCreate, EventUpdate
+from app.services.event_service import EventService
+from app.services.location_service import LocationService
+from app.services.public_events import upcoming_public_events
+
+pytestmark = pytest.mark.integration
+
+BOARD_MEETING = "Board of Directors"
+OPEN_DRILL = "Hose drill"
+
+
+def _uid() -> str:
+    return str(uuid.uuid4())
+
+
+@contextmanager
+def as_viewer(caller):
+    token = set_event_viewer(caller)
+    try:
+        yield
+    finally:
+        reset_event_viewer(token)
+
+
+def _caller(org_id, user_id, permissions=("events.view",)):
+    return SimpleNamespace(
+        id=user_id,
+        username="caller",
+        organization_id=org_id,
+        rank=None,
+        positions=[SimpleNamespace(permissions=list(permissions))],
+        roles=[],
+    )
+
+
+async def _insert_user(db, org_id, name):
+    user_id = _uid()
+    await db.execute(
+        text(
+            "INSERT INTO users (id, organization_id, username, first_name, "
+            "last_name, email, password_hash, status) "
+            "VALUES (:id, :org, :un, :fn, 'Test', :em, 'hashed', 'active')"
+        ),
+        {
+            "id": user_id,
+            "org": org_id,
+            "un": f"u{user_id[:8]}",
+            "fn": name,
+            "em": f"{user_id[:8]}@test.com",
+        },
+    )
+    return user_id
+
+
+async def _insert_position(db, org_id, name):
+    position_id = _uid()
+    await db.execute(
+        text(
+            "INSERT INTO positions (id, organization_id, name, slug, permissions) "
+            "VALUES (:id, :org, :name, :slug, '[]')"
+        ),
+        {
+            "id": position_id,
+            "org": org_id,
+            "name": name,
+            "slug": f"p-{position_id[:8]}",
+        },
+    )
+    return position_id
+
+
+async def _hold(db, user_id, position_id):
+    await db.execute(
+        text("INSERT INTO user_positions (user_id, position_id) VALUES (:u, :p)"),
+        {"u": user_id, "p": position_id},
+    )
+
+
+def _event_payload(title, start, **extra):
+    return EventCreate(
+        title=title,
+        event_type="business_meeting",
+        start_datetime=start,
+        end_datetime=start + timedelta(hours=2),
+        **extra,
+    )
+
+
+@pytest.fixture
+async def department(db_session):
+    org_id = _uid()
+    await db_session.execute(
+        text(
+            "INSERT INTO organizations (id, name, organization_type, slug, timezone) "
+            "VALUES (:id, 'Audience FD', 'fire_department', :slug, 'UTC')"
+        ),
+        {"id": org_id, "slug": f"aud-{org_id[:8]}"},
+    )
+    people = {
+        name: await _insert_user(db_session, org_id, name)
+        for name in (
+            "trustee",
+            "recused",
+            "guest",
+            "organizer",
+            "manager",
+            "outsider",
+        )
+    }
+    board = await _insert_position(db_session, org_id, "Trustee")
+    other = await _insert_position(db_session, org_id, "Assistant Chief")
+    await _hold(db_session, people["trustee"], board)
+    await _hold(db_session, people["recused"], board)
+    await _hold(db_session, people["outsider"], other)
+
+    start = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=7)
+    service = EventService(db_session)
+    restricted = await service.create_event(
+        _event_payload(
+            BOARD_MEETING,
+            start,
+            is_restricted=True,
+            organizer_id=uuid.UUID(people["organizer"]),
+            audience_position_ids=[uuid.UUID(board)],
+            audience_added_member_ids=[uuid.UUID(people["guest"])],
+            audience_removed_member_ids=[uuid.UUID(people["recused"])],
+        ),
+        org_id,
+        people["manager"],
+        defer_commit=True,
+    )
+    await service.create_event(
+        _event_payload(OPEN_DRILL, start + timedelta(days=1)),
+        org_id,
+        people["manager"],
+        defer_commit=True,
+    )
+    return SimpleNamespace(
+        org_id=org_id,
+        people=people,
+        board=board,
+        other=other,
+        restricted_id=str(restricted.id),
+        start=start,
+    )
+
+
+async def _titles(db_session, caller):
+    with as_viewer(caller):
+        items = await ep.list_events(
+            event_type=None,
+            custom_category=None,
+            exclude_event_types=None,
+            start_after=None,
+            start_before=None,
+            end_after=None,
+            end_before=None,
+            include_cancelled=False,
+            include_drafts=False,
+            mandatory_only=False,
+            skip=0,
+            limit=100,
+            db=db_session,
+            current_user=caller,
+        )
+    return sorted(i.title for i in items)
+
+
+async def _get(db_session, caller, event_id):
+    with as_viewer(caller):
+        return await ep.get_event(
+            uuid.UUID(event_id), db=db_session, current_user=caller
+        )
+
+
+class TestWhoSeesIt:
+    @pytest.mark.parametrize("who", ["trustee", "guest", "organizer"])
+    async def test_the_audience_sees_it(self, db_session, department, who):
+        caller = _caller(department.org_id, department.people[who])
+
+        assert await _titles(db_session, caller) == [BOARD_MEETING, OPEN_DRILL]
+        detail = await _get(db_session, caller, department.restricted_id)
+        assert detail.title == BOARD_MEETING
+        assert detail.is_restricted is True
+
+    async def test_an_events_manager_sees_it(self, db_session, department):
+        caller = _caller(
+            department.org_id, department.people["manager"], ["events.manage"]
+        )
+
+        assert await _titles(db_session, caller) == [BOARD_MEETING, OPEN_DRILL]
+
+    @pytest.mark.parametrize("who", ["outsider", "recused"])
+    async def test_everyone_else_finds_nothing(self, db_session, department, who):
+        caller = _caller(department.org_id, department.people[who])
+
+        assert await _titles(db_session, caller) == [OPEN_DRILL]
+        with pytest.raises(HTTPException) as exc:
+            await _get(db_session, caller, department.restricted_id)
+        assert exc.value.status_code == 404
+
+    async def test_a_new_holder_gains_it_and_a_former_one_loses_it(
+        self, db_session, department
+    ):
+        newcomer = _caller(department.org_id, department.people["outsider"])
+        leaving = _caller(department.org_id, department.people["trustee"])
+
+        await _hold(db_session, department.people["outsider"], department.board)
+        await db_session.execute(
+            text("DELETE FROM user_positions WHERE user_id = :u AND position_id = :p"),
+            {"u": department.people["trustee"], "p": department.board},
+        )
+
+        assert BOARD_MEETING in await _titles(db_session, newcomer)
+        assert BOARD_MEETING not in await _titles(db_session, leaving)
+
+    async def test_the_audience_is_in_the_detail(self, db_session, department):
+        caller = _caller(department.org_id, department.people["trustee"])
+
+        detail = await _get(db_session, caller, department.restricted_id)
+
+        assert [str(i) for i in detail.audience_position_ids] == [department.board]
+        assert [str(i) for i in detail.audience_added_member_ids] == [
+            department.people["guest"]
+        ]
+        assert [str(i) for i in detail.audience_removed_member_ids] == [
+            department.people["recused"]
+        ]
+
+
+class TestSavingTheAudience:
+    async def test_an_edit_replaces_only_the_lists_it_sends(
+        self, db_session, department
+    ):
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(audience_position_ids=[uuid.UUID(department.other)]),
+            department.people["manager"],
+            defer_commit=True,
+        )
+
+        rows = (
+            await db_session.execute(
+                select(EventAudienceEntry.kind).where(
+                    EventAudienceEntry.event_id == department.restricted_id
+                )
+            )
+        ).scalars()
+        assert sorted(rows) == sorted(
+            [
+                AudienceEntryKind.POSITION.value,
+                AudienceEntryKind.MEMBER_ADDED.value,
+                AudienceEntryKind.MEMBER_REMOVED.value,
+            ]
+        )
+        outsider = _caller(department.org_id, department.people["outsider"])
+        assert BOARD_MEETING in await _titles(db_session, outsider)
+
+    async def test_another_departments_position_is_refused(
+        self, db_session, department
+    ):
+        foreign_org = _uid()
+        await db_session.execute(
+            text(
+                "INSERT INTO organizations (id, name, organization_type, slug, "
+                "timezone) VALUES (:id, 'Other FD', 'fire_department', :slug, 'UTC')"
+            ),
+            {"id": foreign_org, "slug": f"oth-{foreign_org[:8]}"},
+        )
+        foreign = await _insert_position(db_session, foreign_org, "Trustee")
+
+        with pytest.raises(ValueError, match="Invalid position"):
+            await EventService(db_session).create_event(
+                _event_payload(
+                    "Leaky",
+                    department.start,
+                    is_restricted=True,
+                    audience_position_ids=[uuid.UUID(foreign)],
+                ),
+                department.org_id,
+                department.people["manager"],
+                defer_commit=True,
+            )
+
+    async def test_a_virtual_meeting_books_no_room(self, db_session, department):
+        with pytest.raises(ValueError, match="does not book a room"):
+            await EventService(db_session).create_event(
+                _event_payload(
+                    "Zoom board",
+                    department.start,
+                    attendance_mode="virtual",
+                    location="Room 2",
+                ),
+                department.org_id,
+                department.people["manager"],
+                defer_commit=True,
+            )
+
+    async def test_an_in_person_event_keeps_no_link(self, db_session, department):
+        event = await EventService(db_session).create_event(
+            _event_payload(
+                "Plain",
+                department.start,
+                virtual_meeting_url="https://meet.example.org/abc",
+            ),
+            department.org_id,
+            department.people["manager"],
+            defer_commit=True,
+        )
+
+        assert event.virtual_meeting_url is None
+
+    async def test_a_duplicate_keeps_positions_but_not_named_members(
+        self, db_session, department
+    ):
+        copy = await EventService(db_session).duplicate_event(
+            department.restricted_id, department.org_id, department.people["manager"]
+        )
+
+        rows = (
+            await db_session.execute(
+                select(EventAudienceEntry.kind, EventAudienceEntry.position_id).where(
+                    EventAudienceEntry.event_id == str(copy.id)
+                )
+            )
+        ).all()
+        assert copy.is_restricted is True
+        assert [tuple(r) for r in rows] == [
+            (AudienceEntryKind.POSITION.value, department.board)
+        ]
+
+
+class TestSeries:
+    async def test_every_occurrence_carries_the_audience(self, db_session, department):
+        events, error = await EventService(db_session).create_recurring_event(
+            {
+                "title": "Monthly board",
+                "event_type": "business_meeting",
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=2),
+                "recurrence_pattern": "weekly",
+                "recurrence_end_date": department.start + timedelta(days=20),
+                "is_restricted": True,
+                "audience_position_ids": [uuid.UUID(department.board)],
+            },
+            department.org_id,
+            department.people["manager"],
+        )
+
+        assert error is None
+        assert len(events) == 3
+        counts = (
+            await db_session.execute(
+                text(
+                    "SELECT COUNT(*) FROM event_audience_entries "
+                    "WHERE event_id IN :ids AND position_id = :p"
+                ).bindparams(bindparam("ids", expanding=True)),
+                {"ids": [str(e.id) for e in events], "p": department.board},
+            )
+        ).scalar()
+        assert counts == 3
+        outsider = _caller(department.org_id, department.people["outsider"])
+        assert "Monthly board" not in await _titles(db_session, outsider)
+
+    async def test_a_rolling_series_grows_with_its_positions_only(
+        self, db_session, department
+    ):
+        from app.services.scheduled_tasks import run_rolling_recurrence_extend
+
+        events, error = await EventService(db_session).create_recurring_event(
+            {
+                "title": "Weekly board",
+                "event_type": "business_meeting",
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=2),
+                "recurrence_pattern": "weekly",
+                "recurrence_end_date": department.start + timedelta(days=14),
+                "is_restricted": True,
+                "audience_position_ids": [uuid.UUID(department.board)],
+                "audience_added_member_ids": [uuid.UUID(department.people["guest"])],
+            },
+            department.org_id,
+            department.people["manager"],
+        )
+        assert error is None
+        parent_id = str(events[0].id)
+        await db_session.execute(
+            text("UPDATE events SET rolling_recurrence = 1 WHERE id = :id"),
+            {"id": parent_id},
+        )
+
+        await run_rolling_recurrence_extend(db_session)
+
+        grown = (
+            (
+                await db_session.execute(
+                    select(Event)
+                    .where(Event.recurrence_parent_id == parent_id)
+                    .where(Event.id.not_in([str(e.id) for e in events]))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert grown
+        assert {e.is_restricted for e in grown} == {True}
+        kinds = (
+            await db_session.execute(
+                select(EventAudienceEntry.kind, EventAudienceEntry.position_id).where(
+                    EventAudienceEntry.event_id == str(grown[0].id)
+                )
+            )
+        ).all()
+        assert [tuple(k) for k in kinds] == [
+            (AudienceEntryKind.POSITION.value, department.board)
+        ]
+
+
+class TestNeverLeavesTheDepartment:
+    async def test_not_on_the_public_calendar(self, db_session, department):
+        await db_session.execute(
+            text(
+                "UPDATE events SET event_type = 'public_education' "
+                "WHERE organization_id = :org"
+            ),
+            {"org": department.org_id},
+        )
+
+        titles = [
+            e.title for e in await upcoming_public_events(db_session, department.org_id)
+        ]
+
+        assert titles == [OPEN_DRILL]
+
+    async def test_a_room_conflict_names_it_only_to_a_manager(
+        self, db_session, department
+    ):
+        location_id = _uid()
+        await db_session.execute(
+            text(
+                "INSERT INTO locations (id, organization_id, name) "
+                "VALUES (:id, :org, 'Board room')"
+            ),
+            {"id": location_id, "org": department.org_id},
+        )
+        await db_session.execute(
+            text("UPDATE events SET location_id = :loc WHERE id = :id"),
+            {"loc": location_id, "id": department.restricted_id},
+        )
+        service = EventService(db_session)
+        clash = _event_payload(
+            "Clashing class", department.start, location_id=uuid.UUID(location_id)
+        )
+
+        with as_viewer(_caller(department.org_id, department.people["outsider"])):
+            with pytest.raises(ValueError, match="already booked") as outsider_error:
+                await service.create_event(
+                    clash, department.org_id, department.people["outsider"]
+                )
+        with as_viewer(
+            _caller(department.org_id, department.people["manager"], ["events.manage"])
+        ):
+            with pytest.raises(ValueError, match="already booked") as manager_error:
+                await service.create_event(
+                    clash, department.org_id, department.people["manager"]
+                )
+
+        assert PRIVATE_MEETING_TITLE in str(outsider_error.value)
+        assert BOARD_MEETING not in str(outsider_error.value)
+        assert BOARD_MEETING in str(manager_error.value)
+
+    async def test_not_on_the_room_tablet(self, db_session, department):
+        location_id = _uid()
+        await db_session.execute(
+            text(
+                "INSERT INTO locations (id, organization_id, name) "
+                "VALUES (:id, :org, 'Board room')"
+            ),
+            {"id": location_id, "org": department.org_id},
+        )
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        await db_session.execute(
+            text(
+                "UPDATE events SET location_id = :loc, start_datetime = :s, "
+                "end_datetime = :e WHERE organization_id = :org"
+            ),
+            {
+                "loc": location_id,
+                "s": now - timedelta(minutes=10),
+                "e": now + timedelta(hours=1),
+                "org": department.org_id,
+            },
+        )
+
+        current = await LocationService(
+            db_session
+        ).get_current_events_in_check_in_window(
+            location_id=uuid.UUID(location_id), organization_id=department.org_id
+        )
+
+        assert [e.title for e in current] == [OPEN_DRILL]
+
+    async def test_code_with_no_viewer_is_not_filtered(self, db_session, department):
+        rows = (
+            await db_session.execute(
+                select(Event.title).where(Event.organization_id == department.org_id)
+            )
+        ).scalars()
+
+        assert sorted(rows) == [BOARD_MEETING, OPEN_DRILL]

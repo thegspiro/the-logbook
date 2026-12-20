@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from sqlalchemy import JSON, Boolean, DateTime
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import ForeignKey, Index, Integer, String, Text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -64,6 +65,34 @@ class AttendeeVisibility(str, Enum):
 
     MANAGERS = "managers"
     MEMBERS = "members"
+
+
+class AttendanceMode(str, Enum):
+    """How members attend an event: in a room, by a meeting link, or both.
+
+    Stored as a string, not a MySQL ENUM, so a new mode is not a column
+    rewrite (the same reasoning as ``attendee_visibility``).
+    """
+
+    IN_PERSON = "in_person"
+    VIRTUAL = "virtual"
+    HYBRID = "hybrid"
+
+
+class AudienceEntryKind(str, Enum):
+    """What one ``event_audience_entries`` row grants or withdraws.
+
+    ``position``: every current holder of the position sees the event, read
+    live, so a newly elected officer gains the meetings and the outgoing one
+    loses them. ``member_added``: one named member sees this one date (a
+    member giving a program update). ``member_removed``: one named member is
+    kept out of this one date even though a position would admit them (a
+    recusal). See ``app/core/event_audience.py`` for the order these apply in.
+    """
+
+    POSITION = "position"
+    MEMBER_ADDED = "member_added"
+    MEMBER_REMOVED = "member_removed"
 
 
 class CheckInWindowType(str, Enum):
@@ -255,6 +284,26 @@ class Event(Base):
     # level later would rewrite the type of every event row already stored.
     attendee_visibility: Mapped[Optional[str]] = mapped_column(
         String(20), nullable=True
+    )
+
+    # Restricted audience (owner decisions, 2026-12-19). When true, only the
+    # audience in event_audience_entries, the organizers and event managers
+    # see the event; app/core/event_audience.py applies that to every read,
+    # and the event never reaches a public page, display, feed or external
+    # calendar. False on every row written before the column existed.
+    is_restricted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    # AttendanceMode. A virtual event books no room; its link is part of the
+    # event, so only those who see the event see it.
+    attendance_mode: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=AttendanceMode.IN_PERSON.value,
+        server_default=AttendanceMode.IN_PERSON.value,
+    )
+    virtual_meeting_url: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True
     )
 
     # Attendance settings
@@ -468,6 +517,12 @@ class Event(Base):
     template: Mapped[Optional["EventTemplate"]] = relationship(
         "EventTemplate", foreign_keys=[template_id]
     )
+    audience_entries: Mapped[list["EventAudienceEntry"]] = relationship(
+        "EventAudienceEntry",
+        back_populates="event",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
     __table_args__ = (
         Index("ix_events_organization_id", "organization_id"),
@@ -478,6 +533,59 @@ class Event(Base):
         Index("ix_events_recurrence_parent_id", "recurrence_parent_id"),
         Index("ix_events_organizer_id", "organizer_id"),
         Index("ix_events_alternate_organizer_id", "alternate_organizer_id"),
+    )
+
+
+class EventAudienceEntry(Base):
+    """One position, added member or removed member on a restricted event.
+
+    Every stored occurrence of a series carries its own rows, so a date's
+    named additions and removals belong to that date alone.
+    """
+
+    __tablename__ = "event_audience_entries"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    event_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("events.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    position_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("positions.id", ondelete="CASCADE"), nullable=True
+    )
+    user_id: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True
+    )
+    created_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    event: Mapped["Event"] = relationship("Event", back_populates="audience_entries")
+
+    __table_args__ = (
+        # A position row names a position and no member; a member row names a
+        # member and no position.
+        CheckConstraint(
+            "(kind = 'position' AND position_id IS NOT NULL AND user_id IS NULL)"
+            " OR (kind IN ('member_added', 'member_removed')"
+            " AND user_id IS NOT NULL AND position_id IS NULL)",
+            name="ck_event_audience_entries_kind",
+        ),
+        # Two keys, not one over all four columns: MySQL never treats NULLs as
+        # equal, so a single key would let duplicate rows through.
+        UniqueConstraint(
+            "event_id", "kind", "position_id", name="uq_event_audience_position"
+        ),
+        UniqueConstraint("event_id", "kind", "user_id", name="uq_event_audience_user"),
+        Index("ix_event_audience_entries_organization_id", "organization_id"),
+        Index("ix_event_audience_entries_position_id", "position_id"),
+        Index("ix_event_audience_entries_user_id", "user_id"),
     )
 
 

@@ -31,6 +31,7 @@ from loguru import logger
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.event_audience import conflict_titles
 from app.models.event import Event, EventRSVP
 from app.models.location import Location
 from app.models.training import (
@@ -336,7 +337,7 @@ class CourseCohortService:
                     for_booking=False,
                 )
                 if overlapping:
-                    titles = ", ".join(f'"{e.title}"' for e in overlapping[:3])
+                    titles = conflict_titles(overlapping)
                     class_warnings.append(f"Location already booked: {titles}")
 
             classes.append(

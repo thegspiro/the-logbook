@@ -8044,6 +8044,11 @@ ROLLING_OCCURRENCE_FIELDS = (
     # How early the series asks its volunteers to arrive, so an occurrence
     # generated later opens its signup sheet at the same arrival time.
     "volunteer_setup_minutes",
+    # A restricted series stays restricted on the dates it grows into; its
+    # positions follow in run_rolling_recurrence_extend.
+    "is_restricted",
+    "attendance_mode",
+    "virtual_meeting_url",
 )
 
 
@@ -8068,6 +8073,7 @@ async def run_rolling_recurrence_extend(db: AsyncSession) -> Dict[str, Any]:
     from dateutil.relativedelta import relativedelta
 
     from app.models.event import Event, EventType, RecurrencePattern
+    from app.services.event_audience_service import EventAudienceService
     from app.services.event_service import (
         EventService,
         rsvp_deadline_at,
@@ -8286,6 +8292,14 @@ async def run_rolling_recurrence_extend(db: AsyncSession) -> Dict[str, Any]:
                 )
                 db.add(child)
                 children.append(child)
+
+            # The latest occurrence's positions, not its named members: a
+            # member added or removed by name belongs to that one date.
+            if getattr(latest, "is_restricted", False):
+                await db.flush()
+                await EventAudienceService(db).copy_positions(
+                    latest.id, children, parent.organization_id
+                )
 
             # Idempotent across runs: only occurrences after the latest are
             # generated, these sessions commit with their events below, and

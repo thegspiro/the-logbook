@@ -13,6 +13,7 @@ from sqlalchemy import Select, and_, delete, func, literal_column, or_, select, 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.event_audience import INCLUDE_RESTRICTED, public_event_clause
 from app.core.utils import generate_display_code
 from app.models.apparatus import Apparatus, ApparatusLocationHistory
 from app.models.event import CheckInWindowType, Event, EventTemplate
@@ -531,6 +532,9 @@ class LocationService:
             .where(Event.organization_id == str(organization_id))
             .where(Event.is_cancelled.is_(False))
             .where(Event.is_draft.is_(False))
+            # Room tablets are in the hallway: a restricted meeting is never
+            # shown there, nor checked into by a badge tap at one.
+            .where(public_event_clause())
             .where(Event.start_datetime <= prefilter_horizon)
             .where(
                 or_(
@@ -629,6 +633,9 @@ class LocationService:
             query = query.where(Event.id.not_in([str(i) for i in exclude_event_ids]))
         if for_booking:
             query = query.with_for_update()
+        # A restricted meeting still holds its room; the caller masks its
+        # title with conflict_titles.
+        query = query.execution_options(**{INCLUDE_RESTRICTED: True})
 
         result = await self.db.execute(query)
         return list(result.scalars().all())

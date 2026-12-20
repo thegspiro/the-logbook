@@ -1,0 +1,206 @@
+"""Who may see a restricted event, applied to every read in a member's request.
+
+An event marked ``is_restricted`` is seen only by its audience (owner
+decisions, 2026-12-19, recorded in the restricted-audience events plan):
+
+1. anyone holding ``events.manage``, and the event's organizer or alternate
+   organizer, always;
+2. otherwise, a member removed from this date (``member_removed``) never;
+3. otherwise, a current holder of one of the event's positions (``position``);
+4. otherwise, a member added to this date by name (``member_added``).
+
+Everyone else gets nothing: the event is absent from lists, calendars, counts
+and joins, and a request for it by id finds no row, the same answer as for an
+event that does not exist.
+
+**Why a session-wide filter and not a clause at each query.** About fifty
+modules select from ``events``. A restricted event that one of them forgets to
+filter is a board meeting on a member's dashboard, and nothing would notice.
+So the rule is attached once, as ``with_loader_criteria`` on every ORM
+statement a member's session executes: a query nobody touched is filtered by
+default, and a read that must see past the audience (a busy block for a booked
+room, the conflict check, a member's own attendance history) says so with
+``execution_options(include_restricted_events=True)``. Failing closed is the
+only safe direction for a visibility rule.
+
+The viewer is a context variable set by ``get_current_user``. An MCP connection
+sets one in ``bind_principal``. Code that runs with no viewer (scheduled
+tasks, webhooks, the public pages) is not filtered here; the public and outbound readers apply ``public_event_clause`` themselves
+so a restricted event never leaves the department.
+"""
+
+from __future__ import annotations
+
+import contextvars
+from typing import Any, Optional
+
+from sqlalchemy import ColumnElement, and_, event, exists, or_
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
+
+from app.models.event import AudienceEntryKind, Event, EventAudienceEntry
+from app.models.user import user_positions
+
+EVENT_MANAGER_PERMISSION = "events.manage"
+#: Execution option that lets one statement see past the audience rule.
+INCLUDE_RESTRICTED = "include_restricted_events"
+
+
+class EventViewer:
+    """The member whose request is running, as the audience rule needs them.
+
+    Whether they manage events is worked out the first time a statement asks,
+    not when the request authenticates: most requests never read an event.
+    """
+
+    __slots__ = ("user_id", "_sees_all", "_user")
+
+    def __init__(
+        self, user_id: str, sees_all: Optional[bool] = None, user: Any = None
+    ) -> None:
+        self.user_id = user_id
+        self._sees_all = sees_all
+        self._user = user
+
+    @property
+    def sees_all(self) -> bool:
+        if self._sees_all is None:
+            # Imported here: app.api.dependencies imports this module.
+            from app.api.dependencies import user_has_permission
+
+            self._sees_all = bool(
+                user_has_permission(self._user, EVENT_MANAGER_PERMISSION)
+            )
+        return self._sees_all
+
+
+_viewer: contextvars.ContextVar[Optional[EventViewer]] = contextvars.ContextVar(
+    "event_audience_viewer", default=None
+)
+
+
+def viewer_for(user: Any) -> EventViewer:
+    """The ``EventViewer`` for a loaded ``User``."""
+    return EventViewer(user_id=str(user.id), user=user)
+
+
+def set_event_viewer(user: Any) -> contextvars.Token[Optional[EventViewer]]:
+    """Apply the audience rule for *user* to the rest of this request."""
+    return set_viewer(viewer_for(user))
+
+
+def set_viewer(viewer: EventViewer) -> contextvars.Token[Optional[EventViewer]]:
+    return _viewer.set(viewer)
+
+
+def reset_event_viewer(token: contextvars.Token[Optional[EventViewer]]) -> None:
+    _viewer.reset(token)
+
+
+def audience_clause(entity: Any, user_id: str) -> ColumnElement[bool]:
+    """``entity`` (``Event`` or an alias of it) is visible to ``user_id``.
+
+    Mirrors the numbered order in the module docstring; event managers never
+    reach this clause.
+    """
+    entries = EventAudienceEntry
+    removed = exists().where(
+        entries.event_id == entity.id,
+        entries.kind == AudienceEntryKind.MEMBER_REMOVED.value,
+        entries.user_id == user_id,
+    )
+    added = exists().where(
+        entries.event_id == entity.id,
+        entries.kind == AudienceEntryKind.MEMBER_ADDED.value,
+        entries.user_id == user_id,
+    )
+    by_position = exists().where(
+        entries.event_id == entity.id,
+        entries.kind == AudienceEntryKind.POSITION.value,
+        entries.position_id == user_positions.c.position_id,
+        user_positions.c.user_id == user_id,
+    )
+    return or_(
+        entity.is_restricted.is_(False),
+        entity.organizer_id == user_id,
+        entity.alternate_organizer_id == user_id,
+        and_(~removed, or_(by_position, added)),
+    )
+
+
+def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:
+    """Keep restricted events off every anonymous or outbound reader: the
+    public calendar and site, the lobby display, iCal feeds and calendar sync.
+    """
+    unrestricted: ColumnElement[bool] = entity.is_restricted.is_(False)
+    return unrestricted
+
+
+def audience_fields(evt: Any) -> dict[str, list[str]]:
+    """The audience lists of ``evt`` for a response, or nothing when they
+    were not loaded: reading an unloaded relationship in async code raises.
+    """
+    if "audience_entries" in sa_inspect(evt).unloaded:
+        return {}
+    by_kind: dict[str, list[str]] = {k.value: [] for k in AudienceEntryKind}
+    for entry in evt.audience_entries:
+        ref = (
+            entry.position_id
+            if entry.kind == AudienceEntryKind.POSITION.value
+            else entry.user_id
+        )
+        if ref is not None:
+            by_kind.setdefault(entry.kind, []).append(str(ref))
+    return {
+        "audience_position_ids": by_kind[AudienceEntryKind.POSITION.value],
+        "audience_added_member_ids": by_kind[AudienceEntryKind.MEMBER_ADDED.value],
+        "audience_removed_member_ids": by_kind[AudienceEntryKind.MEMBER_REMOVED.value],
+    }
+
+
+#: What a member outside the audience is told a restricted booking is.
+PRIVATE_MEETING_TITLE = "Private meeting"
+
+
+def booking_title(evt: Any) -> str:
+    """The title to show for ``evt`` where it was loaded past the rule, such
+    as a room conflict: outsiders learn only that the room is taken.
+
+    A viewer who is not an event manager sees "Private meeting" for every
+    restricted event, their own included; the alternative is a query per
+    conflict for a message an organizer can read in their own calendar.
+    """
+    viewer = _viewer.get()
+    if not getattr(evt, "is_restricted", False):
+        return str(evt.title)
+    if viewer is not None and viewer.sees_all:
+        return str(evt.title)
+    return PRIVATE_MEETING_TITLE
+
+
+#: A room-conflict message names at most this many events.
+_CONFLICTS_SHOWN = 3
+
+
+def conflict_titles(events: Any) -> str:
+    """``"A", "B"`` for a room-conflict message, restricted titles masked."""
+    return ", ".join(f'"{booking_title(e)}"' for e in list(events)[:_CONFLICTS_SHOWN])
+
+
+@event.listens_for(Session, "do_orm_execute")
+def _apply_audience_rule(state: ORMExecuteState) -> None:
+    if not (state.is_select or state.is_update or state.is_delete):
+        return
+    if state.execution_options.get(INCLUDE_RESTRICTED, False):
+        return
+    viewer = _viewer.get()
+    if viewer is None or viewer.sees_all:
+        return
+    user_id = viewer.user_id
+    state.statement = state.statement.options(
+        with_loader_criteria(
+            Event,
+            lambda cls: audience_clause(cls, user_id),
+            include_aliases=True,
+        )
+    )
