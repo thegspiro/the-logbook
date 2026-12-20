@@ -2945,6 +2945,9 @@ Voiding either record anywhere else also takes the pair off the list.
 
 ### Choosing the Course _(2026-11-11)_
 
+<!-- video: 8fv-choosing-the-course-vertical.mp4 -->
+<!-- /video -->
+
 The course is optional. On **Training Info**, under **Course**, choose one of
 three:
 
@@ -7989,6 +7992,9 @@ has a target, and the PDF prints them the same way.
 ![Two goals with target dates and the Add a goal button](./images/02-165-evaluation-goals-list.png)
 
 ### Figures on the form _(2026-11-14)_
+
+<!-- video: 8fw-figures-on-the-form-vertical.mp4 -->
+<!-- /video -->
 
 When you build a template, an item's **Data shown with this item** list is
 grouped by area: Training, Business meetings, Events, Shifts, Calls,

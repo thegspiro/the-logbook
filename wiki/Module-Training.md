@@ -597,6 +597,9 @@ server-computed `can_remove`; see
 <!-- video: 16-training-03-links.mp4 -->
 <!-- /video -->
 
+<!-- video: 8fv-choosing-the-course-vertical.mp4 -->
+<!-- /video -->
+
 **Event attendance is the source of training credit.** A Training event's
 Finalize Attendance writes each attendee's training record itself, crediting
 the times set with Edit Times, else the measured check-out, else check-in to the

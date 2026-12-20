@@ -11061,3 +11061,185 @@ False there). The planned "Write how they went" was heard as "Despite how
 they went" in the full render, so the line says "Note". Invented names
 throughout; no QR code, phone number or URL is on screen. Narration runs
 about 47 seconds; the short runs 52 with the end card.]**
+
+---
+
+## SHORT 8FV: Let the Course Fill In the Session
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "Choosing the Course"
+(2026-11-11), Training)
+**Audience:** Training officers and event managers who set up training
+sessions
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The training-event form on **Training Info**, under
+**Course**: **No course yet (filed under the event title)** selected, its
+note naming the event's title, then **From the Course Library** and
+**One-off course name (not added to the Course Library)**.]**
+
+> "On the Training Info step, under Course, there are three choices. No
+> course yet is the default."
+
+**[0:07 — SCREEN: Tap **From the Course Library**; the **Course** list
+appears under it; pick **CPR-HCP - CPR/AED Renewal**.]**
+
+> "Choose From the Course Library, then pick the course from the list."
+
+**[0:11 — SCREEN: The course's card: its name, description, and "Code:
+CPR-HCP · Type: Certification · Credits: 4h · Expires: 24 months ·
+Instructor: Morgan Ellery · Max participants: 12", then "Type, hours,
+instructor and expiry are filled from the course; change them below."]**
+
+> "A card shows what the course brought with it: its code, type, credit
+> hours, expiry and instructor."
+
+**[0:18 — SCREEN: **Training Type** Certification ("From the course; you can
+change it."), **Lead Instructor** Morgan Ellery (Captain) ("From the
+course."), **Credit Hours** 4 ("From the course (4 hours)."). The course was
+saved with a duration and no credit hours.]**
+
+> "Below, the training type, lead instructor and credit hours are filled in,
+> and you can change them. A course saved with only a duration counts as that
+> many hours."
+
+**[0:28 — SCREEN: **This training issues a certification** ticked, and
+**Expiration (months)** 24, "From the course."]**
+
+> "The course expires, so this training issues a certification, good for
+> twenty four months."
+
+**[0:34 — SCREEN: **Next** to **Settings**: under **RSVP**, **Max
+Attendees** 12, "From the course. Leave blank for unlimited."]**
+
+> "On the Settings step, the maximum attendees came from the course too."
+
+**[0:38 — SCREEN: **Next** to **Review**: **Training Details** reads
+**Course** "CPR-HCP - CPR/AED Renewal (Course Library)" and Credit Hours "4
+hours (from the course)"; tap **Create Event**.]**
+
+> "Review names the course. Tap the Create Event button."
+
+**[0:45 — SCREEN: The event page, its **Training details** card: **Course**
+CPR-HCP - CPR/AED Renewal, Certification, Morgan Ellery, 4 hours, expires
+after 24 months.]**
+
+> "The event's training details name the course, so members' records are
+> filed under it."
+
+**Production:** new footage. Needs **events.manage** and a Course Library
+course with an instructor who is a current member, an expiry and a maximum
+number of participants. The fill is `applyLibraryCourse` in
+`frontend/src/components/training-event/trainingDetailsModel.ts` (credit
+hours are the course's credit hours, else its duration); the event's
+maximum attendees come from `pickCourse` in `TrainingEventWizard.tsx`; the
+backend files the session under the course in `build_session_for_event`
+(`backend/app/services/training_session_service.py`).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fv-choosing-the-course`). The
+form is opened from Events Administration → **Create Event** with the type
+set to **Training**, so its last button reads **Create Event**; the same
+form under Training Administration's **Create Session** reads **Create
+Training Session**. Event Details (title "CPR Renewal Night", a Thursday 6–10
+PM, Station 1 Meeting Hall) is filled before the recording starts, so the
+short opens on Training Info. The course, CPR-HCP - CPR/AED Renewal, was saved
+with a 4-hour duration and no credit hours, to show the duration standing in
+for them. The capture asserts the one write, `POST /events`, carries
+`max_attendees` 12 and `training_details` of exactly `course_id`, type
+`certification`, `credit_hours` 4, the instructor's name and member id,
+`issues_certification` true with `expiration_months` 24, the completion
+defaults and no attendance links. The planned "You can still change any of
+it" moved into the fields line to keep the short near 50 seconds. Invented
+names throughout; no QR code, phone number or URL is on screen. Narration
+runs about 50 seconds; the short runs 54 with the end card.]**
+
+---
+
+## SHORT 8FW: Figures on the Form
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Figures on the form"
+(2026-11-14, with its 2026-11-20 and 2026-11-21 updates), Member Performance
+Evaluations)
+**Audience:** Training officers and chiefs building evaluation templates
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on the template builder's **Sections & items**
+tab, the item **Meeting attendance**; scroll down to **Data shown with this
+item**, reading **None**.]**
+
+> "Building an evaluation form? Any item can show a figure from the member's
+> record. You pick it under Data shown with this item."
+
+**[0:07 — SCREEN: The list open: **None**, then **Training** and its figures,
+**Business meetings**, **Events**, **Shifts**, **Calls**.]**
+
+> "The list is grouped by area: Training, Business meetings, Events, Shifts,
+> Calls, and on down to Membership."
+
+**[0:14 — SCREEN: The **Shifts** and **Calls** groups, every figure in them
+ending "(turned off)".]**
+
+> "Scheduling is turned off here, so its figures are marked turned off. They
+> may have nothing to measure."
+
+**[0:21 — SCREEN: Tap **Business meeting attendance**. Under the list:
+"Business meetings attended out of those held.", then **Scoring rule** and
+**Add band**.]**
+
+> "Pick Business meeting attendance. Under the list, it says what it counts:
+> business meetings attended out of those held."
+
+**[0:28 — SCREEN: Tap **Save draft**; "Draft saved".]**
+
+> "Save the draft. Each evaluation drafted on the published form carries the
+> figure."
+
+**[0:36 — SCREEN: A member's evaluation on that form, the evaluator's
+**Participation** section: under **Meeting attendance**, "Business meeting
+attendance: 75% (6 of 8 meetings attended)" above the rating.]**
+
+> "On the evaluation, the figure sits above the rating, with the counts behind
+> it: 75 percent, 6 of 8 meetings attended."
+
+**Production:** new footage, the template builder (`ItemEditor.tsx`, with
+`groupDataSources` in `utils/evaluationTemplate.ts`) and the evaluator's form
+(`EvaluationForm.tsx`, `formatFigure` and `figureDetail` in
+`utils/evaluationRecord.ts`). Needs **evaluations.configure** for the builder
+and **evaluations.conduct** for the evaluation. The list's groups follow the
+catalog's modules (`DATA_SOURCES` in
+`backend/app/services/evaluation_data_sources.py`); "(turned off)" comes from
+the catalog's `unavailable_reason`, set by
+`EvaluationTemplateService._unavailable_sources` when the Training or
+Scheduling module or call tracking is off (the call figures need Scheduling as
+well). The figure is `_meeting_attendance` (the voting check's
+`tally_attendance`), and its counts are worded the same way on screen and by
+the PDF's `figure_detail`. A department with Scheduling off; the Annual Member
+Evaluation draft with one section, **Participation** (**Meeting attendance**
+and **Teamwork**, 50% each); Sam Whitlock at six of eight business meetings.
+Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fw-figures-on-the-form`). A
+recording never shows the browser's own dropdown, so for the list shots the
+capture gives the select a row count and it draws in place, as a list box with
+the real options and group headings, much as a phone's picker lists them;
+**Business meeting attendance** is tapped in that list and the select then
+closes back to one line. The catalog on screen is the backend's own
+`data_sources`, run by the short's `figures_backend.py` under these settings
+(Scheduling off, call tracking detailed), so every "(turned off)" is the
+service's decision: the five Shifts figures and the two Calls figures. The
+figure is `tally_attendance` over eight invented meetings, stored by
+`build_snapshot`, and the capture asserts the screen's "(6 of 8 meetings
+attended)" matches the PDF's `figure_detail`. Every served body is validated
+against its schema (`DataSourceResponse`, `EvaluationTemplateDetail`,
+`EvaluationDetail`), and the one write, `PUT
+/evaluations/templates/tpl-annual/draft`, is asserted to be the loaded draft
+with exactly `data_block: {source: "events.meeting_attendance_pct",
+scoring_rule: null}` added to **Meeting attendance**, and to pass the publish
+checks. Publishing and drafting are not shown: the evaluation is cut to
+directly, on the form as published with the figure. At the phone's width the
+longest "(turned off)" rows and the **Evaluation tool** box are cut short at
+the right edge. Not shown: a scoring rule and its "No rating is suggested for
+values …" warning, the "(turned off)" warning under a chosen figure, and the
+PDF. Invented names throughout; no QR code, phone number or URL is on screen.
+Narration runs about 45 seconds; the short runs 50 with the end card.]**

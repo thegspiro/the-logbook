@@ -3388,6 +3388,26 @@
       "heading": "## The last review"
     }
   ],
+  "8fv-choosing-the-course": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Choosing the Course _(2026-11-11)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training Sessions & Attendance Credit"
+    }
+  ],
+  "8fw-figures-on-the-form": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Figures on the form _(2026-11-14)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "#### Figures on the form"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

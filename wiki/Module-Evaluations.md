@@ -175,7 +175,12 @@ more than one. Goals written before then were one block of text: an
 unsubmitted part opens it as **Goal 1**, and a submitted part keeps it as
 signed and is read as one goal.
 
-**Figures.** An item can show one of the member's figures beside it, and you
+#### Figures on the form
+
+<!-- video: 8fw-figures-on-the-form-vertical.mp4 -->
+<!-- /video -->
+
+An item can show one of the member's figures beside it, and you
 can set score bands so the figure suggests a rating (for example, under 10
 training hours suggests level 2). An evaluator who rates differently from the
 suggestion must say why. _(2026-12-07)_ Beside **Suggested:**
@@ -187,15 +192,15 @@ the suggestion the evaluator also sees every band of the rule, lowest first,
 each with the rating it gives and the one the figure fell in highlighted, so
 they can see what a different figure would have suggested. The preview PDF
 prints the same list as **The form's scoring**. An evaluation whose figures
-were taken before this date shows the list once its figures are updated. The figures available are training hours, training
-requirements met, training session attendance, business meeting attendance,
-events attended, shift hours, shifts worked, shift performance rating, calls
-responded to, call response rate (reads "not available" when call tracking is off),
-administrative hours, skills tests passed, certifications held, and positions
-held.
+were taken before this date shows the list once its figures are updated.
 
-_Updated 2026-11-14._ The list is grouped by area (Training, Business
-meetings, Events, Shifts, Calls, Administrative hours, Membership) and also
+The figures available are listed by area: Training, Business meetings,
+Events, Shifts, Calls, Administrative hours, Apparatus & equipment,
+Inventory and Membership. A figure whose module is off is marked "(turned
+off)" (the call figures also need Scheduling), and the call response rate
+reads "not available" when call tracking is off.
+
+_Updated 2026-11-14._ The list is grouped by area and also
 offers waiver requests for training sessions and business meetings (shown,
 never scored; a request's line ends "attachment on file" when at least one
 document was on file when the figures were taken, and says nothing else about

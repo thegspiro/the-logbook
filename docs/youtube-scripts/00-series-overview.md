@@ -315,6 +315,8 @@ services.
 | 8fs | The Trucks and Days That Made Us                                                       | Standalone    |
 | 8ft | Attend 60% of the Drills                                                               | Standalone    |
 | 8fu | See Last Year's Review While You Write This One                                        | Standalone    |
+| 8fv | Let the Course Fill In the Session                                                     | Standalone    |
+| 8fw | Figures on the Form                                                                    | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
