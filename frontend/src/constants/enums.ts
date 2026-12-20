@@ -220,6 +220,27 @@ export function isActiveAccount(status: string | null | undefined): boolean {
   return !!status && (ACTIVE_ACCOUNT_STATUSES as readonly string[]).includes(status);
 }
 
+/**
+ * Statuses of somebody still in the department, whether or not they can take
+ * part today. Mirrors `CURRENT_MEMBER_STATUSES` in `backend/app/models/user.py`:
+ * dropped, retired and archived members have left (owner decision,
+ * 2026-12-20), so they are not counted in a roster's total and a member
+ * without members.manage is never sent them.
+ */
+export const CURRENT_MEMBER_STATUSES: readonly UserStatus[] = [
+  ...ACTIVE_ACCOUNT_STATUSES,
+  UserStatus.INACTIVE,
+  UserStatus.LEAVE,
+  UserStatus.SUSPENDED,
+];
+
+export function isCurrentMember(status: string | null | undefined): boolean {
+  return !!status && (CURRENT_MEMBER_STATUSES as readonly string[]).includes(status);
+}
+
+/** Dropped, voluntarily or not: the members only membership managers see. */
+export const DROPPED_STATUSES: readonly UserStatus[] = [UserStatus.DROPPED_VOLUNTARY, UserStatus.DROPPED_INVOLUNTARY];
+
 /** Statuses in which a member is away from the department (time not counted as service). */
 export const SEPARATED_STATUSES: readonly UserStatus[] = [
   UserStatus.DROPPED_VOLUNTARY,

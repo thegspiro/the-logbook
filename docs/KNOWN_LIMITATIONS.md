@@ -12352,7 +12352,11 @@ members too.
 **The decision:** which definition of "total" is authoritative, and whether the
 roster gets a Dropped tile or filter.
 
-✅ **Owner decision 2026-12-15: the member total is everyone not archived, on both the roster and the dashboard,** and the roster gets a Dropped tile and filter. Recorded, not yet built.
+~~Owner decision 2026-12-15: the member total is everyone not archived, on both the roster and the dashboard, and the roster gets a Dropped tile and filter.~~ Replaced by the decision below.
+
+✅ **Owner decision 2026-12-20: the member total counts current members only — active, probationary, on leave, inactive and suspended — on both the roster and the dashboard.** Dropped, retired (a life member who has died) and archived members have left the department. The roster opens on current members; a member with `members.manage` finds the others under the Dropped, Retired, Archived and All Statuses filters and in a Former tile (dropped plus retired). Nobody else is offered them: the member directory (`GET /users/directory`) lists current members only. Built: `CURRENT_MEMBER_STATUSES` in `app/models/user.py`, mirrored by `isCurrentMember()` in `constants/enums.ts`.
+
+`GET /users`, which `members.view` also opens, still lists every member for the pickers and name lookups that read it, dropped members included; the Members page serves a member without `members.manage` from the directory instead.
 
 ## Finance — Decisions From App Review B20 Pass 6 (2026-11-26)
 

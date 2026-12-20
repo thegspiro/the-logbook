@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.user import User, UserStatus
+from app.models.user import CURRENT_MEMBER_STATUSES, User
 from app.schemas.user import (
     MemberDirectoryEntry,
     UserListResponse,
@@ -103,15 +103,16 @@ class UserService:
         directory is by definition the view of somebody who does not
         administer these records.
 
-        Archived (departed) members are left out (W15-4): a former member is
-        not somebody a member looks up, and the coordinators who manage their
+        Only current members are listed: dropped, retired and archived members
+        are left out (W15-4; owner decision 2026-12-20). A former member is not
+        somebody a member looks up, and the coordinators who manage their
         records see them on the management roster (``GET /users``).
         """
         result = await self.db.execute(
             select(User)
             .where(User.organization_id == str(organization_id))
             .where(User.deleted_at.is_(None))
-            .where(User.status != UserStatus.ARCHIVED)
+            .where(User.status.in_(CURRENT_MEMBER_STATUSES))
             .order_by(User.last_name, User.first_name)
         )
         entries = []

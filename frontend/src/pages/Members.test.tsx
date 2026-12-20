@@ -14,7 +14,7 @@
  * the member twice.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -125,6 +125,10 @@ const ROSTER: User[] = [
     hire_date: '2015-01-05',
   }),
 ];
+
+// The roster keeps today's filter choices in localStorage, so one test's
+// choice would otherwise open the next test's roster.
+beforeEach(() => localStorage.clear());
 
 /** The desktop table — the surface every column assertion targets. */
 function table(): HTMLElement {
@@ -373,7 +377,7 @@ describe('Members roster — regular member (no members.manage)', () => {
     const user = userEvent.setup();
     await renderRoster();
 
-    await user.selectOptions(screen.getByRole('combobox', { name: /filter by status/i }), 'retired');
+    await user.selectOptions(screen.getByRole('combobox', { name: /filter by status/i }), 'leave');
 
     // Feedback on the filter they chose, without the create prompt.
     expect(await screen.findByText('No Members Found')).toBeInTheDocument();
@@ -614,6 +618,210 @@ describe('Members roster — archived members', () => {
       expect(within(filter).queryByRole('option', { name: 'All Current' })).not.toBeInTheDocument();
       expect(screen.queryByLabelText('Reactivate Casey Former')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('Members roster — dropped and retired members', () => {
+  // Owner decision, 2026-12-20: dropped and retired members have left the
+  // department. A coordinator finds them only by asking for them; nobody
+  // else is offered them, and no total counts them.
+  const DROPPED = makeMember({
+    id: 'u4',
+    username: 'dgone',
+    email: 'd.gone@example.org',
+    first_name: 'Dale',
+    last_name: 'Dropped',
+    membership_number: '044',
+    status: UserStatus.DROPPED_VOLUNTARY,
+  });
+  const DROPPED_INVOLUNTARY = makeMember({
+    id: 'u5',
+    username: 'eremoved',
+    email: 'e.removed@example.org',
+    first_name: 'Erin',
+    last_name: 'Removed',
+    membership_number: '055',
+    status: UserStatus.DROPPED_INVOLUNTARY,
+  });
+  const RETIRED = makeMember({
+    id: 'u6',
+    username: 'flife',
+    email: 'f.life@example.org',
+    first_name: 'Frank',
+    last_name: 'Lifer',
+    membership_number: '066',
+    status: UserStatus.RETIRED,
+  });
+  const ON_LEAVE = makeMember({
+    id: 'u7',
+    username: 'gaway',
+    email: 'g.away@example.org',
+    first_name: 'Gale',
+    last_name: 'Away',
+    membership_number: '077',
+    status: UserStatus.LEAVE,
+  });
+
+  const renderAt = (url: string) =>
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <ConfirmProvider>
+          <Members />
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+
+  function tile(label: string, value: number): HTMLElement {
+    // The card is a label and a number in one box; match the box whole.
+    return screen.getByText((_, element) => element?.tagName === 'DIV' && element.textContent === `${label}${value}`);
+  }
+
+  describe('as a membership coordinator (members.manage)', () => {
+    beforeEach(() => {
+      installDefaults(['members.manage', 'users.create']);
+      mockRoster.mockResolvedValue([...ROSTER, DROPPED, DROPPED_INVOLUNTARY, RETIRED, ON_LEAVE]);
+    });
+
+    it('leaves dropped and retired members out of the opening list and the total', async () => {
+      await renderRoster();
+
+      expect(within(table()).getByText('Gale Away')).toBeInTheDocument();
+      expect(within(table()).queryByText('Dale Dropped')).not.toBeInTheDocument();
+      expect(within(table()).queryByText('Erin Removed')).not.toBeInTheDocument();
+      expect(within(table()).queryByText('Frank Lifer')).not.toBeInTheDocument();
+      expect(tile('Total Members', ROSTER.length + 1)).toBeInTheDocument();
+      expect(tile('Former', 3)).toBeInTheDocument();
+    });
+
+    it('offers a Dropped filter that lists both kinds of dropped member', async () => {
+      const user = userEvent.setup();
+      await renderRoster();
+
+      await user.selectOptions(screen.getByLabelText('Filter by status'), 'dropped');
+
+      expect(await within(table()).findByText('Dale Dropped')).toBeInTheDocument();
+      expect(within(table()).getByText('Erin Removed')).toBeInTheDocument();
+      expect(within(table()).queryByText('Frank Lifer')).not.toBeInTheDocument();
+      expect(within(table()).queryByText('Laura Adams')).not.toBeInTheDocument();
+    });
+
+    it('opens on Dropped from a ?status=dropped link', async () => {
+      renderAt('/members?status=dropped');
+
+      expect(await within(await screen.findByRole('table')).findByText('Dale Dropped')).toBeInTheDocument();
+      expect(screen.getByLabelText('Filter by status')).toHaveValue('dropped');
+    });
+  });
+
+  describe('as a regular member (no members.manage)', () => {
+    beforeEach(() => installDefaults([]));
+
+    it('offers neither the Dropped nor the Retired filter, nor the Former tile', async () => {
+      await renderRoster();
+
+      const filter = screen.getByLabelText('Filter by status');
+      expect(within(filter).queryByRole('option', { name: 'Dropped' })).not.toBeInTheDocument();
+      expect(within(filter).queryByRole('option', { name: 'Retired' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Former')).not.toBeInTheDocument();
+    });
+
+    it('ignores a ?status=dropped link and opens on Active', async () => {
+      renderAt('/members?status=dropped');
+
+      await screen.findByRole('table');
+      expect(screen.getByLabelText('Filter by status')).toHaveValue('active');
+    });
+  });
+});
+
+describe('Members roster — filter choices kept for the day', () => {
+  // Owner request, 2026-12-20: coming back to the roster reopens it on the
+  // filters chosen earlier that day; the next day it opens on its defaults.
+  const DROPPED = makeMember({
+    id: 'u4',
+    username: 'dgone',
+    email: 'd.gone@example.org',
+    first_name: 'Dale',
+    last_name: 'Dropped',
+    status: UserStatus.DROPPED_VOLUNTARY,
+  });
+
+  beforeEach(() => {
+    installDefaults(['members.manage']);
+    mockRoster.mockResolvedValue([...ROSTER, DROPPED]);
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  const openRoster = async (url = '/members') => {
+    const view = render(
+      <MemoryRouter initialEntries={[url]}>
+        <ConfirmProvider>
+          <Members />
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+    await screen.findByRole('table');
+    return view;
+  };
+
+  it('reopens on the filters chosen earlier today, but not on the search', async () => {
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'dropped');
+    await user.type(screen.getByLabelText(/search by name/i), 'Dale');
+    first.unmount();
+
+    await openRoster();
+
+    expect(screen.getByLabelText('Filter by status')).toHaveValue('dropped');
+    expect(screen.getByLabelText(/search by name/i)).toHaveValue('');
+    expect(await within(table()).findByText('Dale Dropped')).toBeInTheDocument();
+    expect(within(table()).queryByText('Laura Adams')).not.toBeInTheDocument();
+  });
+
+  it('opens on the defaults the next day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T20:00:00Z'));
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'dropped');
+    first.unmount();
+    // Remembered, so what follows tests the reason it is not used.
+    expect(localStorage.getItem('members_roster_filters')).toContain('"status":"dropped"');
+
+    // 9 AM the next morning in the department's time zone (America/New_York).
+    vi.setSystemTime(new Date('2026-12-21T14:00:00Z'));
+    await openRoster();
+
+    expect(screen.getByLabelText('Filter by status')).toHaveValue('current');
+  });
+
+  it('lets a link to a status win over the remembered choice', async () => {
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'dropped');
+    first.unmount();
+    // Remembered, so what follows tests the reason it is not used.
+    expect(localStorage.getItem('members_roster_filters')).toContain('"status":"dropped"');
+
+    await openRoster('/members?status=active');
+
+    expect(screen.getByLabelText('Filter by status')).toHaveValue('active');
+  });
+
+  it('does not reopen on a choice this viewer is no longer offered', async () => {
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'dropped');
+    first.unmount();
+    // Remembered, so what follows tests the reason it is not used.
+    expect(localStorage.getItem('members_roster_filters')).toContain('"status":"dropped"');
+
+    installDefaults([]);
+    await openRoster();
+
+    expect(screen.getByLabelText('Filter by status')).toHaveValue('active');
   });
 });
 
