@@ -5,11 +5,12 @@
  * election features, test ballots, and security posture.
  * Requires `elections.manage` permission.
  *
- * Voter Eligibility holds the department's defaults, as one set for regular
- * business meetings and, optionally, a second for the annual meeting. Each
- * has a reader: the election-wide rules and position voter types are copied
+ * Voter Eligibility holds the department's defaults: one set for regular
+ * business meetings and, optionally, one each for the annual meeting, a
+ * bylaws amendment and a special meeting (a kind without its own uses the
+ * regular set). Each has a reader: the election-wide rules and position voter types are copied
  * onto an election when it is created (backend `create_election`, choosing
- * the set by the election's meeting kind), and the ballot-item defaults seed
+ * the set by the election's kind of vote), and the ballot-item defaults seed
  * new items in the ballot builder. Nothing here changes an election that
  * already exists.
  *
