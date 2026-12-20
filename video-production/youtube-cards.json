@@ -94,13 +94,15 @@
       "title": "Who Can Vote"
     },
     "12-elections-04-voting": {
-      "title": "How Members Vote"
+      "title": "How Members Vote",
+      "shot": "ballot"
     },
     "12-elections-05-proxy-monitor": {
       "title": "Proxy Voting"
     },
     "12-elections-06-results": {
-      "title": "Closing & Results"
+      "title": "Closing & Results",
+      "shot": "summary"
     },
     "6-member-07-profile": {
       "title": "Your Profile & Settings"
