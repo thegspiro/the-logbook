@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { CDPSession, Locator, Page } from '@playwright/test';
@@ -444,12 +444,16 @@ export async function recordShots(
   const out = buildDir(shortId);
   const framesDir = join(out, 'frames');
   const stillsDir = join(out, 'stills');
+  // Stills are taken into a fresh directory and replace the previous set only
+  // once the capture finishes. A still is named by its shot's position, so
+  // writing over the old set would leave a moved shot's old still beside its
+  // new one; and a capture that stops part-way must not cost the stills of the
+  // render that is still current, which the thumbnail is drawn from.
+  const nextStillsDir = join(out, 'stills.next');
   rmSync(framesDir, { recursive: true, force: true });
   mkdirSync(framesDir, { recursive: true });
-  // A still is named by its shot's position, so a shot that moves would leave
-  // its old still beside the new one, and the thumbnail could show the old.
-  rmSync(stillsDir, { recursive: true, force: true });
-  mkdirSync(stillsDir, { recursive: true });
+  rmSync(nextStillsDir, { recursive: true, force: true });
+  mkdirSync(nextStillsDir, { recursive: true });
   const durations = JSON.parse(readFileSync(join(out, 'audio', 'durations.json'), 'utf8')) as Record<string, number>;
 
   // Frames arrive only when the screen changes; each carries its own
@@ -492,7 +496,7 @@ export async function recordShots(
     // screencast sends frames at that size too, and the compositor drew each
     // one as the page shrunk into a corner on black.
     await offCamera(async () => {
-      await page.screenshot({ path: join(stillsDir, `${index}-${id}.png`), scale: 'css' });
+      await page.screenshot({ path: join(nextStillsDir, `${index}-${id}.png`), scale: 'css' });
     });
     const hold = (durations[id] ?? 0) + GAP - (Date.now() - t0) / 1000;
     if (hold > 0) await page.waitForTimeout(hold * 1000);
@@ -502,9 +506,16 @@ export async function recordShots(
 
   try {
     await run(shot);
+  } catch (err) {
+    // With no earlier set to protect, the partial stills are still worth keeping.
+    if (existsSync(stillsDir)) rmSync(nextStillsDir, { recursive: true, force: true });
+    else renameSync(nextStillsDir, stillsDir);
+    throw err;
   } finally {
     screencast = null;
   }
+  rmSync(stillsDir, { recursive: true, force: true });
+  renameSync(nextStillsDir, stillsDir);
   marks.end = Date.now() / 1000;
   await cdp.send('Page.stopScreencast');
   writeFileSync(join(out, 'frames.json'), JSON.stringify({ screen: view, frames, marks }, null, 2));
