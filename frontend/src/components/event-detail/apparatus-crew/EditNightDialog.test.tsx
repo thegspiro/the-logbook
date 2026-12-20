@@ -56,6 +56,7 @@ const board = (): CrewBoard => ({
   end_datetime: '2026-12-21T02:00:00Z',
   location: null,
   is_cancelled: false,
+  is_draft: false,
   attendance_finalized: false,
   template_id: 'tpl-1',
   template_name: 'Santamobile',

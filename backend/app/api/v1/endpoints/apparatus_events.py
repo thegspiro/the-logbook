@@ -265,6 +265,7 @@ async def _board(
         end_datetime=event.end_datetime,
         location=event.location,
         is_cancelled=bool(event.is_cancelled),
+        is_draft=bool(event.is_draft),
         attendance_finalized=attendance_is_finalized(event),
         template_id=plan.template_id,
         template_name=template_names.get(str(plan.template_id)),
