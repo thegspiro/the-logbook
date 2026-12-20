@@ -158,8 +158,12 @@ transcription. Filter by type and decade, and search the text.
 - **Upload** takes PDFs and scans (JPEG, PNG, WebP) up to 50 MB, 25 at a
   time. Word files and password-protected PDFs are refused; save them as a
   PDF first.
+- **Catalogue for every file** and **People in every file** on the upload
+  page apply to the whole batch. A file uploaded without a title is named
+  after its file name.
 - The file is also kept in a protected **History** folder in the Documents
-  module. It can be downloaded there but not renamed, moved or deleted, and
+  module, which only `history.manage` can open. It can be downloaded there
+  but not renamed, moved or deleted, and
   nothing can be uploaded into that folder from Documents.
 - **Open the PDF** (or **Open full size** for a scan) opens the members' copy
   in a new tab. That copy is rebuilt from the pages alone, so hidden

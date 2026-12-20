@@ -3959,11 +3959,14 @@ ones; adding and editing needs `history.manage`.
 2. Add PDFs or scanned images (JPEG, PNG or WebP), up to 50 MB each and 25 at
    a time. A Word file is refused with a note to save it as PDF first, and so
    is a PDF that needs a password to open.
-3. Each file becomes a draft. Open it, select **Edit**, and fill in what you
+3. Anything the files share can be filled in once, before uploading:
+   **Catalogue for every file** and **People in every file** apply to the
+   whole batch. A file uploaded without a title is named after its file name.
+4. Each file becomes a draft. Open it, select **Edit**, and fill in what you
    know: title, date (a year alone is fine), place, source or donor, a
    **document type**, **author or sender**, **recipient**, and a
    **transcription**. Tag the past members it names.
-4. Publish it to members, or send it for public clearance, exactly as for a
+5. Publish it to members, or send it for public clearance, exactly as for a
    person's record.
 
 **Finding a document.** Search reads the title, description, place, author,
@@ -3977,9 +3980,9 @@ hidden in the file (scripts, attachments, location data) is removed. Only
 editors see **Original**, which downloads the file as uploaded.
 
 **In Documents.** The originals are kept in a protected **History** folder in
-the Documents module. They can be downloaded there by anyone who can open the
-folder, but not renamed, moved or deleted, and nothing can be uploaded into
-that folder from Documents. Use **History → Documents** instead, so every
+the Documents module. Only holders of `history.manage` can open that folder.
+They can download the originals there, but not rename, move or delete them,
+and nothing can be uploaded into that folder from Documents. Use **History → Documents** instead, so every
 file is catalogued and cleaned.
 
 A document can be deleted only while it is a draft. Document types are
