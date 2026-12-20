@@ -33,6 +33,7 @@ from app.services.email_policy import (
     recipients_for,
 )
 from app.services.email_service import EmailService
+from app.services.event_audience_service import EventAudienceService
 from app.utils.org_timezone import stored_calendar_day
 
 
@@ -142,6 +143,11 @@ async def notify_minutes_circulated(db: AsyncSession, minutes: MeetingMinutes) -
     if minutes.submitted_by:
         conditions.append(User.id != str(minutes.submitted_by))
     members = (await db.execute(select(User).where(*conditions))).scalars().all()
+    audience = EventAudienceService(db)
+    restricted = await audience.restricted_event_of_minutes(minutes)
+    if restricted is not None:
+        keep = set(await audience.keep_audience(restricted, (m.id for m in members)))
+        members = [m for m in members if str(m.id) in keep]
     recipients = recipients_for(
         [m for m in members if m.email],
         EmailKind.MINUTES_CIRCULATED,

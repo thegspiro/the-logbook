@@ -72,6 +72,10 @@ SIGNUPS_REFUSAL = (
     "would be on the schedule every member sees."
 )
 NOT_IN_AUDIENCE = "That member is not in this meeting's audience. Add them to it first."
+MINUTES_PUBLISH_REFUSAL = (
+    "Minutes of a restricted meeting cannot be published yet: the library "
+    "and public copies are read by members outside its audience."
+)
 
 
 def refuse_planned_signups(is_restricted: Any, staffing_roles: Any) -> None:
@@ -206,6 +210,38 @@ class EventAudienceService:
                 and await get_live_staffing_shift(self.db, request) is not None
             ):
                 raise ValueError(SIGNUPS_REFUSAL)
+
+    async def restricted_event_of_minutes(self, minutes: Any) -> Optional[Event]:
+        """The restricted event *minutes* belong to, directly or through
+        their meeting record, or None when they belong to no restricted one."""
+        from app.core.event_audience import INCLUDE_RESTRICTED
+        from app.models.meeting import Meeting
+
+        event_ids = [minutes.event_id] if minutes.event_id else []
+        if minutes.meeting_id:
+            event_ids += (
+                (
+                    await self.db.execute(
+                        select(Meeting.event_id)
+                        .where(Meeting.id == str(minutes.meeting_id))
+                        .execution_options(**{INCLUDE_RESTRICTED: True})
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        ids = [str(e) for e in event_ids if e]
+        if not ids:
+            return None
+        return (
+            await self.db.execute(
+                select(Event)
+                .where(Event.id.in_(ids), Event.is_restricted.is_(True))
+                .order_by(Event.id)
+                .limit(1)
+                .execution_options(**{INCLUDE_RESTRICTED: True})
+            )
+        ).scalar_one_or_none()
 
     async def member_ids(self, event: Event) -> Optional[set[str]]:
         """The members a restricted ``event`` is for, or None when it is not

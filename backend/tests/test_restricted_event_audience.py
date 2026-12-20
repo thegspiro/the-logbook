@@ -956,6 +956,179 @@ class TestLinkedMeetingRecordsFollowTheEvent:
         )
 
 
+async def _board_minutes(db_session, department):
+    """A meeting record on the restricted event, minutes linked only to the
+    record, and minutes of an open meeting."""
+    from datetime import date
+
+    from app.models.meeting import Meeting, MeetingType
+    from app.models.minute import MeetingMinutes
+
+    record = Meeting(
+        organization_id=department.org_id,
+        title=BOARD_MEETING,
+        meeting_type=MeetingType.BUSINESS,
+        meeting_date=date(2026, 12, 1),
+        event_id=department.restricted_id,
+    )
+    db_session.add(record)
+    await db_session.flush()
+    board = MeetingMinutes(
+        organization_id=department.org_id,
+        title=f"{BOARD_MEETING} notes",
+        meeting_date=department.start,
+        meeting_id=record.id,
+        submitted_by=department.people["manager"],
+    )
+    drill = MeetingMinutes(
+        organization_id=department.org_id,
+        title=f"{OPEN_DRILL} notes",
+        meeting_date=department.start,
+    )
+    db_session.add_all([board, drill])
+    await db_session.flush()
+    return SimpleNamespace(record=record, board=board, drill=drill)
+
+
+class TestWhatHangsOffARestrictedMeeting:
+    """Rows read on their own that carry a restricted meeting's deliberation."""
+
+    async def test_its_action_items_are_hidden(self, db_session, department):
+        from app.models.meeting import MeetingActionItem
+        from app.services.meetings_service import MeetingsService
+
+        linked = await _board_minutes(db_session, department)
+        db_session.add(
+            MeetingActionItem(
+                organization_id=department.org_id,
+                meeting_id=linked.record.id,
+                description="Review the chief's contract",
+            )
+        )
+        await db_session.flush()
+
+        async def open_items(who, permissions=("events.view",)):
+            caller = _caller(department.org_id, department.people[who], permissions)
+            with as_viewer(caller):
+                items = await MeetingsService(db_session).get_open_action_items(
+                    department.org_id
+                )
+            return [i.description for i in items]
+
+        assert await open_items("outsider", ["meetings.manage"]) == []
+        assert await open_items("trustee") == ["Review the chief's contract"]
+
+    async def test_its_library_copy_is_hidden(self, db_session, department):
+        from app.core.event_audience import MINUTES_SOURCE
+        from app.models.document import Document
+
+        linked = await _board_minutes(db_session, department)
+        db_session.add(
+            Document(
+                organization_id=department.org_id,
+                name=linked.board.title,
+                source_type=MINUTES_SOURCE,
+                source_id=linked.board.id,
+            )
+        )
+        await db_session.flush()
+
+        async def names(who):
+            caller = _caller(department.org_id, department.people[who])
+            with as_viewer(caller):
+                return (
+                    (
+                        await db_session.execute(
+                            select(Document.name).where(
+                                Document.organization_id == department.org_id
+                            )
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+
+        assert await names("outsider") == []
+        assert await names("trustee") == [linked.board.title]
+
+    async def test_its_public_copy_is_never_served(self, db_session, department):
+        from app.core.event_audience import public_minutes_clause
+        from app.models.minute import MinutesPublicCopy
+
+        linked = await _board_minutes(db_session, department)
+        for minutes in (linked.board, linked.drill):
+            db_session.add(
+                MinutesPublicCopy(
+                    organization_id=department.org_id,
+                    minutes_id=minutes.id,
+                    title=minutes.title,
+                    meeting_type="business",
+                    content={},
+                    posted_at=department.start,
+                )
+            )
+        await db_session.flush()
+
+        served = (
+            (
+                await db_session.execute(
+                    select(MinutesPublicCopy.title).where(
+                        MinutesPublicCopy.organization_id == department.org_id,
+                        public_minutes_clause(MinutesPublicCopy.minutes_id),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+        assert served == [f"{OPEN_DRILL} notes"]
+
+    async def test_its_minutes_cannot_be_published(self, db_session, department):
+        from app.models.user import User
+        from app.services.event_audience_service import MINUTES_PUBLISH_REFUSAL
+        from app.services.minutes_publishing_service import MinutesPublishingService
+
+        linked = await _board_minutes(db_session, department)
+        manager = await db_session.get(User, department.people["manager"])
+
+        with pytest.raises(ValueError, match=MINUTES_PUBLISH_REFUSAL):
+            await MinutesPublishingService(db_session).publish(
+                linked.board, department.org_id, manager
+            )
+
+    async def test_circulation_mail_reaches_the_audience_alone(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.services.email_service import EmailService
+        from app.services.minutes_notifications import notify_minutes_circulated
+
+        linked = await _board_minutes(db_session, department)
+        sent_to = []
+
+        async def _send(self, to_emails, **_kwargs):
+            sent_to.extend(to_emails)
+            return 1, 0
+
+        with (
+            patch.object(
+                EmailService,
+                "render_notice",
+                AsyncMock(return_value=("s", "<p>h</p>", "t")),
+            ),
+            patch.object(EmailService, "send_email", _send),
+        ):
+            await notify_minutes_circulated(db_session, linked.board)
+
+        expected = {
+            f"{department.people[who][:8]}@test.com"
+            for who in ("trustee", "guest", "organizer")
+        }
+        assert set(sent_to) == expected
+
+
 class TestNotPushedToSalesforce:
     async def test_the_scheduled_push_leaves_it_out(self, db_session, department):
         from app.services.integration_services.salesforce_sync_service import (

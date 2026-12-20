@@ -39,9 +39,21 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import or_
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
+from app.models.document import Document
 from app.models.event import AudienceEntryKind, Event, EventAudienceEntry
-from app.models.meeting import Meeting
-from app.models.minute import MeetingMinutes
+from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
+from app.models.minute import (
+    ActionItem,
+    MeetingMinutes,
+    MinutesAttachment,
+    MinutesClosedSession,
+    MinutesElectionResult,
+    MinutesPublicCopy,
+    MinutesRevision,
+    MinutesSignature,
+    MinutesSuggestion,
+    Motion,
+)
 from app.models.user import user_positions
 
 EVENT_MANAGER_PERMISSION = "events.manage"
@@ -157,6 +169,52 @@ def linked_meeting_visible(meeting_id: Any, user_id: str) -> ColumnElement[bool]
     )
 
 
+def linked_minutes_visible(minutes_id: Any, user_id: str) -> ColumnElement[bool]:
+    """A row of the minutes ``minutes_id`` that ``user_id`` may see."""
+    minutes = aliased(MeetingMinutes)
+    return exists().where(
+        minutes.id == minutes_id,
+        linked_event_visible(minutes.event_id, user_id),
+        linked_meeting_visible(minutes.meeting_id, user_id),
+    )
+
+
+def public_minutes_clause(minutes_id: Any) -> ColumnElement[bool]:
+    """Minutes ``minutes_id`` are not linked, directly or through their
+    meeting record, to a restricted event: the anonymous public page has no
+    viewer for the session rule to act on."""
+    minutes = aliased(MeetingMinutes)
+    direct, via_event = aliased(Event), aliased(Event)
+    meeting = aliased(Meeting)
+    restricted = or_(
+        exists().where(direct.id == minutes.event_id, direct.is_restricted.is_(True)),
+        exists().where(
+            meeting.id == minutes.meeting_id,
+            via_event.id == meeting.event_id,
+            via_event.is_restricted.is_(True),
+        ),
+    )
+    return ~exists().where(minutes.id == minutes_id, restricted)
+
+
+#: Rows read on their own that carry a meeting record's or a set of minutes'
+#: deliberation: action items, attendance, motions, revisions, signatures,
+#: closed-session notes and the published copies.
+_MEETING_CHILDREN = (MeetingAttendee, MeetingActionItem)
+_MINUTES_CHILDREN = (
+    ActionItem,
+    MinutesAttachment,
+    MinutesClosedSession,
+    MinutesElectionResult,
+    MinutesPublicCopy,
+    MinutesRevision,
+    MinutesSignature,
+    MinutesSuggestion,
+    Motion,
+)
+MINUTES_SOURCE = "meeting_minutes"
+
+
 def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:
     """Keep restricted events off every anonymous or outbound reader: the
     public calendar and site, the lobby display, iCal feeds and calendar sync.
@@ -246,6 +304,33 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
             lambda cls: and_(
                 linked_event_visible(cls.event_id, user_id),
                 linked_meeting_visible(cls.meeting_id, user_id),
+            ),
+            include_aliases=True,
+        ),
+        *(
+            with_loader_criteria(
+                child,
+                lambda cls: linked_meeting_visible(cls.meeting_id, user_id),
+                include_aliases=True,
+            )
+            for child in _MEETING_CHILDREN
+        ),
+        *(
+            with_loader_criteria(
+                child,
+                lambda cls: linked_minutes_visible(cls.minutes_id, user_id),
+                include_aliases=True,
+            )
+            for child in _MINUTES_CHILDREN
+        ),
+        # The library copy of published minutes is a Document pointing back
+        # at them by source_id.
+        with_loader_criteria(
+            Document,
+            lambda cls: or_(
+                cls.source_type.is_(None),
+                cls.source_type != MINUTES_SOURCE,
+                linked_minutes_visible(cls.source_id, user_id),
             ),
             include_aliases=True,
         ),
