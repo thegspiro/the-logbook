@@ -1232,13 +1232,10 @@ def meeting_source_id(day: date) -> str:
 
 @dataclass
 class MeetingDay:
-    """The members who logged one meeting date."""
+    """The members at one meeting, on its department date."""
 
     day: date
     user_ids: Set[str] = field(default_factory=set)
-    # Each row's own times, kept together: an end is only read against the
-    # start written beside it, never against another member's.
-    clocks: List[Tuple[str, str, bool]] = field(default_factory=list)
 
     def qualifies(self, min_members: int) -> bool:
         return len(self.user_ids) >= min_members

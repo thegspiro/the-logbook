@@ -13,6 +13,7 @@ import copy
 import csv
 import io
 import re
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
 from difflib import SequenceMatcher
 from types import SimpleNamespace
@@ -170,6 +171,35 @@ class _MeetingSpan(NamedTuple):
     meeting_date: date
     start_time: time
     end_time: time
+
+
+@dataclass
+class _MeetingGroup:
+    """The rows of one department date, gathered into one meeting."""
+
+    day: engine.MeetingDay
+    # The schedule's window on the first file date seen: the meeting's times
+    # in schedule mode, and in column mode when no row wrote a start.
+    window: Tuple[datetime, datetime]
+    starts: List[datetime] = field(default_factory=list)
+    ends: List[datetime] = field(default_factory=list)
+
+    def span(self, department_tz: ZoneInfo) -> _MeetingSpan:
+        """The evening as the members logged it, the window when they wrote
+        no start, and the window's length when no end follows the start."""
+        starts_at, ends_at = self.window
+        if self.starts:
+            length = ends_at - starts_at
+            starts_at = min(self.starts)
+            latest = max(self.ends) if self.ends else None
+            ends_at = latest if latest and latest > starts_at else starts_at + length
+        return _MeetingSpan(
+            starts_at=starts_at,
+            ends_at=ends_at,
+            meeting_date=self.day.day,
+            start_time=to_local(starts_at, department_tz).time().replace(tzinfo=None),
+            end_time=to_local(ends_at, department_tz).time().replace(tzinfo=None),
+        )
 
 
 class HistoricalImportService:
@@ -1768,21 +1798,37 @@ class HistoricalImportService:
     def _meeting_today(self, record: HistoricalImport, today: Optional[date]) -> date:
         return today or today_in(ZoneInfo(record.timezone))
 
-    async def _meeting_days(
-        self, record: HistoricalImport, today: date
-    ) -> Tuple[engine.MeetingSettings, List[engine.MeetingDay], int]:
-        """Every meeting date in the look-back, oldest first, and how many
-        meeting rows named a member the department does not have yet.
+    async def _meeting_days(self, record: HistoricalImport, today: date) -> Tuple[
+        engine.MeetingSettings,
+        List[engine.MeetingDay],
+        int,
+        Dict[date, _MeetingSpan],
+    ]:
+        """Every meeting in the look-back, oldest first, how many meeting rows
+        named a member the department does not have yet, and each meeting's
+        span keyed by its date.
 
         Read from every routed row, imported or not: this step adds meetings
         beside the hours the other steps write, it does not replace them.
+
+        A meeting is dated on the department's clock, and each row is placed
+        on the department date it began, not the file's date: a file in
+        another timezone can split one evening across two of its dates, or
+        hold two evenings in one (00:15 and 23:45 UTC are two Eastern
+        evenings). Grouped by the file's date, the members of one evening
+        would be charged for two meetings, or counted toward one they did not
+        attend.
         """
         settings = self.meeting_settings(record)
         earliest = today - relativedelta(months=engine.MEETING_LOOKBACK_MONTHS)
         rows, routings = await self.route(record)
         raw_by_id = {r.id: r.raw for r in rows}
         members = await self._member_resolver(record)
-        days: Dict[date, engine.MeetingDay] = {}
+        file_tz = ZoneInfo(record.timezone)
+        department_tz = await resolve_scheduling_timezone(
+            self.db, record.organization_id
+        )
+        groups: Dict[date, _MeetingGroup] = {}
         skipped = 0
         seen_rows: set = set()
         engine_settings = self.settings(record)
@@ -1808,15 +1854,60 @@ class HistoricalImportService:
                 if not resolution.user_id:
                     skipped += 1
                     continue
-                day = days.setdefault(
-                    item.local_date, engine.MeetingDay(day=item.local_date)
+                window = self._meeting_window(item.local_date, settings, file_tz)
+                times = (
+                    self._row_times(item, file_tz)
+                    if settings.mode == engine.MEETING_MODE_COLUMN
+                    else None
                 )
-                day.user_ids.add(str(resolution.user_id))
-                if item.start_cell:
-                    day.clocks.append(
-                        (item.start_cell, item.end_cell, item.end_next_day)
-                    )
-        return settings, sorted(days.values(), key=lambda d: d.day), skipped
+                key = to_local((times or window)[0], department_tz).date()
+                group = groups.setdefault(
+                    key, _MeetingGroup(engine.MeetingDay(day=key), window)
+                )
+                group.day.user_ids.add(str(resolution.user_id))
+                if times is not None:
+                    group.starts.append(times[0])
+                    if times[1] is not None:
+                        group.ends.append(times[1])
+        days = sorted((g.day for g in groups.values()), key=lambda d: d.day)
+        spans = {key: group.span(department_tz) for key, group in groups.items()}
+        return settings, days, skipped, spans
+
+    @staticmethod
+    def _meeting_window(
+        day: date, settings: engine.MeetingSettings, file_tz: ZoneInfo
+    ) -> Tuple[datetime, datetime]:
+        """The schedule's meeting window on a file date, in UTC."""
+        return (
+            datetime.combine(day, settings.start, file_tz).astimezone(timezone.utc),
+            datetime.combine(day, settings.end, file_tz).astimezone(timezone.utc),
+        )
+
+    @staticmethod
+    def _row_times(
+        item: engine.RoutedItem, file_tz: ZoneInfo
+    ) -> Optional[Tuple[datetime, Optional[datetime]]]:
+        """A meeting row's own start and end in UTC; None without a start.
+
+        An end at or before the start, or one the file wrote past 24:00, is
+        the next day (23:30 to 01:00, or 07:00 to "3200").
+        """
+        start = shift_engine.parse_clock(item.start_cell) if item.start_cell else None
+        if start is None or item.local_date is None:
+            return None
+        starts_at = datetime.combine(item.local_date, start, file_tz)
+        end = shift_engine.parse_clock(item.end_cell) if item.end_cell else None
+        ends_at = None
+        if end is not None:
+            ends_at = datetime.combine(item.local_date, end, file_tz)
+            if item.end_next_day or ends_at <= starts_at:
+                ends_at = datetime.combine(
+                    item.local_date + timedelta(days=1), end, file_tz
+                )
+        return (
+            starts_at.astimezone(timezone.utc),
+            ends_at.astimezone(timezone.utc) if ends_at else None,
+        )
 
     async def _member_names(self, org_id: str, user_ids: List[str]) -> Dict[str, str]:
         names: Dict[str, str] = {}
@@ -1848,17 +1939,11 @@ class HistoricalImportService:
         minimum, the dates that already have a business meeting this import
         did not make (left alone: the voting rule counts every meeting, so a
         second one on that date would charge each member twice), the ledger of
-        meetings this import made, the skipped-row count, and each day's span
-        keyed by the day's file date.
+        meetings this import made, the skipped-row count, and each meeting's
+        span keyed by its date.
         """
-        settings, file_days, skipped = await self._meeting_days(
+        settings, days, skipped, spans = await self._meeting_days(
             record, self._meeting_today(record, today)
-        )
-        days, spans = self._by_department_date(
-            file_days,
-            settings,
-            ZoneInfo(record.timezone),
-            await resolve_scheduling_timezone(self.db, record.organization_id),
         )
         enough = [d for d in days if d.qualifies(settings.min_members)]
         short = [d for d in days if not d.qualifies(settings.min_members)]
@@ -1991,130 +2076,6 @@ class HistoricalImportService:
             )
             for user_id, hired in members
         ]
-
-    @staticmethod
-    def _meeting_times(
-        day: engine.MeetingDay, settings: engine.MeetingSettings
-    ) -> Tuple[time, time, int]:
-        """The meeting's wall-clock times, and how many days after the meeting
-        date it ends: the schedule's window, or in column mode the evening as
-        the members logged it, the window when they wrote no times."""
-        if settings.mode == engine.MEETING_MODE_SCHEDULE:
-            return settings.start, settings.end, 0
-        base = datetime(2000, 1, 1)
-        starts: List[datetime] = []
-        ends: List[datetime] = []
-        for start_cell, end_cell, end_next_day in day.clocks:
-            row_start = shift_engine.parse_clock(start_cell)
-            if row_start is None:
-                continue
-            starts.append(datetime.combine(base, row_start))
-            row_end = shift_engine.parse_clock(end_cell) if end_cell else None
-            if row_end is None:
-                continue
-            # An end at or before its own row's start ran past midnight, so
-            # 23:30 to 01:00 ends at 01:00 the next day.
-            ended = datetime.combine(base, row_end)
-            if end_next_day or ended <= starts[-1]:
-                ended += timedelta(days=1)
-            ends.append(ended)
-        if not starts:
-            return settings.start, settings.end, 0
-        start = min(starts)
-        if ends and max(ends) > start:
-            end = max(ends)
-        else:
-            end = start + (
-                datetime.combine(base, settings.end)
-                - datetime.combine(base, settings.start)
-            )
-        # The day is returned with the clock: an end can be a day after the
-        # start and still read later on the clock (07:00 to 08:00 next day).
-        return start.time(), end.time(), (end.date() - base.date()).days
-
-    @classmethod
-    def _meeting_span(
-        cls,
-        day: engine.MeetingDay,
-        settings: engine.MeetingSettings,
-        file_tz: ZoneInfo,
-        department_tz: ZoneInfo,
-    ) -> _MeetingSpan:
-        """The meeting's bounds, read in the file's timezone.
-
-        The event keeps UTC; the meeting record is dated on the department's
-        clock, as ``MeetingsService.create_from_event`` dates one. A file
-        read in UTC otherwise puts a 7:30 PM Eastern meeting on the next
-        day, where the existing-meeting check would not see it.
-        """
-        start, end, end_days = cls._meeting_times(day, settings)
-        starts_at = datetime.combine(day.day, start, file_tz).astimezone(timezone.utc)
-        ends_at = datetime.combine(
-            day.day + timedelta(days=end_days), end, file_tz
-        ).astimezone(timezone.utc)
-        local_start = to_local(starts_at, department_tz)
-        return _MeetingSpan(
-            starts_at=starts_at,
-            ends_at=ends_at,
-            meeting_date=local_start.date(),
-            start_time=local_start.time().replace(tzinfo=None),
-            end_time=to_local(ends_at, department_tz).time().replace(tzinfo=None),
-        )
-
-    @classmethod
-    def _by_department_date(
-        cls,
-        days: List[engine.MeetingDay],
-        settings: engine.MeetingSettings,
-        file_tz: ZoneInfo,
-        department_tz: ZoneInfo,
-    ) -> Tuple[List[engine.MeetingDay], Dict[date, _MeetingSpan]]:
-        """The file's meeting days, one per department date.
-
-        A file in another timezone can split one evening across two of its
-        dates (23:45 and 00:15 UTC are both 7 PM Eastern). Kept apart they
-        would make two meetings, and the voting rule would charge each member
-        for both. Merged, the evening's members are counted together against
-        the minimum, its span runs from the first start to the last end, and
-        it keeps its earliest file date as its identity, so the ledger and a
-        rerun find it the same way. The spans carry the times from here on:
-        a merged day's clocks are only its first date's.
-        """
-        merged: Dict[date, Tuple[engine.MeetingDay, datetime, datetime]] = {}
-        for day in sorted(days, key=lambda d: d.day):
-            span = cls._meeting_span(day, settings, file_tz, department_tz)
-            found = merged.get(span.meeting_date)
-            if found is None:
-                merged[span.meeting_date] = (
-                    engine.MeetingDay(
-                        day=day.day,
-                        user_ids=set(day.user_ids),
-                        clocks=list(day.clocks),
-                    ),
-                    span.starts_at,
-                    span.ends_at,
-                )
-                continue
-            first, starts_at, ends_at = found
-            first.user_ids |= day.user_ids
-            merged[span.meeting_date] = (
-                first,
-                min(starts_at, span.starts_at),
-                max(ends_at, span.ends_at),
-            )
-        spans = {
-            day.day: _MeetingSpan(
-                starts_at=starts_at,
-                ends_at=ends_at,
-                meeting_date=meeting_date,
-                start_time=to_local(starts_at, department_tz)
-                .time()
-                .replace(tzinfo=None),
-                end_time=to_local(ends_at, department_tz).time().replace(tzinfo=None),
-            )
-            for meeting_date, (day, starts_at, ends_at) in merged.items()
-        }
-        return sorted((d for d, _, _ in merged.values()), key=lambda d: d.day), spans
 
     async def commit_meetings(
         self,

@@ -715,3 +715,22 @@ class TestDepartmentTimezone:
 
         (meeting,) = await _meetings(db_session, org)
         assert self.dan not in await _attendance(db_session, meeting.id)
+
+    async def test_one_file_date_holding_two_evenings_splits_them(self, db_session):
+        # JAN's 00:15 UTC row is the Eastern evening before; its 23:45 UTC
+        # row is JAN's own. Neither evening had three members.
+        before = JAN - timedelta(days=1)
+        rows = [
+            f"101,{before},2345,0100,1.25,1,a",
+            f"102,{JAN},0015,0130,1.25,1,b",
+            f"103,{JAN},2345,0100,1.25,1,c",
+        ]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert preview["qualifying_dates"] == 0
+        assert sorted((d["date"], d["members"]) for d in preview["short_dates"]) == [
+            (before, 2),
+            (JAN, 1),
+        ]
