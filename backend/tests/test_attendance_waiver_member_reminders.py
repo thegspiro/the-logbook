@@ -28,6 +28,7 @@ from app.models.attendance_waiver import AttendanceWaiverClosingReminder
 from app.models.event import Event
 from app.models.notification import NotificationLog
 from app.services import attendance_waiver_service as engine
+from app.services import scheduled_tasks
 from app.services.attendance_waiver_closing_reminders import (
     CLOSING_REMINDER_CATEGORY,
     ESCALATION_CATEGORY,
@@ -255,6 +256,17 @@ async def _ask(db, dept, request, clock):
     await AttendanceWaiverService(db).request_info(
         dept.org, dept.tina, request.id, "Which surgery?"
     )
+
+
+async def _settle(db, dept, now):
+    return await AttendanceWaiverClosingReminders(db).escalate_settled(
+        now=now, organization_ids=[dept.org]
+    )
+
+
+async def _withdraw(db, dept, who, request, clock, now):
+    clock["now"] = now
+    await AttendanceWaiverService(db).withdraw(dept.org, who, request.id)
 
 
 async def _sweep(db, dept, now):
@@ -522,8 +534,8 @@ class TestTheLastDayEscalation:
         first = await _sweep(db_session, dept, ON_THE_DAY)
         again = await _sweep(db_session, dept, ON_THE_DAY + timedelta(hours=1))
 
-        # Sent when it was filed (escalate_new); the sweep finds it claimed.
-        assert first["officers_escalated"] == 0
+        # Pending for an hour, so settled: the sweep sends it, once.
+        assert first["officers_escalated"] == 1
         assert first["deciders_warned"] == 0
         assert again["officers_escalated"] == 0
         (notice,) = await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
@@ -554,8 +566,7 @@ class TestTheLastDayEscalation:
 
         result = await _sweep(db_session, dept, ON_THE_DAY)
 
-        # Sent when it was filed; the sweep finds it claimed.
-        assert result["officers_escalated"] == 0
+        assert result["officers_escalated"] == 2
         for officer in (dept.chief, dept.pres):
             assert (
                 len(await _notices(db_session, dept, officer, ESCALATION_CATEGORY)) == 1
@@ -599,8 +610,7 @@ class TestTheLastDayEscalation:
         first = await _sweep(db_session, dept, utc(2026, 11, 28, 13, 40))
         again = await _sweep(db_session, dept, utc(2026, 11, 28, 13, 50))
 
-        # Sent when it was filed (escalate_new); the sweep finds it claimed.
-        assert first["officers_escalated"] == 0
+        assert first["officers_escalated"] == 1
         assert first["deciders_warned"] == 0
         assert again["officers_escalated"] == 0
         (notice,) = await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
@@ -609,17 +619,18 @@ class TestTheLastDayEscalation:
 
 @pytest.mark.integration
 class TestTheEscalationAtFiling:
-    """Owner decision 2026-12-16: a request made on or after its warning day
-    is escalated when it is filed, at any hour, so one made after the last
-    sweep before it closes still reaches the Chief. The sweep's claim keeps
-    it to one notice."""
+    """Owner decisions 2026-12-16 and 2026-12-20: a request made on or after
+    its warning day is escalated at any hour, five minutes after it is filed
+    (``escalate_settled``, every minute), so one made after the last sweep
+    before it closes still reaches the Chief. The sweep's claim keeps it to
+    one notice."""
 
-    async def test_a_request_made_in_its_last_hour_is_escalated_when_filed(
+    async def test_a_request_made_in_its_last_hour_is_escalated_before_it_closes(
         self, db_session, dept, outbox, clock
     ):
         # A drill ending 23:55 on 20 November in New York can be asked about
         # until 23:55 on the 27th and closes at midnight. Made at 23:45, after
-        # the last sweep at 23:40, no sweep sees it before it closes.
+        # the last sweep at 23:40, it settles at 23:50.
         late = await make_session(
             db_session,
             dept.org,
@@ -632,12 +643,13 @@ class TestTheEscalationAtFiling:
         await AttendanceWaiverService(db_session).submit(
             dept.org, dept.sam, late, None, "Knee surgery"
         )
+        await _settle(db_session, dept, utc(2026, 11, 28, 4, 50))
 
         (notice,) = await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
         assert notice.subject == "A waiver request closes today undecided"
         assert '"Late Drill"' in notice.message
         assert len(_to(outbox, dept.chief)) == 1
-        later = await _sweep(db_session, dept, utc(2026, 11, 28, 4, 50))
+        later = await _sweep(db_session, dept, utc(2026, 11, 28, 4, 55))
         assert later["officers_escalated"] == 0
 
     async def test_it_goes_out_at_any_hour(self, db_session, dept, outbox, clock):
@@ -645,6 +657,7 @@ class TestTheEscalationAtFiling:
         # then finds it claimed and says nothing more.
         clock["now"] = utc(2026, 11, 27, 8)
         await _submit(db_session, dept, dept.sam)
+        await _settle(db_session, dept, utc(2026, 11, 27, 8, 5))
 
         assert (
             len(await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)) == 1
@@ -675,6 +688,7 @@ class TestTheEscalationAtFiling:
         clock["now"] = utc(2026, 11, 27, 8)
         service = AttendanceWaiverService(db_session, MEETING_WORKFLOW)
         await service.submit(dept.org, dept.sam, dept.meeting, None, None)
+        await _settle(db_session, dept, utc(2026, 11, 27, 8, 5))
 
         for officer in (dept.chief, dept.pres):
             assert (
@@ -700,6 +714,7 @@ class TestTheEscalationAtFiling:
         await AttendanceWaiverService(db_session).submit_series(
             dept.org, dept.sam, [dept.drill, later], None, "Knee surgery"
         )
+        await _settle(db_session, dept, utc(2026, 11, 27, 8, 5))
 
         (notice,) = await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
         assert "November 20" in notice.message
@@ -742,7 +757,6 @@ class TestTheEscalationAtFiling:
             )
 
         assert held == [False]
-        assert await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
 
     async def test_a_failed_escalation_does_not_fail_the_filing(
         self, db_session, dept, outbox, clock, monkeypatch
@@ -760,3 +774,129 @@ class TestTheEscalationAtFiling:
         # The sweep still escalates it later the same day.
         morning = await _sweep(db_session, dept, ON_THE_DAY)
         assert morning["officers_escalated"] == 1
+
+
+@pytest.mark.integration
+class TestTheFiveMinuteWait:
+    """Owner decision 2026-12-20: a request made on or after its warning day
+    is escalated once it has stayed pending for five minutes. A member who
+    withdraws and asks again restarts the wait rather than alerting the Chief
+    each time; once an alert has gone out, a request made after it waits its
+    own five minutes and is told again."""
+
+    async def test_it_waits_five_minutes_after_filing(
+        self, db_session, dept, outbox, clock
+    ):
+        clock["now"] = utc(2026, 11, 27, 8)
+        await _submit(db_session, dept, dept.sam)
+
+        assert await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY) == []
+        early = await _settle(db_session, dept, utc(2026, 11, 27, 8, 4))
+        settled = await _settle(db_session, dept, utc(2026, 11, 27, 8, 5))
+        again = await _settle(db_session, dept, utc(2026, 11, 27, 8, 6))
+
+        assert early["officers_escalated"] == 0
+        assert settled["officers_escalated"] == 1
+        assert again["officers_escalated"] == 0
+        assert len(_to(outbox, dept.chief)) == 1
+
+    async def test_withdrawing_and_asking_again_restarts_the_wait(
+        self, db_session, dept, outbox, clock
+    ):
+        clock["now"] = utc(2026, 11, 27, 8)
+        first = await _submit(db_session, dept, dept.sam)
+        await _withdraw(
+            db_session, dept, dept.sam, first, clock, utc(2026, 11, 27, 8, 2)
+        )
+        clock["now"] = utc(2026, 11, 27, 8, 3)
+        await _submit(db_session, dept, dept.sam)
+
+        # Five minutes after the first filing, the second has had three.
+        waiting = await _settle(db_session, dept, utc(2026, 11, 27, 8, 6))
+        settled = await _settle(db_session, dept, utc(2026, 11, 27, 8, 8))
+
+        assert waiting["officers_escalated"] == 0
+        assert settled["officers_escalated"] == 1
+        (notice,) = await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
+        assert len(_to(outbox, dept.chief)) == 1
+
+    async def test_a_request_withdrawn_inside_the_wait_is_never_mentioned(
+        self, db_session, dept, outbox, clock
+    ):
+        clock["now"] = utc(2026, 11, 27, 8)
+        request = await _submit(db_session, dept, dept.sam)
+        await _withdraw(
+            db_session, dept, dept.sam, request, clock, utc(2026, 11, 27, 8, 4)
+        )
+
+        result = await _settle(db_session, dept, utc(2026, 11, 27, 8, 10))
+        morning = await _sweep(db_session, dept, ON_THE_DAY)
+
+        assert result["officers_escalated"] == 0
+        assert morning["officers_escalated"] == 0
+        assert _to(outbox, dept.chief) == []
+
+    async def test_asking_again_after_the_alert_waits_and_alerts_again(
+        self, db_session, dept, outbox, clock
+    ):
+        clock["now"] = utc(2026, 11, 27, 8)
+        first = await _submit(db_session, dept, dept.sam)
+        await _settle(db_session, dept, utc(2026, 11, 27, 8, 5))
+        await _withdraw(
+            db_session, dept, dept.sam, first, clock, utc(2026, 11, 27, 8, 10)
+        )
+        clock["now"] = utc(2026, 11, 27, 8, 11)
+        await _submit(db_session, dept, dept.sam)
+
+        waiting = await _settle(db_session, dept, utc(2026, 11, 27, 8, 15))
+        settled = await _settle(db_session, dept, utc(2026, 11, 27, 8, 16))
+
+        assert waiting["officers_escalated"] == 0
+        assert settled["officers_escalated"] == 1
+        assert len(_to(outbox, dept.chief)) == 2
+
+    async def test_the_hourly_sweep_waits_too(self, db_session, dept, outbox, clock):
+        clock["now"] = ON_THE_DAY - timedelta(minutes=2)
+        await _submit(db_session, dept, dept.sam)
+
+        swept = await _sweep(db_session, dept, ON_THE_DAY)
+        settled = await _settle(db_session, dept, ON_THE_DAY + timedelta(minutes=3))
+
+        assert swept["officers_escalated"] == 0
+        assert settled["officers_escalated"] == 1
+
+    async def test_a_request_closing_inside_the_wait_is_told_when_filed(
+        self, db_session, dept, outbox, clock
+    ):
+        # A drill ending 23:58 on 20 November in New York can be asked about
+        # until 23:58 on the 27th and closes at midnight: made at 23:57, five
+        # minutes would tell the Chief after it closed.
+        late = await make_session(
+            db_session,
+            dept.org,
+            utc(2026, 11, 21, 2, 58),
+            link=[dept.requirement],
+            title="Late Drill",
+        )
+        await db_session.flush()
+        clock["now"] = utc(2026, 11, 28, 4, 57)
+        await AttendanceWaiverService(db_session).submit(
+            dept.org, dept.sam, late, None, "Knee surgery"
+        )
+
+        (notice,) = await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
+        assert '"Late Drill"' in notice.message
+        later = await _settle(db_session, dept, utc(2026, 11, 28, 4, 58))
+        assert later["officers_escalated"] == 0
+
+
+@pytest.mark.unit
+class TestTheEscalationSchedule:
+    def test_runs_every_minute(self):
+        name = "attendance_waiver_escalations"
+        assert scheduled_tasks.SCHEDULE[name]["cron"] == "* * * * *"
+        assert (
+            scheduled_tasks.TASK_RUNNERS[name]
+            is scheduled_tasks.run_attendance_waiver_escalations
+        )
+        assert scheduled_tasks.TASK_INTERVALS_SECONDS[name] == 60

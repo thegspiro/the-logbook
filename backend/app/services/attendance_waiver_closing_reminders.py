@@ -32,8 +32,11 @@ of 2026-12-15):
   the Chief (training) or the Chief and the President (business meetings) are
   told as well, unless the request is one of theirs or it already reaches
   them as a decider; also for a request made on its last day (owner decision
-  2026-12-16). Either may decide it, so the notice asks something they
-  can do.
+  2026-12-16), once it has been pending five minutes (``SETTLE``, owner
+  decision 2026-12-20), so withdrawing and asking again restarts the wait
+  rather than alerting them each time. ``escalate_settled`` sends those every
+  minute, at any hour. Either may decide it, so the notice asks something
+  they can do.
 
 Driven hourly by ``scheduled_tasks.run_attendance_waiver_closing_reminders``,
 and sends only from ``SEND_FROM_HOUR`` on the department's clock, so the list
@@ -92,6 +95,12 @@ MEMBER_STAGES = {STAGE_TWO_DAYS: STAGE_MEMBER_TWO_DAYS, STAGE_TODAY: STAGE_MEMBE
 # deciders were just sent it and get no list, but the Chief (and President)
 # are still told (owner decision 2026-12-16).
 STAGE_ESCALATION = "escalation"
+
+# How long such a request stays pending before it is escalated (owner decision
+# 2026-12-20). A member who withdraws and asks again files a new request, so
+# each change restarts the wait and the officers hear about the one that
+# stands, rather than once per change; one withdrawn inside it is never told.
+SETTLE = timedelta(minutes=5)
 
 # The hour, on the department's clock, from which a day's warnings go out:
 # the morning, so the list reaches a decider at the start of their day and
@@ -173,6 +182,15 @@ def closing_time(expires_at: datetime, tz: ZoneInfo) -> Optional[time]:
     if local.time() == time(0):
         return None
     return local.time().replace(second=0, microsecond=0)
+
+
+def settled(submitted_at: datetime, expires: datetime, now: datetime) -> bool:
+    """Whether a request made on or after its warning day is due its
+    escalation: once it has been pending for ``SETTLE``, or at once when it
+    closes before then, since waiting would tell the officers after nothing
+    can be done about it."""
+    settles = engine._utc(submitted_at) + SETTLE
+    return now >= settles or expires <= settles
 
 
 def stage_for(today: date, last_day: date, submitted_on: date) -> Optional[str]:
@@ -447,6 +465,65 @@ class AttendanceWaiverClosingReminders:
                     await self.db.rollback()
         return results
 
+    async def escalate_settled(
+        self,
+        now: Optional[datetime] = None,
+        organization_ids: Optional[Sequence[str]] = None,
+    ) -> Dict[str, Any]:
+        """Escalate, at any hour, the requests made on or after their warning
+        day that have stayed pending for ``SETTLE``; every minute, so each
+        goes out within a minute of settling.
+
+        Owner decision 2026-12-20. A request made earlier is left to the
+        hourly sweep, which lists it to its deciders as well. The claim is
+        the sweep's, so whichever runs first sends it and the other finds it
+        claimed. Each department and workflow is its own try, as in ``sweep``.
+        """
+        now = now or engine._now()
+        results: Dict[str, Any] = {
+            "orgs_processed": 0,
+            "officers_escalated": 0,
+            "errors": [],
+        }
+        query = (
+            select(AttendanceWaiverRequest.organization_id)
+            .where(AttendanceWaiverRequest.status == AttendanceWaiverStatus.PENDING)
+            .distinct()
+        )
+        if organization_ids is not None:
+            query = query.where(
+                AttendanceWaiverRequest.organization_id.in_(
+                    [str(o) for o in organization_ids]
+                )
+            )
+        # Plain values, read before the loop: a rollback expires ORM objects.
+        org_ids = sorted(str(o) for o in (await self.db.execute(query)).scalars())
+        for org_id in org_ids:
+            results["orgs_processed"] += 1
+            for workflow in SPECS:
+                try:
+                    tz = await resolve_scheduling_timezone(self.db, org_id)
+                    _, _, escalated = await self._warn(
+                        org_id, workflow, tz, now, escalation_only=True
+                    )
+                    results["officers_escalated"] += escalated
+                except Exception as exc:
+                    logger.error(
+                        "Waiver escalation failed for org {} ({}): {}",
+                        org_id,
+                        workflow.value,
+                        exc,
+                    )
+                    results["errors"].append(
+                        {
+                            "org_id": org_id,
+                            "workflow": workflow.value,
+                            "error": str(exc),
+                        }
+                    )
+                    await self.db.rollback()
+        return results
+
     async def escalate_new(
         self,
         organization_id: str,
@@ -454,14 +531,14 @@ class AttendanceWaiverClosingReminders:
         request_ids: Sequence[str],
         now: Optional[datetime] = None,
     ) -> int:
-        """Escalate requests just filed on or after their warning day, at
-        once and at any hour; the number of officers told.
+        """Escalate requests just filed that close before they would settle
+        (``settled``), at any hour; the number of officers told.
 
-        Owner decision 2026-12-16: the sweep runs hourly, so a request made
-        after its last run before the request closes would never be
-        escalated. Filing sends it instead. The sweep's ``escalation`` claim
-        is the same one, so whichever runs first sends it and the other finds
-        it claimed. A request made earlier is left to the sweep.
+        Owner decisions 2026-12-16 and 2026-12-20: such a request would close
+        before ``escalate_settled`` reached it, so filing sends it. Any other
+        request made on or after its warning day is left to that task, and one
+        made earlier to the sweep. The ``escalation`` claim is the same one, so
+        whichever runs first sends it and the other finds it claimed.
         """
         org_id = str(organization_id)
         tz = await resolve_scheduling_timezone(self.db, org_id)
@@ -471,6 +548,7 @@ class AttendanceWaiverClosingReminders:
             tz,
             now or engine._now(),
             only={str(i) for i in request_ids},
+            escalation_only=True,
         )
         return escalated
 
@@ -559,6 +637,8 @@ class AttendanceWaiverClosingReminders:
             # covers a request closing early in the morning, whose warning day
             # is the day before it was made.
             if stage is None and warn_on <= submitted_on and warn_on <= today:
+                if not settled(row.submitted_at, expires, now):
+                    continue
                 stage = STAGE_ESCALATION
             if stage is None or (str(row.id), stage, last_day) in claimed:
                 continue
@@ -592,19 +672,22 @@ class AttendanceWaiverClosingReminders:
         tz: ZoneInfo,
         now: datetime,
         only: Optional[Set[str]] = None,
+        escalation_only: bool = False,
     ) -> Tuple[int, int, int]:
         """Claim the workflow's due requests, then send each decider their
         list, and on a request's last day each officer it is escalated to
         theirs. Returns (requests listed, deciders warned, officers told).
 
-        ``only`` limits it to the escalation of those requests, for
-        ``escalate_new``: no decider list goes out from a filing.
+        ``escalation_only`` limits it to the escalations of requests made on
+        or after their warning day, for ``escalate_settled`` and
+        ``escalate_new``: no decider list goes out from those, and ``only``
+        narrows it to the requests just filed.
         """
         due = await self._due(org_id, workflow, tz, now)
+        if escalation_only:
+            due = [d for d in due if d.stage == STAGE_ESCALATION]
         if only is not None:
-            due = [
-                d for d in due if d.request_id in only and d.stage == STAGE_ESCALATION
-            ]
+            due = [d for d in due if d.request_id in only]
         # End the read-only transaction before claiming.
         await self.db.commit()
         if not due:
