@@ -1961,9 +1961,13 @@ class HistoricalImportService:
                 if department_date(window[0]) == key:
                     group.schedule_dates.add(item.local_date)
             own = times or self._row_times(item, file_tz)
-            # Only a start on this meeting's date: a long shift begun the
-            # evening before names that evening's meeting, not this one.
-            if own is not None and department_date(own[0]) == key:
+            # Only a start on this meeting's date or inside its window: a
+            # long shift begun the evening before names that evening's
+            # meeting, but a row begun in a window that crosses midnight is
+            # at this one.
+            if own is not None and (
+                department_date(own[0]) == key or window[0] <= own[0] < window[1]
+            ):
                 group.row_starts.append(own[0])
             if times is not None:
                 group.starts.append(times[0])

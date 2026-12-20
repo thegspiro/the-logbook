@@ -972,6 +972,40 @@ class TestDepartmentTimezone:
             JAN,
         ]
 
+    async def test_a_window_across_midnight_keeps_its_rows_starts(self, db_session):
+        # A window from 23:30 Eastern on the evening before JAN, and rows
+        # begun inside it after Eastern midnight: column mode dates them JAN,
+        # the schedule dates the window the day before. One meeting.
+        eastern = ZoneInfo("America/New_York")
+        opens = datetime.combine(
+            JAN - timedelta(days=1), time(23, 30), eastern
+        ).astimezone(timezone.utc)
+        assert opens.date() == JAN
+        begun = opens + timedelta(minutes=35)
+        rows = [
+            f"{vid},{JAN},{begun:%H%M},{opens + timedelta(hours=1):%H%M},0.5,1,{vid}"
+            for vid in ("101", "102", "103")
+        ]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"mode": "column", "column": "BusinessMeeting"},
+        )
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        assert [m.meeting_date for m in await _meetings(db_session, org)] == [JAN]
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {
+                "mode": "schedule",
+                "start": opens.time(),
+                "end": (opens + timedelta(hours=1)).time(),
+            },
+        )
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert preview["can_commit"] is False
+
     async def test_a_new_department_timezone_does_not_make_the_meeting_twice(
         self, db_session
     ):
