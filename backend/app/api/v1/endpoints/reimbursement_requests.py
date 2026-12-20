@@ -10,12 +10,25 @@ member) files and reads their own; ``finance.view`` and ``finance.manage``
 read everyone's; only ``finance.manage`` edits, submits or cancels someone
 else's and sets up request types. A member an approval step names reads the
 request it asks them to decide (``FinanceService.reviews_entity``).
+
+After approval the member claims the course is done
+(``reimbursement_request_completion``), and ``finance.manage`` verifies the
+claim or sends it back; nobody verifies their own.
 """
 
 from decimal import Decimal
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Path,
+    Query,
+    UploadFile,
+)
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,17 +41,30 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import safe_error_detail
-from app.models.finance import ApprovalEntityType
+from app.models.finance import (
+    ApprovalEntityType,
+    CheckRequestStatus,
+    ExpenseReportStatus,
+    FiscalYearStatus,
+)
 from app.models.reimbursement_request import (
     ReimbursementRequest,
+    ReimbursementRequestDocument,
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
 from app.models.user import User
 from app.schemas.finance import ApprovalRoutePreviewResponse, ApprovalStepRecordResponse
 from app.schemas.reimbursement_request import (
+    MAX_PAYOUT_STAGES,
+    CompletionClaim,
+    CompletionDeadlineExtension,
+    CompletionDecision,
+    CompletionReturn,
     GateResultResponse,
     MemberYearRequestResponse,
+    PayoutPaymentResponse,
+    PayoutStageResponse,
     ReimbursementAttachmentResponse,
     ReimbursementRequestCreate,
     ReimbursementRequestResponse,
@@ -53,6 +79,30 @@ from app.services.finance_approval_notifications import send_approval_notices
 from app.services.finance_service import (
     BudgetLimitExceededError,
     FinanceEntityNotFoundError,
+)
+from app.services.reimbursement_completion_notifications import (
+    CLAIMED,
+    RETURNED,
+    VERIFIED,
+    send_completion_notice,
+)
+from app.services.reimbursement_request_completion import (
+    awaiting_verification,
+    may_review_claim,
+    missing_proof,
+    open_to_claim,
+)
+from app.services.reimbursement_request_expiry import held_to_deadline, is_past_due
+from app.services.reimbursement_request_payouts import (
+    STATE_READY,
+    any_paid_or_paying,
+    outstanding_hold,
+    payments_by_stage,
+    pays_member,
+    pays_vendor,
+    planned_stages,
+    stage_state,
+    year_has_started,
 )
 from app.services.reimbursement_request_service import (
     OPEN_STATUSES,
@@ -73,12 +123,29 @@ ENTITY = ApprovalEntityType.REIMBURSEMENT_REQUEST
 NOT_FOUND = "Reimbursement request not found"
 
 # A request a file may still be added to: by its member, while it is being
-# filed or decided (an approver may ask for something more); by the finance
-# office, until it is closed.
+# filed or decided (an approver may ask for something more), and after
+# approval as proof for a claim not yet sent; by the finance office, until
+# it is closed.
 _ATTACH_OPEN_TO_REQUESTER = (
     ReimbursementRequestStatus.DRAFT,
     ReimbursementRequestStatus.PENDING_APPROVAL,
 )
+
+
+def _takes_files(request: ReimbursementRequest, *, requester: bool) -> bool:
+    if not requester:
+        return request.status in OPEN_STATUSES
+    return request.status in _ATTACH_OPEN_TO_REQUESTER or open_to_claim(request)
+
+
+def _file_removable(
+    request: ReimbursementRequest, attachment: ReimbursementRequestDocument
+) -> bool:
+    """Any file of a draft; once submitted its files are what it was decided
+    on, apart from completion proof not yet sent with a claim."""
+    return request.status == ReimbursementRequestStatus.DRAFT or (
+        attachment.for_completion and open_to_claim(request)
+    )
 
 
 def _manages(user: User) -> bool:
@@ -135,6 +202,17 @@ def _type_response(
     return payload
 
 
+def _budget_hold(request: ReimbursementRequest) -> Optional[str]:
+    """How an approved request stands on its line (reimbursement_request_budget)."""
+    if request.status != ReimbursementRequestStatus.APPROVED or not request.budget_id:
+        return None
+    if request.budget_held_at is not None:
+        return "held"
+    if request.fiscal_year and request.fiscal_year.status == FiscalYearStatus.DRAFT:
+        return "planned"
+    return None
+
+
 def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
     return ReimbursementRequestResponse(
         id=request.id,
@@ -158,6 +236,9 @@ def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
         end_date=request.end_date,
         cost_lines=list(request.cost_lines or []),
         total_amount=Decimal(request.total_amount),
+        budget_id=request.budget_id,
+        budget_hold=_budget_hold(request),
+        budget_held_at=request.budget_held_at,
         status=request.status.value,
         gate_warnings=list(request.gate_warnings or []),
         submitted_at=request.submitted_at,
@@ -166,6 +247,20 @@ def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
         first_approved_by=request.first_approved_by,
         first_approved_at=request.first_approved_at,
         denial_reason=request.denial_reason,
+        completion_state=(
+            request.completion_state.value if request.completion_state else None
+        ),
+        completion_answers=list(request.completion_answers or []),
+        completion_claimed_at=request.completion_claimed_at,
+        completion_claimed_by=request.completion_claimed_by,
+        completion_claim_number=request.completion_claim_number or 0,
+        completion_verified_at=request.completion_verified_at,
+        completion_verified_by=request.completion_verified_by,
+        completion_return_reason=request.completion_return_reason,
+        completion_due_on=request.completion_due_on,
+        completion_due_extended_at=request.completion_due_extended_at,
+        completion_due_extension_reason=request.completion_due_extension_reason,
+        expired_at=request.expired_at,
         created_at=request.created_at,
         updated_at=request.updated_at,
     )
@@ -181,21 +276,11 @@ async def _detail(
     and the approval steps."""
     org_id = str(viewer.organization_id)
     payload = _summary(request)
-    payload.attachments = [
-        ReimbursementAttachmentResponse(
-            id=a.id,
-            label=a.label,
-            document_id=a.document_id,
-            file_name=a.document.file_name if a.document else None,
-            file_url=(
-                f"/api/v1/finance/reimbursement-requests/{request.id}"
-                f"/documents/{a.id}"
-            ),
-            uploaded_by=a.uploaded_by,
-            created_at=a.created_at,
+    if request.budget_id:
+        labels = await service.finance.budget_line_labels(
+            org_id, request.fiscal_year_id, [request.budget_id]
         )
-        for a in request.attachments
-    ]
+        payload.budget_name = labels.get(str(request.budget_id))
     is_draft = request.status == ReimbursementRequestStatus.DRAFT
     if is_draft:
         payload.missing_documents = missing_documents(request.request_type, request)
@@ -245,8 +330,172 @@ async def _detail(
     )
     payload.can_edit = is_draft and may_change
     payload.can_submit = payload.can_edit
-    payload.can_cancel = request.status in OPEN_STATUSES and may_change
+    payload.can_attach = may_change and _takes_files(
+        request, requester=not _manages(viewer)
+    )
+    payload.attachments = [
+        ReimbursementAttachmentResponse(
+            id=a.id,
+            label=a.label,
+            for_completion=a.for_completion,
+            document_id=a.document_id,
+            file_name=a.document.file_name if a.document else None,
+            file_url=(
+                f"/api/v1/finance/reimbursement-requests/{request.id}"
+                f"/documents/{a.id}"
+            ),
+            uploaded_by=a.uploaded_by,
+            created_at=a.created_at,
+            can_remove=may_change and _file_removable(request, a),
+        )
+        for a in request.attachments
+    ]
+    payload.completion_questions = list(
+        (request.request_type.completion_questions if request.request_type else None)
+        or []
+    )
+    # Past its deadline, a request waiting for the daily pass to lapse it (or
+    # held open by a payment under way) takes no claim, so none is offered.
+    claimable = open_to_claim(request) and not is_past_due(
+        request, await service.today_for(org_id)
+    )
+    if claimable:
+        payload.missing_proof = missing_proof(request.request_type, request)
+    payload.can_claim = (
+        claimable
+        and may_change
+        and await service.may_send_claim(request, str(viewer.id))
+    )
+    payload.can_verify = (
+        awaiting_verification(request)
+        and _manages(viewer)
+        and not is_suspended(viewer)
+        and may_review_claim(request, str(viewer.id))
+    )
+    payload.can_extend_deadline = (
+        held_to_deadline(request)
+        and _manages(viewer)
+        and not is_suspended(viewer)
+        and str(request.requested_by) != str(viewer.id)
+    )
+    # A held request in a locked year cannot be cancelled: releasing its
+    # hold would change a figure the year's sign-off made final.
+    held_in_locked_year = (
+        request.budget_held_at is not None
+        and request.fiscal_year is not None
+        and request.fiscal_year.is_locked
+    )
+    payload.payouts = await _payout_views(service, request, viewer, may_change)
+    if payload.budget_hold == "held":
+        # Each paid stage released its amount from the hold, so what the line
+        # still holds is the total less those (reimbursement_request_payouts);
+        # once nothing is left, the request holds nothing.
+        held = outstanding_hold(request)
+        if held > 0:
+            payload.budget_amount_held = held
+        else:
+            payload.budget_hold = None
+    payload.can_cancel = (
+        request.status in OPEN_STATUSES
+        and may_change
+        and not held_in_locked_year
+        and not await any_paid_or_paying(
+            service.db, str(request.organization_id), request.id
+        )
+    )
     return payload
+
+
+async def _payout_views(
+    service: ReimbursementRequestService,
+    request: ReimbursementRequest,
+    viewer: User,
+    may_change: bool,
+) -> list[PayoutStageResponse]:
+    """The request's payout stages as the page shows them, with who may pay
+    each now: the member raises their own report for a stage paid to them,
+    and the finance office raises the check for one paid to the vendor."""
+    # A lapsed request shows the stages it paid before it lapsed.
+    if request.status not in (
+        ReimbursementRequestStatus.APPROVED,
+        ReimbursementRequestStatus.PAID,
+        ReimbursementRequestStatus.EXPIRED,
+    ):
+        return []
+    stages = planned_stages(request)
+    org_id = str(request.organization_id)
+    payments = await payments_by_stage(
+        service.db, org_id, [str(p.id) for p in stages if p.id]
+    )
+    is_member = str(request.requested_by) == str(viewer.id)
+    year_started = await year_has_started(service.db, org_id, request)
+    views = []
+    for payout in stages:
+        payment = payments.get(str(payout.id)) if payout.id else None
+        shown = (
+            payment if payment and await _may_open(service, viewer, payment) else None
+        )
+        state = stage_state(
+            request,
+            payout,
+            payment is not None and payout.paid_at is None,
+            year_started,
+        )
+        ready = state == STATE_READY and may_change
+        views.append(
+            PayoutStageResponse(
+                position=payout.position,
+                label=payout.label,
+                amount=Decimal(payout.amount),
+                after=payout.after.value,
+                payee=payout.payee.value,
+                paid_at=payout.paid_at,
+                state=state,
+                payment_kind=shown["kind"] if shown else None,
+                payment_id=shown["id"] if shown else None,
+                payment_number=shown["number"] if shown else None,
+                payment_status=shown["status"] if shown else None,
+                can_pay_member=ready and is_member and pays_member(payout),
+                can_pay_vendor=(
+                    ready
+                    and _manages(viewer)
+                    and bool(request.vendor)
+                    and pays_vendor(payout)
+                ),
+            )
+        )
+    return views
+
+
+async def _may_open(
+    service: ReimbursementRequestService, viewer: User, payment: dict
+) -> bool:
+    """Whether the page may name the report or check paying a stage: only
+    to a viewer its own page would open for, by the same rule that page
+    applies (``_readable_expense_report`` and ``get_check_request`` in
+    endpoints/finance.py). A report: its submitter, a finance manager, or
+    one of its approvers. A check: its requester, a finance-wide reader, or
+    one of its approvers. Anyone else sees only that the stage is being
+    paid."""
+    if payment["owner"] == str(viewer.id):
+        return True
+    report = payment["kind"] == "expense_report"
+    if _manages(viewer) if report else _sees_all(viewer):
+        return True
+    draft = (
+        ExpenseReportStatus.DRAFT.value if report else CheckRequestStatus.DRAFT.value
+    )
+    return await service.finance.reviews_entity(
+        viewer,
+        (
+            ApprovalEntityType.EXPENSE_REPORT
+            if report
+            else ApprovalEntityType.CHECK_REQUEST
+        ),
+        payment["id"],
+        str(viewer.organization_id),
+        submitted=payment["status"] != draft,
+    )
 
 
 async def _readable_request(
@@ -453,7 +702,10 @@ async def create_reimbursement_request(
     service = ReimbursementRequestService(db)
     try:
         created = await service.create_request(
-            str(current_user.organization_id), str(current_user.id), data
+            str(current_user.organization_id),
+            str(current_user.id),
+            data,
+            charger=_requester_scope(current_user),
         )
         await log_audit_event(
             db=db,
@@ -638,6 +890,296 @@ async def cancel_reimbursement_request(
 
 
 # ============================================
+# Completion claim
+# ============================================
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/completion",
+    response_model=ReimbursementRequestResponse,
+)
+async def claim_reimbursement_completion(
+    request_id: str,
+    payload: CompletionClaim,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Claim that the course an approved request covers is done.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Carries the answers to the request type's completion questions. Refused
+    while a required answer is blank, an answer is of the wrong kind, or a
+    question that needs proof has no file attached. A member claims their
+    own; the finance office may claim for anyone. The finance office is
+    emailed to verify it.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        claimed = await service.claim_completion(
+            request_id,
+            str(current_user.organization_id),
+            payload,
+            str(current_user.id),
+            requester_scope=_requester_scope(current_user),
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_completion_claimed",
+            event_category="finance",
+            severity="info",
+            event_data={"request_number": claimed.request_number},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = await _detail(service, claimed, current_user)
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
+    await send_completion_notice(
+        db,
+        claimed,
+        CLAIMED,
+        ReimbursementRequestService.requester_name(claimed.requester),
+    )
+    return response
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/completion/verify",
+    response_model=ReimbursementRequestResponse,
+)
+async def verify_reimbursement_completion(
+    request_id: str,
+    payload: CompletionDecision,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Accept a completion claim.
+
+    **Requires permission: finance.manage**
+
+    Not on a claim you made or one that pays you. Names the claim read
+    (``claim_number``); refused if the member has claimed again since. The
+    member is emailed.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        verified = await service.verify_completion(
+            request_id,
+            str(current_user.organization_id),
+            str(current_user.id),
+            payload.claim_number,
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_completion_verified",
+            event_category="finance",
+            severity="info",
+            event_data={"request_number": verified.request_number},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = await _detail(service, verified, current_user)
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
+    await send_completion_notice(db, verified, VERIFIED)
+    return response
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/completion/return",
+    response_model=ReimbursementRequestResponse,
+)
+async def return_reimbursement_completion(
+    request_id: str,
+    payload: CompletionReturn,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Send a completion claim back to the member with a reason.
+
+    **Requires permission: finance.manage**
+
+    Not on a claim you made or one that pays you. Names the claim read
+    (``claim_number``); refused if the member has claimed again since. The
+    member is emailed the reason, and may fix their answers or proof and
+    claim again.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        returned = await service.return_completion(
+            request_id,
+            str(current_user.organization_id),
+            str(current_user.id),
+            payload.reason,
+            payload.claim_number,
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_completion_returned",
+            event_category="finance",
+            severity="info",
+            event_data={"request_number": returned.request_number},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = await _detail(service, returned, current_user)
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
+    await send_completion_notice(db, returned, RETURNED)
+    return response
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/completion/deadline",
+    response_model=ReimbursementRequestResponse,
+)
+async def extend_reimbursement_completion_deadline(
+    request_id: str,
+    payload: CompletionDeadlineExtension,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Move the completion claim's deadline later, with a reason.
+
+    **Requires permission: finance.manage**
+
+    Only on an approved request with a deadline and no claim sent yet, and
+    not on a request that pays you. The new date must be later than the
+    current deadline and after today.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        extended = await service.extend_deadline(
+            request_id,
+            str(current_user.organization_id),
+            str(current_user.id),
+            payload,
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_deadline_extended",
+            event_category="finance",
+            severity="info",
+            event_data={
+                "request_number": extended.request_number,
+                "due_on": payload.due_on.isoformat(),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = await _detail(service, extended, current_user)
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
+    return response
+
+
+# ============================================
+# Payouts
+# ============================================
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/payouts/{position}/expense-report",
+    response_model=PayoutPaymentResponse,
+)
+async def pay_reimbursement_stage_to_member(
+    request_id: str,
+    position: int = Path(..., ge=1, le=MAX_PAYOUT_STAGES),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Raise the member's draft expense report for a payout stage.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Only the member the request pays, for a stage paid to the member that is
+    ready: the request approved and held, and its completion claim verified
+    when the stage waits for it. The report has one line on the request's
+    budget line for the stage's amount; the member attaches the receipt and
+    submits it, and it is approved and paid as any report is.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        report = await service.pay_stage_to_member(
+            request_id,
+            str(current_user.organization_id),
+            position,
+            str(current_user.id),
+            requester_scope=_requester_scope(current_user),
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_payout_report_created",
+            event_category="finance",
+            severity="info",
+            event_data={"report_number": report.report_number, "stage": position},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = PayoutPaymentResponse(
+            kind="expense_report", id=report.id, number=report.report_number
+        )
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
+    return response
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/payouts/{position}/check-request",
+    response_model=PayoutPaymentResponse,
+)
+async def pay_reimbursement_stage_to_vendor(
+    request_id: str,
+    position: int = Path(..., ge=1, le=MAX_PAYOUT_STAGES),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Raise a draft check request to the request's vendor for a payout stage.
+
+    **Requires permission: finance.manage**
+
+    For a stage paid to the vendor that is ready. The check is charged to
+    the request's budget line for the stage's amount; attach the invoice and
+    submit it, and someone other than whoever raised it issues it. Issuing
+    it releases the stage from the request's hold.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        check = await service.pay_stage_to_vendor(
+            request_id,
+            str(current_user.organization_id),
+            position,
+            str(current_user.id),
+        )
+        await log_audit_event(
+            db=db,
+            event_type="finance.reimbursement_payout_check_created",
+            event_category="finance",
+            severity="info",
+            event_data={"request_number": check.request_number, "stage": position},
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = PayoutPaymentResponse(
+            kind="check_request", id=check.id, number=check.request_number
+        )
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
+    return response
+
+
+# ============================================
 # Files
 # ============================================
 
@@ -659,9 +1201,10 @@ async def upload_reimbursement_document(
 
     **Requires permission: finance.request or finance.manage**
 
-    ``label`` names which of the type's documents it is. Without the manage
-    grant, only to the caller's own request while it is a draft or waiting
-    for approval.
+    ``label`` names which of the type's documents it is, or, once the
+    request is approved, which completion question the file is proof for.
+    Without the manage grant, only to the caller's own request while it is a
+    draft or waiting for approval, or approved with no claim sent yet.
     """
     service = ReimbursementRequestService(db)
     org_id = str(current_user.organization_id)
@@ -684,8 +1227,7 @@ async def upload_reimbursement_document(
     )
     if request is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
-    open_statuses = _ATTACH_OPEN_TO_REQUESTER if requester else OPEN_STATUSES
-    if request.status not in open_statuses:
+    if not _takes_files(request, requester=requester is not None):
         raise HTTPException(
             status_code=400,
             detail="A file can't be attached to a request in this status",
@@ -739,12 +1281,13 @@ async def remove_reimbursement_document(
         require_permission("finance.request", "finance.manage")
     ),
 ):
-    """Take a file off a draft reimbursement request.
+    """Take a file off a reimbursement request.
 
     **Requires permission: finance.request or finance.manage**
 
-    Only while the request is a draft: once submitted, its files are what it
-    was decided on. The file stays in Finance > Receipts.
+    Any file while the request is a draft: once submitted, its files are
+    what it was decided on. After approval, a proof file until the claim is
+    sent. The file stays in Finance > Receipts.
     """
     service = ReimbursementRequestService(db)
     org_id = str(current_user.organization_id)
@@ -756,14 +1299,17 @@ async def remove_reimbursement_document(
     )
     if request is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
-    if request.status != ReimbursementRequestStatus.DRAFT:
-        raise HTTPException(
-            status_code=400,
-            detail="Files can be removed only while the request is a draft",
-        )
     attachment = await service.get_attachment(request, attachment_id)
     if attachment is None:
         raise HTTPException(status_code=404, detail="File not found")
+    if not _file_removable(request, attachment):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Files can be removed only while the request is a draft, "
+                "or proof before the claim is sent"
+            ),
+        )
     await db.delete(attachment)
     await db.flush()
     refreshed = await service.get_request(request_id, org_id)

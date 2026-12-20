@@ -273,3 +273,74 @@ class TestApprovedMinutesSurviveACorrection:
             RSVPOverride(override_check_in_at=_at(18), override_check_out_at=_at(19)),
         )
         assert rsvp.override_duration_minutes == 60
+
+
+class TestCheckOutMustFollowTheTappedCheckIn:
+    """A corrected check-out is compared with the check-in that will stand
+    after the write, not only with a corrected one. A member who tapped in at
+    20:10, after a drill's 20:00 end, given a check-out of 20:00 would
+    otherwise be stored with a negative span that finalize floors to zero."""
+
+    async def _refused(self, rsvp: SimpleNamespace, data: RSVPOverride) -> str | None:
+        event_result = MagicMock()
+        event_result.scalar_one_or_none.return_value = _event()
+        rsvp_result = MagicMock()
+        rsvp_result.scalar_one_or_none.return_value = rsvp
+        db = AsyncMock()
+        db.execute.side_effect = [event_result, rsvp_result]
+        result, error = await EventService(db).override_rsvp_attendance(
+            uuid4(), uuid4(), uuid4(), uuid4(), data
+        )
+        assert result is None
+        db.commit.assert_not_awaited()
+        return error
+
+    async def test_a_check_out_before_a_tapped_check_in_is_refused(self):
+        rsvp = _tapped_rsvp(_at(20, 10), None)
+        error = await self._refused(rsvp, RSVPOverride(override_check_out_at=_at(20)))
+        assert error == "Check-out must be after check-in"
+        assert rsvp.override_check_out_at is None
+        assert rsvp.override_duration_minutes is None
+        assert not hasattr(rsvp, "overridden_by")
+
+    async def test_a_check_out_equal_to_the_tapped_check_in_is_refused(self):
+        rsvp = _tapped_rsvp(_at(19), None)
+        error = await self._refused(rsvp, RSVPOverride(override_check_out_at=_at(19)))
+        assert error == "Check-out must be after check-in"
+        assert rsvp.override_check_out_at is None
+
+    async def test_the_check_in_being_cleared_is_not_the_one_compared(self):
+        # Clearing the corrected 18:10 check-in leaves the 19:00 tap standing,
+        # so an 18:30 check-out now precedes it.
+        rsvp = _overridden_rsvp(None, check_out=None, tap_in=_at(19))
+        error = await self._refused(
+            rsvp,
+            RSVPOverride(override_check_in_at=None, override_check_out_at=_at(18, 30)),
+        )
+        assert error == "Check-out must be after check-in"
+        assert rsvp.override_check_in_at == _IN
+
+    async def test_a_check_out_after_the_tapped_check_in_is_stored(self):
+        rsvp = await _override(
+            _tapped_rsvp(_at(19), None), RSVPOverride(override_check_out_at=_at(19, 45))
+        )
+        assert rsvp.override_check_out_at == _at(19, 45)
+        assert _credited(_event(), rsvp) == 45
+
+    async def test_correcting_only_the_check_in_of_a_late_pair_still_works(self):
+        # Tapped in and out after the end; only the check-in is corrected, so
+        # no check-out is sent and there is nothing to compare.
+        rsvp = await _override(
+            _tapped_rsvp(_at(20, 4), _at(20, 10)),
+            RSVPOverride(override_check_in_at=_at(19, 50)),
+        )
+        assert rsvp.override_check_in_at == _at(19, 50)
+
+    async def test_clearing_the_check_in_beneath_an_earlier_check_out_is_refused(self):
+        # The stored 19:25 check-out was measured from the corrected 18:10;
+        # with that cleared it would be measured from the 19:40 tap.
+        rsvp = _overridden_rsvp(75, tap_in=_at(19, 40))
+        error = await self._refused(rsvp, RSVPOverride(override_check_in_at=None))
+        assert error == "Check-out must be after check-in"
+        assert rsvp.override_check_in_at == _IN
+        assert rsvp.override_duration_minutes == 75

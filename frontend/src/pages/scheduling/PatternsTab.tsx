@@ -183,8 +183,10 @@ export const PatternsTab: React.FC = () => {
   // Expanded pattern detail
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  // Only the first load shows the spinner. A refresh after a pause, edit or
+  // delete keeps the list on screen: swapping it for the spinner dropped the
+  // scroll position and slid the next card under the pointer.
   const loadData = useCallback(async () => {
-    setLoading(true);
     try {
       const [patternsData, templatesData] = await Promise.all([
         // Paused patterns too: pausing is what sets one inactive, and the list

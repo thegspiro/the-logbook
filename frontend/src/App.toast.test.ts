@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { contrastRatio, hexToRgb, relativeLuminance } from './utils/colorContrast';
 
@@ -55,5 +55,59 @@ describe('global toast presentation', () => {
     expect(app).toMatch(/success:\s*\{\s*className:\s*'app-toast app-toast--success'/);
     expect(app).toMatch(/error:\s*\{\s*className:\s*'app-toast app-toast--error'/);
     expect(stylesheet).toContain('.app-toast--warning');
+  });
+
+  it('caps a notice at the screen and lets it scroll, so its close button stays reachable', () => {
+    const toastRule = /\.app-toast \{([\s\S]*?)\n\}/.exec(stylesheet)?.[1] ?? '';
+    expect(toastRule).toMatch(/max-height:\s*calc\(100dvh - 1rem - env\(safe-area-inset-top\)\)\s*!important/);
+    expect(toastRule).toMatch(/overflow-y:\s*auto/);
+    expect(toastRule).toMatch(/align-items:\s*safe center\s*!important/);
+    expect(stylesheet).toMatch(
+      /\.app-toast \{\s*max-height:\s*calc\(\s*100dvh - var\(--mobile-header-height\)[\s\S]*?var\(--bottom-nav-height, 0px\) - 1rem\s*\)\s*!important/
+    );
+  });
+
+  it('keeps an error on screen until it is closed', () => {
+    expect(app).toMatch(/error:\s*\{\s*className:\s*'app-toast app-toast--error',\s*duration:\s*Infinity,/);
+    expect(app).toMatch(/\{\(t\) => <AppToast toast=\{t\} \/>\}/);
+  });
+});
+
+/** Every source file under src/, tests and e2e specs aside. */
+const sourceFiles = (dir: string): string[] =>
+  readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return name === 'e2e' || name === 'test' ? [] : sourceFiles(path);
+    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
+  });
+
+/** The text of each `toast.error(...)` call, from its opening to its closing parenthesis. */
+const errorToastCalls = (source: string): string[] => {
+  const calls: string[] = [];
+  for (const match of source.matchAll(/toast\.error\(/g)) {
+    let depth = 1;
+    let end = (match.index ?? 0) + match[0].length;
+    while (depth > 0 && end < source.length) {
+      const char = source[end] ?? '';
+      if ('([{'.includes(char)) depth += 1;
+      else if (')]}'.includes(char)) depth -= 1;
+      end += 1;
+    }
+    calls.push(source.slice(match.index, end));
+  }
+  return calls;
+};
+
+describe('error notices', () => {
+  // A per-call duration overrides the Toaster's Infinity, and the call sites
+  // that set one were the long, multi-item errors — the ones a magnifier user
+  // most needs to be able to finish reading.
+  it('never set their own duration', () => {
+    const offenders = sourceFiles(__dirname).flatMap((file) =>
+      errorToastCalls(readFileSync(file, 'utf8'))
+        .filter((call) => /\bduration\s*:/.test(call))
+        .map((call) => `${relative(__dirname, file)}: ${call.replace(/\s+/g, ' ').slice(0, 120)}`)
+    );
+    expect(offenders).toEqual([]);
   });
 });

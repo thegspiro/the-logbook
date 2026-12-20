@@ -530,6 +530,17 @@ describe('TrainingRequirementsPage duplicate of a session-attendance requirement
     mockCreateRequirement.mockResolvedValue({ ...source, id: 'req-att-copy', name: 'Drill Attendance (Copy)' });
   });
 
+  it('names the type on its badge and shows the share to attend', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<TrainingRequirementsPage />);
+
+    expect(await screen.findByText('Session Attendance')).toBeInTheDocument();
+    expect(screen.queryByText('session_attendance')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Expand details' }));
+    expect(screen.getByText('Sessions to Attend:')).toBeInTheDocument();
+    expect(screen.getByText('75% of linked sessions')).toBeInTheDocument();
+  });
+
   it('carries the attendance percentage and the chief override onto the copy', async () => {
     const user = userEvent.setup();
     renderWithRouter(<TrainingRequirementsPage />);

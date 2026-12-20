@@ -551,9 +551,10 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
               <button
                 onClick={() => onPageChange(currentPage - 1)}
                 disabled={currentPage <= 1}
+                aria-label="Previous page"
                 className="text-theme-text-muted hover:text-theme-text-primary inline-flex min-h-[44px] min-w-[44px] items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-30"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
               {getPageNumbers().map((p) => (
                 <button
@@ -571,9 +572,10 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
               <button
                 onClick={() => onPageChange(currentPage + 1)}
                 disabled={currentPage >= totalPages}
+                aria-label="Next page"
                 className="text-theme-text-muted hover:text-theme-text-primary inline-flex min-h-[44px] min-w-[44px] items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-30"
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>

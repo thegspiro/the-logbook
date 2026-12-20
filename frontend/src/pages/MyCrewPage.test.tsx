@@ -36,6 +36,18 @@ vi.mock('../stores/authStore', () => ({
   useAuthStore: (select: (s: { user: { id: string } }) => unknown) => select({ user: { id: 'captain-1' } }),
 }));
 
+// The department's own wording for a stored rank code, deliberately unlike the
+// code itself so a page that prints the code cannot pass by accident.
+vi.mock('../hooks/useRanks', () => ({
+  useRanks: () => ({
+    formatRank: (code: string | null | undefined) =>
+      code
+        ? (({ fire_chief: 'Chief of Department', firefighter: 'Firefighter II' } as Record<string, string>)[code] ??
+          code)
+        : '',
+  }),
+}));
+
 import MyCrewPage from './MyCrewPage';
 
 const member: CrewMember = {
@@ -103,6 +115,13 @@ describe('MyCrewPage', () => {
     expect(screen.getByRole('link', { name: /Open/ })).toHaveAttribute('href', '/reports/evaluations/ev-1');
     expect(mocks.getComplianceSummary).toHaveBeenCalledWith('ff-1');
     expect(mocks.remember).toHaveBeenCalledWith('captain-1', true);
+  });
+
+  it("shows the member's rank in the department's wording, not the stored code", async () => {
+    renderPage();
+
+    expect(await screen.findByText('Firefighter II · Station 2')).toBeInTheDocument();
+    expect(screen.queryByText(/firefighter ·/)).not.toBeInTheDocument();
   });
 
   it('says so when nobody reports to the member, and asks for nothing else', async () => {

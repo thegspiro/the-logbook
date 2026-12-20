@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8ES",
+  "title": "Remove a File From a Training Record",
+  "callout": "Training History → Files → the bin icon",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Put the wrong file on a training record? You can take it off again. On your Training History page, tap Files on the record.",
+      "caption": "Training History → Files"
+    },
+    {
+      "id": "bins",
+      "say": "A bin icon sits beside each file you may remove. As a member, that is only a file you uploaded yourself.",
+      "caption": "Members: files they uploaded"
+    },
+    {
+      "id": "officer",
+      "say": "The signed roster has no bin, because a training officer uploaded it. Officers can remove any file uploaded to the record.",
+      "caption": "Training officers: any uploaded file"
+    },
+    {
+      "id": "cert",
+      "say": "The certificate that came with your approved self-report has no bin. The approval rests on it, so it stays.",
+      "caption": "A self-report's certificate stays"
+    },
+    {
+      "id": "confirm",
+      "say": "Now tap the bin icon. Then tap Remove file to confirm, or Keep it to cancel.",
+      "caption": "Remove file, or Keep it"
+    },
+    {
+      "id": "removed",
+      "say": "The file is deleted. The training record stays, with its hours and its other files.",
+      "caption": "The record stays"
+    },
+    {
+      "id": "voided",
+      "say": "Last, a record that was voided keeps all its files. There is no bin on any of them.",
+      "caption": "A voided record keeps its files"
+    }
+  ]
+}

@@ -263,9 +263,10 @@ vi.mock('../stores/skillsTestingStore', () => ({
 }));
 
 const mockToastError = vi.fn<(message: string) => void>();
+const mockToastSuccess = vi.fn<(message: string) => void>();
 vi.mock('react-hot-toast', () => ({
   default: {
-    success: vi.fn(),
+    success: (message: string) => mockToastSuccess(message),
     error: (message: string) => mockToastError(message),
   },
 }));
@@ -306,6 +307,22 @@ describe('ActiveSkillTestPage', () => {
       mockOfflineState = { testId: 'test-1', queued: true, completionQueued: false, failed: null };
       renderWithRouter(<ActiveSkillTestPage />);
       expect(screen.getByText('Sending the scoring saved on this device…')).toBeInTheDocument();
+    });
+
+    it('says a manual save made with no signal went to this device, not to the server', async () => {
+      const user = userEvent.setup();
+      currentMockTest = mockTestWithSections;
+      // The store queues the write and resolves, as it does offline.
+      mockUpdateTest.mockImplementation(() => {
+        mockOfflineState = { testId: 'test-1', queued: true, completionQueued: false, failed: null };
+        return Promise.resolve(undefined);
+      });
+      renderWithRouter(<ActiveSkillTestPage />);
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() =>
+        expect(mockToastSuccess).toHaveBeenCalledWith('Saved on this device — it will be sent when you are back online')
+      );
+      expect(mockToastSuccess).not.toHaveBeenCalledWith('Progress saved');
     });
 
     it('shows a waiting screen, not a result, for a submission queued offline', () => {

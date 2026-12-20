@@ -46,7 +46,9 @@ export const StaffingRolesEditor: React.FC<StaffingRolesEditorProps> = ({
             value={need.role}
             onChange={(e) => update(index, { role: e.target.value })}
             aria-label={`Role ${index + 1}`}
-            className="form-input min-w-0 flex-1"
+            // Only the picker can shrink, so on a phone it takes its own
+            // line rather than shrinking to a few letters of the role.
+            className="form-input min-w-0 grow basis-full sm:basis-0"
           >
             {roles
               .filter((r) => r.value === need.role || !needs.some((other) => other.role === r.value))

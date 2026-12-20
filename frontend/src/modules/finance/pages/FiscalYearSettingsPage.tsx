@@ -1089,7 +1089,7 @@ const CloseRecord: React.FC<{ fy: FiscalYear }> = ({ fy }) => {
     return (
       <p className="text-theme-text-secondary mt-0.5 text-xs">
         {fy.closingStartedAt ? `Year-end close began ${formatDate(fy.closingStartedAt, tz)}. ` : ''}
-        No new requests; what was submitted can still be approved and paid.
+        Late requests are still taken; everything must be decided and paid or cancelled before it is locked.
       </p>
     );
   }
@@ -1138,7 +1138,7 @@ const YearCloseControls: React.FC<YearCloseControlsProps> = ({ fy, onChanged }) 
             () => fiscalYearService.beginClose(fy.id),
             {
               title: 'Begin year-end close',
-              message: `Begin ${fy.name}'s year-end close? No new purchase requests, expense reports or check requests can be raised or submitted against it. What was already submitted can still be approved, paid, issued or cancelled, and budget amendments are still allowed. You can lock it once nothing is open.`,
+              message: `Begin ${fy.name}'s year-end close? Members can still raise and submit requests against it for last-minute costs, and each one draws on the budget only once it is approved. Everything submitted must be decided, and paid, issued or cancelled, before you can lock it. Budget amendments are still allowed.`,
               confirmLabel: 'Begin close',
             },
             `${fy.name} is closing`,
@@ -1291,8 +1291,8 @@ const FiscalYearSettingsPage: React.FC = () => {
                 >
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <p>
-                    {fy.name} ended {formatCalendarDate(fy.endDate, FY_DATE)}. Begin its year-end close to stop new
-                    requests and start reconciling.
+                    {fy.name} ended {formatCalendarDate(fy.endDate, FY_DATE)}. Begin its year-end close to start
+                    reconciling.
                   </p>
                 </div>
               ))}

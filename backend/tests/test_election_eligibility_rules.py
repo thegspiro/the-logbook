@@ -251,6 +251,7 @@ class TestStoredValues:
                 "requires_meeting_attendance": False,
                 "min_attendance_pct": 0.0,
                 "attendance_period_months": 12,
+                "meeting_types": ["business"],
             },
             {
                 "tier_id": "active",
@@ -259,6 +260,7 @@ class TestStoredValues:
                 "requires_meeting_attendance": True,
                 "min_attendance_pct": 50.0,
                 "attendance_period_months": 12,
+                "meeting_types": ["business"],
             },
             {
                 "tier_id": "life",
@@ -267,6 +269,7 @@ class TestStoredValues:
                 "requires_meeting_attendance": False,
                 "min_attendance_pct": 0.0,
                 "attendance_period_months": 12,
+                "meeting_types": ["business"],
             },
         ]
 

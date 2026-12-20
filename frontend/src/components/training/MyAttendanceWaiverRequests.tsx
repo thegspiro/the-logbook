@@ -5,7 +5,8 @@
  * take requests, and a member who never asked, should not see an empty card.
  * The caller supplies the card around the list (`wrap`), so this sits in My
  * Training's collapsible sections like every other list there; `wrap` is told
- * when a question waits on the member, so the section can open itself.
+ * when something waits on the member, so the section can open itself: an
+ * officer's question, or a moved session to confirm or withdraw.
  *
  * A decider's question is answered here: the open one with its answer form,
  * and every earlier round beneath the request, so it stays readable.
@@ -312,7 +313,7 @@ export const MyAttendanceWaiverRequests: React.FC<MyAttendanceWaiverRequestsProp
             entry.kind === 'one' ? renderRow(entry.request) : renderSeries(entry.batchId, entry.requests)
           )}
         </ul>,
-        requests.some((r) => r.can_respond)
+        requests.some((r) => r.can_respond || r.can_confirm)
       )}
     </>
   );

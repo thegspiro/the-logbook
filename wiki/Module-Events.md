@@ -99,6 +99,9 @@ requests, templates, analytics, and the public outreach request pipeline.
 
 ## Creating and Editing Events
 
+<!-- video: 04-chief-03-events.mp4 -->
+<!-- /video -->
+
 Events are created from **Events Admin Hub → Create Event** (or a template)
 and edited at `/events/:id/edit`. Both render `EventComposer`
 (`components/event-form/`), which owns one `useEventFormModel` and draws the
@@ -214,6 +217,9 @@ across daylight-saving changes, and custom weekdays, Nth-weekday patterns and
 skip dates are matched against the department's calendar day.
 
 ### Series management
+
+<!-- video: 8bm-drill-time-vertical.mp4 -->
+<!-- /video -->
 
 The detail page of a recurring occurrence shows its position in the series
 ("Occurrence of N"; a cancelled occurrence reads "Series of N"), a **View
@@ -393,7 +399,16 @@ all read `getEventUrgency`, so they agree.
 
 ## RSVP, Attendees and the Waitlist
 
+<!-- video: 6-member-03-events.mp4 -->
+<!-- /video -->
+
 ### RSVP
+
+<!-- video: 8a-rsvp-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ds-saved-event-needs-vertical.mp4 -->
+<!-- /video -->
 
 - **Responses:** Going / Maybe / Not Going (the set an event accepts is
   `allowed_rsvp_statuses`). The RSVP dialog opens with the member's existing
@@ -435,7 +450,7 @@ all read `getEventUrgency`, so they agree.
   or one of only spaces, is not a request anywhere: not in the count or
   filter, not as **Has a request** or in the row menu, not in the export's
   warning, columns or audit count (`standingRequests` in `eventHelpers.ts`,
-  the same rule in SQL for `record_attendance_export`).
+  the same rule in `record_attendance_export`, in Python since 2026-12-18).
 - **Keeping the answers current, and for how long** _(2026-12-07)_. Saving
   **Event Needs** updates the member's RSVPs to events not yet over
   (accessibility needs everywhere, a dietary answer only where the event
@@ -446,6 +461,10 @@ all read `getEventUrgency`, so they agree.
   kept. **Export CSV** first records the export
   (`POST /events/{id}/rsvps/export-record`, audit event
   `event_attendance_exported`) and makes no file if that fails.
+- **Encrypted at rest** _(2026-12-18)_. The two answers on an RSVP are stored
+  as AES-256-GCM ciphertext (`EncryptedText`), like the profile's copies. The
+  database cannot compare or trim them, so code counts and filters them after
+  reading; only `IS NULL` works in SQL.
 - **Declining a session that counts** _(2026-11-29, #4771; 2026-11-30,
   #4788, #4801; reworked 2026-12-05, #4958)_. On a training session or
   business meeting whose waiver eligibility answer is `allowed`, the RSVP
@@ -543,6 +562,9 @@ header button did)_.
 
 ### Capacity and guests
 
+<!-- video: 8fh-outreach-volunteers-vertical.mp4 -->
+<!-- /video -->
+
 Capacity (`max_attendees`) is a **sum of seats** — each Going RSVP counts
 itself plus its guests. The exception is a volunteer — a member holding a role
 on the signup sheet that staffs an outreach event — whose own RSVP takes no
@@ -602,6 +624,9 @@ nobody new.
 
 ### Who's going
 
+<!-- video: 8au-whos-going-vertical.mp4 -->
+<!-- /video -->
+
 What an ordinary member may see of the attendee list is configurable:
 
 | Setting                               | Where                                                   | Default        |
@@ -636,6 +661,15 @@ event manager.") and leaves `training_details` out of the save. Training
 Administration's **Create Session** shows them a notice instead of a form.
 
 ### Manager tools on the detail page
+
+<!-- video: 8de-postpone-an-event-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8dt-requests-on-the-attendance-list-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ew-who-runs-attendance-vertical.mp4 -->
+<!-- /video -->
 
 **The header** _(2026-11-26)_. For someone holding `events.manage` the header
 carries what the event's phase calls for, and **More** holds the rest:
@@ -715,7 +749,9 @@ limits apply to the organizer pair: they cannot record their own attendance
 "someone else vouches for you" rule as attendance requests), and on a Training
 event they do not get **Edit Times**, because those minutes become training
 credit. The other manager controls — Edit, Finalize, Record Times, the More
-menu — stay with `events.manage`. See
+menu — stay with `events.manage`, except that `training.manage` holders also
+get Edit, Finalize and Record Times on a Training event (see "Training
+managers on Training events") _(2026-12-19)_. See
 [Module-Events-Developer](Module-Events-Developer) for the access table.
 
 - **Export CSV** of the attendee list and **Print roster**. The attendee CSV
@@ -777,6 +813,9 @@ calculates durations for members who never checked out.
 
 ### QR code and self check-in
 
+<!-- video: 8d-qr-check-in-vertical.mp4 -->
+<!-- /video -->
+
 - `/events/:id/qr-code` shows the check-in QR code. Outside the check-in
   window the **real code is withheld**, with a same-size placeholder holding
   the space and an explanation of when the code appears. The gate is
@@ -808,6 +847,12 @@ scheduled start it was.
   verbatim — see [Edit Times](#edit-times).)
 
 ### Manager check-in and monitoring
+
+<!-- video: 04-chief-13-monitoring.mp4 -->
+<!-- /video -->
+
+<!-- video: 8dx-checked-in-after-the-start-vertical.mp4 -->
+<!-- /video -->
 
 - The check-in modal on the detail page lists all active members
   (`GET /events/{id}/eligible-members`) and checks them in
@@ -976,6 +1021,9 @@ Guest sign-in stays editable on a finalized event.
 
 ### What the guest sees
 
+<!-- video: 04-chief-21-guest-qr.mp4 -->
+<!-- /video -->
+
 `/display/:code/events/:eventId/guest` — a public sign-in page, outside the app
 shell. At an event **without** the pipeline switch it is a form that asks for first and last name (required) and, optionally, email, phone,
 the organization they are with, and why they came. Nothing more: a walk-in should
@@ -1005,6 +1053,9 @@ very visitors the page exists for. The backing endpoints are
 `docs/PUBLIC_API_DOCUMENTATION.md` §8.
 
 ### What gets written
+
+<!-- video: 8eo-signing-in-a-walk-in-vertical.mp4 -->
+<!-- /video -->
 
 | Record                     | When                                                                                                                          |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -1138,7 +1189,13 @@ order.
 
 ## Attendance Finalization and the Lock
 
+<!-- video: 07-secretary-04-events.mp4 -->
+<!-- /video -->
+
 ### Finalizing
+
+<!-- video: 8bd-finalize-drill-vertical.mp4 -->
+<!-- /video -->
 
 `POST /events/{id}/finalize-attendance` (`finalize_event_attendance()`)
 closes the event's attendance:
@@ -1201,6 +1258,9 @@ times and sends only a box the manager changed. The outreach sign-up mirror
 (`outreach_sheet_credit.py`) applies the same cap.
 
 ### Editing a finalized event
+
+<!-- video: 8bu-finalized-typo-vertical.mp4 -->
+<!-- /video -->
 
 Finalizing locks the fields credited hours were calculated from:
 `start_datetime`, `end_datetime`, `event_type`, `custom_category` and the
@@ -1343,6 +1403,9 @@ responsible for an event (the organizer defaults to the creator).
 
 ## Reminders and Notifications
 
+<!-- video: 04-chief-09-reminders.mp4 -->
+<!-- /video -->
+
 ### Reminders
 
 Event and template forms persist the reminder schedule (`reminder_schedule`,
@@ -1432,6 +1495,18 @@ large messages.
 
 ## Training and Admin Hours Integration
 
+<!-- video: 8fk-moving-an-excused-event-vertical.mp4 -->
+<!-- /video -->
+
+- **Excuse requests when the start moves** _(2026-11-13)_ — moving a
+  session's or meeting's start (an edit, "this and future events", or
+  **Postpone**) sends each pending or approved request to be excused back to
+  its member to **Confirm** or **Withdraw**
+  (`reconfirm_for_rescheduled_events` in `attendance_waiver_service.py`);
+  until then nobody can decide it. A denied one is voided. An approval or
+  denial is kept only when the event had already started or the new start is
+  the same local day, and **Postpone** never keeps one. See
+  [Moving an event that members asked to be excused from](https://github.com/thegspiro/the-logbook/blob/main/docs/training/04-events-meetings.md#moving-an-event-that-members-asked-to-be-excused-from-2026-11-13).
 - **Training sessions** — a Training event carries a linked training session;
   finalizing attendance writes the training records. Since 2026-11-11 the
   training-event form sends the session as `training_details` on `POST /events`
@@ -1470,6 +1545,9 @@ large messages.
 ---
 
 ## Event Templates
+
+<!-- video: 04-chief-12-templates.mp4 -->
+<!-- /video -->
 
 `/events/templates` (`EventTemplatesPage`) lists templates with a create/edit
 modal (`EventTemplateForm`), active toggle and delete confirmation.
@@ -1639,6 +1717,15 @@ opt-out applies. `GET /member-audience/options` and `POST
 
 ## Analytics
 
+<!-- video: 04-chief-11-analytics.mp4 -->
+<!-- /video -->
+
+<!-- video: 8cw-outreach-reminders-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8dv-outreach-close-out-vertical.mp4 -->
+<!-- /video -->
+
 - **`/events/analytics`** (`EventAnalyticsPage`, `analytics.view`) — summary
   cards (total events, RSVPs, check-ins, attendance rate, average check-in
   time), event type distribution chart, monthly trends chart and a top events
@@ -1764,6 +1851,9 @@ NULL`) and `follow_up_note` (revision `88464fe57186`, additive).
 
 ## Public Outreach Request Pipeline
 
+<!-- video: 8ca-volunteer-setup-vertical.mp4 -->
+<!-- /video -->
+
 Community members submit event requests (fire safety demos, station tours,
 school visits, CPR classes, etc.) through a public form. Department
 coordinators manage requests through a configurable workflow on the **Outreach
@@ -1795,6 +1885,9 @@ event type is not on it.
 > requesters.
 
 ### Pipeline features
+
+<!-- video: 8dm-request-taken-by-phone-vertical.mp4 -->
+<!-- /video -->
 
 - **Requests taken by phone** _(2026-11-21)_ — **New request** on the
   Outreach Requests tab (or **Log a request** on the Overview) files a request a coordinator took by phone, email or in person
@@ -1865,10 +1958,10 @@ event type is not on it.
   `move_event_staffing`, `sync_staffing_shift_date` and `sheet_owner_times`).
   The event page shows "Volunteers arrive at …", the request shows
   "Volunteers arrive: …", and the volunteer call email adds a **Volunteers
-  arrive** line. The starter templates carry 15 to 60 minutes. Hours are
-  still credited from the event's scheduled start
-  (`outreach_sheet_credit._mirror` clamps a sheet check-in as any early
-  check-in is), so setup time counts only through an **Edit Times** override.
+  arrive** line. The starter templates carry 15 to 60 minutes. A signup-sheet
+  volunteer is credited from the arrival time (`credited_from`, used by
+  `EventService._credited_check_in_time` and `outreach_sheet_credit._mirror`);
+  any other early check-in is still clamped to the scheduled start.
   On an event with a setup time the sheet reminds every volunteer
   (`_reminded_by_event` returns no one), since only its reminder gives the
   arrival time. The field is not offered while creating a recurring series.

@@ -73,6 +73,9 @@ Two related records are **not** audit events:
 
 ## Hash Chain Integrity
 
+<!-- video: 03-admin-12-operations.mp4 -->
+<!-- /video -->
+
 ### How It Works
 
 ```
@@ -157,6 +160,9 @@ database: **`AUDIT_LOG_LEGACY_MAX_ID`** (default `0`).
   attack" error rather than laundering it into the chain.
 
 ### Audit Log Export — `session_id` Redaction
+
+<!-- video: 8cz-export-audit-log-vertical.mp4 -->
+<!-- /video -->
 
 **Administration → Audit Log** offers **Export** to members holding
 `audit.export`. It saves `GET /api/v1/security/audit-log/export/file`, which

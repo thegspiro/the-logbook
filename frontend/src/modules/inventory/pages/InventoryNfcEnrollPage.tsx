@@ -26,6 +26,7 @@ import { ScanSuccessFlash } from '../../../components/ux/ScanSuccessFlash';
 import { NfcCredentialType } from '../../../constants/enums';
 import { buildInventoryTagUrl, generateInventoryTagCode } from '../../../constants/nfc';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { asSentence } from '../../../utils/sentence';
 import { useInventoryNfcEnabled } from '../hooks/useInventoryNfcEnabled';
 import type { InventoryNfcUntaggedItem } from '../types/nfc';
 
@@ -109,7 +110,7 @@ export const InventoryNfcEnrollPage: React.FC = () => {
         const message = getErrorMessage(err, 'Could not link the tag.');
         setError(
           credentialType === NfcCredentialType.WRITTEN
-            ? `The link was written to the tag, but it could not be saved: ${message} Writing again overwrites it.`
+            ? `The link was written to the tag, but it could not be saved: ${asSentence(message)} Writing again overwrites it.`
             : message
         );
         return false;

@@ -63,6 +63,14 @@ describe('canOpenAdministrationSection', () => {
     expect(canOpenAdministrationSection(checkerFor('members.check_in'))).toBe(false);
   });
 
+  it('opens for members.manage_id_cards only while the ID Cards row exists', () => {
+    expect(hasAdministrationAccess(checkerFor('members.manage_id_cards'))).toBe(false);
+    expect(canOpenAdministrationSection(checkerFor('members.manage_id_cards'), { checkInStationOn: true })).toBe(true);
+    expect(canOpenAdministrationSection(checkerFor('members.manage_id_cards'), { checkInStationOn: false })).toBe(
+      false
+    );
+  });
+
   it('stays closed with no relevant grants', () => {
     expect(canOpenAdministrationSection(checkerFor('forms.view'))).toBe(false);
     expect(canOpenAdministrationSection(checkerFor())).toBe(false);

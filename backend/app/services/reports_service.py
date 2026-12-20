@@ -45,8 +45,12 @@ from app.models.user import (
     User,
     UserStatus,
 )
+from app.schemas.event_count_requirement import EVENT_COUNT_STATUS_LABELS
 from app.services import event_attendance_rate as attendance_rule
 from app.services.call_tracking_service import CallTrackingService
+from app.services.event_count_requirement_service import (
+    EventCountRequirementService,
+)
 from app.services.import_provenance import admin_hours_imported, label_for
 from app.services.inventory_service import InventoryService
 from app.services.period_roster import members_during
@@ -193,6 +197,7 @@ class ReportsService:
             "annual_training": self._generate_annual_training,
             "department_overview": self._generate_department_overview,
             "admin_hours": self._generate_admin_hours,
+            "event_requirements": self._generate_event_requirements,
             "position_hours": self._generate_position_hours,
             "certification_expiration": self._generate_certification_expiration,
             "apparatus_status": self._generate_apparatus_status,
@@ -1901,6 +1906,14 @@ class ReportsService:
                     "usesDateRange": True,
                 },
                 {
+                    "id": "event_requirements",
+                    "title": "Event Attendance Requirements",
+                    "description": "Each member's check-ins against their event attendance requirements (for example 3 community outreach events a year), period by period, with the events that counted.",
+                    "category": "compliance",
+                    "available": True,
+                    "usesDateRange": True,
+                },
+                {
                     "id": "position_hours",
                     "title": "Hours by Position",
                     "description": "Each member's credited shift hours, shifts, and calls by the seat they held, with time on other departments' apparatus.",
@@ -2208,6 +2221,81 @@ class ReportsService:
     # ============================================
     # Admin Hours Report
     # ============================================
+
+    async def _generate_event_requirements(
+        self,
+        organization_id: UUID,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
+        filters: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Every current member's standing on each event count requirement,
+        one row per member, requirement and period that shares a day with the
+        range. With no range it is the period each requirement is in today;
+        with only an end date the range starts on January 1 of that year, and
+        with only a start date it ends today (or on the start, if later).
+
+        The standings are ``EventCountRequirementService``'s, the same the
+        member's profile shows (pitfall #29).
+        """
+        tz = await resolve_reporting_timezone(self.db, organization_id)
+        today = await resolve_org_today(self.db, organization_id)
+        if start_date and end_date and start_date > end_date:
+            return {"error": "The start date is after the end date"}
+        if start_date is None and end_date is None:
+            start = end = today
+        else:
+            end = end_date or max(start_date or today, today)
+            start = start_date or date(end.year, 1, 1)
+        requirement_id = (filters or {}).get("requirement_id") or None
+        try:
+            standings = await EventCountRequirementService(self.db).standings(
+                str(organization_id), start, end, requirement_id=requirement_id
+            )
+        except ValueError as exc:
+            # The range covers more periods than one report may count.
+            return {"error": str(exc)}
+        entries: List[Dict[str, Any]] = []
+        for standing in standings:
+            p = standing.progress
+            entries.append(
+                {
+                    "requirement_id": p.requirement_id,
+                    "requirement_name": p.name,
+                    "profile_name": p.profile_name,
+                    "user_id": str(standing.member.id),
+                    "member_name": standing.member.full_name,
+                    "period_start": p.period_start.isoformat(),
+                    "period_end": p.period_end.isoformat(),
+                    "required_count": p.required_count,
+                    "target": p.target,
+                    "prorated": p.prorated,
+                    "attended_count": p.attended_count,
+                    "status": p.status,
+                    "status_label": EVENT_COUNT_STATUS_LABELS[p.status],
+                    "events": [
+                        {
+                            "event_id": e.event_id,
+                            "title": e.title,
+                            "date": local_date(e.start_datetime, tz).isoformat(),
+                        }
+                        for e in p.events
+                    ],
+                    "events_text": "; ".join(e.title for e in p.events),
+                }
+            )
+        return {
+            "report_type": "event_requirements",
+            "period_start": start.isoformat(),
+            "period_end": end.isoformat(),
+            "summary": {
+                "requirements": len({e["requirement_id"] for e in entries}),
+                "members": len({e["user_id"] for e in entries}),
+                "met": sum(1 for e in entries if e["status"] == "met"),
+                "not_met": sum(1 for e in entries if e["status"] == "not_met"),
+            },
+            "entries": entries,
+        }
 
     async def _generate_admin_hours(
         self,

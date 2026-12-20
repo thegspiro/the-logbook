@@ -1,5 +1,8 @@
 # Compliance Configuration
 
+<!-- video: 16-compliance-02-configure.mp4 -->
+<!-- /video -->
+
 How a department decides what "compliant" means: the thresholds that turn a
 member's met/total tally into a standing, the profiles that grade different
 groups differently, the member emails, and the scheduled compliance reports.
@@ -104,6 +107,9 @@ Registry-imported requirements are read-only there.
 
 ### Training done in an excluded month
 
+<!-- video: 8ct-excluded-month-training-vertical.mp4 -->
+<!-- /video -->
+
 With the current month left out, by the checkbox above or by one
 requirement's own setting, the department chooses what happens to training
 dated in that month (owner decision 2026-12-14):
@@ -158,6 +164,9 @@ A member who has turned training reminders off in their own email settings is
 not sent either, unless the department made that email kind required.
 
 ### Monthly training emails
+
+<!-- video: 16-compliance-05-monthly-emails.mp4 -->
+<!-- /video -->
 
 Three emails sent on the 1st for the month before, each graded as of the last
 day of that month, the way the compliance matrix would grade it on that date.
@@ -224,13 +233,18 @@ department.
 | Profile Name, Description              | Labels only (name up to 100 characters)                                                                                                                                                                                                                                |
 | Priority                               | **Higher number wins** when a member matches more than one profile; on a tie the older profile wins, and the editor warns                                                                                                                                              |
 | Applies to Membership Types            | `active`, `probationary`, `administrative`, `life`, `retired`, `honorary`, `associate`, `junior`; none ticked matches every type                                                                                                                                       |
+| Applies to Members Holding a Position  | The member must hold at least one ticked position, as well as a ticked type; none ticked matches any position                                                                                                                                                          |
 | Compliant / At-Risk Threshold Override | Replaces the department value for this group; empty uses the department default. The pair the profile ends up with must keep At-Risk at or below Compliant, counting a department value it inherits; otherwise the save is refused with the same reason _(2026-11-30)_ |
 | Required Training Requirements         | The requirements that grade this group — **only these**                                                                                                                                                                                                                |
 | Optional Requirements                  | Listed on the member's training page, marked Optional; never graded, reminded or counted                                                                                                                                                                               |
 | Required Admin Hours                   | Approved [Admin Hours](Module-Admin-Hours) per category and period (annual, biannual or quarterly)                                                                                                                                                                     |
+| Required Event Attendance              | Check-ins at events of chosen types or categories per period, for example 3 community outreach events a year. See below _(2026-12-19)_                                                                                                                                 |
 | Active                                 | Inactive profiles are skipped                                                                                                                                                                                                                                          |
 
 ### How a member's profile is chosen
+
+<!-- video: 8gd-profile-by-position-vertical.mp4 -->
+<!-- /video -->
 
 1. Active profiles are tried from the **highest Priority down**; the first that
    matches is used, and the rest are ignored. Two profiles at the same Priority
@@ -255,6 +269,31 @@ so a junior member graded under a Junior profile could take the admin-hours
 targets of the profile matching their stored membership type (often
 Probationary) — one member under two profiles.
 
+**Required Event Attendance** _(owner decisions 2026-12-19)_. Each entry
+names the event types and custom categories that count, how many events a
+member must attend, and the period: per year, half year, quarter or month,
+starting on the month and day the department picks (a fiscal year starting
+July 1, say). A member's validated check-in counts: checked in, or an
+officer's recorded check-in, at an event that was not cancelled and started
+inside the period on the department's calendar. Time on an outreach signup
+sheet counts through the event it staffs. For a member who joins during a
+period the department picks per entry: no reduction, a share scaled by the
+time left (half the year left owes half, rounded up), or one fixed
+percentage. The targets come from the same profile as admin hours do, and
+they are shown on the member's profile with the events that counted; they
+do not change the training compliance percentage.
+
+**Quarterly reminders** are off unless an entry's **Email quarterly
+reminders** box is ticked. Then, in the first week of each quarter of the
+entry's year (quarters start on its start month and day), each member who
+owes it and has not met it yet gets one email listing their count, what is
+left, when the period ends and the events that counted. A member who has
+met it, or who owes nothing, gets none. The email is the optional **Event
+attendance requirement reminders** kind: on by default, a member can turn it
+off and the department can make it required. Each reminder is sent at most
+once per member and quarter; a failed send is retried the next day while the
+first week lasts, and a box ticked mid-quarter waits for the next quarter.
+
 > **A profile saved with no Required Training Requirements ticked grades its
 > members against nothing**, so every one of them reads N/A and drops out of the
 > department percentage. Tick at least one requirement for any group you want
@@ -274,6 +313,9 @@ keep the figures they were generated with.
 ---
 
 ## Reports
+
+<!-- video: 16-compliance-03-reports.mp4 -->
+<!-- /video -->
 
 ### Generate one now
 

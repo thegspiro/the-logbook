@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — 2. PROPERTY-RETURN REPORTS WERE READABLE BY THE WHOLE DEPARTMENT",
+  "series": "IT Manager & System Administrator",
+  "chapter": "Chapter 9",
+  "title": "Who Opens the Built-in Folders",
+  "callout": "Module rights decide, and only a full administrator skips them",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "library",
+      "section": "Built-in folders",
+      "say": "Documents comes with built-in folders, made by the modules that file into them. Signed in as the Fire Chief, there are thirteen, and Member Separations is one."
+    },
+    {
+      "id": "separations",
+      "section": "Member Separations",
+      "say": "When a member is dropped, their property return letter is filed here. It names them, gives the reason they left, and prints their home address, so the letter can be posted."
+    },
+    {
+      "id": "rights",
+      "section": "Module rights",
+      "say": "Manage folder shows why so few people see it. A built-in folder opens only to members holding one of its module rights, and this one needs Manage member profiles. You can narrow a built-in folder further, but you can't open it wider."
+    },
+    {
+      "id": "treasurer",
+      "section": "The Treasurer's view",
+      "say": "Managing documents isn't a way around that. The Treasurer manages documents too, but can't manage member profiles, so Member Separations isn't listed. Finance is, which the chief doesn't see."
+    },
+    {
+      "id": "finance",
+      "section": "The Finance folder",
+      "say": "Finance opens to anyone who can view, manage or approve finances."
+    },
+    {
+      "id": "firefighter",
+      "section": "A firefighter's view",
+      "say": "A firefighter sees ten: the folders everyone shares, plus Training Materials and Event Attachments. No apparatus, facility, finance or separation files."
+    },
+    {
+      "id": "outro",
+      "section": "Who skips the rules",
+      "say": "Only a full administrator opens every folder. Tell whoever handles separations that the letters are filed in Member Separations."
+    }
+  ]
+}

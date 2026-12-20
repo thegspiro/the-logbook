@@ -14,6 +14,12 @@ Settings**, and both need the **Public Information** module.
 
 ## What is on it
 
+<!-- video: 8ek-public-minutes-page-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8fg-website-events-page-vertical.mp4 -->
+<!-- /video -->
+
 Nine pages, in menu order: **Home**, **About**, **History**, **Events**,
 **News**, **Minutes**, **Join us**, **Support us** and **Contact**. Every page
 but Home has its own switch. There are no custom pages, formatted text or
@@ -84,6 +90,15 @@ hero photographs: the owner chose fixed sections with switches.
 
 ## Setting it up (officers)
 
+<!-- video: 8ck-support-page-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8cn-preview-website-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8fl-website-join-page-vertical.mp4 -->
+<!-- /video -->
+
 Open **Administration → Organization Settings → Public Website**
 (`/admin/public-website`). It needs **settings.manage**.
 
@@ -133,6 +148,9 @@ audited (which fields changed, not the text).
 
 ### News posts
 
+<!-- video: 8fj-website-news-posts-vertical.mp4 -->
+<!-- /video -->
+
 **Write and manage posts** opens **Website News**
 (`/admin/public-website/news`, **settings.manage**).
 
@@ -162,6 +180,9 @@ audited (which fields changed, not the text).
   not the text.
 
 ## Serving it (operators)
+
+<!-- video: 8fp-website-address-vertical.mp4 -->
+<!-- /video -->
 
 The website is served on a port of its own, never at the members' address:
 

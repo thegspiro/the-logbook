@@ -77,9 +77,6 @@ export interface SwapRequest {
   offering_shift_start_time?: string;
   requesting_shift_date?: string;
   requesting_shift_start_time?: string;
-  // Legacy: full shift objects (loaded client-side, deprecated)
-  offering_shift?: ShiftRecord;
-  requesting_shift?: ShiftRecord;
 }
 
 /** A member's request for time off / unavailability. */

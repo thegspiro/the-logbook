@@ -100,7 +100,7 @@ def normalize_public_url(value: Optional[str]) -> Optional[str]:
     if parts.scheme not in ("https", "http") or not parts.hostname:
         raise ValueError(
             "Enter the website's address starting with https://, "
-            "for example https://www.example-fd.org"
+            "for example https://www.example.org"
         )
     if parts.username or parts.password:
         raise ValueError("The website's address cannot include sign-in details")

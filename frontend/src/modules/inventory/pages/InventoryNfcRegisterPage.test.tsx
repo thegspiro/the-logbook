@@ -120,6 +120,18 @@ describe('InventoryNfcRegisterPage', () => {
     );
   });
 
+  // In card mode a cell is a flex row, so a bare label and preview sit as two
+  // flex items and the "…" parted from its digits on a phone.
+  it('keeps a tag label and its preview in one block that cannot split the preview', async () => {
+    renderWithRouter(<InventoryNfcRegisterPage />);
+
+    const preview = await screen.findByText('…1180');
+    expect(preview).toHaveClass('whitespace-nowrap');
+    expect(
+      screen.getByText((_, el) => el instanceof HTMLDivElement && el.textContent === 'Inside brim …1180')
+    ).toBeInTheDocument();
+  });
+
   it('loads nothing while NFC tracking is off, and says why', async () => {
     service.getNfcSettings.mockResolvedValue({ enabled: false });
     renderWithRouter(<InventoryNfcRegisterPage />);

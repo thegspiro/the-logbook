@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CK",
+  "title": "Turn On the Support Page",
+  "callout": "Public Website → Support page",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want your community to help pay for gear? In Public Website settings, find the Support page and turn on Show the Support page.",
+      "caption": "Public Website → Show the Support page"
+    },
+    {
+      "id": "text",
+      "say": "Type the Support text: what gifts pay for, and any other way to give.",
+      "caption": "Support text"
+    },
+    {
+      "id": "links",
+      "say": "Next come boxes for PayPal, Venmo and Zeffy. Each takes your department's own page at that service. An address anywhere else is refused when you save.",
+      "speak": "Next come boxes for PayPal, Venmo and Zeff-ee. Each takes your department's own page at that service. An address anywhere else is refused when you save.",
+      "caption": "Only that service's own address"
+    },
+    {
+      "id": "empty",
+      "say": "Each saved link becomes a Give with button. Leave a box empty, and no button is shown for it.",
+      "caption": "Empty box → no button"
+    },
+    {
+      "id": "goals",
+      "say": "Turn on List fundraising goals, then press Save changes.",
+      "caption": "List fundraising goals → Save changes"
+    },
+    {
+      "id": "visitor",
+      "say": "Visitors now find Support us in the menu, with your words, and each campaign marked for the website, showing the figures it chooses.",
+      "caption": "What a visitor sees"
+    }
+  ]
+}

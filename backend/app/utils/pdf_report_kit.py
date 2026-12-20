@@ -299,6 +299,10 @@ def data_table(
         [*top, head, *[list(r) for r in rows]],
         colWidths=list(widths),
         repeatRows=h + 1,
+        # A row taller than a page (a member's list of events that counted,
+        # say) continues on the next page rather than failing the whole
+        # document with a LayoutError. Rows that fit are laid out as before.
+        splitInRow=1,
         hAlign="LEFT",
         style=body_table_style(commands),
     )

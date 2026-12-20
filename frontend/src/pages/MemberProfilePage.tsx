@@ -61,6 +61,8 @@ import { MAX_AVATAR_SIZE } from '../constants/config';
 import { ANONYMIZABLE_STATUSES, SEPARATED_STATUSES, UserStatus, userStatusLabel } from '../constants/enums';
 import TrainingSection from '../components/member-profile/TrainingSection';
 import AdminHoursSection from '../components/member-profile/AdminHoursSection';
+import EventAttendanceRequirementsSection from '../components/member-profile/EventAttendanceRequirementsSection';
+import { useEventCountProgress } from '../hooks/useEventCountProgress';
 import ContactInfoSection from '../components/member-profile/ContactInfoSection';
 import EmergencyContactsSection from '../components/member-profile/EmergencyContactsSection';
 import { VisibilityControl } from '../components/member-profile/VisibilityControl';
@@ -340,6 +342,10 @@ export const MemberProfilePage: React.FC = () => {
   // exactly the viewers that section does.
   const memberRequirements = useMemberRequirements(userId, trainingEnabled && canViewTargetTraining, isSelf);
   const canViewTargetAdminHours = isSelf || checkPermission('admin_hours.manage');
+  // The event count endpoint serves a member's own, or anyone's to the
+  // compliance officers (compliance.view or compliance.manage).
+  const canViewTargetEventCounts = isSelf || checkPermission('compliance.view') || checkPermission('compliance.manage');
+  const eventCounts = useEventCountProgress(userId, canViewTargetEventCounts);
   // Officers: `scheduling.report` already shows them every member's hours in
   // the department's member-hours report, which is what the backend checks.
   const canViewTargetShifts = isSelf || checkPermission('scheduling.report');
@@ -831,8 +837,10 @@ export const MemberProfilePage: React.FC = () => {
   const showIdCards = Boolean(canManageIdCards && userId && idCardsEnabled);
   const showGoogleAccount = Boolean(googleAccount.account && userId);
   const showShiftHistory = Boolean(schedulingEnabled && canViewTargetShifts && userId);
+  const showEventCounts = eventCounts.failed || eventCounts.progress.length > 0;
   const hasLeftColumn =
     (trainingEnabled && canViewTargetTraining) ||
+    showEventCounts ||
     showAdminHours ||
     showShiftHistory ||
     showIdCards ||
@@ -1105,6 +1113,14 @@ export const MemberProfilePage: React.FC = () => {
               {/* Admin Hours Summary */}
               {adminHoursSummary && adminHoursSummary.totalEntries > 0 && (
                 <AdminHoursSection adminHoursSummary={adminHoursSummary} adminHoursCompliance={adminHoursCompliance} />
+              )}
+              {showEventCounts && (
+                <EventAttendanceRequirementsSection
+                  progress={eventCounts.progress}
+                  failed={eventCounts.failed}
+                  onRetry={eventCounts.retry}
+                  isSelf={isSelf}
+                />
               )}
               {adminHoursLoading && (
                 <div className="card p-6">

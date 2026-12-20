@@ -714,7 +714,16 @@ waitlist"` over the function body returning nothing. Still pending the
 
 ### Findings
 
-#### EV-32 — MED (data exposure, HIPAA-adjacent, cross-referenced to an owner decision) — the broadened-visibility decision for RSVP dietary/accessibility answers reasoned about encryption that applies to the wrong column — FLAGGED, not fixed
+#### EV-32 — MED (data exposure, HIPAA-adjacent, cross-referenced to an owner decision) — the broadened-visibility decision for RSVP dietary/accessibility answers reasoned about encryption that applies to the wrong column — FIXED 2026-12-18
+
+**FIXED 2026-12-18, outside the rotation (owner decision 2026-12-14: encrypt
+them).** Both columns are now `EncryptedText`. Migration `447f2eb8d66f` widens
+them to `TEXT` and encrypts the stored rows in place, and decrypts them on
+downgrade; `tests/test_encrypt_rsvp_needs_migration.py` runs it both ways
+against rows. `record_attendance_export` trimmed the two columns in SQL to
+count answers, which ciphertext defeats, so it now counts after reading. Both
+key-rotation scripts list the columns. The text below is the finding as
+written.
 
 **What:** `event_rsvps.dietary_restrictions` and
 `event_rsvps.accessibility_needs` (`backend/app/models/event.py:508-513`)

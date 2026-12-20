@@ -124,9 +124,38 @@ describe('HistoricalImportDetailPage', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('11,777 shift and on-call rows');
+    // Nothing is deleted, so the dialog is not drawn as a deletion.
+    expect(within(dialog).getByRole('button', { name: 'Send to review' })).toHaveClass('bg-blue-600');
     await user.click(within(dialog).getByRole('button', { name: 'Send to review' }));
 
     await waitFor(() => expect(mockBatches).toHaveBeenCalledWith('hist-1'));
+  });
+
+  // The server's importable_types names every kind it sends on to an import,
+  // admin and training included; only shift and on-call rows go to shift review.
+  it('counts only shift and on-call rows toward shift review', async () => {
+    mockGet.mockResolvedValue(detail({ importable_types: ['shift', 'on_call', 'admin', 'training'] }));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Send to shift review' }));
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Up to 11,777 shift and on-call rows');
+  });
+
+  it('offers no shift review to a file with no shift or on-call rows', async () => {
+    const base = detail();
+    mockGet.mockResolvedValue(
+      detail({
+        importable_types: ['shift', 'on_call', 'admin', 'training'],
+        routing: {
+          ...base.routing,
+          types: { training: { records: 40, hours: 80 }, admin: { records: 12, hours: 30 } },
+        },
+      })
+    );
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: 'Send to shift review' })).toBeDisabled();
   });
 
   it('locks the settings and links each batch while one is in review', async () => {

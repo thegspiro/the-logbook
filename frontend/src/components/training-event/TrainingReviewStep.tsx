@@ -481,7 +481,7 @@ export const TrainingReviewStep: React.FC<TrainingReviewStepProps> = ({
           <Row label="Auto-create records">{training.auto_create_records ? 'Yes, at check-in' : 'No'}</Row>
           <Row label="Sign-off">
             {training.require_completion_confirmation
-              ? `Required: the instructor or a training officer, within ${training.approval_deadline_days.trim() || '7'} days`
+              ? `Required: a training officer, within ${training.approval_deadline_days.trim() || '7'} days`
               : 'Not required'}
           </Row>
         </Section>

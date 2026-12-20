@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EY",
+  "title": "Manage Every ID Card at Once",
+  "callout": "Members → ID Cards",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Every ID card in your department is on one page. Under Members, open ID Cards, and each card shows its status.",
+      "caption": "Members → ID Cards"
+    },
+    {
+      "id": "select",
+      "say": "Tick several cards, and a bar offers Suspend, Reactivate, Report lost and Revoke. A lost card can't be ticked.",
+      "caption": "Tick several"
+    },
+    {
+      "id": "suspend",
+      "say": "Tap the Suspend button, and both cards stop working at once. Each card is checked on its own, so one refusal doesn't stop the rest.",
+      "caption": "2 cards updated"
+    },
+    {
+      "id": "auto",
+      "say": "When a member is dropped, their cards are suspended for them. If they rejoin, only those cards come back.",
+      "caption": "Holder left"
+    },
+    {
+      "id": "coverage",
+      "say": "Coverage lists current members without a working card, each with an Issue card button. The two you just suspended are here now.",
+      "caption": "Coverage"
+    },
+    {
+      "id": "former",
+      "say": "Cards held by former members already fail at every reader. Revoke closes the record for good.",
+      "caption": "Revoke"
+    },
+    {
+      "id": "unused",
+      "say": "And the last list finds active cards nobody has tapped in 180 days.",
+      "speak": "And the last list finds active cards nobody has tapped in a hundred and eighty days.",
+      "caption": "Not used in 180 days"
+    }
+  ]
+}

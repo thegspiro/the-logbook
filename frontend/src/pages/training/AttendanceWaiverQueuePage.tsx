@@ -78,20 +78,24 @@ const RequestRow: React.FC<{ request: AttendanceWaiverRequest; timezone: string;
         {closesUndecidedText(request, timezone) && (
           <span className="text-theme-text-muted block text-xs">{closesUndecidedText(request, timezone)}</span>
         )}
-      </span>
-      {/* The server's flag, cleared when the member answers or the request is decided. */}
-      {request.info_requested_at && request.status === AttendanceWaiverStatus.PENDING && (
-        <span className="badge border border-blue-500/30 bg-blue-500/10 text-blue-800 dark:text-blue-300">
-          Waiting on member
+        {/* The badges sit under the text, in a row that wraps: beside it, two
+            of them squeezed the text column to nothing on a phone. */}
+        <span className="mt-2 flex flex-wrap gap-1.5">
+          <span className={`badge border ${ATTENDANCE_WAIVER_STATUS_COLORS[request.status] ?? ''}`}>
+            {ATTENDANCE_WAIVER_STATUS_LABELS[request.status] ?? request.status}
+          </span>
+          {/* The server's flag, cleared when the member answers or the request is decided. */}
+          {request.info_requested_at && request.status === AttendanceWaiverStatus.PENDING && (
+            <span className="badge border border-blue-500/30 bg-blue-500/10 text-blue-800 dark:text-blue-300">
+              Waiting on member
+            </span>
+          )}
+          {awaitsReconfirmation(request) && (
+            <span className="badge border border-blue-500/30 bg-blue-500/10 text-blue-800 dark:text-blue-300">
+              Session moved: member to confirm
+            </span>
+          )}
         </span>
-      )}
-      {awaitsReconfirmation(request) && (
-        <span className="badge border border-blue-500/30 bg-blue-500/10 text-blue-800 dark:text-blue-300">
-          Session moved: member to confirm
-        </span>
-      )}
-      <span className={`badge border ${ATTENDANCE_WAIVER_STATUS_COLORS[request.status] ?? ''}`}>
-        {ATTENDANCE_WAIVER_STATUS_LABELS[request.status] ?? request.status}
       </span>
       <ChevronRight className="text-theme-text-muted h-4 w-4 shrink-0" aria-hidden="true" />
     </Link>

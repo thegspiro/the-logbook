@@ -1,4 +1,4 @@
-import { test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, decoyQr, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
@@ -39,6 +39,8 @@ interface Ev {
   check_in_opens_at: Date;
   check_in_closes_at: Date;
   user_attended: boolean;
+  /** The outreach signup sheet's seats, for an event that has one. */
+  seats?: { role: string; label: string; member_name: string | null }[];
 }
 
 const EVENTS: Ev[] = [
@@ -114,6 +116,31 @@ const EVENTS: Ev[] = [
     check_in_closes_at: zoned(day(9), 11, 0),
     user_attended: false,
   },
+  {
+    id: 'evt-openhouse',
+    title: 'Open House: Smoke Alarm Booth',
+    event_type: 'public_education',
+    start: zoned(day(12), 10, 0),
+    end: zoned(day(12), 14, 0),
+    location_name: 'Station 2 Apparatus Bay',
+    description: 'Smoke alarm demonstrations and a kids corner for the spring open house.',
+    requires_rsvp: false,
+    is_mandatory: false,
+    counts_toward_attendance: false,
+    going_count: 0,
+    max_attendees: null,
+    rsvp_deadline: null,
+    check_in_opens_at: zoned(day(12), 9, 30),
+    check_in_closes_at: zoned(day(12), 14, 0),
+    user_attended: false,
+    seats: [
+      { role: 'booth_lead', label: 'Booth lead', member_name: 'Capt. Dana Smith' },
+      { role: 'alarm_demo', label: 'Smoke alarm demo', member_name: 'Jordan Reyes' },
+      { role: 'alarm_demo', label: 'Smoke alarm demo', member_name: null },
+      { role: 'kids_corner', label: 'Kids corner', member_name: null },
+      { role: 'kids_corner', label: 'Kids corner', member_name: null },
+    ],
+  },
 ];
 
 const PAST: Ev[] = [
@@ -162,6 +189,20 @@ let petition: Record<string, unknown> | null = null;
 
 const occupied = (e: Ev) => e.going_count + (rsvp[e.id] === 'going' ? 1 : 0);
 const waitlisted = (e: Ev) => rsvp[e.id] === 'waitlisted';
+const seatsOpen = (e: Ev) => (e.seats ?? []).filter((x) => !x.member_name).length;
+
+// The sheet's roles as the event detail summarizes them (StaffingRoleStatus).
+function roles(e: Ev) {
+  const byRole = new Map<string, { role: string; label: string; total: number; filled: number; remaining: number }>();
+  for (const seat of e.seats ?? []) {
+    const r = byRole.get(seat.role) ?? { role: seat.role, label: seat.label, total: 0, filled: 0, remaining: 0 };
+    r.total += 1;
+    if (seat.member_name) r.filled += 1;
+    else r.remaining += 1;
+    byRole.set(seat.role, r);
+  }
+  return [...byRole.values()].map((r) => ({ ...r, essential: true }));
+}
 
 function listItem(e: Ev) {
   return {
@@ -189,6 +230,7 @@ function listItem(e: Ev) {
     check_in_closes_at: iso(e.check_in_closes_at),
     user_attended: e.user_attended || e.id in checkedIn,
     credited_hours: null,
+    volunteer_seats_open: seatsOpen(e),
   };
 }
 
@@ -210,6 +252,7 @@ function detail(e: Ev) {
     can_correct_attendance_times: false,
     can_staff_event: false,
     can_record_guest_headcount: false,
+    volunteer_signup: e.seats ? { shift_id: `shift-${e.id}`, roles: roles(e), signed_up: false } : null,
     custom_fields: [],
     attachments: [],
     allow_guest_check_in: false,
@@ -266,6 +309,16 @@ async function mockEvents(page: Page) {
         return json(route, { id: `rsvp-${e.id}`, event_id: e.id, user_id: ME, status: rsvp[e.id], guest_count: 0 });
       }
       if (sub === 'qr-check-in-data') return json(route, qrData(e));
+      if (sub === 'staffing/seats' && e.seats) {
+        return json(route, {
+          shift_id: `shift-${e.id}`,
+          seats: e.seats.map((x) => ({ ...x, is_me: false, essential: true })),
+          signed_up: false,
+          my_role_label: null,
+          waitlist: [],
+          waitable_roles: [],
+        });
+      }
       if (sub === 'self-check-in' && req.method() === 'POST') {
         checkedIn[e.id] = NOW.toISOString();
         return json(route, {
@@ -353,6 +406,25 @@ test('capture 6-member-03-events', async ({ page }) => {
     await shot('badge', async () => {
       await centre(page, main.getByText('Counts toward attendance').first());
     });
+    await shot(
+      'volunteers',
+      async () => {
+        const badge = main.getByText('Volunteers needed · 3 open');
+        await centre(page, badge);
+        await page.waitForTimeout(1200);
+        await tap(page, card('Open House: Smoke Alarm Booth'));
+        await page.waitForURL('**/events/evt-openhouse?tab=staffing');
+        const sheet = main.getByRole('heading', { name: 'Volunteer staffing' });
+        await sheet.waitFor();
+        await settle(page);
+        await centre(page, sheet);
+        await expect(main.getByText('3 open', { exact: true })).toBeVisible();
+      },
+      async () => {
+        await page.goto('/events');
+        await settle(page);
+      }
+    );
     await shot('calendar', async () => {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
       await page.waitForTimeout(600);

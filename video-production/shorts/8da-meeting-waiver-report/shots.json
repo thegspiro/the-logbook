@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DA",
+  "title": "Every Meeting Waiver in One Report",
+  "callout": "Minutes → Attendance → Waiver report",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Who asked to be excused from a business meeting, and what came of it? On Meeting Attendance, Waiver requests lists the ones you can decide. Waiver report lists them all.",
+      "caption": "Meeting Attendance → Waiver report"
+    },
+    {
+      "id": "rows",
+      "say": "Open the Waiver report. The latest meeting comes first. Each row is the member, the meeting and its date, the status, when they asked, and who decided it and when.",
+      "caption": "Latest meeting first"
+    },
+    {
+      "id": "private",
+      "say": "The reason and the category are left out, because either can be medical. They stay on the request page.",
+      "caption": "No reason, no category"
+    },
+    {
+      "id": "filter",
+      "say": "Narrow it by meeting dates and by status. Here, the approved requests from the last two months.",
+      "caption": "Meeting dates · Status"
+    },
+    {
+      "id": "export",
+      "say": "Press Export CSV. The file holds the same rows, with times on the department's clock.",
+      "speak": "Press Export, C S V. The file holds the same rows, with times on the department's clock.",
+      "caption": "Export CSV"
+    },
+    {
+      "id": "audit",
+      "say": "Each page of the report you view, and each export, is recorded in the audit log.",
+      "caption": "Views and exports are audited"
+    }
+  ]
+}

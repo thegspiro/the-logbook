@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FY",
+  "title": "Mandatory For, From Your Ticks",
+  "callout": "Training Info → Counts toward attendance",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "On Training Info, Counts toward attendance lists your attendance requirements, and who each one applies to.",
+      "caption": "Training Info → Counts toward attendance"
+    },
+    {
+      "id": "tick",
+      "say": "Select each one this drill counts toward: Monthly Drills, for active and probationary members, and Officer Drills, which goes by rank.",
+      "caption": "Select what it counts toward"
+    },
+    {
+      "id": "counting",
+      "say": "A tick counts attendance toward the percentage. It doesn't make the drill mandatory.",
+      "caption": "Counting is not mandatory"
+    },
+    {
+      "id": "settings",
+      "say": "On the Settings step, Mandatory attendance is still off. Turn it on.",
+      "caption": "Settings → Mandatory attendance"
+    },
+    {
+      "id": "filled",
+      "say": "Mandatory for is filled in from what you selected: probationary and active members.",
+      "caption": "Suggested from your ticks"
+    },
+    {
+      "id": "unmapped",
+      "say": "Officer Drills goes by rank, which isn't a member type, so it adds no one. The note says why.",
+      "caption": "Rank can't be a member type"
+    },
+    {
+      "id": "own",
+      "say": "It's a suggestion. Life members must come too? Select Life Member. From now on, your choices on Training Info stop changing it.",
+      "caption": "Change it, and it's yours"
+    },
+    {
+      "id": "create",
+      "say": "Create the event. The drill is mandatory, and it counts toward both requirements.",
+      "caption": "Mandatory · Counts toward attendance"
+    }
+  ]
+}

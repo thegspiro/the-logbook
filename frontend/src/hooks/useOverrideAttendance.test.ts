@@ -32,7 +32,7 @@ describe('useOverrideAttendance openModal', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T18:00:00Z',
-        officialEndTime: '2030-04-15T20:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
         onSuccess: vi.fn(),
       })
     );
@@ -40,7 +40,10 @@ describe('useOverrideAttendance openModal', () => {
     act(() => result.current.openModal(rsvp()));
 
     expect(result.current.overrideCheckIn).toBe('2030-04-15T18:00');
-    expect(result.current.overrideCheckOut).toBe('2030-04-15T20:00');
+    // A missing check-out opens empty, with the scheduled end offered as a
+    // choice: a filled box read as a check-out the member never had.
+    expect(result.current.overrideCheckOut).toBe('');
+    expect(result.current.suggestedCheckOut).toBe('2030-04-15T20:00');
   });
 
   it('preserves overrides and recorded attendee times ahead of official defaults', () => {
@@ -49,7 +52,7 @@ describe('useOverrideAttendance openModal', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T18:00:00Z',
-        officialEndTime: '2030-04-15T20:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
         onSuccess: vi.fn(),
       })
     );
@@ -76,7 +79,7 @@ describe('useOverrideAttendance openModal', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T18:00:00Z',
-        officialEndTime: '2030-04-15T20:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
         onSuccess: vi.fn(),
       })
     );
@@ -102,7 +105,7 @@ describe('useOverrideAttendance openModal', () => {
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T18:00:00Z',
-        officialEndTime: '2030-04-15T20:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
         onSuccess: vi.fn(),
       })
     );
@@ -197,6 +200,133 @@ describe('useOverrideAttendance handleSubmit', () => {
     });
   });
 
+  it('sends only the corrected arrival for a member still checked in', async () => {
+    // A 19:00-21:00 drill, still running: the member tapped in at 19:20 and
+    // has not checked out, so the check-out box opens on the scheduled end.
+    // Sending that untouched 21:00 stored a fixed duration and showed the
+    // member as checked out while the drill was still going.
+    const { result } = renderHook(() =>
+      useOverrideAttendance({
+        eventId: 'event-1',
+        timezone: 'UTC',
+        officialStartTime: '2030-04-15T19:00:00Z',
+        scheduledEndTime: '2030-04-15T21:00:00Z',
+        onSuccess: vi.fn().mockResolvedValue(undefined),
+      })
+    );
+
+    act(() =>
+      result.current.openModal(
+        rsvp({
+          checked_in: true,
+          checked_in_at: '2030-04-15T19:20:00Z',
+          credited_check_in_at: '2030-04-15T19:20:00Z',
+        })
+      )
+    );
+    expect(result.current.overrideCheckOut).toBe('');
+    act(() => result.current.setOverrideCheckIn('2030-04-15T19:05'));
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
+      override_check_in_at: '2030-04-15T19:05:00.000Z',
+    });
+  });
+
+  it('sends a check-out the manager sets to the scheduled end', async () => {
+    // A member who left at the scheduled end without tapping out, at a drill
+    // that ran late: the manager must be able to record the end as their
+    // check-out, or finalize credits them to the later actual end.
+    const { result } = renderHook(() =>
+      useOverrideAttendance({
+        eventId: 'event-1',
+        timezone: 'UTC',
+        officialStartTime: '2030-04-15T19:00:00Z',
+        scheduledEndTime: '2030-04-15T21:00:00Z',
+        onSuccess: vi.fn().mockResolvedValue(undefined),
+      })
+    );
+
+    act(() =>
+      result.current.openModal(
+        rsvp({
+          checked_in: true,
+          checked_in_at: '2030-04-15T19:00:00Z',
+          credited_check_in_at: '2030-04-15T19:00:00Z',
+        })
+      )
+    );
+    act(() => result.current.setOverrideCheckOut('2030-04-15T21:00'));
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
+      override_check_out_at: '2030-04-15T21:00:00.000Z',
+    });
+  });
+
+  it('refuses a check-out set before the check-in rather than crediting nothing', async () => {
+    // An overnight drill, 21:00 Monday to 01:00 Tuesday: a departure typed
+    // as 00:30 on the check-in's date lands before the check-in, and the API
+    // takes it against a tapped check-in and credits zero minutes.
+    const { result } = renderHook(() =>
+      useOverrideAttendance({
+        eventId: 'event-1',
+        timezone: 'UTC',
+        officialStartTime: '2030-04-15T21:00:00Z',
+        scheduledEndTime: '2030-04-16T01:00:00Z',
+        onSuccess: vi.fn().mockResolvedValue(undefined),
+      })
+    );
+
+    act(() =>
+      result.current.openModal(
+        rsvp({
+          checked_in: true,
+          checked_in_at: '2030-04-15T21:00:00Z',
+          credited_check_in_at: '2030-04-15T21:00:00Z',
+        })
+      )
+    );
+    act(() => result.current.setOverrideCheckOut('2030-04-15T00:30'));
+    await act(async () => {
+      await result.current.handleSubmit(submitEvent);
+    });
+
+    expect(mockOverrideAttendance).not.toHaveBeenCalled();
+    expect(result.current.submitError).toMatch(/after the check-in/);
+  });
+
+  it('offers no scheduled end to a member who tapped in after it', async () => {
+    // A drill scheduled to 20:00 ran late and a member tapped in at 20:10:
+    // the scheduled end would be a check-out before their check-in.
+    const { result } = renderHook(() =>
+      useOverrideAttendance({
+        eventId: 'event-1',
+        timezone: 'UTC',
+        officialStartTime: '2030-04-15T18:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
+        onSuccess: vi.fn().mockResolvedValue(undefined),
+      })
+    );
+
+    act(() =>
+      result.current.openModal(
+        rsvp({
+          checked_in: true,
+          checked_in_at: '2030-04-15T20:10:00Z',
+          credited_check_in_at: '2030-04-15T20:10:00Z',
+        })
+      )
+    );
+
+    expect(result.current.overrideCheckOut).toBe('');
+    expect(result.current.suggestedCheckOut).toBeNull();
+  });
+
   it('saves nothing when no time was changed', async () => {
     const onSuccess = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useOverrideAttendance({ eventId: 'event-1', timezone: 'UTC', onSuccess }));
@@ -210,13 +340,17 @@ describe('useOverrideAttendance handleSubmit', () => {
     expect(result.current.showOverrideModal).toBe(false);
   });
 
-  it('records the suggested event times for a member with no taps', async () => {
+  it('checks in a member with no taps from the suggested start, leaving the check-out open', async () => {
+    // The suggested check-in is what checks the member in, so it is sent. The
+    // suggested check-out is not: the backend credits a missing check-out to
+    // the event's effective end, so sending the scheduled end would only
+    // freeze the minutes and show the member as checked out mid-event.
     const { result } = renderHook(() =>
       useOverrideAttendance({
         eventId: 'event-1',
         timezone: 'UTC',
         officialStartTime: '2030-04-15T18:00:00Z',
-        officialEndTime: '2030-04-15T20:00:00Z',
+        scheduledEndTime: '2030-04-15T20:00:00Z',
         onSuccess: vi.fn().mockResolvedValue(undefined),
       })
     );
@@ -228,7 +362,6 @@ describe('useOverrideAttendance handleSubmit', () => {
 
     expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
       override_check_in_at: '2030-04-15T18:00:00.000Z',
-      override_check_out_at: '2030-04-15T20:00:00.000Z',
     });
   });
 });

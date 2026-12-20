@@ -154,7 +154,8 @@ const results = () => {
         candidate_name: name,
         position,
         vote_count: votes,
-        percentage: Math.round((votes / total) * 10000) / 100,
+        // share_percentage cuts to two decimals rather than rounding.
+        percentage: Math.floor((votes * 10000) / total) / 100,
         is_winner: winner,
         is_tied: false,
       })),

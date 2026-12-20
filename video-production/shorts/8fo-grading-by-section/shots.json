@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FO",
+  "title": "Graded by Section",
+  "callout": "Evaluation → Section grade → Your grade",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "On a form graded by section, every rating sits on a one-to-five scale. Meets expectations on every item reads Meets, not failing.",
+      "caption": "3.0 of 5 — Meets expectations"
+    },
+    {
+      "id": "raise",
+      "say": "Rate one item Exceeds, and the section's score moves to 3.5 as you rate. The grade is read from that score, so it reads Exceeds.",
+      "caption": "3.5 of 5 — Exceeds expectations"
+    },
+    {
+      "id": "list",
+      "say": "Your grade opens on the calculated grade. Pick Exceeds by name, and it is kept as your own. It needs no reason while the two match.",
+      "caption": "Picked by name, it is kept"
+    },
+    {
+      "id": "moved",
+      "say": "Lower that rating again. Your grade stays Exceeds, but now it differs from the calculated one, so you are asked why.",
+      "caption": "Differs, so you are asked why"
+    },
+    {
+      "id": "overall",
+      "say": "The overall counts each section by its weight, and a regraded section at the grade you gave it. Here, 3.6, Exceeds.",
+      "caption": "A regraded section counts at your grade"
+    },
+    {
+      "id": "save",
+      "say": "Save your draft. The reason is required when you submit, and the record shows both grades.",
+      "caption": "Both grades on the record"
+    }
+  ]
+}

@@ -1047,6 +1047,9 @@ If your department uses NFC ID cards, the **Scan Member ID** window also offers
 
 ## My Issued Gear
 
+<!-- video: 6-member-05-scheduling.mp4 -->
+<!-- /video -->
+
 **My Issued Gear** is every member's own page. It says what it is for: "The
 department equipment you are responsible for, and your requests for more."
 
@@ -1221,11 +1224,7 @@ a reason for the substitution override". The reason is kept in the audit log
 with the issue. Without the override, an item outside the request is refused
 with "Selected substitute is incompatible with the requested item/category".
 
-> **Screenshot needed** — The fulfil dialog for an approved request with
-> **Override requested item/category compatibility** ticked: the **Item to
-> fulfill with** list showing other inventory, the **Substitution
-> justification (required)** box filled in, and **Fulfill Request**. Save as
-> `images/05-166-fulfill-substitution-override.png`.
+![Fulfill: Portable Radio with Override requested item/category compatibility ticked: a spare radio chosen under Item to fulfill with and marked substitution, the Substitution justification (required) box filled in, and Fulfill Request](./images/05-166-fulfill-substitution-override.png)
 
 **If the fulfilment fails.** The issue, the notice to the member and the
 request's change to **Issued** are saved together. If any part fails, none of
@@ -1244,6 +1243,9 @@ handed out twice by accident.
 ![Gear Requests filtered to All: requests awaiting review, an approved one carrying Fulfill, an issued one, and a declined one, each with its status badge](./images/05-68-equipment-request-states.png)
 
 ### What the member is told
+
+<!-- video: 8bk-gear-request-vertical.mp4 -->
+<!-- /video -->
 
 When you approve, decline or issue a request, the member gets:
 
@@ -1488,6 +1490,9 @@ the date it was received.
 
 ### Where "on hand" comes from
 
+<!-- video: 8ad-reorder-alert-vertical.mp4 -->
+<!-- /video -->
+
 An item's on-hand figure comes from one of two places:
 
 | Item                  | On-hand figure                    |
@@ -1510,6 +1515,9 @@ the two numbers can disagree. The lot figure is the one that counts.
 ![Items grid showing a lot-stocked Qty labelled "in-date lots" beside a plain pool figure](./images/05-53-items-grid-lot-stock.png)
 
 ### Receiving a delivery
+
+<!-- video: 8ac-receive-stock-vertical.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -1728,6 +1736,9 @@ storage area**, which jumps to it here. Only an exact, whole label matches, so a
 partial code never pulls shelves into item results.
 
 ### Putting items away by scanning
+
+<!-- video: 8bf-put-away-vertical.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -2004,6 +2015,9 @@ Tags**. Managing inventory alone does not open that setting.
 
 ### NFC Tag Register _(2026-10-25)_
 
+<!-- video: 8ge-nfc-tag-register-vertical.mp4 -->
+<!-- /video -->
+
 **Inventory Administration → NFC Tag Register** (`/inventory/admin/nfc/tags`)
 lists every tag your department has linked, whether it is on an item, a storage
 area or an equipment-check compartment. Each row shows what the tag names and,
@@ -2014,7 +2028,7 @@ and equipment** and NFC tracking turned on.
 - **Move** a tag onto another target of the same kind (an item tag to another
   item). Use it when a tag was stuck on the wrong thing.
 - **Unlink** removes the tag from what it names, after a confirmation.
-- **Download** saves the filtered list as a CSV.
+- **CSV** saves the filtered list as a spreadsheet file.
 
 People who manage equipment checklists (**Manage equipment check templates**)
 can open the register too, but see only compartment tags. They cannot list item
@@ -2149,6 +2163,9 @@ The page only appears while NFC tags are turned on.
 ![The Move tag dialog for an item tag: a search for another item and the matching items to move the tag onto, with Move tag and Cancel](./images/05-141-nfc-move-tag.png)
 
 ### Items not seen
+
+<!-- video: 8bg-not-seen-vertical.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -2288,6 +2305,9 @@ _(2026-10-29)_ The preview now sits directly under the controls instead of a scr
 
 ### Before you print _(2026-10-27)_
 
+<!-- video: 8as-label-room-vertical.mp4 -->
+<!-- /video -->
+
 A web page cannot choose the printer's paper. The printer feeds whatever stock
 its driver's paper size setting names, so a Rollo left on its 4" x 6"
 default prints a 2" x 1" job scaled onto the wrong size. So when you print
@@ -2339,6 +2359,9 @@ codes. The same box is on the shared label page for apparatus, facility, member
 and storage-area labels.
 
 ### Choosing which items to label
+
+<!-- video: 8as-label-room-vertical.mp4 -->
+<!-- /video -->
 
 **Select every matching item from the list.** Filter the item list the way you
 want (a category, a location, **Needs a Label**), tick any one row, and the bar
@@ -3217,7 +3240,7 @@ The **Overview** dashboard shows:
    day it was filed, as if it had missed a deadline. A loan or a departure
    clearance with no due date reads "Loaned …" or "Opened …" the same way.
    One with a due date, and an overdue delivery, still
-   reads "_n_d overdue · due …", and a date-only due date (a delivery, a
+   reads "*n*d overdue · due …", and a date-only due date (a delivery, a
    maintenance due date) is now compared on your department's calendar: a
    delivery due today is not overdue until today ends. Before, it turned
    overdue around 7 pm the evening before in US Eastern time. The
@@ -3359,6 +3382,9 @@ Checklists need the Inventory module. If an administrator switches Inventory
 off, the checklist entries disappear rather than showing errors.
 
 ### Checklist permissions
+
+<!-- video: 03-admin-24-wildcard.mp4 -->
+<!-- /video -->
 
 | Permission (as shown on Role Management)       | What it allows                  |
 | ---------------------------------------------- | ------------------------------- |
@@ -4191,6 +4217,9 @@ do not know them.
 | An item with no barcode, asset tag or serial number is marked as labelled | It is skipped; it has nothing to print, so it is never marked                                                                     |
 
 ### Lists that fail to load _(2026-12-10)_
+
+<!-- video: 8dc-lists-that-fail-to-load-vertical.mp4 -->
+<!-- /video -->
 
 When one of these screens cannot load its list, it now shows the reason with
 **Try again** where the list would be. Before, a failed load showed the

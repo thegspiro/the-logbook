@@ -1,8 +1,9 @@
 /**
  * One complete set of the department's voter-eligibility defaults: the rules
  * every voter must meet, the defaults for new ballot items, and who votes for
- * each position. Election Settings renders one per meeting kind (regular
- * business meetings, and the annual meeting when it has its own).
+ * each position. Election Settings renders one per kind of vote: the regular
+ * business meeting's, and the annual meeting's, bylaws amendment's or special
+ * meeting's when the department gives that kind its own.
  *
  * Mount it with a `key` per set: the position rows are local state seeded
  * from `value` once, so a blank or repeated name can stay on screen with its

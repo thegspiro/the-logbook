@@ -13,6 +13,7 @@ import { createApiClient } from '../../../utils/createApiClient';
 import { fetchFile, type DownloadedFile } from '../../../utils/fileDownload';
 import type {
   ApprovalRoutePreview,
+  ReimbursementPayoutPayment,
   ReimbursementRequestCreatePayload,
   ReimbursementRequestRecord,
   ReimbursementRequestTypeRecord,
@@ -93,7 +94,59 @@ export const reimbursementRequestService = {
     return response.data;
   },
 
-  /** `label` names which of the type's documents the file is. */
+  /** Claim the course is done, with the type's answers (`yes`/`no`, a number or an ISO date). */
+  async claimCompletion(
+    id: string,
+    answers: { label: string; value: string | null }[]
+  ): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(`/finance/reimbursement-requests/${id}/completion`, {
+      answers,
+    });
+    return response.data;
+  },
+
+  async verifyCompletion(id: string, claimNumber: number): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/completion/verify`,
+      { claimNumber }
+    );
+    return response.data;
+  },
+
+  async returnCompletion(id: string, reason: string, claimNumber: number): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/completion/return`,
+      { reason, claimNumber }
+    );
+    return response.data;
+  },
+
+  /** Move the completion claim's deadline later, with a reason (`finance.manage`). */
+  async extendDeadline(id: string, dueOn: string, reason: string): Promise<ReimbursementRequestRecord> {
+    const response = await api.post<ReimbursementRequestRecord>(
+      `/finance/reimbursement-requests/${id}/completion/deadline`,
+      { dueOn, reason }
+    );
+    return response.data;
+  },
+
+  /** Raise the member's draft expense report for a payout stage. */
+  async payStageToMember(id: string, position: number): Promise<ReimbursementPayoutPayment> {
+    const response = await api.post<ReimbursementPayoutPayment>(
+      `/finance/reimbursement-requests/${id}/payouts/${String(position)}/expense-report`
+    );
+    return response.data;
+  },
+
+  /** Raise a draft check request to the vendor for a payout stage. */
+  async payStageToVendor(id: string, position: number): Promise<ReimbursementPayoutPayment> {
+    const response = await api.post<ReimbursementPayoutPayment>(
+      `/finance/reimbursement-requests/${id}/payouts/${String(position)}/check-request`
+    );
+    return response.data;
+  },
+
+  /** `label` names which of the type's documents the file is, or after approval which question it proves. */
   async attach(id: string, file: File, label: string | undefined): Promise<ReimbursementRequestRecord> {
     const form = new FormData();
     form.append('file', file);

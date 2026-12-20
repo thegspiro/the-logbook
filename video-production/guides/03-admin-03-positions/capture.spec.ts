@@ -1045,6 +1045,20 @@ async function usersRoute(route: Route, request: Request) {
     const who = state.roster.find((m) => m.id === id);
     if (!who) return json(route, { detail: 'User not found' }, 404);
     const ids = Array.isArray(body.role_ids) ? (body.role_ids as string[]) : [];
+    // admin_continuity_service.assert_positions_retain_administrator, as
+    // users.py calls it: Dana is the only member holding '*'.
+    if (id === OWNER.id && !ids.includes(IT_MANAGER.id)) {
+      return json(
+        route,
+        {
+          detail:
+            "Cannot remove administrator positions from the only member with full administrative access ('*'). " +
+            'It cannot be granted back by anyone who does not already hold it, so give a position carrying ' +
+            "'*' to another active member first.",
+        },
+        400
+      );
+    }
     who.roles = state.roles.filter((r) => ids.includes(r.id));
     return json(route, {
       user_id: who.id,
@@ -1266,6 +1280,7 @@ async function mockPositions(page: Page) {
   // The shell's own reads: no notices, the shipped session timeout, and
   // scheduling as setup left it, with nothing stored yet.
   await page.route('**/api/v1/system-notices', (route) => json(route, []));
+  await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   await page.route('**/api/v1/auth/session-settings', (route) => json(route, { session_timeout_minutes: 60 }));
   await page.route('**/api/v1/scheduling/settings**', (route) =>
     json(route, {
@@ -1607,6 +1622,42 @@ test('capture 03-admin-03-positions', async ({ page }) => {
       // One re-verification covered every write: only the first was refused.
       expect(state.refused).toHaveLength(1);
     });
+
+    const self = page.getByRole('dialog', { name: `Manage Positions for ${OWNER.first} ${OWNER.last}`, exact: true });
+    await shot('last-admin', async () => {
+      const dana = rosterRows().filter({ hasText: `${OWNER.first} ${OWNER.last}` });
+      await centre(page, dana);
+      await tap(
+        page,
+        dana.getByRole('button', { name: `Manage positions for ${OWNER.first} ${OWNER.last}`, exact: true })
+      );
+      await self.waitFor();
+      const it = self.locator('label').filter({ has: page.getByText('IT Manager', { exact: true }) });
+      await centre(page, it);
+      await tap(page, it.getByRole('checkbox'));
+      await expect(it.getByRole('checkbox')).not.toBeChecked();
+      await page.waitForTimeout(500);
+      await tap(page, self.getByRole('button', { name: 'Save Changes', exact: true }));
+      await expect.poll(() => state.assignments.length).toBe(2);
+      expect(state.assignments[1]).toEqual({ id: OWNER.id, body: { role_ids: [MEMBER_ROLE.id] } });
+      const refusal = self.getByText(/only member with full administrative access/);
+      await refusal.waitFor();
+      await centre(page, refusal);
+    });
+
+    await shot(
+      'last-admin-why',
+      async () => {
+        await page.waitForTimeout(800);
+      },
+      async () => {
+        await tap(page, self.getByRole('button', { name: 'Cancel', exact: true }));
+        await expect(self).toHaveCount(0);
+        const dana = rosterRows().filter({ hasText: `${OWNER.first} ${OWNER.last}` });
+        await expect(dana.locator('td[data-label="Positions"]')).toContainText('IT Manager');
+        await settle(page);
+      }
+    );
 
     await shot('by-position', async () => {
       await tap(page, main.getByRole('button', { name: 'View by Position', exact: true }));

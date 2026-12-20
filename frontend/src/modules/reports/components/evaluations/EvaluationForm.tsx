@@ -557,8 +557,8 @@ export const EvaluationForm: React.FC<EvaluationFormProps> = ({
             Overall grade
           </h3>
           <p className="text-theme-text-secondary mt-1 text-sm">
-            Each section&apos;s grade counts by its weight. Grades update as you rate and are recalculated when the
-            evaluation is saved.
+            Each section&apos;s grade counts by its weight.
+            {!readOnly && ' Grades update as you rate and are recalculated when the evaluation is saved.'}
           </p>
           {gradesError && (
             <p className="text-theme-alert-warning-text mt-2 text-sm" role="status">

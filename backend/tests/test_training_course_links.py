@@ -252,6 +252,42 @@ class TestLinking:
         assert (kept.course_name, kept.hours_completed) == ("CPR Refresher", 4)
         assert (await _reload(db_session, other)).course_id is None
 
+    async def test_a_link_is_recorded_under_the_name_its_row_showed(
+        self, db_session, setup_org_and_admin
+    ):
+        # The row shows the spelling most records use. Linking that one row
+        # recorded the alphabetically first spelling instead, so Recent links
+        # named the link differently from Link all suggested.
+        org_id, _admin = setup_org_and_admin
+        officer = await _member(db_session, org_id)
+        member = await _member(db_session, org_id)
+        course = await _course(db_session, org_id, "Vehicle Extrication")
+        for day in (date(2020, 3, 1), date(2021, 3, 1)):
+            await _record(db_session, org_id, member.id, "Vehicle Extrication", day)
+        await _record(
+            db_session,
+            org_id,
+            member.id,
+            "Capce Vehicle Extrication (3088740)",
+            date(2022, 3, 1),
+        )
+        view = await _view(db_session, officer)
+        shown = view.items[0]
+
+        await link_course_name(
+            payload=CourseLinkRequest(key=shown.key, course_id=course.id),
+            db=db_session,
+            current_user=officer,
+        )
+
+        history = await course_link_history(
+            offset=0, limit=10, db=db_session, current_user=officer
+        )
+        assert (shown.label, history.items[0].label) == (
+            "Vehicle Extrication",
+            "Vehicle Extrication",
+        )
+
     async def test_a_record_linked_by_hand_keeps_its_course_and_a_second_link_is_a_no_op(
         self, db_session, setup_org_and_admin
     ):

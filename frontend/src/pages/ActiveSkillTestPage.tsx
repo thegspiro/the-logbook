@@ -1589,7 +1589,14 @@ export const ActiveSkillTestPage: React.FC = () => {
         section_results: currentTest.section_results,
         elapsed_seconds: activeTestTimer,
       });
-      toast.success('Progress saved');
+      // With no signal the store queues the write and resolves, so "saved"
+      // alone would tell the examiner the server has it.
+      const offline = useSkillsTestingStore.getState().offlineState;
+      toast.success(
+        offline?.testId === currentTest.id && offline.queued
+          ? 'Saved on this device — it will be sent when you are back online'
+          : 'Progress saved'
+      );
     } catch (err: unknown) {
       toast.error(
         toAppError(err).status === 409

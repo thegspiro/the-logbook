@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DB",
+  "title": "Start Your Screenings From NFPA 1582",
+  "callout": "Medical Screening → Start from a standard",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "No need to type every screening requirement. On the Requirements tab, tap Start from a standard.",
+      "caption": "Requirements → Start from a standard"
+    },
+    {
+      "id": "window",
+      "say": "It lists the parts of the NFPA 1582 annual medical evaluation, each every twelve months.",
+      "speak": "It lists the parts of the N.F.P.A. fifteen eighty-two annual medical evaluation, each every twelve months.",
+      "caption": "NFPA 1582 annual medical evaluation"
+    },
+    {
+      "id": "already",
+      "say": "The two already added are greyed out, so they cannot be added twice.",
+      "caption": "Already added: can't add twice"
+    },
+    {
+      "id": "all",
+      "say": "Tap Choose all, then untick the Chest X-ray. It is done when clinically indicated, not every year.",
+      "caption": "Choose all, untick Chest X-ray"
+    },
+    {
+      "id": "add",
+      "say": "Tick Required for duty on the physical examination, then tap Add ten requirements.",
+      "caption": "Add 10 requirements"
+    },
+    {
+      "id": "grace",
+      "say": "Each one starts with no grace period. Edit one to allow thirty days, and save.",
+      "caption": "Grace period starts at 0 days"
+    },
+    {
+      "id": "check",
+      "say": "The list is a summary, not the standard's text. Check each one against the version your department follows.",
+      "caption": "Check it against your edition"
+    }
+  ]
+}

@@ -135,7 +135,7 @@ export const PrintDocumentButton: React.FC<PrintDocumentButtonProps> = ({
       // Bytes reaching a socket is not a printed page: a printer that is out
       // of paper accepts the job and prints nothing.
       if (result.printer_errors.length > 0) {
-        toast.error(`${result.printer_name}: ${result.printer_errors.join(', ')}`, { duration: 8000 });
+        toast.error(`${result.printer_name}: ${result.printer_errors.join(', ')}`);
       } else if (result.printer_warnings.length > 0) {
         toast(`${result.printer_name}: ${result.printer_warnings.join(', ')}`, { duration: 6000 });
       }

@@ -58,6 +58,29 @@ describe('useScrollToTopOnNavigate', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
+  it('leaves scroll alone when only the query string is replaced on the same page', () => {
+    // A tab strip writes ?tab= with replace: the path is unchanged, only the
+    // navigation type moves from PUSH to REPLACE, and the reader is mid-page.
+    const { rerender } = renderHook(() => useScrollToTopOnNavigate());
+    scrollTo.mockClear();
+
+    mockNavigationType = 'REPLACE';
+    rerender();
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('scrolls to the top when a replace moves to another path', () => {
+    const { rerender } = renderHook(() => useScrollToTopOnNavigate());
+    scrollTo.mockClear();
+
+    mockNavigationType = 'REPLACE';
+    mockLocation.pathname = '/training/skills-testing';
+    rerender();
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
+  });
+
   it('does not re-scroll when nothing relevant changed', () => {
     const { rerender } = renderHook(() => useScrollToTopOnNavigate());
     scrollTo.mockClear();

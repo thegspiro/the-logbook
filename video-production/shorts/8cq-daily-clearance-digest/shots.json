@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CQ",
+  "title": "Who Is Scheduled but Not Cleared",
+  "callout": "Email Templates → Medical Clearance Digest",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Who is on the schedule but won't be medically cleared? A morning email can tell you. In Scheduling Settings, General, find the Medical clearance card.",
+      "caption": "Settings → General → Medical clearance"
+    },
+    {
+      "id": "enforce",
+      "say": "The email needs Warn or Block. Choose Warn, then tick the seats that need clearance. Here, Driver Operator.",
+      "caption": "Warn or Block, with a seat ticked"
+    },
+    {
+      "id": "save",
+      "say": "Scroll down and tap the Save Settings button.",
+      "caption": "Save Settings"
+    },
+    {
+      "id": "template",
+      "say": "Each morning at about six twenty, everyone who can view medical screening gets the Medical Clearance Digest. Its wording is in Email Templates.",
+      "caption": "Every morning, about 6:20 AM"
+    },
+    {
+      "id": "preview",
+      "say": "Tap the Preview tab. It lists the members in those seats over the next fourteen days who will not be cleared on the day of their shift.",
+      "caption": "The next 14 days, today included"
+    },
+    {
+      "id": "line",
+      "say": "Each line is the member, the date and the seat. Never the requirement or a result.",
+      "caption": "Member · date · seat, never a result"
+    },
+    {
+      "id": "off",
+      "say": "On a day with nobody to list, nothing is sent. To stop it for the whole department, switch this email off.",
+      "caption": "Nobody to list → no email"
+    }
+  ]
+}

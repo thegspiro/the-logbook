@@ -146,6 +146,16 @@ def _compliance_status_rows(data: Mapping[str, Any]) -> List[Dict[str, Any]]:
     return rows
 
 
+def _event_requirements_rows(data: Mapping[str, Any]) -> List[Dict[str, Any]]:
+    rows = _records(data, "entries")
+    for row in rows:
+        row["period_text"] = (
+            f"{_calendar_date(row.get('period_start'))} – "
+            f"{_calendar_date(row.get('period_end'))}"
+        )
+    return rows
+
+
 def _department_overview_rows(data: Mapping[str, Any]) -> List[Dict[str, Any]]:
     return [
         {"metric": "Total Members", "value": _get(data, "members", "total")},
@@ -288,6 +298,13 @@ def _kpis(
             ("Entries", v("summary", "total_entries")),
             ("Members", v("summary", "unique_members")),
         ]
+    if report_type == "event_requirements":
+        return [
+            ("Requirements", v("summary", "requirements")),
+            ("Members", v("summary", "members")),
+            ("Met", v("summary", "met")),
+            ("Not Met", v("summary", "not_met")),
+        ]
     if report_type == "position_hours":
         return [
             ("Total Hours", v("summary", "total_hours")),
@@ -362,6 +379,7 @@ _ROW_BUILDERS: Dict[str, Callable[[Mapping[str, Any]], List[Dict[str, Any]]]] = 
     "annual_training": _annual_training_rows,
     "compliance_status": _compliance_status_rows,
     "department_overview": _department_overview_rows,
+    "event_requirements": _event_requirements_rows,
 }
 
 

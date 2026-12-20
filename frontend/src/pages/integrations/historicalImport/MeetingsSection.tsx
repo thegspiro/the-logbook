@@ -30,6 +30,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import StepUndo from './StepUndo';
+import { announceStepChanged } from './stepChanged';
 
 const WEEKS: { value: number; label: string }[] = [
   { value: 1, label: 'First' },
@@ -138,6 +139,7 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
     try {
       setPreview(await historicalImportService.commitMeetings(importId));
       toast.success('Meetings created');
+      announceStepChanged();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not create the meetings'));
     } finally {
@@ -179,10 +181,6 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
           )}
 
           <StepUndo
-            // Remounted by each commit: it reads whether there is anything to
-            // undo only when it mounts, so the first commit's meetings would
-            // otherwise have no undo until the page is reloaded.
-            key={preview.result?.committed_at ?? 'not-committed'}
             importId={importId}
             step={HistoricalUndoStep.MEETINGS}
             noun="business meetings"

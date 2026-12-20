@@ -46,6 +46,10 @@ const IMPORTED_BY: Record<string, string> = {
   training: 'Training, below',
 };
 
+/** The kinds shift review takes. The server's `importable_types` also names
+ * the admin and training kinds, which their own steps below import. */
+const SHIFT_REVIEW_TYPES: readonly HistoricalRecordType[] = [HistoricalRecordType.SHIFT, HistoricalRecordType.ON_CALL];
+
 const HOURS_PREFIX = 'hours:';
 const CALLS_PREFIX = 'calls:';
 
@@ -418,12 +422,13 @@ const HistoricalImportDetailPage: React.FC = () => {
 
   const sendShifts = async () => {
     if (!detail) return;
-    const records = detail.importable_types.reduce((total, t) => total + (detail.routing.types[t]?.records ?? 0), 0);
+    const records = SHIFT_REVIEW_TYPES.reduce((total, t) => total + (detail.routing.types[t]?.records ?? 0), 0);
     const ok = await confirm({
       title: 'Send shifts to review?',
       message: `Up to ${formatNumber(records)} shift and on-call rows go to shift review, split into batches by month. Rows already imported are left out. Nothing reaches the schedule until each batch is committed, and the settings above are locked while a batch is in review.`,
       confirmLabel: 'Send to review',
       cancelLabel: 'Not yet',
+      variant: 'info',
     });
     if (!ok) return;
     await run(async () => {
@@ -482,7 +487,7 @@ const HistoricalImportDetailPage: React.FC = () => {
   const canSend =
     !!detail &&
     !detail.settings_locked &&
-    detail.importable_types.some((t) => (detail.routing.types[t]?.records ?? 0) > 0);
+    SHIFT_REVIEW_TYPES.some((t) => detail.importable_types.includes(t) && (detail.routing.types[t]?.records ?? 0) > 0);
 
   return (
     <div className="min-h-screen max-w-5xl p-4 sm:p-6">

@@ -79,6 +79,9 @@ Healthchecks use the container's own socket (MySQL) or the health script
 
 ## Refusing plaintext
 
+<!-- video: 01-install-05-tls-upgrades.mp4 -->
+<!-- /video -->
+
 TLS being _available_ protects nothing against a client that never asks for it.
 Two switches in `.env` make the servers refuse everything unencrypted. Both
 default to off, so upgrading changes nothing until you flip them.

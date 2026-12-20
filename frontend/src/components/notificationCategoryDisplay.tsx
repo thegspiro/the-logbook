@@ -52,6 +52,15 @@ const CATEGORY_ALIASES: Record<string, string> = {
   outreach_feedback: 'events',
   attendance_request: 'events',
   attendance_request_update: 'events',
+  // Waiver requests are about an event (a training session or a business
+  // meeting), the same as attendance requests above.
+  attendance_waiver_request: 'events',
+  attendance_waiver_update: 'events',
+  attendance_waiver_cc: 'events',
+  attendance_waiver_closing_reminder: 'events',
+  attendance_waiver_member_reminder: 'events',
+  attendance_waiver_closing_escalation: 'events',
+  attendance_waiver_decline_reminder: 'events',
   series_end_reminder: 'events',
   shift_reminder: 'scheduling',
   shift_validation: 'scheduling',

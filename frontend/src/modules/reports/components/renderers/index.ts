@@ -10,6 +10,8 @@ export { AnnualTrainingRenderer, getAnnualTrainingExportData } from './AnnualTra
 export { AdminHoursRenderer, getAdminHoursExportData } from './AdminHoursRenderer';
 export { PositionHoursRenderer } from './PositionHoursRenderer';
 export { getPositionHoursExportData } from './positionHoursExport';
+export { EventRequirementsRenderer } from './EventRequirementsRenderer';
+export { getEventRequirementsExportData } from './eventRequirementsExport';
 export { DepartmentOverviewRenderer, getDepartmentOverviewExportData } from './DepartmentOverviewRenderer';
 export { CertExpirationRenderer, getCertExpirationExportData } from './CertExpirationRenderer';
 export { ApparatusStatusRenderer, getApparatusStatusExportData } from './ApparatusStatusRenderer';

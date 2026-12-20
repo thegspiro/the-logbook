@@ -386,6 +386,9 @@ fall by that amount. Only hand-entered expenditures have them.
 
 ### Spending Recorded by Finance
 
+<!-- video: 04-chief-23-grant-finance.mp4 -->
+<!-- /video -->
+
 When a purchase request, check request or expense line is charged to one of
 this grant's budget lines in Finance (see
 [Paying From a Grant](./11-finance.md#paying-from-a-grant)):
@@ -403,10 +406,7 @@ Finance row has no **Edit** or **Delete**; it changes only through its Finance
 request. Changing it through the API is refused with _"This spending was
 recorded by (request) (number); change it there."_
 
-> **Screenshot needed** — a grant's **Expenditures** tab with one row whose
-> **Source** is **Finance** and a request number link, beside a hand-entered
-> row reading **Recorded outside Finance** with its **Edit** and **Delete**
-> buttons. Save as `images/12-29-expenditures-source.png`.
+![Expenditures tab of the Fire Prevention & Safety Grant with two rows: one whose Source is Finance with the purchase request number as a link, and one entered by hand reading Recorded outside Finance with Edit and Delete buttons](./images/12-29-expenditures-source.png)
 
 ![Grant application budget tab with budgeted, spent, and remaining columns](./images/12-06-application-budget-tab.png)
 
@@ -631,6 +631,9 @@ did not give for a stated purpose."
 
 ### Removing a campaign entered by mistake _(2026-12-12)_
 
+<!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 Each campaign card has a bin (**Remove campaign**) beside its pencil. It is
@@ -655,6 +658,9 @@ totals, donations and restricted-fund balance keep working.
 ![Campaign card with edit and remove controls behind the Remove this campaign confirmation](./images/12-28-campaign-remove.png)
 
 ### Showing a campaign on the public website _(2026-12-05)_
+
+<!-- video: 8ea-campaign-on-public-website-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** Manage fundraising
 
@@ -749,6 +755,9 @@ were on the Support page.
 
 #### Approving donor names _(2026-12-06)_
 
+<!-- video: 8df-approving-donor-names-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 A donor's name is free text, typed by whoever recorded the gift or by the
@@ -791,6 +800,9 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
   [When names are waiting](#when-names-are-waiting-2026-12-07) below.
 
 #### When names are waiting _(2026-12-07)_
+
+<!-- video: 8ei-donor-names-waiting-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** Manage fundraising
 

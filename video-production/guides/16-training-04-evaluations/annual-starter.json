@@ -1,0 +1,1073 @@
+{
+  "starters": [
+    {
+      "key": "annual_member",
+      "name": "Annual Member Evaluation",
+      "description": "A yearly evaluation of training, operational performance and professionalism, with goals for the coming year. Each section is graded from Unsatisfactory to Outstanding and the overall grade combines them. Training hours, required training and meeting attendance suggest a rating from the member's figures.",
+      "kind": "annual",
+      "member_class": null,
+      "member_status": null,
+      "section_titles": [
+        "Training and readiness",
+        "Operational performance",
+        "Professionalism and teamwork",
+        "Development"
+      ],
+      "needs_officer_ranks": false
+    },
+    {
+      "key": "annual_with_officers",
+      "name": "Annual Evaluation with Officer Sections",
+      "description": "The annual member evaluation with an added Leadership and supervision section for officers: crew leadership, developing members, and the duties of their office. You choose which ranks count as officers; everyone else is graded on the other sections alone.",
+      "kind": "annual",
+      "member_class": null,
+      "member_status": null,
+      "section_titles": [
+        "Training and readiness",
+        "Operational performance",
+        "Professionalism and teamwork",
+        "Leadership and supervision",
+        "Development"
+      ],
+      "needs_officer_ranks": true
+    },
+    {
+      "key": "probationary_check_in",
+      "name": "Probationary Check-in",
+      "description": "A short, unsigned check-in on a probationary member's training, skills, participation and attitude, with what to work on before the next one.",
+      "kind": "interim",
+      "member_class": null,
+      "member_status": "probationary",
+      "section_titles": ["Progress", "Next steps"],
+      "needs_officer_ranks": false
+    }
+  ],
+  "definition": {
+    "sections": [
+      {
+        "key": "training_readiness",
+        "title": "Training and readiness",
+        "description": "Whether the member keeps their skills and qualifications current.",
+        "officer_only": false,
+        "weight": 30,
+        "items": [
+          {
+            "key": "training_participation",
+            "label": "Training participation",
+            "help_text": "Hours of training completed over the review period.",
+            "tool": "labeled_scale",
+            "levels": [
+              {
+                "value": 1,
+                "label": "Unsatisfactory",
+                "anchor": "Rarely takes part in training and falls well short of the department's expectation."
+              },
+              {
+                "value": 2,
+                "label": "Needs improvement",
+                "anchor": "Takes part in some training but falls short of the department's expectation."
+              },
+              {
+                "value": 3,
+                "label": "Meets expectations",
+                "anchor": "Completes the training the department expects."
+              },
+              {
+                "value": 4,
+                "label": "Exceeds expectations",
+                "anchor": "Completes more training than expected and seeks out opportunities to learn."
+              },
+              {
+                "value": 5,
+                "label": "Outstanding",
+                "anchor": "Far exceeds the expectation and helps others train."
+              }
+            ],
+            "allow_na": false,
+            "weight": 50,
+            "require_example_for": [],
+            "checklist_options": [],
+            "comment": "optional",
+            "include_in_self_evaluation": true,
+            "data_block": {
+              "source": "training.hours",
+              "scoring_rule": {
+                "bands": [
+                  {
+                    "min": 0.0,
+                    "max": 12.0,
+                    "score": 1
+                  },
+                  {
+                    "min": 12.0,
+                    "max": 24.0,
+                    "score": 2
+                  },
+                  {
+                    "min": 24.0,
+                    "max": 36.0,
+                    "score": 3
+                  },
+                  {
+                    "min": 36.0,
+                    "max": 48.0,
+                    "score": 4
+                  },
+                  {
+                    "min": 48.0,
+                    "max": null,
+                    "score": 5
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "key": "training_requirements",
+            "label": "Required training",
+            "help_text": "Share of the member's required training that is met.",
+            "tool": "labeled_scale",
+            "levels": [
+              {
+                "value": 1,
+                "label": "Unsatisfactory",
+                "anchor": "Most required training is not met."
+              },
+              {
+                "value": 2,
+                "label": "Needs improvement",
+                "anchor": "Several required trainings are not met."
+              },
+              {
+                "value": 3,
+                "label": "Meets expectations",
+                "anchor": "Nearly all required training is met."
+              },
+              {
+                "value": 4,
+                "label": "Exceeds expectations",
+                "anchor": "All required training is met, on time."
+              },
+              {
+                "value": 5,
+                "label": "Outstanding",
+                "anchor": "All required training is met well ahead of deadlines."
+              }
+            ],
+            "allow_na": false,
+            "weight": 50,
+            "require_example_for": [],
+            "checklist_options": [],
+            "comment": "optional",
+            "include_in_self_evaluation": true,
+            "data_block": {
+              "source": "training.requirements_met_pct",
+              "scoring_rule": {
+                "bands": [
+                  {
+                    "min": 0.0,
+                    "max": 70.0,
+                    "score": 1
+                  },
+                  {
+                    "min": 70.0,
+                    "max": 85.0,
+                    "score": 2
+                  },
+                  {
+                    "min": 85.0,
+                    "max": 95.0,
+                    "score": 3
+                  },
+                  {
+                    "min": 95.0,
+                    "max": 100.0,
+                    "score": 4
+                  },
+                  {
+                    "min": 100.0,
+                    "max": null,
+                    "score": 5
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "key": "certifications",
+            "label": "Certifications and qualifications",
+            "help_text": "Note any certification to earn or renew next year.",
+            "tool": "narrative",
+            "levels": [],
+            "allow_na": false,
+            "weight": 0,
+            "require_example_for": [],
+            "checklist_options": [],
+            "comment": "none",
+            "include_in_self_evaluation": true,
+            "data_block": {
+              "source": "certifications.current",
+              "scoring_rule": null
+            }
+          }
+        ]
+      },
+      {
+        "key": "operational_performance",
+        "title": "Operational performance",
+        "description": "How the member performs on calls and on duty.",
+        "officer_only": false,
+        "weight": 45,
+        "items": [
+          {
+            "key": "scene_performance",
+            "label": "Emergency scene performance",
+            "help_text": "Skill, judgement and effectiveness on calls.",
+            "tool": "labeled_scale",
+            "levels": [
+              {
+                "value": 1,
+                "label": "Unsatisfactory",
+                "anchor": "Frequently needs correction on basic tasks and cannot be relied on to work unsupervised."
+              },
+              {
+                "value": 2,
+                "label": "Needs improvement",
+                "anchor": "Performs basic tasks but often needs direction."
+              },
+              {
+                "value": 3,
+                "label": "Meets expectations",
+                "anchor": "Performs assigned tasks competently and with little direction."
+              },
+              {
+                "value": 4,
+                "label": "Exceeds expectations",
+                "anchor": "Performs beyond the assigned role and anticipates what the scene needs."
+              },
+              {
+                "value": 5,
+                "label": "Outstanding",
+                "anchor": "Consistently excellent; others look to them on the fireground or at the patient."
+              }
+            ],
+            "allow_na": false,
+            "weight": 45,
+            "require_example_for": [1, 5],
+            "checklist_options": [],
+            "comment": "optional",
+            "include_in_self_evaluation": true,
+            "data_block": null
+          },
+          {
+            "key": "safety",
+            "label": "Safety and accountability",
+            "help_text": "Use of PPE, accountability, and safe practice.",
+            "tool": "labeled_scale",
+            "levels": [
+              {
+                "value": 1,
+                "label": "Unsatisfactory",
+                "anchor": "Has been unsafe, or disregards safety practice."
+              },
+              {
+                "value": 2,
+                "label": "Needs improvement",
+                "anchor": "Needs reminders about PPE or accountability."
+              },
+              {
+                "value": 3,
+                "label": "Meets expectations",
+                "anchor": "Follows safety practice and accountability without reminders."
+              },
+              {
+                "value": 4,
+                "label": "Exceeds expectations",
+                "anchor": "Watches out for the safety of others as well as their own."
+              },
+              {
+                "value": 5,
+                "label": "Outstanding",
+                "anchor": "Models safe practice and corrects unsafe acts in others."
+              }
+            ],
+            "allow_na": false,
+            "weight": 33,
+            "require_example_for": [1, 2],
+            "checklist_options": [],
+            "comment": "optional",
+            "include_in_self_evaluation": true,
+            "data_block": null
+          },
+          {
+            "key": "duty_participation",
+            "label": "Duty and shift participation",
+            "help_text": "Availability for shifts and duty crews.",
+            "tool": "labeled_scale",
+            "levels": [
+              {
+                "value": 1,
+                "label": "Unsatisfactory",
+                "anchor": "Rarely available for duty."
+              },
+              {
+                "value": 2,
+                "label": "Needs improvement",
+                "anchor": "Available less often than the department needs."
+              },
+              {
+                "value": 3,
+                "label": "Meets expectations",
+                "anchor": "Meets the department's duty expectation."
+              },
+              {
+                "value": 4,
+                "label": "Exceeds expectations",
+                "anchor": "Regularly covers more than expected."
+              },
+              {
+                "value": 5,
+                "label": "Outstanding",
+                "anchor": "Among the most reliable members for duty coverage."
+              }
+            ],
+            "allow_na": false,
+            "weight": 22,
+            "require_example_for": [],
+            "checklist_options": [],
+            "comment": "optional",
+            "include_in_self_evaluation": true,
+            "data_block": {
+              "source": "shifts.hours",
+              "scoring_rule": null
+            }
+          }
+        ]
+      },
+      {
+        "key": "professionalism",
+        "title": "Professionalism and teamwork",
+        "description": null,
+        "officer_only": false,
+        "weight": 25,
+        "items": [
+          {
+            "key": "teamwork",
+            "label": "Teamwork and communication",
+            "help_text": "Working with the crew, officers and the public.",
+            "tool": "labeled_scale",
+            "levels": [
+              {
+                "value": 1,
+                "label": "Unsatisfactory",
+                "anchor": "Causes friction or communicates poorly."
+              },
+              {
+                "value": 2,
+                "label": "Needs improvement",
+                "anchor": "Sometimes struggles to work with others or share information."
+              },
+              {
+                "value": 3,
+                "label": "Meets expectations",
+                "anchor": "Works well with others and communicates clearly."
+              },
+              {
+                "value": 4,
+                "label": "Exceeds expectations",
+                "anchor": "Strengthens the crew and keeps others informed."
+              },
+              {
+                "value": 5,
+                "label": "Outstanding",
+                "anchor": "Brings the crew together and is sought out for help."
+              }
+            ],
+            "allow_na": false,
+            "weight": 40,
+            "require_example_for": [],
+            "checklist_options": [],
+            "comment": "optional",
+            "include_in_self_evaluation": true,
+            "data_block": null
+          },
+          {
+            "key": "conduct",
+            "label": "Professional conduct",
+            "help_text": "Reliability, attitude, and how the member represents the department.",
+            "tool": "labeled_scale",
+            "levels": [
+              {
+                "value": 1,
+                "label": "Unsatisfactory",
+                "anchor": "Conduct has reflected poorly on the department."
+              },
+              {
+                "value": 2,
+                "label": "Needs improvement",
+                "anchor": "Occasional lapses in reliability or attitude."
+              },
+              {
+                "value": 3,
+                "label": "Meets expectations",
+                "anchor": "Reliable, respectful and follows department policy."
+              },
+              {
+                "value": 4,
+                "label": "Exceeds expectations",
+                "anchor": "A positive example to others."
+              },
+              {
+                "value": 5,
+                "label": "Outstanding",
+                "anchor": "Exemplary; an ambassador for the department."
+              }
+            ],
+            "allow_na": false,
+            "weight": 40,
+            "require_example_for": [1],
+            "checklist_options": [],
+            "comment": "optional",
+            "include_in_self_evaluation": true,
+            "data_block": null
+          },
+          {
+            "key": "meeting_attendance",
+            "label": "Meeting attendance",
+            "help_text": "Business meetings attended over the period.",
+            "tool": "labeled_scale",
+            "levels": [
+              {
+                "value": 1,
+                "label": "Unsatisfactory",
+                "anchor": "Rarely attends meetings."
+              },
+              {
+                "value": 2,
+                "label": "Needs improvement",
+                "anchor": "Attends some meetings."
+              },
+              {
+                "value": 3,
+                "label": "Meets expectations",
+                "anchor": "Attends most meetings."
+              },
+              {
+                "value": 4,
+                "label": "Exceeds expectations",
+                "anchor": "Attends nearly every meeting."
+              },
+              {
+                "value": 5,
+                "label": "Outstanding",
+                "anchor": "Attends every meeting and takes part."
+              }
+            ],
+            "allow_na": false,
+            "weight": 20,
+            "require_example_for": [],
+            "checklist_options": [],
+            "comment": "optional",
+            "include_in_self_evaluation": true,
+            "data_block": {
+              "source": "events.meeting_attendance_pct",
+              "scoring_rule": {
+                "bands": [
+                  {
+                    "min": 0.0,
+                    "max": 25.0,
+                    "score": 1
+                  },
+                  {
+                    "min": 25.0,
+                    "max": 50.0,
+                    "score": 2
+                  },
+                  {
+                    "min": 50.0,
+                    "max": 75.0,
+                    "score": 3
+                  },
+                  {
+                    "min": 75.0,
+                    "max": 90.0,
+                    "score": 4
+                  },
+                  {
+                    "min": 90.0,
+                    "max": null,
+                    "score": 5
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "key": "development",
+        "title": "Development",
+        "description": null,
+        "officer_only": false,
+        "weight": 0,
+        "items": [
+          {
+            "key": "last_goals",
+            "label": "Last year's goals",
+            "help_text": "Whether each goal the last review set was met.",
+            "tool": "goal_review",
+            "levels": [],
+            "allow_na": false,
+            "weight": 0,
+            "require_example_for": [],
+            "checklist_options": [],
+            "comment": "none",
+            "include_in_self_evaluation": true,
+            "data_block": null
+          },
+          {
+            "key": "strengths",
+            "label": "Strengths",
+            "help_text": "What the member does especially well.",
+            "tool": "narrative",
+            "levels": [],
+            "allow_na": false,
+            "weight": 0,
+            "require_example_for": [],
+            "checklist_options": [],
+            "comment": "none",
+            "include_in_self_evaluation": true,
+            "data_block": null
+          },
+          {
+            "key": "development_areas",
+            "label": "Areas for development",
+            "help_text": "Where the member should focus to grow.",
+            "tool": "narrative",
+            "levels": [],
+            "allow_na": false,
+            "weight": 0,
+            "require_example_for": [],
+            "checklist_options": [],
+            "comment": "none",
+            "include_in_self_evaluation": true,
+            "data_block": null
+          },
+          {
+            "key": "goals",
+            "label": "Goals for the coming year",
+            "help_text": "Specific goals, agreed with the member.",
+            "tool": "goals",
+            "levels": [],
+            "allow_na": false,
+            "weight": 0,
+            "require_example_for": [],
+            "checklist_options": [],
+            "comment": "none",
+            "include_in_self_evaluation": true,
+            "data_block": null
+          }
+        ]
+      }
+    ],
+    "overall_mode": "sectioned",
+    "grade_bands": [
+      {
+        "level": 1,
+        "min": 1.0
+      },
+      {
+        "level": 2,
+        "min": 1.5
+      },
+      {
+        "level": 3,
+        "min": 2.5
+      },
+      {
+        "level": 4,
+        "min": 3.5
+      },
+      {
+        "level": 5,
+        "min": 4.5
+      }
+    ],
+    "officer_ranks": []
+  },
+  "workflow": {
+    "steps": [
+      {
+        "key": "self_evaluation",
+        "type": "self_evaluation",
+        "label": "Self-evaluation",
+        "actor": {
+          "kind": "member",
+          "position_id": null
+        },
+        "due_days": 14
+      },
+      {
+        "key": "evaluator",
+        "type": "evaluator",
+        "label": "Evaluator",
+        "actor": {
+          "kind": "evaluator",
+          "position_id": null
+        },
+        "due_days": 30
+      },
+      {
+        "key": "member_acknowledgement",
+        "type": "member_acknowledgement",
+        "label": "Member acknowledgement",
+        "actor": {
+          "kind": "member",
+          "position_id": null
+        },
+        "due_days": 58
+      }
+    ],
+    "reminder_days_before": 3,
+    "evaluator_may_proceed_without_self_evaluation": true,
+    "response_window_days": 30
+  },
+  "data_sources": [
+    {
+      "key": "training.hours",
+      "label": "Training hours",
+      "unit": "hours",
+      "module": "training",
+      "description": "Hours of completed training records in the period.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "training.requirements_met_pct",
+      "label": "Training requirements met",
+      "unit": "percent",
+      "module": "training",
+      "description": "Share of the member's applicable training requirements met, using the same compliance rules as the training dashboard.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "training.session_attendance_pct",
+      "label": "Training session attendance",
+      "unit": "percent",
+      "module": "training",
+      "description": "Sessions attended out of those held that count toward the member's session-attendance requirement, graded by that requirement's rule; a session the member was excused from is left out unless they attended it anyway.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "events.meeting_attendance_pct",
+      "label": "Business meeting attendance",
+      "unit": "percent",
+      "module": "meetings",
+      "description": "Business meetings attended out of those held.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "events.attended_count",
+      "label": "Events attended",
+      "unit": "count",
+      "module": "events",
+      "description": "Department events the member checked in to.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "events.attended_by_type",
+      "label": "Events attended by type",
+      "unit": "list",
+      "module": "events",
+      "description": "Department events the member checked in to, counted by event type: the same events as Events attended, one line per type.",
+      "scoreable": false,
+      "unavailable_reason": null
+    },
+    {
+      "key": "shifts.hours",
+      "label": "Shift hours",
+      "unit": "hours",
+      "module": "scheduling",
+      "description": "Hours on shifts the member worked.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "shifts.count",
+      "label": "Shifts worked",
+      "unit": "count",
+      "module": "scheduling",
+      "description": "Number of shifts the member worked.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "shifts.performance_rating_avg",
+      "label": "Shift performance rating",
+      "unit": "rating",
+      "module": "scheduling",
+      "description": "Average of the 1\u20135 performance ratings on the member's shift completion reports.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "shifts.field_evaluation_averages",
+      "label": "Field shift evaluation scores",
+      "unit": "list",
+      "module": "scheduling",
+      "description": "The member's average rating on each field shift evaluation form, over the evaluations submitted for shifts in the period that the member can see, with how many there were. One line per form: forms on different scales are never averaged together, so this is shown beside the item rather than scored.",
+      "scoreable": false,
+      "unavailable_reason": null
+    },
+    {
+      "key": "shifts.external_hours",
+      "label": "Hours for other agencies",
+      "unit": "hours",
+      "module": "scheduling",
+      "description": "Hours the member worked for other agencies that the department counted, with how many shifts. Shift hours never include them.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "calls.responses",
+      "label": "Calls responded to",
+      "unit": "count",
+      "module": "calls",
+      "description": "Department calls the member responded to.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "calls.response_pct",
+      "label": "Call response rate",
+      "unit": "percent",
+      "module": "calls",
+      "description": "Calls responded to out of all department calls in the period.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "admin_hours.hours",
+      "label": "Administrative hours",
+      "unit": "hours",
+      "module": "admin_hours",
+      "description": "Approved administrative hours.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "skills.tests_passed",
+      "label": "Skills tests passed",
+      "unit": "count",
+      "module": "training",
+      "description": "Skills tests the member passed.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "training.knowledge_tests_passed",
+      "label": "Knowledge tests passed",
+      "unit": "count",
+      "module": "training",
+      "description": "Knowledge tests the member passed in the period, each counted once however many attempts it took, with each test's best passing score.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "certifications.current",
+      "label": "Certifications",
+      "unit": "list",
+      "module": "training",
+      "description": "Qualifications held at the end of the period, with expiration dates.",
+      "scoreable": false,
+      "unavailable_reason": null
+    },
+    {
+      "key": "certifications.expiring_soon",
+      "label": "Certifications expiring soon",
+      "unit": "list",
+      "module": "training",
+      "description": "Qualifications held at the end of the period that expire within 90 days after it, with their expiration dates: the same window the member's training stats call expiring soon.",
+      "scoreable": false,
+      "unavailable_reason": null
+    },
+    {
+      "key": "apparatus.equipment_checks",
+      "label": "Equipment checks completed",
+      "unit": "count",
+      "module": "apparatus",
+      "description": "Equipment checks the member signed off in the period, at the start or end of a shift or on their own, with how many found a failed item.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "inventory.overdue_at_period_end",
+      "label": "Property overdue at period end",
+      "unit": "count",
+      "module": "inventory",
+      "description": "Items the member had checked out past their due date and not yet returned on the last day of the period, listed with each due date. Loans with no due date are not counted.",
+      "scoreable": true,
+      "unavailable_reason": null
+    },
+    {
+      "key": "positions.held",
+      "label": "Positions held",
+      "unit": "list",
+      "module": "members",
+      "description": "Offices and committee positions the member held during the period.",
+      "scoreable": false,
+      "unavailable_reason": null
+    },
+    {
+      "key": "training.session_waivers_summary",
+      "label": "Training session waiver requests",
+      "unit": "count",
+      "module": "training",
+      "description": "Requests to be excused from a training session held in the period: how many were made, and how many were approved (including denials the Chief overrode), denied, withdrawn, still pending or voided. Never scored, and never shows the member's reason.",
+      "scoreable": false,
+      "unavailable_reason": null
+    },
+    {
+      "key": "training.session_waiver_history",
+      "label": "Training session waiver history",
+      "unit": "list",
+      "module": "training",
+      "description": "One line per request to be excused from a training session held in the period: the session, what happened to the request and who decided it, and its category. The member's reason and any attachment are never shown, only whether one is on file.",
+      "scoreable": false,
+      "unavailable_reason": null
+    },
+    {
+      "key": "meetings.waivers_summary",
+      "label": "Business meeting waiver requests",
+      "unit": "count",
+      "module": "meetings",
+      "description": "Requests to be excused from a business meeting held in the period: how many were made, and how many were approved (including denials the Chief overrode), denied, withdrawn, still pending or voided. Never scored, and never shows the member's reason.",
+      "scoreable": false,
+      "unavailable_reason": null
+    },
+    {
+      "key": "meetings.waiver_history",
+      "label": "Business meeting waiver history",
+      "unit": "list",
+      "module": "meetings",
+      "description": "One line per request to be excused from a business meeting held in the period: the meeting, what happened to the request and who decided it, and its category. The member's reason and any attachment are never shown, only whether one is on file.",
+      "scoreable": false,
+      "unavailable_reason": null
+    }
+  ],
+  "preview": {
+    "sample": true,
+    "member_name": null,
+    "period_name": null,
+    "period_start": "2026-01-01",
+    "period_end": "2026-12-18",
+    "coverage_start": null,
+    "coverage_end": null,
+    "includes_officer_sections": true,
+    "sources": [
+      {
+        "key": "training.hours",
+        "label": "Training hours",
+        "unit": "hours",
+        "module": "training",
+        "description": "Hours of completed training records in the period.",
+        "scoreable": true,
+        "unavailable_reason": null
+      },
+      {
+        "key": "training.requirements_met_pct",
+        "label": "Training requirements met",
+        "unit": "percent",
+        "module": "training",
+        "description": "Share of the member's applicable training requirements met, using the same compliance rules as the training dashboard.",
+        "scoreable": true,
+        "unavailable_reason": null
+      },
+      {
+        "key": "events.meeting_attendance_pct",
+        "label": "Business meeting attendance",
+        "unit": "percent",
+        "module": "meetings",
+        "description": "Business meetings attended out of those held.",
+        "scoreable": true,
+        "unavailable_reason": null
+      },
+      {
+        "key": "shifts.hours",
+        "label": "Shift hours",
+        "unit": "hours",
+        "module": "scheduling",
+        "description": "Hours on shifts the member worked.",
+        "scoreable": true,
+        "unavailable_reason": null
+      },
+      {
+        "key": "certifications.current",
+        "label": "Certifications",
+        "unit": "list",
+        "module": "training",
+        "description": "Qualifications held at the end of the period, with expiration dates.",
+        "scoreable": false,
+        "unavailable_reason": null
+      }
+    ],
+    "data": {
+      "training.hours": {
+        "available": true,
+        "value": 36.0
+      },
+      "training.requirements_met_pct": {
+        "available": true,
+        "value": 88.0
+      },
+      "events.meeting_attendance_pct": {
+        "available": true,
+        "value": 88.0
+      },
+      "shifts.hours": {
+        "available": true,
+        "value": 36.0,
+        "external_hours": 0.0
+      },
+      "certifications.current": {
+        "available": true,
+        "value": [
+          {
+            "label": "Firefighter I",
+            "expires_on": null
+          },
+          {
+            "label": "EMT",
+            "expires_on": "2027-12-01"
+          }
+        ]
+      }
+    },
+    "suggested_scores": {
+      "training_participation": 4,
+      "training_requirements": 3,
+      "meeting_attendance": 4
+    },
+    "suggested_ranges": {
+      "training_participation": "36 h to under 48 h",
+      "training_requirements": "85% to under 95%",
+      "meeting_attendance": "75% to under 90%"
+    },
+    "scoring_bands": {
+      "training_participation": [
+        {
+          "score": 1,
+          "range": "under 12 h",
+          "matched": false
+        },
+        {
+          "score": 2,
+          "range": "12 h to under 24 h",
+          "matched": false
+        },
+        {
+          "score": 3,
+          "range": "24 h to under 36 h",
+          "matched": false
+        },
+        {
+          "score": 4,
+          "range": "36 h to under 48 h",
+          "matched": true
+        },
+        {
+          "score": 5,
+          "range": "48 h or more",
+          "matched": false
+        }
+      ],
+      "training_requirements": [
+        {
+          "score": 1,
+          "range": "under 70%",
+          "matched": false
+        },
+        {
+          "score": 2,
+          "range": "70% to under 85%",
+          "matched": false
+        },
+        {
+          "score": 3,
+          "range": "85% to under 95%",
+          "matched": true
+        },
+        {
+          "score": 4,
+          "range": "95% to under 100%",
+          "matched": false
+        },
+        {
+          "score": 5,
+          "range": "100% or more",
+          "matched": false
+        }
+      ],
+      "meeting_attendance": [
+        {
+          "score": 1,
+          "range": "under 25%",
+          "matched": false
+        },
+        {
+          "score": 2,
+          "range": "25% to under 50%",
+          "matched": false
+        },
+        {
+          "score": 3,
+          "range": "50% to under 75%",
+          "matched": false
+        },
+        {
+          "score": 4,
+          "range": "75% to under 90%",
+          "matched": true
+        },
+        {
+          "score": 5,
+          "range": "90% or more",
+          "matched": false
+        }
+      ]
+    },
+    "overall_levels": [
+      {
+        "value": 1,
+        "label": "Unsatisfactory",
+        "anchor": null
+      },
+      {
+        "value": 2,
+        "label": "Needs improvement",
+        "anchor": null
+      },
+      {
+        "value": 3,
+        "label": "Meets expectations",
+        "anchor": null
+      },
+      {
+        "value": 4,
+        "label": "Exceeds expectations",
+        "anchor": null
+      },
+      {
+        "value": 5,
+        "label": "Outstanding",
+        "anchor": null
+      }
+    ],
+    "note": "Sample figures. Choose a member to see real ones.",
+    "goals_under_review": null
+  }
+}

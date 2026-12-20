@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FI",
+  "title": "How Months on Leave Count",
+  "callout": "Compliance Settings → Thresholds → Months on leave",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member on leave owes fewer training hours. Dana's medical leave ran from February 1 to May 14.",
+      "caption": "Leave: February 1 to May 14"
+    },
+    {
+      "id": "default",
+      "say": "By default, any day of leave excuses the whole month. So 36 hours drop to 24, and her 26 are enough.",
+      "caption": "Default: any day excuses the month"
+    },
+    {
+      "id": "months",
+      "say": "Each month she was on leave is marked, and her 2 hours in March still count.",
+      "caption": "Training on leave still counts"
+    },
+    {
+      "id": "settings",
+      "say": "To change this, open the compliance settings. On the Thresholds tab, find Months on leave.",
+      "caption": "Compliance Settings → Thresholds"
+    },
+    {
+      "id": "half",
+      "say": "Choose the 15 day rule, half. A partly covered month is half excused only at 15 days or more, and May had 14.",
+      "caption": "15-day rule: half"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Save Configuration button.",
+      "caption": "Save Configuration"
+    },
+    {
+      "id": "after",
+      "say": "Back on her record, she owes May in full. Her target is now 27 hours, and she is one short.",
+      "caption": "Now 27 hours owed"
+    },
+    {
+      "id": "close",
+      "say": "Courses and certifications are never reduced for leave.",
+      "caption": "Courses and certifications: never reduced"
+    }
+  ]
+}

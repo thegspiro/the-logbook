@@ -283,7 +283,8 @@ class TestThePdf:
         first_review = _preview_answer(item, None, None, True, [])
         assert first_review["notes"][1:] == [
             (
-                "For this member",
-                "There are no goals from an earlier review on this form.",
+                "Not asked on this review",
+                "There are no goals from an earlier review on this form, so "
+                "there is nothing to rate here.",
             )
         ]

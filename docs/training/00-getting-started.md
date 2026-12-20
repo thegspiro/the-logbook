@@ -231,6 +231,9 @@ and drop-down lists also close when you click away.
 
 ### Using a screen reader _(2026-12-16)_
 
+<!-- video: 8cx-screen-reader-vertical.mp4 -->
+<!-- /video -->
+
 When you follow a link to another page, a screen reader (NVDA, JAWS,
 VoiceOver or TalkBack) now reads out the new page's heading, so you know the
 page has changed and where you are. It waits until the page has finished
@@ -250,6 +253,9 @@ heading is read as "Page loaded".
 ---
 
 ## Navigation Sidebar
+
+<!-- video: 8bj-look-under-more-vertical.mp4 -->
+<!-- /video -->
 
 The menu shows only what you are allowed to use. What you see depends on your
 _positions_ (jobs such as Training Officer) and the parts of the app your
@@ -333,6 +339,9 @@ department, and only administrators see it.
 
 ## Your Dashboard
 
+<!-- video: 6-member-02-dashboard.mp4 -->
+<!-- /video -->
+
 The dashboard is the first page you see after signing in. It has two tabs:
 
 - **Personal**: your own gear, hours, training, shifts and anything waiting on
@@ -352,6 +361,9 @@ without giving them a **My Department** tab (a treasurer, say) sees it on
 ![The same dashboard on its department-wide tab: department-wide scheduling and asset cards, with none of the member's own equipment on screen](./images/00-25-dashboard-organization.png)
 
 ### What's on the dashboard
+
+<!-- video: 6-member-08-your-scope.mp4 -->
+<!-- /video -->
 
 Which of these you see depends on your positions and on the parts of the app
 your department uses.
@@ -489,6 +501,12 @@ that event is archived. Notifications about anything else stay.
 
 ## Account Settings
 
+<!-- video: 6-member-07-profile.mp4 -->
+<!-- /video -->
+
+<!-- video: 8g-two-factor-vertical.mp4 -->
+<!-- /video -->
+
 To change your own settings, select **My Account** in the menu. The page has
 nine tabs: **Account**, **Password**, **Security**, **Privacy**, **Emergency
 Contacts**, **Event Needs**, **Appearance**, **Notifications** and **App**.
@@ -584,6 +602,9 @@ two-step sign-in first.
 
 ### Using a passkey for two-step sign-in _(2026-10-26)_
 
+<!-- video: 8ez-using-a-passkey-vertical.mp4 -->
+<!-- /video -->
+
 A passkey lets you confirm sign-in with Face ID, a fingerprint or your
 phone's PIN instead of typing a code. It still comes after your password (or
 Google or Microsoft); it does not replace it.
@@ -592,8 +613,8 @@ Google or Microsoft); it does not replace it.
 
 1. Open **My Account → Security**. Under **Passkeys**, select **Add a
    passkey**.
-2. Type a name in **Name this passkey**, such as "My phone", so you can tell
-   your devices apart later.
+2. **Name this passkey** starts as "My phone". Change it if that is not the
+   device, so you can tell your devices apart later.
 3. Select **Create passkey** and confirm on your device.
 4. If this is your first second step, the page shows **Save your recovery
    codes**. Copy them somewhere safe and select **Done**. They are not shown
@@ -656,6 +677,9 @@ on your phone or computer.
 ---
 
 ## Sign-In and Session Problems
+
+<!-- video: 8br-sign-out-vertical.mp4 -->
+<!-- /video -->
 
 | What happened                                        | What it means, and what to do                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

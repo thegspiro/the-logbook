@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CI",
+  "title": "Every Waiver Request in One Report",
+  "callout": "Training Administration → Records → Waiver Report",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want every waiver request, not just the ones waiting on you? In Training Administration, open Records, then the Waiver Report.",
+      "caption": "Records → Waiver Report"
+    },
+    {
+      "id": "rows",
+      "say": "Each row shows the member, the session and its date, and the status. Below that, when it was asked, and who decided it and when.",
+      "caption": "Latest session first"
+    },
+    {
+      "id": "filter",
+      "say": "Narrow it by session dates, or pick a status, like Denied.",
+      "caption": "Session dates · Status"
+    },
+    {
+      "id": "private",
+      "say": "The reason and the category are left off, because either can be medical. They stay on each request.",
+      "caption": "No reasons, no categories"
+    },
+    {
+      "id": "export",
+      "say": "Tap Export CSV for the same rows as a file, with times on the department's clock. Each page you view, and each export, goes in the audit log.",
+      "caption": "Export CSV · audit logged"
+    }
+  ]
+}

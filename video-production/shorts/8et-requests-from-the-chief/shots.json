@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8ET",
+  "title": "When the Chief Asks to Be Excused",
+  "callout": "Session Waivers → the Chief's and President's own requests",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The Chief and the President can decide anyone's request to be excused from training, but not their own.",
+      "caption": "When the Chief asks to be excused"
+    },
+    {
+      "id": "route",
+      "say": "The Chief's request goes to the President, and the President's goes to the Chief. The positions under Who decides don't decide either one.",
+      "caption": "Chief → President, President → Chief"
+    },
+    {
+      "id": "vacant",
+      "say": "With no President and no alternate named, the Chief can't ask at all. The session page says why.",
+      "caption": "No one can decide this request"
+    },
+    {
+      "id": "settings",
+      "say": "To fix it, a training officer opens Session Waivers, under Training Administration, Settings and Data.",
+      "caption": "Settings & Data → Session Waivers"
+    },
+    {
+      "id": "choose",
+      "say": "Under the Chief's and President's own requests, choose who decides when the other office is vacant.",
+      "caption": "Name the alternate"
+    },
+    {
+      "id": "save",
+      "say": "Then tap the Save button. If that member later leaves, the settings warn you to choose someone else.",
+      "caption": "Save"
+    },
+    {
+      "id": "after",
+      "say": "Now the Chief can ask to be excused, and the alternate decides.",
+      "caption": "Request to be excused"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EZ",
+  "title": "Sign In With a Passkey",
+  "callout": "My Account → Security → Passkeys",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A pass-key lets you confirm sign in with Face ID, a fingerprint or your phone's PIN, instead of typing a code.",
+      "caption": "Face ID instead of a code",
+      "speak": "A pass key lets you confirm sign in with Face ID, a fingerprint or your phone's PIN, instead of typing a code."
+    },
+    {
+      "id": "security",
+      "say": "Open My Account, then Security. Under Pass-keys, tap Add a pass-key.",
+      "caption": "Security → Add a passkey",
+      "speak": "Open My Account, then Security. Under Pass keys, tap Add a pass key."
+    },
+    {
+      "id": "name",
+      "say": "Give it a name, like My phone, so you know which device it is. Tap Create pass-key, and confirm on your device.",
+      "caption": "Name it → Create passkey",
+      "speak": "Give it a name, like My phone, so you know which device it is. Tap Create pass key, and confirm on your device."
+    },
+    {
+      "id": "codes",
+      "say": "If it's your first second step, you get recovery codes. They aren't shown again, so copy them somewhere safe, then tap Done.",
+      "caption": "Save your recovery codes"
+    },
+    {
+      "id": "listed",
+      "say": "Your pass-key is listed, and says whether it syncs across your devices. You can have up to three.",
+      "caption": "Up to three passkeys",
+      "speak": "Your pass key is listed, and says whether it syncs across your devices. You can have up to three."
+    },
+    {
+      "id": "signin",
+      "say": "Next time you sign in, your password still comes first.",
+      "caption": "Password first"
+    },
+    {
+      "id": "use",
+      "say": "Then tap Use your pass-key, and confirm on your device. If you lose your phone, use a recovery code instead.",
+      "caption": "Use your passkey",
+      "speak": "Then tap Use your pass key, and confirm on your device. If you lose your phone, use a recovery code instead."
+    },
+    {
+      "id": "back",
+      "say": "You're in, and your pass-key now shows when it was last used.",
+      "caption": "Last used today",
+      "speak": "You're in, and your pass key now shows when it was last used."
+    }
+  ]
+}

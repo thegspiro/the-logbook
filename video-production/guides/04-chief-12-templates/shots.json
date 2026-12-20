@@ -1,0 +1,47 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — EVENT TEMPLATES",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 3",
+  "title": "Event Templates",
+  "callout": "Set an event up once, then pick a date",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "page",
+      "section": "Your templates",
+      "say": "If you run the same kind of event again and again, like a weekly drill night or a monthly business meeting, make it a template. Event Templates is one of the Events sections. This department has one so far."
+    },
+    {
+      "id": "create",
+      "say": "New Template. Give it a name and an event type, then the values every event made from it starts with: the title, the place and how long it runs."
+    },
+    {
+      "id": "rsvp",
+      "say": "Under RSVP and Attendance, this meeting asks for an RSVP and is mandatory. Create Template, and it joins the list."
+    },
+    {
+      "id": "starters",
+      "section": "Starter templates",
+      "say": "For outreach there are five starters: station tour, school fire safety visit, CPR class, smoke alarm install day and open house. Each lists how long it runs and the volunteers it asks for."
+    },
+    {
+      "id": "add",
+      "say": "Add one and it is copied into your templates, yours to change. The starter now reads In your templates, and the copy carries a signup sheet for three."
+    },
+    {
+      "id": "use",
+      "section": "Using a template",
+      "say": "To use one, Create Event and pick it under Start from a Template. The title, type, description and length are filled in, so you pick a date and go."
+    },
+    {
+      "id": "sheet",
+      "say": "An outreach template carries its volunteer signup sheet: two tour guides and a greeter are already here, so the event opens its sheet the moment you save it. Set it up once, and reuse it all year."
+    }
+  ]
+}

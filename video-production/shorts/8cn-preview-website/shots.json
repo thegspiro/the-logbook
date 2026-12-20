@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CN",
+  "title": "Preview Your Website Before It Goes Live",
+  "callout": "Public Website → Preview website",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want to check your public website before anyone else can see it? In Public Website settings, Preview website sits right under the switch that publishes it.",
+      "caption": "Public Website → Preview website"
+    },
+    {
+      "id": "unsaved",
+      "say": "Change the tagline, and the hint beside the button changes. The preview shows the settings as they were last saved.",
+      "caption": "The preview shows what was last saved"
+    },
+    {
+      "id": "save",
+      "say": "So press Save changes first. The website itself stays switched off.",
+      "caption": "Save changes first"
+    },
+    {
+      "id": "open",
+      "say": "Now press Preview website. Your home page opens in a new tab, with the new tagline, whether or not the website is published.",
+      "caption": "Preview website → a new tab"
+    },
+    {
+      "id": "band",
+      "say": "A band across the top says it is a preview, and that the public cannot see any of it while the website is switched off.",
+      "caption": "The public cannot see it yet"
+    },
+    {
+      "id": "links",
+      "say": "Links between pages stay inside the preview. Pages you switched off are left out, just as they would be on the live site.",
+      "caption": "Links stay inside the preview"
+    }
+  ]
+}

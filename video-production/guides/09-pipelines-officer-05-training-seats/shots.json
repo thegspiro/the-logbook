@@ -1,0 +1,72 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/09-training-pipelines-officer-guide.md — CHAPTER 3, the training shift beat",
+  "series": "Training Pipelines, Officer's Guide",
+  "chapter": "Chapter 3",
+  "title": "Training Shifts: A Seat for the Driver Candidate",
+  "callout": "The candidate rides beside a trainer",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "open",
+      "section": "Making a training shift",
+      "say": "A driver candidate can't hold the driver's seat until they finish their program. A training shift gives them a seat of their own, beside it. Open the shift, and scroll down to Training seats, under the crew."
+    },
+    {
+      "id": "tick",
+      "say": "Under Make this a training shift, tick Driver Operator training seat. A new seat appears, marked as training, and open to members in the program."
+    },
+    {
+      "id": "needed",
+      "section": "The trainer in the real seat",
+      "say": "From the moment that box is ticked, the real driver's seat is held for a designated trainer. The shift says so, right under the new seat: Driver Operator trainer needed."
+    },
+    {
+      "id": "rule",
+      "say": "A trainer is a member holding the Driver Trainer qualification. Other members can no longer sign themselves up for the driver's seat. An officer can still assign one, but the note stays until a trainer is there."
+    },
+    {
+      "id": "assign",
+      "say": "Assign the driver's seat to Casey Morgan, who holds Driver Trainer."
+    },
+    {
+      "id": "cleared",
+      "say": "The note clears, and the training seat now names Casey as its trainer."
+    },
+    {
+      "id": "refused",
+      "section": "The candidate's seat",
+      "say": "Only a member enrolled in a program for that seat can take the training seat. Try Drew Larson, who isn't enrolled, and the assignment is refused."
+    },
+    {
+      "id": "enrolled",
+      "say": "Jamie Ortiz is enrolled in the Driver Operator program. Assign Jamie instead, and Jamie takes the training seat."
+    },
+    {
+      "id": "program",
+      "say": "The seat records Jamie's own program, so at close-out a draft report is made against it. A trainee doesn't count toward the crew or its minimum staffing. And because Casey may file trainee reports, the shift offers to make Casey the evaluator."
+    },
+    {
+      "id": "settings",
+      "section": "Seat trainers",
+      "say": "Which qualification makes a trainer is chosen per seat. Open Scheduling Settings, then General, and find the Seat trainers card.",
+      "speak": "Which qualification makes a trainer is chosen per seat. Open Sked-yooling Settings, then General, and find the Seat trainers card."
+    },
+    {
+      "id": "cards",
+      "say": "Officer starts with Officer Trainer, and Driver Operator with Driver Trainer. Choose another qualification for any seat, or No trainer card to take the rule away."
+    },
+    {
+      "id": "outro",
+      "say": "That's a training shift: the candidate in a seat of their own, with a trainer beside them."
+    }
+  ]
+}

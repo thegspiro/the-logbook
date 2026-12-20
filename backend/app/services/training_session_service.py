@@ -143,6 +143,21 @@ def _display_name(user: User) -> str:
     return user.display_name or (user.username or "Member")
 
 
+def course_blank_credit(course: Optional[TrainingCourse]) -> Optional[float]:
+    """The hours a library course credits a session whose own were left blank.
+
+    Its credit hours, else how long it takes; None for no course or a course
+    with neither, where the caller falls back to the scheduled length. The
+    same order as the form's courseCreditHours. Create (both paths) and an
+    edit that clears the figure all read it, so the three cannot drift.
+    """
+    if course is None:
+        return None
+    if course.credit_hours is not None:
+        return course.credit_hours
+    return course.duration_hours
+
+
 def _course_fills_blanks(
     session_data: TrainingSessionCreate, course: Optional[TrainingCourse]
 ) -> Tuple[float, str]:
@@ -154,8 +169,8 @@ def _course_fills_blanks(
     default type).
     """
     credit_hours = session_data.credit_hours
-    if credit_hours is None and course is not None:
-        credit_hours = course.credit_hours
+    if credit_hours is None:
+        credit_hours = course_blank_credit(course)
     if credit_hours is None:
         credit_hours = scheduled_hours(
             session_data.start_datetime, session_data.end_datetime
@@ -664,9 +679,11 @@ class TrainingSessionService:
             training_type = TrainingType.CONTINUING_EDUCATION
 
         # credit_hours is NOT NULL on the session.
+        # The same order as the form's applyLibraryCourse: the course's credit
+        # hours, else how long it takes, else the scheduled length.
         credit_hours = details.credit_hours
-        if credit_hours is None and course is not None:
-            credit_hours = course.credit_hours
+        if credit_hours is None:
+            credit_hours = course_blank_credit(course)
         if credit_hours is None:
             credit_hours = scheduled_hours(event.start_datetime, event.end_datetime)
 
@@ -938,8 +955,8 @@ class TrainingSessionService:
             target["training_type"] = TrainingType(payload["training_type"])
         if "credit_hours" in payload:
             hours = payload["credit_hours"]
-            if hours is None and course_for_blanks is not None:
-                hours = course_for_blanks.credit_hours
+            if hours is None:
+                hours = course_blank_credit(course_for_blanks)
             target["credit_hours"] = (
                 float(hours)
                 if hours is not None

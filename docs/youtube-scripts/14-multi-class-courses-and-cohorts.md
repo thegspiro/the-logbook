@@ -390,6 +390,10 @@ timeline with attendance counts.]**
 
 ## AUGUST 14 RELEASE INSERT — SESSION LINKAGE
 
+**[PRODUCTION NOTE — 2026-12-18. Not filmed as a cohort-specific cut. Linking a session
+to a requirement, course and program works the same on a generated session,
+and is filmed as `16-training-03-links`. Link that video here.]**
+
 **Place after “ROSTER AND GENERATE.” Add 1:00.**
 
 **[SCREEN: edit one generated training session; show Requirement, Course, and Program selectors.]**

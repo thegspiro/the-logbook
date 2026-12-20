@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FC",
+  "title": "Cancel an Order That Won't Be Filled",
+  "callout": "Order → Cancel order → Cancel order",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member ordered the same polo twice. Cancel the extra order, so nobody asks them to pay for it.",
+      "caption": "One order too many"
+    },
+    {
+      "id": "reason",
+      "say": "Open the second order. At the bottom, under Cancel order, type a reason. The member is shown it.",
+      "caption": "A reason the member sees"
+    },
+    {
+      "id": "keep",
+      "say": "Tap the Cancel order button. Nothing has been paid, so it only warns that the order cannot be reopened. Keep order backs out.",
+      "caption": "Keep order backs out"
+    },
+    {
+      "id": "confirm",
+      "say": "Tap it again, and this time confirm. The member is emailed, because status change emails are on by default.",
+      "caption": "The member is emailed"
+    },
+    {
+      "id": "cancelled",
+      "say": "A notice shows the date and the reason. The payment section, Change status and Balance due are gone.",
+      "caption": "Date and reason, no payment"
+    },
+    {
+      "id": "list",
+      "say": "Back on the Orders tab, the extra order reads Cancelled. Nothing was paid, so there is nothing to refund.",
+      "caption": "Cancelled, nothing to refund"
+    }
+  ]
+}

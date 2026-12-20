@@ -1,0 +1,57 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CW",
+  "title": "Reminders Before and After an Outreach Event",
+  "callout": "Event Settings → Outreach Reminders",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Two reminders keep outreach events staffed and closed out. In Event Settings, tap Outreach Reminders.",
+      "caption": "Event Settings → Outreach Reminders"
+    },
+    {
+      "id": "who",
+      "say": "Each emails and notifies the organizer, the alternate, and every Community Outreach Manager.",
+      "caption": "Organizer, alternate, Outreach Managers"
+    },
+    {
+      "id": "roles",
+      "say": "The first goes three days before, while essential volunteer roles on the signup sheet are still open.",
+      "caption": "Roles still open: essential seats"
+    },
+    {
+      "id": "days",
+      "say": "Change When to five, and leave the box. It saves itself.",
+      "caption": "When: 5 days before the event"
+    },
+    {
+      "id": "closeout",
+      "say": "Close-out goes the morning after, while the guest headcount or How it went is missing.",
+      "caption": "Headcount or How it went missing"
+    },
+    {
+      "id": "off",
+      "say": "Or switch one off.",
+      "caption": "Switched off for everyone"
+    },
+    {
+      "id": "template",
+      "say": "Its wording is in Email Templates, under Outreach Roles Still Open.",
+      "caption": "Email Templates → Outreach Roles Still Open"
+    },
+    {
+      "id": "preview",
+      "say": "It names the roles still needed.",
+      "caption": "Still needed: 2 x Educator, 1 x Greeter"
+    },
+    {
+      "id": "member",
+      "say": "A member who turns off Event officer duties gets only the bell.",
+      "caption": "Event officer duties off → bell only"
+    }
+  ]
+}

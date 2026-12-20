@@ -183,6 +183,13 @@ describe('SessionWaiverSettingsPanel', () => {
   });
 
   describe('copy decisions to', () => {
+    it('names the email template the copy can be added to', async () => {
+      renderWithRouter(<SessionWaiverSettingsPanel />);
+      expect(
+        await screen.findByText(/add the positions to the Training Waiver Decided email template/)
+      ).toBeInTheDocument();
+    });
+
     it('shows the stored copied positions', async () => {
       mockGetPolicy.mockResolvedValue(policy({ cc_position_ids: ['pos-lt'] }));
       renderWithRouter(<SessionWaiverSettingsPanel />);

@@ -15,7 +15,12 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { AttendanceRule, ElectionEligibilityRules, TypeRule, VoterRow } from '../../../types/election';
 import { AttendanceRuleMode, WaitCountedFrom } from '../../../constants/enums';
 import { MEETING_TYPE_OPTIONS } from '../../minutes/utils/meetingTypes';
-import { ATTENDANCE_RULE_STARTERS, ELIGIBILITY_BOUNDS, parseBounded } from '../eligibilityRules';
+import {
+  ATTENDANCE_RULE_STARTERS,
+  ELIGIBILITY_BOUNDS,
+  NEW_RULE_MEETING_TYPES,
+  parseBounded,
+} from '../eligibilityRules';
 
 /** Mirrors backend `MAX_TYPE_ATTENDANCE_RULES`. */
 const MAX_ATTENDANCE_RULES = 4;
@@ -63,11 +68,22 @@ export const TypeRulesEditor: React.FC<TypeRulesEditorProps> = ({
 
   const types = value.types ?? {};
   const labelOf = (key: string) => rows.find((row) => row.key === key)?.label ?? key;
-  const setRule = (key: string, rule: TypeRule) => onChange({ ...value, version: 2, types: { ...types, [key]: rule } });
-
   const dropDrafts = (prefix: string) => {
     setDrafts((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !id.startsWith(prefix))));
     setPairErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !id.startsWith(prefix))));
+  };
+
+  const setRule = (key: string, rule: TypeRule) => {
+    // An unset tier shows the rule of the row it counts as, and its drafts
+    // are keyed by position in that rule's attendance list. When that row
+    // changes, a half-typed number could land on a different rule than the
+    // one it was typed against, so it is discarded.
+    for (const dependent of rows) {
+      if (dependent.counts_as === key && dependent.key !== key && !types[dependent.key]) {
+        dropDrafts(`${idPrefix}-${dependent.key}-`);
+      }
+    }
+    onChange({ ...value, version: 2, types: { ...types, [key]: rule } });
   };
 
   const renderAttendanceRule = (row: VoterRow, rule: TypeRule, att: AttendanceRule, index: number) => {
@@ -224,7 +240,11 @@ export const TypeRulesEditor: React.FC<TypeRulesEditorProps> = ({
 
   const renderRow = (row: VoterRow) => {
     const stored = types[row.key];
-    const rule = stored ?? NO_RULE;
+    // An unset tier is judged by the row its Counts as names
+    // (voter_rules.member_row_keys), so it shows that rule, and its first
+    // edit starts from it: starting from a blank rule would save a tier
+    // that silently drops the inherited wait or attendance.
+    const rule = stored ?? (row.counts_as ? types[row.counts_as] : undefined) ?? NO_RULE;
     const rowId = `${idPrefix}-${row.key}`;
     const waitDraft = drafts[`${rowId}-wait-months`];
 
@@ -379,7 +399,11 @@ export const TypeRulesEditor: React.FC<TypeRulesEditorProps> = ({
                         ...rule,
                         attendance: [
                           ...rule.attendance,
-                          { mode: AttendanceRuleMode.COUNT, ...ATTENDANCE_RULE_STARTERS.count },
+                          {
+                            mode: AttendanceRuleMode.COUNT,
+                            meeting_types: [...NEW_RULE_MEETING_TYPES],
+                            ...ATTENDANCE_RULE_STARTERS.count,
+                          },
                         ],
                       })
                     }

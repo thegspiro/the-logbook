@@ -634,6 +634,9 @@ open to every member**, and the officer's authority sits at a second step:
 
 ## 7. Offline & PWA Considerations
 
+<!-- video: 15-skills-11-no-signal.mp4 -->
+<!-- /video -->
+
 Since the app is a PWA and skills testing often occurs in field environments (training grounds, apparatus bays) with unreliable connectivity:
 
 - **Offline-capable test administration**: The active test screen must work fully offline once the template is loaded
@@ -921,7 +924,13 @@ shipped. Three behaviors are worth knowing:
 
 ## 17. Scorecard Integrity _(2026-08-08)_
 
+<!-- video: 15-skills-10-snapshot.mp4 -->
+<!-- /video -->
+
 ### 17.1 Every Test Freezes Its Template
+
+<!-- video: 15g-snapshot-vertical.mp4 -->
+<!-- /video -->
 
 Criterion identity is **positional** (`criterion-{section}-{index}`), and
 updating a template rewrites `skill_templates.sections` **in place on the one
@@ -951,6 +960,9 @@ edits.
 
 ### 17.2 The Examiner's Stopwatch Is Trusted
 
+<!-- video: 15f-seven-hours-vertical.mp4 -->
+<!-- /video -->
+
 `complete_test` unconditionally overwrote `elapsed_seconds` with
 `completed_at - started_at`, throwing away the timer reading the client had just
 saved. `started_at` is stamped **once**, when the test first goes `in_progress`,
@@ -963,6 +975,9 @@ as absent. Reopening an in-progress test restores the on-screen timer from
 `elapsed_seconds` instead of restarting the evaluation at 00:00.
 
 ### 17.3 Autosave
+
+<!-- video: 15e-autosave-vertical.mp4 -->
+<!-- /video -->
 
 The active test screen persisted only on an explicit **Save** or on entering
 review — on a screen used one-handed outdoors. A locked phone or a killed tab
@@ -1010,6 +1025,9 @@ criterion passing at any score. Inert data is the safer of the two.
 ---
 
 ## 18. Member-Facing Results _(2026-08-08)_
+
+<!-- video: 15-skills-09-member.mp4 -->
+<!-- /video -->
 
 Every skills-testing route was gated on `training.manage`, so a result lived on
 the examiner's device and had to be read over their shoulder. A practice attempt

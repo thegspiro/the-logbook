@@ -191,7 +191,7 @@ function ratingLabel(item: TemplateItem, answer: ItemAnswer | undefined): string
 }
 
 /**
- * The rated items the member answered in their self-evaluation, beside the
+ * Every rated item in the self-evaluation, answered or not, beside the
  * evaluator's rating of each. Both parts are what the server already sent this
  * viewer; nothing here is read that the two forms do not show on their own.
  */

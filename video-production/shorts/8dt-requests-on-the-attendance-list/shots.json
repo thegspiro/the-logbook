@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DT",
+  "title": "Members' Requests, Kept Off the Screen",
+  "callout": "Attendance → ⋮ → Dietary restrictions",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Members can share a dietary restriction or an accessibility need with the event. Find them on the Attendance tab.",
+      "caption": "Event → Attendance"
+    },
+    {
+      "id": "badge",
+      "say": "A line that says Has a request is a member who shared one. The count above the list gives numbers only.",
+      "caption": "Has a request"
+    },
+    {
+      "id": "menu",
+      "say": "The words themselves are only in that line's menu, under Dietary restrictions and Accessibility needs. So nobody standing behind you at the door can see them.",
+      "caption": "⋮ → Dietary restrictions · Accessibility needs"
+    },
+    {
+      "id": "note",
+      "say": "Under them, a note: the member shared this to help you plan, so keep it to the people who need it.",
+      "caption": "Keep it to who needs it"
+    },
+    {
+      "id": "export",
+      "say": "Tap the Export CSV button, and you're asked first, because this file includes members' requests.",
+      "caption": "Export CSV asks first"
+    },
+    {
+      "id": "choose",
+      "say": "Tap Export to make the file, or Don't export to stop. The printed roster never shows them.",
+      "caption": "Export · Don't export"
+    }
+  ]
+}

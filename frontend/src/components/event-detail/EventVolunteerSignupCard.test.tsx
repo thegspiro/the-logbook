@@ -154,6 +154,26 @@ describe('EventVolunteerSignupCard', () => {
     expect(getVolunteerSeats).toHaveBeenCalledTimes(2);
   });
 
+  it("lets a long name wrap rather than cut off the member's own (You)", async () => {
+    getVolunteerSeats.mockResolvedValue(
+      board({
+        seats: [
+          { role: 'educator', label: 'Educator', member_name: 'Lt. Morgan Alexandra Fitzgerald-Hughes', is_me: true },
+        ],
+        signed_up: true,
+        my_role_label: 'Educator',
+      })
+    );
+    renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+    const name = await screen.findByText(/Lt\. Morgan Alexandra Fitzgerald-Hughes/);
+    // On a phone Give up and Offer leave the name little room, and a
+    // truncated line hid "(You)" behind its ellipsis.
+    expect(name).not.toHaveClass('truncate');
+    expect(name).toHaveClass('wrap-break-word');
+    expect(name).toHaveTextContent('(You)');
+  });
+
   it('offers no seat once the event is over', async () => {
     renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast />);
     expect(await screen.findByText('Gabriel Spiro')).toBeInTheDocument();

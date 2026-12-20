@@ -1,0 +1,48 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — WHAT'S EXPIRING ON YOUR TRUCKS",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 6",
+  "title": "What's Expiring on Your Trucks",
+  "callout": "'Swap it' and 'order it' are different jobs",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "page",
+      "section": "Expiring on Apparatus",
+      "say": "This page answers a question you have probably asked out loud and never got a straight answer to. What is about to expire on my apparatus? Under Inventory, Expiring on Apparatus lists everything on your trucks that is expiring, expired, running short, or that a crew has reported using. In one list."
+    },
+    {
+      "id": "stock",
+      "say": "And here is the bit that makes it useful rather than just alarming. Each row tells you whether you have actually got a replacement on the shelf."
+    },
+    {
+      "id": "jobs",
+      "say": "Because those are two different jobs. A row with stock ready is a job for whoever is on today: go and swap it. A row that says No stock is a purchase order. You plan your week around which is which, and until now you had to work that out by walking the building."
+    },
+    {
+      "id": "filters",
+      "say": "The counts across the top are filters. Needs restock shows only the rows with nothing on the shelf."
+    },
+    {
+      "id": "window",
+      "section": "Look ahead",
+      "say": "Thirty, sixty or ninety days ahead, depending on how far out you want to think."
+    },
+    {
+      "id": "expired",
+      "section": "Expired stock",
+      "say": "Stock that has already expired on the shelf is listed struck through, and it does not count as ready. The system will not let a crew put it on a truck. That is not a suggestion: the swap is refused."
+    },
+    {
+      "id": "weekly",
+      "section": "Weekly email",
+      "say": "By apparatus lays the list out one truck at a time. And it arrives as an email every Monday morning, so nobody has to remember to come and look. Weekly rather than daily on purpose: something already expired fails its truck on the next check, and tells you that way. This alert exists to get ahead of the date."
+    }
+  ]
+}

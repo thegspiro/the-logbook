@@ -151,6 +151,9 @@ documents**, the arrows to reorder, and **Show to members** to share it.
 
 ## Documents _(2026-11-14)_
 
+<!-- video: 8fr-history-documents-vertical.mp4 -->
+<!-- /video -->
+
 **Documents** holds letters, minutes, clippings and other papers. Each has a
 **document type**, author or sender, recipient and an optional
 transcription. Filter by type and decade, and search the text.
@@ -158,8 +161,12 @@ transcription. Filter by type and decade, and search the text.
 - **Upload** takes PDFs and scans (JPEG, PNG, WebP) up to 50 MB, 25 at a
   time. Word files and password-protected PDFs are refused; save them as a
   PDF first.
+- **Catalogue for every file** and **People in every file** on the upload
+  page apply to the whole batch. A file uploaded without a title is named
+  after its file name.
 - The file is also kept in a protected **History** folder in the Documents
-  module. It can be downloaded there but not renamed, moved or deleted, and
+  module, which only `history.manage` can open. It can be downloaded there
+  but not renamed, moved or deleted, and
   nothing can be uploaded into that folder from Documents.
 - **Open the PDF** (or **Open full size** for a scan) opens the members' copy
   in a new tab. That copy is rebuilt from the pages alone, so hidden
@@ -170,6 +177,9 @@ transcription. Filter by type and decade, and search the text.
   are found only through its transcription: there is no text recognition.
 
 ## Apparatus _(2026-11-21)_
+
+<!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+<!-- /video -->
 
 **Apparatus** catalogues the department's engines and trucks, past and
 present. These are History's own records, so the archive works with the
@@ -228,6 +238,9 @@ links.
 
 ## Timeline _(2026-11-21)_
 
+<!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+<!-- /video -->
+
 **Timeline** shows events and milestones by decade, newest decade open; open
 another to load it. Milestones are read from the records each time, so
 correcting a record corrects the timeline:
@@ -258,6 +271,9 @@ the module is on, where it hides itself on an empty day (or if it cannot
 load).
 
 ## Articles _(2026-11-23)_
+
+<!-- video: 8fq-articles-vertical.mp4 -->
+<!-- /video -->
 
 **Articles** holds the archive's written pieces: a station's history, a past
 chief's profile, the story of a fire. Every member reads the published ones;
@@ -302,6 +318,9 @@ section listing the articles that link to or show them. Articles are not on
 the timeline or in "Today in history".
 
 ## Stations _(2026-12-07)_
+
+<!-- video: 8ej-history-stations-vertical.mp4 -->
+<!-- /video -->
 
 **Stations** (`/history/stations`) holds the department's firehouses, past and
 present. The old managed list of station names became these records in place:
@@ -360,9 +379,15 @@ without new clearance.
 
 ## Public website _(2026-11-24)_
 
-The department's own website reads History through the **Public Portal**
-(`/api/public/v1/history`, with the portal's API key in `X-API-Key`). Only a
-record's cleared public copy is served, never the live record.
+<!-- video: 8el-public-history-pages-vertical.mp4 -->
+<!-- /video -->
+
+The department's built-in website reads History directly
+(`app/services/public_site_history.py`), and any other website reads it
+through the **Public Portal** (`/api/public/v1/history`, with the portal's API
+key in `X-API-Key`), so the portal's switch and key matter only to an outside
+website _(2026-12-19)_. Only a record's cleared public copy is served, never
+the live record.
 
 **Titles, lists and clearance → Public website** (`history.manage` or
 `settings.manage`):

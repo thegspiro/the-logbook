@@ -80,7 +80,9 @@ current recommendation, which auditors do check.
    the run has read it (a field, a member's regenerated backup codes, or a
    change to the organization settings) is left as they saved it rather than
    overwritten with the value read, and the report counts it under "edited
-   while this ran"; the next `--commit` run rotates it.
+   while this ran"; the next `--commit` run rotates it. An email address
+   changed during the run keeps the fingerprint saved with it rather than one
+   computed from the old address, so the member can still sign in by email.
 6. Move stored files to the new key too. On the uploads volume this rewraps
    each file's own key, not its body, so it is quick. Files in a department's
    own S3 bucket or Google Shared Drive are covered by the same command: each

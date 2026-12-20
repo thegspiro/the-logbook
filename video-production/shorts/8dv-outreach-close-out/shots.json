@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DV",
+  "title": "Write Up How an Outreach Event Went",
+  "callout": "Event → Staffing & outreach → How it went",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The preschool tour is over, so record how it went. On the event page, tap the Staffing and outreach tab.",
+      "caption": "Event → Staffing & outreach"
+    },
+    {
+      "id": "line",
+      "say": "Under Guest headcount, the How it went line says Not written up. Tap Write it up.",
+      "caption": "How it went · Not written up"
+    },
+    {
+      "id": "outcome",
+      "say": "Under Outcome and follow-ups, say how it went, and anything you promised, like a return visit.",
+      "caption": "Outcome and follow-ups"
+    },
+    {
+      "id": "apparatus",
+      "say": "Under Apparatus that attended, check off each unit that went.",
+      "caption": "Apparatus that attended"
+    },
+    {
+      "id": "materials",
+      "say": "Under Materials handed out, tap Add an item for each kind, with how many. Forty smoke alarms, and sixty coloring books.",
+      "caption": "Materials handed out"
+    },
+    {
+      "id": "photos",
+      "say": "Under Photos, say whether any were taken, and whether the host agreed. Here, the host did not.",
+      "caption": "Photos taken, without consent"
+    },
+    {
+      "id": "save",
+      "say": "Tap Save close-out. The event's header now shows Do not publish photos, for whoever posts the department's pictures.",
+      "caption": "Do not publish photos"
+    }
+  ]
+}

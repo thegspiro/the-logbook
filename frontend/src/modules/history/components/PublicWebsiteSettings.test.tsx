@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { HistoryPublicSettings } from '../types';
@@ -38,7 +38,7 @@ const settings = (overrides: Partial<HistoryPublicSettings> = {}): HistoryPublic
   widget_token_created_at: null,
   portal_enabled: true,
   portal_has_key: true,
-  widget_websites: ['https://www.example-fd.org'],
+  widget_websites: ['https://www.example.org'],
   ...overrides,
 });
 
@@ -73,12 +73,38 @@ describe('PublicWebsiteSettings', () => {
     expect(screen.getByRole('button', { name: 'Replace the link' })).toBeInTheDocument();
   });
 
+  it('does not say Copied when the browser refuses the copy', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    try {
+      mockGet.mockResolvedValueOnce(settings()).mockResolvedValue(settings({ widget_link_exists: true }));
+      renderWithRouter(<PublicWebsiteSettings />);
+      await userEvent.click(await screen.findByRole('button', { name: 'Make a widget link' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Copy code' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn't copy the code/);
+      expect(screen.queryByRole('button', { name: 'Copied' })).not.toBeInTheDocument();
+      expect(writeText).toHaveBeenCalledWith(buildHistoryWidgetSnippet(window.location.origin, TOKEN));
+    } finally {
+      if (original) Object.defineProperty(navigator, 'clipboard', original);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
+
   it('says why nothing will show', async () => {
     mockGet.mockResolvedValue(settings({ portal_has_key: false, widget_websites: [] }));
     renderWithRouter(<PublicWebsiteSettings />);
     expect(await screen.findByText(/no active API key/)).toBeInTheDocument();
     expect(screen.getByText(/has not listed its website yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Organization Settings/ })).toHaveAttribute('href', '/settings?tab=forms');
+  });
+
+  it('does not say the built-in website needs the portal', async () => {
+    mockGet.mockResolvedValue(settings({ portal_enabled: false }));
+    renderWithRouter(<PublicWebsiteSettings />);
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent(/Your department’s own website does not use the portal/);
+    expect(note).not.toHaveTextContent(/no website can reach History/);
   });
 
   it('builds an iframe that names only the widget link', () => {

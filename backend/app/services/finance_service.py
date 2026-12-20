@@ -85,6 +85,7 @@ from app.models.finance import (
 from app.models.grant import FinanceEntityType, GrantApplication, GrantBudgetItem
 from app.models.reimbursement_request import (
     ReimbursementRequest,
+    ReimbursementRequestPayout,
     ReimbursementRequestStatus,
 )
 from app.models.user import Organization, Position, User
@@ -162,6 +163,16 @@ from app.services.grant_charges import (
     preview_warnings,
     record_finance_spend,
     remove_finance_spend,
+)
+from app.services.reimbursement_request_budget import hold_on_approval, hold_planned
+from app.services.reimbursement_request_expiry import set_due_on
+from app.services.reimbursement_request_payouts import (
+    assert_payable,
+    assert_within_stage,
+    lock_payout,
+    mark_paid,
+    mark_unpaid,
+    set_out_payouts,
 )
 from app.services.restricted_funds import (
     KIND_CHECK,
@@ -1164,6 +1175,10 @@ class FinanceService:
                 f"{other} is still the active fiscal year. Begin its year-end "
                 "close first."
             )
+        if fy.status == FiscalYearStatus.DRAFT:
+            # What was approved while the year was planned is held on its
+            # lines now; a line too small refuses the start.
+            await hold_planned(self, fy.id, org_id, fy.name)
         fy.status = FiscalYearStatus.ACTIVE
         fy.planning_stage = None
         fy.closing_started_at = None
@@ -1175,9 +1190,10 @@ class FinanceService:
     async def begin_year_end_close(self, fy_id: str, org_id: str) -> FiscalYear:
         """Move the active year into its closing period.
 
-        Nothing new is raised or submitted against it from here; what was
-        already submitted can still be approved, paid, issued or cancelled
-        (``require_year_accepts``). Locking ends the period.
+        Late requests can still be raised and submitted against it, and what
+        was already submitted can still be approved, paid, issued or cancelled
+        (``require_year_accepts``; owner decision 2026-12-18). Locking ends the
+        period.
         """
         fy = await self._fiscal_year_for_update(fy_id, org_id)
         if fy.status != FiscalYearStatus.ACTIVE:
@@ -1892,6 +1908,22 @@ class FinanceService:
             .group_by(BudgetAmendment.budget_id)
             .subquery()
         )
+        # Approved reimbursement requests waiting for their draft year to
+        # start (reimbursement_request_budget): promised, not yet held.
+        planned = (
+            select(
+                ReimbursementRequest.budget_id.label("budget_id"),
+                func.sum(ReimbursementRequest.total_amount).label("total"),
+            )
+            .where(
+                ReimbursementRequest.organization_id == org_id,
+                ReimbursementRequest.status == ReimbursementRequestStatus.APPROVED,
+                ReimbursementRequest.budget_id.is_not(None),
+                ReimbursementRequest.budget_held_at.is_(None),
+            )
+            .group_by(ReimbursementRequest.budget_id)
+            .subquery()
+        )
         return (
             select(
                 Budget,
@@ -1908,8 +1940,10 @@ class FinanceService:
                 func.coalesce(amendments.c.total, 0).label("amendments_total"),
                 func.coalesce(amendments.c.n, 0).label("amendment_count"),
                 func.coalesce(amendments.c.pending, 0).label("pending_amendments"),
+                func.coalesce(planned.c.total, 0).label("amount_planned"),
             )
             .outerjoin(amendments, amendments.c.budget_id == Budget.id)
+            .outerjoin(planned, planned.c.budget_id == Budget.id)
             .outerjoin(
                 BudgetCategory,
                 and_(
@@ -1970,6 +2004,7 @@ class FinanceService:
             amendment_count=int(row.amendment_count or 0),
             pending_amendment_count=int(row.pending_amendments or 0),
             original_amount=Decimal(budget.amount_budgeted or 0) - amendments_total,
+            amount_planned=Decimal(row.amount_planned or 0),
             amount_editable=not _amount_by_amendment(
                 row.fiscal_year_status,
                 row.fiscal_year_stage,
@@ -2084,7 +2119,13 @@ class FinanceService:
           (``_commit_report_lines``; a report approved before 2026-11-06, or
           one claiming back a purchase, committed nothing and is not listed
           until paid), and spent once it is **paid** (``mark_expense_paid``)
-          — the line item's own ``budget_id``, not the report's.
+          — the line item's own ``budget_id``, not the report's;
+        * a reimbursement request **approved** in an active or closing year,
+          or held as its draft year started, encumbers its total less the
+          payout stages already paid (``reimbursement_request_budget``,
+          ``reimbursement_request_payouts``); one approved in a draft year is
+          not listed until the year starts and holds it, and one whose every
+          stage is paid holds nothing.
 
         Excluded because they never touched the totals: drafts, submitted,
         pending, denied, and cancelled records (a request cancelled after
@@ -2232,7 +2273,48 @@ class FinanceService:
                 ),
             )
         )
-        movements = union_all(purchases, checks, expenses).subquery()
+        reimbursements = (
+            select(
+                ReimbursementRequest.id.label("row_id"),
+                literal("reimbursement_request").label("kind"),
+                ReimbursementRequest.id.label("entity_id"),
+                ReimbursementRequest.request_number.label("number"),
+                ReimbursementRequest.title.label("description"),
+                ReimbursementRequest.vendor.label("counterparty"),
+                ReimbursementRequest.requested_by.label("requester_id"),
+                User.first_name,
+                User.last_name,
+                User.preferred_name,
+                User.username,
+                cast(ReimbursementRequest.status, String(30)).label("status"),
+                # Each paid stage released its amount from the hold, and the
+                # report or check that paid it is listed as its own spend.
+                (
+                    ReimbursementRequest.total_amount
+                    - func.coalesce(
+                        select(func.sum(ReimbursementRequestPayout.amount))
+                        .where(
+                            ReimbursementRequestPayout.request_id
+                            == ReimbursementRequest.id,
+                            ReimbursementRequestPayout.paid_at.is_not(None),
+                        )
+                        .correlate(ReimbursementRequest)
+                        .scalar_subquery(),
+                        0,
+                    )
+                ).label("amount"),
+                literal("encumbered").label("effect"),
+                ReimbursementRequest.budget_held_at.label("occurred_at"),
+            )
+            .outerjoin(User, requester_join(ReimbursementRequest.requested_by))
+            .where(
+                ReimbursementRequest.organization_id == org_id,
+                ReimbursementRequest.budget_id == budget_id,
+                ReimbursementRequest.status == ReimbursementRequestStatus.APPROVED,
+                ReimbursementRequest.budget_held_at.is_not(None),
+            )
+        )
+        movements = union_all(purchases, checks, expenses, reimbursements).subquery()
 
         total = (
             await self.db.execute(select(func.count()).select_from(movements))
@@ -5690,7 +5772,15 @@ class FinanceService:
         entity.approved_by = approver_id
         entity.approved_at = now
         if entity_type == ApprovalEntityType.REIMBURSEMENT_REQUEST:
+            # Held now in an active or closing year; a draft year's request
+            # is held when the year starts (owner decision 2026-12-18).
+            await hold_on_approval(self, entity)
             entity.status = ReimbursementRequestStatus.APPROVED
+            # The stages are fixed now, from the type's plan as it stands.
+            await self.db.refresh(entity, ["payouts", "request_type"])
+            set_out_payouts(self.db, entity)
+            # The claim's deadline is fixed now too, from the type's window.
+            set_due_on(entity)
         elif entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             entity.status = PurchaseRequestStatus.APPROVED
             # Encumber budget
@@ -6917,6 +7007,8 @@ class FinanceService:
             er.advance_applied = await self._apply_advance(er, org_id)
         if er.purchase_request_id:
             await self._assert_purchase_claimable(er, org_id)
+        if er.reimbursement_payout_id:
+            await self._assert_payout_claimable(er, org_id)
         er.submitted_at = now
 
         er.status = ExpenseReportStatus.SUBMITTED
@@ -7044,6 +7136,16 @@ class FinanceService:
         )
         if pr_id:
             await lock_purchase(self.db, org_id, pr_id)
+        # A reimbursement request's stage takes the same place, request
+        # first (reimbursement_request_payouts).
+        payout_id = await self.db.scalar(
+            select(ExpenseReport.reimbursement_payout_id).where(
+                ExpenseReport.id == er_id,
+                ExpenseReport.organization_id == org_id,
+            )
+        )
+        if payout_id:
+            await lock_payout(self.db, org_id, payout_id)
 
     async def _refuse_while_claimed(
         self, pr: PurchaseRequest, org_id: str, action: str
@@ -7061,6 +7163,21 @@ class FinanceService:
                 f"back for the member, so it cannot be {action}. Deny that "
                 "report first."
             )
+
+    async def _assert_payout_claimable(self, er: ExpenseReport, org_id: str) -> None:
+        """A report paying a reimbursement request's stage charges only the
+        request's line, for no more than the stage holds, and only while the
+        stage may be paid (reimbursement_request_payouts)."""
+        request, payout = await lock_payout(
+            self.db, org_id, er.reimbursement_payout_id or ""
+        )
+        await assert_payable(self.db, org_id, request, payout)
+        if any(item.budget_id != request.budget_id for item in er.line_items):
+            raise ReimbursementLinkError(
+                f"Every line of this report must charge the budget line "
+                f"reimbursement request {request.request_number} holds."
+            )
+        assert_within_stage(payout, Decimal(er.total_amount), "report")
 
     async def _assert_purchase_claimable(self, er: ExpenseReport, org_id: str) -> None:
         pr = await lock_purchase(self.db, org_id, er.purchase_request_id or "")
@@ -7351,6 +7468,15 @@ class FinanceService:
                 deltas[pr.budget_id][1] -= Decimal(str(pr.estimated_amount))
             pr.status = PurchaseRequestStatus.REIMBURSED
             pr.paid_at = paid_at
+        if er.reimbursement_payout_id:
+            request, payout = await lock_payout(
+                self.db, org_id, er.reimbursement_payout_id
+            )
+            await assert_payable(self.db, org_id, request, payout)
+            if request.budget_id and request.budget_held_at is not None:
+                deltas.setdefault(request.budget_id, [Decimal("0"), Decimal("0")])
+                deltas[request.budget_id][1] -= Decimal(str(payout.amount))
+            mark_paid(request, payout, paid_at)
         for budget_id in sorted(deltas):
             spent, encumbered = deltas[budget_id]
             await self._mutate_budget(
@@ -7503,7 +7629,11 @@ class FinanceService:
         Budget rows are locked in id order by ``_mutate_budget``, after the
         report, the order every Finance path takes.
         """
-        if er.purchase_request_id or er.budget_committed_at is not None:
+        if (
+            er.purchase_request_id
+            or er.reimbursement_payout_id
+            or er.budget_committed_at is not None
+        ):
             return
         charges = await self._report_line_charges(er.id)
         for budget_id, amount in sorted(charges.items()):
@@ -7526,14 +7656,25 @@ class FinanceService:
     async def _unsettle_report(self, er: ExpenseReport, org_id: str) -> None:
         """Undo ``_settle_report`` for a report whose check was voided: back to
         approved, its spend reversed and its purchase reopened with its
-        encumbrance, so another check can pay it."""
+        encumbrance, so another check can pay it.
+
+        A report paying a stage of a reimbursement request that has since
+        lapsed is cancelled instead: the lapse closed the request, so no
+        check could pay the report again, and an approved report left behind
+        would wait on the year's sign-off for ever."""
+        stage = None
+        if er.reimbursement_payout_id:
+            stage = await lock_payout(self.db, org_id, er.reimbursement_payout_id)
+        lapsed = (
+            stage is not None and stage[0].status == ReimbursementRequestStatus.EXPIRED
+        )
         deltas: dict[str, list[Decimal]] = {}
         for item in er.line_items:
             if item.budget_id:
                 deltas.setdefault(item.budget_id, [Decimal("0"), Decimal("0")])
                 deltas[item.budget_id][0] -= Decimal(str(item.amount))
                 # Approved again, so committed again.
-                if er.budget_committed_at is not None:
+                if er.budget_committed_at is not None and not lapsed:
                     deltas[item.budget_id][1] += Decimal(str(item.amount))
         reopened: Optional[PurchaseRequest] = None
         if er.purchase_request_id:
@@ -7545,6 +7686,13 @@ class FinanceService:
                 pr.status = reopened_status(pr)
                 pr.paid_at = None
                 reopened = pr
+        if stage is not None:
+            request, payout = stage
+            if payout.paid_at is not None:
+                if request.budget_id and request.budget_held_at is not None:
+                    deltas.setdefault(request.budget_id, [Decimal("0"), Decimal("0")])
+                    deltas[request.budget_id][1] += Decimal(str(payout.amount))
+                mark_unpaid(request, payout)
         for budget_id in sorted(deltas):
             spent, encumbered = deltas[budget_id]
             await self._mutate_budget(
@@ -7557,7 +7705,7 @@ class FinanceService:
                 await remove_finance_spend(
                     self.db, org_id, FinanceEntityType.EXPENSE_LINE, item.id
                 )
-                if er.budget_committed_at is not None:
+                if er.budget_committed_at is not None and not lapsed:
                     await self._reserve_grant(
                         item.grant_budget_item_id, Decimal(str(item.amount)), org_id
                     )
@@ -7567,7 +7715,11 @@ class FinanceService:
                     Decimal(str(reopened.estimated_amount)),
                     org_id,
                 )
-        er.status = ExpenseReportStatus.APPROVED
+        if lapsed:
+            er.status = ExpenseReportStatus.CANCELLED
+            er.budget_committed_at = None
+        else:
+            er.status = ExpenseReportStatus.APPROVED
         er.paid_at = None
         er.payment_method = None
         # QuickBooks holds the report's entry under the voided check, whose
@@ -7714,6 +7866,12 @@ class FinanceService:
     async def submit_check_request(
         self, cr_id: str, org_id: str, requester_id: Optional[str] = None
     ) -> CheckRequest:
+        # A check paying a reimbursement request's stage is refused here, not
+        # only at issue, when the stage can no longer be paid (the request
+        # cancelled since the draft was raised): otherwise it would go
+        # through approval to a check nobody can issue. Request before
+        # check, as issue_check locks them.
+        stage = await self._lock_check_payout(cr_id, org_id)
         cr = await self.get_check_request(
             cr_id, org_id, for_update=True, restrict_to_user=requester_id
         )
@@ -7728,6 +7886,15 @@ class FinanceService:
         )
         if cr.is_advance:
             await assert_no_overdue(self.db, org_id, cr.requested_by)
+        if stage is not None:
+            request, payout = stage
+            await assert_payable(self.db, org_id, request, payout)
+            assert_within_stage(payout, Decimal(cr.amount), "check")
+            if cr.budget_id != request.budget_id:
+                raise ReimbursementLinkError(
+                    "This check must charge the budget line reimbursement "
+                    f"request {request.request_number} holds."
+                )
 
         await self._route_check_request(cr, org_id)
         await self.db.flush()
@@ -7813,6 +7980,7 @@ class FinanceService:
         acted_by: Optional[str] = None,
     ) -> CheckRequest:
         report = await self._lock_reimbursed_report(cr_id, org_id)
+        stage = await self._lock_check_payout(cr_id, org_id)
         # Locked read -- see mark_pr_paid. Two concurrent "issue" calls on the
         # same request must not both pass the APPROVED check off a plain
         # SELECT and both add the check's amount to spent.
@@ -7868,7 +8036,32 @@ class FinanceService:
         else:
             warnings = []
 
-        if cr.budget_id:
+        if stage is not None:
+            # Paying a reimbursement request's stage to the vendor: the check
+            # is the spend, and the stage's amount leaves the request's hold
+            # in the same change (reimbursement_request_payouts).
+            request, payout = stage
+            await assert_payable(self.db, org_id, request, payout)
+            assert_within_stage(payout, Decimal(cr.amount), "check")
+            if cr.budget_id != request.budget_id:
+                raise ReimbursementLinkError(
+                    "This check must charge the budget line reimbursement "
+                    f"request {request.request_number} holds."
+                )
+            if cr.budget_id:
+                released = (
+                    Decimal(str(payout.amount))
+                    if request.budget_held_at is not None
+                    else Decimal("0")
+                )
+                await self._mutate_budget(
+                    cr.budget_id,
+                    org_id,
+                    spent_delta=Decimal(str(cr.amount)),
+                    encumbered_delta=-released,
+                )
+            mark_paid(request, payout, issued_on)
+        elif cr.budget_id:
             await self._add_to_spent(cr.budget_id, cr.amount, org_id)
 
         if cr.grant_budget_item_id:
@@ -7899,6 +8092,21 @@ class FinanceService:
         setattr(cr, "_grant_warnings", warnings)
         return cr
 
+    async def _lock_check_payout(
+        self, cr_id: str, org_id: str
+    ) -> Optional[tuple[ReimbursementRequest, ReimbursementRequestPayout]]:
+        """The reimbursement request stage a check pays its vendor, request
+        first, locked before the check (reimbursement_request_payouts). The
+        link is fixed at creation, so it is read without a lock."""
+        payout_id = await self.db.scalar(
+            select(CheckRequest.reimbursement_payout_id).where(
+                CheckRequest.id == cr_id, CheckRequest.organization_id == org_id
+            )
+        )
+        if not payout_id:
+            return None
+        return await lock_payout(self.db, org_id, payout_id)
+
     async def _lock_reimbursed_report(
         self, cr_id: str, org_id: str
     ) -> Optional[ExpenseReport]:
@@ -7922,6 +8130,7 @@ class FinanceService:
 
     async def void_check(self, cr_id: str, org_id: str) -> CheckRequest:
         report = await self._lock_reimbursed_report(cr_id, org_id)
+        stage = await self._lock_check_payout(cr_id, org_id)
         # Locked read -- see mark_pr_paid/issue_check. Two concurrent "void"
         # calls on the same check must not both pass the ISSUED check off a
         # plain SELECT and both subtract the check's amount from spent.
@@ -7957,7 +8166,23 @@ class FinanceService:
         # from a stale REPEATABLE READ snapshot taken before a concurrent
         # _mutate_budget writer (issue_check, mark_expense_paid) committed,
         # silently discarding that writer's spend when this write lands.
-        if cr.budget_id:
+        if stage is not None and stage[1].paid_at is not None:
+            # The stage is unpaid again and its amount held again.
+            request, payout = stage
+            held = (
+                Decimal(str(payout.amount))
+                if request.budget_held_at is not None
+                else Decimal("0")
+            )
+            if cr.budget_id:
+                await self._mutate_budget(
+                    cr.budget_id,
+                    org_id,
+                    spent_delta=-cr.amount,
+                    encumbered_delta=held,
+                )
+            mark_unpaid(request, payout)
+        elif cr.budget_id:
             await self._mutate_budget(cr.budget_id, org_id, spent_delta=-cr.amount)
 
         # Voided is terminal, so the reservation the check's approval made is

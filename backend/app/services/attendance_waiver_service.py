@@ -1021,6 +1021,16 @@ class AttendanceWaiverService:
             vacant = "President"
         else:
             vacant = "Chief"
+        if pool.alternate == requester:
+            # The settings accept any current member, the requester included,
+            # but nobody decides their own request; saying "no alternate is
+            # named" would send the officer to a setting that is already set.
+            return (
+                f"No one can decide this request: your department has no "
+                f"{vacant}, and the alternate named in the waiver settings is "
+                "you, who cannot decide your own request. Ask an officer to "
+                "name someone else."
+            )
         return (
             f"No one can decide this request: your department has no {vacant} "
             "and no alternate is named in the waiver settings. Ask an officer "

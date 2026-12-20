@@ -639,6 +639,23 @@ describe('IntegrationsPage', () => {
       expect(screen.getByText(/Logbook_Member_ID__c/)).toBeInTheDocument();
     });
 
+    // run_salesforce_sync pulls Contacts on Pull and Bidirectional too, not
+    // only pushes; the note once described the push half alone.
+    it('says what automatic sync does in each direction', async () => {
+      const user = userEvent.setup();
+      mockGetIntegrations.mockResolvedValue([salesforceConnected]);
+
+      renderPage();
+      await screen.findByText('Salesforce');
+      await user.click(screen.getByText('Sync'));
+
+      expect(
+        screen.getByText(
+          'With automatic sync on, a sync also runs every 30 minutes in the sync direction: "Push" sends members, training and events, "Pull" applies Contacts changed since the last sync to members, and "Bidirectional" does both.'
+        )
+      ).toBeInTheDocument();
+    });
+
     it('preview shows create vs matched counts without writing', async () => {
       const user = userEvent.setup();
       mockGetIntegrations.mockResolvedValue([salesforceConnected]);

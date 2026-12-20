@@ -102,6 +102,16 @@ describe('ShiftSeatList', () => {
     expect(onClaim).toHaveBeenCalledWith(expect.objectContaining({ id: 's1' }), 'firefighter');
   });
 
+  // On a phone the day panel is narrow and a seat label such as
+  // DRIVER/OPERATOR takes much of the row; a truncated name ("Morgan …") left
+  // the officer unable to tell who held the seat.
+  it("lets a seated member's name wrap rather than cut it short", () => {
+    renderList({ shift: shift({ roster: [seat('u1', 'driver', 'Morgan Kimberly-Alexander')], attendee_count: 1 }) });
+    const name = screen.getByText('Morgan Kimberly-Alexander');
+    expect(name).not.toHaveClass('truncate');
+    expect(name).toHaveClass('break-words');
+  });
+
   it('lets a member take a specific open seat from the roster', async () => {
     const user = userEvent.setup();
     renderList({ eligiblePositions: ['driver', 'firefighter'] });

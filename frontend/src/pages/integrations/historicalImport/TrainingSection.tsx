@@ -30,6 +30,7 @@ import { HistoricalUndoStep } from '../../../modules/integrations/types/historic
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import StepUndo from './StepUndo';
+import { announceStepChanged } from './stepChanged';
 import MembersToDecide from './MembersToDecide';
 
 interface TrainingSectionProps {
@@ -123,11 +124,13 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
       }. ${formatNumber(preview.provider_matched)} rows a provider sync already recorded are left out. You can undo this step afterwards.`,
       confirmLabel: 'Import records',
       cancelLabel: 'Not yet',
+      variant: 'info',
     });
     if (!ok) return;
     await run(async () => {
       setPreview(await historicalImportService.commitTraining(importId));
       toast.success('Training records imported');
+      announceStepChanged();
     }, 'Could not import the training records');
   };
 

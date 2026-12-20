@@ -159,6 +159,15 @@ visit, Interior Firefighter $425.50. Billed quarterly."
 
 ### 1a. Duty clearance and standards _(2026-12-14)_
 
+<!-- video: 8cj-required-for-duty-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8cq-daily-clearance-digest-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8db-start-from-a-standard-vertical.mp4 -->
+<!-- /video -->
+
 Owner decisions of 2026-12-14, the first of three changes joining Medical
 Screening to Scheduling.
 
@@ -327,6 +336,12 @@ category (the list could not be loaded)**, not **Don't offer admin hours**.
 
 ### 4a. Booking and marking done your own _(2026-12-07)_
 
+<!-- video: 8cf-book-your-physical-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8dl-hours-for-your-physical-vertical.mp4 -->
+<!-- /video -->
+
 Owner decision 2026-12-07. **Your physicals**, at the top of the Physicals
 page, lists every requirement that applies to the member, graded as the
 Compliance tab grades it: **Up to date until** _date_, **Due by** _date_,
@@ -355,6 +370,9 @@ applicable requirement sees no box.
   is saved. Manual entries are never auto-approved, so an officer reviews it.
 
 ### 4b. What members see of their own _(2026-12-14)_
+
+<!-- video: 8cl-my-screenings-vertical.mp4 -->
+<!-- /video -->
 
 Owner decision 2026-12-14. **Info Page → What members see about their own
 screenings** (`.manage` to change; others see it greyed) sets one of three
@@ -424,6 +442,12 @@ scheduled_time_key)` is unique on `screening_schedule_notices`. A new time on
 
 ### 5a. The day-before reminder _(2026-12-05)_
 
+<!-- video: 8ec-screening-day-before-reminder-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8eg-screening-day-of-reminder-vertical.mp4 -->
+<!-- /video -->
+
 A task (`medical_screening_appointment_reminders`, checked hourly, sending
 between 06:00 and 12:00 department time) emails a
 member or applicant whose screening is **Scheduled** for tomorrow, in the
@@ -442,6 +466,9 @@ the members' page. A record carried across to membership reminds the member.
   applicant has left the pipeline, or when a confirmation for that date went
   out in the last 24 hours. An applicant has no email choices; the template
   switch is the only off switch for them.
+- A member's master **Email notifications** switch also stops it, and
+  neither member choice does when the department has made **Training and
+  certification reminders** required (`member_receives_email`).
 - A department that had the template before 2026-12-07 keeps its old
   description ("Sent to a member the day before…") on the templates screen.
   It is a label only and changes nothing about who is emailed.
@@ -458,6 +485,12 @@ the members' page. A record carried across to membership reminds the member.
   the morning instead.
 
 ### 6. The applicant's private link _(2026-12-05)_
+
+<!-- video: 8dy-applicant-screening-email-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8em-applicant-physicals-page-vertical.mp4 -->
+<!-- /video -->
 
 An applicant cannot sign in, so their email's button opens
 `/physicals/<token>`: the same page, headed **Physicals**, with no **Edit
@@ -480,6 +513,9 @@ this page**, and its forms downloadable by the same token.
 ---
 
 ## Rules and gotchas
+
+<!-- video: 8fe-screening-reminder-emails-vertical.mp4 -->
+<!-- /video -->
 
 - **Members are emailed before a screening falls due** _(2026-11-10)_: 90,
   60, 30 and 7 days before, the most urgent tier only, once each. The email

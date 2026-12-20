@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BZ",
+  "title": "Your Emails Follow Dark Mode",
+  "callout": "Email Templates → Footers → Light and dark mode",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Some members read their email in dark mode. You decide what they see. In Email Templates, open the Footers tab.",
+      "caption": "Footers → Light and dark mode"
+    },
+    {
+      "id": "choices",
+      "say": "Follow the reader's device is the default, and it's recommended. A phone in dark mode gets the email dark. Everyone else gets it light.",
+      "caption": "Follow the reader's device — recommended"
+    },
+    {
+      "id": "preview",
+      "say": "To check both, open a template's preview. Above the subject, switch Appearance to Dark to see what a dark-mode reader gets, then back to Light.",
+      "caption": "Preview → Appearance: Light / Dark"
+    },
+    {
+      "id": "gmail",
+      "say": "One catch: the Gmail apps, and older versions of Outlook, change the colors themselves, whichever you choose.",
+      "caption": "Gmail's apps and older Outlook recolour mail themselves"
+    },
+    {
+      "id": "light",
+      "say": "Want one look for everyone? Pick Always light. It saves the moment you tap it.",
+      "caption": "Always light → saved at once"
+    },
+    {
+      "id": "noswitch",
+      "say": "Back on the preview, the Light and Dark switch is gone: there is no dark version left to check.",
+      "caption": "Always light: no dark version to preview"
+    }
+  ]
+}

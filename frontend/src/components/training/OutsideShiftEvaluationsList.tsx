@@ -46,8 +46,9 @@ export const OutsideShiftEvaluationsList: React.FC = () => {
         <Truck className="h-4 w-4" aria-hidden="true" /> Outside shifts awaiting an evaluation
       </h3>
       <p className="text-theme-text-secondary text-sm">
-        Shifts members logged on another department&apos;s units, where that department&apos;s preceptor evaluated them
-        on paper. Turn evaluation on for a department under Scheduling settings, Outside apparatus.
+        Shifts members logged on another department&apos;s units that still need that department&apos;s preceptor to
+        evaluate them. Enter a paper evaluation here, or send the preceptor a Preceptor link to fill it in without
+        signing in. Turn evaluation on for a department under Scheduling settings, Outside apparatus.
       </p>
       {error ? (
         <p role="alert" className="alert-danger text-theme-alert-danger-text text-sm">

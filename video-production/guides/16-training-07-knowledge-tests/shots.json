@@ -1,0 +1,58 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — DECEMBER 2026 INSERT — ONLINE KNOWLEDGE TESTS",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 2",
+  "title": "Online Knowledge Tests",
+  "callout": "Banks and quotas · locked scenarios · an officer finalizes open answers",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "new",
+      "section": "Build a test",
+      "say": "For the written side of training, there are Knowledge Tests, under Evaluations. Select New test, and give it a name. Choose All or nothing, or Partial credit, where three right matches out of four earn three quarters of the points."
+    },
+    {
+      "id": "counts",
+      "say": "Leave the passing score blank, and each requirement it counts toward uses its own pass mark. One test can count toward up to twenty-five."
+    },
+    {
+      "id": "banks",
+      "say": "Link a reusable question bank, so radio terms live in one place. Draw quotas give each member a different paper, by bank, topic or question type."
+    },
+    {
+      "id": "retakes",
+      "say": "Retake rules can draw a fresh paper, wait out a cooldown, or need an officer to unlock it."
+    },
+    {
+      "id": "scenario",
+      "section": "Scenarios and questions",
+      "say": "Group questions into a scenario, like a dispatch report and the questions it raises. With locked progression, members see one question at a time, and a locked answer can't be changed."
+    },
+    {
+      "id": "question",
+      "say": "There are nineteen question types, from multiple choice and matching to a hotspot on a photo, or a video upload. An open-ended answer is graded by an officer, against your rubric."
+    },
+    {
+      "id": "publish",
+      "section": "Publish and grade",
+      "say": "Publish it. If the banks and quotas can't make a full paper, publishing is refused."
+    },
+    {
+      "id": "queue",
+      "say": "Open-ended answers and uploads go to the Grading Queue. Review the attempt, check the answer against your rubric, and enter points and feedback."
+    },
+    {
+      "id": "finalize",
+      "say": "Then finalize it. Until you do, the member sees Awaiting officer review, and no pass or credit is recorded."
+    }
+  ]
+}

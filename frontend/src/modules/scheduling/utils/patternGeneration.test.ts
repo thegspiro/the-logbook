@@ -40,9 +40,7 @@ describe('reportGeneration', () => {
     reportGeneration({ shifts_created: 3, driver_warnings: ['2026-10-04: a', '2026-10-07: b'] });
 
     expect(mockSuccess).toHaveBeenCalledWith('Generated 3 shifts');
-    expect(mockError).toHaveBeenCalledWith('2 driver seats were left unfilled: 2026-10-04: a; 2026-10-07: b', {
-      duration: 8000,
-    });
+    expect(mockError).toHaveBeenCalledWith('2 driver seats were left unfilled: 2026-10-04: a; 2026-10-07: b');
   });
 
   it('stays quiet about drivers when there is nothing to report', () => {
@@ -53,8 +51,6 @@ describe('reportGeneration', () => {
 
   it('reports every member the backend could not seat', () => {
     reportGeneration({ shifts_created: 1, seat_warnings: ['2026-10-04: Jo not seated (seat full)'] });
-    expect(mockError).toHaveBeenCalledWith('One member was not seated: 2026-10-04: Jo not seated (seat full)', {
-      duration: 8000,
-    });
+    expect(mockError).toHaveBeenCalledWith('One member was not seated: 2026-10-04: Jo not seated (seat full)');
   });
 });

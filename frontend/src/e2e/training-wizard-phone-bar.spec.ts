@@ -195,6 +195,47 @@ test.describe('training-event form on a phone', () => {
     const bottom = await page.locator('#event-description').evaluate((el) => el.getBoundingClientRect().bottom);
     expect(bottom).toBeLessThanOrEqual(barTop);
   });
+  // A field taller than the room between the header and the bar cannot clear
+  // both. Its top is kept below the header; the correction used to stop only
+  // at the viewport's top, under the header, where the next correction moved
+  // it back down, and once a scroll's end was corrected too the two chased
+  // each other for as long as the field kept focus.
+  test('rests a field taller than the room between header and bar, top below the header', async ({ page }) => {
+    await openWizard(page);
+    await page.setViewportSize({ width: 390, height: 270 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    const description = page.locator('#event-description');
+    const room = await page.evaluate(() => {
+      const bar = document.querySelector('[role="group"][aria-label="Step navigation"]');
+      const header = document.querySelector('header[role="banner"]');
+      return (bar?.getBoundingClientRect().top ?? 0) - (header?.getBoundingClientRect().bottom ?? 0);
+    });
+    expect((await description.boundingBox())?.height ?? 0).toBeGreaterThan(room);
+
+    await description.focus();
+    await scrollSettled(page);
+    // Counted over a second after the page came to rest: a correction that
+    // undoes the last one ends a scroll every time.
+    const scrolls = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let ended = 0;
+          const count = () => (ended += 1);
+          window.addEventListener('scrollend', count);
+          setTimeout(() => {
+            window.removeEventListener('scrollend', count);
+            resolve(ended);
+          }, 1000);
+        })
+    );
+    expect(scrolls).toBe(0);
+    const [top, headerBottom] = await page.evaluate(() => [
+      document.getElementById('event-description')?.getBoundingClientRect().top ?? 0,
+      document.querySelector('header[role="banner"]')?.getBoundingClientRect().bottom ?? 0,
+    ]);
+    expect(top).toBeGreaterThanOrEqual(headerBottom);
+  });
+
   // A refused field is focused so its reason is read; on a phone the reason,
   // under the control, has to clear the bar too, or a sighted member sees a
   // focused field and no message. Smooth scrolling, the default: the form's
@@ -277,5 +318,70 @@ test.describe('training-event form on a phone', () => {
       text: 'Credit hours must be 0 or more.',
       clear: true,
     });
+  });
+
+  // The correction a focused field gets runs a frame after the focus. On a
+  // loaded machine the browser's own focus scroll can land after it, which
+  // left the title under the bar with its refusal hidden (seen on CI, where
+  // the test passed only on a retry). A scroll that ends while the field is
+  // still focused, with nobody touching the page, is corrected again.
+  test('brings a refused field back clear of the bar when a scroll lands after the correction', async ({ page }) => {
+    await openWizard(page);
+    await page.route('**/api/v1/events', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      return route.fulfill({
+        status: 422,
+        contentType: 'application/json',
+        body: JSON.stringify({ detail: [{ field: 'title', message: 'String should have at most 200 characters' }] }),
+      });
+    });
+    await page.getByLabel(/^Title/).fill('Ladder Drill');
+    await page.getByLabel(/Start Date & Time/).fill('2030-05-01');
+    for (const step of ['Step 2 of 4 · Training Info', 'Step 3 of 4 · Settings', 'Step 4 of 4 · Review']) {
+      await next(page).click();
+      await expect(page.getByText(step)).toBeVisible();
+    }
+    await page.getByRole('button', { name: 'Create Training Session' }).click();
+    await expect(page.locator('#event-title')).toBeFocused();
+    await scrollSettled(page);
+
+    // A late scroll to the top, as the browser's focus scroll was seen to
+    // leave the page: the title well below the bar.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    expect(await focusedDescription(page)).toEqual({
+      control: 'event-title',
+      text: 'Title is too long — keep it to 200 characters.',
+      clear: true,
+    });
+  });
+
+  test('leaves the page where the officer scrolls it after a refused field is focused', async ({ page }) => {
+    await openWizard(page);
+    await page.route('**/api/v1/events', async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      return route.fulfill({
+        status: 422,
+        contentType: 'application/json',
+        body: JSON.stringify({ detail: [{ field: 'title', message: 'String should have at most 200 characters' }] }),
+      });
+    });
+    await page.getByLabel(/^Title/).fill('Ladder Drill');
+    await page.getByLabel(/Start Date & Time/).fill('2030-05-01');
+    for (const step of ['Step 2 of 4 · Training Info', 'Step 3 of 4 · Settings', 'Step 4 of 4 · Review']) {
+      await next(page).click();
+      await expect(page.getByText(step)).toBeVisible();
+    }
+    await page.getByRole('button', { name: 'Create Training Session' }).click();
+    await expect(page.locator('#event-title')).toBeFocused();
+    await scrollSettled(page);
+
+    // Any input from the officer ends the re-correction. A key press, since
+    // mobile WebKit has no mouse wheel and a tap elsewhere would take focus;
+    // their own scroll then stands, wherever it leaves the field.
+    await page.keyboard.press('Shift');
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await scrollSettled(page);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page.locator('#event-title')).toBeFocused();
   });
 });

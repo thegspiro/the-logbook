@@ -15,6 +15,9 @@ The full operator reference is
 
 ## Key Features
 
+<!-- video: 13-store-06-paypal.mp4 -->
+<!-- /video -->
+
 - **Exact matching only.** A payment settles an order by itself only when its
   reference names exactly one order number (`ORD-YYYY-NNNN`) and the amount
   equals that order's balance exactly. There is no guessing by payer name or

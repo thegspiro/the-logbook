@@ -84,6 +84,12 @@ drafting rather than during it.
 
 ### 1. Build the forms
 
+<!-- video: 16-training-04-evaluations.mp4 -->
+<!-- /video -->
+
+<!-- video: 8fo-grading-by-section-vertical.mp4 -->
+<!-- /video -->
+
 **Evaluations → Templates & periods → New template.** Choose:
 
 ![The New evaluation template dialog with the Annual Member Evaluation starter chosen, filling in the name, kind and who it applies to](images/evaluations-new-template.png)
@@ -153,6 +159,15 @@ offered, since a published form may already use it. When a scoring rule's
 bands leave values uncovered, the editor says "No rating is suggested for
 values …".
 
+**Event attendance requirements** _(2026-12-19)_. Two sources read the
+requirements a member's compliance profile sets ("3 community outreach events
+a year"): `events.requirements` lists each requirement and period that
+overlaps the review, with the count, the target and whether it was met, and
+`events.requirements_met_pct` is the share of those periods met, leaving out
+one still open and not yet met. The second can carry a scoring rule. Both are
+the standing the member's profile shows; a period is counted whole, so a leave
+does not lower its target.
+
 For each item you can also choose whether it may be N/A, whether a comment is
 optional, required or not offered, whether certain levels need a specific
 example, whether the member answers it in their self-evaluation, and its
@@ -169,7 +184,12 @@ more than one. Goals written before then were one block of text: an
 unsubmitted part opens it as **Goal 1**, and a submitted part keeps it as
 signed and is read as one goal.
 
-**Figures.** An item can show one of the member's figures beside it, and you
+#### Figures on the form
+
+<!-- video: 8fw-figures-on-the-form-vertical.mp4 -->
+<!-- /video -->
+
+An item can show one of the member's figures beside it, and you
 can set score bands so the figure suggests a rating (for example, under 10
 training hours suggests level 2). An evaluator who rates differently from the
 suggestion must say why. _(2026-12-07)_ Beside **Suggested:**
@@ -181,15 +201,15 @@ the suggestion the evaluator also sees every band of the rule, lowest first,
 each with the rating it gives and the one the figure fell in highlighted, so
 they can see what a different figure would have suggested. The preview PDF
 prints the same list as **The form's scoring**. An evaluation whose figures
-were taken before this date shows the list once its figures are updated. The figures available are training hours, training
-requirements met, training session attendance, business meeting attendance,
-events attended, shift hours, shifts worked, shift performance rating, calls
-responded to, call response rate (reads "not available" when call tracking is off),
-administrative hours, skills tests passed, certifications held, and positions
-held.
+were taken before this date shows the list once its figures are updated.
 
-_Updated 2026-11-14._ The list is grouped by area (Training, Business
-meetings, Events, Shifts, Calls, Administrative hours, Membership) and also
+The figures available are listed by area: Training, Business meetings,
+Events, Shifts, Calls, Administrative hours, Apparatus & equipment,
+Inventory and Membership. A figure whose module is off is marked "(turned
+off)" (the call figures also need Scheduling), and the call response rate
+reads "not available" when call tracking is off.
+
+_Updated 2026-11-14._ The list is grouped by area and also
 offers waiver requests for training sessions and business meetings (shown,
 never scored; a request's line ends "attachment on file" when at least one
 document was on file when the figures were taken, and says nothing else about
@@ -354,7 +374,9 @@ With a member chosen it shows the goals that member's last finalized review on
 this form set, as a new evaluation would copy them, or "There are no goals
 from an earlier review on this form" when there is none, as on a member's
 first review. The PDF prints the same. _(2026-12-18)_ On the form that item
-sits in a shaded, dashed box marked **Not asked on this review**. Sample figures keep one example goal.
+sits in a shaded, dashed box marked **Not asked on this review**, and the
+preview PDF prints that label with the form's sentence, "… so there is nothing
+to rate here." Sample figures keep one example goal.
 A form that has not been saved has no earlier reviews, so it shows no goals
 for any member.
 
@@ -381,6 +403,9 @@ period stops new evaluations being drafted for it.
 ---
 
 ## Drafting evaluations
+
+<!-- video: 04-chief-22-evaluations.mp4 -->
+<!-- /video -->
 
 **Evaluations → Evaluations I conduct** (**All evaluations** for `view_all`
 and `manage` holders) **→ New evaluation** drafts one: choose the member, the period
@@ -423,6 +448,9 @@ before then it discarded them and saved nothing.
 
 ## Completing an evaluation
 
+<!-- video: 8do-setting-goals-vertical.mp4 -->
+<!-- /video -->
+
 - **The member** fills in the self-evaluation and submits it. The evaluator
   never sees it before it is submitted. If the member misses the deadline and
   the form allows it, the evaluator may go on without it; the record shows it
@@ -454,19 +482,26 @@ before then it discarded them and saved nothing.
 
 ## Self-evaluation beside the evaluation
 
+<!-- video: 8ed-self-evaluation-beside-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-22)_ Once the member has submitted their self-evaluation, the
 evaluation page shows a **Self-evaluation beside the evaluation** card: each
-rated item the member answered, with **Self:** and **Evaluator:** ratings side
+rated item in the self-evaluation, answered or not, with **Self:** and **Evaluator:** ratings side
 by side, and **Far apart** on items two or more levels apart on a scale or
 opposite on meets / does not meet — the points to raise when the review is
-discussed. **Show only those** hides the rest. Unrated and not-applicable
+discussed. **Show only those**, shown only while an item is far apart, hides
+the rest, and stops filtering once nothing is (2026-12-19). Unrated and not-applicable
 items are never marked. For the evaluator it follows their ratings as they
 change them, before saving. It is drawn from the two parts the page already
-shows, so it reveals nothing new: the evaluator sees it once the
-self-evaluation is submitted, the member once the evaluator's ratings are
+shows, so it reveals nothing new: anyone but the member who reads the
+contents sees it once the self-evaluation is submitted, the member once the evaluator's ratings are
 released to them. It is not on the PDF, which carries both parts in full.
 
 ## Naming who takes a step
+
+<!-- video: 8dw-naming-who-takes-a-step-vertical.mp4 -->
+<!-- /video -->
 
 _(2026-11-16)_ Refusing the evaluator at calibration and approval would stall
 an evaluation where the evaluator is the only holder of the step's position —
@@ -494,6 +529,9 @@ On upgrade, an evaluation already waiting on an approval whose only position
 holder is its evaluator stays open until a manager names someone.
 
 ## Handing over open work
+
+<!-- video: 8dr-hand-over-open-work-vertical.mp4 -->
+<!-- /video -->
 
 _(2026-11-21)_ When an evaluator or approver leaves or changes role, an
 `evaluations.manage` holder moves everything they still have open in one
@@ -527,18 +565,24 @@ Before then such an evaluation could only be deleted.
 
 ## The last review
 
+<!-- video: 8fu-the-last-review-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-20)_ An evaluation page shows a **Last review** card when the member
 has an earlier finalized evaluation on the same form (any version) for a
 period that ended before this one began. It gives that review's period, the
 overall grade and each section's grade that stood (the evaluator's where they
 changed the calculated one), and its goals under **Goals set then**, with
 **Open the last review**. You see it only if you could open that review
-yourself, so a new evaluator without `view_all` does not see a predecessor's
-review. It is not printed on the PDF.
+yourself, by the same rules as opening it: a new evaluator
+without `view_all`, for example, usually does not see a predecessor's review. It is not printed on the PDF.
 
 ![The Last review card: last year's overall and section grades, and the goals set then, with Open the last review](images/evaluations-last-review.png)
 
 ## Rating last year's goals
+
+<!-- video: 8ee-rating-last-years-goals-vertical.mp4 -->
+<!-- /video -->
 
 _(2026-11-21)_ A **Last review's goals** item turns the card's goals into a
 rated part of the record. When the evaluation is drafted, the goals set in the
@@ -571,6 +615,9 @@ Your own evaluation is left out of the list and the export.
 
 ### Grades by evaluator
 
+<!-- video: 8dn-grades-by-evaluator-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-23)_ At the foot of the **Period results** card, **Grades by
 evaluator** counts the period's finalized reviews at each of the five grades
 (Unsatisfactory to Outstanding): one line for the **Whole department**, then
@@ -585,6 +632,9 @@ itself (owner decision 2026-11-22). Needs `evaluations.view_all`
 
 ### Signed PDFs for a period
 
+<!-- video: 8dz-period-signed-pdfs-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-22)_ Beside **Export CSV**, **Download signed PDFs** downloads
 `evaluation-pdfs.zip` with the signed PDF of every finalized evaluation in the
 period — the copy as signed, without any later member response. It needs
@@ -598,6 +648,9 @@ If the button is greyed out, set **Show** to **All**: it counts the finalized
 evaluations the list is showing, though the zip itself ignores that filter.
 
 ## Review history
+
+<!-- video: 8du-review-history-vertical.mp4 -->
+<!-- /video -->
 
 _(2026-11-23)_ For an `evaluations.view_all` holder, the evaluation page shows
 a **Review history** card below **Last review**: every other finalized review

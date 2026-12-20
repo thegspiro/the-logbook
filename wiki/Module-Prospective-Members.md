@@ -34,6 +34,9 @@ Turning it off hides the screens and refuses every
 
 ## Permissions
 
+<!-- video: 8gi-my-applicants-vertical.mp4 -->
+<!-- /video -->
+
 | Permission                     | Grants                                                                                                                                                                                                |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `prospective_members.manage`   | The pipeline and Pipeline Settings screens; adding, editing, advancing, holding, rejecting, converting and purging applicants; building pipelines                                                     |
@@ -81,6 +84,9 @@ page stays disabled ("Set up a pipeline first") until one exists.
 
 ### Stage types
 
+<!-- video: 8at-close-out-vertical.mp4 -->
+<!-- /video -->
+
 Add stages under **Pipeline Stages**, drag to reorder, and click a stage to
 configure it. The picker offers quick presets (Application Form, Background
 Check Docs, Chief Interview, Membership Vote, Welcome Email, Physical Exam and
@@ -100,6 +106,7 @@ others) that fill in a starting configuration.
 | Interview Requirement | The required number of recorded interviews                                          | Auto-advance when interview requirement is met        |
 | Multi-Signer Approval | A sign-off from each required position                                              | The last signature advances                           |
 | Medical Screening     | A Passed or Completed record for each **Required Screening Type**                   | Auto-advance when all screenings pass                 |
+| Follow-up Form        | The applicant submitting a form emailed to them, pre-filled with what is on file    | Advance the applicant when they submit the form       |
 
 Every stage also has:
 
@@ -225,6 +232,9 @@ still names is kept, which the old direct unlink did not check. No migration:
 
 ### Status page and conversion settings
 
+<!-- video: 04-chief-16-follow-up.mp4 -->
+<!-- /video -->
+
 - **Public Application Status Page** — "Let applicants check their
   application status through a public link". An Enable Status Page stage
   overrides this per applicant. **Show upcoming stages**, when off, shows the
@@ -240,6 +250,9 @@ still names is kept, which the old direct unlink did not check. No migration:
   operational member; administrative → regular administrative member.
 
 ### Pausing recruitment
+
+<!-- video: 8cc-pause-recruitment-vertical.mp4 -->
+<!-- /video -->
 
 **Pipeline Settings → Pause Recruitment** stops one pipeline taking applicants
 for a while. You choose, each time:
@@ -290,6 +303,9 @@ way is purged after that setting's grace period like any other.
 
 ## Working the pipeline
 
+<!-- video: 04-chief-14-pipeline.mp4 -->
+<!-- /video -->
+
 ### Bringing applicants in
 
 - **Add Applicant** on `/prospective-members`.
@@ -307,6 +323,15 @@ way is purged after that setting's grace period like any other.
   pipeline when none does.
 
 ### Day to day
+
+<!-- video: 8bv-checklist-advance-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8eh-applicant-documents-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8gk-follow-up-answers-vertical.mp4 -->
+<!-- /video -->
 
 The page has **Active Pipeline**, **Inactive Applications**, **Rejected**,
 **Withdrawn** and **Converted** tabs, with a board or table view on the
@@ -337,6 +362,9 @@ and why. On **Inactive Applications**, **Reactivate** returns an applicant to
 where they were, and **Purge Selected** deletes them permanently.
 
 ### Converting
+
+<!-- video: 04-chief-15-pipeline-decisions.mp4 -->
+<!-- /video -->
 
 **Convert** opens two steps — **Review Applicant**, then **Set Up Account**.
 Member class and starting status are pre-filled from the pipeline's

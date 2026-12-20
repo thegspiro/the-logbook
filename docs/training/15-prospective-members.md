@@ -113,6 +113,9 @@ loaded, the page says so with **Try again**, instead of "No pipelines yet".
 
 ### Pausing Recruitment _(2026-12-04)_
 
+<!-- video: 8cc-pause-recruitment-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage prospective members and pipeline
 
 When your department is not taking new members for a while (a full recruit
@@ -138,7 +141,9 @@ department with two pipelines can pause one and leave the other open.
 6. Optionally set **Re-open automatically on**. Left blank, recruitment stays
    paused until someone re-opens it. The date is checked once an hour, so
    recruitment re-opens within the hour after it.
-7. Select **Pause Recruitment**. The confirmation, **Pause recruitment?**,
+7. Optionally set **Keep applications on file for (days)**, from 30 to 730.
+   Left blank, applications kept on file wait until recruitment re-opens.
+8. Select **Pause Recruitment**. The confirmation, **Pause recruitment?**,
    sums up what will happen; select **Pause recruitment** (or **Keep it
    open**). The message **Recruitment paused** confirms it.
 
@@ -158,10 +163,10 @@ passed is still refused.
 
 **What applicants see while it is paused**
 
-| Choice                            | On the public application form                                                                                                                                                                                                                                                                                                                                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Keep new applications on file** | A notice above the questions, **Applications are being kept on file**, with your message (or "We are not processing new applications right now. You can still apply: we will keep your application on file and contact you when recruitment re-opens.") and the re-opening date if you set one. After sending: "Thank you. Your application has been received and will be kept on file until recruitment re-opens." |
-| **Close the application form**    | **Applications are closed for now** and your message (or "We are not accepting applications right now. Please check back later.") in place of the questions, and "Applications are expected to re-open on …" if you set a date. Nothing can be sent                                                                                                                                                                 |
+| Choice                            | On the public application form                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Keep new applications on file** | A notice above the questions, **Applications are being kept on file**, with your message (or "We are not processing new applications right now. You can still apply: we will keep your application on file and contact you when recruitment re-opens.") and "Recruitment is expected to re-open on …" if you set a date. After sending: "Thank you. Your application has been received and will be kept on file until recruitment re-opens." |
+| **Close the application form**    | **Applications are closed for now** and your message (or "We are not accepting applications right now. Please check back later.") in place of the questions, and "Applications are expected to re-open on …" if you set a date. Nothing can be sent                                                                                                                                                                                          |
 
 - **Kept on file** applications become applicants on the pipeline's first
   stage, marked **On Hold**. The applicant gets only the **Application
@@ -205,14 +210,21 @@ will be released; select **Re-open recruitment** (or **Stay paused**).
 - If a held application's email address now belongs to another active
   applicant on the pipeline, it stays **On Hold** for you to settle.
 
-Applications kept on file are not deleted after any period, and Auto-Purge
-does not touch them (it deletes only **Inactive** applications).
+Applications kept on file wait until recruitment re-opens unless you set
+**Keep applications on file for (days)**. Past that limit an application
+becomes **Inactive**, not deleted: coordinators are emailed a week ahead and
+can reactivate it afterwards. Once it is Inactive, Auto-Purge can delete it
+like any other inactive application. Applicants already in the pipeline when
+the pause began are not affected by the limit.
 
 ![The Pause Recruitment card shows a paused pipeline, Keep new applications on file selected, a reopening date and a message](./images/15-48-pause-recruitment-card.png)
 
 ![The public membership application on a phone shows the department's closure message and expected reopening date](./images/15-49-public-form-recruitment-closed.png)
 
 ## Stage Types
+
+<!-- video: 8at-close-out-vertical.mp4 -->
+<!-- /video -->
 
 Each stage has a type that decides how it behaves:
 
@@ -506,7 +518,13 @@ address:
 
 ## Moving Applicants Through Stages
 
+<!-- video: 04-chief-15-pipeline-decisions.mp4 -->
+<!-- /video -->
+
 ### Advancing to Next Stage
+
+<!-- video: 8bv-checklist-advance-vertical.mp4 -->
+<!-- /video -->
 
 1. Open the applicant's drawer.
 2. Select **Advance**. The applicant moves to the next stage.
@@ -604,6 +622,9 @@ This is for recovery only:
 ![The Withdrawn tab for the Reinstatement Pipeline: two applicants with their Withdrawn Date and Reason](./images/15-23-withdrawn-tab.png)
 
 ## The Kanban Board
+
+<!-- video: 04-chief-14-pipeline.mp4 -->
+<!-- /video -->
 
 The page opens on the **Active Pipeline** tab, with applicants shown as **cards
 on a kanban board**: one column per stage. The other tabs are **Inactive
@@ -928,6 +949,9 @@ for the voting workflow.
 
 ## Sign-offs: Multi-Signer Approval
 
+<!-- video: 8bi-sign-off-vertical.mp4 -->
+<!-- /video -->
+
 A **Multi-Signer Approval** stage names the officers who must each approve an
 applicant — "Require Chief and President to both approve". Those officers
 rarely hold any prospective-members permission, so they sign from a page of
@@ -964,6 +988,9 @@ and who has signed. A stage that needs several approvers names each by office
 ![The Sign as Chief dialog naming the applicant and stage, with an optional Note and the Sign and Not now buttons](./images/15-26-sign-off-dialog.png)
 
 ## Converting to a Full Member
+
+<!-- video: 04-chief-15-pipeline-decisions.mp4 -->
+<!-- /video -->
 
 When an applicant has completed the pipeline, convert them to a member.
 
@@ -1092,6 +1119,9 @@ already been transferred_.
 | The ballot closed but the result was never recorded                        | The applicant stays put. Record the result, or untick **Required** on the stage and **Skip** it, which is recorded                                                                                                                                                                                                                                                                                                                                                   |
 
 ### After Conversion, the File Stays Confidential
+
+<!-- video: 8x-own-file-vertical.mp4 -->
+<!-- /video -->
 
 A prospective-member record is **not the applicant's copy of their
 application**. It holds interview notes, recommendations, reference checks,
@@ -1307,6 +1337,9 @@ The count of applicants on each stage is in each column header on the board.
 
 ## Public Application Status Page
 
+<!-- video: 04-chief-16-follow-up.mp4 -->
+<!-- /video -->
+
 Applicants get a private link to check their application without signing in.
 
 - It shows their current stage, completed stages and next steps. When the
@@ -1410,6 +1443,9 @@ Application**.
 ---
 
 ## Follow-up Forms _(2026-10-29)_
+
+<!-- video: 04-chief-16-follow-up.mp4 -->
+<!-- /video -->
 
 A **Follow-up Form** stage emails the applicant a form you built in the Forms
 module. Use it to confirm what the interest form said and to ask more
@@ -1572,6 +1608,9 @@ sensitive.
 
 ### Reading the answers _(2026-10-29)_
 
+<!-- video: 8gk-follow-up-answers-vertical.mp4 -->
+<!-- /video -->
+
 **On the Interview page.** Select **Interview** in the applicant's drawer. A
 **Follow-up Forms** panel lists each submitted form with its stage and when it
 was submitted, then every answer in the form's order. Choices show their
@@ -1633,6 +1672,9 @@ event that first created the applicant stays with the event's history.
 ---
 
 ## Case Managers and Interviewers _(2026-10-31)_
+
+<!-- video: 8gi-my-applicants-vertical.mp4 -->
+<!-- /video -->
 
 An officer with **manage** can assign members to an applicant as a **case
 manager** or an **interviewer**. The assignment is itself the grant: a board

@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BW",
+  "title": "Who Ran the Most Calls This Year?",
+  "callout": "Members Admin → Settings → Hours Board",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "switch",
+      "say": "Year-end awards? Turn on the Hours Board, in Members Settings. Every member gets it in their menu.",
+      "caption": "Show the board: on"
+    },
+    {
+      "id": "order",
+      "say": "Rank by calls, total hours or training hours, with medals for the top three.",
+      "caption": "Ranked by: Calls run"
+    },
+    {
+      "id": "board",
+      "say": "And there's your top responder. The figures are the same ones their evaluations show.",
+      "caption": "Same numbers as evaluations"
+    }
+  ]
+}

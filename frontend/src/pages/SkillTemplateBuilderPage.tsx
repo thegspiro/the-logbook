@@ -710,7 +710,7 @@ const TEMPLATE_STATUS_STYLES: Record<string, string> = {
 const VISIBILITY_LABELS: Record<string, string> = {
   all_members: 'All Members',
   officers_only: 'Officers Only',
-  assigned_only: 'Assigned Only',
+  assigned_only: 'Assigned Members Only',
 };
 
 const CRITERION_TYPE_LABELS: Record<string, string> = {

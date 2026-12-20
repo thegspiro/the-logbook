@@ -253,12 +253,18 @@ roster locks.
 
 ## The Schedule Board and Standing Shifts
 
+<!-- video: 6-member-05-scheduling.mp4 -->
+<!-- /video -->
+
 The **Schedule** tab is a board. It tells you whether each shift still needs
 somebody, and lets you take the seat without leaving the page. For the phone
 layout, see
 [The schedule on a phone](./10-mobile-pwa.md#the-schedule-on-a-phone).
 
 ### Reading the month
+
+<!-- video: 8h-schedule-board-vertical.mp4 -->
+<!-- /video -->
 
 Each shift carries a small label (a _chip_):
 
@@ -311,6 +317,9 @@ finalizing all happen in Shift Details.
 
 ### Standing shifts
 
+<!-- video: 8ai-standing-shift-vertical.mp4 -->
+<!-- /video -->
+
 A _standing shift_ is a repeating claim on a seat, such as "every Tuesday
 night". To start one, select a day, then **Make this every Tuesday night…**
 (the words match the shift). The link appears only on a shift you could sign
@@ -349,10 +358,7 @@ How it behaves:
   refusal could leave the rest unseated and show the officer an error for a
   shift that had in fact been created.
 
-> **Screenshot needed** — the **Give up this shift** dialog on a date that
-> belongs to a standing series, with **Also remove me from the rest of this
-> standing series** ticked and its line "Ends the series and gives up its
-> remaining dates." Save as `images/03-640-give-up-end-standing-series.png`.
+![The Give up this shift dialog on a date in a standing series: the warning that the crew drops by one, and Also remove me from the rest of this standing series ticked above Ends the series and gives up its remaining dates](./images/03-640-give-up-end-standing-series.png)
 
 ![The Add a standing shift dialog on a Tuesday night shift: every week, the horizon left at its default a year out, a preview of the dates it will claim, and the dialog's own action row in frame](./images/19-36-standing-shift-dialog.png)
 
@@ -615,6 +621,9 @@ period (see [Reports](./08-admin-reports.md#available-report-types)).
 
 ### Your shifts on the dashboard
 
+<!-- video: 8bp-not-eligible-vertical.mp4 -->
+<!-- /video -->
+
 The dashboard's **Next 30 Days** list shows your own shifts (marked **Yours**),
 open shifts you can sign up for, and upcoming events. A line at the bottom
 says how many more lie beyond 30 days. **All Shifts** opens the schedule on
@@ -629,6 +638,9 @@ Shifts** for that.
 ---
 
 ## Open Shifts
+
+<!-- video: 8ah-claim-shift-vertical.mp4 -->
+<!-- /video -->
 
 The **Open Shifts** tab lists shifts that still need people. The top of the
 tab says: _"Shifts with open seats. Sign up for one and it goes straight onto
@@ -833,6 +845,9 @@ member compare lists and see different shifts, that is why.
 ---
 
 ## Shifts with Other Departments
+
+<!-- video: 8bn-outside-shift-vertical.mp4 -->
+<!-- /video -->
 
 If you ride a neighbouring department's apparatus, you can log that time so
 it counts toward your hours.
@@ -1097,6 +1112,9 @@ _(2026-12-16)_ A negative minimum staffing is refused. Before, it was saved.
 ---
 
 ## Printing Station Documents
+
+<!-- video: 8al-watch-desk-printer-vertical.mp4 -->
+<!-- /video -->
 
 Two things crews read on paper can be printed on a **receipt printer** at the
 watch desk: the **shift roster** and an **apparatus check sheet**. Both use a
@@ -1583,6 +1601,9 @@ confirm.
 ---
 
 ## Shift Swap Requests
+
+<!-- video: 8c-shift-swap-vertical.mp4 -->
+<!-- /video -->
 
 A swap starts from the shift you are giving up.
 
@@ -2109,10 +2130,7 @@ outreach time is credited through the event, not the sheet.
 A cancelled shift keeps its **Shift Officer**, as a record of who was running
 it.
 
-> **Screenshot needed** — Shift Details on a shift one member has checked in
-> to, after **Cancel shift**: the confirmation still open and the error toast
-> "Unable to cancel shift. This shift has attendance recorded for …". Save as
-> `images/03-650-cancel-shift-attendance-refused.png`.
+![Shift Details after Cancel shift on a shift one member has checked in to: the confirmation still open, and the error Unable to cancel shift. This shift has attendance recorded for the member, with what to do instead](./images/03-650-cancel-shift-attendance-refused.png)
 
 #### Pass-down notes for the next crew
 
@@ -2138,6 +2156,9 @@ When the shift is closed out, a draft report is made for that member against
 the chosen program, ready for the evaluator to finish.
 
 #### Training shifts: a training seat for the driver or officer
+
+<!-- video: 09-pipelines-officer-05-training-seats.mp4 -->
+<!-- /video -->
 
 A member working towards the driver or officer seat cannot hold that seat
 until they finish their program. A **training shift** gives them a seat of
@@ -2232,6 +2253,9 @@ training seats they already hold on future shifts. Move or remove them by hand
 
 #### Trainers for other seats _(2026-12-11)_
 
+<!-- video: 8cp-trainers-for-other-seats-vertical.mp4 -->
+<!-- /video -->
+
 Any seat can have a trainer, not only the driver's and the officer's. Your
 department chooses which qualification makes a member a seat's trainer. That
 qualification is the seat's **trainer card**.
@@ -2269,6 +2293,9 @@ card**. Save.
 
 ### Close-Out Rules and Other Shift Settings
 
+<!-- video: 8j-end-of-shift-checks-vertical.mp4 -->
+<!-- /video -->
+
 These settings are under **Scheduling Settings → General**, for administrators
 who can manage scheduling settings.
 
@@ -2301,6 +2328,9 @@ each cycle.
 ### Before and During the Shift
 
 #### Subscribe to your shifts in your calendar
+
+<!-- video: 8i-calendar-feed-vertical.mp4 -->
+<!-- /video -->
 
 You can see your shifts in Google Calendar, Apple Calendar or Outlook.
 
@@ -2387,6 +2417,9 @@ goes back where the department requires review. Saving unchanged values keeps
 the approval, and training credit is not granted twice.
 
 ### Scheduling Reports
+
+<!-- video: 04-chief-07-reports.mp4 -->
+<!-- /video -->
 
 Open **Scheduling Reports** from the Scheduling Administration hub. You need
 the **Manage schedules** permission. It has five tabs:
@@ -2780,6 +2813,9 @@ are waiting.
 | The same shift is submitted online and offline | The second set is skipped as already reported                    |
 
 ### Reviewing Shift Reports
+
+<!-- video: 16-reports-01-batch.mp4 -->
+<!-- /video -->
 
 If your department requires review, reports wait for a reviewer before the
 member can see them. Reviewers are officers who can manage training records.
@@ -3450,6 +3486,9 @@ The status always comes from the number. Confirming 18 of 24 files a
 
 #### Sealed Containers
 
+<!-- video: 8ak-seal-not-full-vertical.mp4 -->
+<!-- /video -->
+
 A drug bag, trauma kit or sealed pack can be marked as **closed with a numbered
 tamper seal**. On the check, it shows a seal card:
 
@@ -3684,6 +3723,9 @@ things anyone stocks.
 
 #### Recording what you used, and the report it raises
 
+<!-- video: 8ab-tell-the-truck-vertical.mp4 -->
+<!-- /video -->
+
 Each item offers these actions:
 
 | Action                  | What it records                                                                                                                                                       | Who can use it                                 |
@@ -3708,6 +3750,9 @@ by **+**, a swap or a check — the report clears, along with the reporter's nam
 and note. An item with no par clears on any restock.
 
 #### Lots Aboard
+
+<!-- video: 8ae-lots-aboard-vertical.mp4 -->
+<!-- /video -->
 
 One item can carry units from several lots with different expiry dates. The
 Logbook records each lot aboard separately:
@@ -3734,6 +3779,9 @@ or the quartermaster.** On the check form, the lots aboard are shown for
 reference only.
 
 #### Expiring on Apparatus — the supply officer's worklist
+
+<!-- video: 04-chief-10-expiring.mp4 -->
+<!-- /video -->
 
 Open **Administration → Inventory Administration** and select **Expiring on Apparatus**.
 A truck's own page also has **Open the supply worklist**.
@@ -3818,6 +3866,9 @@ date.
 ---
 
 ### Building a Check Template
+
+<!-- video: 8ap-check-template-vertical.mp4 -->
+<!-- /video -->
 
 This part is for officers who can create and edit equipment check templates.
 The seeded **Quartermaster** position can. Building a checklist does not, on
@@ -4125,8 +4176,8 @@ generating shifts**: automatic generation skips it, **Generate shifts** is
 refused, and the pattern shows _Template inactive — this pattern is not
 generating shifts_. Shifts it already made stay. It resumes once the template is
 reactivated or the pattern is pointed at another template. To reactivate a
-template, select **Reactivate** on its card on the **Templates** tab
-_(2026-10-24)_; patterns using it generate shifts again.
+template, select **Reactivate** on its card under **Shift Templates** in Shift Planning
+_(2026-10-24; renamed 2026-12-19)_; patterns using it generate shifts again.
 
 ![Deleting the Day Shift template: the confirmation explaining that a template any shift or pattern uses is deactivated instead of deleted, its shifts keeping it and its patterns pausing, and that an unused one is deleted for good, with Keep it and Delete](./images/03-147-template-delete-confirm.png)
 
@@ -4135,8 +4186,9 @@ _(2026-10-24)_; patterns using it generate shifts again.
 ![Edit Pattern for Reserve Engine Weekend Cover: the Reserve Engine — Out of Service template chosen and marked inactive, with the Template inactive warning beneath it](./images/03-133-pattern-form-template-inactive.png)
 
 **Pausing a pattern** _(2026-10-24)_. Each pattern has **Pause** and
-**Resume**. A paused pattern reads **Paused**, generates nothing on the nightly
-run, and its **Generate** button is disabled. Shifts it already made stay.
+**Resume**. A paused pattern reads **Paused**, generates nothing when automatic
+generation runs (daily, for a department that has it turned on), and its
+**Generate** button is disabled _(corrected 2026-12-19)_. Shifts it already made stay.
 **Generate** is also disabled while the pattern's template is inactive.
 
 ![The Templates tab with the Reserve Engine — Out of Service template marked inactive and its Reactivate button](./images/03-129-template-reactivate.png)
@@ -4333,6 +4385,9 @@ member does not have under **Block**. The seats stay open on the schedule for
 you to fill.
 
 #### Pausing a pattern and reactivating a template _(2026-10-25)_
+
+<!-- video: 8eu-pausing-a-pattern-vertical.mp4 -->
+<!-- /video -->
 
 - **Pause** on a pattern stops it generating shifts, by schedule or by hand;
   **Resume** starts it again. Manual **Generate** is disabled on a paused
@@ -4638,6 +4693,14 @@ to complete.
 - A shift that has already started is skipped.
 - A shift with nobody on it yet is not counted as reminded. A member added
   later, still before the start, gets the reminder.
+- _(2026-12-14)_ A community outreach signup sheet is reminded per
+  volunteer. One who takes a seat after the sheet's reminder went out is
+  reminded on the next check, once, and nobody already reminded is told
+  again. A volunteer who takes a seat less than an hour before the start
+  gets the signup confirmation and no reminder. _(2026-12-18)_ The
+  addresses copied on reminders are sent the full roster again whenever a
+  volunteer has joined since their last copy, including one who joined in
+  the last hour. They are not told when a volunteer leaves.
 - **The CC addresses get one roster per shift** _(2026-12-16)_. Each address
   in **CC additional email addresses** gets a single email for the shift,
   titled "Shift Roster" (or your department's own word for a shift), with the
@@ -4660,6 +4723,9 @@ to complete.
 > still goes out.
 
 ### Scheduling Administration
+
+<!-- video: 04-chief-06-scheduling.mp4 -->
+<!-- /video -->
 
 Everything an officer sets up for the schedule is under **Administration →
 Scheduling Administration**, beside Training Administration and Inventory Administration. Every page there
@@ -5073,6 +5139,9 @@ template or vehicle it comes from, first.
 
 #### Seating a member by officer override _(2026-11-05)_
 
+<!-- video: 8di-seat-by-officer-override-vertical.mp4 -->
+<!-- /video -->
+
 A seat of your own that **nothing** grants (no rank, no ticked
 certification, no training program, not an open position) is still eligible
 for nobody, and no member can sign up for it. An officer can now put a member
@@ -5108,6 +5177,9 @@ To stop needing the override, grant the seat: a rank, a certification under
 **Position Names**, or **Open Positions**.
 
 ### Seats that need medical clearance _(2026-12-14)_
+
+<!-- video: 8ce-medical-clearance-seats-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage schedules.
 
@@ -5149,8 +5221,10 @@ requirement that applies to them has nothing to meet and can take the seat.
   they select it.
 - **A scheduling manager assigning** a member who is not cleared gets the
   **Seat by officer override?** window, with _"This member does not currently
-  meet a requirement the department set for the … seat."_ (support code
-  **LB-SCHED-005**) and a required **Reason** (for example, "Chief approved
+  meet a requirement the department set for the … seat. A scheduling manager
+  can seat them anyway with an override and a reason, which is recorded in
+  the audit log."_ (the refusal's support code is **LB-SCHED-005**, which the
+  window itself does not show) and a required **Reason** (for example, "Chief approved
   until the requirement is met"). Select **Assign anyway** to seat them, or
   **Keep the seat open**. The reason goes **only** to the audit log, never on
   the assignment's notes, which the whole crew can read. A member who also
@@ -5274,6 +5348,9 @@ are not shown.
 
 #### Which shifts you can open _(2026-12-15)_
 
+<!-- video: 8cm-shifts-you-can-open-vertical.mp4 -->
+<!-- /video -->
+
 | Who                                                        | Sees on the calendar and lists, and can open                                            |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | **Manage schedules** or **Assign members to shifts**       | Every shift                                                                             |
@@ -5283,7 +5360,9 @@ are not shown.
 - **A member who can assign sees every shift.** Before, someone with **Assign
   members to shifts** but not **Manage schedules** saw only the shifts they
   could sign up for themselves, so they could staff shifts they could not
-  find on the schedule.
+  find on the schedule. The **Open Shifts** tab is the exception: it lists
+  shifts with an open seat you could take yourself, unless you hold **Manage
+  schedules**, which shows every open shift.
 - **A shift's crew, check-in times and calls open only with the shift.** A
   member who cannot open a shift is refused its crew list, attendance and
   calls too, with _"You are not eligible to view this shift"_. Before, those
@@ -5680,7 +5759,7 @@ platoon (see
 ### Part 1: Creating the Shift Template
 
 Capt. Reilly goes to **Administration → Scheduling Administration → Shift Planning →
-Templates** and selects **Create Template**.
+Templates** and selects **New Template**.
 
 | Field                           | Value                                       |
 | ------------------------------- | ------------------------------------------- |
@@ -5689,18 +5768,22 @@ Templates** and selects **Create Template**.
 | **Vehicle**                     | Engine 1                                    |
 | **Starts at**                   | 07:00                                       |
 | **Ends at**                     | 07:00 (next day)                            |
-| **Total hours on duty**         | 24                                          |
 | **Smallest crew that can run**  | 4                                           |
 | **Crew Positions**              | 1 Officer, 1 Driver/Operator, 2 Firefighter |
 
-He saves it. The template is now in the list and can be reused for any
-24-hour shift at Station 1.
+Under the two times the form reads _"7:00 AM to 7:00 AM — 24 hours, a full
+day."_ It works the length out from the times, so there is no hours box to
+fill in. (**Total hours on duty** appears only when you tick **This shift runs
+longer than the times above**, for a 48-hour tour.)
+
+He selects **Create Template**. The template is now in the list and can be
+reused for any 24-hour shift at Station 1.
 
 ---
 
 ### Part 2: Generating the April Schedule
 
-Next he opens **Shift Planning → Patterns** and starts a new pattern. He
+Next he opens **Shift Planning → Patterns** and selects **New Pattern**. He
 chooses **Manual Setup** and fills in:
 
 | Field                | Value                                |
@@ -5746,17 +5829,20 @@ Because the members already belong to platoons, each generated shift is
 already staffed with its platoon. Anyone on approved time off or leave that
 day is left off, and their seat stays open.
 
-Every member is placed in a **Firefighter** seat. So Capt. Reilly opens the
-first A Platoon shift (April 1) from the calendar and changes positions on the
-crew list:
+Each member is placed in the first seat they are cleared for. So Lt. Davis,
+who is cleared for the officer's seat, is in **Officer**, and a firefighter
+who is not cleared to drive is in a **Firefighter** seat. A member who cannot
+be seated is left off, and the message after generating names them and says
+why.
 
-1. **Lt. Davis** to **Officer**.
-2. **FF Carter** to **Driver/Operator**.
-3. FF Nguyen and FF Patel stay as **Firefighter**.
+Capt. Reilly opens the first A Platoon shift (April 1) from the calendar to
+check it. To move someone, he selects the pencil beside their position on the
+crew list.
 
-He does the same on the other shifts. The **Readiness** line shows **4 of 4
-positions filled**. If a seat were empty it would read, for example, **3 of 4
-positions filled — running short**.
+The **Crew** box at the top reads **4 assigned / 4 positions**. If a seat
+were empty it would read **3 assigned / 4 positions**, and the **Crew Board**
+heading would show **1 open**. (The **Readiness** line, with _"4 of 4
+positions filled"_, appears on the day of the shift, not before it.)
 
 To fill an empty seat, he uses **Assign someone** on that seat.
 
@@ -5925,6 +6011,9 @@ have moved, been renamed or work differently.
 
 ### Timing work you do before check-in opens
 
+<!-- video: 8gj-pre-shift-work-vertical.mp4 -->
+<!-- /video -->
+
 Vehicle check-in opens two hours before a shift. A member who does the
 equipment check the afternoon before a 04:00 start used to have no way to record
 that hour. Now they can, without stretching their shift attendance back over the
@@ -5933,9 +6022,10 @@ night in between.
 **As a member**
 
 1. Scan the vehicle's QR code or tap its NFC tag while check-in is still closed.
-2. The check-in page asks **Doing pre-shift work?** and lists your rostered
-   shifts starting in the next 48 hours (the scanned vehicle's shift first).
-   Pick the shift this work is for and choose **Start pre-shift work**.
+2. Under the disabled **Check In** button, choose **Doing pre-shift work?**.
+   It asks **Which shift is this work for?** and lists your rostered shifts
+   starting in the next 48 hours (the scanned vehicle's shift first). Pick
+   one and choose **Start pre-shift work**.
 3. When you finish, scan the vehicle again (or choose **End pre-shift work**).
    Checking in to the shift also ends a session still running. A session left
    open for more than 24 hours needs an officer to enter when it ended.
@@ -5943,7 +6033,9 @@ night in between.
 **Nothing counts until an officer approves it.** The shift officer, or anyone
 with `scheduling.manage`, approves, adjusts or rejects the time from the
 close-out wizard, the shift panel, or the **Pre-shift time awaiting review**
-queue on Shift Close-Out. An officer cannot approve their own time. A shift can
+queue on Shift Close-Out. A shift officer cannot approve their own time; it
+waits for someone with `scheduling.manage`, who may approve anyone's, their
+own included. A shift can
 be finalized with sessions still waiting; approving one afterwards updates the
 shift's total hours.
 
@@ -5960,7 +6052,7 @@ Off stops new sessions; running ones can still be ended and reviewed.
 A department moving off another scheduling system can bring its history in
 rather than starting from zero. It needs `scheduling.manage`.
 
-1. Go to **Administration → Scheduling → After the shift → Shift History
+1. Go to **Administration → Scheduling → Close-Out & History → Shift History
    Import** (`/scheduling/admin/history-import`).
 2. Download the CSV template (one row per member per shift), fill it in, choose
    the **time zone** the times were written in (it defaults to the department's)
@@ -5972,11 +6064,14 @@ rather than starting from zero. It needs `scheduling.manage`.
    unexpected error occurred")_.
 3. Open the draft and work through its tabs. Each issue links to the tab that
    settles it: **Members** (map to an existing member, or create a former member
-   as an **archived** former member with no password and no email (they stay off the current roster; the Members list opens on **All Current**, and **Archived** or **All Statuses** still show them) — a bulk create handles names
+   as an **archived** former member with no password, who is sent no email;
+   the record keeps the file's email address when it has one. They stay off the current roster; the Members list opens on **All Current**, and **Archived** or **All Statuses** still show them. A bulk create handles names
    nobody matches), **Units** (your own apparatus, another agency's unit, or add
    a new outside unit — names must match exactly, so `A106` is not `A106E`),
-   **Positions**, **Shifts** (the shifts the import proposes, each with a
-   confidence score), joined entries and duplicates, and **Rows** (edit, revert
+   **Positions**, **Shifts** (the shifts the import proposes; a member's entry
+   joined to a shift on anything short of a full match shows its score, such
+   as **85% match**, with **Same shift** and **Keep separate**), joined entries
+   and duplicates, and **Rows** (edit, revert
    or exclude any row).
    _Added 2026-11-10, date added 2026-11-21._ A row flagged for **overlapping
    times** shows its date, start and end as boxes right in the **Date** and
@@ -5988,7 +6083,9 @@ rather than starting from zero. It needs `scheduling.manage`.
    the file's value. Only the fields your column mapping reads are offered (a
    file with a date column but no time columns gets the date alone). An
    excluded row keeps its plain text.
-4. Choose **Commit**. The dialog says plainly that a commit **cannot be undone**.
+4. Choose **Commit import**. The dialog says plainly that the commit **cannot
+   be undone as a batch**; each shift it adds is corrected one at a time like
+   any other.
    The exception _(2026-11-19)_: batches sent here by a **Historical Data
    Import** can be undone together from that import's page, with **Undo this
    step** under its shift hours step. See

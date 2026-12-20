@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DW",
+  "title": "When the Only Captain Wrote the Review",
+  "callout": "Evaluation → Steps → Assign",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your only Captain wrote this review, and an evaluator never approves their own. So who signs the Captain approval?",
+      "caption": "The evaluator can't approve their own"
+    },
+    {
+      "id": "steps",
+      "say": "As an evaluations manager, open the evaluation. Under Steps, the approval still waiting has an Assign button. Tap it.",
+      "caption": "Steps → Assign"
+    },
+    {
+      "id": "dialog",
+      "say": "Whoever you name is the only one who can complete this step, in place of the position's holders.",
+      "caption": "Named person replaces the position"
+    },
+    {
+      "id": "list",
+      "say": "The member and the evaluator can't be named. Nor can Ruth, who signed the Lieutenant approval.",
+      "caption": "Member, evaluator, other approvers left out"
+    },
+    {
+      "id": "assign",
+      "say": "Under Completed by, choose Marcus, then tap the Assign button, and confirm it's you with your password.",
+      "caption": "Completed by → Assign → Confirm it's you"
+    },
+    {
+      "id": "done",
+      "say": "The step reads Assigned to Marcus Bell. The step is already open, so he's emailed now, and the change goes in the audit log.",
+      "caption": "Assigned to Marcus Bell"
+    },
+    {
+      "id": "back",
+      "say": "To hand it back, tap Change, choose No one named, and tap Hand back.",
+      "caption": "Change → No one named → Hand back"
+    }
+  ]
+}

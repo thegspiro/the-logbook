@@ -1,0 +1,47 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — PROSPECTIVE MEMBERS PIPELINE",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 4",
+  "title": "Follow-up Forms and Next Steps",
+  "callout": "Applicants confirm their own details",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "stage",
+      "section": "A follow-up form stage",
+      "say": "A Follow-up Form stage sends the applicant a form to complete. In Pipeline Settings, add a stage, choose Follow-up Form, and pick a published form. By default, submitting it advances the applicant. Untick that for a stage you want a coordinator to close by hand."
+    },
+    {
+      "id": "saved",
+      "say": "The stage joins the pipeline. Every applicant who reaches it is emailed a personal link that needs no sign-in."
+    },
+    {
+      "id": "form",
+      "section": "What the applicant sees",
+      "say": "The form opens pre-filled with what you already have on file. Morgan's phone number has changed, so Morgan corrects it."
+    },
+    {
+      "id": "submit",
+      "say": "Answers save as they go, and a changed answer updates the applicant's record when they submit."
+    },
+    {
+      "id": "answers",
+      "section": "On the Interview page",
+      "say": "The answers are waiting on the applicant's Interview page, so the panel has them in front of them before they sit down."
+    },
+    {
+      "id": "status",
+      "section": "Your next step",
+      "say": "And each applicant's own status page names the next meeting they should attend: the date in your department's time zone, where it is, a calendar download, and directions. If they miss it, the card moves on to the next one."
+    }
+  ]
+}

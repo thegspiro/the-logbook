@@ -3749,6 +3749,18 @@ tbody tr:last-child {
 }
 .app-toast {
   max-width: 100% !important;
+  /* An error notice stays until it is closed, and some list every seat or
+     member a run skipped, so a notice is capped at the screen below the
+     toaster's offset and scrolls inside it, with its close button pinned at
+     the top (AppToast). The cap is on the notice itself: the toaster is a
+     fixed box that never scrolls. `safe center` keeps a tall message's top
+     reachable — plain center would push it above the scroll origin, the
+     trap Pitfall #21 describes for dialogs — and flex-start is the fallback
+     where `safe` is not supported. */
+  max-height: calc(100dvh - 1rem - env(safe-area-inset-top)) !important;
+  overflow-y: auto;
+  align-items: flex-start !important;
+  align-items: safe center !important;
   overflow-wrap: anywhere;
   color: var(--text-primary) !important;
   border: 1px solid var(--surface-border) !important;
@@ -3782,5 +3794,11 @@ tbody tr:last-child {
 
   .app-toaster > div {
     max-width: 100% !important;
+  }
+
+  .app-toast {
+    max-height: calc(
+      100dvh - var(--mobile-header-height) - env(safe-area-inset-top) - var(--bottom-nav-height, 0px) - 1rem
+    ) !important;
   }
 }

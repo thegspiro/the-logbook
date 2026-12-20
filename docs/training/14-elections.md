@@ -58,6 +58,12 @@ vote can happen at a meeting, by email, or both.
 
 ## Elections Overview
 
+<!-- video: 04-chief-05-elections.mp4 -->
+<!-- /video -->
+
+<!-- video: 07-secretary-07-elections.mp4 -->
+<!-- /video -->
+
 **Where to find it:** **Governance → Elections**.
 
 **Turning it on:** Elections is an opt-in module. An administrator turns it on
@@ -95,14 +101,18 @@ two pages are for managers only. To reach **Election Settings**, select
 
 ### An election's page: the header, the Overview and the sections _(2026-11-15)_
 
+<!-- video: 8fd-an-elections-page-vertical.mp4 -->
+<!-- /video -->
+
 On a tablet or computer, every election's page opens with a **header** that
 shows:
 
-- the **stages** — Draft, Nominations, Voting Open, Closed — with the current
-  one marked;
+- the **stages** — Draft, Voting Open, Closed — with the current one marked
+  (**Nominations** appears between Draft and Voting Open only while the
+  election is taking nominations);
 - when voting opens or closes, and the time left;
-- **Turnout**, when it is available (members do not see it while voting is
-  open);
+- **Turnout**, when it is available (while voting is open, members see it
+  only if the election shows results as votes come in);
 - the **Winner** rule (it is no longer repeated in the details card);
 - the button that moves the election to its next stage, beside the status
   badge: **Open Election**, **Close Nominations**, **Close Election**, or
@@ -110,8 +120,8 @@ shows:
 - for managers, links to the page's **sections**.
 
 The election's own address opens the **Overview**: the details card with
-every other control, the runoff chain, publishing, live turnout and the
-paper-ballot batches. Each section has its own address, ending in its name —
+every other control, the runoff chain, publishing, the **Live Turnout**
+button and, once any have been entered, the paper-ballot batches. Each section has its own address, ending in its name —
 for example `/elections/<id>/results` — so you can send a fellow officer, or
 the membership after the vote, a link straight to it. The browser's Back
 button steps back through the sections you opened. Old links ending in
@@ -140,6 +150,9 @@ managers land on the Overview, and members' Overview includes the results. A lin
 the **Results** section shows the results alone.
 
 ### On a phone, at the meeting _(2026-11-16)_
+
+<!-- video: 8dj-voting-on-a-phone-vertical.mp4 -->
+<!-- /video -->
 
 On a phone, the **Overview** for an officer who can manage elections is a
 dashboard for the meeting room. Setting an election up stays a tablet or
@@ -171,6 +184,12 @@ member sees, look the same on a phone as before.
 ---
 
 ## Creating an Election
+
+<!-- video: 12-elections-01-setup.mp4 -->
+<!-- /video -->
+
+<!-- video: 8e-election-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can manage elections.
 
@@ -234,6 +253,9 @@ the dates it fills clear their own error messages.
 
 ### How is the Winner Determined?
 
+<!-- video: 12j-voting-method-vertical.mp4 -->
+<!-- /video -->
+
 This one menu sets both the **voting method** (how people vote) and the
 **winning rule** (what it takes to win).
 
@@ -294,6 +316,9 @@ The election's details card shows what you chose:
 ---
 
 ## Configuring Ballot Items
+
+<!-- video: 12-elections-02-ballot.mp4 -->
+<!-- /video -->
 
 A ballot item is one question or race on the ballot. You build them
 in the **Ballot** section of a draft election.
@@ -372,11 +397,7 @@ so the item's own rule (…) will be removed." **Switch and remove it**
 changes the type and clears the rule in one save; **Keep Approve / Deny**
 leaves the item as it was.
 
-> **Screenshot needed** — A ranked-choice election's **Ballot** section, one
-> **Candidate Selection** card expanded: the note "Decided by instant runoff:
-> the candidate holding a majority of the ballots still counted wins, so this
-> race cannot set its own victory condition." where **Override election
-> default** would be. Save as `images/14-41-ranked-race-no-override.png`.
+![The Ballot section of a ranked-choice election with the Fire Chief race expanded: under Approval Rules the note that the race is decided by instant runoff and cannot set its own victory condition, where Override election default would be](./images/14-41-ranked-race-no-override.png)
 
 **A question turned into a race needs a position** _(2026-12-16)_. On an
 election with positions, a **Candidate Selection** card has a **Position**
@@ -386,11 +407,7 @@ this race fills." The picker leaves out positions another item already
 takes: by its **Position**, or by its title when it is a race with no
 position.
 
-> **Screenshot needed** — A draft election with positions, **Ballot**
-> section: a **Candidate Selection** card expanded with its **Position**
-> picker on **Select position...** and the hint "Candidates are nominated for
-> a position. Pick the one this race fills." beneath it. Save as
-> `images/14-42-race-position-picker.png`.
+![A draft election's Ballot section with a Candidate Selection item expanded: its Position picker on Select position... and, beneath it, Candidates are nominated for a position. Pick the one this race fills.](./images/14-42-race-position-picker.png)
 
 **How the ballot saves** _(2026-12-16)_. Each change on the **Ballot**
 section is saved as you make it, one save at a time and in the order you made
@@ -510,6 +527,12 @@ to one you have already set up.
 ---
 
 ## The Nomination Phase
+
+<!-- video: 12-elections-09-nominations.mp4 -->
+<!-- /video -->
+
+<!-- video: 12m-accept-nomination-vertical.mp4 -->
+<!-- /video -->
 
 > **Note.** This needs the **Nomination phase** feature, which is on unless an
 > officer turns it off in Election Settings.
@@ -654,6 +677,12 @@ add or remove one.
 
 ## Voter Eligibility & Overrides
 
+<!-- video: 12-elections-03-voters.mp4 -->
+<!-- /video -->
+
+<!-- video: 12a-why-cant-vote-vertical.mp4 -->
+<!-- /video -->
+
 By default, every active member may vote. You can narrow that:
 
 - **By membership group**, on each ballot item, with **Who Can Vote**.
@@ -717,6 +746,9 @@ item either, until an officer sets their class.
 
 ### Voter Rules by Member Type _(2026-11-13)_
 
+<!-- video: 8eb-voter-rules-by-member-type-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage elections.
 
 Each election carries its own voter rules. They decide who gets a ballot, who
@@ -745,8 +777,18 @@ certain meeting types.
 - **Administrative and social members must meet two rows**: their status row
   and their class row. Before 2026-11-13 their class decided alone.
 - **A tier row not set yet** reads _"Not set yet, so these members are judged
-  by the (status) row"_. It follows the status the tier's **Counts as** names.
-  Change anything on it to give the tier its own rules.
+  by the (status) row"_. It follows the status the tier's **Counts as** names,
+  and since 2026-12-19 it shows that row's rules. Change anything on it to give
+  the tier its own rules, starting from those; before 2026-12-19 a first change
+  started from a blank row and could drop the status row's wait.
+- **May vote set to No** hides the rest of the row: a type that may not vote
+  has no waiting period or attendance to meet.
+- **Counted from** starts at **Joining the department** when you add a waiting
+  period.
+- **The election's own Eligibility section** _(2026-12-19)_ lists the same rows,
+  in the same order and with your tiers' names, as Election Settings. Before
+  that it listed only the types the election's rules already named, so a tier
+  added later had no row there and the "Not set yet" note never appeared.
 
 **Where they come from.** A new election copies the rules for its **Kind of
 vote** from
@@ -864,6 +906,9 @@ in the audit log.
 
 #### What a member sees on their own profile _(2026-12-15)_
 
+<!-- video: 8cv-elections-on-your-profile-vertical.mp4 -->
+<!-- /video -->
+
 Every member sees an **Election eligibility** card on their own profile while
 the Elections module is on. Nobody sees it on someone else's profile. It
 answers "could I usually vote?" from the rules under
@@ -892,11 +937,7 @@ still change the answer. A secretary looking at their own profile sees both
 this card and the **Voting eligibility** card, and saving an override there
 refreshes this one.
 
-> **Screenshot needed** — A member's own profile, **Election eligibility**
-> card: Member type and Since, **Regular business meeting** marked
-> **Eligible** with its attendance line and **Positions you can vote on**, and
-> **Bylaws amendment** marked **Not eligible**. Save as
-> `images/14-40-my-election-eligibility.png`.
+![The Election eligibility card on a member's own profile: Member type and Since, Regular business meeting marked Eligible with its attendance line and Positions you can vote on, and Bylaws amendment marked Not eligible](./images/14-40-my-election-eligibility.png)
 
 ### Voter Overrides
 
@@ -939,6 +980,9 @@ eligible total and turnout.
 ---
 
 ## The Pre-Meeting Package
+
+<!-- video: 12k-pre-meeting-package-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can manage elections.
 
@@ -1000,6 +1044,9 @@ recorded in the audit log.
 ---
 
 ## Opening an Election
+
+<!-- video: 12-elections-03-voters.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can manage elections.
 
@@ -1185,6 +1232,12 @@ the ballots, hand them out, then enter the totals under
 
 ## Reminders & Lifecycle Automation
 
+<!-- video: 12-elections-11-automation.mp4 -->
+<!-- /video -->
+
+<!-- video: 12n-runs-itself-vertical.mp4 -->
+<!-- /video -->
+
 > **Note.** Reminders need the **Non-voter reminders** feature. Scheduled
 > opening needs the **Scheduled opening** feature. Both are on unless an
 > officer turns them off.
@@ -1227,6 +1280,9 @@ The page shows **Reminder sent** with the time.
 ---
 
 ## Casting Votes
+
+<!-- video: 12-elections-04-voting.mp4 -->
+<!-- /video -->
 
 ### In the App
 
@@ -1331,6 +1387,9 @@ Safari on an iPhone or iPad. That is fixed; the link was never used up by it.
 
 ## Paper Ballots & Attestation
 
+<!-- video: 12-elections-10-paper.mp4 -->
+<!-- /video -->
+
 > **Note.** This needs the **Paper-ballot entry** feature, which is on unless
 > an officer turns it off.
 
@@ -1380,12 +1439,7 @@ threshold, and one-choice, one-seat races, still work without it. Before, a
 missing count was estimated from the largest tally, which made a bar easier
 to clear than the room had made it.
 
-> **Screenshot needed** — **Record Paper Ballots** on an **Approval Voting**
-> election whose race is decided by **Majority Required (>50%)**: counts
-> entered, **Physical ballots in this stack** blank, and the refusal "(race)
-> is decided by a share of ballots cast: enter the number of physical
-> ballots in this stack" shown in the dialog. Save as
-> `images/14-43-paper-ballot-count-required.png`.
+![Record Paper Ballots on an approval-voting race decided by a majority: a count beside each candidate, Physical ballots in this stack left blank, and the refusal that the race is decided by a share of ballots cast, so the number of physical ballots in the stack must be entered](./images/14-43-paper-ballot-count-required.png)
 
 **An Approve / Deny item's answers must fit the stack** _(2026-12-16)_. One
 sheet answers a motion once, so a motion's Approve and Deny together cannot be
@@ -1445,6 +1499,9 @@ counted as one).
 ![Record Paper Ballots refusing a 24-ballot tally for Captain when only 8 members are eligible to vote in that race, with the override checkbox it offers instead](./images/19-27-paper-ballot-over-roster.png)
 
 ### Officer Attestation
+
+<!-- video: 12l-paper-attest-vertical.mp4 -->
+<!-- /video -->
 
 Unless you change it, **2 officers other than the recorder** must confirm each
 batch before its votes count. You can set 0 to 3 in **Election Settings →
@@ -1507,10 +1564,16 @@ can confirm it any more.
 
 ## Proxy Voting
 
+<!-- video: 12-elections-05-proxy-monitor.mp4 -->
+<!-- /video -->
+
 A proxy lets one member vote for another who cannot attend. An officer turns
 it on in **Election Settings → Proxy Voting** first.
 
 ### Authorizing a Proxy
+
+<!-- video: 12e-proxy-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can manage elections.
 
@@ -1588,6 +1651,9 @@ an **anonymous** election it is allowed only if the absent member agrees:
 
 ## Monitoring & Results
 
+<!-- video: 12-elections-06-results.mp4 -->
+<!-- /video -->
+
 ### While Voting Is Open
 
 - **Officers** who can manage elections see how many votes have been cast and
@@ -1618,6 +1684,12 @@ you can make full screen and project in the room:
   results reported as not met.
 
 ### Closing an Election
+
+<!-- video: 12c-closed-early-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 12h-no-reopen-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can manage elections.
 
@@ -1745,6 +1817,12 @@ election, nothing links a vote to a member.
 
 ## Tie Handling
 
+<!-- video: 12o-tie-rule-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 12-elections-12-ties.mp4 -->
+<!-- /video -->
+
 Each election has a **tie rule**, set under **If the Top Candidates Tie** when
 you create it:
 
@@ -1802,18 +1880,15 @@ beside the notice that the results were not valid.
 **A tied motion fails** _(2026-12-16)_. Under **Declare all tied candidates
 winners**, an Approve or Deny item that ties (5 to 5, say) has no winner: the
 results read _"Tie for (item) — the motion fails; a tied question does not
-carry."_, the emailed report and certified PDF print **Motion failed**, and a
-membership vote marks the applicant not elected. The same goes for a motion
+carry."_, the emailed report prints **Motion failed**, the certified PDF prints
+a tie notice saying the motion fails, and a membership vote marks the applicant
+not elected. The same goes for a motion
 whose own bar is 50% or less, where Approve and Deny could both clear it on an
 even split. Candidate races still seat co-winners. Before, both Approve and
 Deny were marked winners, the report said **Motion passed** and the applicant
 was marked elected.
 
-> **Screenshot needed** — A closed election's **Results** with a motion tied
-> 5 to 5 under **Declare all tied candidates winners**: the banner "Tie for
-> (item) — the motion fails; a tied question does not carry." and neither
-> Approve nor Deny marked as winner. Save as
-> `images/14-44-tied-motion-fails.png`.
+![A closed election's results with a motion tied five votes to five: the notice that the motion fails because a tied question does not carry, and Approve and Deny each marked Tied with neither marked the winner](./images/14-44-tied-motion-fails.png)
 
 > **Check it yourself (ELEC2-40, partly built):** under **Hold a runoff
 > round**, **Revote at the meeting** or **Chair decides per bylaws**, a tied
@@ -1831,6 +1906,9 @@ was marked elected.
 ---
 
 ## Write-In Consolidation
+
+<!-- video: 12p-merge-write-ins-vertical.mp4 -->
+<!-- /video -->
 
 Write-in votes arrive spelled however the voter typed them. "J. Smith", "John
 Smith" and "Jon Smith" count as three people. After voting, and before you
@@ -1880,6 +1958,12 @@ one ballot in its order; it used to fall apart into single rankings.
 
 ## Runoff Elections
 
+<!-- video: 12-elections-07-runoffs.mp4 -->
+<!-- /video -->
+
+<!-- video: 12f-runoffs-vertical.mp4 -->
+<!-- /video -->
+
 When **Enable Automatic Runoffs** is on and nobody meets the winning rule at
 close (including an early close):
 
@@ -1923,10 +2007,16 @@ close (including an early close):
 
 ## Vote Integrity & Forensics
 
+<!-- video: 12-elections-08-auditing.mp4 -->
+<!-- /video -->
+
 Elections include safeguards that let you prove the result was not tampered
 with.
 
 ### Vote Receipt Verification
+
+<!-- video: 12d-vote-receipt-vertical.mp4 -->
+<!-- /video -->
 
 Each vote gets a **receipt**, shown when the voter submits. A receipt:
 
@@ -1972,6 +2062,9 @@ IT manager added in front needs the same change.
 
 ### Integrity & Audit
 
+<!-- video: 12i-disputed-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage elections.
 
 Open the election's **Integrity & Audit** section _(2026-11-15; it was the
@@ -2013,6 +2106,12 @@ links to it:
 ---
 
 ## The Certified Results Package
+
+<!-- video: 12-elections-11-automation.mp4 -->
+<!-- /video -->
+
+<!-- video: 12q-certified-results-vertical.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can manage elections.
 
@@ -2068,6 +2167,9 @@ _(2026-11-15; it was a gear button)_. Election Settings has six sections.
 | **Max Proxies Per Person** | 1       | How many members one person can vote for, from 1 to 10      |
 
 ### Voter Eligibility _(2026-10-29)_
+
+<!-- video: 8gh-default-voter-rules-vertical.mp4 -->
+<!-- /video -->
 
 The department's default voter rules. Each new election copies them when it
 is created, and can change its own copy until voting opens. Changing them here
@@ -2142,6 +2244,9 @@ anonymous elections — a privacy promise, not a convenience.
 
 ### Defaults
 
+<!-- video: 12g-quorum-vertical.mp4 -->
+<!-- /video -->
+
 Where the **Create Election** form starts. An officer can still change any of
 these for one election, and elections already created are not affected.
 
@@ -2157,6 +2262,9 @@ quorum, the form shows it as a line, **Quorum: 51% of eligible voters must
 vote**, and the new election takes it.
 
 ### Test Ballot
+
+<!-- video: 12b-test-ballots-vertical.mp4 -->
+<!-- /video -->
 
 Choose a draft election and select **Send Test Ballot** to preview voting. See
 [Opening an Election](#opening-an-election).
@@ -2208,6 +2316,9 @@ read-only, so the record of who was checked in can still be read.
 
 ### The Meeting Attendance page _(2026-11-13)_
 
+<!-- video: 8ef-meeting-attendance-page-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage elections.
 
 **Where to find it:** **Meeting Attendance** in the Elections pages row, or
@@ -2239,12 +2350,20 @@ the ballot send acts on. Select **Meetings** on a row to list the meetings
 behind the count, newest first: how each one counted (**Attended**,
 **Absent**, **Excused** or **On leave**), the check-in time, who recorded it,
 and where the record came from (**Entered on the meeting**, **Event
-check-in**, **Event RSVP**, **Waiver granted** or **Waiver request
-approved**). Records made before 2026-11-13 have no check-in time or
-recorder.
+check-in**, **Event RSVP**, **Waiver granted**, **Waiver request
+approved** or **Historical Data Import**). Records made before 2026-11-13 have
+no check-in time or recorder.
 
 Excused meetings and meetings during a leave of absence are not counted
 against a member, and meetings before a member joined are left out.
+
+- **Joined** means the start of the member's current period of membership:
+  a member who left and rejoined is counted from the rejoining.
+- **Excused** is a meeting with a waiver. A member who answered an event's
+  RSVP as not going, with no waiver, shows **Absent**.
+- **A waiver on a meeting the member attended** counts it as **Attended**.
+- **Not applicable** under **Attended** means no meeting in the period counts
+  for that member.
 
 _(2026-11-13)_ The **Voting** column on **Minutes → Attendance**, and its two
 voting tiles, now judge each member by the **Regular business meeting** rules

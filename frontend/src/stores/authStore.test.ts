@@ -45,6 +45,20 @@ vi.mock('../services/apiClient', () => ({
   clearTempAccessToken: (...args: unknown[]) => mockClearTempAccessToken(...args) as unknown,
 }));
 
+const mockToastRemove = vi.fn();
+
+vi.mock('react-hot-toast', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-hot-toast')>();
+  return {
+    ...actual,
+    toast: Object.assign(actual.toast, {
+      remove: (...args: unknown[]) => {
+        mockToastRemove(...args);
+      },
+    }),
+  };
+});
+
 // ---- Import store AFTER mocks are in place ----
 import { lockedUntilFor, markSignInPending, useAuthStore } from './authStore';
 import { useSchedulingStore } from '../modules/scheduling/store/schedulingStore';
@@ -429,6 +443,20 @@ describe('authStore', () => {
       expect(getState().isAuthenticated).toBe(false);
     });
 
+    it('removes open notices, which can name other members, before the next member signs in', async () => {
+      // An error notice stays until it is closed, and the toaster outlives the
+      // session: a failed election package's recipients would otherwise be on
+      // screen for whoever sits down next at a shared station computer.
+      useAuthStore.setState({ user: fakeUser, isAuthenticated: true });
+      mockToastRemove.mockClear();
+
+      await act(async () => {
+        await getState().endSessionLocally();
+      });
+
+      expect(mockToastRemove).toHaveBeenCalledWith();
+    });
+
     it('drops the unread badge, which belongs to the member signing out', async () => {
       // On a shared station device the next member otherwise sees this one's
       // count until their first poll answers, and for good if it fails.
@@ -644,6 +672,58 @@ describe('authStore', () => {
       expect(state.user).not.toBeNull();
       expect(state.user?.id).toBe('u1');
       expect(state.isLoading).toBe(false);
+    });
+
+    it('keeps open notices when it refreshes the member already signed in', async () => {
+      // loadUser also runs after a profile save: the error that save raised
+      // must still be on screen afterwards.
+      localStorage.setItem('has_session', '1');
+      localStorage.setItem('device_member_id', 'u1');
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      await act(async () => {
+        await getState().loadUser();
+      });
+      mockToastRemove.mockClear();
+
+      await act(async () => {
+        await getState().loadUser();
+      });
+
+      expect(mockToastRemove).not.toHaveBeenCalled();
+    });
+
+    it('removes open notices when another tab signed in as someone else', async () => {
+      // The other tab rewrites the device record before this tab refreshes,
+      // so the record already names the new member: only this tab knows its
+      // notices were raised for the previous one.
+      localStorage.setItem('has_session', '1');
+      localStorage.setItem('device_member_id', 'someone-else');
+      mockGetCurrentUser.mockResolvedValue({ ...fakeUser, id: 'someone-else' });
+      await act(async () => {
+        await getState().loadUser();
+      });
+      localStorage.setItem('device_member_id', 'u1');
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      mockToastRemove.mockClear();
+
+      await act(async () => {
+        await getState().loadUser();
+      });
+
+      expect(mockToastRemove).toHaveBeenCalledWith();
+    });
+
+    it('removes open notices when a different member is now signed in', async () => {
+      localStorage.setItem('has_session', '1');
+      localStorage.setItem('device_member_id', 'someone-else');
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      mockToastRemove.mockClear();
+
+      await act(async () => {
+        await getState().loadUser();
+      });
+
+      expect(mockToastRemove).toHaveBeenCalledWith();
     });
 
     it('migrates legacy access_token to has_session flag', async () => {

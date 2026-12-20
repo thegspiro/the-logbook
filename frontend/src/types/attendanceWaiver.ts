@@ -33,7 +33,7 @@ export interface AttendanceWaiverPolicy {
   approver_position_ids: string[];
   /** Positions emailed each final decision; never shown the reason. */
   cc_position_ids: string[];
-  /** Decides the Chief's own request when the President's office is vacant. */
+  /** Decides the Chief's own request when the President's office is vacant, and the President's when the Chief's is. */
   chief_alternate_user_id: string | null;
 }
 

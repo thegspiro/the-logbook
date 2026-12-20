@@ -19,6 +19,7 @@ Events": link donations to pledges). Pinned here:
 import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -83,6 +84,7 @@ class TestPledgeStatusAfter:
             "organization_id": uuid.uuid4(),
             "pledge_id": uuid.uuid4(),
             "donor_id": uuid.uuid4(),
+            "donor": None,
             "amount": Decimal("10"),
             "donation_date": now,
             "payment_method": "cash",
@@ -90,8 +92,9 @@ class TestPledgeStatusAfter:
             "created_at": now,
             "updated_at": now,
         }
-        assert present_donation(row, can_see_identity=False).pledge_id is None
-        assert present_donation(row, can_see_identity=True).pledge_id is not None
+        gift = SimpleNamespace(**row)
+        assert present_donation(gift, can_see_identity=False).pledge_id is None
+        assert present_donation(gift, can_see_identity=True).pledge_id is not None
 
 
 # ============================================

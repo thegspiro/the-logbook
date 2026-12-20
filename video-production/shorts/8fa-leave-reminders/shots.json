@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FA",
+  "title": "When a Leave Is Ending",
+  "callout": "Members Settings → Leave of Absence",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member on leave is reminded before it ends. In Members Settings, under Leave of Absence, choose how many days ahead. Set it to ten.",
+      "caption": "Remind the member 10 days ahead"
+    },
+    {
+      "id": "copy",
+      "say": "Copy the officers who manage leave is on, so they hear the same day.",
+      "caption": "Copy the officers who manage leave"
+    },
+    {
+      "id": "email",
+      "say": "The member's email says when their training requirements apply again, under the department's rule.",
+      "caption": "When training applies again"
+    },
+    {
+      "id": "digest",
+      "say": "Once a month, officers also get a list of leaves with no end date that began six or more months ago.",
+      "caption": "Open-ended leaves, once a month"
+    },
+    {
+      "id": "requests",
+      "say": "To take requests, turn on Members may ask for leave, and choose who decides.",
+      "caption": "Members may ask for leave"
+    },
+    {
+      "id": "ask",
+      "say": "A member opens Leave Requests, picks the kind and the dates, and taps the Send request button.",
+      "caption": "Leave Requests → Ask for leave"
+    },
+    {
+      "id": "sent",
+      "say": "The approvers are emailed, and the request stays Pending until they decide.",
+      "caption": "Pending until the approvers decide"
+    }
+  ]
+}

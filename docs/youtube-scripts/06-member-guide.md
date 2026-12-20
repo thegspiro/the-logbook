@@ -995,6 +995,11 @@ board switched on under Members Settings → Hours Board and at least one list
 open to **Every member**; an ordinary member does not see **Leadership only**
 lists. See guide 01, "Hours Board".]**
 
+**[PRODUCTION NOTE — 2026-12-18. Recorded as `6-member-09-hours-board` as an
+ordinary member, with an All Members and a Firefighters list open to every
+member and an Officers list kept to leadership, which the member does not see.
+The board in the video is ranked by **Total hours** with medals.]**
+
 ### VOTING IN ELECTIONS (18:30 – 19:30)
 
 **[SCREEN: Navigate to Elections. Show an active election.]**
@@ -1339,6 +1344,11 @@ to be staged. Never film a real member's queued report.]**
 > elevated `users.view` or `members.manage` permission. If Scanner is absent,
 > that is a permission boundary, not a broken menu."
 
+**[PRODUCTION NOTE — 2026-12-18. Not filmed separately: the same boundary is
+`03-admin-11-scanner` ("Directory and Scanner Are Different Permissions"),
+which shows a Members-view position with no Scanner in the menu, then Scan
+Member ID appearing once Users view is added. Link that video here.]**
+
 ### Add to “YOUR PRIVACY CHOICES & YOUR DATA”
 
 **[SCREEN: personal export summary; do not expose evaluation text.]**
@@ -1426,6 +1436,11 @@ capture is current. Narrate this beat over it.
 > answer and continue** saves that answer for good and shows the next. When
 > you're done, **Submit answers**."
 
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`6-member-10-knowledge-tests`).
+The last question of a scenario also needs **Lock answer and continue** before
+**Submit answers**; an unlocked one is not saved, and the page says
+"Unconfirmed scenario answers are not saved".]**
+
 **[SCREEN: Back on the list: one card reading **Awaiting officer review**,
 another reading **Retake cooldown** with "Next eligible:".]**
 
@@ -1465,3 +1480,12 @@ Member position carries `finance.request`. Approval is all this release
 handles: paying the member back is a later step that is not built yet, so do
 not narrate how or when the money comes back. Re-time Chapters 4 and 7 and the
 clip table.]**
+
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`6-member-11-reimbursement`).
+Three things differ from the beats above. The yellow "Its approvers will be
+told:" box appears only when a limit is set to warn rather than block; what
+the type still needs is a separate box headed "Before this can be submitted:"
+("Attach Course outline."). **Attach a file** stays disabled until **What it
+is** names the document, so the recording chooses it first. And the menu reads
+**My Reimbursement Requests** only for a member without `finance.view`; a
+treasurer sees **Reimbursement Requests**.]**
