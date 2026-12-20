@@ -1974,7 +1974,10 @@ class ShiftEvaluationService:
     async def outstanding_entries(
         self, organization_id: UUID | str, limit: int = 200
     ) -> list[tuple[ExternalShiftHours, str, str]]:
-        """Counted outside shifts still waiting on an evaluation, newest first.
+        """Outside shifts still waiting on an evaluation, newest first.
+
+        Pending shifts are included as well as counted ones, so one can be
+        evaluated before it is approved; a rejected shift is left out.
 
         Each with its status and the scope to open first.
         """
