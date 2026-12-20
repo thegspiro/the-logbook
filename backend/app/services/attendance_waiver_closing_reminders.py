@@ -102,6 +102,13 @@ STAGE_ESCALATION = "escalation"
 # stands, rather than once per change; one withdrawn inside it is never told.
 SETTLE = timedelta(minutes=5)
 
+# How close to closing a request may settle and still be left to
+# ``escalate_settled``. It runs once a minute, so a request settling less than
+# a tick before it closes would settle after the last tick that could tell
+# anyone; two ticks leave room for one that starts late. Inside that margin it
+# is told when filed, as one closing before it settles is.
+SETTLE_MARGIN = timedelta(minutes=2)
+
 # The hour, on the department's clock, from which a day's warnings go out:
 # the morning, so the list reaches a decider at the start of their day and
 # the closing day's list leaves most of that day to act on it.
@@ -187,10 +194,10 @@ def closing_time(expires_at: datetime, tz: ZoneInfo) -> Optional[time]:
 def settled(submitted_at: datetime, expires: datetime, now: datetime) -> bool:
     """Whether a request made on or after its warning day is due its
     escalation: once it has been pending for ``SETTLE``, or at once when it
-    closes before then, since waiting would tell the officers after nothing
-    can be done about it."""
+    closes before then or within ``SETTLE_MARGIN`` after, since waiting would
+    tell the officers after nothing can be done about it."""
     settles = engine._utc(submitted_at) + SETTLE
-    return now >= settles or expires <= settles
+    return now >= settles or expires <= settles + SETTLE_MARGIN
 
 
 def stage_for(today: date, last_day: date, submitted_on: date) -> Optional[str]:

@@ -889,6 +889,54 @@ class TestTheFiveMinuteWait:
         later = await _settle(db_session, dept, utc(2026, 11, 28, 4, 58))
         assert later["officers_escalated"] == 0
 
+    async def test_a_request_settling_just_before_it_closes_is_told_when_filed(
+        self, db_session, dept, outbox, clock
+    ):
+        # Made at 04:54:30 it settles at 04:59:30, between the minute ticks:
+        # the 04:59 tick is too early and by 05:00 it has closed. Waiting
+        # would tell nobody.
+        late = await make_session(
+            db_session,
+            dept.org,
+            utc(2026, 11, 21, 2, 58),
+            link=[dept.requirement],
+            title="Late Drill",
+        )
+        await db_session.flush()
+        clock["now"] = utc(2026, 11, 28, 4, 54) + timedelta(seconds=30)
+        await AttendanceWaiverService(db_session).submit(
+            dept.org, dept.sam, late, None, "Knee surgery"
+        )
+
+        (notice,) = await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
+        assert '"Late Drill"' in notice.message
+        before = await _settle(db_session, dept, utc(2026, 11, 28, 4, 59))
+        after = await _settle(db_session, dept, utc(2026, 11, 28, 5, 0))
+        assert before["officers_escalated"] == 0
+        assert after["officers_escalated"] == 0
+
+    async def test_a_request_with_a_tick_left_after_it_settles_still_waits(
+        self, db_session, dept, outbox, clock
+    ):
+        late = await make_session(
+            db_session,
+            dept.org,
+            utc(2026, 11, 21, 2, 58),
+            link=[dept.requirement],
+            title="Late Drill",
+        )
+        await db_session.flush()
+        clock["now"] = utc(2026, 11, 28, 4, 52)
+        await AttendanceWaiverService(db_session).submit(
+            dept.org, dept.sam, late, None, "Knee surgery"
+        )
+
+        assert not await _notices(db_session, dept, dept.chief, ESCALATION_CATEGORY)
+        waiting = await _settle(db_session, dept, utc(2026, 11, 28, 4, 56))
+        settled = await _settle(db_session, dept, utc(2026, 11, 28, 4, 57))
+        assert waiting["officers_escalated"] == 0
+        assert settled["officers_escalated"] == 1
+
 
 @pytest.mark.unit
 class TestTheEscalationSchedule:

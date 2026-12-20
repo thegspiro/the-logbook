@@ -180,8 +180,8 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   it claimed and sends nothing more. _(2026-12-20)_ It now goes out five
   minutes after the request is filed (`attendance_waiver_escalations`, every
   minute), so a member who withdraws and asks again restarts the wait instead
-  of alerting the Chief each time; a request closing sooner is still told at
-  filing. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
+  of alerting the Chief each time; a request closing too soon for the wait is still
+  told at filing. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
   Requests"
 - **Bulk Record Creation** — Up to 500 records per request with duplicate
   detection (same member + course name + completion date within ±1 day)

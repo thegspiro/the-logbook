@@ -596,7 +596,8 @@ never fails the filing, and the sweep remains the fallback. _(2026-12-20)_
 Such a request is now escalated only after five minutes pending (`SETTLE`,
 `settled`), by `run_attendance_waiver_escalations` every minute
 (`escalate_settled`, at any hour); the sweep applies the same wait, and
-filing sends it only for a request that closes sooner. Withdrawing and asking
+filing sends it only for a request that closes sooner, or within
+`SETTLE_MARGIN` (two minutes) of settling. Withdrawing and asking
 again files a new request, which restarts the wait.
 
 ### Department Qualifications _(2026-12-11, #5150)_
