@@ -131,6 +131,52 @@ class TestRule:
             is None
         )
 
+    def test_an_unlinked_ranked_position_inherits_the_bar(self):
+        # The tally counts a plain position with no ballot item of its own by
+        # the election's method, so Treasurer goes to instant runoff even
+        # though the Chief item is counted by simple majority.
+        assert "instant runoff" in ranked_item_override_error(
+            "ranked_choice",
+            [_race(voting_method="simple_majority")],
+            victory_condition="two_thirds",
+            positions=["Chief", "Treasurer"],
+        )
+
+    def test_a_position_its_item_counts_another_way_keeps_the_bar(self):
+        assert (
+            ranked_item_override_error(
+                "ranked_choice",
+                [_race(voting_method="simple_majority")],
+                victory_condition="two_thirds",
+                positions=["Chief"],
+            )
+            is None
+        )
+
+    def test_a_position_an_approve_deny_item_holds_is_never_ranked(self):
+        item = _race(type="general_vote", vote_type="approval")
+        assert (
+            ranked_item_override_error(
+                "ranked_choice",
+                [item],
+                victory_condition="two_thirds",
+                positions=["Chief"],
+            )
+            is None
+        )
+
+    def test_create_refuses_an_unlinked_ranked_position(self):
+        with pytest.raises(ValidationError, match="instant runoff"):
+            ElectionCreate(
+                title="Officers",
+                start_date=NOW + timedelta(days=1),
+                end_date=NOW + timedelta(days=2),
+                voting_method="ranked_choice",
+                victory_condition="two_thirds",
+                positions=["Chief", "Treasurer"],
+                ballot_items=[_race(voting_method="simple_majority")],
+            )
+
     def test_create_refuses_an_inherited_bar(self):
         with pytest.raises(ValidationError, match="instant runoff"):
             ElectionCreate(
@@ -203,6 +249,36 @@ class TestUpdate(TestElectionSetup):
             await update_election(
                 uuid.UUID(data["election_id"]),
                 ElectionUpdate(victory_condition="two_thirds"),
+                db=db_session,
+                current_user=user,
+            )
+        assert refused.value.status_code == 400
+        assert "instant runoff" in refused.value.detail
+
+    async def test_adding_an_unlinked_ranked_position_is_refused(
+        self, db_session: AsyncSession, setup_election
+    ):
+        data = setup_election
+        await db_session.execute(
+            text(
+                "UPDATE elections SET status = 'draft', ballot_items = :items, "
+                "positions = :positions, voting_method = 'ranked_choice', "
+                "victory_condition = 'two_thirds' WHERE id = :id"
+            ),
+            {
+                "id": data["election_id"],
+                "items": json.dumps([_race(voting_method="simple_majority")]),
+                "positions": json.dumps(["Chief"]),
+            },
+        )
+        user = SimpleNamespace(
+            id=uuid.UUID(data["user1_id"]),
+            organization_id=uuid.UUID(data["org_id"]),
+        )
+        with pytest.raises(HTTPException) as refused:
+            await update_election(
+                uuid.UUID(data["election_id"]),
+                ElectionUpdate(positions=["Chief", "Treasurer"]),
                 db=db_session,
                 current_user=user,
             )
