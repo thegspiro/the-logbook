@@ -1077,6 +1077,10 @@ event's end. Select **Use the scheduled end** (or set a time) for someone who
 left without tapping out: that time is saved as their check-out, so an event
 that ran late does not credit them past it.
 
+_(2026-12-20)_ For a member who did tap out, clearing a corrected check-out
+does not credit them to the end: their own tap is credited again, and the box
+says "Left empty, the check-out they tapped is credited."
+
 #### Members who check in early
 
 Check-in usually opens an hour before the event. So a member can tap their ID
