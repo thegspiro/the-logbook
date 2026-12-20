@@ -562,6 +562,9 @@ header button did)_.
 
 ### Capacity and guests
 
+<!-- video: 8fh-outreach-volunteers-vertical.mp4 -->
+<!-- /video -->
+
 Capacity (`max_attendees`) is a **sum of seats** — each Going RSVP counts
 itself plus its guests. The exception is a volunteer — a member holding a role
 on the signup sheet that staffs an outreach event — whose own RSVP takes no

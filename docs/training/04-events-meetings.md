@@ -4520,6 +4520,9 @@ How it differs from a public submission:
 
 ### Volunteers for an outreach event you created yourself _(2026-11-21)_
 
+<!-- video: 8fh-outreach-volunteers-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events.
 
 An outreach event you put on the calendar yourself — a **Public Education**,

@@ -3479,6 +3479,9 @@ like any other training, and the monthly hours show it under the month's
 
 ### Months on leave — the department rule _(2026-11-02)_
 
+<!-- video: 8fi-months-on-leave-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** compliance officers (`compliance.manage`) or
 administrators (`settings.manage`).
 
@@ -3500,12 +3503,15 @@ Under every option, a month that leave covers entirely is excused in full. The
 rule applies to leaves of absence and training waivers alike, and to every
 hours, shift and call requirement on every screen above.
 
-> **One month's share is always left owed.** A requirement is never reduced
-> below one month of its period. A member on leave for the whole of a monthly
-> requirement's month still owes that month's target, and a member on leave
-> for a whole annual period still owes one twelfth of it _(noted 2026-11-27,
-> TR2-5)_. The project owner decided on 2026-12-15 to remove this floor, so
-> that a period excused in full counts as met; that is not built yet.
+> **A period excused in full is met; a period nearly excused still owes one
+> month's share.** When leave or waivers excuse every month of a
+> requirement's period — the whole of a monthly requirement's month, or a
+> whole annual period — the requirement counts as met and reads **Excused**.
+> A period that is excused for all but part of a month is still never reduced
+> below one month of its target: eleven and a half months on leave in a year
+> leaves one twelfth owed, not half of one _(noted 2026-11-27, TR2-5)_. The
+> project owner decided on 2026-12-15 to remove that floor; the "excused in
+> full" half is built, the rest is not yet.
 
 **Example.** A member's leave covers February through April and May 1–14. The
 requirement is 36 hours a year.
@@ -6606,7 +6612,7 @@ Configuration**).
 | An hours requirement shows no due date                            | This is intended for an hours requirement that rolls. It is a running count, so the card shows the months it counts and the upcoming list shows the hours still to go.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Program progress does not update after a shift                    | A shift completion report must be filed. Automatic credit only works for enrolled members with matching requirement types.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | The Compliance Matrix looks wrong                                 | Check the requirement's frequency and due-date type. Rolling periods count whole months ending with this one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| A member on leave still shows non-compliant                       | Check the leave of absence is active under **Members > Admin > Waivers**. Check the department's **Months on leave** setting: under a 15-day rule, a month with only a few days of leave is still mostly or wholly owed. Only hours, shifts and calls requirements are adjusted.                                                                                                                                                                                                                                                                                                        |
+| A member on leave still shows non-compliant                       | Check the leave of absence is active under **Members > Admin > Waivers**. Check the department's **Months on leave** setting: under a 15-day rule, a month with only a few days of leave is still mostly or wholly owed. Only requirements with a count are adjusted: hours, shifts, calls, and evaluated shifts, calls, transports and refusals.                                                                                                                                                                                                                                       |
 | A leave was created but training was not adjusted                 | The leave may have been created with **Meeting Attendance & Shift Requirements** only. Its training waiver should appear on the Training Waivers tab. If it is missing, create a training waiver on the Waivers page.                                                                                                                                                                                                                                                                                                                                                                   |
 | A duplicate training record warning                               | The Logbook spots records with the same member, the same course name (ignoring capitals) and a completion date within a day. Check the warning, then go ahead or skip the duplicate.                                                                                                                                                                                                                                                                                                                                                                                                    |
 | The compliance card shows the wrong color                         | Red = an expired certification or fewer than half the requirements met. Yellow = a certification expiring soon, or some requirements not met. Green = all met. Check each requirement's progress.                                                                                                                                                                                                                                                                                                                                                                                       |

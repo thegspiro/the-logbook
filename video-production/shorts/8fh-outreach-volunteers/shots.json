@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FH",
+  "title": "Volunteers for an Event You Created",
+  "callout": "Event → Staffing & outreach → Open signups",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your fall open house is on the calendar, and it needs volunteers. On the event page, tap the Staffing and outreach tab.",
+      "caption": "Event → Staffing & outreach"
+    },
+    {
+      "id": "card",
+      "say": "The Volunteer staffing card asks what help you need. Members then claim a role from Open Shifts, in Scheduling.",
+      "caption": "Volunteer staffing"
+    },
+    {
+      "id": "preset",
+      "say": "Under Start from, pick a request type to use its roles. Station Tour asks for two tour guides, and one greeter who is optional.",
+      "caption": "Start from → Station Tour"
+    },
+    {
+      "id": "add",
+      "say": "Tap Add a role, and it adds an educator. Make it two, and leave Essential ticked.",
+      "caption": "Add a role → 2 Educators"
+    },
+    {
+      "id": "open",
+      "say": "Now tap the Open signups button. Signups are open on the schedule, with five seats, four of them essential.",
+      "caption": "Open signups"
+    },
+    {
+      "id": "seats",
+      "say": "Each seat gets its own row, marked Open position, or Optional position for the greeter.",
+      "caption": "One row per seat"
+    },
+    {
+      "id": "going",
+      "say": "Each member who signs up is marked Going, and takes no place under Max Attendees. Need more help? Tap Email the Membership.",
+      "caption": "Volunteers are marked Going"
+    }
+  ]
+}

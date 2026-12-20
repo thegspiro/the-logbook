@@ -1698,8 +1698,12 @@ as a printable grid:
 
 ### Members on leave
 
+<!-- video: 8fi-months-on-leave-vertical.mp4 -->
+<!-- /video -->
+
 Only the **quantitative** requirements bend for leave: a waiver lowers that
-requirement's own numeric target for hours, shifts and calls. A course,
+requirement's own numeric target for hours, shifts and calls, and for
+evaluated shifts, calls, transports and refusals. A course,
 certification or knowledge test is unchanged by leave, and the member's
 requirement _count_ never moves. No print page shows the leave period, the
 waived months or the adjusted target — the sheet reports the outcome, not the

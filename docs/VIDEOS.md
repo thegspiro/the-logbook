@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-348 videos, 0 with a link.
+350 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -698,6 +698,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8fg-website-events-page-vertical.mp4`: Your Events on the Public Website
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Events page _(2026-11-30)_
   - Placed in [Public-Website.md](../wiki/Public-Website.md) › What is on it
+- `8fh-outreach-volunteers-vertical.mp4`: Volunteers for an Event You Created
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Capacity and guests
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Volunteers for an outreach event you created yourself _(2026-11-21)_
+- `8fi-months-on-leave-vertical.mp4`: How Months on Leave Count
+  - Placed in [02-training.md](../docs/training/02-training.md) › Months on leave — the department rule _(2026-11-02)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Members on leave
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)

@@ -9791,3 +9791,173 @@ settings is `https://www.oakville-fire.invalid`. Event dates are counted from
 the day of the capture, so they move with each render. Every name is
 invented; no QR code is on screen. Narration runs 45 seconds, 52 with the
 end card.]**
+
+## SHORT 8FH: Volunteers for an Event You Created
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Volunteers for an outreach
+event you created yourself" (2026-11-21), in Events & Meetings; not the
+member's side of SHORT 8DP or the Create Event roles of SHORT 8CA)
+**Audience:** Event managers and community outreach coordinators who put an
+outreach event on the calendar themselves, with no request behind it
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: An officer's phone, the **Fall Open House** event page
+(Public Education, a Saturday 10:00 AM–2:00 PM); tap the **Staffing &
+outreach** tab.]**
+
+> "Your fall open house is on the calendar, and it needs volunteers. On the
+> event page, tap the Staffing and outreach tab."
+
+**[0:08 — SCREEN: The **Volunteer staffing** card: "Say what help you need
+and members can claim a role from Scheduling → Open Shifts."]**
+
+> "The Volunteer staffing card asks what help you need. Members then claim a
+> role from Open Shifts, in Scheduling."
+
+**[0:15 — SCREEN: **Start from**, from **No preset** to **Station Tour**; the
+rows become Tour Guide ×2 (**Essential** ticked) and Greeter ×1
+(**Essential** unticked).]**
+
+> "Under Start from, pick a request type to use its roles. Station Tour asks
+> for two tour guides, and one greeter who is optional."
+
+**[0:23 — SCREEN: **Add a role** adds an Educator row; its count changed
+from 1 to 2, **Essential** left ticked.]**
+
+> "Tap Add a role, and it adds an educator. Make it two, and leave Essential
+> ticked."
+
+**[0:29 — SCREEN: **Open signups**; the toast "Volunteer signups are open on
+the schedule."; the badge **Essential 0/4 · 0 of 5 signed up** and **5
+open**.]**
+
+> "Now tap the Open signups button. Signups are open on the schedule, with
+> five seats, four of them essential."
+
+**[0:36 — SCREEN: One row per seat: Tour Guide, Tour Guide, Educator,
+Educator (**Open position**), then Greeter (**Optional position**), each
+with **Sign up**.]**
+
+> "Each seat gets its own row, marked Open position, or Optional position for
+> the greeter."
+
+**[0:41 — SCREEN: Below the seats, **Email the Membership**.]**
+
+> "Each member who signs up is marked Going, and takes no place under Max
+> Attendees. Need more help? Tap Email the Membership."
+
+**Production:** new footage. Needs **events.manage** and an event of an
+outreach type (public education, fundraiser, ceremony, social or
+recruitment) that is not cancelled and was not scheduled from a request:
+`can_staff_event` in `backend/app/api/v1/endpoints/events.py`, using
+`can_open_signup_sheet`. The card is `EventStaffingCard.tsx`; **Start from**
+lists only the request types that carry a role preset (Event settings →
+Public Requests → Types & roles), and **Add a role** adds the first
+configured role not already on the sheet. **Open signups** is
+`POST /events/{id}/staffing` (`open_event_staffing` in
+`app/services/event_staffing_service.py`). The seats are `seat_board`
+(essential roles first). A volunteer's **Going** RSVP and its taking no
+attendee seat are `sync_volunteer_rsvps`. Not shown: setting the roles on
+**Create Event** (SHORT 8CA), **Assign someone**, the waiting list, and what
+**Email the Membership** sends.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fh-outreach-volunteers`). As
+planned. The capture asserts the one write is `POST /events/{id}/staffing`
+carrying exactly `{ roles: [{tour_guide, 2, essential}, {greeter, 1, not
+essential}, {educator, 2}] }` (the added row carries no `essential` key,
+which the server reads as essential), and the mock answers as
+`get_event_staffing` would. The officer holds no **scheduling.assign**, so
+the seats offer **Sign up** but not **Assign**. The first render showed the
+role pickers squeezed to four letters ("Tour", "Gree", "Educ") on a 390px
+phone; each picker now takes its own line there, and the short was
+re-rendered after that fix. The
+event's date is counted from the day of the capture. Every name is invented;
+no QR code or URL is on screen. Narration runs 50 seconds, 54 with the end
+card.]**
+
+---
+
+## SHORT 8FI: How Months on Leave Count
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Months on leave — the
+department rule" (2026-11-02), Training)
+**Audience:** Training and compliance officers; members on leave
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on Dana Whitlock's **Training History**
+(`/members/<id>/training`), the **Requirements** section: **Leave of
+absence**, "Medical: Feb 1 – May 14", and "Training done during leave still
+counts. Any day of leave excuses the whole month."]**
+
+> "A member on leave owes fewer training hours. Dana's medical leave ran from
+> February 1 to May 14."
+
+**[0:07 — SCREEN: The **Annual Training Hours** card, 26/24 hrs total,
+**Complete**, and its note "Adjusted for 4 months on leave (originally 36
+hrs, adjusted to 24 hrs for 8 active months)".]**
+
+> "By default, any day of leave excuses the whole month. So 36 hours drop to
+> 24, and her 26 are enough."
+
+**[0:15 — SCREEN: Tap **Show monthly hours**: February to May each labelled
+**Leave**, March with 2 hours.]**
+
+> "Each month she was on leave is marked, and her 2 hours in March still
+> count."
+
+**[0:20 — SCREEN: **Compliance Settings**, **Thresholds** tab, scrolled to
+**Months on leave**: **Full month (default)** selected.]**
+
+> "To change this, open the compliance settings. On the Thresholds tab, find
+> Months on leave."
+
+**[0:26 — SCREEN: Tap **15-day rule: half** ("15 or more days on leave
+halves that month; fewer than 15 leaves it owed in full …").]**
+
+> "Choose the 15 day rule, half. A partly covered month is half excused only
+> at 15 days or more, and May had 14."
+
+**[0:34 — SCREEN: **Save Configuration**; "Configuration saved".]**
+
+> "Tap the Save Configuration button."
+
+**[0:38 — SCREEN: Back on Dana's Training History: "Adjusted for 3 months on
+leave (originally 36 hrs, adjusted to 27 hrs for 9 active months)", 26/27
+hrs total, due December 31.]**
+
+> "Back on her record, she owes May in full. Her target is now 27 hours, and
+> she is one short."
+
+**[0:45 — SCREEN: Hold on the card.]**
+
+> "Courses and certifications are never reduced for leave."
+
+**Production:** new footage. Needs **training.manage** for the member's
+Training History and **compliance.manage** (or **settings.manage**) for
+Compliance Settings. The setting is `leave_month_rule` on
+`PUT /compliance/config` (`full_month`, `proportional`, `half`); a month's
+share is `_month_share` and the target `adjust_required` in
+`backend/app/services/training_waiver_service.py` (`HALF_MONTH_DAYS = 15`).
+Courses and certifications take no proration in
+`TrainingService.evaluate_requirement_detail`. The figures are the
+handbook's own example (36 hours a year; leave February to April and May
+1–14: 24, 25.65 or 27 hours owed).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fi-months-on-leave`). Every
+requirement figure on screen is the backend's: the short's
+`leave_requirement.py` runs `TrainingService.evaluate_requirement_detail`
+in memory, as `GET /training/module-config/members/{id}/requirements` does,
+under each of the three rules, and the mock serves the result for the rule
+last saved. The capture asserts those results (24 hours, 4 months on leave,
+8 active months, met; then 27 hours, 3 months, 9 active months, not met; May
+excused only under the default) and that **Save Configuration** sends
+`leave_month_rule: "half"` with `include_current_month` unchanged. The
+proportional rule (25.65 hours) is named in the handbook and not shown. The
+leave and the records are dated in the current year, so the capture refuses
+to run before November 18. The card leads with the monthly pace (3/3, then
+2.7/3 hrs/mo avg); the narration follows the total under it. The page loads
+between the two screens are kept off camera. Every name is invented; no QR
+code or URL is on screen. Narration runs 49 seconds, 54 with the end
+card.]**
