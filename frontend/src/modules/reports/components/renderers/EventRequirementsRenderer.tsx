@@ -11,6 +11,7 @@ import React, { useId, useMemo, useState } from 'react';
 import type { EventRequirementsReport } from '../../types';
 import { ReportTable } from '../ReportTable';
 import { StatCard } from '../StatCard';
+import { toStr } from '../../utils/export';
 import { eventRequirementRow } from './eventRequirementsExport';
 
 interface Props {
@@ -33,14 +34,23 @@ export const EventRequirementsRenderer: React.FC<Props> = ({ data }) => {
   }, [data.entries]);
 
   const rows = useMemo(
-    () => data.entries.filter((e) => requirement === ALL || e.requirement_id === requirement).map(eventRequirementRow),
+    () =>
+      data.entries
+        .filter((e) => requirement === ALL || e.requirement_id === requirement)
+        .map((e) => ({ ...eventRequirementRow(e), period_start: e.period_start })),
     [data.entries, requirement]
   );
 
   const columns = [
     { key: 'member_name', header: 'Member' },
     { key: 'requirement_name', header: 'Requirement' },
-    { key: 'period_text', header: 'Period' },
+    {
+      // Sorted on the ISO start date, which orders correctly as text; the
+      // spelled-out range would put April before January.
+      key: 'period_start',
+      header: 'Period',
+      render: (_v: unknown, row: Record<string, unknown>) => toStr(row.period_text),
+    },
     {
       key: 'attended_count',
       header: 'Attended',
