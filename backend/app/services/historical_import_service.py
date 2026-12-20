@@ -17,7 +17,17 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
 from difflib import SequenceMatcher
 from types import SimpleNamespace
-from typing import Any, Dict, Iterator, List, Mapping, NamedTuple, Optional, Tuple
+from typing import (
+    Any,
+    Dict,
+    FrozenSet,
+    Iterator,
+    List,
+    Mapping,
+    NamedTuple,
+    Optional,
+    Tuple,
+)
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from dateutil.relativedelta import relativedelta
@@ -174,6 +184,13 @@ class _MeetingSpan(NamedTuple):
     # engine.meeting_source_id: of the rows' earliest start, or of the file
     # date when no row wrote one.
     source_id: str
+    # Every key the meeting could have been made under: the other mode reads
+    # the same evening and keys it the other way, and a meeting made in one
+    # and deleted must not be made again by switching to the other.
+    aliases: FrozenSet[str] = frozenset()
+
+    def made_in(self, made: Mapping[str, str]) -> bool:
+        return any(key in made for key in self.aliases | {self.source_id})
 
 
 @dataclass
@@ -185,6 +202,9 @@ class _MeetingGroup:
     # in schedule mode, and in column mode when no row wrote a start.
     window: Tuple[datetime, datetime]
     file_dates: set[date] = field(default_factory=set)
+    # Each row's own start, in either mode: column mode groups by it, and
+    # schedule mode needs it to recognise a meeting column mode made.
+    row_starts: List[datetime] = field(default_factory=list)
     starts: List[datetime] = field(default_factory=list)
     ends: List[datetime] = field(default_factory=list)
 
@@ -207,6 +227,14 @@ class _MeetingGroup:
             start_time=to_local(starts_at, department_tz).time().replace(tzinfo=None),
             end_time=to_local(ends_at, department_tz).time().replace(tzinfo=None),
             source_id=source_id,
+            aliases=frozenset(
+                {engine.meeting_source_id(d) for d in self.file_dates}
+                | (
+                    {engine.meeting_source_id(min(self.row_starts))}
+                    if self.row_starts
+                    else set()
+                )
+            ),
         )
 
 
@@ -1927,6 +1955,9 @@ class HistoricalImportService:
             group.day.user_ids.add(user_id)
             if item.local_date is not None:
                 group.file_dates.add(item.local_date)
+            own = times or self._row_times(item, file_tz)
+            if own is not None:
+                group.row_starts.append(own[0])
             if times is not None:
                 group.starts.append(times[0])
                 if times[1] is not None:
@@ -2011,7 +2042,13 @@ class HistoricalImportService:
         short = [d for d in days if not d.qualifies(settings.min_members)]
         made = await self._ledger(
             record,
-            [spans[d.day].source_id for d in enough],
+            sorted(
+                {
+                    key
+                    for d in enough
+                    for key in spans[d.day].aliases | {spans[d.day].source_id}
+                }
+            ),
             ImportedRecordKind.MEETING.value,
         )
         held: set[date] = set()
@@ -2082,7 +2119,7 @@ class HistoricalImportService:
                 {
                     "date": spans[d.day].meeting_date,
                     "members": len(d.user_ids),
-                    "meeting_created": spans[d.day].source_id in created,
+                    "meeting_created": spans[d.day].made_in(created),
                 }
                 for d in newest_first[offset : offset + limit]
             ],
@@ -2097,9 +2134,7 @@ class HistoricalImportService:
                 ),
                 key=lambda m: (m["name"].casefold(), m["user_id"]),
             ),
-            "can_commit": any(
-                spans[d.day].source_id not in created for d in qualifying
-            ),
+            "can_commit": any(not spans[d.day].made_in(created) for d in qualifying),
             "result": result,
         }
 
@@ -2186,7 +2221,7 @@ class HistoricalImportService:
         note = f"Imported from {record.source_filename}"
         for day in qualifying:
             span = spans[day.day]
-            if span.source_id in made:
+            if span.made_in(made):
                 continue
             event = Event(
                 id=generate_uuid(),

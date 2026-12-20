@@ -352,6 +352,49 @@ class TestMeetingCommit:
         assert preview["can_commit"] is False
         assert await _meetings(db_session, org) == []
 
+    @pytest.mark.parametrize(
+        ("first", "then"),
+        [
+            ({"mode": "schedule"}, {"mode": "column", "column": "BusinessMeeting"}),
+            ({"mode": "column", "column": "BusinessMeeting"}, {"mode": "schedule"}),
+        ],
+        ids=["schedule-then-column", "column-then-schedule"],
+    )
+    async def test_a_mode_switch_does_not_recreate_a_deleted_meeting(
+        self, db_session, first, then
+    ):
+        # Flagged rows begun before the 20:00 window, which they overlap: the
+        # two modes find the same members on the same evening.
+        evening = _meeting_day(TODAY, 2)
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                *(
+                    f"{vid},{evening},1930,2100,1.5,1,{vid}"
+                    for vid in ("101", "102", "103")
+                ),
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), first
+        )
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        (made,) = await _meetings(db_session, org)
+        await db_session.delete(made)
+        await db_session.commit()
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), then
+        )
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert [d["date"] for d in preview["dates"]] == [evening]
+        assert preview["can_commit"] is False
+        assert await _meetings(db_session, org) == []
+
     async def test_nothing_qualifying_is_refused(self, db_session):
         service, org, admin, record, _, _ = await _meeting_world(db_session)
         await service.update_meeting_settings(
