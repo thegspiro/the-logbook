@@ -94,9 +94,13 @@ src/modules/medical-screening` (212 passed, 29 files).
 **Next feature:** 10 — once this PR merges. (Row 10's own name/scope is read
 fresh from `PROGRESS.md`'s rotation table at that time, not assumed here.)
 
-**PR (this pass, pass 22):** opened as part of this same iteration; its
-number is recorded in this row by a second commit on this same branch, per
-the skill's own convention, rather than guessed here.
+**PR (this pass, pass 22):**
+[#5481](https://github.com/thegspiro/the-logbook/pull/5481) (branch
+`claude/security-review-medical-screening-p22`). The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+again immediately before opening the PR, and found no other open
+`claude/security-review-*` PR either time.
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 08, Membership pipeline,
