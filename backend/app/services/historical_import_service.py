@@ -202,6 +202,10 @@ class _MeetingGroup:
     # in schedule mode, and in column mode when no row wrote a start.
     window: Tuple[datetime, datetime]
     file_dates: set[date] = field(default_factory=set)
+    # The file dates whose schedule window falls on this meeting's department
+    # date: the meeting schedule mode reads from them is this one. A file
+    # date can hold a second evening, which that key must not stand for.
+    schedule_dates: set[date] = field(default_factory=set)
     # Each row's own start, in either mode: column mode groups by it, and
     # schedule mode needs it to recognise a meeting column mode made.
     row_starts: List[datetime] = field(default_factory=list)
@@ -228,7 +232,7 @@ class _MeetingGroup:
             end_time=to_local(ends_at, department_tz).time().replace(tzinfo=None),
             source_id=source_id,
             aliases=frozenset(
-                {engine.meeting_source_id(d) for d in self.file_dates}
+                {engine.meeting_source_id(d) for d in self.schedule_dates}
                 | (
                     {engine.meeting_source_id(min(self.row_starts))}
                     if self.row_starts
@@ -1955,6 +1959,8 @@ class HistoricalImportService:
             group.day.user_ids.add(user_id)
             if item.local_date is not None:
                 group.file_dates.add(item.local_date)
+                if department_date(window[0]) == key:
+                    group.schedule_dates.add(item.local_date)
             own = times or self._row_times(item, file_tz)
             if own is not None:
                 group.row_starts.append(own[0])

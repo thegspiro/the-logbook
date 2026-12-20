@@ -862,6 +862,37 @@ class TestDepartmentTimezone:
         assert today == today_in(ZoneInfo("Pacific/Kiritimati"))
         assert await service._meeting_today(record, TODAY) == TODAY
 
+    async def test_a_schedule_meeting_does_not_hide_the_other_evening(self, db_session):
+        # One UTC date, two Eastern evenings: 00:30 UTC is the evening
+        # before, 20:00 UTC (the schedule's window) is that afternoon. The
+        # schedule makes the second; the flag column then finds the first
+        # too, and it is not the meeting the schedule made.
+        rows = [
+            f"101,{JAN},0030,0200,1.5,1,a",
+            f"102,{JAN},0030,0200,1.5,1,b",
+            f"103,{JAN},2000,2100,1,1,c",
+            f"104,{JAN},2000,2100,1,1,d",
+        ]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"mode": "schedule", "min_members": 2},
+        )
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        assert [m.meeting_date for m in await _meetings(db_session, org)] == [JAN]
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"mode": "column", "column": "BusinessMeeting"},
+        )
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert counts["meetings_created"] == 1
+        assert [m.meeting_date for m in await _meetings(db_session, org)] == [
+            JAN - timedelta(days=1),
+            JAN,
+        ]
+
     async def test_a_new_department_timezone_does_not_make_the_meeting_twice(
         self, db_session
     ):
