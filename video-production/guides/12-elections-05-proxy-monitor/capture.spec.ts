@@ -1561,12 +1561,18 @@ test('capture 12-elections-05-proxy-monitor', async ({ page }) => {
       const priya = group(VICE_TITLE).getByRole('radio', { name: 'Priya Nandakumar', exact: true });
       await tap(page, priya);
       await expect(priya).toBeChecked();
-      await tap(page, group(CAMERA_TITLE).getByRole('radio', { name: 'Approve', exact: true }));
-      await tap(page, group(BYLAW_TITLE).getByRole('radio', { name: 'Deny', exact: true }));
-      await tap(
-        page,
-        group('Treasurer').getByRole('radio', { name: 'Abstain (Do not vote on this item)', exact: true })
-      );
+      const approve = group(CAMERA_TITLE).getByRole('radio', { name: 'Approve', exact: true });
+      await tap(page, approve);
+      await expect(approve).toBeChecked();
+      const deny = group(BYLAW_TITLE).getByRole('radio', { name: 'Deny', exact: true });
+      await tap(page, deny);
+      await expect(deny).toBeChecked();
+      const abstain = group('Treasurer').getByRole('radio', {
+        name: 'Abstain (Do not vote on this item)',
+        exact: true,
+      });
+      await tap(page, abstain);
+      await expect(abstain).toBeChecked();
       const cast = main.getByRole('button', { name: "Cast Morgan Tate's Ballot", exact: true });
       await expect(cast).toBeEnabled();
       await centre(page, cast);
