@@ -191,8 +191,8 @@ its narration follows the app where the script has drifted, as the shorts do.
 
 A guide opens on a title card (the shield, the series, the chapter and the
 title) and closes on an end card that keeps its right half empty for YouTube's
-end screen: add two "next video" elements and Subscribe there in YouTube
-Studio. A short's 9:16 end card stays centred, since Shorts have no end screen.
+end screen, and is held for its last 5 seconds: add two "next video" elements
+and Subscribe there in YouTube Studio, over those 5 seconds. A short's 9:16 end card stays centred, since Shorts have no end screen.
 
 ## Thumbnails and playlist covers
 

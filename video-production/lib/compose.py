@@ -20,6 +20,12 @@ from pathlib import Path
 FPS = 30
 CALLOUT_MIN = 2.0  # seconds the closing callout stays up
 END_CARD = 2.5  # the script's production notes ask for about two seconds
+END_FADE = 0.35  # the end card fades in over this long
+# YouTube's end-screen elements (next video, Subscribe) cover at least the last
+# five seconds of a video. A guide's end card leaves room for them, so it is
+# fully on screen for those five seconds, after its fade. Shorts have no end
+# screen and keep the shorter hold.
+GUIDE_END_SCREEN = 5.0
 VOICE_LEAD = 0.12  # a line starts just after its cut, not on it
 TITLE_CARD = 3.0  # a guide opens on its chapter title over the first line
 BANNER = 3.5  # seconds a guide's section banner stays over the screen
@@ -41,6 +47,13 @@ def looped(path: Path, total: float) -> list[str]:
     return ["-loop", "1", "-framerate", str(FPS), "-t", f"{total:.3f}", "-i", str(path)]
 
 
+def end_card_seconds(spec: dict) -> float:
+    """How long the end card is held at the close of the video."""
+    if spec.get("kind") == "guide":
+        return END_FADE + GUIDE_END_SCREEN
+    return END_CARD
+
+
 def main(short_dir: Path, build: Path, fmt: str, out: Path) -> None:
     spec = json.loads((short_dir / "shots.json").read_text(encoding="utf-8"))
     cap = json.loads((build / "frames.json").read_text(encoding="utf-8"))
@@ -57,7 +70,7 @@ def main(short_dir: Path, build: Path, fmt: str, out: Path) -> None:
     last = shots[-1]
     callout_start = at[last] + dur[last] + 0.15
     main_end = max(at["end"], callout_start + CALLOUT_MIN)
-    total = main_end + END_CARD
+    total = main_end + end_card_seconds(spec)
 
     # The screencast is variable-rate: a frame arrives only when the screen
     # changes, so each one is held until the next frame's timestamp.
@@ -156,7 +169,9 @@ def main(short_dir: Path, build: Path, fmt: str, out: Path) -> None:
             f":enable='between(t,{a:.3f},{b:.3f})'[v{i + 1}]"
         )
         cur = f"v{i + 1}"
-    g.append(f"[{end_idx}:v]format=rgba,fade=in:st={main_end:.3f}:d=0.35:alpha=1[endc]")
+    g.append(
+        f"[{end_idx}:v]format=rgba,fade=in:st={main_end:.3f}:d={END_FADE}:alpha=1[endc]"
+    )
     g.append(
         f"[{cur}][endc]overlay=0:0:enable='gte(t,{main_end:.3f})',format=yuv420p[vout]"
     )

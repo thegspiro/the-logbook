@@ -446,6 +446,9 @@ export async function recordShots(
   const stillsDir = join(out, 'stills');
   rmSync(framesDir, { recursive: true, force: true });
   mkdirSync(framesDir, { recursive: true });
+  // A still is named by its shot's position, so a shot that moves would leave
+  // its old still beside the new one, and the thumbnail could show the old.
+  rmSync(stillsDir, { recursive: true, force: true });
   mkdirSync(stillsDir, { recursive: true });
   const durations = JSON.parse(readFileSync(join(out, 'audio', 'durations.json'), 'utf8')) as Record<string, number>;
 
