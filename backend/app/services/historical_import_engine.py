@@ -376,6 +376,7 @@ def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
     start = shift_engine.parse_clock(start_cell)
     end = shift_engine.parse_clock(end_cell)
     clean_up: List[Tuple[str, str]] = []
+    start_moved = start_rolled and start is not None and local_date is not None
     if start_rolled and start is not None:
         # The entry is filed under the day it began, so a start past
         # midnight belongs to the next day; the end follows it.
@@ -397,7 +398,10 @@ def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
         end,
         clean_up,
         errors,
-        end_next_day=end_rolled and end is not None,
+        # Relative to the row's date as returned: when the start rolled,
+        # that date already moved forward, and an end past 24:00 only
+        # follows it there (2500 to 2700 is 01:00 to 03:00 the same day).
+        end_next_day=end_rolled and end is not None and not start_moved,
     )
 
 

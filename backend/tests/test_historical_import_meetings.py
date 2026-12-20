@@ -617,10 +617,12 @@ class TestDepartmentTimezone:
 
     CSV_HEADER = "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID"
 
-    async def _utc_file(self, db_session):
+    async def _utc_file(self, db_session, rows=None):
         # 00:30 to 02:00 UTC is 19:30 to 21:00 Eastern, the evening before.
-        rows = [f"{vid},{JAN},0030,0200,1.5,1,{vid}" for vid in ("101", "102", "103")]
-        service, org, admin, record, _, _ = await _meeting_world(
+        rows = rows or [
+            f"{vid},{JAN},0030,0200,1.5,1,{vid}" for vid in ("101", "102", "103")
+        ]
+        service, org, admin, record, _, self.dan = await _meeting_world(
             db_session, "\n".join([self.CSV_HEADER, *rows])
         )
         organization = await db_session.get(Organization, org)
@@ -665,3 +667,51 @@ class TestDepartmentTimezone:
         with pytest.raises(HistoricalImportNotReady):
             await service.commit_meetings(org, record.id, admin, today=TODAY)
         assert len(await _meetings(db_session, org)) == 1
+
+    async def test_two_file_dates_on_one_department_date_are_one_meeting(
+        self, db_session
+    ):
+        # 23:45 UTC the day before and 00:15 UTC on JAN are the same Eastern
+        # evening. Two members logged each side: short apart, held together.
+        before = JAN - timedelta(days=1)
+        rows = [
+            f"101,{before},2345,0100,1.25,1,a",
+            f"102,{before},2345,0100,1.25,1,b",
+            f"103,{JAN},0015,0130,1.25,1,c",
+            f"104,{JAN},0015,0130,1.25,1,d",
+        ]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+
+        preview = await service.meeting_preview(record, today=TODAY)
+        assert preview["qualifying_dates"] == 1
+        assert [d["date"] for d in preview["dates"]] == [before]
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        eastern = ZoneInfo("America/New_York")
+        starts = datetime.combine(before, time(23, 45), timezone.utc)
+        ends = datetime.combine(JAN, time(1, 30), timezone.utc)
+        (meeting,) = await _meetings(db_session, org)
+        assert meeting.meeting_date == before
+        assert (meeting.start_time, meeting.end_time) == (
+            starts.astimezone(eastern).time(),
+            ends.astimezone(eastern).time(),
+        )
+        attendance = await _attendance(db_session, meeting.id)
+        assert sum(attendance.values()) == 4
+        event = await db_session.get(Event, meeting.event_id)
+        assert event is not None
+        assert (as_utc(event.start_datetime), as_utc(event.end_datetime)) == (
+            starts,
+            ends,
+        )
+
+    async def test_absences_are_read_on_the_department_date(self, db_session):
+        service, org, admin, record = await self._utc_file(db_session)
+        # Dan joined on JAN: after the meeting, which was the evening before.
+        await _set_hire(db_session, self.dan, JAN)
+        await db_session.commit()
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        assert self.dan not in await _attendance(db_session, meeting.id)

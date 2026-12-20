@@ -1840,6 +1840,7 @@ class HistoricalImportService:
         List[date],
         Dict[str, str],
         int,
+        Dict[date, _MeetingSpan],
     ]:
         """The meeting dates sorted for the preview and the commit.
 
@@ -1847,10 +1848,17 @@ class HistoricalImportService:
         minimum, the dates that already have a business meeting this import
         did not make (left alone: the voting rule counts every meeting, so a
         second one on that date would charge each member twice), the ledger of
-        meetings this import made, and the skipped-row count.
+        meetings this import made, the skipped-row count, and each day's span
+        keyed by the day's file date.
         """
-        settings, days, skipped = await self._meeting_days(
+        settings, file_days, skipped = await self._meeting_days(
             record, self._meeting_today(record, today)
+        )
+        days, spans = self._by_department_date(
+            file_days,
+            settings,
+            ZoneInfo(record.timezone),
+            await resolve_scheduling_timezone(self.db, record.organization_id),
         )
         enough = [d for d in days if d.qualifies(settings.min_members)]
         short = [d for d in days if not d.qualifies(settings.min_members)]
@@ -1860,24 +1868,13 @@ class HistoricalImportService:
             ImportedRecordKind.MEETING.value,
         )
         held: set[date] = set()
-        dated: Dict[date, date] = {}
         if enough:
-            file_tz = ZoneInfo(record.timezone)
-            department_tz = await resolve_scheduling_timezone(
-                self.db, record.organization_id
-            )
             # Existing meetings are dated on the department's clock, so the
             # check is too: a file in another timezone can name the day after.
-            dated = {
-                d.day: self._meeting_span(
-                    d, settings, file_tz, department_tz
-                ).meeting_date
-                for d in enough
-            }
             query = select(Meeting.id, Meeting.meeting_date).where(
                 Meeting.organization_id == record.organization_id,
                 Meeting.meeting_type == MeetingType.BUSINESS,
-                Meeting.meeting_date.in_(set(dated.values())),
+                Meeting.meeting_date.in_({spans[d.day].meeting_date for d in enough}),
             )
             # A commit reads under the department's lock, and must read
             # what the commit it waited on wrote: a plain read answers from
@@ -1885,8 +1882,8 @@ class HistoricalImportService:
             found = await self.db.execute(query.with_for_update() if lock else query)
             ours = set(made.values())
             held = {day for meeting_id, day in found.all() if meeting_id not in ours}
-        qualifying = [d for d in enough if dated.get(d.day) not in held]
-        return settings, qualifying, short, sorted(held), made, skipped
+        qualifying = [d for d in enough if spans[d.day].meeting_date not in held]
+        return settings, qualifying, short, sorted(held), made, skipped, spans
 
     async def meeting_preview(
         self,
@@ -1896,9 +1893,15 @@ class HistoricalImportService:
         limit: int = 100,
         today: Optional[date] = None,
     ) -> Dict[str, Any]:
-        settings, qualifying, short, held, created, skipped = await self._meeting_plan(
-            record, today
-        )
+        (
+            settings,
+            qualifying,
+            short,
+            held,
+            created,
+            skipped,
+            spans,
+        ) = await self._meeting_plan(record, today)
         days_count = len(qualifying) + len(short) + len(held)
         attended: Dict[str, int] = {}
         for day in qualifying:
@@ -1919,17 +1922,18 @@ class HistoricalImportService:
             "meeting_rows": sum(len(d.user_ids) for d in qualifying + short),
             "meeting_dates": days_count,
             "qualifying_dates": len(qualifying),
-            "first_date": qualifying[0].day if qualifying else None,
-            "last_date": qualifying[-1].day if qualifying else None,
+            "first_date": spans[qualifying[0].day].meeting_date if qualifying else None,
+            "last_date": spans[qualifying[-1].day].meeting_date if qualifying else None,
             "skipped_rows": skipped,
             "meetings_created": len(created),
             "already_held_dates": held,
             "short_dates": [
-                {"date": d.day, "members": len(d.user_ids)} for d in reversed(short)
+                {"date": spans[d.day].meeting_date, "members": len(d.user_ids)}
+                for d in reversed(short)
             ],
             "dates": [
                 {
-                    "date": d.day,
+                    "date": spans[d.day].meeting_date,
                     "members": len(d.user_ids),
                     "meeting_created": engine.meeting_source_id(d.day) in created,
                 }
@@ -2057,6 +2061,61 @@ class HistoricalImportService:
             end_time=to_local(ends_at, department_tz).time().replace(tzinfo=None),
         )
 
+    @classmethod
+    def _by_department_date(
+        cls,
+        days: List[engine.MeetingDay],
+        settings: engine.MeetingSettings,
+        file_tz: ZoneInfo,
+        department_tz: ZoneInfo,
+    ) -> Tuple[List[engine.MeetingDay], Dict[date, _MeetingSpan]]:
+        """The file's meeting days, one per department date.
+
+        A file in another timezone can split one evening across two of its
+        dates (23:45 and 00:15 UTC are both 7 PM Eastern). Kept apart they
+        would make two meetings, and the voting rule would charge each member
+        for both. Merged, the evening's members are counted together against
+        the minimum, its span runs from the first start to the last end, and
+        it keeps its earliest file date as its identity, so the ledger and a
+        rerun find it the same way. The spans carry the times from here on:
+        a merged day's clocks are only its first date's.
+        """
+        merged: Dict[date, Tuple[engine.MeetingDay, datetime, datetime]] = {}
+        for day in sorted(days, key=lambda d: d.day):
+            span = cls._meeting_span(day, settings, file_tz, department_tz)
+            found = merged.get(span.meeting_date)
+            if found is None:
+                merged[span.meeting_date] = (
+                    engine.MeetingDay(
+                        day=day.day,
+                        user_ids=set(day.user_ids),
+                        clocks=list(day.clocks),
+                    ),
+                    span.starts_at,
+                    span.ends_at,
+                )
+                continue
+            first, starts_at, ends_at = found
+            first.user_ids |= day.user_ids
+            merged[span.meeting_date] = (
+                first,
+                min(starts_at, span.starts_at),
+                max(ends_at, span.ends_at),
+            )
+        spans = {
+            day.day: _MeetingSpan(
+                starts_at=starts_at,
+                ends_at=ends_at,
+                meeting_date=meeting_date,
+                start_time=to_local(starts_at, department_tz)
+                .time()
+                .replace(tzinfo=None),
+                end_time=to_local(ends_at, department_tz).time().replace(tzinfo=None),
+            )
+            for meeting_date, (day, starts_at, ends_at) in merged.items()
+        }
+        return sorted((d for d, _, _ in merged.values()), key=lambda d: d.day), spans
+
     async def commit_meetings(
         self,
         organization_id: str,
@@ -2086,7 +2145,7 @@ class HistoricalImportService:
         results = (
             copy.deepcopy(record.results) if isinstance(record.results, dict) else {}
         )
-        settings, qualifying, _, _, made, _ = await self._meeting_plan(
+        settings, qualifying, _, _, made, _, spans = await self._meeting_plan(
             record, today, lock=True
         )
         if not qualifying:
@@ -2095,8 +2154,6 @@ class HistoricalImportService:
             )
         org_id = record.organization_id
         now = datetime.now(timezone.utc)
-        file_tz = ZoneInfo(record.timezone)
-        department_tz = await resolve_scheduling_timezone(self.db, org_id)
         roster = await self._meeting_roster(org_id)
         previous = results.get("meetings")
         snapshots: Dict[str, Any] = (
@@ -2107,7 +2164,7 @@ class HistoricalImportService:
         for day in qualifying:
             if engine.meeting_source_id(day.day) in made:
                 continue
-            span = self._meeting_span(day, settings, file_tz, department_tz)
+            span = spans[day.day]
             event = Event(
                 id=generate_uuid(),
                 organization_id=org_id,
@@ -2140,7 +2197,7 @@ class HistoricalImportService:
                 user_id
                 for user_id, stint_start in roster
                 if user_id not in day.user_ids
-                and (stint_start is None or stint_start <= day.day)
+                and (stint_start is None or stint_start <= span.meeting_date)
             )
             present = sorted(day.user_ids)
             for user_id, is_present in [(u, True) for u in present] + [

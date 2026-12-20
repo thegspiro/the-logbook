@@ -508,6 +508,17 @@ class TestMeetingRules:
         assert (item.end_cell, item.end_next_day) == ("0800", True)
         assert engine.is_meeting_row({}, item, self.SCHEDULE)
 
+    def test_a_row_with_both_clocks_past_midnight_stays_in_the_morning(self):
+        # Sunday 2500 to 2700 is Monday 01:00 to 03:00, not Monday evening.
+        (item,) = _route(Date="2026-12-13", Start="2500", End="2700", Admin="2").items
+        assert (item.local_date, item.start_cell, item.end_cell) == (
+            date(2026, 12, 14),
+            "0100",
+            "0300",
+        )
+        assert not item.end_next_day
+        assert not engine.is_meeting_row({}, item, self.SCHEDULE)
+
     def test_schedule_row_on_another_day_never_counts(self):
         item = self._item(date(2026, 12, 7), engine.ADMIN, "20:00", "21:00")
         assert not engine.is_meeting_row({}, item, self.SCHEDULE)
