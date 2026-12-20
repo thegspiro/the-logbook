@@ -122,6 +122,11 @@ app/api/v1/endpoints/auth.py::passkey_register_options
 app/api/v1/endpoints/auth.py::step_up
 app/api/v1/endpoints/auth.py::step_up_passkey_options
 
+# Event count requirements (2026-12-19): a member reads their own progress;
+# another member's needs compliance.view or compliance.manage, checked first
+# in the body and refused with a 403 (not swapped for the caller's own).
+app/api/v1/endpoints/compliance_config.py::get_member_event_count_progress
+
 app/api/v1/endpoints/course_cohorts.py::get_cohort
 app/api/v1/endpoints/course_cohorts.py::list_my_cohorts
 

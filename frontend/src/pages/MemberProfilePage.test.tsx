@@ -160,6 +160,14 @@ vi.mock('../services/api', () => ({
   },
 }));
 
+// No event attendance requirements by default.
+const getMemberEventProgress = vi.fn((..._args: unknown[]) => Promise.resolve([] as unknown[]));
+vi.mock('../services/trainingServices', () => ({
+  complianceConfigService: {
+    getMemberEventProgress: (...args: unknown[]) => getMemberEventProgress(...args),
+  },
+}));
+
 vi.mock('../modules/admin-hours/services/api', () => ({
   adminHoursEntryService: { getSummary: () => Promise.resolve(null) },
   adminHoursComplianceService: { getUserCompliance: () => Promise.resolve([]) },
@@ -1687,5 +1695,62 @@ describe('MemberProfilePage election eligibility card', () => {
     await waitFor(() =>
       expect(screen.getByTestId('election-eligibility-card').getAttribute('data-refresh-key')).not.toBe(before)
     );
+  });
+});
+
+describe('MemberProfilePage event attendance requirements', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeUserId = TARGET_ID;
+    getUserWithRoles.mockReset();
+    getUserWithRoles.mockResolvedValue(targetUser);
+    checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getEnabledModules.mockResolvedValue({ enabled_modules: [] });
+    getMemberEventProgress.mockReset();
+    getMemberEventProgress.mockResolvedValue([]);
+  });
+
+  it('shows a compliance officer the count when it is the only card in the column', async () => {
+    grantedPermissions = ['compliance.view'];
+    getMemberEventProgress.mockResolvedValue([
+      {
+        requirement_id: 'req-outreach',
+        name: 'Community outreach',
+        event_types: ['public_education'],
+        custom_categories: [],
+        period: 'year',
+        period_start: '2026-01-01',
+        period_end: '2026-12-31',
+        required_count: 3,
+        target: 3,
+        prorated: false,
+        attended_count: 1,
+        status: 'in_progress',
+        profile_name: 'Everyone',
+        events: [],
+      },
+    ]);
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('1 of 3 events')).toBeInTheDocument();
+    expect(getMemberEventProgress).toHaveBeenCalledWith(TARGET_ID);
+    expect(screen.getByTestId('profile-grid-three')).toBeInTheDocument();
+  });
+
+  it('reserves no column when the member has no requirements', async () => {
+    grantedPermissions = ['compliance.view'];
+    renderWithRouter(<MemberProfilePage />);
+
+    await screen.findByRole('heading', { name: 'Jane Doe' });
+    await waitFor(() => expect(getMemberEventProgress).toHaveBeenCalled());
+    expect(screen.getByTestId('profile-grid-two')).toBeInTheDocument();
+  });
+
+  it('asks nothing for a colleague without a compliance permission', async () => {
+    grantedPermissions = [];
+    renderWithRouter(<MemberProfilePage />);
+
+    await screen.findByRole('heading', { name: 'Jane Doe' });
+    expect(getMemberEventProgress).not.toHaveBeenCalled();
   });
 });

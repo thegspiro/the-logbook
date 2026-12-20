@@ -36,6 +36,7 @@ from app.services.compliance_officer_service import AnnualComplianceReportServic
 from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_theme import ACCENT_AMBER, fact, facts
 from app.services.monthly_training_settings import normalize_monthly_emails
+from app.utils.event_count_requirements import normalize_event_count_requirements
 from app.utils.external_recipients import audit_external_recipients, dedupe_addresses
 from app.utils.model_updates import apply_updates
 
@@ -330,6 +331,70 @@ class ComplianceConfigService:
             ]
             await _all_in_org(AdminHoursCategory, cat_ids)
 
+    async def _settle_event_count_requirements(
+        self,
+        organization_id: str,
+        data: Dict[str, Any],
+        profile: Optional[ComplianceProfile],
+    ) -> None:
+        """Check the custom categories and store the canonical shape.
+
+        A category must be one the department defines in its event settings,
+        so a typo cannot leave a requirement nothing can ever meet. One the
+        profile already carries is kept even after the department retires it,
+        so editing the profile is never blocked by an old entry.
+        """
+        items = data.get("event_count_requirements")
+        if "event_count_requirements" not in data or items is None:
+            return
+        wanted = {
+            str(c).strip()
+            for item in items
+            for c in (item.get("custom_categories") or [])
+            if str(c).strip()
+        }
+        already = {
+            str(c)
+            for item in ((profile.event_count_requirements if profile else None) or [])
+            for c in (item.get("custom_categories") or [])
+        }
+        unknown = wanted - already
+        if unknown:
+            organization = await self.db.get(Organization, organization_id)
+            events = ((organization.settings if organization else None) or {}).get(
+                "events"
+            ) or {}
+            defined = {
+                str(c.get("value"))
+                for c in (events.get("custom_event_categories") or [])
+                if isinstance(c, dict) and c.get("value")
+            }
+            if unknown - defined:
+                raise ValueError(
+                    "An event count requirement names an event category this "
+                    "department does not have"
+                )
+        # An id names one requirement across the department: rosters, reports
+        # and reminders look a requirement up by id alone, so one copied into
+        # a second profile with its id is given a fresh one.
+        others = await self.db.execute(
+            select(ComplianceProfile.event_count_requirements)
+            .join(ComplianceConfig, ComplianceConfig.id == ComplianceProfile.config_id)
+            .where(
+                ComplianceConfig.organization_id == organization_id,
+                ComplianceProfile.id != (profile.id if profile else ""),
+            )
+        )
+        taken = {
+            str(item.get("id"))
+            for (stored,) in others.all()
+            for item in (stored or [])
+            if isinstance(item, dict) and item.get("id")
+        }
+        data["event_count_requirements"] = normalize_event_count_requirements(
+            items, taken=taken
+        )
+
     async def _check_profile_thresholds(
         self, organization_id: str, profile: ComplianceProfile, data: Dict[str, Any]
     ) -> None:
@@ -362,6 +427,7 @@ class ComplianceConfigService:
             )
 
         await self._validate_profile_fks(organization_id, data)
+        await self._settle_event_count_requirements(organization_id, data, None)
         if _OVERRIDE_KEYS & data.keys():
             _check_effective_thresholds(
                 _effective(
@@ -401,6 +467,7 @@ class ComplianceConfigService:
             raise ValueError("Profile not found")
 
         await self._validate_profile_fks(organization_id, data)
+        await self._settle_event_count_requirements(organization_id, data, profile)
         if _OVERRIDE_KEYS & data.keys():
             await self._check_profile_thresholds(organization_id, profile, data)
         if "required_requirement_ids" in data or "optional_requirement_ids" in data:

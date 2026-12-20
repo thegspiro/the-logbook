@@ -1059,6 +1059,7 @@ now.
 | **Training Progress**                   | Training   |            | Each member's progress through their training programs and requirements                                                                                     |
 | **Annual Training Report**              | Training   | ✓          | Training hours, shift experience, calls, performance ratings and leave of absence for each member serving in the period                                     |
 | **Admin Hours Report**                  | Admin      | ✓          | Administrative hours logged by members, broken down by category                                                                                             |
+| **Event Attendance Requirements**       | Compliance | ✓          | Members' check-ins against event attendance requirements, period by period, with the events that counted                                                    |
 | **Department Overview**                 | Compliance | ✓          | Department totals for members, training, events, and open action items                                                                                      |
 | **Certification Expiration**            | Compliance |            | Every member's certifications and expiration dates, flagging expired and expiring ones                                                                      |
 | **Program Requirement Progress**        | Compliance |            | Each member's progress on training requirements through their training programs, with outstanding items and upcoming deadlines — not requirement compliance |
@@ -4345,6 +4346,12 @@ Profiles let different groups be held to different standards.
      standing or percentage, and no reminders are sent. Ticking a requirement
      Required takes it out of this list;
    - **Required Admin Hours** — admin-hours categories and the hours required.
+   - **Required Event Attendance** — events of chosen types or categories a
+     member must check in to each period ("3 community outreach events a
+     year"), the period and the day it starts, and how a member who joins
+     during the period is treated: no reduction, scaled by the time left, or
+     a fixed percentage. Members see their count and the events that counted
+     on their profile.
 3. Save.
 
 ![A new compliance profile being filled in: Priority 10 with the amber warning that Line Officers also has priority 10 and which profile grades a member who matches both, and the Required and Optional requirement lists with one ticked in each](./images/08-124-profile-priority-tie-warning.png)

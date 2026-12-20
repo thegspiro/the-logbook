@@ -261,6 +261,7 @@ describe('ComplianceRequirementsConfigPage — clearing a field on update', () =
         compliant_threshold_override: null,
         at_risk_threshold_override: null,
         admin_hours_requirements: [],
+        event_count_requirements: [],
         priority: 0,
       });
     });

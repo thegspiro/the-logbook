@@ -5,11 +5,12 @@ Pydantic request/response schemas for compliance config endpoints.
 """
 
 from datetime import datetime
-from typing import Any, List, Literal, Optional
+from typing import Annotated, Any, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
 
+from app.models.event import EventType
 from app.schemas.base import UTCResponseBase
 from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, INT32_MIN
 from app.schemas.reminder_limits import ReminderLeadDays
@@ -33,6 +34,85 @@ class AdminHoursRequirementItem(BaseModel):
         "annual",
         description="annual, biannual, or quarterly",
     )
+
+
+# =============================================================================
+# Event Count Requirement (embedded in ComplianceProfile)
+# =============================================================================
+
+#: The periods a requirement can be counted over; the hours board's own.
+EventCountPeriod = Literal["year", "half_year", "quarter", "month"]
+
+#: How a member who joins after a period begins has their target reduced
+#: (owner decision 2026-12-19, the department picks): not at all, by the share
+#: of the period left, or by one fixed percentage.
+EventCountProration = Literal["none", "time_left", "fixed_percent"]
+
+#: Enough for any department's list, small enough that one profile's
+#: progress is a handful of queries.
+MAX_EVENT_COUNT_REQUIREMENTS = 20
+
+
+class EventCountRequirementItem(BaseModel):
+    """Check in to ``required_count`` events of these kinds each period.
+
+    Stored by ``normalize_event_count_requirements``; snake_case on the wire
+    like the admin hours items beside it.
+    """
+
+    # Absent on a new requirement; the server assigns one on save.
+    id: Optional[str] = Field(None, max_length=36)
+    name: str = Field(..., min_length=1, max_length=100)
+    event_types: List[EventType] = Field(default_factory=list, max_length=20)
+    custom_categories: List[Annotated[str, Field(min_length=1, max_length=100)]] = (
+        Field(default_factory=list, max_length=50)
+    )
+    required_count: int = Field(..., ge=1, le=1000)
+    period: EventCountPeriod = "year"
+    period_start_month: int = Field(1, ge=1, le=12)
+    # Capped at 28 so every month has the day.
+    period_start_day: int = Field(1, ge=1, le=28)
+    proration: EventCountProration = "time_left"
+    # fixed_percent only: the share of the count a mid-period joiner owes.
+    proration_percent: Optional[int] = Field(None, ge=1, le=100)
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Give the requirement a name")
+        return value
+
+    @model_validator(mode="after")
+    def _has_something_to_count(self) -> "EventCountRequirementItem":
+        if not self.event_types and not any(c.strip() for c in self.custom_categories):
+            raise ValueError(
+                f"Choose at least one event type or category for {self.name}"
+            )
+        if self.proration == "fixed_percent" and self.proration_percent is None:
+            raise ValueError(f"Give the percentage a new member owes for {self.name}")
+        if self.proration != "fixed_percent":
+            # Stored only where it is read, so a switched-off percentage
+            # cannot come back to life when the option is picked again.
+            self.proration_percent = None
+        return self
+
+
+def _check_event_count_list(
+    items: Optional[List[EventCountRequirementItem]],
+) -> Optional[List[EventCountRequirementItem]]:
+    if items is None:
+        return None
+    if len(items) > MAX_EVENT_COUNT_REQUIREMENTS:
+        raise ValueError(
+            f"A profile can hold at most {MAX_EVENT_COUNT_REQUIREMENTS} "
+            "event count requirements"
+        )
+    names = [item.name.casefold() for item in items]
+    if len(set(names)) != len(names):
+        raise ValueError("Each event count requirement needs its own name")
+    return items
 
 
 # =============================================================================
@@ -60,8 +140,16 @@ class ComplianceProfileBase(BaseModel):
     required_requirement_ids: Optional[List[str]] = None
     optional_requirement_ids: Optional[List[str]] = None
     admin_hours_requirements: Optional[List[AdminHoursRequirementItem]] = None
+    event_count_requirements: Optional[List[EventCountRequirementItem]] = None
     is_active: bool = True
     priority: int = Field(0, ge=INT32_MIN, le=INT32_MAX)
+
+    @field_validator("event_count_requirements")
+    @classmethod
+    def _event_counts(
+        cls, value: Optional[List[EventCountRequirementItem]]
+    ) -> Optional[List[EventCountRequirementItem]]:
+        return _check_event_count_list(value)
 
 
 class ComplianceProfileCreate(ComplianceProfileBase):
@@ -90,8 +178,16 @@ class ComplianceProfileUpdate(BaseModel):
     required_requirement_ids: Optional[List[str]] = None
     optional_requirement_ids: Optional[List[str]] = None
     admin_hours_requirements: Optional[List[AdminHoursRequirementItem]] = None
+    event_count_requirements: Optional[List[EventCountRequirementItem]] = None
     is_active: Optional[bool] = None
     priority: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+
+    @field_validator("event_count_requirements")
+    @classmethod
+    def _event_counts(
+        cls, value: Optional[List[EventCountRequirementItem]]
+    ) -> Optional[List[EventCountRequirementItem]]:
+        return _check_event_count_list(value)
 
 
 class ComplianceProfileResponse(ComplianceProfileBase):

@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**466 tables · 7067 columns · 1542 foreign keys**
+**466 tables · 7068 columns · 1542 foreign keys**
 
 ---
 
@@ -159,7 +159,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`compliance_configs`](#compliance_configs) | `ComplianceConfig` | 18 | Organization-level compliance configuration. |
-| [`compliance_profiles`](#compliance_profiles) | `ComplianceProfile` | 15 | Role/membership-type specific compliance profile. |
+| [`compliance_profiles`](#compliance_profiles) | `ComplianceProfile` | 16 | Role/membership-type specific compliance profile. |
 | [`compliance_reports`](#compliance_reports) | `ComplianceReport` | 15 | Stored compliance reports (auto-generated or manual). |
 | [`monthly_training_email_sends`](#monthly_training_email_sends) | `MonthlyTrainingEmailSend` | 9 | One monthly training email to one recipient for one period. |
 
@@ -2693,6 +2693,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `required_requirement_ids` | JSON | yes |  |  |  |
 | `optional_requirement_ids` | JSON | yes |  |  |  |
 | `admin_hours_requirements` | JSON | yes |  |  |  |
+| `event_count_requirements` | JSON | yes |  |  |  |
 | `is_active` | BOOL | no |  | `1` |  |
 | `priority` | INTEGER | no |  | `0` |  |
 | `created_at` | DATETIME | no |  | `now()` |  |

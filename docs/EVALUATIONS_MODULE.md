@@ -297,6 +297,8 @@ that code (pitfall #29).
 | `events.meeting_attendance_pct`    | business meetings attended out of those held                                        |
 | `events.attended_count`            | department events checked in to                                                     |
 | `events.attended_by_type`          | department events checked in to, one line per event type                            |
+| `events.requirements`              | event attendance requirement periods overlapping the review, count against target   |
+| `events.requirements_met_pct`      | share of those periods met, leaving out one still open and not yet met              |
 | `shifts.hours`                     | hours on shifts worked                                                              |
 | `shifts.count`                     | shifts worked                                                                       |
 | `shifts.external_hours`            | hours worked for other agencies that the department counted, with how many shifts   |

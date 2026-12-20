@@ -5,6 +5,7 @@ import { TABLE_FIT_VIEWPORTS, expectTableFitsItsCard } from './tableFit';
 import type {
   CertExpirationReport,
   EventAttendanceReport,
+  EventRequirementsReport,
   MemberRosterReport,
   PositionHoursReport,
   TrainingSummaryReport,
@@ -119,6 +120,31 @@ const positionHours: PositionHoursReport = {
   })),
 };
 
+const eventRequirements: EventRequirementsReport = {
+  report_type: 'event_requirements',
+  generated_at: GENERATED_AT,
+  ...PERIOD,
+  summary: { requirements: 1, members: 4, met: 1, not_met: 0 },
+  entries: MEMBER_NAMES.map((name, i) => ({
+    requirement_id: 'req-outreach',
+    requirement_name: 'Community Outreach and Public Education Events',
+    profile_name: 'Active Interior Firefighters',
+    user_id: `member-${i}`,
+    member_name: name,
+    period_start: '2026-01-01',
+    period_end: '2026-12-31',
+    required_count: 3,
+    target: 3,
+    prorated: false,
+    attended_count: 3,
+    status: i === 0 ? 'met' : 'in_progress',
+    status_label: i === 0 ? 'Met' : 'In progress',
+    events: [],
+    events_text:
+      'Elementary School Fire Prevention Week Visit; Station 14 Open House and Pancake Breakfast; Senior Center Smoke Alarm Installation Day',
+  })),
+};
+
 async function openReport(
   page: Page,
   viewport: { width: number; height: number },
@@ -195,6 +221,19 @@ test.describe('Hours by position report table fits its card', () => {
       const table = reportTable(page, 'Position');
       await table.waitFor();
       await expectTableFitsItsCard(table, 'Hours by position table');
+    });
+  }
+});
+
+// Six columns: a member, a long requirement name, the period, a count, a
+// status and the events that counted, a long list that wraps.
+test.describe('Event attendance requirements report table fits its card', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`/reports event requirements — ${viewport.name}`, async ({ page }) => {
+      await openReport(page, viewport, 'Event Attendance Requirements', eventRequirements);
+      const table = reportTable(page, 'Events that counted');
+      await table.waitFor();
+      await expectTableFitsItsCard(table, 'Event requirements table');
     });
   }
 });
