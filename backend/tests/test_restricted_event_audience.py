@@ -1317,6 +1317,71 @@ class TestRestrictedTrainingStaysOutOfSalesforce:
         assert pushed == ["CPR"]
 
 
+class TestApplicantsNeverMeetARestrictedMeeting:
+    async def test_the_status_page_and_auto_link_skip_it(self, db_session, department):
+        from app.services.membership_pipeline_service import (
+            MembershipPipelineService,
+        )
+
+        event = await MembershipPipelineService(
+            db_session
+        )._next_event_for_meeting_config(
+            department.org_id, {"linked_event_type": "business_meeting"}
+        )
+
+        assert event is not None
+        assert event.title == OPEN_DRILL
+
+    async def test_a_stage_email_skips_it(self, db_session, department):
+        from app.services.membership_pipeline_service import (
+            MembershipPipelineService,
+        )
+
+        details = await MembershipPipelineService(db_session)._fetch_meeting_details(
+            department.org_id,
+            event_type="business_meeting",
+            event_id=department.restricted_id,
+            html=False,
+        )
+
+        assert details[:1] == [OPEN_DRILL]
+
+
+class TestActionItemMailStaysWithTheAudience:
+    async def test_an_assignee_outside_the_audience_is_not_emailed(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.services.email_service import EmailService
+        from app.services.minutes_notifications import notify_action_item_assignees
+
+        linked = await _board_minutes(db_session, department)
+        items = [
+            SimpleNamespace(
+                assignee_id=department.people[who], description=who, due_date=None
+            )
+            for who in ("trustee", "outsider")
+        ]
+        sent_to = []
+
+        async def _send(self, to_emails, **_kwargs):
+            sent_to.extend(to_emails)
+            return 1, 0
+
+        with (
+            patch.object(
+                EmailService,
+                "render_notice",
+                AsyncMock(return_value=("s", "<p>h</p>", "t")),
+            ),
+            patch.object(EmailService, "send_email", _send),
+        ):
+            await notify_action_item_assignees(db_session, linked.board, items)
+
+        assert sent_to == [f"{department.people['trustee'][:8]}@test.com"]
+
+
 class TestNotPushedToSalesforce:
     async def test_the_scheduled_push_leaves_it_out(self, db_session, department):
         from app.services.integration_services.salesforce_sync_service import (
