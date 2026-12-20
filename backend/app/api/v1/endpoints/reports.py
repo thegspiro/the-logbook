@@ -66,6 +66,7 @@ from app.services.saved_report_schedule import (
     disallowed_pii_recipients,
     next_run_on_or_after,
     report_dates,
+    report_read_permissions,
     validate_schedule,
 )
 from app.utils.election_pdf_style import department_identity
@@ -100,10 +101,17 @@ MAX_ACTIVE_SAVED_REPORTS_PER_ORG = 200
 PII_REPORT_PERMISSIONS = _PII_REPORT_PERMISSIONS
 
 
+def _may_read_report(current_user: User, report_type: str) -> bool:
+    """Whether the caller holds any permission that opens ``report_type``
+    (``report_read_permissions``: the source permission and its alternates)."""
+    needed = report_read_permissions(report_type)
+    return not needed or any(user_has_permission(current_user, p) for p in needed)
+
+
 def _enforce_report_pii_permission(current_user: User, report_type: str) -> None:
     """Require the source-record read permission for a PII-bearing report type."""
     required = PII_REPORT_PERMISSIONS.get(report_type)
-    if required and not user_has_permission(current_user, required):
+    if required and not _may_read_report(current_user, report_type):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=(
@@ -172,9 +180,7 @@ async def get_available_reports(
             if not (
                 isinstance(r, dict)
                 and r.get("id") in PII_REPORT_PERMISSIONS
-                and not user_has_permission(
-                    current_user, PII_REPORT_PERMISSIONS[r["id"]]
-                )
+                and not _may_read_report(current_user, r["id"])
             )
         ]
     return catalog

@@ -55,6 +55,8 @@ import {
   getAdminHoursExportData,
   PositionHoursRenderer,
   getPositionHoursExportData,
+  EventRequirementsRenderer,
+  getEventRequirementsExportData,
   DepartmentOverviewRenderer,
   getDepartmentOverviewExportData,
   CertExpirationRenderer,
@@ -78,6 +80,7 @@ import type {
   AnnualTrainingReport,
   AdminHoursReport,
   PositionHoursReport,
+  EventRequirementsReport,
   DepartmentOverviewReport,
   CertExpirationReport,
   ApparatusStatusReport,
@@ -100,6 +103,7 @@ const REPORT_TYPE_MAP: Record<string, string> = {
   'annual-training': 'annual_training',
   'admin-hours': 'admin_hours',
   'position-hours': 'position_hours',
+  'event-requirements': 'event_requirements',
   'department-overview': 'department_overview',
   'certification-expiration': 'certification_expiration',
   'apparatus-status': 'apparatus_status',
@@ -179,6 +183,15 @@ const REPORT_CARDS: ReportCardDefinition[] = [
     description: 'Administrative hours logged by members, broken down by category',
     icon: 'Briefcase',
     category: 'admin',
+    usesDateRange: true,
+  },
+  {
+    id: 'event-requirements',
+    title: 'Event Attendance Requirements',
+    description:
+      "Each member's check-ins against their event attendance requirements, such as 3 community outreach events a year, with the events that counted",
+    icon: 'CalendarIcon',
+    category: 'compliance',
     usesDateRange: true,
   },
   {
@@ -281,6 +294,7 @@ function getExportData(data: ReportData, reportType: string) {
     annual_training: (d) => getAnnualTrainingExportData(d as AnnualTrainingReport),
     admin_hours: (d) => getAdminHoursExportData(d as AdminHoursReport),
     position_hours: (d) => getPositionHoursExportData(d as PositionHoursReport),
+    event_requirements: (d) => getEventRequirementsExportData(d as EventRequirementsReport),
     department_overview: (d) => getDepartmentOverviewExportData(d as DepartmentOverviewReport),
     certification_expiration: (d) => getCertExpirationExportData(d as CertExpirationReport),
     apparatus_status: (d) => getApparatusStatusExportData(d as ApparatusStatusReport),
@@ -447,6 +461,8 @@ export const ReportsPage: React.FC = () => {
         return <AdminHoursRenderer data={data as AdminHoursReport} />;
       case 'position_hours':
         return <PositionHoursRenderer data={data as PositionHoursReport} />;
+      case 'event_requirements':
+        return <EventRequirementsRenderer data={data as EventRequirementsReport} />;
       case 'department_overview':
         return <DepartmentOverviewRenderer data={data as DepartmentOverviewReport} />;
       case 'certification_expiration':

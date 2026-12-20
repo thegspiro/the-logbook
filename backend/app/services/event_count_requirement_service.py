@@ -29,6 +29,7 @@ department chose for the requirement; see ``prorated_target``.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -48,13 +49,44 @@ from app.schemas.event_count_requirement import (
     EventCountStatus,
 )
 from app.services.training_compliance import matching_profiles, member_join_date
-from app.utils.event_count_requirements import period_bounds, prorated_target
+from app.utils.event_count_requirements import (
+    period_bounds,
+    periods_overlapping,
+    prorated_target,
+)
 from app.utils.org_timezone import (
     local_date,
     local_range_utc,
     resolve_scheduling_timezone,
     today_in,
 )
+
+#: The longest range one call counts, in calendar years. Attendance is read
+#: once per requirement for the whole range, so the work grows with the
+#: range's length and not with how many periods it touches; a calendar year
+#: of monthly requirements resetting mid-month is 13 periods each and is
+#: answered (Codex and Devin reviews, 2026-12-20).
+MAX_RANGE_YEARS = 5
+
+
+def _range_too_long(start: date, end: date) -> bool:
+    """Whether ``start`` to ``end`` (inclusive) is longer than
+    ``MAX_RANGE_YEARS`` calendar years. Counted by anniversary rather than
+    days, so five years holding two leap days still fit; a start on
+    February 29 has its anniversary on March 1."""
+    year = start.year + MAX_RANGE_YEARS
+    try:
+        anniversary = start.replace(year=year)
+    except ValueError:
+        anniversary = date(year, 3, 1)
+    return end >= anniversary
+
+
+@dataclass
+class MemberStanding:
+    member: User
+    profile: ComplianceProfile
+    progress: EventCountProgress
 
 
 class EventCountRequirementNotFound(Exception):
@@ -188,6 +220,119 @@ class EventCountRequirementService:
             )
         ).scalar_one_or_none()
 
+    async def _current_members(self, organization_id: str) -> List[User]:
+        return list(
+            (
+                await self.db.execute(
+                    select(User)
+                    .options(selectinload(User.positions))
+                    .where(
+                        User.organization_id == organization_id,
+                        User.deleted_at.is_(None),
+                        User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                    )
+                    .order_by(User.last_name, User.first_name, User.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+    async def standings(
+        self,
+        organization_id: str,
+        start: date,
+        end: date,
+        members: Optional[Sequence[User]] = None,
+        requirement_id: Optional[str] = None,
+    ) -> List[MemberStanding]:
+        """Each member's standing on each requirement that applies to them,
+        for every period of it that shares a day with ``start`` to ``end``.
+
+        ``members`` defaults to the department's current members; each must
+        have ``positions`` loaded. One attendance query per requirement for
+        the whole range, whatever the number of members or periods. Ordered by requirement, period and
+        then the order of ``members``.
+        """
+        profiles = await self._profiles(organization_id)
+        if members is None:
+            members = await self._current_members(organization_id)
+        by_profile: Dict[str, List[User]] = {}
+        owners: Dict[str, ComplianceProfile] = {}
+        for member in members:
+            profile = event_count_profile(member, profiles)
+            if profile is not None:
+                by_profile.setdefault(profile.id, []).append(member)
+                owners[profile.id] = profile
+        if not by_profile:
+            return []
+        if _range_too_long(start, end):
+            raise ValueError("Choose a range of five years or less")
+        # Every requirement and its periods, settled before the first query
+        # so a range periods_overlapping refuses is refused rather than
+        # half-run.
+        plan: List[Tuple[str, Dict[str, Any], List[Tuple[date, date]]]] = []
+        for profile_id in by_profile:
+            for requirement in owners[profile_id].event_count_requirements or []:
+                if requirement_id and str(requirement.get("id")) != requirement_id:
+                    continue
+                periods = periods_overlapping(requirement, start, end)
+                plan.append((profile_id, requirement, periods))
+        tz = await resolve_scheduling_timezone(self.db, organization_id)
+        today = today_in(tz)
+        out: List[MemberStanding] = []
+        for profile_id, requirement, periods in plan:
+            group = by_profile[profile_id]
+            profile = owners[profile_id]
+            counted = await self._counted_events(
+                organization_id,
+                [m.id for m in group],
+                requirement,
+                periods[0][0],
+                periods[-1][1],
+                tz,
+            )
+            for p_start, p_end in periods:
+                for member in group:
+                    target, prorated = self._target(
+                        requirement, p_start, p_end, member_join_date(member)
+                    )
+                    events = [
+                        e
+                        for e in counted.get(str(member.id), [])
+                        if p_start <= local_date(e.start_datetime, tz) <= p_end
+                    ]
+                    out.append(
+                        MemberStanding(
+                            member=member,
+                            profile=profile,
+                            progress=self._progress(
+                                requirement,
+                                profile,
+                                p_start,
+                                p_end,
+                                target,
+                                prorated,
+                                events,
+                                today,
+                            ),
+                        )
+                    )
+        return out
+
+    async def member_standings(
+        self, organization_id: str, user_id: str, start: date, end: date
+    ) -> List[EventCountProgress]:
+        """The member's standing on each requirement for every period that
+        shares a day with ``start`` to ``end``: what an evaluation shows."""
+        member = await self._member(organization_id, user_id)
+        if member is None:
+            return []
+        return [
+            s.progress
+            for s in await self.standings(organization_id, start, end, members=[member])
+        ]
+
     async def member_progress(
         self, organization_id: str, user_id: str, as_of: Optional[date] = None
     ) -> List[EventCountProgress]:
@@ -197,28 +342,13 @@ class EventCountRequirementService:
         member = await self._member(organization_id, user_id)
         if member is None:
             return []
-        profile = event_count_profile(member, await self._profiles(organization_id))
-        if profile is None:
-            return []
-        tz = await resolve_scheduling_timezone(self.db, organization_id)
-        today = today_in(tz)
-        day = as_of or today
-        joined = member_join_date(member)
-        results: List[EventCountProgress] = []
-        for requirement in profile.event_count_requirements or []:
-            start, end = period_bounds(requirement, day)
-            target, prorated = self._target(requirement, start, end, joined)
-            events = (
-                await self._counted_events(
-                    organization_id, [member.id], requirement, start, end, tz
-                )
-            ).get(str(member.id), [])
-            results.append(
-                self._progress(
-                    requirement, profile, start, end, target, prorated, events, today
-                )
-            )
-        return results
+        day = as_of or today_in(
+            await resolve_scheduling_timezone(self.db, organization_id)
+        )
+        return [
+            s.progress
+            for s in await self.standings(organization_id, day, day, members=[member])
+        ]
 
     @staticmethod
     def _target(
@@ -300,58 +430,28 @@ class EventCountRequirementService:
         if owner is None or requirement is None:
             raise EventCountRequirementNotFound(requirement_id)
 
-        tz = await resolve_scheduling_timezone(self.db, organization_id)
-        today = today_in(tz)
-        start, end = period_bounds(requirement, as_of or today)
-        members = (
-            (
-                await self.db.execute(
-                    select(User)
-                    .options(selectinload(User.positions))
-                    .where(
-                        User.organization_id == organization_id,
-                        User.deleted_at.is_(None),
-                        User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-                    )
-                )
-            )
-            .scalars()
-            .all()
+        day = as_of or today_in(
+            await resolve_scheduling_timezone(self.db, organization_id)
         )
+        start, end = period_bounds(requirement, day)
         # A member is on the roster only when this requirement's profile is
-        # the one their event counts come from.
-        applies = [
-            m
-            for m in members
-            if (p := event_count_profile(m, profiles)) is not None and p.id == owner.id
+        # the one their event counts come from, which standings decides.
+        standings = await self.standings(
+            organization_id, day, day, requirement_id=requirement_id
+        )
+        rows = [
+            EventCountRosterRow(
+                user_id=str(s.member.id),
+                name=s.member.full_name,
+                target=s.progress.target,
+                prorated=s.progress.prorated,
+                attended_count=s.progress.attended_count,
+                status=s.progress.status,
+                events=s.progress.events,
+            )
+            for s in standings
+            if s.profile.id == owner.id
         ]
-        counted = await self._counted_events(
-            organization_id, [m.id for m in applies], requirement, start, end, tz
-        )
-        applies.sort(
-            key=lambda m: (
-                (m.last_name or "").casefold(),
-                (m.first_name or "").casefold(),
-            )
-        )
-        rows: List[EventCountRosterRow] = []
-        for member in applies:
-            target, prorated = self._target(
-                requirement, start, end, member_join_date(member)
-            )
-            events = counted.get(str(member.id), [])
-            status = _status(len(events), target, end, today)
-            rows.append(
-                EventCountRosterRow(
-                    user_id=str(member.id),
-                    name=member.full_name,
-                    target=target,
-                    prorated=prorated,
-                    attended_count=len(events),
-                    status=status,
-                    events=events,
-                )
-            )
         return EventCountRoster(
             requirement_id=requirement_id,
             name=str(requirement.get("name") or ""),

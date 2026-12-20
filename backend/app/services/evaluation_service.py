@@ -1980,6 +1980,28 @@ class EvaluationService:
                 "breakdown": "2 approved (1 on the Chief's override), 1 denied, "
                 "0 withdrawn",
             }
+        if key == "events.requirements":
+            start = date(period_end.year, 1, 1)
+            return {
+                "available": True,
+                "value": [
+                    {
+                        "label": "Community outreach, January 1 to December 31: "
+                        "2 of 3 events (in progress)",
+                        "requirement_id": "sample",
+                        "period_start": start.isoformat(),
+                        "period_end": date(period_end.year, 12, 31).isoformat(),
+                        "attended": 2,
+                        "target": 3,
+                        "status": "in_progress",
+                    }
+                ],
+            }
+        if unit == "list":
+            # Every list renders its entries' labels; a source without a
+            # sample of its own still previews rather than failing the page.
+            label = DATA_SOURCES_BY_KEY[key].label
+            return {"available": True, "value": [{"label": f"Sample: {label}"}]}
         sample: Dict[str, Any] = {
             "hours": 36.0,
             "percent": 88.0,

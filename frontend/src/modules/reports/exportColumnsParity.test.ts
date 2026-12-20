@@ -23,6 +23,7 @@ import { getInventoryStatusExportData } from './components/renderers/InventorySt
 import { getMemberRosterExportData } from './components/renderers/MemberRosterRenderer';
 import { getPipelineOverviewExportData } from './components/renderers/PipelineOverviewRenderer';
 import { getPositionHoursExportData } from './components/renderers/positionHoursExport';
+import { getEventRequirementsExportData } from './components/renderers/eventRequirementsExport';
 import { getTrainingProgressExportData } from './components/renderers/TrainingProgressRenderer';
 import { getTrainingSummaryExportData } from './components/renderers/TrainingSummaryRenderer';
 import type {
@@ -38,6 +39,7 @@ import type {
   MemberRosterReport,
   PipelineOverviewReport,
   PositionHoursReport,
+  EventRequirementsReport,
   TrainingProgressReport,
   TrainingSummaryReport,
 } from './types';
@@ -78,6 +80,7 @@ const RENDERED: Record<string, () => ContractColumn[]> = {
   annual_training: () => columnsOf(getAnnualTrainingExportData(empty as unknown as AnnualTrainingReport)),
   admin_hours: () => columnsOf(getAdminHoursExportData(empty as unknown as AdminHoursReport)),
   position_hours: () => columnsOf(getPositionHoursExportData(empty as unknown as PositionHoursReport)),
+  event_requirements: () => columnsOf(getEventRequirementsExportData(empty as unknown as EventRequirementsReport)),
   department_overview: () =>
     columnsOf(
       getDepartmentOverviewExportData({
