@@ -56,7 +56,7 @@ same split.
   in `finance_service.py`).
 - Approval records are made only from a chain template's steps
   (`ApprovalStepRecord.step_id` is NOT NULL); no document has a step of its
-  own.
+  own, which is why the cover approval gets its own table.
 - A department line's owner is a position, set on the line or inherited from
   its category (`finance_budget_ownership.resolve_owner`); a line may have no
   owner. Chain steps match positions by slug.
@@ -118,11 +118,13 @@ On `purchase_requests` and `check_requests`:
   final approval, cleared when an approval is undone (cancel before payment
   re-derives on re-approval).
 
-A new approval record kind for the cover step: `ApprovalStepRecord.step_id`
-becomes nullable, and a new column `cover_budget_id` on the record names the
-line whose owner approves. Approver matching for such a record resolves the
-line's effective owner position at the time of acting (so an owner change
-while pending is honoured). One migration, idempotent, with downgrade.
+The cover approval lives in its own table, `grant_cover_approvals` (id,
+organization, `entity_type`, `entity_id`, `cover_budget_id`, status, who acted
+and when, reason, `overridden`), unique per document. It is not a nullable
+step on `ApprovalStepRecord`, whose `step_id` and `chain_id` the approval code
+assumes are present in dozens of places. Approver matching resolves the line's
+effective owner position at the time of acting (so an owner change while
+pending is honoured). One migration, idempotent, with downgrade.
 
 ### Flow
 
@@ -168,8 +170,7 @@ grant_portion`. Reserve `grant_portion` on the grant line; encumber
 cover_portion` goes to the grant line, which only warns (GF-7), as a
   grant-charged payment does today; a department line is never pushed over.
 - **No chain**: the cover record still has to be approved before
-  `manual_approve` is accepted. `ApprovalStepRecord.chain_id` becomes
-  nullable alongside `step_id`; a cover record carries neither.
+  `manual_approve` is accepted; the cover approval belongs to no chain.
 - **Send back / edit**: when a document returns to draft its cover record is
   discarded with the rest and made again on resubmit, so the requester can
   change or drop the cover account. While pending, the record resolves the

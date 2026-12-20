@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**467 tables · 7076 columns · 1543 foreign keys**
+**468 tables · 7093 columns · 1548 foreign keys**
 
 ---
 
@@ -333,7 +333,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`budget_category_charge_positions`](#budget_category_charge_positions) | `BudgetCategoryChargePosition` | 5 | A position named as able to charge a restricted category's lines. |
 | [`budget_requests`](#budget_requests) | `BudgetRequest` | 22 | A line owner's proposed amount for a budget line in a draft year. |
 | [`budgets`](#budgets) | `Budget` | 13 | Budget line for a category within a fiscal year |
-| [`check_requests`](#check_requests) | `CheckRequest` | 40 | Request to cut a check for payment |
+| [`check_requests`](#check_requests) | `CheckRequest` | 43 | Request to cut a check for payment |
 | [`dues_payments`](#dues_payments) | `DuesPayment` | 13 | A single payment received against a member's dues (FIN-6). |
 | [`dues_schedules`](#dues_schedules) | `DuesSchedule` | 18 | Schedule for dues collection |
 | [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 17 | Individual line item within an expense report |
@@ -342,8 +342,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`finance_export_mappings`](#finance_export_mappings) | `ExportMapping` | 9 | Mapping between internal budget categories and QuickBooks accounts |
 | [`finance_qb_chart_accounts`](#finance_qb_chart_accounts) | `QuickBooksChartAccount` | 6 | One account of the department's QuickBooks chart of accounts, as the |
 | [`fiscal_years`](#fiscal_years) | `FiscalYear` | 21 | Fiscal year definition for the organization |
+| [`grant_cover_approvals`](#grant_cover_approvals) | `GrantCoverApproval` | 11 | The owner's decision on using a department line to cover a grant overrun. |
 | [`member_dues`](#member_dues) | `MemberDues` | 20 | Individual member dues payment record |
-| [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 34 | Purchase request submitted by a member |
+| [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 37 | Purchase request submitted by a member |
 | [`quickbooks_connections`](#quickbooks_connections) | `QuickBooksConnection` | 18 | A department's connection to its QuickBooks Online company. |
 | [`quickbooks_postings`](#quickbooks_postings) | `QuickBooksPosting` | 18 | One payment's journey to QuickBooks Online as a Purchase. |
 
@@ -5318,6 +5319,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `functional_class` | ENUM(`program`, `management_general`, `fundraising`) | yes |  |  |  |
 | `fund_campaign_id` | VARCHAR(36) | yes | FK, IDX |  | → `fundraising_campaigns.id` ON DELETE SET NULL |
 | `grant_budget_item_id` | VARCHAR(36) | yes | FK, IDX |  | → `grant_budget_items.id` ON DELETE RESTRICT |
+| `cover_budget_id` | VARCHAR(36) | yes | FK, IDX |  | → `budgets.id` ON DELETE RESTRICT |
+| `grant_portion` | NUMERIC(12, 2) | yes |  |  |  |
+| `cover_portion` | NUMERIC(12, 2) | yes |  |  |  |
 | `is_advance` | BOOL | no |  | `0` |  |
 | `raised_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `advance_return_method` | VARCHAR(20) | yes |  |  |  |
@@ -5352,6 +5356,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Indexes**
 
+- `ix_check_requests_cover_budget_id` (`cover_budget_id`)
 - `ix_check_requests_expense_report_id` (`expense_report_id`)
 - `ix_check_requests_fund_campaign_id` (`fund_campaign_id`)
 - `ix_check_requests_grant_budget_item_id` (`grant_budget_item_id`)
@@ -5609,6 +5614,34 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `ix_fiscal_years_org_status` (`organization_id`, `status`)
 
+### `grant_cover_approvals`
+
+**GrantCoverApproval** · `app/models/finance.py`
+
+> The owner's decision on using a department line to cover a grant overrun. Its own table, not a step of ApprovalStepRecord: that model's step_id and chain_id are assumed present throughout the approval code, and a cover approval belongs to no chain. One per document; sending a document back discards it and resubmitting makes a new one.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `entity_type` | ENUM(`purchase_request`, `expense_report`, `check_request`, `reimbursement_request`) | no |  |  |  |
+| `entity_id` | VARCHAR(36) | no |  |  |  |
+| `cover_budget_id` | VARCHAR(36) | no | FK |  | → `budgets.id` ON DELETE RESTRICT |
+| `status` | ENUM(`pending`, `approved`, `denied`, `cancelled`) | no |  | `'pending'` |  |
+| `acted_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `acted_at` | DATETIME | yes |  |  |  |
+| `reason` | TEXT | yes |  |  |  |
+| `overridden` | BOOL | no |  | `0` |  |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_grant_cover_approvals_organization_id` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_grant_cover_approvals_entity` (`entity_type`, `entity_id`)
+
 ### `member_dues`
 
 **MemberDues** · `app/models/finance.py`
@@ -5660,6 +5693,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `functional_class` | ENUM(`program`, `management_general`, `fundraising`) | yes |  |  |  |
 | `fund_campaign_id` | VARCHAR(36) | yes | FK, IDX |  | → `fundraising_campaigns.id` ON DELETE SET NULL |
 | `grant_budget_item_id` | VARCHAR(36) | yes | FK, IDX |  | → `grant_budget_items.id` ON DELETE RESTRICT |
+| `cover_budget_id` | VARCHAR(36) | yes | FK, IDX |  | → `budgets.id` ON DELETE RESTRICT |
+| `grant_portion` | NUMERIC(12, 2) | yes |  |  |  |
+| `cover_portion` | NUMERIC(12, 2) | yes |  |  |  |
 | `requested_by` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE RESTRICT |
 | `title` | VARCHAR(300) | no |  |  |  |
 | `description` | TEXT | yes |  |  |  |
@@ -5689,6 +5725,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Indexes**
 
+- `ix_purchase_requests_cover_budget_id` (`cover_budget_id`)
 - `ix_purchase_requests_fund_campaign_id` (`fund_campaign_id`)
 - `ix_purchase_requests_grant_budget_item_id` (`grant_budget_item_id`)
 - `ix_purchase_requests_org_fy` (`organization_id`, `fiscal_year_id`)
@@ -15561,7 +15598,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (541 references)
+### → `users` (542 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15757,6 +15794,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `grant_applications` | `created_by` | RESTRICT | yes |
 | `grant_compliance_tasks` | `assigned_to` | SET NULL | yes |
 | `grant_compliance_tasks` | `created_by` | RESTRICT | yes |
+| `grant_cover_approvals` | `acted_by` | SET NULL | yes |
 | `grant_expenditures` | `approved_by` | SET NULL | yes |
 | `grant_expenditures` | `created_by` | RESTRICT | yes |
 | `grant_notes` | `created_by` | RESTRICT | yes |
@@ -16107,7 +16145,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (375 references)
+### → `organizations` (376 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16255,6 +16293,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `fundraising_campaigns` | `organization_id` | CASCADE | no |
 | `fundraising_events` | `organization_id` | CASCADE | no |
 | `grant_applications` | `organization_id` | CASCADE | no |
+| `grant_cover_approvals` | `organization_id` | CASCADE | no |
 | `grant_opportunities` | `organization_id` | CASCADE | no |
 | `historical_imports` | `organization_id` | CASCADE | no |
 | `historical_member_relations` | `organization_id` | CASCADE | no |
@@ -16733,6 +16772,20 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `prospect_step_progress` | `prospect_id` | CASCADE | no |
 | `screening_records` | `prospect_id` | CASCADE | yes |
 
+### → `budgets` (9 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `budget_amendments` | `budget_id` | CASCADE | no |
+| `budget_requests` | `budget_id` | SET NULL | yes |
+| `check_requests` | `budget_id` | SET NULL | yes |
+| `check_requests` | `cover_budget_id` | RESTRICT | yes |
+| `expense_line_items` | `budget_id` | SET NULL | yes |
+| `grant_cover_approvals` | `cover_budget_id` | RESTRICT | no |
+| `purchase_requests` | `budget_id` | SET NULL | yes |
+| `purchase_requests` | `cover_budget_id` | RESTRICT | yes |
+| `reimbursement_requests` | `budget_id` | SET NULL | yes |
+
 ### → `elections` (9 references)
 
 | From table | Column | On delete | Nullable |
@@ -16933,17 +16986,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `budget_requests` | `category_id` | SET NULL | yes |
 | `budgets` | `category_id` | CASCADE | no |
 | `reimbursement_request_types` | `budget_category_id` | SET NULL | yes |
-
-### → `budgets` (6 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `budget_amendments` | `budget_id` | CASCADE | no |
-| `budget_requests` | `budget_id` | SET NULL | yes |
-| `check_requests` | `budget_id` | SET NULL | yes |
-| `expense_line_items` | `budget_id` | SET NULL | yes |
-| `purchase_requests` | `budget_id` | SET NULL | yes |
-| `reimbursement_requests` | `budget_id` | SET NULL | yes |
 
 ### → `check_template_compartments` (6 references)
 

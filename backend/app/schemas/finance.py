@@ -101,6 +101,18 @@ def _one_charge_target(value: Optional[str], info: ValidationInfo) -> Optional[s
     return value
 
 
+def _cover_needs_grant_line(
+    value: Optional[str], info: ValidationInfo
+) -> Optional[str]:
+    """A second account only covers a grant line. Declared after the grant line
+    and the other charge targets, so ``info.data`` holds them; a request that
+    names a department line or fund beside a cover fails here for the missing
+    grant line, or in ``_one_charge_target`` for the pair."""
+    if value and not info.data.get("grant_budget_item_id"):
+        raise ValueError("A second account only covers a grant line.")
+    return value
+
+
 # ============================================
 # Fiscal Year Schemas
 # ============================================
@@ -1760,6 +1772,20 @@ class ManualDenyRequest(BaseModel):
 # ============================================
 
 
+class CoverApprovalResponse(UTCResponseBase):
+    """The cover line owner's decision on a grant overrun"""
+
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    status: str
+    cover_budget_id: str
+    acted_by: Optional[str] = None
+    acted_at: Optional[datetime] = None
+    reason: Optional[str] = None
+    overridden: bool = False
+
+
 class PurchaseRequestCreate(BaseModel):
     """Create a purchase request"""
 
@@ -1776,6 +1802,10 @@ class PurchaseRequestCreate(BaseModel):
     # fund (app/services/grant_charges.py).
     grant_budget_item_id: Optional[str] = None
     _check_charge_target = field_validator("grant_budget_item_id")(_one_charge_target)
+    # A department budget line that covers what the grant line cannot pay
+    # (docs/superpowers/specs/2026-12-20-grant-overrun-cover-design.md).
+    cover_budget_id: Optional[str] = None
+    _check_cover = field_validator("cover_budget_id")(_cover_needs_grant_line)
     title: str = Field(..., min_length=1, max_length=300)
     description: Optional[str] = None
     vendor: Optional[str] = None
@@ -1801,6 +1831,10 @@ class PurchaseRequestUpdate(BaseModel):
     # fund (app/services/grant_charges.py).
     grant_budget_item_id: Optional[str] = None
     _check_charge_target = field_validator("grant_budget_item_id")(_one_charge_target)
+    # A department budget line that covers what the grant line cannot pay
+    # (docs/superpowers/specs/2026-12-20-grant-overrun-cover-design.md).
+    cover_budget_id: Optional[str] = None
+    _check_cover = field_validator("cover_budget_id")(_cover_needs_grant_line)
     title: Optional[str] = Field(None, min_length=1, max_length=300)
     description: Optional[str] = None
     vendor: Optional[str] = None
@@ -1853,6 +1887,14 @@ class PurchaseRequestResponse(UTCResponseBase):
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.
     grant_warnings: list[str] = Field(default_factory=list)
+    # The department line covering the grant shortfall and its name, the split
+    # fixed at final approval, and the cover owner's decision (detail
+    # responses). Portions are for viewers who may see grant figures only.
+    cover_budget_id: Optional[str] = None
+    cover_budget_name: Optional[str] = None
+    grant_portion: Optional[Decimal] = None
+    cover_portion: Optional[Decimal] = None
+    cover_approval: Optional["CoverApprovalResponse"] = None
     requested_by: str
     title: str
     description: Optional[str] = None
@@ -2246,6 +2288,10 @@ class CheckRequestCreate(BaseModel):
     # fund (app/services/grant_charges.py).
     grant_budget_item_id: Optional[str] = None
     _check_charge_target = field_validator("grant_budget_item_id")(_one_charge_target)
+    # A department budget line that covers what the grant line cannot pay
+    # (docs/superpowers/specs/2026-12-20-grant-overrun-cover-design.md).
+    cover_budget_id: Optional[str] = None
+    _check_cover = field_validator("cover_budget_id")(_cover_needs_grant_line)
     # Cash advanced to the requester ahead of an expense; charges no budget
     # line or fund (app/services/cash_advances.py). Fixed at creation.
     is_advance: bool = False
@@ -2274,6 +2320,10 @@ class CheckRequestUpdate(BaseModel):
     # fund (app/services/grant_charges.py).
     grant_budget_item_id: Optional[str] = None
     _check_charge_target = field_validator("grant_budget_item_id")(_one_charge_target)
+    # A department budget line that covers what the grant line cannot pay
+    # (docs/superpowers/specs/2026-12-20-grant-overrun-cover-design.md).
+    cover_budget_id: Optional[str] = None
+    _check_cover = field_validator("cover_budget_id")(_cover_needs_grant_line)
     payee_name: Optional[str] = Field(None, min_length=1, max_length=300)
     payee_address: Optional[str] = None
     amount: Optional[Decimal] = Field(None, gt=0, max_digits=12, decimal_places=2)
@@ -2316,6 +2366,14 @@ class CheckRequestResponse(UTCResponseBase):
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.
     grant_warnings: list[str] = Field(default_factory=list)
+    # The department line covering the grant shortfall and its name, the split
+    # fixed at final approval, and the cover owner's decision (detail
+    # responses). Portions are for viewers who may see grant figures only.
+    cover_budget_id: Optional[str] = None
+    cover_budget_name: Optional[str] = None
+    grant_portion: Optional[Decimal] = None
+    cover_portion: Optional[Decimal] = None
+    cover_approval: Optional["CoverApprovalResponse"] = None
     is_advance: bool = False
     # The finance officer who raised this advance on behalf of the member in
     # requested_by; null when the member raised it.

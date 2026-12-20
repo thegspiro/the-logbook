@@ -922,6 +922,75 @@ class ApprovalChainStep(Base):
     __table_args__ = (Index("ix_approval_chain_steps_chain", "chain_id", "step_order"),)
 
 
+class CoverApprovalStatus(str, enum.Enum):
+    """Where the cover line owner's decision stands"""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    DENIED = "denied"
+    CANCELLED = "cancelled"
+
+
+class GrantCoverApproval(Base):
+    """The owner's decision on using a department line to cover a grant overrun.
+
+    Its own table, not a step of ApprovalStepRecord: that model's step_id and
+    chain_id are assumed present throughout the approval code, and a cover
+    approval belongs to no chain. One per document; sending a document back
+    discards it and resubmitting makes a new one.
+    """
+
+    __tablename__ = "grant_cover_approvals"
+    __table_args__ = (
+        UniqueConstraint(
+            "entity_type", "entity_id", name="uq_grant_cover_approvals_entity"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    entity_type: Mapped[ApprovalEntityType] = mapped_column(
+        SQLEnum(
+            ApprovalEntityType,
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+    )
+    entity_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    cover_budget_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("budgets.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    status: Mapped[CoverApprovalStatus] = mapped_column(
+        SQLEnum(
+            CoverApprovalStatus,
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        default=CoverApprovalStatus.PENDING,
+    )
+    acted_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    acted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Acted on by an override holder rather than the line's owner.
+    overridden: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class ApprovalStepRecord(Base):
     """Tracks actual approval step progression for a specific entity"""
 
@@ -1069,6 +1138,24 @@ class PurchaseRequest(Base):
         ForeignKey("grant_budget_items.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
+    )
+    # A department budget line that covers what the grant line cannot pay
+    # (docs/superpowers/specs/2026-12-20-grant-overrun-cover-design.md). Only
+    # alongside grant_budget_item_id. RESTRICT: a line a document leans on
+    # cannot be deleted out from under it.
+    cover_budget_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("budgets.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    # The split, fixed once at final approval (grant line first, cover line the
+    # rest) and read by every later money path; null until then.
+    grant_portion: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(12, 2), nullable=True
+    )
+    cover_portion: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(12, 2), nullable=True
     )
     requested_by: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
@@ -1550,6 +1637,24 @@ class CheckRequest(Base):
         ForeignKey("grant_budget_items.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
+    )
+    # A department budget line that covers what the grant line cannot pay
+    # (docs/superpowers/specs/2026-12-20-grant-overrun-cover-design.md). Only
+    # alongside grant_budget_item_id. RESTRICT: a line a document leans on
+    # cannot be deleted out from under it.
+    cover_budget_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("budgets.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    # The split, fixed once at final approval (grant line first, cover line the
+    # rest) and read by every later money path; null until then.
+    grant_portion: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(12, 2), nullable=True
+    )
+    cover_portion: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(12, 2), nullable=True
     )
     # Cash advanced to the requesting member ahead of an expense, under the
     # accountable plan (app/services/cash_advances.py). An advance charges no
