@@ -136,3 +136,57 @@ async def test_an_unrelated_update_is_not_blocked_by_an_old_invalid_pair():
     )
 
     db.commit.assert_called_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("stored", "update"),
+    [
+        (
+            {},
+            {
+                "default_voting_method": "ranked_choice",
+                "default_victory_condition": "two_thirds",
+            },
+        ),
+        (
+            {"victory_condition": "supermajority"},
+            {"default_voting_method": "ranked_choice"},
+        ),
+        (
+            {"voting_method": "ranked_choice"},
+            {"default_victory_condition": "two_thirds"},
+        ),
+    ],
+)
+async def test_ranked_defaults_refuse_a_bar_instant_runoff_ignores(stored, update):
+    db, organization = _settings_db(dict(stored))
+
+    with pytest.raises(HTTPException) as refused:
+        await update_election_settings(
+            ElectionSettingsUpdate.model_validate(update),
+            db=db,
+            current_user=Mock(organization_id="org-1"),
+        )
+
+    assert refused.value.status_code == 400
+    assert "instant runoff" in refused.value.detail
+    db.commit.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_ranked_defaults_may_use_a_majority():
+    db, organization = _settings_db({})
+
+    await update_election_settings(
+        ElectionSettingsUpdate.model_validate(
+            {
+                "default_voting_method": "ranked_choice",
+                "default_victory_condition": "majority",
+            }
+        ),
+        db=db,
+        current_user=Mock(organization_id="org-1"),
+    )
+
+    db.commit.assert_called_once()
