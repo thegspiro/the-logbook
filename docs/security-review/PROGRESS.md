@@ -75,6 +75,13 @@ populated `node_modules` first, no lockfile change).
 read fresh from `PROGRESS.md`'s rotation table at that time, not assumed
 here.)
 
+**PR (this pass, pass 22):**
+[#5491](https://github.com/thegspiro/the-logbook/pull/5491) (branch
+`claude/security-review-documents-legal-p22`). The race guard (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-` heads) was re-run immediately before pushing and
+found no other open `claude/security-review-*` PR.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 09, Medical
 screening (PHI), pass 22, PR #5481, merged), preserved for history</summary>
