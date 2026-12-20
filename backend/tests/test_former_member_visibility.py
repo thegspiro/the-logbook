@@ -83,9 +83,14 @@ async def _roster(db_session):
     return org, current, former
 
 
-async def _list(db_session, caller, include_former=False) -> set[str]:
+async def _list(
+    db_session, caller, include_former=False, modules=frozenset({"history"})
+) -> set[str]:
     rows = await list_users(
-        db=db_session, current_user=caller, include_former=include_former
+        db=db_session,
+        current_user=caller,
+        include_former=include_former,
+        enabled_modules=modules,
     )
     return {str(r.id) for r in rows}
 
@@ -115,6 +120,15 @@ async def test_history_manage_may_ask_for_former_members(db_session):
     assert {m.id for m in former} <= await _list(
         db_session, historian, include_former=True
     )
+
+
+async def test_include_former_is_ignored_while_history_is_off(db_session):
+    org, _, former = await _roster(db_session)
+    historian = _caller(org, ["members.view", "history.manage"])
+
+    ids = await _list(db_session, historian, include_former=True, modules=frozenset())
+
+    assert not ids & {m.id for m in former}
 
 
 async def test_include_former_is_ignored_without_history_manage(db_session):

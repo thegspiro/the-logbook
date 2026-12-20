@@ -35,6 +35,7 @@ from app.api.dependencies import (
     access_token_from,
     ensure_stepup,
     get_current_user,
+    get_request_enabled_modules,
     request_access_token,
     require_permission,
     require_stepup,
@@ -204,16 +205,19 @@ async def list_users(
         False,
         description=(
             "Also list dropped, retired and archived members. Honoured for "
-            "history.manage, whose person records link to members who have "
-            "left; members.manage always receives them."
+            "history.manage while the History module is on, whose person "
+            "records link to members who have left; members.manage always "
+            "receives them."
         ),
     ),
+    enabled_modules: frozenset[str] | None = Depends(get_request_enabled_modules),
 ):
     """
     List all members in the organization
 
     Former members (dropped, retired, archived) are listed only for a caller
-    with `members.manage`, or with `history.manage` asking `include_former`.
+    with `members.manage`, or with `history.manage` asking `include_former`
+    while the History module is enabled.
 
     Contact information (email, phone, mobile) will be included only if:
     1. The organization has enabled contact info visibility in settings
@@ -245,11 +249,14 @@ async def list_users(
     # The history module is the exception: a historian links a person record
     # to the member account of somebody long gone, so history.manage may ask
     # for former members too. Their contact details are still governed by the
-    # member's own choice, as for any non-manager.
+    # member's own choice, as for any non-manager. The exception lasts only
+    # while the department runs the History module: switching it off blocks
+    # /history, and must not leave this list open to the grant it served.
     permissions = _collect_user_permissions(current_user)
     is_manager = _has_permission("members.manage", permissions)
+    history_on = enabled_modules is not None and "history" in enabled_modules
     sees_former = is_manager or (
-        include_former and _has_permission("history.manage", permissions)
+        include_former and history_on and _has_permission("history.manage", permissions)
     )
     users = await user_service.get_users_for_organization(
         organization_id=current_user.organization_id,
