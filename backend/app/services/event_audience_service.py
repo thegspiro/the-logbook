@@ -410,3 +410,24 @@ class AudienceCheck:
             self._audiences[key] = await self._service.member_ids(event)
         audience = self._audiences[key]
         return audience is None or str(user_id) in audience
+
+
+async def hidden_event_ids(db: AsyncSession, event_ids: Iterable[Any]) -> set[str]:
+    """Those of ``event_ids`` the current viewer may not see, for a reader
+    that keeps a row copied from an event (a cohort's class) and masks what
+    it copied. Empty with no viewer, or for an events manager."""
+    from app.core.event_audience import (
+        INCLUDE_RESTRICTED,
+        hidden_from_viewer,
+        viewer_is_limited,
+    )
+
+    ids = sorted({str(e) for e in event_ids if e})
+    if not ids or not viewer_is_limited():
+        return set()
+    rows = await db.execute(
+        select(Event.id)
+        .where(Event.id.in_(ids), hidden_from_viewer(Event.id))
+        .execution_options(**{INCLUDE_RESTRICTED: True})
+    )
+    return {str(r) for r in rows.scalars()}

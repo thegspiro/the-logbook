@@ -55,6 +55,7 @@ from app.models.minute import (
     MinutesSuggestion,
     Motion,
 )
+from app.models.training import CourseCohortClass
 from app.models.user import user_positions
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
@@ -214,11 +215,13 @@ _MINUTES_CHILDREN = (
     MinutesSuggestion,
     Motion,
 )
-#: Rows the rule follows by their own ``event_id``. Every one is ``SET NULL``
-#: when the event is deleted, which would leave it readable by anyone, so
+#: Rows that carry a restricted event's details and know it only by their
+#: own ``event_id``: the rule above follows the first three, and a cohort's
+#: class is masked by its reader. Every one is ``SET NULL`` when the event is
+#: deleted, which would leave it readable by anyone, so
 #: ``EventAudienceService.refuse_orphaning`` probes each before a restricted
-#: event is deleted. A model added to the rule by its event_id joins here.
-EVENT_LINKED = (Meeting, MeetingMinutes, AttendanceWaiverRequest)
+#: event is deleted. A model hidden or masked by its event_id joins here.
+EVENT_LINKED = (Meeting, MeetingMinutes, AttendanceWaiverRequest, CourseCohortClass)
 MINUTES_SOURCE = "meeting_minutes"
 #: DocumentsService.ensure_event_folder names an event's attachment folder
 #: ``event-<event id>``.
@@ -268,6 +271,12 @@ def not_from_restricted_event(event_id: Any) -> ColumnElement[bool]:
         event_id.is_(None),
         ~exists().where(linked.c.id == event_id, linked.c.is_restricted.is_(True)),
     )
+
+
+def viewer_is_limited() -> bool:
+    """Whether a viewer is set who may not see every event."""
+    viewer = _viewer.get()
+    return viewer is not None and not viewer.sees_all
 
 
 def hidden_from_viewer(event_id: Any) -> ColumnElement[bool]:

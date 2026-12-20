@@ -2153,3 +2153,64 @@ class TestVotingAttendanceIgnoresWhoIsReading:
 
         assert unseen == 50.0
         assert read_by_outsider == unseen
+
+
+class TestCohortClassesFollowTheirEvent:
+    async def test_an_outsider_sees_a_busy_block(self, db_session, department):
+        from app.api.v1.endpoints import course_cohorts as cohort_endpoints
+        from app.core.event_audience import PRIVATE_MEETING_TITLE
+        from app.models.training import (
+            CohortClassStatus,
+            CohortStatus,
+            CourseCohort,
+            CourseCohortClass,
+        )
+        from app.services.course_cohort_service import CourseCohortService
+
+        start = department.start
+        board_class = CourseCohortClass(
+            id=_uid(),
+            organization_id=department.org_id,
+            cohort_id=_uid(),
+            sequence=1,
+            title=BOARD_MEETING,
+            description="Budget",
+            instructor="Chair",
+            scheduled_start=start,
+            scheduled_end=start + timedelta(hours=1),
+            event_id=department.restricted_id,
+            status=CohortClassStatus.SCHEDULED,
+            counts_toward_certification=True,
+            created_at=start,
+        )
+        service = CourseCohortService(db_session)
+        # Never added to the session: the detail only reads its fields.
+        cohort = CourseCohort(
+            id=_uid(),
+            organization_id=department.org_id,
+            course_id=_uid(),
+            name="Board track",
+            start_date=start.date(),
+            status=CohortStatus.SCHEDULED,
+            requires_rsvp=True,
+            auto_create_records=True,
+            date_roll_policy="none",
+            created_at=start,
+        )
+
+        async def _detail(*_args, **_kwargs):
+            return {"cohort": cohort, "classes": [{"row": board_class}], "members": []}
+
+        service.get_cohort_detail = _detail
+        built = {}
+        for who in ("outsider", "trustee"):
+            with as_viewer(_caller(department.org_id, department.people[who])):
+                detail = await cohort_endpoints._build_detail(
+                    service, cohort.id, department.org_id
+                )
+            built[who] = detail.classes[0]
+
+        assert built["outsider"].title == PRIVATE_MEETING_TITLE
+        assert built["outsider"].description is None
+        assert built["outsider"].event_id is None
+        assert built["trustee"].title == BOARD_MEETING

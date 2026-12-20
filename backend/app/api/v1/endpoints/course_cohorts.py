@@ -26,6 +26,7 @@ from app.api.dependencies import (
 )
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.event_audience import PRIVATE_MEETING_TITLE
 from app.core.utils import safe_error_detail
 from app.models.user import User
 from app.schemas.course_cohort import (
@@ -48,6 +49,7 @@ from app.schemas.course_cohort import (
     CourseCohortUpdate,
 )
 from app.services.course_cohort_service import CourseCohortService
+from app.services.event_audience_service import hidden_event_ids
 
 router = APIRouter()
 
@@ -346,17 +348,31 @@ async def _build_detail(
         base.notes = None
         base.created_by = None
         base.generated_by = None
+    hidden = await hidden_event_ids(
+        service.db, (c["row"].event_id for c in detail["classes"])
+    )
+    classes = []
+    for c in detail["classes"]:
+        response = _class_response(
+            c["row"],
+            class_course_name=c.get("class_course_name"),
+            rsvp_count=c.get("rsvp_count"),
+            checked_in_count=c.get("checked_in_count"),
+        )
+        if str(c["row"].event_id) in hidden:
+            # A class whose event was made restricted copied its title,
+            # description and instructor; a reader outside the audience sees
+            # the busy block's time and room only.
+            response.title = PRIVATE_MEETING_TITLE
+            response.description = None
+            response.instructor = None
+            response.instructor_id = None
+            response.event_id = None
+            response.training_session_id = None
+        classes.append(response)
     return CourseCohortDetailResponse(
         **base.model_dump(),
-        classes=[
-            _class_response(
-                c["row"],
-                class_course_name=c.get("class_course_name"),
-                rsvp_count=c.get("rsvp_count"),
-                checked_in_count=c.get("checked_in_count"),
-            )
-            for c in detail["classes"]
-        ],
+        classes=classes,
         members=[
             _member_response(
                 m["row"],
