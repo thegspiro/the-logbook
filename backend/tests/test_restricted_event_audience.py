@@ -2115,10 +2115,8 @@ class TestDeletingKeepsWaiverRequestsPrivate:
 
 class TestVotingAttendanceIgnoresWhoIsReading:
     async def test_an_outsider_reads_the_same_percentage(self, db_session, department):
-        from app.models.meeting import MeetingAttendee
+        from app.models.meeting import Meeting, MeetingAttendee, MeetingType
         from app.services.membership_tier_service import MembershipTierService
-
-        from app.models.meeting import Meeting, MeetingType
 
         linked = await _board_minutes(db_session, department)
         # An open meeting the trustee missed, so the board meeting they
@@ -2331,3 +2329,127 @@ class TestPetitionDecisionsStayWithTheAudience:
             )
         ).all()
         assert len(notices) == told
+
+
+class TestEvaluationAttendanceIgnoresWhoIsReading:
+    """An evaluation snapshot is stored and shown to every reviewer, so the
+    person refreshing it must not change what it says."""
+
+    async def test_meeting_attendance(self, db_session, department):
+        from app.models.meeting import Meeting, MeetingAttendee, MeetingType
+        from app.services.evaluation_data_service import (
+            Coverage,
+            EvaluationDataService,
+        )
+
+        linked = await _board_minutes(db_session, department)
+        db_session.add(
+            Meeting(
+                organization_id=department.org_id,
+                title=OPEN_DRILL,
+                meeting_type=MeetingType.BUSINESS,
+                meeting_date=linked.record.meeting_date,
+            )
+        )
+        db_session.add(
+            MeetingAttendee(
+                organization_id=department.org_id,
+                meeting_id=linked.record.id,
+                user_id=department.people["trustee"],
+                present=True,
+            )
+        )
+        await db_session.flush()
+        day = linked.record.meeting_date
+        coverage = Coverage(start=day, end=day, excluded=())
+        member = SimpleNamespace(id=department.people["trustee"])
+        service = EvaluationDataService(db_session)
+
+        unseen = await service._meeting_attendance(department.org_id, member, coverage)
+        outsider = _caller(department.org_id, department.people["outsider"])
+        with as_viewer(outsider):
+            read_by_outsider = await service._meeting_attendance(
+                department.org_id, member, coverage
+            )
+
+        assert unseen["attended"] == 1
+        assert unseen["held"] == 2
+        assert read_by_outsider == unseen
+
+    async def test_attended_events(self, db_session, department):
+        from zoneinfo import ZoneInfo
+
+        from app.models.event import EventRSVP, RSVPStatus
+        from app.services.evaluation_data_service import (
+            Coverage,
+            EvaluationDataService,
+        )
+
+        db_session.add(
+            EventRSVP(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                user_id=department.people["trustee"],
+                status=RSVPStatus.GOING,
+                checked_in=True,
+            )
+        )
+        await db_session.flush()
+        day = department.start.date()
+        coverage = Coverage(start=day, end=day + timedelta(days=2), excluded=())
+        member = SimpleNamespace(id=department.people["trustee"])
+        service = EvaluationDataService(db_session)
+        tz = ZoneInfo("UTC")
+
+        unseen = await service._attended_events(department.org_id, member, coverage, tz)
+        outsider = _caller(department.org_id, department.people["outsider"])
+        with as_viewer(outsider):
+            read_by_outsider = await service._attended_events(
+                department.org_id, member, coverage, tz
+            )
+
+        assert [eid for eid, _ in unseen] == [department.restricted_id]
+        assert read_by_outsider == unseen
+
+
+class TestMissedClassesFollowTheirEvent:
+    async def test_an_outsider_sees_a_busy_block(
+        self, db_session, department, monkeypatch
+    ):
+        from app.api.v1.endpoints import course_cohorts as cohort_endpoints
+        from app.core.event_audience import PRIVATE_MEETING_TITLE
+        from app.models.training import CohortClassStatus, CourseCohortClass
+        from app.services.course_cohort_service import CourseCohortService
+
+        start = department.start
+        board_class = CourseCohortClass(
+            id=_uid(),
+            organization_id=department.org_id,
+            cohort_id=_uid(),
+            sequence=1,
+            title=BOARD_MEETING,
+            scheduled_start=start,
+            scheduled_end=start + timedelta(hours=1),
+            event_id=department.restricted_id,
+            status=CohortClassStatus.SCHEDULED,
+            counts_toward_certification=True,
+            created_at=start,
+        )
+
+        async def _missed(*_args, **_kwargs):
+            return [{"cohort_class": board_class, "pending": True}]
+
+        monkeypatch.setattr(CourseCohortService, "list_missed_classes", _missed)
+        titles = {}
+        for who in ("outsider", "trustee"):
+            caller = _caller(department.org_id, department.people[who])
+            with as_viewer(caller):
+                listed = await cohort_endpoints.list_missed_classes(
+                    uuid.UUID(_uid()),
+                    uuid.UUID(department.people["guest"]),
+                    db=db_session,
+                    current_user=caller,
+                )
+            titles[who] = listed[0].title
+
+        assert titles == {"outsider": PRIVATE_MEETING_TITLE, "trustee": BOARD_MEETING}
