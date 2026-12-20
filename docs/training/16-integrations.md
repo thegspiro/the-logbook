@@ -1627,6 +1627,9 @@ tag written again.
 
 ### Looking after every card at once _(2026-10-24)_
 
+<!-- video: 8ey-managing-id-cards-vertical.mp4 -->
+<!-- /video -->
+
 **Members Admin → Member ID cards** lists every card, who has none, cards still
 held by former members, unused cards, and every tap, with a tap-log retention
 setting (24 months by default). Cards stop by themselves when a member becomes

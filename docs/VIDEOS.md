@@ -1056,6 +1056,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training, compliance and waivers, 2026-11-23
 - `8ey-managing-id-cards-vertical.mp4`: Manage Every ID Card at Once
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Managing NFC ID Cards for the Department _(2026-10-25)_
+  - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Looking after every card at once _(2026-10-24)_
   - Placed in [Member-ID-Cards.md](../wiki/Member-ID-Cards.md) › Leavers' cards suspend themselves
 - `8ez-using-a-passkey-vertical.mp4`: Sign In With a Passkey
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Using a passkey for two-step sign-in _(2026-10-26)_
