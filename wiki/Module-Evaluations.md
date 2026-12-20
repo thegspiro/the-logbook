@@ -87,6 +87,9 @@ drafting rather than during it.
 <!-- video: 16-training-04-evaluations.mp4 -->
 <!-- /video -->
 
+<!-- video: 8fo-grading-by-section-vertical.mp4 -->
+<!-- /video -->
+
 **Evaluations → Templates & periods → New template.** Choose:
 
 ![The New evaluation template dialog with the Annual Member Evaluation starter chosen, filling in the name, kind and who it applies to](images/evaluations-new-template.png)

@@ -10329,3 +10329,170 @@ recorded is `not_started`. The server now flags it, and the short was
 re-rendered after that fix. Not shown: **Show monthly hours**, the **Excused** card, the
 quarter-hour total and the officer's view. No QR code, phone number or URL is
 on screen. Narration runs about 41 seconds, 45 with the end card.]**
+
+---
+
+## SHORT 8FN: A Waived Meeting and the Voting Rule
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "A Waived Meeting and the
+Meeting-Count Voting Rule" (2026-11-13), Events & Meetings)
+**Audience:** Members who have been excused from a business meeting and want
+to know whether they can still vote; secretaries who answer that question
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on the member's own profile, moving down to the
+**Election eligibility** card.]**
+
+> "Excused from a business meeting? Here is how it counts when voting needs
+> six of your last twelve meetings."
+
+**[0:07 — SCREEN: **Regular business meeting**, **Eligible**: "Attendance: 8
+of 9 business meetings counted (the last 12, 3 waived). 6 are required."]**
+
+> "A waived meeting does not pull in an older one. It shortens the look-back
+> instead, so six of twelve becomes six of the rest."
+
+**[0:14 — SCREEN: Hold on the same line, with **Positions you can vote on**
+ticked beneath it.]**
+
+> "Here, three of the last twelve were waived, so nine are counted. This
+> member attended eight, and six are required."
+
+**[0:22 — SCREEN: Hold on the attendance line.]**
+
+> "They came to one waived meeting anyway. That one counts as attended."
+
+**[0:26 — SCREEN: **Bylaws amendment**, **Not eligible**: "Attendance: 8 of 9
+business meetings counted (the last 12, 3 waived). 9 are required." and "You
+cannot vote on any position at this meeting."]**
+
+> "The bylaws rule asks for ten of twelve. Only nine are left, so all nine are
+> needed, and eight is not enough."
+
+**[0:33 — SCREEN: Down to **Special meeting**, which reads the same as the
+regular meeting.]**
+
+> "A leave of absence is different. A meeting during a leave is left out, and
+> the look-back reaches one meeting further back."
+
+**[0:40 — SCREEN: The card's note, ending "Questions? Reach out to the
+secretary."]**
+
+> "Waived means an approved request to be excused, or a waiver the secretary
+> records. Questions? Reach out to the secretary."
+
+**Production:** new footage, a member's own profile, drawn by
+`ElectionEligibilityCard` from `GET /elections/me/eligibility`. The count rule
+is read by `voter_rules.attendance_check` over
+`membership_tier_service.tally_recent_attendance`: the window is the member's
+last `of_last_meetings` meetings once meetings during a leave are skipped
+(the window reaches back past them), a waived meeting the member missed stays
+in the window and is not counted, and one they were present at is attended
+(check-in wins, `tally_attendance`). `RecentAttendance.required` caps the
+requirement at the meetings left, so 10 of 12 with 3 waived needs 9 of 9. A
+meeting is waived when its `MeetingAttendee.waiver_reason` is set: by an
+approved request to be excused (`_apply_meeting_waiver`) or by the Secretary's
+waiver (`attendance_dashboard_service`). The card names the window when a
+waiver shortened it; the ballot's refusal reads "Attended 8 of 9 meetings
+counted (the last 12, 3 waived); 9 required to vote". Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fn-waived-meeting-voting-rule`).
+Filmed as planned. The card's numbers are the backend's own: the short's
+`attendance_checks.py` runs `voter_rules.attendance_check`, as the endpoint
+does, with only the meeting load replaced by the meetings themselves, handed
+to `tally_recent_attendance`. The member has fifteen monthly business
+meetings: the one eight months back fell during a leave, so the twelve
+counted reach back to the thirteenth; three of those twelve were waived and
+missed, one was waived and attended, and one other was missed. The capture
+asserts the backend's reading (8 of 9 counted, 6 required, met; 9 of 9 for a
+10-of-12 bylaws rule, not met, with the refusal above) before filming, and
+the card's two lines on screen. The annual and special meetings carry the
+regular rules, as they do until a department gives them their own. The page
+only reads, so the capture asserts it writes nothing and fails on any GET
+left unmocked. The leave is narrated, not shown: the card does not list
+meetings. Nothing here says whether answering **Not going** excuses a
+meeting; only waivers are covered. No QR code, phone number or URL is on
+screen. Narration runs about 48 seconds, 52 with the end card.]**
+
+## SHORT 8FO: Graded by Section
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Grading by section"
+(2026-11-04, with its 2026-12-07 update), Member Performance Evaluations)
+**Audience:** Evaluators writing a member's review on a form graded by
+section
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on a member's evaluation, the evaluator's form.
+**Operational performance** with every item rated **Meets expectations**, and
+under it "Section grade: 3.0 of 5 — Meets expectations".]**
+
+> "On a form graded by section, every rating sits on a one-to-five scale.
+> Meets expectations on every item reads Meets, not failing."
+
+**[0:08 — SCREEN: Tap **Exceeds expectations** on **Fireground skills**. The
+section grade turns to "3.5 of 5 — Exceeds expectations".]**
+
+> "Rate one item Exceeds, and the section's score moves to 3.5 as you rate.
+> The grade is read from that score, so it reads Exceeds."
+
+**[0:17 — SCREEN: **Your grade** reads **Exceeds expectations (calculated)**.
+Pick **Exceeds expectations** by name; the note under the list reads "You
+chose Exceeds expectations. It stays Exceeds expectations if later ratings
+change the calculated grade, and you will then be asked why."]**
+
+> "Your grade opens on the calculated grade. Pick Exceeds by name, and it is
+> kept as your own. It needs no reason while the two match."
+
+**[0:25 — SCREEN: Rate **Fireground skills** **Meets expectations** again.
+The section grade goes back to "3.0 of 5 — Meets expectations", **Your
+grade** stays **Exceeds expectations**, and "Why is this Exceeds expectations
+rather than Meets expectations? (required)" appears. Type a reason.]**
+
+> "Lower that rating again. Your grade stays Exceeds, but now it differs from
+> the calculated one, so you are asked why."
+
+**[0:34 — SCREEN: **Overall grade**: "Overall grade: 3.6 of 5 — Exceeds
+expectations".]**
+
+> "The overall counts each section by its weight, and a regraded section at
+> the grade you gave it. Here, 3.6, Exceeds."
+
+**[0:42 — SCREEN: Tap **Save draft**. "Saved", and the section's grade and
+reason are still there.]**
+
+> "Save your draft. The reason is required when you submit, and the record
+> shows both grades."
+
+**Production:** new footage, the evaluator's part of an evaluation
+(`EvaluationDetailPage`, `EvaluationForm`, `GradePanel`). Grades are the
+server's: the page asks `POST /evaluations/grades` as ratings change
+(`useLiveGrades`), which runs `evaluation_grading.grade_content`. Each rating
+is placed on the 1–5 scale, a section's score is the weighted average of its
+items rounded to one decimal, and the grade is read from that rounded score
+against the grade ranges (Exceeds from 3.5 by default). The **Your grade**
+list opens on the "(calculated)" entry; a level picked by name is stored in
+`section_grades` and reported as no change while it matches
+(`_result`), and a regraded section counts in the overall at the grade given.
+Saving a draft never needs the reason; submitting does
+(`override_reason_errors`). The form: **Operational performance** weighted
+60% and **Professionalism** 40%, two items each at 50%. Every name is
+invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fo-grading-by-section`).
+Filmed as planned. Every grade on screen is the backend's: the short's
+`section_grades.py` answers each `POST /evaluations/grades` with
+`grade_content`, as the endpoint does, and computes the detail's `grades` the
+same way; it also validates the form with the publish checks, every served
+detail as `EvaluationDetail`, and the saved body as `PartWrite` with the
+save's and the submit's checks. The capture asserts the figures narrated
+(3.0, 3.5 and 3.0 for the section; 3.6 for the overall, 0.6 × 4 + 0.4 × 3)
+and that the one write, `PUT /evaluations/{id}/parts/evaluator`, sends the
+four ratings, `section_grades.operational` at level 4 and the reason. At the
+phone's width the **Your grade** box cuts its "(calculated)" entry short
+("Exceeds expectations (calculate"); the narration names it only as the
+calculated grade. Not shown: the overall's own **Your grade**, the
+**(calculated)** entry chosen to go back, Submit, the PDF and the builder,
+which `16-training-04-evaluations` covers. No QR code, phone number or URL is
+on screen. Narration runs about 48 seconds, 53 with the end card.]**

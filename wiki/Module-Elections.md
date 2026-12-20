@@ -310,7 +310,17 @@ the roll frozen at open holds everyone eligible for at least one item. Items
 without a carve-out are stored without the new keys, so resaving an
 unchanged ballot retires no links.
 
+**Waived meetings.** A version 2 type's meeting-count rule counts waived
+meetings the same way as the version 1 rule below: a waived meeting shortens
+the look-back rather than reaching past it, and one the member attended
+anyway counts as attended. Both go through `attendance_check` /
+`type_attendance_checks`; see **A waived meeting shortens the window** under
+Election-Wide Voter Rules.
+
 ### Election-Wide Voter Rules
+
+<!-- video: 8fn-waived-meeting-voting-rule-vertical.mp4 -->
+<!-- /video -->
 
 This is version 1, which elections created before 2026-11-13 still carry.
 `elections.eligibility_rules` (`ElectionEligibilityRules`) is copied from

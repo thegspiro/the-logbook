@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-354 videos, 0 with a link.
+356 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -716,6 +716,12 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8fm-reading-a-requirement-card-vertical.mp4`: Reading a Requirement Card
   - Placed in [02-training.md](../docs/training/02-training.md) › How a requirement card reads _(2026-11-21)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Compliance, member files and templates, 2026-11-20 – 21
+- `8fn-waived-meeting-voting-rule-vertical.mp4`: A Waived Meeting and the Voting Rule
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › A Waived Meeting and the Meeting-Count Voting Rule _(2026-11-13)_
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Election-Wide Voter Rules
+- `8fo-grading-by-section-vertical.mp4`: Graded by Section
+  - Placed in [02-training.md](../docs/training/02-training.md) › Grading by section _(2026-11-04)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › 1. Build the forms
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)

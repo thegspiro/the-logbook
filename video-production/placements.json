@@ -3304,6 +3304,26 @@
       "heading": "## Compliance, member files and templates, 2026-11-20 – 21"
     }
   ],
+  "8fn-waived-meeting-voting-rule": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### A Waived Meeting and the Meeting-Count Voting Rule _(2026-11-13)_"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Election-Wide Voter Rules"
+    }
+  ],
+  "8fo-grading-by-section": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Grading by section _(2026-11-04)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "### 1. Build the forms"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

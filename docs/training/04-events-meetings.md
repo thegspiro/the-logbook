@@ -3996,6 +3996,9 @@ filled it in.
 
 ### A Waived Meeting and the Meeting-Count Voting Rule _(2026-11-13)_
 
+<!-- video: 8fn-waived-meeting-voting-rule-vertical.mp4 -->
+<!-- /video -->
+
 An election can require a member to have attended a number of their most
 recent meetings, such as **6 of the last 12** (see
 [Elections & Voting → Meeting attendance](./14-elections.md#meeting-attendance)).

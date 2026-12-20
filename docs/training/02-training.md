@@ -8021,6 +8021,9 @@ member's reason or a decider's note).
 
 ### Grading by section _(2026-11-04)_
 
+<!-- video: 8fo-grading-by-section-vertical.mp4 -->
+<!-- /video -->
+
 A form can be **Graded by section** instead of showing one percentage. This
 fixes the old weighted total, where "Meets expectations" counted as 50% and a
 member rated Meets on every item read as failing.
