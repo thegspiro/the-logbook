@@ -1840,6 +1840,9 @@ Every create, edit and delete is written to the audit log.
 ## Public Portal Configuration
 
 <!-- video: 07-secretary-07-elections.mp4 -->
+
+> **Video:** [Elections, Messages and the Public Portal](https://www.youtube.com/watch?v=1P4TIulu64Q)
+
 <!-- /video -->
 
 **Who can use it:** officers with **settings.manage**, with the **Public
@@ -2911,6 +2914,9 @@ server's own configuration.
 ## Email Templates
 
 <!-- video: 07-secretary-08-email-templates.mp4 -->
+
+> **Video:** [Email Templates](https://www.youtube.com/watch?v=i8m9ubMJ-qA)
+
 <!-- /video -->
 
 **Who can open it:** officers with **settings.manage**.

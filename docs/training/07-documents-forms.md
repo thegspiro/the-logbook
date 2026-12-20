@@ -1,6 +1,9 @@
 # Documents, Forms & Communications
 
 <!-- video: 07-secretary-06-documents.mp4 -->
+
+> **Video:** [Document Management](https://www.youtube.com/watch?v=J98XsWrbYhY)
+
 <!-- /video -->
 
 This guide covers four parts of The Logbook:
@@ -522,6 +525,9 @@ For each field you can set:
 ### Sensitive fields _(2026-10-26)_
 
 <!-- video: 07-secretary-06-documents.mp4 -->
+
+> **Video:** [Document Management](https://www.youtube.com/watch?v=J98XsWrbYhY)
+
 <!-- /video -->
 
 Some questions need more protection than the rest of the form: criminal
@@ -751,6 +757,9 @@ form afterwards.
 ### Embedding a form on your website _(2026-10-25)_
 
 <!-- video: 07-secretary-06-documents.mp4 -->
+
+> **Video:** [Document Management](https://www.youtube.com/watch?v=J98XsWrbYhY)
+
 <!-- /video -->
 
 If your department already has a website, a public form can sit **inside one
@@ -1081,6 +1090,9 @@ message down for every member (see
 ## Department Messages
 
 <!-- video: 07-secretary-07-elections.mp4 -->
+
+> **Video:** [Elections, Messages and the Public Portal](https://www.youtube.com/watch?v=1P4TIulu64Q)
+
 <!-- /video -->
 
 Department messages are announcements from leadership to the whole department
