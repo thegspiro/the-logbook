@@ -202,6 +202,22 @@ async def test_a_year_of_mid_month_requirements_is_counted_in_one_query_each(
     assert [r["attended_count"] for r in february] == [1]
 
 
+async def test_five_calendar_years_with_two_leap_days_are_counted(db_session):
+    org, _member_ = await _setup(db_session, [QUARTERLY])
+
+    db_session.expunge_all()
+    report = await ReportsService(db_session).generate_report(
+        org.id, "event_requirements", date(2020, 1, 1), date(2024, 12, 31)
+    )
+    assert "error" not in report
+    assert len(report["entries"]) == 20
+
+    report = await ReportsService(db_session).generate_report(
+        org.id, "event_requirements", date(2020, 1, 1), date(2025, 1, 1)
+    )
+    assert report == {"error": "Choose a range of five years or less"}
+
+
 async def test_a_range_over_five_years_is_refused(db_session):
     org, member = await _setup(db_session, [QUARTERLY])
 
