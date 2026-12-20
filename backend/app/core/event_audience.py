@@ -34,8 +34,9 @@ from __future__ import annotations
 import contextvars
 from typing import Any, Optional
 
-from sqlalchemy import ColumnElement, and_, event, exists, or_
+from sqlalchemy import ColumnElement, and_, event, exists
 from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import or_
 from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
 
 from app.models.event import AudienceEntryKind, Event, EventAudienceEntry
