@@ -4418,6 +4418,9 @@ more information**, type your question and select **Ask the member**.
 
 ### When a session you asked about is moved _(2026-11-13)_
 
+<!-- video: 8gb-when-a-session-moves-vertical.mp4 -->
+<!-- /video -->
+
 If a training session moves to a new start — its date or start time is edited,
 its series is edited from that session on, or it is postponed — a request to be
 excused from it that is **pending** or **approved** comes back to you. You get a
@@ -5430,6 +5433,9 @@ you had opened on the old form, so the new form starts with only the comments
 it requires open.
 
 ### Shifts on an outside agency's unit _(2026-11-02)_
+
+<!-- video: 8gc-outside-agency-evaluations-vertical.mp4 -->
+<!-- /video -->
 
 A member in a training program can ride another department's unit — an
 internship on a neighbouring agency's ambulance, say — and log it under

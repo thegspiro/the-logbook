@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GB",
+  "title": "When a Session You Asked About Moves",
+  "callout": "My Training → Confirm or Withdraw",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your captain moved a drill you asked to be excused from. On My Training, your request now asks if you still need to be excused.",
+      "caption": "Your session moved"
+    },
+    {
+      "id": "confirm",
+      "say": "If you still can't go, tap Confirm. The officers decide again, because an approval for the old date does not carry over.",
+      "caption": "Confirm: decided again"
+    },
+    {
+      "id": "closes",
+      "say": "If you do neither, it closes seven days after the new date, and never sooner than seven days from the notice. Then the drill counts as missed.",
+      "caption": "Do neither: closes after 7 days"
+    },
+    {
+      "id": "withdraw",
+      "say": "If you can make the new date after all, tap the Withdraw button.",
+      "caption": "Can make it? Withdraw"
+    },
+    {
+      "id": "withdrawn",
+      "say": "Your request is withdrawn, and the drill counts toward your attendance as usual.",
+      "caption": "Counts as usual"
+    },
+    {
+      "id": "stands",
+      "say": "An approval stands if a session is moved, not postponed, within the same day, or an officer corrects the time of one already held.",
+      "caption": "Same day? The approval stands"
+    }
+  ]
+}

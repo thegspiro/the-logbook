@@ -321,6 +321,8 @@ services.
 | 8fy | Mandatory For, From Your Ticks                                                         | Standalone    |
 | 8fz | History on Your Website                                                                | Standalone    |
 | 8ga | Your Leave, Beside Your Hours                                                          | Standalone    |
+| 8gb | When a Session You Asked About Moves                                                   | Standalone    |
+| 8gc | Evaluating Shifts With Another Agency                                                  | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

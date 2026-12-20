@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-368 videos, 1 with a link.
+370 videos, 1 with a link.
 
 ## Generated so far
 
@@ -275,6 +275,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8fz-history-on-your-website-vertical.mp4`: History on Your Website
 - [ ] `8g-two-factor-vertical.mp4`: Turn On Two-Factor
 - [ ] `8ga-leave-beside-training-hours-vertical.mp4`: Your Leave, Beside Your Hours
+- [ ] `8gb-when-a-session-moves-vertical.mp4`: When a Session You Asked About Moves
+- [ ] `8gc-outside-agency-evaluations-vertical.mp4`: Evaluating Shifts With Another Agency
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1135,6 +1137,10 @@ YouTube link; an empty one is still to upload.
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)
 - `8ga-leave-beside-training-hours-vertical.mp4`: Your Leave, Beside Your Hours
   - Placed in [02-training.md](../docs/training/02-training.md) › Where leave shows beside training hours _(2026-11-02)_
+- `8gb-when-a-session-moves-vertical.mp4`: When a Session You Asked About Moves
+  - Placed in [02-training.md](../docs/training/02-training.md) › When a session you asked about is moved _(2026-11-13)_
+- `8gc-outside-agency-evaluations-vertical.mp4`: Evaluating Shifts With Another Agency
+  - Placed in [02-training.md](../docs/training/02-training.md) › Shifts on an outside agency's unit _(2026-11-02)_
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month

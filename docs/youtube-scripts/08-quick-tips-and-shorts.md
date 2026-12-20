@@ -11621,3 +11621,182 @@ months, and the officer's view of the member, which short 8FI already
 covers. Invented names throughout; no URL, phone number or QR code is on
 screen. Narration runs about 39 seconds; the short runs 43 with the end
 card.]**
+
+---
+
+## SHORT 8GB: When a Session You Asked About Moves
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "When a session you asked
+about is moved" (2026-11-13), Training)
+**Audience:** Members who ask to be excused from training sessions
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **My Training**; **My Waiver Requests** is open.
+Ventilation Drill, the new date · Work, "Closes undecided on …", **Pending**,
+and the yellow box "This session moved to Tuesday, … at 7:00 PM. Do you still
+need to be excused?" with **Confirm** and **Withdraw**.]**
+
+> "Your captain moved a drill you asked to be excused from. On My Training,
+> your request now asks if you still need to be excused."
+
+**[0:08 — SCREEN: Hold on **Confirm**; the row reads **Pending**, with no
+"decided by".]**
+
+> "If you still can't go, tap Confirm. The officers decide again, because an
+> approval for the old date does not carry over."
+
+**[0:16 — SCREEN: Centre "Closes undecided on Wednesday, … at 12:00 AM".]**
+
+> "If you do neither, it closes seven days after the new date, and never
+> sooner than seven days from the notice. Then the drill counts as missed."
+
+**[0:25 — SCREEN: Tap **Withdraw**: the dialog "Withdraw your request?" — "You
+will no longer be asking to be excused from Ventilation Drill, and it will
+count toward your attendance requirement." — with **Keep it** and **Withdraw
+request**.]**
+
+> "If you can make the new date after all, tap the Withdraw button."
+
+**[0:29 — SCREEN: Tap **Withdraw request**; the toast "Request withdrawn"; the
+row now reads **Withdrawn**, with no box and no closing line.]**
+
+> "Your request is withdrawn, and the drill counts toward your attendance as
+> usual."
+
+**[0:34 — SCREEN: The row below: Pump Operations Class, its date · Family ·
+decided by Lt. Dana Okafor, **Approved**.]**
+
+> "An approval stands if a session is moved, not postponed, within the same
+> day, or an officer corrects the time of one already held."
+
+**Production:** new footage, as a member (`events.view`, `training.view`; no
+decider role). Both requests had been approved; this morning an officer moved
+Ventilation Drill a week later and Pump Operations Class an hour earlier on
+the same day. `reconfirm_for_rescheduled_events`
+(`backend/app/services/attendance_waiver_service.py`) sent the first back to
+the member (pending, decision cleared, `reconfirm_requested_at` set, so
+`can_confirm` and `can_withdraw`), and `_correction_keeps_decision` kept the
+second, updating only its snapshot. The row and its box are
+`MyAttendanceWaiverRequests.tsx`; "Closes undecided on" is
+`closesUndecidedText`, worded from the response's `expires_at`
+(`expires_at_for`). **Withdraw** is `POST
+/training/waivers/requests/{id}/withdraw` with no body, after the
+"Withdraw your request?" dialog. The notice and the email are not shown, and
+Confirm is not tapped: short 8FK taps it on the session's page. Every name
+is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8gb-when-a-session-moves`).
+Filmed as planned, on My Training only; the session's page and its
+**Postponed** banner are short 8FK's. The drill's old start is two days after
+the capture's day at 7:00 PM and its new start a week later at the same time;
+Pump Operations Class moves from 7:00 to 6:00 PM six days out. The short's
+`moved.py` runs the backend's own `_correction_keeps_decision` on both moves
+(false for the drill, true for the class), `local_date` for each request's
+new session date, and `expires_at_for` with and without the notice's
+`reconfirm_requested_at`; the capture refuses to run unless the closing time
+is the department's midnight that ends the seventh day after the new date,
+later than seven days from the notice (the floor, narrated but not on
+screen, which decides only when a session already held is corrected), and
+asserts the exact "Closes undecided on …" text from it. **Withdraw** is
+asserted to send one `POST /training/waivers/requests/{id}/withdraw` with no
+body, the only write; the row then reads **Withdrawn** without the box or the
+closing line, and the capture leaves no GET unmocked. While it was being
+filmed, My Waiver Requests opened collapsed even though a moved request waits
+on the member, because the section opened itself only for an officer's
+question; that was fixed on 2026-12-20, and the short was re-rendered with the
+section opening itself, which the capture asserts. The last line was planned as "only moves within the same day";
+it says "moved, not postponed" because a postponement never keeps a
+decision, and "tap Withdraw instead" became "tap the Withdraw button", which
+the voice says more clearly. Not shown: a denied request voided by a move, a cancelled session,
+the in-app notice and the email, and Confirm's refusals (checked in, or no
+longer counted). No URL, phone number or QR code is on screen. Narration
+runs about 41 seconds; the short runs 46 with the end card.]**
+
+---
+
+## SHORT 8GC: Evaluating Shifts With Another Agency
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Shifts on an outside agency's
+unit" (2026-11-02), Training)
+**Audience:** Scheduling officers and training officers with trainees who
+ride another agency's units
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **Scheduling Administration → Settings →
+Outside Apparatus**: Harlow Valley Ambulance, its Medic 12, and **Evaluate
+shifts on Harlow Valley Ambulance's units** unticked.]**
+
+> "A trainee riding another agency's ambulance can have those shifts
+> evaluated."
+
+**[0:05 — SCREEN: Tick **Evaluate shifts on Harlow Valley Ambulance's
+units**; the toast "Shift evaluations turned on".]**
+
+> "In Outside Apparatus, a scheduling officer ticks Evaluate shifts on Harlow
+> Valley Ambulance's units. It starts off for every agency."
+
+**[0:17 — SCREEN: **Training Administration → Settings & Data → Shift
+Evaluations**, **Outside shifts awaiting an evaluation**: Devon Albright,
+**Not started**, and Priya Natarajan, **Started**, each with the date, 7:00
+AM–7:00 PM and Harlow Valley Ambulance Medic 12.]**
+
+> "Training officers find them under Training Administration, Shift
+> Evaluations, each marked Not started or Started."
+
+**[0:24 — SCREEN: Devon Albright's row.]**
+
+> "A shift is listed if the trainee was already enrolled, on its date, in a
+> program with a shift evaluation form."
+
+**[0:31 — SCREEN: Priya Natarajan's row, with **Continue**.]**
+
+> "Shifts still waiting for approval are listed too. Rejected ones drop off."
+
+**[0:36 — SCREEN: The **Preceptor link** button on Devon's row (not
+opened).]**
+
+> "Preceptor link lets the agency's preceptor fill it out themselves, with no
+> account."
+
+**[0:41 — SCREEN: Tap **Enter evaluation**: "EMT Shift Evaluation — Devon
+Albright", Harlow Valley Ambulance Medic 12 · EMT Internship. Type the
+**Preceptor**, then **Number of Calls**, and tap **Save draft**.]**
+
+> "Or tap Enter evaluation, type the preceptor who filled out the paper form,
+> and fill it in. Drafts save as you go."
+
+**Production:** new footage, as an officer holding `scheduling.manage` and
+`training.manage`. The checkbox is `OutsideApparatusSettings.tsx` (PATCH
+`/scheduling/external-hours/agencies/{id}` with `evaluate_shifts`, default
+`False` in `ExternalAgencyCreate`); the list is
+`OutsideShiftEvaluationsList.tsx` inside `ShiftEvaluationSettingsPanel.tsx`,
+fed by `GET /training/shift-evaluations/external/outstanding`
+(`ShiftEvaluationService.outstanding_entries`: evaluated agencies only,
+`_EVALUATED_ENTRY_STATUSES` counted and pending, active enrollments in a
+program with a form; `_Scope.as_of` keeps enrollments begun by the shift's
+date); the entry page is `ShiftEvaluationPage.tsx` at
+`/scheduling/outside-shifts/:entryId/evaluations/:scopeKey`. Not covered here:
+logging the outside shift (short 8BN), the member's badges, the preceptor
+link dialog and the preceptor's page, the link window setting, and credit.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8gc-outside-agency-evaluations`).
+Filmed as planned on a phone. The capture asserts that both agencies start
+unticked, that the tick sends exactly `{"evaluate_shifts": true}` to Harlow
+Valley Ambulance's PATCH, that the outside list (served only once an agency
+is evaluated, as `outstanding_entries` returns nothing otherwise) shows
+Devon newest first, Not started, and Priya, Started, with Continue, and that
+Save draft PUTs `/training/shift-evaluations/external/ex-devon/enr-devon`
+with `preceptor_name: "Sam Whitfield"`, `statistics: {calls: 4}` and
+`submit: false`; no other write is made and no GET is left unmocked. The
+pending and rejected rule is narrated, not staged: the list row does not show
+a shift's approval state. **Preceptor link** is pointed to but not opened, so
+no link, address or QR code is on screen. When it was first filmed, the
+list's own description and the checkbox's hint said the preceptor's
+evaluation is entered by a training officer from paper, which predates
+preceptor links (2026-11-13); both were corrected on 2026-12-20 to name the
+link as well, and the short was re-rendered with the new wording. The navigation from Scheduling to Training is
+off camera, so the ticked box holds for a few seconds. All names are
+invented. Narration runs about 45 seconds; the short runs 53 with the end
+card.]**

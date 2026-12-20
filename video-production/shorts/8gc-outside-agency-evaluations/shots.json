@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GC",
+  "title": "Evaluating Shifts With Another Agency",
+  "callout": "Outside Apparatus → Evaluate shifts on … units",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A trainee riding another agency's ambulance can have those shifts evaluated.",
+      "caption": "Evaluate outside shifts"
+    },
+    {
+      "id": "tick",
+      "say": "In Outside Apparatus, a scheduling officer ticks Evaluate shifts on Harlow Valley Ambulance's units. It starts off for every agency.",
+      "caption": "Off for every agency to start",
+      "speak": "In Outside Apparatus, a scheduling officer ticks, Evaluate, shifts on Harlow Valley Ambulance's units. It starts off for every agency."
+    },
+    {
+      "id": "list",
+      "say": "Training officers find them under Training Administration, Shift Evaluations, each marked Not started or Started.",
+      "caption": "Outside shifts awaiting an evaluation"
+    },
+    {
+      "id": "who",
+      "say": "A shift is listed if the trainee was already enrolled, on its date, in a program with a shift evaluation form.",
+      "caption": "Enrolled on the shift's date"
+    },
+    {
+      "id": "pending",
+      "say": "Shifts still waiting for approval are listed too. Rejected ones drop off.",
+      "caption": "Pending listed, rejected dropped"
+    },
+    {
+      "id": "link",
+      "say": "Preceptor link lets the agency's preceptor fill it out themselves, with no account.",
+      "caption": "No-login preceptor link"
+    },
+    {
+      "id": "enter",
+      "say": "Or tap Enter evaluation, type the preceptor who filled out the paper form, and fill it in. Drafts save as you go.",
+      "caption": "Enter the paper form"
+    }
+  ]
+}

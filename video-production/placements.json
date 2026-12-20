@@ -3436,6 +3436,18 @@
       "heading": "### Where leave shows beside training hours _(2026-11-02)_"
     }
   ],
+  "8gb-when-a-session-moves": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### When a session you asked about is moved _(2026-11-13)_"
+    }
+  ],
+  "8gc-outside-agency-evaluations": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Shifts on an outside agency's unit _(2026-11-02)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
