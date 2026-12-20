@@ -11457,7 +11457,8 @@ class FinanceService:
 
         What stands: nothing for an undecided document; its own charge once
         approved (approval reserved it); and, for a report claiming back a
-        purchase, that purchase's estimate on its grant line at every status,
+        purchase, that purchase's reservation on its grant line (its estimate,
+        or its grant portion when split with a cover line) at every status,
         because such a report is never reserved itself. A reimbursement check
         has no grant line of its own -- issuing it settles its report's lines
         -- so it answers with its report's. ``entity`` is the ORM row or a
@@ -11478,19 +11479,17 @@ class FinanceService:
         if kind == KIND_EXPENSE:
             charges = await self._report_grant_charges(str(entity.id))
             if entity.purchase_request_id:
-                claimed = await self.db.execute(
-                    select(
-                        PurchaseRequest.grant_budget_item_id,
-                        PurchaseRequest.estimated_amount,
-                    ).where(
+                claimed = await self.db.scalar(
+                    select(PurchaseRequest).where(
                         PurchaseRequest.id == entity.purchase_request_id,
                         PurchaseRequest.organization_id == org_id,
                     )
                 )
-                row = claimed.first()
-                if row is not None and row.grant_budget_item_id:
-                    standing[str(row.grant_budget_item_id)] = Decimal(
-                        str(row.estimated_amount)
+                if claimed is not None and claimed.grant_budget_item_id:
+                    # What the purchase's approval reserved: its grant portion
+                    # when the charge was split with a cover line.
+                    standing[str(claimed.grant_budget_item_id)] = self._grant_reserved(
+                        claimed
                     )
             elif not undecided:
                 standing = dict(charges)

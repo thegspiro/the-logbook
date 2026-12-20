@@ -36,6 +36,7 @@ from app.models.grant import (
 from app.schemas.finance import PurchaseRequestResponse
 from app.services import grant_charges
 from app.services.finance_service import BudgetLimitExceededError, FinanceService
+from app.services.restricted_funds import KIND_EXPENSE
 from tests import test_grant_overrun_cover_charging as cover_charging
 from tests.test_finance_budget_owners import _position, _user
 
@@ -452,3 +453,40 @@ class TestRedaction:
         assert (seen["grantPortion"], seen["coverPortion"]) == (D("400"), D("600"))
         # The row itself keeps its split; only the copy was redacted.
         assert (paid.grant_portion, paid.cover_portion) == (D("400"), D("600"))
+
+
+@pytest.mark.integration
+class TestWarningsBeforePayingAClaim:
+    async def test_a_claim_over_the_estimate_warns_of_the_grant_overspend(
+        self, db_session, env, money
+    ):
+        pr = await _approved(db_session, env, money)
+        service = FinanceService(db_session)
+        report = await service.create_reimbursement_report(
+            pr.id,
+            env["org_id"],
+            env["member"].id,
+            requester_scope=None,
+            amount=D("1100"),
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db_session.flush()
+        # The grant holds its 400 portion, not the 1,000 estimate, so the
+        # report's 500 on the grant line adds 100 beyond what stands.
+        assert await service.unreserved_grant_charges(
+            KIND_EXPENSE, report, env["org_id"]
+        ) == {env["short_line"]: D("100")}
+        assert await service.grant_warnings(KIND_EXPENSE, report, env["org_id"])
+
+    async def test_a_claim_at_the_estimate_adds_nothing(self, db_session, env, money):
+        pr = await _approved(db_session, env, money)
+        service = FinanceService(db_session)
+        report = await service.create_reimbursement_report(
+            pr.id, env["org_id"], env["member"].id, requester_scope=None
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db_session.flush()
+        assert await service.unreserved_grant_charges(
+            KIND_EXPENSE, report, env["org_id"]
+        ) == {env["short_line"]: D("0")}
+        assert await service.grant_warnings(KIND_EXPENSE, report, env["org_id"]) == []
