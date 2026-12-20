@@ -263,6 +263,10 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
     return new Date(value).getTime() > new Date(localToUTC(savedScheduledAt, tz)).getTime();
   };
 
+  /** Whether an expires_at value falls after the send time the server holds. */
+  const isAfterSavedSchedule = (value: string): boolean =>
+    !savedScheduledAt || new Date(value).getTime() > new Date(localToUTC(savedScheduledAt, tz)).getTime();
+
   const saveEdit = async (
     messageId: string,
     update: Record<string, unknown>,
@@ -278,13 +282,17 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
       // The stored audience is the one the author was replacing, so clearing
       // the schedule (which publishes) or moving it earlier would send to
       // them sooner than planned. A later time is still saved, so a postponed
-      // message does not go out at its old time. The expiry is held back with
-      // it: the server checks it against the send time the message keeps, so
-      // one chosen for the held time could refuse the whole save. Both are
-      // still unsaved, and so are sent again on the next save.
+      // message does not go out at its old time. A held time is flagged, and
+      // so is an expiry it makes invalid: the server checks the expiry
+      // against the send time the message keeps, and one chosen for the held
+      // time would refuse the whole save. Any other expiry change still saves.
       if ((refused.target || refused.target_type) && 'scheduled_at' in rest && !isPostponement(rest.scheduled_at)) {
         delete rest.scheduled_at;
-        delete rest.expires_at;
+        refused = { ...refused, scheduled_at: 'Not saved: the send time is held until the audience is fixed.' };
+        if (typeof rest.expires_at === 'string' && !isAfterSavedSchedule(rest.expires_at)) {
+          delete rest.expires_at;
+          refused = { ...refused, expires_at: 'Not saved: this expiry is before the send time that was kept.' };
+        }
       }
       return rest;
     };
