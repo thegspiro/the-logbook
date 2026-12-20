@@ -243,11 +243,14 @@ def hidden_event_folder(slug: Any, user_id: str) -> ColumnElement[bool]:
 
 def in_hidden_event_folder(folder_id: Any, user_id: str) -> ColumnElement[bool]:
     """A document filed in a folder :func:`hidden_event_folder` hides."""
-    folder = aliased(DocumentFolder)
+    # The bare table, as in hidden_event_folder: an ORM alias would carry the
+    # folder's own visibility rule into this probe, which then asks for a
+    # folder both hidden and visible and never finds one.
+    folder = DocumentFolder.__table__.alias()
     return exists().where(
-        folder.id == folder_id,
-        folder.slug.isnot(None),
-        hidden_event_folder(folder.slug, user_id),
+        folder.c.id == folder_id,
+        folder.c.slug.isnot(None),
+        hidden_event_folder(folder.c.slug, user_id),
     )
 
 

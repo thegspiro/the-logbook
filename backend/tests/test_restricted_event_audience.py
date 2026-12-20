@@ -1173,10 +1173,22 @@ class TestTheEventFolderFollowsTheEvent:
                     .scalars()
                     .all()
                 )
-            return len(folders), documents
+                # Read alone, as get_document_by_id reads it.
+                alone = (
+                    (
+                        await db_session.execute(
+                            select(Document.name).where(
+                                Document.organization_id == department.org_id
+                            )
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+            return len(folders), documents, alone
 
-        assert await seen("outsider") == (0, [])
-        assert await seen("trustee") == (1, ["Budget draft"])
+        assert await seen("outsider") == (0, [], [])
+        assert await seen("trustee") == (1, ["Budget draft"], ["Budget draft"])
 
 
 async def _restricted_event(db_session, department):
