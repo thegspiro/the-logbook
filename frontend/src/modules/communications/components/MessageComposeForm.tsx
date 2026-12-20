@@ -149,15 +149,6 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
     })();
   }, []);
 
-  // The audience the chosen type actually uses, order ignored.
-  const audienceKey = (type: TargetType, roles: string[], statuses: string[], memberIds: string[]): string =>
-    JSON.stringify([
-      type,
-      type === 'roles' ? [...roles].sort() : null,
-      type === 'statuses' ? [...statuses].sort() : null,
-      type === 'members' ? [...memberIds].sort() : null,
-    ]);
-
   const toggle = (list: string[], value: string): string[] =>
     list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
@@ -189,31 +180,14 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
         // On edit, send every target list explicitly (null when not applicable)
         // so switching the audience type clears the now-irrelevant targeting
         // instead of leaving stale role/status/member arrays behind.
-        //
-        // The audience is sent only when it changed. The server validates it
-        // whenever it is present, so re-sending a stored audience whose only
-        // member has since been deleted refused every edit of the message,
-        // even a title fix.
-        const audienceChanged =
-          audienceKey(targetType, targetRoles, targetStatuses, targetMembers) !==
-          audienceKey(
-            message.target_type ?? 'all',
-            message.target_roles ?? [],
-            message.target_statuses ?? [],
-            message.target_member_ids ?? []
-          );
         const update: Record<string, unknown> = {
           title: title.trim(),
           body: body.trim(),
           priority,
-          ...(audienceChanged
-            ? {
-                target_type: targetType,
-                target_roles: targetType === 'roles' ? targetRoles : null,
-                target_statuses: targetType === 'statuses' ? targetStatuses : null,
-                target_member_ids: targetType === 'members' ? targetMembers : null,
-              }
-            : {}),
+          target_type: targetType,
+          target_roles: targetType === 'roles' ? targetRoles : null,
+          target_statuses: targetType === 'statuses' ? targetStatuses : null,
+          target_member_ids: targetType === 'members' ? targetMembers : null,
           is_pinned: isPinned,
           is_persistent: isPersistent,
           requires_acknowledgment: requiresAck,

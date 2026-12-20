@@ -12,13 +12,16 @@ audience that reaches nobody.
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock
 
 import pytest
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import delete, select, text
 
+from app.api.v1.endpoints import messages as messages_endpoint
 from app.models.notification import DepartmentMessage
 from app.models.user import Position, User, user_roles
-from app.services.messaging_service import MessagingService
+from app.services.messaging_service import AudienceRefusal, MessagingService
 from app.services.role_service import role_service
 
 pytestmark = pytest.mark.integration
@@ -336,6 +339,121 @@ class TestAnEditAfterAMemberIsSoftDeleted:
 
         assert error is not None
         assert "target members" in error
+
+
+class TestAnAudienceOfOnlyDeletedMembers:
+    """Refused as a field error, and never published to nobody."""
+
+    async def _scheduled_for(self, db, org_id, admin_id, member_id):
+        message, error = await MessagingService(db).create_message(
+            organization_id=org_id,
+            posted_by=admin_id,
+            title="Uniform fitting",
+            body="See the quartermaster.",
+            target_type="members",
+            target_member_ids=[member_id],
+            scheduled_at=datetime.now(timezone.utc) + timedelta(days=2),
+        )
+        assert error is None, error
+        return message.id
+
+    async def test_resending_it_is_refused_with_the_field_named(self, db_session, dept):
+        org_id, admin_id = dept
+        goes = await _member(db_session, org_id, "Goes")
+        goes_id = str(goes.id)
+        message_id = await self._scheduled_for(db_session, org_id, admin_id, goes_id)
+        await db_session.execute(delete(User).where(User.id == goes_id))
+        await db_session.commit()
+
+        _, error = await MessagingService(db_session).update_message(
+            message_id,
+            org_id,
+            {
+                "title": "Moved",
+                "target_type": "members",
+                "target_member_ids": [goes_id],
+            },
+        )
+
+        assert isinstance(error, AudienceRefusal)
+        assert error.field == "target_member_ids"
+        assert await _stored(db_session, message_id, "title") == "Uniform fitting"
+
+    async def test_the_endpoint_answers_with_a_field_error(self, db_session, dept):
+        org_id, admin_id = dept
+        goes = await _member(db_session, org_id, "Goes")
+        goes_id = str(goes.id)
+        message_id = await self._scheduled_for(db_session, org_id, admin_id, goes_id)
+        await db_session.execute(delete(User).where(User.id == goes_id))
+        await db_session.commit()
+        caller = MagicMock(spec=User)
+        caller.organization_id = org_id
+
+        with pytest.raises(HTTPException) as refused:
+            await messages_endpoint.update_message(
+                message_id,
+                messages_endpoint.MessageUpdate(
+                    title="Moved", target_type="members", target_member_ids=[goes_id]
+                ),
+                BackgroundTasks(),
+                db_session,
+                caller,
+            )
+
+        assert refused.value.status_code == 422
+        assert refused.value.detail == [
+            {
+                "field": "target_member_ids",
+                "message": "At least one target member is required",
+            }
+        ]
+
+    async def test_publishing_it_without_touching_the_audience_is_refused(
+        self, db_session, dept
+    ):
+        org_id, admin_id = dept
+        goes = await _member(db_session, org_id, "Goes")
+        goes_id = str(goes.id)
+        message_id = await self._scheduled_for(db_session, org_id, admin_id, goes_id)
+        await db_session.execute(delete(User).where(User.id == goes_id))
+        await db_session.commit()
+
+        _, error = await MessagingService(db_session).update_message(
+            message_id, org_id, {"scheduled_at": None}
+        )
+
+        assert isinstance(error, AudienceRefusal)
+        assert await _stored(db_session, message_id, "scheduled_at") is not None
+
+    async def test_publishing_drops_a_deleted_member_and_keeps_the_rest(
+        self, db_session, dept
+    ):
+        org_id, admin_id = dept
+        stays = await _member(db_session, org_id, "Stays")
+        goes = await _member(db_session, org_id, "Goes")
+        stays_id, goes_id = str(stays.id), str(goes.id)
+        message, error = await MessagingService(db_session).create_message(
+            organization_id=org_id,
+            posted_by=admin_id,
+            title="Uniform fitting",
+            body="See the quartermaster.",
+            target_type="members",
+            target_member_ids=[stays_id, goes_id],
+            scheduled_at=datetime.now(timezone.utc) + timedelta(days=2),
+        )
+        assert error is None, error
+        message_id = message.id
+        await db_session.execute(delete(User).where(User.id == goes_id))
+        await db_session.commit()
+
+        updated, error = await MessagingService(db_session).update_message(
+            message_id, org_id, {"scheduled_at": None}
+        )
+
+        assert error is None
+        assert updated is not None
+        assert await _stored(db_session, message_id, "scheduled_at") is None
+        assert await _stored(db_session, message_id, "target_member_ids") == [stays_id]
 
 
 class TestDeletingARole:

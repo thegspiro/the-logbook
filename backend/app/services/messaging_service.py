@@ -146,6 +146,30 @@ def _stored_audience(message: DepartmentMessage) -> tuple:
     )
 
 
+class AudienceError(ValueError):
+    """A message audience refused by ``_validate_targeting``.
+
+    Carries the request field at fault so the endpoint can answer with a field
+    error, and the edit form can save the rest of the edit while flagging the
+    audience, rather than refusing a title fix over recipients who are gone.
+    """
+
+    def __init__(self, message: str, field: str):
+        super().__init__(message)
+        self.field = field
+
+
+class AudienceRefusal(str):
+    """``update_message``'s error text for a refused audience, with its field."""
+
+    field: str
+
+    def __new__(cls, message: str, field: str) -> "AudienceRefusal":
+        refusal = super().__new__(cls, message)
+        refusal.field = field
+        return refusal
+
+
 class MessagingService:
     """Service for department internal messaging"""
 
@@ -359,7 +383,16 @@ class MessagingService:
                 "target_roles",
                 "target_statuses",
             }
-            if audience_fields.intersection(updates):
+            # Publishing a pending message now materializes its recipients, so
+            # its stored audience is checked even when the edit leaves it
+            # alone: a member deleted since it was scheduled could otherwise
+            # leave it published to nobody, reported as a success.
+            publishing = (
+                was_pending
+                and "scheduled_at" in updates
+                and updates["scheduled_at"] is None
+            )
+            if audience_fields.intersection(updates) or publishing:
                 effective_target_type = updates.get("target_type", message.target_type)
                 effective_member_ids = updates.get(
                     "target_member_ids", message.target_member_ids
@@ -447,6 +480,9 @@ class MessagingService:
             await self.db.commit()
             await self.db.refresh(message)
             return message, None
+        except AudienceError as e:
+            await self.db.rollback()
+            return None, AudienceRefusal(str(e), e.field)
         except Exception as e:
             await self.db.rollback()
             return None, safe_error_detail(e)
@@ -1002,30 +1038,40 @@ class MessagingService:
             return
         if target == "members":
             if not target_member_ids:
-                raise ValueError("At least one target member is required")
+                raise AudienceError(
+                    "At least one target member is required", "target_member_ids"
+                )
             valid_members = await self._existing_member_ids(
                 organization_id, target_member_ids
             )
             if any(str(m) not in valid_members for m in target_member_ids):
-                raise ValueError(
-                    "One or more target members are not in your organization"
+                raise AudienceError(
+                    "One or more target members are not in your organization",
+                    "target_member_ids",
                 )
             return
         if target == "roles":
             if not target_roles:
-                raise ValueError("At least one target role is required")
+                raise AudienceError(
+                    "At least one target role is required", "target_roles"
+                )
             valid_roles = await self._existing_role_keys(organization_id)
             if any(str(r) not in valid_roles for r in target_roles):
-                raise ValueError(
-                    "One or more target roles are not in your organization"
+                raise AudienceError(
+                    "One or more target roles are not in your organization",
+                    "target_roles",
                 )
             return
         if target == "statuses":
             if not target_statuses:
-                raise ValueError("At least one target status is required")
+                raise AudienceError(
+                    "At least one target status is required", "target_statuses"
+                )
             valid_statuses = {status.value for status in UserStatus}
             if any(str(status) not in valid_statuses for status in target_statuses):
-                raise ValueError("One or more target statuses are invalid")
+                raise AudienceError(
+                    "One or more target statuses are invalid", "target_statuses"
+                )
             return
         raise ValueError("Invalid message target type")
 
