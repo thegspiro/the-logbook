@@ -128,3 +128,49 @@ async def test_the_report_can_be_narrowed_to_one_requirement(db_session):
     )
 
     assert [r["requirement_name"] for r in report["entries"]] == ["Quarterly"]
+
+
+async def test_an_end_date_alone_reports_from_january_1(db_session):
+    org, _member_ = await _setup(db_session, [QUARTERLY])
+
+    db_session.expunge_all()
+    report = await ReportsService(db_session).generate_report(
+        org.id, "event_requirements", None, date(2025, 12, 31)
+    )
+
+    assert [r["period_start"] for r in report["entries"]] == [
+        "2025-01-01",
+        "2025-04-01",
+        "2025-07-01",
+        "2025-10-01",
+    ]
+
+
+async def test_reversed_dates_are_refused_with_a_reason(db_session):
+    org, _member_ = await _setup(db_session, [QUARTERLY])
+
+    report = await ReportsService(db_session).generate_report(
+        org.id, "event_requirements", date(2025, 12, 31), date(2025, 10, 1)
+    )
+
+    assert report == {"error": "The start date is after the end date"}
+
+
+async def test_a_range_with_too_many_periods_is_refused(db_session):
+    monthly = [
+        {**OUTREACH, "id": f"m{i}", "name": f"Monthly {i}", "period": "month"}
+        for i in range(20)
+    ]
+    org, member = await _setup(db_session, monthly)
+
+    db_session.expunge_all()
+    report = await ReportsService(db_session).generate_report(
+        org.id, "event_requirements", date(2024, 1, 1), date(2025, 12, 31)
+    )
+    assert "too many requirement periods" in report["error"]
+
+    figures = await _figures(
+        db_session, org, member, date(2024, 1, 1), date(2025, 12, 31)
+    )
+    assert figures["events.requirements"]["available"] is False
+    assert "too many" in figures["events.requirements"]["note"]

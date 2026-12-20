@@ -995,21 +995,31 @@ class EvaluationDataService:
 
     async def _event_requirement_standings(
         self, org_id: str, member: User, coverage: Coverage
-    ) -> List[EventCountProgress]:
+    ) -> Tuple[List[EventCountProgress], Optional[str]]:
         """The standings the member's profile shows, for every requirement
-        period overlapping the review (pitfall #29: one computation)."""
-        return await EventCountRequirementService(self.db).member_standings(
-            org_id, str(member.id), coverage.start, coverage.end
-        )
+        period overlapping the review (pitfall #29: one computation), or why
+        there are none to show."""
+        try:
+            standings = await EventCountRequirementService(self.db).member_standings(
+                org_id, str(member.id), coverage.start, coverage.end
+            )
+        except ValueError:
+            return [], (
+                "The review covers too many event attendance requirement "
+                "periods to count."
+            )
+        if not standings:
+            return [], "No event attendance requirements apply to this member."
+        return standings, None
 
     async def _event_requirements(
         self, org_id: str, member: User, coverage: Coverage
     ) -> Dict[str, Any]:
-        standings = await self._event_requirement_standings(org_id, member, coverage)
-        if not standings:
-            return _unavailable(
-                "No event attendance requirements apply to this member."
-            )
+        standings, missing = await self._event_requirement_standings(
+            org_id, member, coverage
+        )
+        if missing is not None:
+            return _unavailable(missing)
         return _value(
             [
                 {
@@ -1033,11 +1043,11 @@ class EvaluationDataService:
     async def _event_requirements_met(
         self, org_id: str, member: User, coverage: Coverage
     ) -> Dict[str, Any]:
-        standings = await self._event_requirement_standings(org_id, member, coverage)
-        if not standings:
-            return _unavailable(
-                "No event attendance requirements apply to this member."
-            )
+        standings, missing = await self._event_requirement_standings(
+            org_id, member, coverage
+        )
+        if missing is not None:
+            return _unavailable(missing)
         judged = [p for p in standings if p.status in ("met", "not_met")]
         if not judged:
             return _unavailable(

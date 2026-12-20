@@ -2231,19 +2231,30 @@ class ReportsService:
     ) -> Dict[str, Any]:
         """Every current member's standing on each event count requirement,
         one row per member, requirement and period that shares a day with the
-        range. With no range it is the period each requirement is in today.
+        range. With no range it is the period each requirement is in today;
+        with only an end date the range starts on January 1 of that year, and
+        with only a start date it ends today (or on the start, if later).
 
         The standings are ``EventCountRequirementService``'s, the same the
         member's profile shows (pitfall #29).
         """
         tz = await resolve_reporting_timezone(self.db, organization_id)
         today = await resolve_org_today(self.db, organization_id)
-        end = end_date or (start_date if start_date and start_date > today else today)
-        start = start_date or end
+        if start_date and end_date and start_date > end_date:
+            return {"error": "The start date is after the end date"}
+        if start_date is None and end_date is None:
+            start = end = today
+        else:
+            end = end_date or max(start_date or today, today)
+            start = start_date or date(end.year, 1, 1)
         requirement_id = (filters or {}).get("requirement_id") or None
-        standings = await EventCountRequirementService(self.db).standings(
-            str(organization_id), start, end, requirement_id=requirement_id
-        )
+        try:
+            standings = await EventCountRequirementService(self.db).standings(
+                str(organization_id), start, end, requirement_id=requirement_id
+            )
+        except ValueError as exc:
+            # The range covers more periods than one report may count.
+            return {"error": str(exc)}
         entries: List[Dict[str, Any]] = []
         for standing in standings:
             p = standing.progress
