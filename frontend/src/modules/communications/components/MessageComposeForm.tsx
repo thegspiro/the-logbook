@@ -17,7 +17,7 @@ import type { User } from '../../../types/user';
 import { UserStatus, isActiveAccount } from '../../../constants/enums';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
-import { displayNameOf } from '../../../utils/memberName';
+import { FORMER_MEMBER_LABEL, displayNameOf } from '../../../utils/memberName';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { FormField } from '../../../components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
@@ -120,17 +120,22 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
         const [roleList, memberList] = await Promise.all([messagesService.getAvailableRoles(), userService.getUsers()]);
         setRoles(roleList);
         setMembers(memberList);
-        // A message keeps the ids it was written with, so a role deleted or a
-        // member removed since then is still in its stored audience. Nothing
-        // here can show or untick it, so drop it rather than send it back on
-        // save. A legacy entry stored as a role *name* becomes that role's id,
-        // which is what the checkboxes compare against.
+        // A message keeps the ids it was written with, so a role deleted since
+        // then is still in its stored audience. Nothing here can show or
+        // untick it, so drop it rather than send it back on save. A legacy
+        // entry stored as a role *name* becomes that role's id, which is what
+        // the checkboxes compare against.
+        //
+        // Members are kept: the list leaves former members out for an author
+        // without members.manage (owner decision, 2026-12-20), so a missing id
+        // is usually somebody who left, not somebody deleted. They are listed
+        // as "Former member" below for the author to untick, and the server
+        // drops any id whose account no longer exists.
         const roleIdByKey = new Map<string, string>();
         for (const role of roleList) {
           roleIdByKey.set(role.id, role.id);
           roleIdByKey.set(role.name, role.id);
         }
-        const memberIds = new Set(memberList.map((m) => m.id));
         setTargetRoles((prev) => {
           const kept = prev.flatMap((entry) => {
             const roleId = roleIdByKey.get(entry);
@@ -138,7 +143,6 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
           });
           return [...new Set(kept)];
         });
-        setTargetMembers((prev) => prev.filter((id) => memberIds.has(id)));
       } catch {
         // Targeting dropdowns are optional; the form still works for "all".
       }
@@ -291,6 +295,12 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
     const legalName = `${m.first_name ?? ''} ${m.last_name ?? ''}`.toLowerCase();
     return name.includes(q) || legalName.includes(q) || (m.membership_number ?? '').toLowerCase().includes(q);
   });
+
+  // Saved recipients the member list does not hold: former members this
+  // author is not sent. Shown, ticked, under a neutral label so a save keeps
+  // them unless the author unticks them.
+  const listedMemberIds = new Set(members.map((m) => m.id));
+  const unlistedTargets = (message?.target_member_ids ?? []).filter((id) => !listedMemberIds.has(id));
 
   // The audience list's refusal is announced on the group, since no one
   // checkbox in it is the one at fault.
@@ -481,6 +491,21 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
                 {isActiveAccount(m.status) ? '' : ' (former member)'}
               </label>
             ))}
+            {!memberSearch.trim() &&
+              unlistedTargets.map((id) => (
+                <label key={id} className="touch:min-h-11 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className={checkboxClass}
+                    checked={targetMembers.includes(id)}
+                    onChange={() => {
+                      setTargetMembers((prev) => toggle(prev, id));
+                      clearError('target');
+                    }}
+                  />
+                  {FORMER_MEMBER_LABEL}
+                </label>
+              ))}
           </div>
         </fieldset>
       )}

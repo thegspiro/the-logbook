@@ -289,7 +289,11 @@ describe('MessageComposeForm editing a message whose audience has since gone', (
     expect(payload.target_roles).toEqual(['role-officer']);
   });
 
-  it('does not count or send a member who no longer exists', async () => {
+  // The member list leaves former members out for an author without
+  // members.manage, so a saved recipient missing from it is usually somebody
+  // who left. A title-only edit must not quietly take them off the audience;
+  // the server drops an id whose account is gone.
+  it('keeps a saved recipient the member list does not hold, as a former member', async () => {
     const user = userEvent.setup();
     render(
       <MessageComposeForm
@@ -299,7 +303,27 @@ describe('MessageComposeForm editing a message whose audience has since gone', (
       />
     );
 
-    expect(await screen.findByText('Members (1 selected)')).toBeInTheDocument();
+    expect(await screen.findByText('Members (2 selected)')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Former member' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(mockUpdate.mock.calls.length).toBe(1));
+    const [, payload] = mockUpdate.mock.calls[0] as [string, Record<string, unknown>];
+    expect(payload.target_member_ids).toEqual(['u1', 'u-removed']);
+  });
+
+  it('lets the author untick a former member the list does not hold', async () => {
+    const user = userEvent.setup();
+    render(
+      <MessageComposeForm
+        message={{ ...storedMessage, target_type: 'members', target_member_ids: ['u1', 'u-removed'] }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Former member' }));
+    expect(screen.getByText('Members (1 selected)')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(mockUpdate.mock.calls.length).toBe(1));
