@@ -2099,3 +2099,15 @@ class TestDutyRemindersSkipACreatorOutsideTheAudience:
         ]
 
         assert told_ids == [department.people[creator]] * told
+
+
+class TestDeletingKeepsWaiverRequestsPrivate:
+    async def test_a_meeting_with_a_waiver_request_is_not_deleted(
+        self, db_session, department
+    ):
+        await _waiver_request(db_session, department)
+
+        with pytest.raises(ValueError, match="waiver requests"):
+            await EventService(db_session).delete_event(
+                department.restricted_id, department.org_id
+            )

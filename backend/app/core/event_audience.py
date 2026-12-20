@@ -214,6 +214,11 @@ _MINUTES_CHILDREN = (
     MinutesSuggestion,
     Motion,
 )
+#: Rows the rule follows by their own ``event_id``. Every one is ``SET NULL``
+#: when the event is deleted, which would leave it readable by anyone, so
+#: ``EventAudienceService.refuse_orphaning`` probes each before a restricted
+#: event is deleted. A model added to the rule by its event_id joins here.
+EVENT_LINKED = (Meeting, MeetingMinutes, AttendanceWaiverRequest)
 MINUTES_SOURCE = "meeting_minutes"
 #: DocumentsService.ensure_event_folder names an event's attachment folder
 #: ``event-<event id>``.

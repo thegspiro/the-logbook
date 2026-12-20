@@ -98,8 +98,8 @@ def link_for_mode(mode: Optional[str], link: Optional[str]) -> Optional[str]:
 
 
 ORPHANING_REFUSAL = (
-    "This private meeting still has a meeting record, minutes or attached "
-    "files. Deleting it would make them visible to the whole department. "
+    "This private meeting still has a meeting record, minutes, attendance "
+    "waiver requests or attached files. Deleting it would make them visible to the whole department. "
     "Cancel the meeting instead, or remove those first."
 )
 
@@ -253,7 +253,7 @@ class EventAudienceService:
 
     async def refuse_orphaning(self, events: Sequence[Event]) -> None:
         """Refuse to delete a restricted event that still has a meeting
-        record, minutes or an attachment folder linked to it.
+        record, minutes, a waiver request or an attachment folder linked to it.
 
         Those links are ``SET NULL`` on delete (and the folder is found by
         its ``event-<id>`` slug), so once the event is gone nothing marks the
@@ -262,21 +262,22 @@ class EventAudienceService:
         served, and the folder would become an ordinary one. Cancelling keeps
         the event, and with it the restriction.
         """
-        from app.core.event_audience import EVENT_FOLDER_PREFIX, INCLUDE_RESTRICTED
+        from app.core.event_audience import (
+            EVENT_FOLDER_PREFIX,
+            EVENT_LINKED,
+            INCLUDE_RESTRICTED,
+        )
         from app.models.document import DocumentFolder
-        from app.models.meeting import Meeting
-        from app.models.minute import MeetingMinutes
 
         ids = [str(e.id) for e in events if e.is_restricted]
         if not ids:
             return
-        probes = (
-            select(Meeting.id).where(Meeting.event_id.in_(ids)),
-            select(MeetingMinutes.id).where(MeetingMinutes.event_id.in_(ids)),
+        probes = [
+            *(select(m.id).where(m.event_id.in_(ids)) for m in EVENT_LINKED),
             select(DocumentFolder.id).where(
                 DocumentFolder.slug.in_([f"{EVENT_FOLDER_PREFIX}{i}" for i in ids])
             ),
-        )
+        ]
         for probe in probes:
             found = await self.db.execute(
                 probe.limit(1).execution_options(**{INCLUDE_RESTRICTED: True})
