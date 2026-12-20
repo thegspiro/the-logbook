@@ -557,8 +557,8 @@ period that ended before this one began. It gives that review's period, the
 overall grade and each section's grade that stood (the evaluator's where they
 changed the calculated one), and its goals under **Goals set then**, with
 **Open the last review**. You see it only if you could open that review
-yourself, so a new evaluator without `view_all` does not see a predecessor's
-review. It is not printed on the PDF.
+yourself, by the same rules as opening it: a new evaluator
+without `view_all`, for example, usually does not see a predecessor's review. It is not printed on the PDF.
 
 ![The Last review card: last year's overall and section grades, and the goals set then, with Open the last review](images/evaluations-last-review.png)
 

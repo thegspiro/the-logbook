@@ -7758,15 +7758,17 @@ nobody named follows its position.
 
 When a member has an earlier finalized evaluation on the same form (any
 version) for a period that ended before this one began, the evaluation page
-shows a **Last review** card beside the steps: that review's period, its
-overall grade and each section's grade as they stood (the evaluator's where
-they changed the calculated one), and the text of its goals under **Goals set
-then**, so this year's review can say whether they were met. **Open the last
+shows a **Last review** card beside the steps (under them on a phone): that
+review's period, its overall grade and each section's grade as they stood (the
+evaluator's where they changed the calculated one), and each of its goals with
+its target date under **Goals set then**, so this year's review can say
+whether they were met. **Open the last
 review** opens it.
 
-You see the card only if you could open that earlier review yourself. An
-evaluator who is not allowed to read last year's review (because someone else
-wrote it and they do not hold `evaluations.view_all`) does not get it. The card
+You see the card only if you could open that earlier review yourself, by the
+same rules as opening it. For example, an evaluator who did not
+write last year's review and does not hold `evaluations.view_all` usually does
+not get it. The card
 is not printed on the PDF, which records this review alone.
 
 ![The Last review card shows the previous period and grades, a goal with its target date, and Open the last review](../../wiki/images/evaluations-last-review.png)
