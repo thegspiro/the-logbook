@@ -5,6 +5,7 @@
  * which is how the server stores it; the precision says how much of it is real.
  */
 import React, { useId } from 'react';
+import { FIELD_ERROR_CLASS } from '../../../components/ux/FormField';
 import { DATE_PRECISION_LABELS, type DatePrecision } from '../types';
 
 interface PartialDateInputProps {
@@ -14,6 +15,8 @@ interface PartialDateInputProps {
   circa: boolean;
   onChange: (next: { value: string | null; precision: DatePrecision; circa: boolean }) => void;
   disabled?: boolean;
+  /** Draws the asterisk beside the legend and sets aria-required on the date. */
+  required?: boolean;
 }
 
 const toYear = (value: string | null) => (value ? value.slice(0, 4) : '');
@@ -26,6 +29,7 @@ export const PartialDateInput: React.FC<PartialDateInputProps> = ({
   circa,
   onChange,
   disabled = false,
+  required = false,
 }) => {
   const id = useId();
   const setValue = (raw: string) => {
@@ -38,7 +42,15 @@ export const PartialDateInput: React.FC<PartialDateInputProps> = ({
 
   return (
     <fieldset className="min-w-0" disabled={disabled}>
-      <legend className="form-label">{label}</legend>
+      <legend className="form-label">
+        {label}
+        {required && (
+          <span className={FIELD_ERROR_CLASS} aria-hidden="true">
+            {' '}
+            *
+          </span>
+        )}
+      </legend>
       <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label={`${label}: how much is known`}
@@ -56,6 +68,7 @@ export const PartialDateInput: React.FC<PartialDateInputProps> = ({
           <input
             id={id}
             aria-label={label}
+            aria-required={required || undefined}
             inputMode="numeric"
             pattern="\d{4}"
             maxLength={4}
@@ -70,6 +83,7 @@ export const PartialDateInput: React.FC<PartialDateInputProps> = ({
           <input
             id={id}
             aria-label={label}
+            aria-required={required || undefined}
             type="month"
             value={toMonth(value)}
             onChange={(e) => setValue(e.target.value)}
@@ -80,6 +94,7 @@ export const PartialDateInput: React.FC<PartialDateInputProps> = ({
           <input
             id={id}
             aria-label={label}
+            aria-required={required || undefined}
             type="date"
             value={value ?? ''}
             onChange={(e) => setValue(e.target.value)}
