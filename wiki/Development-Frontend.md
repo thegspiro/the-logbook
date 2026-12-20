@@ -284,6 +284,17 @@ The application targets WCAG 2.1 Level AA:
 - Screen reader friendly
 - Zoom to 200% without horizontal scroll
 - Print-optimized CSS (`@media print` hides nav, resets backgrounds, shows link URLs)
+- **Error toasts stay until closed** _(2026-12-19)_. `App.tsx` gives
+  `toast.error` an infinite duration and renders every notice through
+  `components/AppToast.tsx`, which adds a **Close this notice** button to
+  errors (WCAG 2.2.1: a magnifier user can miss a timed notice). Do not pass
+  a `duration` to `toast.error` — it overrides the default, and
+  `App.toast.test.ts` fails the build on one. Success and info toasts keep
+  their 4-second timer. A long notice scrolls inside its own height cap
+  (`.app-toast` in `styles/index.css`); `useFocusTrap` adds open notices'
+  close buttons to the end of a dialog's Tab cycle; and `authStore` removes
+  every open notice at sign-out and when a different member signs in, since
+  an error can name other members
 
 ---
 

@@ -4514,6 +4514,18 @@ curl -X POST http://YOUR-IP:3001/api/v1/security/audit-log/rehash-chain \
 
 ---
 
+### Problem: A red error notice will not go away (2026-12-19)
+
+**Status (By design)**: Since #5467 an error notice (toast) stays on screen until it is closed. Success and info notices still close after about four seconds. A timed error could be missed entirely by a member using a screen magnifier, who sees only part of the screen at a time (WCAG 2.2.1), and the error is the notice that says what to fix.
+
+**To close it**: select the **X** beside the message (accessible name **Close this notice**). From inside an open dialog, **Tab** past the dialog's last control reaches each open notice's **X**, then wraps back into the dialog; closing a notice from the keyboard returns focus to where it came from.
+
+**A notice that lists many items** (a pattern generation's unfilled seats, an import's skipped rows) is capped at the screen height — on a phone, between the header and the bottom bar — and scrolls inside itself, with the **X** pinned at its top.
+
+**Notices are removed at sign-out**, including the automatic sign-out after inactivity, and when a different member signs in on the browser, because an error can name other members (an election package's failed recipients, say) and station computers are shared (#5470). A notice that survives a sign-out is a bug, not expected behaviour.
+
+---
+
 ## Email Notification Templates Issues
 
 ### Problem: "Data truncated for column 'template_type'" error when creating email template

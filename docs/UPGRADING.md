@@ -172,7 +172,10 @@ columns.
   `scripts/reencrypt_to_aesgcm.py` cover the two columns.
 - **Anything reading the table directly sees ciphertext.** A report or query
   run against the database, outside the application, no longer gets the text.
-- The downgrade decrypts the answers and restores `VARCHAR(500)`.
+- The downgrade decrypts the answers and restores `VARCHAR(500)`. It needs
+  the same key: if any stored answer does not open with `ENCRYPTION_KEY` or
+  `ENCRYPTION_KEYS_LEGACY`, it stops before changing either column, so roll
+  the image back only with the key the upgrade ran under still configured.
 
 ### Volunteer setup time on outreach events (2026-12-17)
 
@@ -211,6 +214,26 @@ Nothing blocks a restart.
   billed per visit until a department changes it. Each step is guarded, so a
   re-run changes nothing. `alembic downgrade` drops the three columns and the
   prices entered since.
+
+### Event attendance requirements (2026-12-19)
+
+Nothing blocks a restart. Migration `9b25eda5923e` adds a nullable
+`event_count_requirements` JSON column to `compliance_profiles`, and
+`3c12c630ac5a` creates the empty `event_count_reminder_sends` table. Every
+existing profile reads NULL, which means no event attendance requirement and
+no reminder. Each step is skipped where `create_all` already built it. The
+downgrades drop the column and the table, and with them every requirement a
+department set and the record of which reminders were sent.
+
+- **No reminder goes out until a department ticks Email quarterly reminders**
+  on a requirement. A new daily task, `event_count_reminders` (09:20 in the
+  in-process scheduler), sends only in the first seven days of each quarter of
+  a requirement's year.
+- **External crontab.** An installation that runs scheduled tasks from its own
+  crontab should add
+  `20 9 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=event_count_reminders`.
+  The header of `backend/app/services/scheduled_tasks.py` does not list this
+  line yet.
 
 ### Reimbursement request deadlines (2026-12-19)
 

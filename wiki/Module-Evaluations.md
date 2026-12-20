@@ -164,7 +164,8 @@ requirements a member's compliance profile sets ("3 community outreach events
 a year"): `events.requirements` lists each requirement and period that
 overlaps the review, with the count, the target and whether it was met, and
 `events.requirements_met_pct` is the share of those periods met, leaving out
-one still open and not yet met. The second can carry a scoring rule. Both are
+one still open and not yet met, and one the member joined too late to owe.
+Both read unavailable for a member with no requirement. The second can carry a scoring rule. Both are
 the standing the member's profile shows; a period is counted whole, so a leave
 does not lower its target.
 
@@ -356,7 +357,11 @@ last chosen: switching quickly between two members could leave the first
 member's figures on screen under the second one's name. _(2026-12-05)_ In
 the preview PDF a section may run on to the next page between two items,
 rather than moving whole and leaving most of a page blank; a signed
-evaluation's PDF still keeps each section on one page.
+evaluation's PDF keeps a section on one page when it fits. _(2026-12-18)_ A
+signed record's section too long for one page runs on, each later page opening
+with its heading marked "(continued)". A Signatures or Amendments row is broken
+only when it is too tall for any page, and then repeats its step and signer
+(or revision and author), marked "(continued)", on each later page.
 _(2026-12-05)_ A section you have just added, with no items or description
 yet, no longer makes the preview PDF fail; it prints its heading alone.
 _(2026-12-07)_ A page a section runs onto opens with the section's heading

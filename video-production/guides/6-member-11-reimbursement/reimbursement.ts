@@ -256,6 +256,8 @@ function wire(r: Request) {
       fileUrl: `/api/v1/finance/reimbursement-requests/${r.id}/documents/${a.id}`,
       uploadedBy: TEST_USER.id,
       createdAt: r.createdAt,
+      forCompletion: false,
+      canRemove: draft,
     })),
     missingDocuments: draft ? missingDocuments(r) : [],
     retiredCostLines: [],
@@ -292,6 +294,17 @@ function wire(r: Request) {
           ]
         : [],
     awaitingSecondApproval: false,
+    // The completion claim and payouts (#5464, #5465) are not filmed here, but
+    // the detail page reads these lists unguarded, so they are sent empty.
+    completionAnswers: [],
+    completionClaimNumber: 0,
+    completionQuestions: [],
+    missingProof: [],
+    payouts: [],
+    canClaim: false,
+    canVerify: false,
+    canExtendDeadline: false,
+    canAttach: draft || r.status === 'pending_approval',
     canEdit: draft,
     canSubmit: draft,
     canCancel: open,

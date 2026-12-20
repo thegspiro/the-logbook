@@ -1,5 +1,54 @@
 # Script currency
 
+## 2026-12-20 pass
+
+Covers #5436 to #5477, including the shorts filmed in #5440 and #5468.
+#5468 last merged `main` before #5473 – #5477, and #5440 before #5464 –
+#5471, so their capture fixtures were checked against the later code.
+
+**Edited:**
+
+- **08 Quick tips.** 8EB: "six of the last twelve meetings" → "six of the
+  last twelve business meetings", with the screen direction naming
+  **Counts: Business meeting** (#5473). 8EE: "Anyone who reads this
+  evaluation" → "Anyone who reads this evaluation's answers", since a manager
+  on permission alone and a supervisor before release are not sent the goals
+  (032e828e). 8BY's production note no longer says payback is not built; the
+  short ends at submitting, and the claim, payouts and deadline need a short
+  of their own (#5464, #5465, #5471).
+- **06 Member.** Dated production note after the reimbursement insert
+  retracting "paying the member back… is not built yet".
+- **Capture fixtures** (`video-production/`): `6-member-11-reimbursement`
+  `wire()` gained the payout, completion and attachment fields the request
+  page now reads without guards, so a re-capture no longer crashes the page;
+  8EB's expected save body is `meeting_types: ['business']`; 8CV and 8FN mock
+  `GET /compliance/event-requirements/members/{id}`; 8CT and 8FI mock
+  `GET /events/visible-event-types`. 8EE's `shots.json` follows the script.
+
+**Not edited, needs re-recording:**
+
+- **8EB**, the "regular" shot and its line (new legend and narration).
+- **8EE**, the closing line (narration changed).
+- **16-compliance-02-configure**: the profile form now has a **Required
+  Event Attendance** section (#5474); the assertion still passes but the
+  footage is stale.
+- **8EU** (pausing a pattern): filmed before 100e8097; check whether the
+  footage shows the list flashing to a spinner on Pause / Resume.
+
+**Not scripted:** event attendance requirements (#5474 – #5477) have no
+video; a beat beside the Profiles beats in `16-training-officer-part-2.md`
+or a new short would cover them. Reimbursement completion claims, payouts
+and deadlines have no beat in 04 or 06.
+
+**Checked, nothing needed:** about 30 shorts from #5440 and #5468 (8BW, 8BX,
+8BY, 8CM, 8CT, 8CV, 8CW, 8DC, 8DE, 8DG, 8DH, 8EB, 8EF, 8ER, 8EU, 8EZ, 8FA,
+8FC, 8FE, 8FI, 8FK, 8FM, 8FN, 8FO, 12Q, 8CA, 8EI): every grepped label
+exists and the behaviour claims hold (three passkeys, a ten-character
+postpone reason, a waiver closing seven days after the session, a cancelled
+order showing no amount due). 8FE already records its re-film after the rule
+card layout change. `place_videos.py --check` passes and `placements.json`
+lists 209 shorts and 149 guides with nothing missing.
+
 ## 2026-12-18 pass
 
 **Edited:**

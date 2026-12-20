@@ -345,8 +345,9 @@ Administration menu (`/members/admin/id-cards`, also the **Member ID cards**
 button on Members Administration) is the one page for all of them. It needs
 the **Manage ID cards** permission alone, so a card clerk who cannot edit the
 roster can still use it, and finds it in the menu _(2026-12-19: before this
-the menu entry was hidden from a clerk with no other members permission)_. When NFC ID cards are off, the page says so at the
-top and tells you where to turn them on.
+the menu entry was hidden from a clerk with no other members permission)_. The
+entry is shown only while NFC ID cards are switched on. When NFC ID cards are
+off, the page says so at the top and tells you where to turn them on.
 
 | Tab          | What it is for                                                                                                                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -443,17 +444,26 @@ member in without showing their card.
 
 **Left column:**
 
-| Section                       | What it shows                                                                                                    | Who sees it                                                  |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Training & Certifications** | A green, yellow or red compliance summary, requirements met, hours this year, certifications and recent training | The member, and officers who can manage training records     |
-| **Shift & Call History**      | Shift hours and calls by month and year, on-call hours, and hours with other departments                         | The member, and officers who can see scheduling reports      |
-| **Administrative Hours**      | The member's administrative hours                                                                                | The member, and officers who can manage administrative hours |
-| **Assigned Inventory**        | Equipment currently signed out to the member                                                                     | The member, and officers who can manage gear and equipment   |
+| Section                                          | What it shows                                                                                                     | Who sees it                                                        |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| **Training & Certifications**                    | A green, yellow or red compliance summary, requirements met, hours this year, certifications and recent training  | The member, and officers who can manage training records           |
+| **Shift & Call History**                         | Shift hours and calls by month and year, on-call hours, and hours with other departments                          | The member, and officers who can see scheduling reports            |
+| **Administrative Hours**                         | The member's administrative hours                                                                                 | The member, and officers who can manage administrative hours       |
+| **Event Attendance Requirements** _(2026-12-19)_ | Events attended toward each requirement, such as 3 community outreach events a year, with the events that counted | The member, and officers who can view or manage compliance records |
+| **Assigned Inventory**                           | Equipment currently signed out to the member                                                                      | The member, and officers who can manage gear and equipment         |
 
 _(2026-12-15)_ **Administrative Hours** marks a requirement met when the
 server grades it met. A met target that is not a whole quarter hour shows as
 the target with a full bar (for example "1.83 / 1.83 hrs"), where it used to
 read "1.58 / 1.83" beside **Complete**.
+
+**Event Attendance Requirements** appears only when the member's compliance
+profile sets one. Each reads, for example, "2 of 3 events", with a bar, the
+period's dates and **Complete**, **In progress**, **Not met** or **Not
+required**, and **Events that counted** lists the check-ins behind the count.
+If the count cannot be loaded, the card says so and offers **Try again**. See
+[Event Attendance Requirements](./08-admin-reports.md#event-attendance-requirements-2026-12-19)
+for how officers set them up and what counts.
 
 The **Training & Certifications** and **Shift & Call History** sections follow
 your department's module switches _(2026-11-27)_: with Training or Scheduling
@@ -2489,7 +2499,7 @@ you turn one on:
 
 | Switch                                               | When it is on                                                                                                                                                                      |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Suspended members may sign in**                    | They can sign in and see their own profile, training, schedule, events and documents. Their positions and rank give them nothing until the suspension ends                         |
+| **Suspended members may sign in**                    | They can sign in and see their own profile, training, schedule, events, documents and finance requests. Their positions and rank give them nothing until the suspension ends       |
 | **Suspended members may attend training and events** | They can RSVP, be added by an officer and check in. When it is off they can still answer **Not Going**, and an officer cannot add or check them in                                 |
 | **Suspended members may be scheduled for shifts**    | They can sign up for, be assigned to and trade shifts, check in to a shift and ask for time off, and pattern generation includes them. When it is off they can still leave a shift |
 
@@ -4146,7 +4156,11 @@ typed and tells you; correct it and save again to finish that draft.
 
 **Editing.** On the station's page, select **Edit**. As with every record,
 choose **Minor** or **Substantial**. Changing anything a reader sees,
-including the names over time, counts as substantial. Renaming a station from
+including the names over time, counts as substantial. _(2026-12-18)_
+**Source or donor** and **Research notes** do not: an edit of only those,
+saved as **Minor**, reaches a public station's page at once without waiting
+for clearance, as it does for photos, documents, apparatus and events.
+Renaming a station from
 the **Stations** list on **Titles and Clearance** is also recorded as a
 substantial edit, so a public station's new name waits for clearance. With
 the Facilities module on, the edit page has a **Facilities record** section:
@@ -4198,17 +4212,25 @@ station on that list now has an **Open record** button.
 
 ### The Public Website _(2026-11-24)_
 
-Your department's own website can show what History has published to the
-public, through the **Public Portal** and its API keys. Nothing is shown
-until you switch it on, and only a record's cleared public copy is ever
-sent: a draft, a member-only field, an edit waiting for clearance or the
-research notes never reach the website.
+What History has published to the public can be shown on a website in two
+ways: on the department's built-in public website, which reads History
+directly, and on any other website your web developer builds, which reads it
+through the **Public Portal** and its API keys. Nothing is shown until you
+switch it on, and only a record's cleared public copy is ever sent: a draft, a
+member-only field, an edit waiting for clearance or the research notes never
+reach the website.
 
 Open **History → Titles, lists and clearance** and find **Public website**
 (needs `history.manage` or permission to manage the department's settings).
 
-- If the Public Portal is off, or has no active API key, a note says so with
-  **Open Public Portal settings**.
+- If the Public Portal is off, or has no active API key, a note says that no
+  other website can reach History yet, that your department's own website does
+  not use the portal, and offers **Open Public Portal settings**
+  _(2026-12-20)_. Before, the note said no website at all could reach History,
+  though the built-in website was never affected. The built-in website shows
+  History once its own **Show the History pages** switch is on (see
+  [The History pages](./08-admin-reports.md#the-history-pages-2026-12-02) in
+  the administration guide).
 - Under **Show on the website**, tick each part the website may show:
   **People**, **Honor Roll**, **Photos**, **Documents**, **Events**,
   **Apparatus**, **Stations** _(2026-12-07)_, **Articles**, **Timeline** and

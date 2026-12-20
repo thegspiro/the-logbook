@@ -15,7 +15,7 @@
     },
     {
       "id": "regular",
-      "say": "Each row has May vote, a waiting period and meeting attendance. On Regular, tap Add attendance rule: six of the last twelve meetings.",
+      "say": "Each row has May vote, a waiting period and meeting attendance. On Regular, tap Add attendance rule: six of the last twelve business meetings.",
       "caption": "Regular: 6 of the last 12 meetings"
     },
     {
