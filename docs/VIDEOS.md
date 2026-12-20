@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-376 videos, 1 with a link.
+378 videos, 1 with a link.
 
 ## Generated so far
 
@@ -283,6 +283,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8gg-meeting-waiver-closes-vertical.mp4`: When Nobody Decides a Meeting Waiver
 - [ ] `8gh-default-voter-rules-vertical.mp4`: The Department's Default Voter Rules
 - [ ] `8gi-my-applicants-vertical.mp4`: An Applicant of Your Own
+- [ ] `8gj-pre-shift-work-vertical.mp4`: Prep Work Before Check-In Opens
+- [ ] `8gk-follow-up-answers-vertical.mp4`: Reading an Applicant's Follow-up Answers
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1170,6 +1172,12 @@ YouTube link; an empty one is still to upload.
 - `8gi-my-applicants-vertical.mp4`: An Applicant of Your Own
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Case Managers and Interviewers _(2026-10-31)_
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Permissions
+- `8gj-pre-shift-work-vertical.mp4`: Prep Work Before Check-In Opens
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Pre-shift work
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Timing work you do before check-in opens
+- `8gk-follow-up-answers-vertical.mp4`: Reading an Applicant's Follow-up Answers
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Reading the answers _(2026-10-29)_
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Day to day
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month

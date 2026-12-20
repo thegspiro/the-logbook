@@ -1608,6 +1608,9 @@ sensitive.
 
 ### Reading the answers _(2026-10-29)_
 
+<!-- video: 8gk-follow-up-answers-vertical.mp4 -->
+<!-- /video -->
+
 **On the Interview page.** Select **Interview** in the applicant's drawer. A
 **Follow-up Forms** panel lists each submitted form with its stage and when it
 was submitted, then every answer in the form's order. Choices show their

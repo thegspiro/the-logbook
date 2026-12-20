@@ -6011,6 +6011,9 @@ have moved, been renamed or work differently.
 
 ### Timing work you do before check-in opens
 
+<!-- video: 8gj-pre-shift-work-vertical.mp4 -->
+<!-- /video -->
+
 Vehicle check-in opens two hours before a shift. A member who does the
 equipment check the afternoon before a 04:00 start used to have no way to record
 that hour. Now they can, without stretching their shift attendance back over the
@@ -6019,9 +6022,10 @@ night in between.
 **As a member**
 
 1. Scan the vehicle's QR code or tap its NFC tag while check-in is still closed.
-2. The check-in page asks **Doing pre-shift work?** and lists your rostered
-   shifts starting in the next 48 hours (the scanned vehicle's shift first).
-   Pick the shift this work is for and choose **Start pre-shift work**.
+2. Under the disabled **Check In** button, choose **Doing pre-shift work?**.
+   It asks **Which shift is this work for?** and lists your rostered shifts
+   starting in the next 48 hours (the scanned vehicle's shift first). Pick
+   one and choose **Start pre-shift work**.
 3. When you finish, scan the vehicle again (or choose **End pre-shift work**).
    Checking in to the shift also ends a session still running. A session left
    open for more than 24 hours needs an officer to enter when it ended.
@@ -6029,7 +6033,9 @@ night in between.
 **Nothing counts until an officer approves it.** The shift officer, or anyone
 with `scheduling.manage`, approves, adjusts or rejects the time from the
 close-out wizard, the shift panel, or the **Pre-shift time awaiting review**
-queue on Shift Close-Out. An officer cannot approve their own time. A shift can
+queue on Shift Close-Out. A shift officer cannot approve their own time; it
+waits for someone with `scheduling.manage`, who may approve anyone's, their
+own included. A shift can
 be finalized with sessions still waiting; approving one afterwards updates the
 shift's total hours.
 

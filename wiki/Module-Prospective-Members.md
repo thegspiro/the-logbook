@@ -330,6 +330,9 @@ way is purged after that setting's grace period like any other.
 <!-- video: 8eh-applicant-documents-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8gk-follow-up-answers-vertical.mp4 -->
+<!-- /video -->
+
 The page has **Active Pipeline**, **Inactive Applications**, **Rejected**,
 **Withdrawn** and **Converted** tabs, with a board or table view on the
 active tab. Click an applicant to open their detail, where you can:

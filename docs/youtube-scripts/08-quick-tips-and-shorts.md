@@ -12359,3 +12359,183 @@ open, and "Your Role / Title" is now the field's label. The planned "Tap Withdra
 heard as "tack with draw" in the full render; the line now names the button,
 and every take scores 1.00, though the full render still hears "tack the
 Withdraw button". Narration runs about 40 seconds; the short runs 53 with the end card.]**
+
+---
+
+## SHORT 8GJ: Prep Work Before Check-In Opens
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Timing work you do before
+check-in opens", under "Pre-Shift Work and Importing Shift History"
+(2026-10-11), Scheduling)
+**Audience:** Members who check the apparatus before an early shift, and the
+shift officers who approve their time
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A member's phone at 3:10 PM, on the check-in page for
+Engine 1 after scanning it: **Shift Check-In**, Engine 1, tomorrow, 4:00 AM -
+4:00 PM. **Check In** is disabled, with "This shift has not started yet.
+Check-in opens 2 hours before the shift starts." beneath it, then **Doing
+pre-shift work?**.]**
+
+> "Checking the engine the afternoon before an early shift? Scan the vehicle.
+> Check-in opens two hours before the shift, so it's still closed."
+
+**[0:08 — SCREEN: Tap **Doing pre-shift work?**: "Which shift is this work
+for?" lists Engine 1 (tomorrow, 4:00 AM, Driver/Operator), already chosen,
+and Ladder 2 (the day after, 6:00 AM, Firefighter), with **Cancel** and
+**Start pre-shift work**.]**
+
+> "Tap Doing pre-shift work. It lists your shifts in the next two days, this
+> vehicle's first."
+
+**[0:14 — SCREEN: Tap **Start pre-shift work**: the toast "Pre-shift work
+started. Scan the vehicle again when you finish.", and the **Pre-Shift Work**
+card: "Pre-shift work in progress. For Engine 1 on Mon, Dec 21 at 4:00 AM.
+Started 3:10 PM."]**
+
+> "Pick the shift the work is for, and tap Start pre-shift work."
+
+**[0:20 — SCREEN: At 4:00 PM the vehicle is scanned again and the page opens
+on the running session. Type "Checked the SCBA bottles and the pump panel"
+under **What did you do? (optional)** and tap **End pre-shift work**: the
+toast "Pre-shift work recorded (50m). An officer will review it.", and the
+check-in page is back, Check In still closed.]**
+
+> "When you're done, scan the vehicle again, say what you did, and tap End
+> pre-shift work."
+
+**[0:26 — SCREEN: The shift officer's phone that evening, on Scheduling
+Administration's Shift Close-Out. Under **Pre-shift time awaiting review**:
+Jordan Pike, for Engine 1, 3:10 PM → 4:00 PM, 50m, **Awaiting review**, the
+note, **Minutes to credit** 50, **Reject** and **Approve**.]**
+
+> "Nothing counts yet. An officer finds it on Shift Close-Out, under Pre-shift
+> time awaiting review."
+
+**[0:35 — SCREEN: Tap **Approve**: the toast "Pre-shift time approved", and
+the session leaves the queue.]**
+
+> "They approve it, or change the minutes first. Approved time adds hours,
+> never an extra shift."
+
+**Production:** new footage. The member's side is `ShiftCheckInPage` with
+`PreShiftWorkOffer` and `ActivePreShiftWorkCard`; the officer's is
+`PreShiftWorkQueueSection` on `SchedulingCloseoutPage`, rendering
+`PreShiftWorkReviewList`, which the close-out wizard and the shift panel also
+use. The backend is `PreShiftWorkService`
+(`backend/app/services/pre_shift_work_service.py`): `eligible_shifts` offers
+the member's rostered shifts starting within `PRE_WORK_LOOKAHEAD_HOURS` (48)
+whose check-in is still closed, the scanned vehicle's first; `end` refuses a
+session past 24 hours; `review` lets `scheduling.manage` or the shift's
+officer decide, but not a shift officer their own time. Hours readers take
+approved minutes from `approved_pre_work_minutes`, beside `ShiftAttendance`
+rather than in it, so no shift is added. Turned off with **Allow pre-shift
+work** in Shift Settings.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gj-pre-shift-work`). Jordan
+Pike holds only `scheduling.view`; the officer is the fixture user, with
+`scheduling.manage`, and is also the shift's officer. The line under Check In
+and the offer are not copied: `window.py` runs the backend's
+`SchedulingService._checkin_window_error` and
+`PreShiftWorkService._shift_ineligible_reason` for both shifts at the filmed
+offsets, and the capture fails unless check-in is closed and both shifts may
+take pre-shift work. The capture asserts the three writes and nothing else:
+`POST /scheduling/pre-shift-work` with `{shift_id, apparatus_id}`, `POST
+/pre-shift-work/{id}/end` with `{note}`, and `POST /pre-shift-work/{id}/review`
+with exactly `{decision: "approve", approved_minutes: 50}`; `window.py` then
+parses each with the request schema its endpoint declares. No GET is left
+unmocked. The second scan is shown as the page reopening on the running
+session (the browser's clock moved to 4:00 PM off camera). Approving is shown
+from the department-wide queue only; the close-out wizard and the shift panel
+show the same list. The handbook's step 2 read as if the page asked the
+question and listed the shifts at once; on screen **Doing pre-shift work?** is a
+button, and the list ("Which shift is this work for?") opens when it is
+tapped. The handbook was corrected after filming, along with its "an officer
+cannot approve their own time", which holds only for a shift officer without
+`scheduling.manage`. The transcriber hears "End pre-shift work" as "and pre-shift work"
+(0.94 after six takes). Narration runs about 40 seconds; the short runs 45 with
+the end card.]**
+
+---
+
+## SHORT 8GK: Reading an Applicant's Follow-up Answers
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (the handbook's "Reading the answers"
+(2026-10-29), with "Reminders" just above it, Prospective Members)
+**Audience:** Membership coordinators and the officers who interview
+applicants
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone, the coordinator on the recruitment pipeline. Tap
+Rosa Delgado; in her drawer, **Follow-up Forms** lists Applicant Details
+Confirmation, "Stage: Confirm Your Details", **Submitted**, with when it was
+last sent and when it was submitted.]**
+
+> "Open an applicant, and Follow-up Forms shows each form sent and where it
+> stands. This one is submitted."
+
+**[0:05 — SCREEN: Below it, Gear Sizing, "Stage: Gear Sizing", **Sent**:
+**Last sent**, **Reminders** "2 of 3, last" and the date, and **Resend**.]**
+
+> "This one is still out. Two of its three reminders have gone, each a week
+> after the last contact."
+
+**[0:11 — SCREEN: Tap the drawer's Interview button: "Interview: Rosa
+Delgado". Scroll to the **Follow-up Forms** panel: Applicant Details
+Confirmation, "Stage: Confirm Your Details · Submitted" and the date. Gear
+Sizing is not listed.]**
+
+> "To read the answers, tap Interview. The Follow-up Forms panel lists each
+> submitted form, its stage, and when it came in."
+
+**[0:21 — SCREEN: The answers in the form's order: First name, Last name,
+Email, Mobile phone, then "Which station is closest to you?" reading
+"Station 2, Ridge Road" and "When can you usually respond?" reading
+"Nights, Weekends".]**
+
+> "The answers follow the form's order. A choice shows its label, not a stored
+> code."
+
+**[0:26 — SCREEN: "Any medical condition the department should know about?"
+with the **Sensitive** badge, its answer reading "Withheld: you do not have
+permission to view sensitive answers".]**
+
+> "A question marked sensitive is withheld unless you may view sensitive
+> answers, so it is never mistaken for a blank."
+
+**[0:31 — SCREEN: "Anything else the interview panel should know?" reading
+"(no answer)", then **Signature** reading "Signed".]**
+
+> "A question left blank reads no answer. And a signature simply reads
+> Signed."
+
+**Production:** new footage. The drawer section is `FollowUpFormsSection`
+(`GET /prospects/{id}/follow-up-forms`); **Reminders** shows only while the
+form is unsubmitted and `reminder_count` is above nought, out of
+`FOLLOW_UP_MAX_REMINDERS` (3, `MAX_REMINDERS` in
+`follow_up_form_service.py`). The panel is `FollowUpAnswersPanel` on
+`InterviewPage`, which lists only submitted requests and reads each through
+`GET /prospects/{id}/interview/follow-up-forms/{request_id}/answers`. The
+answer text is the backend's `display_answer` (option labels, "Signed" for a
+signature); the withholding is `_follow_up_answers` in
+`membership_pipeline.py`, which reveals a sensitive answer only to a holder of
+`sensitive_answers.view` or, on this route, an assigned interviewer. No seeded
+position holds `sensitive_answers.view`. SHORT 8GI covers interviewers and
+case managers; guide `04-chief-16-follow-up` covers setting up the stage.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gk-follow-up-answers`). The
+coordinator holds exactly the seeded Membership Coordinator position's grants
+(`prospective_members.manage` and `view_all`, no `sensitive_answers.view`).
+The answers are not copied: `answers.py` feeds the form's fields (in reverse,
+so the backend's own sort orders them) and the stored values, HTML-escaped,
+choices by value and the signature as image data, through the backend's
+`_follow_up_answers` and `FollowUpFormService.submitted_answers` with a
+stand-in session, for that position and no interviewer assignment; the capture
+asserts the result before filming it. Nothing on screen writes, and the
+capture asserts that no write was sent and no GET was left unmocked. On a phone
+the drawer's Interview button is an icon (its label is hidden below 480px),
+titled "Open interview view". The handbook's election package option is not
+filmed. Narration runs about 38 seconds, every take scoring 1.00; the short
+runs 43 with the end card.]**

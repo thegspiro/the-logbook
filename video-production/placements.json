@@ -3528,6 +3528,26 @@
       "heading": "## Permissions"
     }
   ],
+  "8gj-pre-shift-work": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Timing work you do before check-in opens"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### Pre-shift work"
+    }
+  ],
+  "8gk-follow-up-answers": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "### Reading the answers _(2026-10-29)_"
+    },
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "### Day to day"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
