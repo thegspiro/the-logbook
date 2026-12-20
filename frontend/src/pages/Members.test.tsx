@@ -17,7 +17,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { ConfirmProvider } from '../contexts/ConfirmContext';
 import { renderWithRouter } from '../test/utils';
 import type { User } from '../types/user';
@@ -845,6 +845,38 @@ describe('Members roster — filter choices kept for the day', () => {
     await openRoster();
 
     expect(screen.getByLabelText('Filter by status')).toHaveValue('all');
+  });
+
+  it('reopens on what a link-opened view was narrowed to after Back from a profile', async () => {
+    mockRoster.mockResolvedValue([
+      ...ROSTER,
+      makeMember({ id: 'u9', first_name: 'Sol', last_name: 'Social', member_class: 'social' }),
+    ]);
+    let location = '';
+    const Probe = () => {
+      const here = useLocation();
+      location = `${here.pathname}${here.search}`;
+      return null;
+    };
+    const user = userEvent.setup();
+    const view = render(
+      <MemoryRouter initialEntries={['/members?status=active']}>
+        <ConfirmProvider>
+          <Members />
+          <Probe />
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+    await screen.findByRole('table');
+    await user.selectOptions(screen.getByLabelText('Filter by member class'), 'social');
+    await waitFor(() => expect(location).toBe('/members'));
+    view.unmount();
+
+    // Back returns to that same history entry, now without the link's seed.
+    await openRoster(location);
+
+    expect(screen.getByLabelText('Filter by member class')).toHaveValue('social');
+    expect(screen.getByLabelText('Filter by status')).toHaveValue('active');
   });
 
   it('does not reopen on a choice this viewer is no longer offered', async () => {

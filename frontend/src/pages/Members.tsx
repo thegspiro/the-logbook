@@ -248,9 +248,20 @@ const Members: React.FC = () => {
     if (linkViewKey.current !== null) {
       if (shownFiltersKey === linkViewKey.current) return;
       linkViewKey.current = null;
+      // The view is the viewer's now, so the link's seed comes off this
+      // history entry: Back from a profile must reopen what they narrowed it
+      // to, which a `?status=` still in the URL would override.
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete('status');
+          return next;
+        },
+        { replace: true }
+      );
     }
     writeRosterFilters(memberId, getTodayLocalDate(tz), JSON.parse(shownFiltersKey) as RosterFilters);
-  }, [memberId, tz, shownFiltersKey]);
+  }, [memberId, tz, shownFiltersKey, setSearchParams]);
 
   const loadMembers = useCallback(async () => {
     setLoading(true);
