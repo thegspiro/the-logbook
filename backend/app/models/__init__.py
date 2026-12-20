@@ -144,10 +144,13 @@ from app.models.evaluation import (
     SignatureDisposition,
 )
 from app.models.event import (
+    AttendanceMode,
     AttendancePetitionStatus,
+    AudienceEntryKind,
     CheckInWindowType,
     Event,
     EventAttendancePetition,
+    EventAudienceEntry,
     EventExternalAttendee,
     EventRSVP,
     EventType,
@@ -866,6 +869,9 @@ __all__ = [
     "SignatureDisposition",
     # Event models
     "Event",
+    "EventAudienceEntry",
+    "AttendanceMode",
+    "AudienceEntryKind",
     "EventRSVP",
     "EventExternalAttendee",
     "EventAttendancePetition",

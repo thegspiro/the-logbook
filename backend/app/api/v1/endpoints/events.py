@@ -39,6 +39,7 @@ from app.api.draft_visibility import can_see_draft, visible_draft_types
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.event_audience import audience_fields
 from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.core.utils import generate_uuid, safe_error_detail
 from app.models.event import (
@@ -524,6 +525,9 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
     if event.location_obj:
         location_name = event.location_obj.name
 
+    # Empty where the audience was not loaded; see audience_fields.
+    audience = audience_fields(event)
+
     recurrence_pattern_val = None
     if event.recurrence_pattern:
         recurrence_pattern_val = (
@@ -624,6 +628,12 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         updated_at=event.updated_at,
         check_in_opens_at=EventService._get_check_in_window(event)[0],
         check_in_closes_at=EventService._get_check_in_window(event)[1],
+        is_restricted=event.is_restricted,
+        attendance_mode=event.attendance_mode,
+        virtual_meeting_url=event.virtual_meeting_url,
+        audience_position_ids=audience.get("audience_position_ids", []),
+        audience_added_member_ids=audience.get("audience_added_member_ids", []),
+        audience_removed_member_ids=audience.get("audience_removed_member_ids", []),
         **extra_fields,
     )
 
@@ -839,6 +849,8 @@ def _to_list_item(row: dict, counts_toward_attendance: bool = False) -> EventLis
         is_mandatory=event.is_mandatory,
         mandatory_membership_types=event.mandatory_membership_types,
         is_draft=event.is_draft or False,
+        is_restricted=event.is_restricted,
+        attendance_mode=event.attendance_mode,
         is_cancelled=event.is_cancelled,
         postponed_from_start=event.postponed_from_start,
         is_recurring=event.is_recurring or False,
@@ -974,9 +986,11 @@ def _announce_new_event(
     Teams) and webhooks after the response — best-effort, in its own DB
     session. A series is announced once, by its first occurrence.
 
-    A draft is not announced: it is announced when published (INT2-11).
+    A draft is not announced: it is announced when published (INT2-11). A
+    restricted meeting is never announced: a channel is read by the whole
+    department, and often by people outside it.
     """
-    if getattr(event, "is_draft", False):
+    if getattr(event, "is_draft", False) or getattr(event, "is_restricted", False):
         return
     event_type_value = (
         event.event_type.value
@@ -2181,7 +2195,7 @@ async def update_event(
                     # Inside the guard: the edit is already saved, and the
                     # email below filters to current members on its own.
                     bell_ids = await service.current_member_ids(
-                        notify_ids, current_user.organization_id
+                        notify_ids, current_user.organization_id, event=event
                     )
                     notifications_service = NotificationsService(db)
                     for uid in bell_ids:

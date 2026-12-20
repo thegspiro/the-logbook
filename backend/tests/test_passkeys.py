@@ -23,6 +23,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import HTTPException
 from sqlalchemy import select, update
+from sqlalchemy.orm import selectinload
 from starlette.requests import Request
 
 from app.core.config import settings
@@ -905,8 +906,18 @@ class TestPasskeyCountsAsEnrolled:
                 "client": ("203.0.113.7", 1234),
             }
         )
+        # Loaded as get_user_from_token loads a member, positions included:
+        # get_current_user reads them to settle the member's event audience.
+        loaded = (
+            await db.execute(
+                select(User)
+                .where(User.id == user.id)
+                .options(selectinload(User.roles))
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
         with patch.object(
-            deps.AuthService, "get_user_from_token", AsyncMock(return_value=user)
+            deps.AuthService, "get_user_from_token", AsyncMock(return_value=loaded)
         ):
             return await deps.get_current_user(request, None, "token", db)
 

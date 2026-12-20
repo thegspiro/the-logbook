@@ -686,7 +686,13 @@ class AttendanceWaiverClosingReminders:
             # The last day: the officers it is escalated to, but never twice
             # to one who already has it as a decider.
             reached = {str(d.id) for d in routed} | {member_id}
-            for officer_id in sorted(told - reached):
+            # A sweep has no viewer, so the audience rule does not narrow the
+            # officers: a session restricted after the request was filed is
+            # escalated only to the officers in its audience.
+            escalated_to = await service.within_audience(
+                org_id, request, told - reached
+            )
+            for officer_id in sorted(escalated_to):
                 officer = officer_users.get(officer_id)
                 if officer is None or not officer.is_active:
                     continue

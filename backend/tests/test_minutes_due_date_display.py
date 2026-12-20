@@ -43,6 +43,8 @@ def _org():
 def _minutes(items):
     return SimpleNamespace(
         id="min-1",
+        event_id=None,
+        meeting_id=None,
         organization_id="org-1",
         title="November business meeting",
         meeting_type="business",

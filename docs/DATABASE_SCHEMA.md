@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**468 tables · 7088 columns · 1546 foreign keys**
+**469 tables · 7099 columns · 1551 foreign keys**
 
 ---
 
@@ -274,10 +274,11 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`event_attendance_petitions`](#event_attendance_petitions) | `EventAttendancePetition` | 14 | A member's request to be recorded as present at an event that is over. |
+| [`event_audience_entries`](#event_audience_entries) | `EventAudienceEntry` | 8 | One position, added member or removed member on a restricted event. |
 | [`event_external_attendees`](#event_external_attendees) | `EventExternalAttendee` | 18 | External (non-member) attendee at an event. |
 | [`event_rsvps`](#event_rsvps) | `EventRSVP` | 22 | Event RSVP model for tracking attendance |
 | [`event_templates`](#event_templates) | `EventTemplate` | 33 | Event Template model for reusable event configurations |
-| [`events`](#events) | `Event` | 69 | Event model for managing department events |
+| [`events`](#events) | `Event` | 72 | Event model for managing department events |
 | [`rsvp_history`](#rsvp_history) | `RSVPHistory` | 9 | RSVP History model for tracking RSVP status changes. |
 
 ### External_Shift_Hours
@@ -4041,6 +4042,35 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_event_attendance_petitions_organization_id` (`organization_id`)
 - `ix_event_attendance_petitions_user_id` (`user_id`)
 
+### `event_audience_entries`
+
+**EventAudienceEntry** · `app/models/event.py`
+
+> One position, added member or removed member on a restricted event. Every stored occurrence of a series carries its own rows, so a date's named additions and removals belong to that date alone.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `event_id` | VARCHAR(36) | no | FK |  | → `events.id` ON DELETE CASCADE |
+| `kind` | VARCHAR(20) | no |  |  |  |
+| `position_id` | VARCHAR(36) | yes | FK, IDX |  | → `positions.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE CASCADE |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_event_audience_entries_organization_id` (`organization_id`)
+- `ix_event_audience_entries_position_id` (`position_id`)
+- `ix_event_audience_entries_user_id` (`user_id`)
+
+**Constraints**
+
+- CHECK `ck_event_audience_entries_ck_event_audience_entries_kind`: `(kind = 'position' AND position_id IS NOT NULL AND user_id IS NULL) OR (kind IN ('member_added', 'member_removed') AND user_id IS NOT NULL AND position_id IS NULL)`
+- UNIQUE `uq_event_audience_position` (`event_id`, `kind`, `position_id`)
+- UNIQUE `uq_event_audience_user` (`event_id`, `kind`, `user_id`)
+
 ### `event_external_attendees`
 
 **EventExternalAttendee** · `app/models/event.py`
@@ -4193,6 +4223,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `max_attendees` | INTEGER | yes |  |  |  |
 | `allowed_rsvp_statuses` | JSON | yes |  |  |  |
 | `attendee_visibility` | VARCHAR(20) | yes |  |  |  |
+| `is_restricted` | BOOL | no |  | `0` |  |
+| `attendance_mode` | VARCHAR(20) | no |  | `in_person` |  |
+| `virtual_meeting_url` | VARCHAR(500) | yes |  |  |  |
 | `is_mandatory` | BOOL | no |  | `0` |  |
 | `mandatory_membership_types` | JSON | yes |  |  |  |
 | `allow_guests` | BOOL | no |  | `0` |  |
@@ -15591,7 +15624,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (542 references)
+### → `users` (544 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -15722,6 +15755,8 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `event_apparatus_seats` | `user_id` | SET NULL | yes |
 | `event_attendance_petitions` | `reviewed_by` | SET NULL | yes |
 | `event_attendance_petitions` | `user_id` | CASCADE | no |
+| `event_audience_entries` | `created_by` | SET NULL | yes |
+| `event_audience_entries` | `user_id` | CASCADE | yes |
 | `event_external_attendees` | `created_by` | SET NULL | yes |
 | `event_external_attendees` | `updated_by` | SET NULL | yes |
 | `event_hour_mappings` | `created_by` | RESTRICT | yes |
@@ -16138,7 +16173,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (376 references)
+### → `organizations` (377 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16236,6 +16271,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `event_apparatus_seats` | `organization_id` | CASCADE | no |
 | `event_apparatus_units` | `organization_id` | CASCADE | no |
 | `event_attendance_petitions` | `organization_id` | CASCADE | no |
+| `event_audience_entries` | `organization_id` | CASCADE | no |
 | `event_count_reminder_sends` | `organization_id` | CASCADE | no |
 | `event_external_attendees` | `organization_id` | CASCADE | no |
 | `event_hour_mappings` | `organization_id` | CASCADE | no |
@@ -16519,7 +16555,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `organization_id` | CASCADE | no |
 | `zeffy_payments` | `organization_id` | CASCADE | no |
 
-### → `events` (24 references)
+### → `events` (25 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16535,6 +16571,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `event_apparatus_seats` | `event_id` | CASCADE | no |
 | `event_apparatus_units` | `event_id` | CASCADE | no |
 | `event_attendance_petitions` | `event_id` | CASCADE | no |
+| `event_audience_entries` | `event_id` | CASCADE | no |
 | `event_external_attendees` | `event_id` | CASCADE | no |
 | `event_requests` | `event_id` | SET NULL | yes |
 | `event_rsvps` | `event_id` | CASCADE | no |
@@ -16664,6 +16701,25 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `storage_areas` | `location_id` | SET NULL | yes |
 | `training_records` | `location_id` | RESTRICT | yes |
 
+### → `positions` (14 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `budget_categories` | `owner_position_id` | SET NULL | yes |
+| `budget_category_charge_positions` | `position_id` | CASCADE | no |
+| `budget_requests` | `owner_position_id` | SET NULL | yes |
+| `budgets` | `owner_position_id` | SET NULL | yes |
+| `event_audience_entries` | `position_id` | CASCADE | yes |
+| `history_clearance_steps` | `position_id` | SET NULL | yes |
+| `issuance_allowances` | `role_id` | CASCADE | yes |
+| `member_position_terms` | `position_id` | SET NULL | yes |
+| `org_chart_nodes` | `position_id` | SET NULL | yes |
+| `prospective_members` | `target_role_id` | SET NULL | yes |
+| `suggestion_box_reviewers` | `position_id` | CASCADE | yes |
+| `suggestion_box_watchers` | `position_id` | CASCADE | yes |
+| `suggestion_forwards` | `position_id` | CASCADE | yes |
+| `user_positions` | `position_id` | CASCADE | no |
+
 ### → `training_requirements` (14 references)
 
 | From table | Column | On delete | Nullable |
@@ -16682,24 +16738,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_session_requirements` | `requirement_id` | CASCADE | no |
 | `training_sessions` | `requirement_id` | SET NULL | yes |
 | `training_unmet_since` | `requirement_id` | CASCADE | no |
-
-### → `positions` (13 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `budget_categories` | `owner_position_id` | SET NULL | yes |
-| `budget_category_charge_positions` | `position_id` | CASCADE | no |
-| `budget_requests` | `owner_position_id` | SET NULL | yes |
-| `budgets` | `owner_position_id` | SET NULL | yes |
-| `history_clearance_steps` | `position_id` | SET NULL | yes |
-| `issuance_allowances` | `role_id` | CASCADE | yes |
-| `member_position_terms` | `position_id` | SET NULL | yes |
-| `org_chart_nodes` | `position_id` | SET NULL | yes |
-| `prospective_members` | `target_role_id` | SET NULL | yes |
-| `suggestion_box_reviewers` | `position_id` | CASCADE | yes |
-| `suggestion_box_watchers` | `position_id` | CASCADE | yes |
-| `suggestion_forwards` | `position_id` | CASCADE | yes |
-| `user_positions` | `position_id` | CASCADE | no |
 
 ### → `training_courses` (12 references)
 

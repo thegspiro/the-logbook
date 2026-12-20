@@ -7,6 +7,7 @@ Request and response schemas for event-related endpoints.
 from datetime import datetime
 from enum import Enum
 from typing import Annotated, Any, Dict, List, Literal, Optional
+from urllib.parse import urlparse
 from uuid import UUID
 
 from pydantic import (
@@ -19,6 +20,7 @@ from pydantic import (
 )
 
 from app.models.event import (
+    AttendanceMode,
     AttendeeVisibility,
     CheckInWindowType,
     EventType,
@@ -58,6 +60,10 @@ _CHECKIN_WINDOW_TYPES = {e.value for e in CheckInWindowType}
 _RECURRENCE_PATTERNS = {e.value for e in RecurrencePattern}
 _RSVP_STATUSES = {e.value for e in RSVPStatus}
 _ATTENDEE_VISIBILITIES = {e.value for e in AttendeeVisibility}
+_ATTENDANCE_MODES = {e.value for e in AttendanceMode}
+# A restricted event names at most this many positions and members; a board
+# with more seats than this is not a meeting but a department.
+MAX_AUDIENCE_ENTRIES = 200
 
 # How far ahead an unanswered mandatory event asks a member for a response.
 # Without a window, one recurring mandatory series asked about every future
@@ -80,6 +86,38 @@ def _enum_check(valid: set, field: str):
         return normalized
 
     return _check
+
+
+def _meeting_link(value: Optional[str]) -> Optional[str]:
+    """A virtual meeting link: an https address, or nothing.
+
+    Only https: the link is rendered as a clickable anchor for every member
+    who can see the event, and anything else (``javascript:``, ``http:``, a
+    bare host) is either a script vector or a link that leaks the meeting's
+    join code in clear text.
+    """
+    if value is None:
+        return None
+    link = value.strip()
+    if not link:
+        return None
+    parsed = urlparse(link)
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or any(c.isspace() for c in link)
+    ):
+        raise ValueError("The virtual meeting link must be an https:// address")
+    return link
+
+
+def _distinct_ids(value: Optional[List[UUID]]) -> Optional[List[UUID]]:
+    if value is None:
+        return None
+    return list(dict.fromkeys(value))
+
+
+AudienceIds = Optional[List[UUID]]
 
 
 # ============================================================
@@ -413,6 +451,15 @@ class EventBase(BaseModel):
     # deleting the attachment the only way back.
     attachments: Optional[List[Dict[str, Any]]] = None
     is_draft: bool = False
+    # Restricted audience (owner decisions, 2026-12-19): seen only by the
+    # audience below, the organizers and events.manage holders. See
+    # app/core/event_audience.py.
+    is_restricted: bool = False
+    attendance_mode: str = Field(
+        default=AttendanceMode.IN_PERSON.value,
+        description="in_person, virtual (no room is booked) or hybrid",
+    )
+    virtual_meeting_url: Optional[str] = Field(None, max_length=500)
 
     @field_validator("start_datetime", "end_datetime", "rsvp_deadline")
     @classmethod
@@ -421,7 +468,41 @@ class EventBase(BaseModel):
         return as_utc(v)
 
 
-class EventCreate(EventBase):
+class _AudienceRequest(BaseModel):
+    """Who a restricted event is for, as a create or edit sends it.
+
+    Positions are live: whoever holds one when the event is read is in the
+    audience. Added and removed members belong to the one date they are
+    saved on. On an edit, an omitted list is left alone and a list, empty
+    included, replaces what is stored.
+    """
+
+    audience_position_ids: AudienceIds = Field(None, max_length=MAX_AUDIENCE_ENTRIES)
+    audience_added_member_ids: AudienceIds = Field(
+        None, max_length=MAX_AUDIENCE_ENTRIES
+    )
+    audience_removed_member_ids: AudienceIds = Field(
+        None, max_length=MAX_AUDIENCE_ENTRIES
+    )
+
+    _distinct = field_validator(
+        "audience_position_ids",
+        "audience_added_member_ids",
+        "audience_removed_member_ids",
+    )(_distinct_ids)
+
+    @model_validator(mode="after")
+    def _added_or_removed(self) -> "_AudienceRequest":
+        added = set(self.audience_added_member_ids or [])
+        removed = set(self.audience_removed_member_ids or [])
+        if added & removed:
+            raise ValueError(
+                "A member cannot be both added to and removed from an event"
+            )
+        return self
+
+
+class EventCreate(_AudienceRequest, EventBase):
     """Schema for creating a new event"""
 
     # Request-only: EventResponse inherits EventBase, and a stored schedule from
@@ -443,6 +524,10 @@ class EventCreate(EventBase):
     _check_attendee_visibility = field_validator("attendee_visibility")(
         _enum_check(_ATTENDEE_VISIBILITIES, "attendee_visibility")
     )
+    _check_attendance_mode = field_validator("attendance_mode")(
+        _enum_check(_ATTENDANCE_MODES, "attendance_mode")
+    )
+    _check_meeting_link = field_validator("virtual_meeting_url")(_meeting_link)
 
     @model_validator(mode="before")
     @classmethod
@@ -482,8 +567,13 @@ class EventCreate(EventBase):
         return self
 
 
-class EventUpdate(BaseModel):
+class EventUpdate(_AudienceRequest):
     """Schema for updating an event"""
+
+    _check_attendance_mode = field_validator("attendance_mode")(
+        _enum_check(_ATTENDANCE_MODES, "attendance_mode")
+    )
+    _check_meeting_link = field_validator("virtual_meeting_url")(_meeting_link)
 
     _check_event_type = field_validator("event_type")(
         _enum_check(_EVENT_TYPES, "event_type")
@@ -546,6 +636,10 @@ class EventUpdate(BaseModel):
     # GET returned would 422 on the narrower type.
     attachments: Optional[List[Dict[str, Any]]] = None
     is_draft: Optional[bool] = None
+    is_restricted: Optional[bool] = None
+    attendance_mode: Optional[str] = None
+    # Null or blank clears the link.
+    virtual_meeting_url: Optional[str] = Field(None, max_length=500)
     # The event's training session, edited with the event in one save. Left
     # out, the session is untouched; see TrainingSessionDetailsUpdate for what
     # each field's null means. A Training event with no session gets one only
@@ -869,6 +963,12 @@ class EventResponse(EventBase, UTCResponseBase):
     # rule that endpoint enforces. Without it the page asked and took a 403 on
     # every visit to an event whose roster is not shared with members.
     can_view_attendees: bool = False
+    # Who a restricted event is for. Filled where the audience was loaded
+    # (the detail, create and edit responses); every caller who receives the
+    # event is in its audience, so none of this reaches an outsider.
+    audience_position_ids: List[UUID] = Field(default_factory=list)
+    audience_added_member_ids: List[UUID] = Field(default_factory=list)
+    audience_removed_member_ids: List[UUID] = Field(default_factory=list)
 
     model_config = _response_config
 
@@ -890,6 +990,9 @@ class EventListItem(UTCResponseBase):
     is_mandatory: bool
     mandatory_membership_types: Optional[List[str]] = None
     is_draft: bool = False
+    # So the calendar can mark a meeting only its audience sees.
+    is_restricted: bool = False
+    attendance_mode: str = AttendanceMode.IN_PERSON.value
     is_cancelled: bool
     # The start before the first postponement, for the list's "Postponed"
     # badge; None for an event never postponed.
@@ -1814,7 +1917,7 @@ class EventNotificationResponse(BaseModel):
     recipients_count: int
 
 
-class RecurringEventCreate(BaseModel):
+class RecurringEventCreate(_AudienceRequest):
     """Schema for creating a recurring event series"""
 
     _check_event_type = field_validator("event_type")(
@@ -1931,6 +2034,15 @@ class RecurringEventCreate(BaseModel):
     is_draft: bool = False
     # Training details attached to every occurrence; see EventCreate.
     training_details: Optional[TrainingSessionAttach] = None
+    # See EventBase. The audience lists reach every occurrence created.
+    is_restricted: bool = False
+    attendance_mode: str = Field(default=AttendanceMode.IN_PERSON.value)
+    virtual_meeting_url: Optional[str] = Field(None, max_length=500)
+
+    _check_attendance_mode = field_validator("attendance_mode")(
+        _enum_check(_ATTENDANCE_MODES, "attendance_mode")
+    )
+    _check_meeting_link = field_validator("virtual_meeting_url")(_meeting_link)
 
     @field_validator(
         "start_datetime", "end_datetime", "recurrence_end_date", "rsvp_deadline"

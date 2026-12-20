@@ -117,7 +117,7 @@ class ApparatusSeatCallService:
 
         Leaves out a night that has started, is cancelled or finalized, takes
         no self sign-ups (nothing for the member to do), or has every seat
-        filled.
+        filled, or is restricted to an audience.
         """
         now = now or datetime.now(dt_timezone.utc)
         rows = (
@@ -138,6 +138,9 @@ class ApparatusSeatCallService:
                     Event.organization_id == str(organization_id),
                     Event.is_cancelled.is_(False),
                     Event.start_datetime > now,
+                    # A seat call goes to members outside any one meeting's
+                    # audience, so a restricted night is never advertised.
+                    Event.is_restricted.is_(False),
                     EventApparatusPlan.allow_self_signup.is_(True),
                 )
                 .order_by(Event.start_datetime)

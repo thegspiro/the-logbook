@@ -1,0 +1,429 @@
+"""Who may see a restricted event, applied to every read in a member's request.
+
+An event marked ``is_restricted`` is seen only by its audience (owner
+decisions, 2026-12-19, recorded in the restricted-audience events plan):
+
+1. anyone holding ``events.manage``, and the event's organizer or alternate
+   organizer, always;
+2. otherwise, a member removed from this date (``member_removed``) never;
+3. otherwise, a current holder of one of the event's positions (``position``);
+4. otherwise, a member added to this date by name (``member_added``).
+
+Everyone else gets nothing: the event is absent from lists, calendars, counts
+and joins, and a request for it by id finds no row, the same answer as for an
+event that does not exist.
+
+**Why a session-wide filter and not a clause at each query.** About fifty
+modules select from ``events``. A restricted event that one of them forgets to
+filter is a board meeting on a member's dashboard, and nothing would notice.
+So the rule is attached once, as ``with_loader_criteria`` on every ORM
+statement a member's session executes: a query nobody touched is filtered by
+default, and a read that must see past the audience (a busy block for a booked
+room, the conflict check, a member's own attendance history) says so with
+``execution_options(include_restricted_events=True)``. Failing closed is the
+only safe direction for a visibility rule.
+
+The viewer is a context variable set by ``get_current_user``. An MCP connection
+sets one in ``bind_principal``. Code that runs with no viewer (scheduled
+tasks, webhooks, the public pages) is not filtered here; the public and outbound readers apply ``public_event_clause`` themselves
+so a restricted event never leaves the department.
+"""
+
+from __future__ import annotations
+
+import contextvars
+from typing import Any, Optional
+
+from sqlalchemy import ColumnElement, and_, event, exists, func
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import literal, or_
+from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
+
+from app.models.attendance_waiver import AttendanceWaiverRequest
+from app.models.document import Document, DocumentFolder
+from app.models.event import AudienceEntryKind, Event, EventAudienceEntry
+from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
+from app.models.minute import (
+    ActionItem,
+    MeetingMinutes,
+    MinutesAttachment,
+    MinutesClosedSession,
+    MinutesElectionResult,
+    MinutesPublicCopy,
+    MinutesRevision,
+    MinutesSignature,
+    MinutesSuggestion,
+    Motion,
+)
+from app.models.training import CourseCohortClass
+from app.models.user import user_positions
+from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
+
+EVENT_MANAGER_PERMISSION = "events.manage"
+#: Execution option that lets one statement see past the audience rule.
+INCLUDE_RESTRICTED = "include_restricted_events"
+
+
+class EventViewer:
+    """The member whose request is running, as the audience rule needs them."""
+
+    __slots__ = ("user_id", "sees_all")
+
+    def __init__(self, user_id: str, sees_all: bool) -> None:
+        self.user_id = user_id
+        self.sees_all = sees_all
+
+
+_viewer: contextvars.ContextVar[Optional[EventViewer]] = contextvars.ContextVar(
+    "event_audience_viewer", default=None
+)
+
+
+def viewer_for(user: Any) -> EventViewer:
+    """The ``EventViewer`` for a loaded ``User``.
+
+    Whether they manage events is settled now, while ``user`` is freshly
+    loaded: work the request starts (a notice sent after the response) runs
+    in a copy of this context, by when ``user`` may be expired or detached
+    from a session that rolled back, and reading its positions then raises.
+    """
+    # Imported here: app.api.dependencies imports this module.
+    from app.api.dependencies import user_has_permission
+
+    return EventViewer(
+        user_id=str(user.id),
+        sees_all=bool(user_has_permission(user, EVENT_MANAGER_PERMISSION)),
+    )
+
+
+def set_event_viewer(user: Any) -> contextvars.Token[Optional[EventViewer]]:
+    """Apply the audience rule for *user* to the rest of this request."""
+    return set_viewer(viewer_for(user))
+
+
+def set_viewer(viewer: EventViewer) -> contextvars.Token[Optional[EventViewer]]:
+    return _viewer.set(viewer)
+
+
+def clear_event_viewer() -> None:
+    """Drop any viewer left in this context before a new one authenticates.
+
+    Authentication reads the member on its own session, and a viewer kept
+    from an earlier resolution in the same context would filter those reads
+    by a member object bound to a session that has since closed.
+    """
+    _viewer.set(None)
+
+
+def reset_event_viewer(token: contextvars.Token[Optional[EventViewer]]) -> None:
+    _viewer.reset(token)
+
+
+def audience_clause(entity: Any, user_id: str) -> ColumnElement[bool]:
+    """``entity`` (``Event`` or an alias of it) is visible to ``user_id``.
+
+    Mirrors the numbered order in the module docstring; event managers never
+    reach this clause.
+    """
+    entries = EventAudienceEntry
+    removed = exists().where(
+        entries.event_id == entity.id,
+        entries.kind == AudienceEntryKind.MEMBER_REMOVED.value,
+        entries.user_id == user_id,
+    )
+    added = exists().where(
+        entries.event_id == entity.id,
+        entries.kind == AudienceEntryKind.MEMBER_ADDED.value,
+        entries.user_id == user_id,
+    )
+    by_position = exists().where(
+        entries.event_id == entity.id,
+        entries.kind == AudienceEntryKind.POSITION.value,
+        entries.position_id == user_positions.c.position_id,
+        user_positions.c.user_id == user_id,
+    )
+    return or_(
+        entity.is_restricted.is_(False),
+        entity.organizer_id == user_id,
+        entity.alternate_organizer_id == user_id,
+        and_(~removed, or_(by_position, added)),
+    )
+
+
+def linked_event_visible(event_id: Any, user_id: str) -> ColumnElement[bool]:
+    """A row linked to ``event_id`` (or to none) that ``user_id`` may see."""
+    linked = aliased(Event)
+    return or_(
+        event_id.is_(None),
+        exists().where(linked.id == event_id, audience_clause(linked, user_id)),
+    )
+
+
+def linked_meeting_visible(meeting_id: Any, user_id: str) -> ColumnElement[bool]:
+    """Minutes linked to ``meeting_id`` (or to none) whose meeting record
+    ``user_id`` may see: minutes can name the meeting and not the event."""
+    meeting = aliased(Meeting)
+    return or_(
+        meeting_id.is_(None),
+        exists().where(
+            meeting.id == meeting_id,
+            linked_event_visible(meeting.event_id, user_id),
+        ),
+    )
+
+
+def linked_minutes_visible(minutes_id: Any, user_id: str) -> ColumnElement[bool]:
+    """A row of the minutes ``minutes_id`` that ``user_id`` may see."""
+    minutes = aliased(MeetingMinutes)
+    return exists().where(
+        minutes.id == minutes_id,
+        linked_event_visible(minutes.event_id, user_id),
+        linked_meeting_visible(minutes.meeting_id, user_id),
+    )
+
+
+def public_minutes_clause(minutes_id: Any) -> ColumnElement[bool]:
+    """Minutes ``minutes_id`` are not linked, directly or through their
+    meeting record, to a restricted event: the anonymous public page has no
+    viewer for the session rule to act on."""
+    minutes = aliased(MeetingMinutes)
+    direct, via_event = aliased(Event), aliased(Event)
+    meeting = aliased(Meeting)
+    restricted = or_(
+        exists().where(direct.id == minutes.event_id, direct.is_restricted.is_(True)),
+        exists().where(
+            meeting.id == minutes.meeting_id,
+            via_event.id == meeting.event_id,
+            via_event.is_restricted.is_(True),
+        ),
+    )
+    return ~exists().where(minutes.id == minutes_id, restricted)
+
+
+#: Rows read on their own that carry a meeting record's or a set of minutes'
+#: deliberation: action items, attendance, motions, revisions, signatures,
+#: closed-session notes and the published copies.
+_MEETING_CHILDREN = (MeetingAttendee, MeetingActionItem)
+_MINUTES_CHILDREN = (
+    ActionItem,
+    MinutesAttachment,
+    MinutesClosedSession,
+    MinutesElectionResult,
+    MinutesPublicCopy,
+    MinutesRevision,
+    MinutesSignature,
+    MinutesSuggestion,
+    Motion,
+)
+#: Rows that carry a restricted event's details and know it only by their
+#: own ``event_id``: the rule above follows the first three, and a cohort's
+#: class is masked by its reader. Every one is ``SET NULL`` when the event is
+#: deleted, which would leave it readable by anyone, so
+#: ``EventAudienceService.refuse_orphaning`` probes each before a restricted
+#: event is deleted. A model hidden or masked by its event_id joins here.
+EVENT_LINKED = (Meeting, MeetingMinutes, AttendanceWaiverRequest, CourseCohortClass)
+MINUTES_SOURCE = "meeting_minutes"
+#: DocumentsService.ensure_event_folder names an event's attachment folder
+#: ``event-<event id>``.
+EVENT_FOLDER_PREFIX = "event-"
+
+
+def hidden_event_folder(slug: Any, user_id: str) -> ColumnElement[bool]:
+    """The folder with ``slug`` holds attachments of a restricted event
+    ``user_id`` may not see. Matched on the event's primary key, so the
+    check is an index lookup, not a scan of the events."""
+    # The bare table, not an ORM alias: the session rule would otherwise
+    # filter this very lookup down to the events the viewer may see, and a
+    # hidden event would never be found to hide its folder.
+    # And "exists, but not visibly" rather than NOT of the audience clause:
+    # that clause compares nullable organizer columns, so its negation is
+    # NULL, not true, for a member who is neither organizer.
+    linked, visible = Event.__table__.alias(), Event.__table__.alias()
+    event_id = func.substr(slug, len(EVENT_FOLDER_PREFIX) + 1)
+    return and_(
+        slug.like(
+            like_pattern(EVENT_FOLDER_PREFIX, prefix=True), escape=LIKE_ESCAPE_CHAR
+        ),
+        exists().where(linked.c.id == event_id),
+        ~exists().where(visible.c.id == event_id, audience_clause(visible.c, user_id)),
+    )
+
+
+def in_hidden_event_folder(folder_id: Any, user_id: str) -> ColumnElement[bool]:
+    """A document filed in a folder :func:`hidden_event_folder` hides."""
+    # The bare table, as in hidden_event_folder: an ORM alias would carry the
+    # folder's own visibility rule into this probe, which then asks for a
+    # folder both hidden and visible and never finds one.
+    folder = DocumentFolder.__table__.alias()
+    return exists().where(
+        folder.c.id == folder_id,
+        folder.c.slug.isnot(None),
+        hidden_event_folder(folder.c.slug, user_id),
+    )
+
+
+def not_from_restricted_event(event_id: Any) -> ColumnElement[bool]:
+    """A row copied from event ``event_id`` (or from none) that may leave
+    the department: the event is not restricted. The bare table, so a
+    viewer's session rule cannot hide the very event being checked."""
+    linked = Event.__table__.alias()
+    return or_(
+        event_id.is_(None),
+        ~exists().where(linked.c.id == event_id, linked.c.is_restricted.is_(True)),
+    )
+
+
+def viewer_is_limited() -> bool:
+    """Whether a viewer is set who may not see every event."""
+    viewer = _viewer.get()
+    return viewer is not None and not viewer.sees_all
+
+
+def hidden_from_viewer(event_id: Any) -> ColumnElement[bool]:
+    """A row copied from event ``event_id`` that the current viewer may not
+    see, for a reader that keeps the row (a member's hours or credit stand)
+    and masks what it copied (the event's title). False with no viewer."""
+    viewer = _viewer.get()
+    if viewer is None or viewer.sees_all:
+        return literal(False)
+    return ~linked_event_visible(event_id, viewer.user_id)
+
+
+def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:
+    """Keep restricted events off every anonymous or outbound reader: the
+    public calendar and site, the lobby display, iCal feeds and calendar sync.
+    """
+    unrestricted: ColumnElement[bool] = entity.is_restricted.is_(False)
+    return unrestricted
+
+
+def audience_fields(evt: Any) -> dict[str, list[str]]:
+    """The audience lists of ``evt`` for a response, or nothing when they
+    were not loaded: reading an unloaded relationship in async code raises.
+    """
+    if "audience_entries" in sa_inspect(evt).unloaded:
+        return {}
+    by_kind: dict[str, list[str]] = {k.value: [] for k in AudienceEntryKind}
+    for entry in evt.audience_entries:
+        ref = (
+            entry.position_id
+            if entry.kind == AudienceEntryKind.POSITION.value
+            else entry.user_id
+        )
+        if ref is not None:
+            by_kind.setdefault(entry.kind, []).append(str(ref))
+    return {
+        "audience_position_ids": by_kind[AudienceEntryKind.POSITION.value],
+        "audience_added_member_ids": by_kind[AudienceEntryKind.MEMBER_ADDED.value],
+        "audience_removed_member_ids": by_kind[AudienceEntryKind.MEMBER_REMOVED.value],
+    }
+
+
+#: What a member outside the audience is told a restricted booking is.
+PRIVATE_MEETING_TITLE = "Private meeting"
+
+
+def booking_title(evt: Any) -> str:
+    """The title to show for ``evt`` where it was loaded past the rule, such
+    as a room conflict: outsiders learn only that the room is taken.
+
+    A viewer who is not an event manager sees "Private meeting" for every
+    restricted event, their own included; the alternative is a query per
+    conflict for a message an organizer can read in their own calendar.
+    """
+    viewer = _viewer.get()
+    if not getattr(evt, "is_restricted", False):
+        return str(evt.title)
+    if viewer is not None and viewer.sees_all:
+        return str(evt.title)
+    return PRIVATE_MEETING_TITLE
+
+
+#: A room-conflict message names at most this many events.
+_CONFLICTS_SHOWN = 3
+
+
+def conflict_titles(events: Any) -> str:
+    """``"A", "B"`` for a room-conflict message, restricted titles masked."""
+    return ", ".join(f'"{booking_title(e)}"' for e in list(events)[:_CONFLICTS_SHOWN])
+
+
+@event.listens_for(Session, "do_orm_execute")
+def _apply_audience_rule(state: ORMExecuteState) -> None:
+    if not (state.is_select or state.is_update or state.is_delete):
+        return
+    if state.execution_options.get(INCLUDE_RESTRICTED, False):
+        return
+    viewer = _viewer.get()
+    if viewer is None or viewer.sees_all:
+        return
+    user_id = viewer.user_id
+    state.statement = state.statement.options(
+        with_loader_criteria(
+            Event,
+            lambda cls: audience_clause(cls, user_id),
+            include_aliases=True,
+        ),
+        # A meeting record or minutes copied from a restricted event carry
+        # its title, date, agenda and attendees, and are read on their own
+        # (/meetings, /minutes-records), never through the event: each
+        # follows the event it is linked to.
+        with_loader_criteria(
+            Meeting,
+            lambda cls: linked_event_visible(cls.event_id, user_id),
+            include_aliases=True,
+        ),
+        with_loader_criteria(
+            MeetingMinutes,
+            lambda cls: and_(
+                linked_event_visible(cls.event_id, user_id),
+                linked_meeting_visible(cls.meeting_id, user_id),
+            ),
+            include_aliases=True,
+        ),
+        *(
+            with_loader_criteria(
+                child,
+                lambda cls: linked_meeting_visible(cls.meeting_id, user_id),
+                include_aliases=True,
+            )
+            for child in _MEETING_CHILDREN
+        ),
+        *(
+            with_loader_criteria(
+                child,
+                lambda cls: linked_minutes_visible(cls.minutes_id, user_id),
+                include_aliases=True,
+            )
+            for child in _MINUTES_CHILDREN
+        ),
+        # A request to be excused keeps the session's title and date.
+        with_loader_criteria(
+            AttendanceWaiverRequest,
+            lambda cls: linked_event_visible(cls.event_id, user_id),
+            include_aliases=True,
+        ),
+        # An event's attachment folder is named after it and holds its
+        # files: the folder and everything filed in it follow the event.
+        with_loader_criteria(
+            DocumentFolder,
+            lambda cls: or_(
+                cls.slug.is_(None), ~hidden_event_folder(cls.slug, user_id)
+            ),
+            include_aliases=True,
+        ),
+        # The library copy of published minutes is a Document pointing back
+        # at them by source_id.
+        with_loader_criteria(
+            Document,
+            lambda cls: and_(
+                or_(
+                    cls.source_type.is_(None),
+                    cls.source_type != MINUTES_SOURCE,
+                    linked_minutes_visible(cls.source_id, user_id),
+                ),
+                ~in_hidden_event_folder(cls.folder_id, user_id),
+            ),
+            include_aliases=True,
+        ),
+    )

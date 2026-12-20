@@ -27,6 +27,7 @@ def _occurrence(event_id, days):
         id=event_id,
         organization_id="org-1",
         is_cancelled=False,
+        is_restricted=False,
         is_recurring=False,
         recurrence_parent_id="e1",
         custom_fields={},

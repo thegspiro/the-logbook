@@ -38,6 +38,7 @@ from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.config import settings
+from app.core.event_audience import conflict_titles
 from app.models.admin_hours import EVENT_TYPES_WITHOUT_ADMIN_HOURS, AdminHoursCategory
 from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
@@ -46,6 +47,7 @@ from app.models.attendance_waiver import (
 from app.models.event import (
     EVENT_LIFECYCLE_CUSTOM_FIELD_KEYS,
     TIMED_REMINDER_MARKERS,
+    AttendanceMode,
     AttendancePetitionStatus,
     AttendeeVisibility,
     CheckInWindowType,
@@ -94,6 +96,14 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
     recipients_for,
+)
+from app.services.event_audience_service import (
+    AUDIENCE_REQUEST_FIELDS,
+    EventAudienceService,
+    link_for_mode,
+    pop_audience,
+    refuse_planned_signups,
+    settle_attendance_mode,
 )
 from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
@@ -599,6 +609,12 @@ def _training_details_from(
     return TrainingSessionDetailsUpdate.model_validate(raw)
 
 
+AUDIENCE_FIELDS = set(AUDIENCE_REQUEST_FIELDS)
+# The fields whose change can leave a virtual event holding a room, or an
+# in-person one holding a link.
+MODE_FIELDS = {"attendance_mode", "virtual_meeting_url", "location_id", "location"}
+
+
 class EventService:
     """Service for event management"""
 
@@ -690,6 +706,14 @@ class EventService:
         # own org and read it there.
         validate_attachments_for_org(event_data.attachments, organization_id)
 
+        settle_attendance_mode(
+            event_data.attendance_mode, event_data.location_id, event_data.location
+        )
+        refuse_planned_signups(event_data.is_restricted, event_data.staffing_roles)
+        audience_service = EventAudienceService(self.db)
+        audience = pop_audience(event_data.model_dump(include=AUDIENCE_FIELDS))
+        await audience_service.validate(audience, organization_id)
+
         # Check for location double-booking
         if event_data.location_id:
             location_service = LocationService(self.db)
@@ -709,7 +733,7 @@ class EventService:
                 end_datetime=event_data.end_datetime,
             )
             if overlapping:
-                titles = ", ".join(f'"{e.title}"' for e in overlapping[:3])
+                titles = conflict_titles(overlapping)
                 raise ValueError(
                     f"Location is already booked during this time. "
                     f"Conflicting event(s): {titles}"
@@ -717,7 +741,12 @@ class EventService:
 
         # Prepare event data. training_details is not an event column: it
         # becomes a training session attached below.
-        event_dict = event_data.model_dump(exclude={"training_details"})
+        event_dict = event_data.model_dump(
+            exclude={"training_details", *AUDIENCE_FIELDS}
+        )
+        event_dict["virtual_meeting_url"] = link_for_mode(
+            event_dict.get("attendance_mode"), event_dict.get("virtual_meeting_url")
+        )
         training_details = event_data.training_details
         training = None
         course = None
@@ -766,6 +795,11 @@ class EventService:
         )
 
         self.db.add(event)
+        if audience:
+            await self.db.flush()
+            await audience_service.replace(
+                [event], audience, organization_id, created_by
+            )
         if training is not None and training_details is not None:
             # One commit for all of it, so an event is never left behind
             # without the details the officer picked for it.
@@ -777,6 +811,7 @@ class EventService:
         else:
             await self.db.commit()
         await self.db.refresh(event)
+        await self.db.refresh(event, ["audience_entries"])
 
         # Eagerly load location relationship for the response
         if event.location_id:
@@ -834,7 +869,10 @@ class EventService:
         the RSVP collection unloaded for a caller that only reads the event
         row, so a well-attended event does not cost its whole roster.
         """
-        options = [selectinload(Event.location_obj)]
+        options = [
+            selectinload(Event.location_obj),
+            selectinload(Event.audience_entries),
+        ]
         if load_rsvps:
             options.append(selectinload(Event.rsvps))
         result = await self.db.execute(
@@ -1476,6 +1514,9 @@ class EventService:
         # Before the date arithmetic below: a null start or end would raise a
         # TypeError there, and a null title or flag an IntegrityError at flush.
         reject_null_for_required(event, update_data)
+        audience = await self._settle_audience_update(
+            [event], update_data, organization_id
+        )
 
         # Validate dates if being updated
         start_dt = update_data.get("start_datetime", event.start_datetime)
@@ -1506,7 +1547,7 @@ class EventService:
                 exclude_event_id=event_id,
             )
             if overlapping:
-                titles = ", ".join(f'"{e.title}"' for e in overlapping[:3])
+                titles = conflict_titles(overlapping)
                 raise ValueError(
                     f"Location is already booked during this time. "
                     f"Conflicting event(s): {titles}"
@@ -1520,6 +1561,10 @@ class EventService:
         old_cap = event.max_attendees if cap_sent else None
         for field, value in update_data.items():
             setattr(event, field, value)
+        self._settle_meeting_link(event, update_data)
+        await EventAudienceService(self.db).replace(
+            [event], audience, organization_id, updated_by
+        )
         self._forget_sent_reminders_if_moved(event, old_start)
         capacity_opened = cap_sent and self._capacity_opened(old_cap, event)
 
@@ -1558,6 +1603,7 @@ class EventService:
 
         await self.db.commit()
         await self.db.refresh(event)
+        await self.db.refresh(event, ["audience_entries"])
         if training_follow_up:
             await self._reverse_pipeline_after_commit(
                 [training_follow_up], organization_id
@@ -1581,6 +1627,54 @@ class EventService:
             event = reread.scalar_one()
 
         return event
+
+    async def _settle_audience_update(
+        self,
+        events: Sequence[Event],
+        update_data: Dict[str, Any],
+        organization_id: UUID | str,
+    ) -> Dict[Any, List[str]]:
+        """Take the audience lists out of ``update_data``, validate them, and
+        refuse the save if it would leave any of ``events`` virtual with a room.
+
+        Each event is judged on its own room and mode: the occurrences of a
+        series can have been edited one by one, so the anchor's are not theirs.
+        """
+        audience = pop_audience(update_data)
+        await EventAudienceService(self.db).validate(audience, organization_id)
+        if "attendance_mode" in update_data and update_data["attendance_mode"] is None:
+            raise ValueError("attendance_mode cannot be cleared")
+        restricting = (
+            [
+                event
+                for event in events
+                if update_data.get("is_restricted", event.is_restricted)
+            ]
+            if {"is_restricted", "staffing_roles"} & update_data.keys()
+            else []
+        )
+        for event in restricting:
+            refuse_planned_signups(
+                True, update_data.get("staffing_roles", event.staffing_roles)
+            )
+        newly_restricted = [e for e in restricting if not e.is_restricted]
+        await EventAudienceService(self.db).refuse_open_signups(newly_restricted)
+        if MODE_FIELDS & update_data.keys():
+            for event in events:
+                settle_attendance_mode(
+                    update_data.get("attendance_mode", event.attendance_mode),
+                    update_data.get("location_id", event.location_id),
+                    update_data.get("location", event.location),
+                )
+        return audience
+
+    @staticmethod
+    def _settle_meeting_link(event: Event, update_data: Dict[str, Any]) -> None:
+        """After an edit is applied: an event left in person keeps no link."""
+        if MODE_FIELDS & update_data.keys():
+            event.virtual_meeting_url = link_for_mode(
+                event.attendance_mode, event.virtual_meeting_url
+            )
 
     async def _apply_training_details(
         self,
@@ -1825,7 +1919,7 @@ class EventService:
                 for booking in overlapping:
                     clashes.setdefault(str(booking.id), booking)
         if clashes:
-            titles = ", ".join(f'"{e.title}"' for e in list(clashes.values())[:3])
+            titles = conflict_titles(clashes.values())
             more = len(clashes) - 3
             raise ValueError(
                 "Location is already booked during this time for "
@@ -1930,6 +2024,11 @@ class EventService:
             raise ValueError("An event's start and end cannot be cleared")
         if future_events:
             reject_null_for_required(future_events[0], update_data)
+        # A series edit names the audience of every date it reaches: positions,
+        # and members added to or removed from the series from here on.
+        audience = await self._settle_audience_update(
+            future_events, update_data, organization_id
+        )
         times_change = False
         shift = length = timedelta(0)
         deadline_lead: Optional[timedelta] = None
@@ -2075,6 +2174,7 @@ class EventService:
                 if field == "custom_fields":
                     value = self._with_own_lifecycle_markers(event, value)
                 setattr(event, field, value)
+            self._settle_meeting_link(event, update_data)
             follow_up = await self._follow_training_changes(
                 event, was_training, old_title, organization_id
             )
@@ -2122,6 +2222,9 @@ class EventService:
             await self._follow_event_length(
                 previous_times, training_details, organization_id
             )
+        await EventAudienceService(self.db).replace(
+            list(future_events), audience, organization_id, updated_by
+        )
 
         waiver_notices = await self._reconfirm_waiver_requests_if_moved(
             previous_starts, list(future_events), organization_id, actor_id=updated_by
@@ -2237,7 +2340,9 @@ class EventService:
                 # Inside the guard: the lookup runs after the commit, and a
                 # failure here must not report an error for a cancelled event.
                 # The email below filters to current members on its own.
-                bell_ids = await self.current_member_ids(notify_ids, organization_id)
+                bell_ids = await self.current_member_ids(
+                    notify_ids, organization_id, event=event
+                )
                 notifications_service = NotificationsService(self.db)
                 for uid in bell_ids:
                     await notifications_service.log_notification(
@@ -2367,7 +2472,7 @@ class EventService:
                 exclude_event_id=str(event.id),
             )
             if overlapping:
-                titles = ", ".join(f'"{e.title}"' for e in overlapping[:3])
+                titles = conflict_titles(overlapping)
                 raise ValueError(
                     f"Location is already booked during the new time. "
                     f"Conflicting event(s): {titles}"
@@ -2485,7 +2590,9 @@ class EventService:
         now_at = format_in_org_timezone(event.start_datetime, org)
         try:
             # Current members only; the email filters on its own.
-            bell_ids = await self.current_member_ids(user_ids, organization_id)
+            bell_ids = await self.current_member_ids(
+                user_ids, organization_id, event=event
+            )
             notifications_service = NotificationsService(self.db)
             for uid in bell_ids:
                 await notifications_service.log_notification(
@@ -2519,7 +2626,11 @@ class EventService:
             logger.error("Failed to email postponement of event {}: {}", event.id, e)
 
     async def current_member_ids(
-        self, user_ids: List[str], organization_id: UUID | str
+        self,
+        user_ids: List[str],
+        organization_id: UUID | str,
+        *,
+        event: Optional[Event] = None,
     ) -> List[str]:
         """The ids among *user_ids* that are current members of the department,
         in their original order and once each.
@@ -2550,13 +2661,19 @@ class EventService:
             .scalars()
             .all()
         )
-        return [uid for uid in ordered if uid in current]
+        kept = [uid for uid in ordered if uid in current]
+        if event is None:
+            return kept
+        # A member who answered and has since left the audience is not told.
+        return await EventAudienceService(self.db).keep_audience(event, kept)
 
     async def _event_email_recipients(
         self,
         user_ids: List[str],
         organization_id: UUID | str,
         kind: EmailKind,
+        *,
+        event: Optional[Event] = None,
     ) -> Tuple[Optional[Organization], List[User]]:
         """The members among *user_ids* who are emailed a notice of *kind*.
 
@@ -2566,6 +2683,9 @@ class EventService:
         only; a member without an address is dropped.
         """
         ids = {str(uid) for uid in user_ids}
+        if event is not None:
+            # A restricted event's notice reaches its audience alone.
+            ids = set(await EventAudienceService(self.db).keep_audience(event, ids))
         if not ids:
             return None, []
         org = (
@@ -2627,7 +2747,7 @@ class EventService:
         from app.services.email_service import EmailService
 
         org, recipients = await self._event_email_recipients(
-            user_ids, organization_id, EmailKind.EVENT_CHANGES
+            user_ids, organization_id, EmailKind.EVENT_CHANGES, event=event
         )
         if not recipients:
             return 0
@@ -2677,7 +2797,7 @@ class EventService:
         from app.services.email_service import EmailService, wrap_email_body
 
         org, recipients = await self._event_email_recipients(
-            user_ids, organization_id, EmailKind.EVENT_CHANGES
+            user_ids, organization_id, EmailKind.EVENT_CHANGES, event=event
         )
         if not recipients:
             return 0
@@ -2963,10 +3083,19 @@ class EventService:
             # who signed up for the source is carried over.
             staffing_roles=copy.deepcopy(source_event.staffing_roles),
             volunteer_setup_minutes=source_event.volunteer_setup_minutes,
+            # A copy of a restricted meeting stays restricted, to the same
+            # positions; see EventAudienceService.copy_positions.
+            is_restricted=source_event.is_restricted,
+            attendance_mode=source_event.attendance_mode,
+            virtual_meeting_url=source_event.virtual_meeting_url,
             # Explicitly NOT copying: RSVPs, cancellation state, actual times, recurrence
         )
 
         self.db.add(new_event)
+        await self.db.flush()
+        await EventAudienceService(self.db).copy_positions(
+            source_event.id, [new_event], organization_id
+        )
         if self.event_credits_training(source_event):
             # Local import: training_session_service imports this module.
             from app.services.training_session_service import TrainingSessionService
@@ -3106,6 +3235,7 @@ class EventService:
         # a closed record is not deletable while it is closed.
         if attendance_is_finalized(event):
             raise ValueError(attendance_locked_error("deleting the event"))
+        await EventAudienceService(self.db).refuse_orphaning([event])
 
         if event.is_recurring and event.recurrence_parent_id is None:
             series = await self._lock_series(event.id, organization_id)
@@ -3361,6 +3491,7 @@ class EventService:
                     "occurrences have finalized attendance)"
                 )
             )
+        await EventAudienceService(self.db).refuse_orphaning(events)
 
         deleting = {str(e.id) for e in events}
         survivors = [e for e in series if str(e.id) not in deleting]
@@ -4330,6 +4461,12 @@ class EventService:
             head_of_queue = head_of_queue.where(
                 1 + EventRSVP.guest_count <= event.max_attendees
             )
+        audience = await EventAudienceService(self.db).member_ids(event)
+        if audience is not None:
+            # A member who has left a restricted meeting's audience keeps
+            # their place in the queue but is never handed the seat, or told
+            # about a meeting they can no longer open.
+            head_of_queue = head_of_queue.where(EventRSVP.user_id.in_(sorted(audience)))
         if passing_over:
             # Responses an officer has just moved to the waitlist by hand:
             # the seats they gave up are not theirs to take straight back.
@@ -7950,8 +8087,26 @@ class EventService:
                     created_by,
                 )
             )
+            audience = pop_audience(event_data)
+            await EventAudienceService(self.db).validate(audience, organization_id)
+            settle_attendance_mode(
+                event_data.get("attendance_mode"),
+                event_data.get("location_id"),
+                event_data.get("location"),
+            )
+            refuse_planned_signups(
+                event_data.get("is_restricted"), event_data.get("staffing_roles")
+            )
         except ValueError as exc:
             return [], str(exc)
+        if "virtual_meeting_url" in event_data:
+            # A request that left the mode out gets the column default, in
+            # person, which keeps no link: the request dict is dumped with
+            # exclude_unset, so the default is not in it to read.
+            event_data["virtual_meeting_url"] = link_for_mode(
+                event_data.get("attendance_mode") or AttendanceMode.IN_PERSON.value,
+                event_data["virtual_meeting_url"],
+            )
 
         # Generate occurrence dates
         tz = await resolve_scheduling_timezone(self.db, organization_id)
@@ -8039,6 +8194,12 @@ class EventService:
             )
             self.db.add(child_event)
             created_events.append(child_event)
+
+        if audience:
+            await self.db.flush()
+            await EventAudienceService(self.db).replace(
+                created_events, audience, organization_id, created_by
+            )
 
         if training is not None and training_details is not None:
             await training.add_sessions_for_events(
@@ -8303,7 +8464,9 @@ class EventService:
                 ),
             )
         )
-        all_member_ids = [str(row[0]) for row in members_result.all()]
+        all_member_ids = await EventAudienceService(self.db).keep_audience(
+            event, (row[0] for row in members_result.all())
+        )
         # Members on leave for a training session or business meeting are not
         # asked to RSVP (owner decision 2026-12-01, event_leave).
         away = (
@@ -8623,7 +8786,13 @@ class EventService:
                 ),
             )
         )
-        all_member_ids = {str(row[0]) for row in members_result.all()}
+        # A restricted event's notices reach its audience alone, whichever
+        # target is picked: every target below is limited to this set.
+        all_member_ids = set(
+            await EventAudienceService(self.db).keep_audience(
+                event, (row[0] for row in members_result.all())
+            )
+        )
 
         # Fetch RSVPs for filtering
         rsvp_result = await self.db.execute(
@@ -8819,7 +8988,7 @@ class EventService:
         if kind is None:
             return 0
         org, recipients = await self._event_email_recipients(
-            user_ids, organization_id, kind
+            user_ids, organization_id, kind, event=event
         )
         if not recipients:
             return 0

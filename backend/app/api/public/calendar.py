@@ -25,6 +25,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.event_audience import public_event_clause
 from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.models.event import Event, EventType
 from app.models.integration import Integration
@@ -241,6 +242,7 @@ async def get_department_events_feed(
             Event.organization_id == organization_id,
             or_(Event.is_draft.is_(False), Event.is_draft.is_(None)),
             Event.is_cancelled.is_(False),
+            public_event_clause(),
             Event.end_datetime >= now - timedelta(days=ORG_FEED_PAST_DAYS),
             Event.start_datetime <= now + timedelta(days=ORG_FEED_FUTURE_DAYS),
         )

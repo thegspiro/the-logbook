@@ -34,6 +34,7 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.event_audience import INCLUDE_RESTRICTED
 from app.models.attendance_waiver import (
     AttendanceWaiverAction,
     AttendanceWaiverAttachment,
@@ -849,7 +850,8 @@ class EvaluationDataService:
         if not ids:
             return set()
         rows = await self.db.execute(
-            select(EventRSVP.event_id).where(
+            select(EventRSVP.event_id)
+            .where(
                 EventRSVP.organization_id == org_id,
                 EventRSVP.user_id == user_id,
                 EventRSVP.event_id.in_(ids),
@@ -858,6 +860,7 @@ class EvaluationDataService:
                     EventRSVP.override_check_in_at.isnot(None),
                 ),
             )
+            .execution_options(**{INCLUDE_RESTRICTED: True})
         )
         return {row[0] for row in rows.all()}
 
@@ -870,6 +873,10 @@ class EvaluationDataService:
         coverage as the window; excluded ranges are passed as leaves so a
         meeting during a gap in membership is dropped like one during a leave.
         """
+        # A snapshot is stored and shown to every reviewer, so it must not
+        # depend on whether the person refreshing it is in a restricted
+        # meeting's audience.
+        everything = {INCLUDE_RESTRICTED: True}
         filters = [
             Meeting.organization_id == org_id,
             Meeting.meeting_date >= coverage.start,
@@ -880,7 +887,9 @@ class EvaluationDataService:
             (row[0], row[1])
             for row in (
                 await self.db.execute(
-                    select(Meeting.id, Meeting.meeting_date).where(*filters)
+                    select(Meeting.id, Meeting.meeting_date)
+                    .where(*filters)
+                    .execution_options(**everything)
                 )
             ).all()
         ]
@@ -889,11 +898,13 @@ class EvaluationDataService:
             row[0]
             for row in (
                 await self.db.execute(
-                    select(MeetingAttendee.meeting_id).where(
+                    select(MeetingAttendee.meeting_id)
+                    .where(
                         MeetingAttendee.user_id == member.id,
                         MeetingAttendee.waiver_reason.isnot(None),
                         MeetingAttendee.meeting_id.in_(in_window),
                     )
+                    .execution_options(**everything)
                 )
             ).all()
         }
@@ -901,11 +912,13 @@ class EvaluationDataService:
             row[0]
             for row in (
                 await self.db.execute(
-                    select(MeetingAttendee.meeting_id).where(
+                    select(MeetingAttendee.meeting_id)
+                    .where(
                         MeetingAttendee.user_id == member.id,
                         MeetingAttendee.present.is_(True),
                         MeetingAttendee.meeting_id.in_(in_window),
                     )
+                    .execution_options(**everything)
                 )
             ).all()
         }
@@ -932,12 +945,14 @@ class EvaluationDataService:
         start_utc, end_utc = local_range_utc(coverage.start, coverage.end, tz)
         events = (
             await self.db.execute(
-                select(Event.id, Event.start_datetime, Event.event_type).where(
+                select(Event.id, Event.start_datetime, Event.event_type)
+                .where(
                     Event.organization_id == org_id,
                     Event.is_cancelled.is_(False),
                     Event.start_datetime >= start_utc,
                     Event.start_datetime < end_utc,
                 )
+                .execution_options(**{INCLUDE_RESTRICTED: True})
             )
         ).all()
         in_coverage = {

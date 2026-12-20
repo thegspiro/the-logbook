@@ -277,6 +277,7 @@ class TestEditPendingEntry:
             clock_out_at=now - timedelta(hours=1),
             duration_minutes=120,
             description=None,
+            source_event_id=None,
             status=AdminHoursEntryStatus.PENDING,
         )
 
@@ -621,6 +622,7 @@ class TestEditPendingEntryParityGuards:
             clock_out_at=now - timedelta(hours=1),
             duration_minutes=120,
             description=None,
+            source_event_id=None,
             status=AdminHoursEntryStatus.PENDING,
         )
 

@@ -34,6 +34,7 @@ def _event(max_attendees):
         organization_id="org-1",
         is_cancelled=False,
         is_draft=False,
+        is_restricted=False,
         custom_fields={},
         attendance_finalized_at=None,
         start_datetime=start,
