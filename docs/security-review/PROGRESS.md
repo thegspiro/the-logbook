@@ -77,6 +77,25 @@ roster, LOW, owner-accepted) re-confirmed OPEN, unchanged. Full write-up:
 [`MS-09-medical-screening.md`](./MS-09-medical-screening.md)'s **Pass 22**
 section.
 
+**Addendum (same day, a second independent pass, added as a follow-up
+commit on this same branch — no PR of its own, per the "one feature, one
+PR" rule).** A separate pass read `scheduling_service.py`'s clearance
+surface one function further than the review above:
+`_reclear_crew_for_date_change`, behind a shift's _date move_ rather than
+the seat-assignment/signup path the review above covers. **1 new finding
+flagged: MS-19 (MEDIUM).** The owner's 2026-12-14 ruling closed the
+clearance-disclosure leak on the seat-assignment path
+(`clearance_withheld_from` in `_check_seat_clearance_refusal`) but not on
+this sibling: a shift's named on-duty officer — a per-shift grant carrying
+neither `scheduling.manage` nor `medical_screening.view` by design — can
+move the shift's date and receive a refusal naming an uncleared crew member
+by full name and seat, unconditionally. Flagged rather than fixed: an
+existing test (`TestMovingTheShift::test_past_the_members_expiry_is_refused`)
+directly asserts today's behavior, so changing it needs the owner's say-so
+(CLAUDE.md Pitfall #37). Mirrored into `docs/KNOWN_LIMITATIONS.md`. Detail:
+[`MS-09-medical-screening.md`](./MS-09-medical-screening.md)'s **Pass 22**
+section, MS-19.
+
 Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
 (CI's pinned 7.4.1/26.10.1/9.0.2, already installed matching); migration
 chain single-headed (928 revisions, head `3c12c630ac5a`);

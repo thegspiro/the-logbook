@@ -4,7 +4,19 @@
 
 ---
 
-## Pass 22 (2026-12-20, watchdog pickup) — a genuine new sub-feature (duty clearance gating a scheduling seat, per-requirement pricing feeding a finance forecast, a daily uncleared-member digest, NFPA 1582 standard adoption); every PHI-exposure surface it opens was already shaped not to carry PHI, re-verified by independent read; 0 fixed, 0 new findings; MS-15 (roster) re-confirmed OPEN, unchanged
+## Pass 22 (2026-12-20, watchdog pickup) — a genuine new sub-feature (duty clearance gating a scheduling seat, per-requirement pricing feeding a finance forecast, a daily uncleared-member digest, NFPA 1582 standard adoption); every PHI-exposure surface it opens was already shaped not to carry PHI, re-verified by independent read; 0 fixed, 1 new finding flagged (MS-19, MEDIUM — a shift-date move names an uncleared crew member to a caller without medical or scheduling access); MS-15 (roster) re-confirmed OPEN, unchanged
+
+**Addendum (same day, a second independent pass).** A separate review of
+this same pass, working from the same baseline, read
+`scheduling_service.py`'s clearance surface one function further than the
+analysis below: `_reclear_crew_for_date_change`, the check behind a shift's
+_date move_ (not the seat-assignment/signup path the analysis below and its
+own tests cover). That function was found to disclose exactly what the
+owner's 2026-12-14 ruling closed on the assignment path, on a path the
+ruling did not reach — written up as **MS-19** below, after the Dimension 5
+discussion and before the completion gate. Everything else in this section,
+including the completion gate, is the original pass; MS-19 is additive to
+it, not a correction of it.
 
 **Step 0.** A fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
 state=open -f per_page=100` (filtered to `claude/security-review-*`) returned
@@ -260,14 +272,87 @@ picker offers a seat the gate will refuse) are Feature 15's own scope and
 unchanged — noted here only because they sit beside the surface this pass
 reads, not re-opened or duplicated in this file.
 
-**0 fixed, 0 new findings.** Every new PHI-adjacent surface this delta
-opened — the duty-clearance state, the digest, the cost forecast, the
-audit trail for an officer's override — was already shaped, at the point it
-was built, not to carry PHI past the `medical_screening.view` boundary. This
-pass's independent read, worked against all seven checklist dimensions with
-the extra weight this feature's standing brief calls for, confirmed each by
-reading the function body rather than its docstring's claim, and found
-nothing beyond the one already-open, owner-accepted MS-15.
+**0 fixed, 1 new finding flagged: MS-19 (MEDIUM).** Every new PHI-adjacent
+surface this delta opened — the duty-clearance state, the digest, the cost
+forecast, the audit trail for an officer's override — was already shaped,
+at the point it was built, not to carry PHI past the
+`medical_screening.view` boundary, each confirmed by reading the function
+body rather than its docstring's claim. The addendum pass (above) found one
+sibling surface this analysis's own Dimension 5 did not reach: the
+shift-_date-move_ clearance refusal names an uncleared member unconditionally,
+where the seat-_assignment_ refusal this analysis read does not. MS-15
+(unbounded compliance roster) re-confirmed OPEN, owner-accepted, unchanged.
+
+### MS-19 — MEDIUM — A shift-date move discloses a named crew member's medical clearance to a caller without medical or scheduling access — 🚩 FLAGGED
+
+**What:** `SchedulingService._reclear_crew_for_date_change` refuses a
+shift's date move that would leave a gated seat's occupant un-cleared on the
+new date, and its refusal names the member by full name and seat:
+`"On the new date, these members would not meet a requirement the
+department set for their seat: " + ", ".join(blocked)`. Unlike the sibling
+check for _assigning_ a member to a gated seat
+(`_check_seat_clearance_refusal`, read above under "duty clearance"), this
+function takes no `clearance_withheld_from`-style parameter, so it does not
+withhold the specific names from a caller who holds neither
+`scheduling.manage` nor `medical_screening.view`.
+
+**Where:** `backend/app/services/scheduling_service.py:2991-3029`
+(`_reclear_crew_for_date_change`), called unconditionally from
+`update_shift` at `backend/app/services/scheduling_service.py:3206-3209`.
+Contrast with the guarded sibling at
+`backend/app/services/scheduling_service.py:6955-7025`
+(`_check_seat_clearance_refusal`, `clearance_withheld_from` parameter),
+which the owner's 2026-12-14 ruling (`0a53959d69`) added specifically to
+close this class of leak on the assignment path.
+
+**Failure scenario:** A department names any ordinary member
+(`shift.shift_officer_id`) the on-duty officer of one shift — a per-shift
+grant that, by design (`_is_shift_officer`'s own docstring: "per-shift
+authority... without a department-wide scheduling grant"), carries neither
+`scheduling.manage` nor `medical_screening.view`. `PUT /scheduling/shifts/{id}`
+is authorized for that officer via `_authorize_shift_management`'s `OR`
+(`user_has_permission(..., "scheduling.manage") or _is_shift_officer(...)`,
+`backend/app/api/v1/endpoints/scheduling.py:408-412`). The officer edits
+their own shift's date (a routine, permitted action). If a gated-seat crew
+member on that shift would not be cleared on the new date, `update_shift`
+returns, and the endpoint relays, an error naming that member by full legal
+name and seat label — e.g. `"Test Member (Firefighter)"`, the exact
+assertion in the existing test
+`backend/tests/test_seat_medical_clearance.py:949-958`
+(`test_past_the_members_expiry_is_refused`), which also asserts the word
+"medical" is absent, confirming the wording-only mitigation is deliberate
+but the _naming_ is not withheld. Because `update_shift` rolls the
+transaction back on this refusal
+(`backend/app/services/scheduling_service.py:3206-3207`), the officer can
+try several candidate dates at no cost and no trace, learning not just that
+the member is currently uncleared but on which future date they become
+cleared again.
+
+**Impact:** A named crew member's medical-clearance status (though not the
+requirement, result or a date) is disclosed to a shift officer the
+department has not given org-wide scheduling or medical-screening access.
+Narrower than the pre-2026-12-14 assignment leak — the officer already
+knows who is on their own crew, and the message never says "medical" — but
+it is the same disclosure shape the owner ruled against for the sibling
+path, on a path that ruling did not reach.
+
+**Fix:** Not applied. Two reasons to flag rather than fix: (1)
+`TestMovingTheShift::test_past_the_members_expiry_is_refused` directly
+asserts today's behavior (the member is named in the error), so changing it
+would edit a passing, evidently-deliberate test and the code it checks in
+the same commit with no stated owner reason — exactly what CLAUDE.md
+Pitfall #37 warns against; (2) whether a per-shift officer (a narrower,
+per-shift trust level the owner's 2026-12-14 ruling did not explicitly
+consider) should see this is the same policy question the owner already
+decided once for org-wide `scheduling.assign` holders — a product decision,
+not a code defect to silently resolve. If the owner extends the existing
+ruling here, the mechanical fix mirrors `_check_seat_clearance_refusal`:
+thread a `clearance_withheld_from`-shaped check into
+`_reclear_crew_for_date_change` (or its caller) that, for a caller holding
+neither `scheduling.manage` nor `medical_screening.view`, refuses the date
+move generically (no name) rather than naming anyone, and extend
+`TestMovingTheShift` with a shift-officer-without-either-permission case,
+red before the fix. Mirrored into `docs/KNOWN_LIMITATIONS.md` (MS-19).
 
 ### Completion gate (pass 22)
 
