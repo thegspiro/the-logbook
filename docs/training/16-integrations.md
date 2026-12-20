@@ -1123,7 +1123,10 @@ the system the department used before The Logbook: shifts on a unit, on-call
 (`integrations.historical_import`).
 
 1. **Upload** the export and name the source system. Use the same name every
-   time; rows already brought in are then recognised and skipped.
+   time; rows already brought in are then recognised and skipped. Times in
+   the file are read in the department's time zone, and the form names it.
+   Export the file in that zone _(2026-12-20; before, the form offered any
+   time zone for the file)_.
 2. **1. How to read the file**: confirm the detected columns, then mark each
    hours column as shift, on-call, training or administrative.
 3. **2. How the rows sorted.** Recorded hours win over the clock; times such
