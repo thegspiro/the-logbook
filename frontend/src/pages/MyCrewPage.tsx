@@ -15,6 +15,7 @@ import { Link } from 'react-router';
 import { ClipboardList, GraduationCap, Users } from 'lucide-react';
 import { Breadcrumbs, EmptyState, SkeletonCard } from '../components/ux';
 import { useEnabledModules } from '../hooks/useEnabledModules';
+import { useRanks } from '../hooks/useRanks';
 import { useCrewStore } from '../hooks/useHasCrew';
 import { memberStatusService, trainingService } from '../services/api';
 import { evaluationsService } from '../modules/reports/services/evaluationsApi';
@@ -35,6 +36,9 @@ const STANDING_CLASSES: Record<ComplianceSummary['compliance_status'], string> =
 };
 
 const MyCrewPage: React.FC = () => {
+  // `rank` arrives as the stored code; inactive ranks are included because a
+  // member can still hold one the department has retired from its ladder.
+  const { formatRank } = useRanks(false);
   const userId = useAuthStore((s) => s.user?.id);
   const rememberCrew = useCrewStore((s) => s.remember);
   const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
@@ -144,7 +148,8 @@ const MyCrewPage: React.FC = () => {
                     </Link>
                   </h2>
                   <p className="text-theme-text-muted text-sm">
-                    {[member.rank, member.station].filter(Boolean).join(' · ') || 'No rank or station recorded'}
+                    {[formatRank(member.rank), member.station].filter(Boolean).join(' · ') ||
+                      'No rank or station recorded'}
                   </p>
                   <p className="text-theme-text-muted mt-1 text-xs">
                     Reports to you since {formatCalendarDate(member.supervised_since)}

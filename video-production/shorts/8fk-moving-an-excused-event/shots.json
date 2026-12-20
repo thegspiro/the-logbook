@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FK",
+  "title": "Excused, Then the Drill Moved",
+  "callout": "Training session → Confirm or Withdraw",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You were excused from a drill, and your captain has postponed it to Saturday morning. You asked about the old date, so your request comes back to you.",
+      "caption": "Postponed: your request comes back"
+    },
+    {
+      "id": "card",
+      "say": "Its page asks if you still need to be excused. You also get a notice in the app and an email, and neither one repeats your reason.",
+      "caption": "Do you still need to be excused?"
+    },
+    {
+      "id": "until",
+      "say": "Until you answer, nobody can approve or deny it. Tap Withdraw instead, and the drill counts as usual.",
+      "caption": "Confirm or Withdraw"
+    },
+    {
+      "id": "confirm",
+      "say": "If you still can't go, tap Confirm. The old approval does not carry over, so the officers who decide are asked again.",
+      "caption": "Decided again for the new date"
+    },
+    {
+      "id": "mine",
+      "say": "On My Training it is pending again. If it is still undecided seven days after the new date, it closes, and the drill counts as missed.",
+      "caption": "Closes undecided after 7 days"
+    }
+  ]
+}

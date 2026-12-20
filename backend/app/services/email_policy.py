@@ -317,6 +317,8 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         includes=(
             "Certifications expiring or expired",
             "A medical screening due within 90 days",
+            "A medical screening scheduled for you or moved to a new date, "
+            "and a reminder the day before or the morning of the appointment",
             "Training requirement due soon",
             "Training requirements not met",
             "Training pipeline milestones you reach",

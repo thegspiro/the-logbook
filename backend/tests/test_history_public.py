@@ -107,7 +107,7 @@ async def _enable_modules(db, org_id, history=True) -> None:
         # The department's websites, from Organization Settings -> Forms: the
         # list the widget is framed from. One entry is not an origin.
         "forms": {
-            "embed_allowed_origins": ["https://www.example-fd.org", "not an origin"]
+            "embed_allowed_origins": ["https://www.example.org", "not an origin"]
         },
     }
     await db.execute(
@@ -711,7 +711,7 @@ class TestWidget:
         on = await client.get(url)
         # The stored entry that is not an https origin is dropped.
         assert on.headers[public_history.EMBED_ANCESTORS_HEADER] == (
-            "https://www.example-fd.org"
+            "https://www.example.org"
         )
         unknown = await client.get(
             "/api/public/v1/history/widget/" + "x" * 43 + "/embed-policy"
@@ -729,7 +729,7 @@ class TestAdminSettings:
         assert view.portal_enabled is True
         assert view.portal_has_key is True
         assert view.widget_link_exists is False
-        assert view.widget_websites == ["https://www.example-fd.org"]
+        assert view.widget_websites == ["https://www.example.org"]
 
         from app.schemas.history import HistoryPublicSettingsUpdate
 

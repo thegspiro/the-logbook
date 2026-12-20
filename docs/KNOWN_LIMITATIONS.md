@@ -12518,7 +12518,7 @@ promises that a month the leave covers entirely is always excused.
 "nothing required means met" rule, which shifts and calls already have), or
 change the documented promise.
 
-✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Partly built: a period excused in full counts as met and reads Excused (`fully_excused` in `training_waiver_service.py`, checked by `_excused_for_whole_period` in `training_compliance.py`). The floor itself is still in `adjust_required`, so a period excused for all but part of a month still owes one month's share. _(Status checked 2026-12-20.)_
 
 ### TR2-6 — "Exempt from training requirements" on a membership tier is read by one report
 

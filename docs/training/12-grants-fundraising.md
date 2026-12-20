@@ -631,6 +631,9 @@ did not give for a stated purpose."
 
 ### Removing a campaign entered by mistake _(2026-12-12)_
 
+<!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 Each campaign card has a bin (**Remove campaign**) beside its pencil. It is
@@ -655,6 +658,9 @@ totals, donations and restricted-fund balance keep working.
 ![Campaign card with edit and remove controls behind the Remove this campaign confirmation](./images/12-28-campaign-remove.png)
 
 ### Showing a campaign on the public website _(2026-12-05)_
+
+<!-- video: 8ea-campaign-on-public-website-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** Manage fundraising
 
@@ -749,6 +755,9 @@ were on the Support page.
 
 #### Approving donor names _(2026-12-06)_
 
+<!-- video: 8df-approving-donor-names-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 A donor's name is free text, typed by whoever recorded the gift or by the
@@ -791,6 +800,9 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
   [When names are waiting](#when-names-are-waiting-2026-12-07) below.
 
 #### When names are waiting _(2026-12-07)_
+
+<!-- video: 8ei-donor-names-waiting-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** Manage fundraising
 

@@ -1224,6 +1224,7 @@ class EvaluationService:
                 "viewer": {
                     "is_member": roles.is_member,
                     "is_evaluator": roles.is_evaluator,
+                    "reads_content": roles.reads_content,
                     "can_edit_self_evaluation": roles.is_member
                     and self_step is not None
                     and self_step.status == EvaluationStepStatus.OPEN.value,

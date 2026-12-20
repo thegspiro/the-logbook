@@ -97,7 +97,8 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
 
   return (
     <div
-      className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 sm:p-3 ${
+      data-testid="crew-board-seat"
+      className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 sm:p-3 ${
         assignment
           ? isCurrentUser
             ? 'border-violet-500/30 bg-violet-500/5'
@@ -105,14 +106,17 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
           : 'border-theme-surface-border bg-theme-surface-hover/10 border-dashed'
       }`}
     >
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      {/* Under 640px a filled seat's member takes the whole first line and the
+          actions wrap beneath it, so a long name is read rather than cut to
+          "Lt. …". An open seat's short label still fits beside its buttons. */}
+      <div className={`flex min-w-0 flex-1 items-center gap-2 sm:gap-3 ${assignment ? 'basis-full sm:basis-0' : ''}`}>
         {assignment ? (
           <>
             <div className="bg-theme-surface-hover text-theme-text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-medium">
               {(assignment.user_name || '?').charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <p className="text-theme-text-primary truncate text-sm font-medium">
+              <p className="text-theme-text-primary text-sm font-medium wrap-break-word">
                 {assignment.user_name || 'Unknown'}
                 {isCurrentUser && <span className="ml-1 text-xs text-violet-500">(You)</span>}
               </p>
@@ -145,6 +149,13 @@ export const CrewBoardSlot: React.FC<CrewBoardSlotProps> = ({
                 >
                   Training
                 </span>
+              )}
+              {/* The crew reads a seat's notes here, and an officer override
+                  is recorded in them (SEAT_OVERRIDE_NOTE in
+                  scheduling_service.py): a department seat always lands on
+                  this board, so the roster rows that show notes never would. */}
+              {assignment.notes && (
+                <p className="text-theme-text-muted mt-0.5 text-xs wrap-break-word">{assignment.notes}</p>
               )}
             </div>
           </>

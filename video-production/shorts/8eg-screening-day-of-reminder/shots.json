@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EG",
+  "title": "The Reminder on the Day of a Physical",
+  "callout": "Email Templates → Medical Screening Day-Of Reminder",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A physical booked after yesterday's reminders went out, or confirmed just hours before them, still gets one: on the morning of the appointment.",
+      "caption": "No reminder the day before? One that morning"
+    },
+    {
+      "id": "email",
+      "say": "It goes out between six and noon department time, says today, and names the screening, the time and the office.",
+      "caption": "6 AM to noon, department time"
+    },
+    {
+      "id": "template",
+      "say": "It has its own template: Email Templates, Training and Certifications, Medical Screening Day-Of Reminder.",
+      "caption": "Email Templates → Training & Certifications"
+    },
+    {
+      "id": "skip",
+      "say": "It is skipped when the appointment was booked that same day, since the confirmation is the reminder, or when its time has passed.",
+      "caption": "Booked today, or time already passed? Skipped"
+    },
+    {
+      "id": "general",
+      "say": "Or for the day-before reasons: no email address, Training and certification reminders off, or an applicant out of the pipeline.",
+      "caption": "Same skips as the day before"
+    },
+    {
+      "id": "off",
+      "say": "Each appointment is reminded once. Switch this one off, and the day-before reminder still goes out.",
+      "caption": "Off → the day-before reminder still goes"
+    }
+  ]
+}

@@ -154,6 +154,9 @@ An empty department's board says shifts have not been published yet.
 
 ## Signing Up and Eligibility
 
+<!-- video: 8cm-shifts-you-can-open-vertical.mp4 -->
+<!-- /video -->
+
 ### Signing up
 
 <!-- video: 8ah-claim-shift-vertical.mp4 -->
@@ -206,6 +209,9 @@ single shift (`POST /scheduling/shifts/{id}/late-signup`).
 
 ### Who may take which seat
 
+<!-- video: 8di-seat-by-officer-override-vertical.mp4 -->
+<!-- /video -->
+
 `get_eligible_positions` resolves the seats a member may take:
 
 1. A member whose account is not active is eligible for nothing.
@@ -245,6 +251,9 @@ driver seat empty rather than seat an unqualified member, and names each such
 seat in an 8-second notice.
 
 ### Seats that need medical clearance _(2026-12-14)_
+
+<!-- video: 8ce-medical-clearance-seats-vertical.mp4 -->
+<!-- /video -->
 
 Owner decisions of 2026-12-14. **Scheduling Settings → General → Medical
 clearance** marks the seat types a member must be **cleared for duty** in
@@ -332,6 +341,9 @@ seat active and the designation in place.
 ---
 
 ## Community Outreach Signup Sheets
+
+<!-- video: 8dp-volunteer-for-outreach-vertical.mp4 -->
+<!-- /video -->
 
 A station tour or school visit is staffed from the schedule on a **community
 outreach signup sheet** — an open-to-all shift a public request or an outreach
@@ -541,6 +553,9 @@ _(2026-11-21, #4531)_.
 ## Running a Shift
 
 ### The shift detail panel
+
+<!-- video: 8cp-trainers-for-other-seats-vertical.mp4 -->
+<!-- /video -->
 
 <!-- video: 09-pipelines-officer-05-training-seats.mp4 -->
 <!-- /video -->
@@ -1246,6 +1261,9 @@ nothing to check rather than reporting every shift closed out or fully crewed.
 
 ### Shift Planning
 
+<!-- video: 8eu-pausing-a-pattern-vertical.mp4 -->
+<!-- /video -->
+
 One screen with three routed sections — staffing gaps, templates, patterns — in
 the order the work happens. The gaps view lists every short shift over a date
 range with the assignment on the row. What counts as short comes from
@@ -1473,7 +1491,8 @@ check-out with `MultipleResultsFound`.
 
 **Templates and patterns.** `ShiftTemplateUpdate` and `ShiftPatternUpdate`
 accept `is_active`: templates can be reactivated, patterns paused (manual
-generation answers 409, the nightly run skips it). The generation duplicate
+generation answers 409, and the daily `shift_pattern_generation` task, which runs
+only for departments with `auto_generate_enabled`, skips it). The generation duplicate
 guard is keyed on the pattern's own template. Overnight and 24-hour shifts roll
 their end on the local date before converting to UTC. Generated seats that
 fail the candidate check come back as `seat_warnings`.
@@ -1601,7 +1620,9 @@ owner's 2026-12-15 decisions are in
 under "Scheduling — Found by the Line-by-Line Review, Pass 10".
 
 **Who can open a shift** (#5257). `scheduling.manage` and `scheduling.assign`
-see every shift on the calendar and lists; the outreach manager's
+see every shift on the calendar and lists (except `GET /shifts/open`, which
+gives the department-wide view to `scheduling.manage` alone and everyone else
+the shifts with a seat they could claim); the outreach manager's
 `scheduling.assign_outreach` sees every signup sheet. Anyone else sees a
 shift they hold a seat on, are the officer of, or could sign up for. A
 shift's crew, attendance and calls answer only for a shift the caller can

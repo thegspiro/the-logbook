@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EP",
+  "title": "Ask Before You Decide a Waiver",
+  "callout": "Waiver request → Ask for more information",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A request to be excused from training needs one more detail before you decide? In Training, open Waiver Requests and tap the request.",
+      "caption": "Training → Waiver Requests"
+    },
+    {
+      "id": "ask",
+      "say": "Under Ask for more information, type your question. It is shown only on the request, to the member and the officers who decide.",
+      "caption": "Ask for more information"
+    },
+    {
+      "id": "sent",
+      "say": "Tap the Ask the member button. The request stays pending, and you can still decide without the answer.",
+      "caption": "Still pending"
+    },
+    {
+      "id": "queue",
+      "say": "Every question and answer stays on the request's page. The member gets an email and a notice, but never the question itself.",
+      "caption": "Never in the email"
+    },
+    {
+      "id": "member",
+      "say": "On My Training, the member finds their waiver requests already open, with the question and a box for the answer.",
+      "caption": "My Training → My Waiver Requests"
+    },
+    {
+      "id": "answer",
+      "say": "They tap Send answer. Everyone who decides is told, the request is back in their queue, and you may ask again.",
+      "caption": "Back in the queue"
+    }
+  ]
+}

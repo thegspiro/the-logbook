@@ -107,6 +107,9 @@ Registry-imported requirements are read-only there.
 
 ### Training done in an excluded month
 
+<!-- video: 8ct-excluded-month-training-vertical.mp4 -->
+<!-- /video -->
+
 With the current month left out, by the checkbox above or by one
 requirement's own setting, the department chooses what happens to training
 dated in that month (owner decision 2026-12-14):

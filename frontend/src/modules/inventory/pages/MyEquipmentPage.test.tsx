@@ -134,6 +134,15 @@ describe('MyEquipmentPage', () => {
 
   // Was a toast alone, behind an empty-looking page; the failure is now said
   // where the gear would be (see the load-failure block below).
+  it('gives no item count in the header when the gear failed to load', async () => {
+    // A count of 0 beside the error says the member holds nothing, which is
+    // the claim the error notice exists to avoid making.
+    mockGetUserInventory.mockRejectedValue(new Error('boom'));
+    renderWithRouter(<MyEquipmentPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
+    expect(screen.queryByText(/\(0 items\)/)).not.toBeInTheDocument();
+  });
+
   it('reports a failed inventory load on the page', async () => {
     mockGetUserInventory.mockRejectedValue(new Error('boom'));
     renderWithRouter(<MyEquipmentPage />);

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EL",
+  "title": "Put Your History on the Website",
+  "callout": "Public Website → History pages",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want your history on the department's website? In Public Website settings, turn on Show the History pages.",
+      "caption": "Public Website → Show the History pages"
+    },
+    {
+      "id": "note",
+      "say": "A note says History has no part on for the public, so there is no page yet. Save changes anyway.",
+      "caption": "No public part → no page"
+    },
+    {
+      "id": "parts",
+      "say": "The parts are chosen in History's settings, under Public website. Tick the honor roll, photos, events, the timeline, and Today in history.",
+      "caption": "History settings → Public website"
+    },
+    {
+      "id": "back",
+      "say": "Now the note is gone. This switch can hide History, but cannot show a part History has off.",
+      "caption": "Can hide History, never widen it"
+    },
+    {
+      "id": "landing",
+      "say": "Visitors find Our history: this day in earlier years, and a link to each part.",
+      "caption": "Our history → Today in history"
+    },
+    {
+      "id": "honor",
+      "say": "The honor roll names the members who died in the line of duty.",
+      "caption": "Honor roll"
+    },
+    {
+      "id": "cleared",
+      "say": "Only cleared public copies appear: no drafts, withdrawn records, member-only fields, or edits awaiting clearance. Recordings are listed, not played.",
+      "caption": "Only cleared public copies"
+    }
+  ]
+}

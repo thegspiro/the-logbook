@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DK",
+  "title": "When the Skill Sheet Won't Save",
+  "callout": "Skills Testing → New Template",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Tap Create Template with something missing, and nothing is saved yet. The builder shows you every problem instead.",
+      "caption": "Create Template"
+    },
+    {
+      "id": "marked",
+      "say": "Each problem is marked on the control it belongs to. This criterion has no label.",
+      "caption": "Marked on its control"
+    },
+    {
+      "id": "list",
+      "say": "At the top, Fix these and save again lists them all, each named by its section and criterion.",
+      "caption": "Fix these and save again"
+    },
+    {
+      "id": "opened",
+      "say": "Tap the second line. Section two was collapsed, but it holds a problem, so it opened by itself.",
+      "caption": "A collapsed section opens by itself"
+    },
+    {
+      "id": "fix",
+      "say": "Type the checklist items, then the missing label. Each mark clears as you fix it.",
+      "caption": "Each mark clears as you fix it"
+    },
+    {
+      "id": "save",
+      "say": "Tap Create Template again. With nothing flagged, the sheet is saved as a draft.",
+      "caption": "Saved as a draft"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DE",
+  "title": "Postpone an Event, Keep the RSVPs",
+  "callout": "Event → More → Postpone Event",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Ice storm tonight, but the drill still has to happen? Don't cancel it. Postpone it.",
+      "caption": "Still happening, just later"
+    },
+    {
+      "id": "menu",
+      "say": "On the event page, open More, and under Change status, choose Postpone Event.",
+      "caption": "More → Postpone Event"
+    },
+    {
+      "id": "kept",
+      "say": "RSVPs are kept. Check-ins so far are cleared, and the hours they earned come off. One member here will need to check in again.",
+      "caption": "RSVPs kept, check-ins cleared"
+    },
+    {
+      "id": "time",
+      "say": "Pick the new start and the new end, and give a reason of at least ten characters.",
+      "caption": "New start, new end, reason"
+    },
+    {
+      "id": "notify",
+      "say": "Leave the box ticked. Members who said Going or Maybe, and the waitlist, get a notice and an email with the old time, the new time and the reason.",
+      "caption": "Going, Maybe and the waitlist are told"
+    },
+    {
+      "id": "save",
+      "say": "Tap Postpone Event. The page shows Postponed, with the original time and the reason, and reminders go out again for the new date.",
+      "caption": "Postponed from the original time"
+    }
+  ]
+}

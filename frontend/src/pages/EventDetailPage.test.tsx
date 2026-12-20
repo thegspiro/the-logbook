@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import toast from 'react-hot-toast';
@@ -35,6 +35,7 @@ vi.mock('../services/api', () => ({
   },
   eventService: {
     getEvent: vi.fn(),
+    overrideAttendance: vi.fn(),
     getEventRSVPs: vi.fn(),
     recordAttendanceExport: vi.fn(),
     getEventAttendees: vi.fn(),
@@ -45,6 +46,7 @@ vi.mock('../services/api', () => ({
     bulkAddAttendees: vi.fn(),
     createOrUpdateRSVP: vi.fn(),
     cancelEvent: vi.fn(),
+    postponeEvent: vi.fn(),
     deleteEvent: vi.fn(),
     deleteEventSeries: vi.fn(),
     duplicateEvent: vi.fn(),
@@ -633,6 +635,23 @@ describe('EventDetailPage', () => {
       expect(eventService.recordAttendanceExport).toHaveBeenCalledWith(mockEvent.id);
     });
 
+    it('asks about the requests in the warning style, since an export deletes nothing', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([
+        { ...mockRSVPs[0], dietary_restrictions: 'Nut allergy' } as RSVP,
+      ]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+
+      await user.click(await screen.findByRole('button', { name: 'Export CSV' }));
+      const dialog = await screen.findByRole('dialog', { name: /includes members/ });
+      const exportButton = within(dialog).getByRole('button', { name: 'Export' });
+      expect(exportButton).toHaveClass('bg-yellow-700');
+      expect(exportButton).not.toHaveClass('bg-red-800');
+    });
+
     // EV2-60: a member who declined keeps whatever they typed while going.
     // The roster does not treat it as a request, so neither does the file:
     // it is left out, and alone it does not make the export warn.
@@ -693,6 +712,39 @@ describe('EventDetailPage', () => {
       expect(screen.getByLabelText('Actual Start Time')).toHaveValue('2030-04-15');
       expect(screen.getByLabelText('Actual End Time')).toHaveValue('2030-04-15');
       expect(screen.getByText('120 minutes')).toBeInTheDocument();
+    });
+
+    it('saves the scheduled end, not the recorded actual end, from Use the scheduled end', async () => {
+      // A drill scheduled to 20:00 that actually ran to 20:30, reopened for a
+      // member who left at 20:00 without tapping out: the shortcut must save
+      // 20:00, or the member is credited the half hour after they left.
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        actual_start_time: '2030-04-15T18:00:00Z',
+        actual_end_time: '2030-04-15T20:30:00Z',
+      });
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([
+        {
+          ...(mockRSVPs[1] as RSVP),
+          checked_in_at: '2030-04-15T18:00:00Z',
+          credited_check_in_at: '2030-04-15T18:00:00Z',
+        },
+      ]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      vi.mocked(eventService.overrideAttendance).mockResolvedValue({} as never);
+
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await openTab(/^Attendance/);
+      await user.click(await screen.findByRole('button', { name: 'Actions for Jane Smith' }));
+      await user.click(screen.getByRole('button', { name: 'Edit Times' }));
+      await user.click(await screen.findByRole('button', { name: 'Use the scheduled end' }));
+      await user.click(screen.getByRole('button', { name: 'Save Times' }));
+
+      await waitFor(() => expect(eventService.overrideAttendance).toHaveBeenCalled());
+      expect(eventService.overrideAttendance).toHaveBeenCalledWith('evt-1', 'user-2', {
+        override_check_out_at: '2030-04-15T20:00:00.000Z',
+      });
     });
 
     it('preserves already-recorded official event times', async () => {
@@ -1226,6 +1278,46 @@ describe('EventDetailPage', () => {
             send_notifications: true,
           })
         );
+      });
+    });
+  });
+
+  describe('Postpone Event Modal', () => {
+    beforeEach(() => {
+      mockCheckPermission.mockReturnValue(true);
+      mockAuthState.checkPermission = mockCheckPermission;
+      mockAuthState.user = { id: 'admin-1', permissions: ['events.manage'] } as CurrentUser;
+    });
+
+    it('reads the attendance again after a postponement clears the check-ins', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue(mockRSVPs);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      vi.mocked(eventService.postponeEvent).mockResolvedValue({} as unknown as Event);
+
+      const user = userEvent.setup();
+      renderWithRouter(<EventDetailPage />);
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Monthly Business Meeting');
+      });
+
+      await user.click(screen.getByRole('button', { name: /more/i }));
+      await user.click(screen.getByRole('button', { name: 'Postpone Event' }));
+      fireEvent.change(screen.getByLabelText(/^New start \*$/), { target: { value: '2030-04-22' } });
+      fireEvent.change(screen.getByLabelText(/^New end \*$/), { target: { value: '2030-04-22' } });
+      await user.type(screen.getByPlaceholderText('Why is this event being postponed?'), 'Ladder truck out of service');
+
+      const rsvpReads = vi.mocked(eventService.getEventRSVPs).mock.calls.length;
+      const statReads = vi.mocked(eventService.getEventStats).mock.calls.length;
+      const dialog = screen.getByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Postpone Event' }));
+
+      await waitFor(() => expect(eventService.postponeEvent).toHaveBeenCalled());
+      // The server clears every check-in; the roster and the summary must
+      // stop showing them, not only the event's new time.
+      await waitFor(() => {
+        expect(vi.mocked(eventService.getEventRSVPs).mock.calls.length).toBeGreaterThan(rsvpReads);
+        expect(vi.mocked(eventService.getEventStats).mock.calls.length).toBeGreaterThan(statReads);
       });
     });
   });

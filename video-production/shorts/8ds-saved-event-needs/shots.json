@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DS",
+  "title": "Type Your Event Needs Once",
+  "callout": "My Account → Event Needs",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Type your event needs once. My Account's Event Needs tab keeps your dietary restrictions and accessibility needs.",
+      "caption": "My Account → Event Needs"
+    },
+    {
+      "id": "note",
+      "say": "The note headed Shared with the people running an event says who will see them. Both boxes are optional.",
+      "caption": "Shared with the people running an event"
+    },
+    {
+      "id": "save",
+      "say": "Type Vegetarian, and Needs a seat near the exit. Then tap Save.",
+      "caption": "Vegetarian · Needs a seat near the exit"
+    },
+    {
+      "id": "rsvp",
+      "say": "Every RSVP form now starts with them. On the awards dinner, tap RSVP Now: both boxes are filled in.",
+      "caption": "Every RSVP starts with them"
+    },
+    {
+      "id": "change",
+      "say": "Pick Not Going, and the boxes go away, so nothing is sent. Choose Maybe, and change a box for this event.",
+      "caption": "Not Going sends nothing"
+    },
+    {
+      "id": "submit",
+      "say": "Then tap the Submit RSVP button. Whatever you send with Going or Maybe becomes your saved value.",
+      "caption": "Going or Maybe → saved"
+    },
+    {
+      "id": "profile",
+      "say": "Back on Event Needs, the new text is already there.",
+      "caption": "Saved for next time"
+    }
+  ]
+}

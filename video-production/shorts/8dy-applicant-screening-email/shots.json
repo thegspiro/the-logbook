@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DY",
+  "title": "Directions for an Applicant's Physical",
+  "callout": "Records → Add Record → Prospect",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "An applicant can't sign in, but they still need directions to their physical. On the Records tab, tap Add Record.",
+      "caption": "Medical Screening → Records → Add Record"
+    },
+    {
+      "id": "prospect",
+      "say": "Choose Prospect, and pick the applicant. Then link the Annual Physical.",
+      "caption": "Record is for: Prospect"
+    },
+    {
+      "id": "date",
+      "say": "Leave the status on Scheduled. Set a date, today or later, and the appointment time.",
+      "caption": "Scheduled, today or later"
+    },
+    {
+      "id": "save",
+      "say": "Email the applicant a confirmation is ticked. Tap the Add Record button.",
+      "caption": "Email the applicant a confirmation"
+    },
+    {
+      "id": "email",
+      "say": "The applicant gets the Medical Screening Scheduled email. It names the screening, the date and the office, but never a result, a status or a note.",
+      "caption": "Never a result, a status or a note"
+    },
+    {
+      "id": "link",
+      "say": "Tap Open the Information Page. It opens the applicant's own private copy of the Physicals page.",
+      "caption": "Their own private Physicals page"
+    },
+    {
+      "id": "page",
+      "say": "The same office, instructions and forms, with nothing to edit. The link stops working if they leave the pipeline.",
+      "caption": "Ends when they leave the pipeline"
+    }
+  ]
+}

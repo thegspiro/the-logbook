@@ -337,10 +337,15 @@ only, so they look the same on a black-only ribbon as on a colour one.
 
 ### Managing NFC ID Cards for the Department _(2026-10-25)_
 
-If your department issues NFC ID cards, **Members → Member ID Cards**
-(`/members/admin/id-cards`) is the one page for all of them. It needs the
-**Manage ID cards** permission alone, so a card clerk who cannot edit the
-roster can still use it. When NFC ID cards are off, the page says so at the
+<!-- video: 8ey-managing-id-cards-vertical.mp4 -->
+<!-- /video -->
+
+If your department issues NFC ID cards, **ID Cards** under **Members** in the
+Administration menu (`/members/admin/id-cards`, also the **Member ID cards**
+button on Members Administration) is the one page for all of them. It needs
+the **Manage ID cards** permission alone, so a card clerk who cannot edit the
+roster can still use it, and finds it in the menu _(2026-12-19: before this
+the menu entry was hidden from a clerk with no other members permission)_. When NFC ID cards are off, the page says so at the
 top and tells you where to turn them on.
 
 | Tab          | What it is for                                                                                                                                                                                   |
@@ -350,8 +355,9 @@ top and tells you where to turn them on.
 | **Tap log**  | Every tap at a station or room kiosk, including refusals. Filter it, page through it, or download it as a CSV. A card the system does not know is kept only as an unreadable hash.               |
 | **Settings** | How long taps are kept. The default is 24 months; you can choose 3 to 84. Older taps are deleted each night.                                                                                     |
 
-When a member moves to a status whose taps are already refused (for example
-retired or dropped), their active cards are suspended automatically and marked
+When a member moves to a status whose taps are already refused (inactive,
+suspended, dropped or archived — not retired or on leave, whose cards keep
+working), their active cards are suspended automatically and marked
 as suspended by the system. If the member returns, only those cards come back;
 a card an officer suspended or reported lost stays that way.
 
@@ -534,13 +540,19 @@ A supervisor is also emailed when a member of their crew asks for time off, and
 can approve or deny the request from Scheduling's requests list alongside the
 scheduling officers. See [Scheduling](./03-scheduling.md).
 
-**Reporting Lines** _(2026-12-16)_. Officers who can manage members can see
-the whole picture at **Administration > Members > Reporting Lines**
-(`/members/admin/reporting-lines`), also reached from **Reporting lines** on
-the Members admin page. It is drawn from each member's **Reports To** as of
+**Reporting Lines** _(2026-12-16)_
+
+<!-- video: 8ch-reporting-lines-vertical.mp4 -->
+<!-- /video -->
+
+Officers who can manage members can see the whole picture at
+**Administration > Members > Reporting Lines**
+(`/members/admin/reporting-lines`), also reached from the **Reporting lines** icon
+button (a small chart, beside the scanner icon under the title) on the Members
+admin page. It is drawn from each member's **Reports To** as of
 today, counting only current (Active or Probationary) members:
 
-- A line opening sentence: "As of (date): _N_ members report to someone, in
+- An opening sentence: "As of (date): _N_ members report to someone, in
   _M_ lines."
 - **Reporting lines** — each line starts at a member with nobody above them
   and at least one report, with their direct reports beneath them ("_n_
@@ -1647,16 +1659,24 @@ More detail is in
 
 #### Documents
 
+<!-- video: 8eh-applicant-documents-vertical.mp4 -->
+<!-- /video -->
+
 The **Documents** area is in the applicant's drawer, below Linked Events.
 
-- **Upload** opens the file picker.
+- **Upload** opens the file picker, and the file is filed as an
+  **Application**. The button is there only when the current stage names no
+  documents of its own _(2026-12-19)_.
 - Each file can be up to **50 MB**. Allowed types are PDF, Word (DOC or DOCX),
   JPEG, PNG, GIF and HEIC. A HEIC photo is kept as a JPEG named `.jpg`
   _(2026-12-09)_, and every photo is kept without the hidden details a phone
   records, such as where it was taken (GIF since 2026-12-09); see
   [Location in the Photos You Upload](./17-privacy-data-rights.md#location-in-the-photos-you-upload).
 - If the current stage needs certain documents, there is one button for each
-  one. A green tick shows that document is filed.
+  one instead, and the file is filed under that button's name. A green tick
+  shows that document has been filed **at this stage**. A document of the same
+  name filed at an earlier stage shows no tick and does not count towards this
+  one, so upload it again here _(2026-12-19)_.
 - Each file is listed with its type, its size and the date it arrived. Select
   its name to download it.
 - The bin icon removes a file filed by mistake. The Logbook asks you to confirm
@@ -1664,9 +1684,11 @@ The **Documents** area is in the applicant's drawer, below Linked Events.
 
 ![An applicant's documents — each with its type, size and upload date, and a link that downloads it](./images/01-31-applicant-documents.png)
 
-You can upload and remove documents only for **active** applicants. For a
-withdrawn or rejected applicant, the papers stay readable, because they are
-part of the record of the decision. But you can no longer change them.
+The drawer offers uploading and removing only for **active** applicants. For
+a withdrawn or rejected applicant, the papers stay readable, because they are
+part of the record of the decision, and the drawer no longer offers to change
+them _(2026-12-19: the server does not yet refuse such a change made outside
+the drawer)_.
 
 #### The Action Bar
 
@@ -2198,6 +2220,9 @@ A member gets a qualification in one of two ways:
 
 ### Entering Qualifications Directly
 
+<!-- video: 16-compliance-06-withdraw.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage member profiles (the **Manage
 member profiles** permission in Role Management), for any qualification.
 Officers who can manage training can enter only the qualifications your
@@ -2450,6 +2475,9 @@ station. See
 
 ### What a Suspension Blocks _(2026-12-16)_
 
+<!-- video: 8cd-suspension-blocks-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage members or the department's
 settings.
 
@@ -2683,21 +2711,28 @@ When you create a leave with **Training Requirements** ticked, The Logbook
 
 ### Leave reminders, the open-ended digest and leave requests _(2026-11-14)_
 
+<!-- video: 8fa-leave-reminders-vertical.mp4 -->
+<!-- /video -->
+
 Set in **Members Admin → Settings → Leave of Absence**
 (`/members/admin/settings/leave`), by officers who can manage member profiles.
 The **Waivers** page links to it. Every change is recorded in the audit log.
 
 **Before a leave ends.** Under **Remind the member this many days ahead**, the
-member is emailed that many days before their leave's end date (7 by default;
-0 sends none), saying when their
+member is emailed once their leave's end date is that many days away or fewer
+(7 by default; 0 sends none). A leave recorded, or moved, to end sooner than
+that is reminded on the next daily run, with fewer days' notice
+_(clarified 2026-12-20)_. The email says when their
 training requirements apply again under the department's **Months on leave**
 rule. With **Copy the officers who manage leave** on (the default), everyone
 who can record leave is emailed the same day. Each leave is reminded once;
 moving its end date earns a new reminder.
 
-**Open-ended leaves.** On the first run of each month, the officers who manage
-leave receive one email listing every leave with no end date that began six or
-more months ago, so none is forgotten. Nothing is sent when there are none.
+**Open-ended leaves.** Once a month, the officers who manage leave receive one
+email listing every leave with no end date that began six or
+more months ago, so none is forgotten. It goes out on the 1st, or on the first
+later day of the month that has such a leave; nothing is sent in a month with
+none _(clarified 2026-12-20)_.
 
 **Leave requests** (off until the department turns on **Members may ask for
 leave**):
@@ -3534,6 +3569,9 @@ lost or revoked stays as it is.
 
 ## Hours Board _(2026-12-16)_
 
+<!-- video: 8cy-hours-board-vertical.mp4 -->
+<!-- /video -->
+
 The Hours Board shows each member's hours and calls for the year, side by side.
 Departments use it to pick year-end awards: top responder, most training
 hours, and so on. It is **off until your department turns it on**.
@@ -3712,8 +3750,9 @@ History is an optional module, and it is off until an administrator turns it
 on in **Settings → Modules → Additional Modules**.
 
 Once it is on, select **History** in the menu. Its overview leads to
-**Past members**, **Photos and media**, **Documents**, **Articles**,
-**Stations** and **Honor Roll**. You need no permission to
+**Past members**, **Photos and media**, **Documents**, **Timeline**,
+**Events**, **Articles**, **Apparatus**, **Stations** and **Honor Roll**.
+You need no permission to
 read published records. Being a signed-in member of the department is
 enough.
 
@@ -4001,6 +4040,9 @@ also a record of its own; see [Stations](#stations-2026-12-07).
 
 ### Articles _(2026-11-23)_
 
+<!-- video: 8fq-articles-vertical.mp4 -->
+<!-- /video -->
+
 **Articles** holds the archive's written pieces: a station's history, a past
 chief's profile, the story of a fire. Every member reads the published ones;
 writing one needs `history.manage`.
@@ -4059,6 +4101,9 @@ Articles are not placed on the timeline or in **Today in history**.
 
 ### Stations _(2026-12-07)_
 
+<!-- video: 8ej-history-stations-vertical.mp4 -->
+<!-- /video -->
+
 **Stations** keeps the department's firehouses, past and present. Until now a
 station was only a name on a list, used by events and unit numbers. Each
 station is now a record with its own page. Every member reads the published
@@ -4071,9 +4116,10 @@ events and unit numbers keep their station, and its name still shows on them.
 But each one starts as a **Draft**, so members cannot open a station's page
 until the historian publishes it.
 
-**Finding a station.** Open **History → Stations**. Search by name, number or
-street (**Search** also finds a station by its earlier names). Narrow the
-list with **Open during** (a decade). The archive's keepers also have a
+**Finding a station.** Open **History → Stations**. Search by name, number,
+street, description or what the building is used for today (**Search** also
+finds a station by its earlier names). Narrow the list with **Open during**
+(a decade). The archive's keepers also have a
 **Publication** filter and see a **Retired** badge on retired stations.
 
 **To add a station** (needs `history.manage`):

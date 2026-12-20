@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EE",
+  "title": "Rate Last Year's Goals",
+  "callout": "Evaluation tool → Last review's goals",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Last year's goals sit on the Last review card, only to read. To rate them, add a Last review's goals item to the form.",
+      "caption": "Rate them with a Last review's goals item"
+    },
+    {
+      "id": "choices",
+      "say": "Each goal gets Met, Partly met, Not met, or No longer applies, with an optional comment.",
+      "caption": "Met · Partly met · Not met · No longer applies"
+    },
+    {
+      "id": "refused",
+      "say": "Leave a goal unrated, and Submit is refused: rate each of the last review's goals.",
+      "caption": "Every goal needs a result"
+    },
+    {
+      "id": "submit",
+      "say": "Rate the last one and submit, which saves your draft first. This time it goes through.",
+      "caption": "Submit saves, then submits"
+    },
+    {
+      "id": "readers",
+      "say": "Anyone who reads this evaluation sees them, even without access to last year's review. They print on the PDF, but count toward no grade.",
+      "caption": "On the record and the PDF, not in the grade"
+    },
+    {
+      "id": "none",
+      "say": "On a first review, or after one that set no goals, the item is marked Not asked on this review.",
+      "caption": "Not asked on this review"
+    }
+  ]
+}

@@ -977,7 +977,13 @@ class TrainingService:
         )
         is_met = graded.status == TrainingStatus.COMPLETED.value
         cert_expired = graded.status == "expired"
-        blocks_activity = cert_expired
+        # A certificate never recorded is not expired to the grader, but the
+        # card warns about it just as it does a lapsed one ("No certification
+        # on file").
+        blocks_activity = cert_expired or (
+            req_type == RequirementType.CERTIFICATION.value
+            and graded.status == "not_started"
+        )
         # Not graded is the grader's decision too (no session held yet), and
         # so is excused (every session or month excused, owner decision
         # 2026-12-01): this card works out neither for itself.

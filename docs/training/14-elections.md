@@ -101,14 +101,18 @@ two pages are for managers only. To reach **Election Settings**, select
 
 ### An election's page: the header, the Overview and the sections _(2026-11-15)_
 
+<!-- video: 8fd-an-elections-page-vertical.mp4 -->
+<!-- /video -->
+
 On a tablet or computer, every election's page opens with a **header** that
 shows:
 
-- the **stages** — Draft, Nominations, Voting Open, Closed — with the current
-  one marked;
+- the **stages** — Draft, Voting Open, Closed — with the current one marked
+  (**Nominations** appears between Draft and Voting Open only while the
+  election is taking nominations);
 - when voting opens or closes, and the time left;
-- **Turnout**, when it is available (members do not see it while voting is
-  open);
+- **Turnout**, when it is available (while voting is open, members see it
+  only if the election shows results as votes come in);
 - the **Winner** rule (it is no longer repeated in the details card);
 - the button that moves the election to its next stage, beside the status
   badge: **Open Election**, **Close Nominations**, **Close Election**, or
@@ -116,8 +120,8 @@ shows:
 - for managers, links to the page's **sections**.
 
 The election's own address opens the **Overview**: the details card with
-every other control, the runoff chain, publishing, live turnout and the
-paper-ballot batches. Each section has its own address, ending in its name —
+every other control, the runoff chain, publishing, the **Live Turnout**
+button and, once any have been entered, the paper-ballot batches. Each section has its own address, ending in its name —
 for example `/elections/<id>/results` — so you can send a fellow officer, or
 the membership after the vote, a link straight to it. The browser's Back
 button steps back through the sections you opened. Old links ending in
@@ -146,6 +150,9 @@ managers land on the Overview, and members' Overview includes the results. A lin
 the **Results** section shows the results alone.
 
 ### On a phone, at the meeting _(2026-11-16)_
+
+<!-- video: 8dj-voting-on-a-phone-vertical.mp4 -->
+<!-- /video -->
 
 On a phone, the **Overview** for an officer who can manage elections is a
 dashboard for the meeting room. Setting an election up stays a tablet or
@@ -739,6 +746,9 @@ item either, until an officer sets their class.
 
 ### Voter Rules by Member Type _(2026-11-13)_
 
+<!-- video: 8eb-voter-rules-by-member-type-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage elections.
 
 Each election carries its own voter rules. They decide who gets a ballot, who
@@ -767,8 +777,18 @@ certain meeting types.
 - **Administrative and social members must meet two rows**: their status row
   and their class row. Before 2026-11-13 their class decided alone.
 - **A tier row not set yet** reads _"Not set yet, so these members are judged
-  by the (status) row"_. It follows the status the tier's **Counts as** names.
-  Change anything on it to give the tier its own rules.
+  by the (status) row"_. It follows the status the tier's **Counts as** names,
+  and since 2026-12-19 it shows that row's rules. Change anything on it to give
+  the tier its own rules, starting from those; before 2026-12-19 a first change
+  started from a blank row and could drop the status row's wait.
+- **May vote set to No** hides the rest of the row: a type that may not vote
+  has no waiting period or attendance to meet.
+- **Counted from** starts at **Joining the department** when you add a waiting
+  period.
+- **The election's own Eligibility section** _(2026-12-19)_ lists the same rows,
+  in the same order and with your tiers' names, as Election Settings. Before
+  that it listed only the types the election's rules already named, so a tier
+  added later had no row there and the "Not set yet" note never appeared.
 
 **Where they come from.** A new election copies the rules for its **Kind of
 vote** from
@@ -885,6 +905,9 @@ in the audit log.
   open election keeps its roll.
 
 #### What a member sees on their own profile _(2026-12-15)_
+
+<!-- video: 8cv-elections-on-your-profile-vertical.mp4 -->
+<!-- /video -->
 
 Every member sees an **Election eligibility** card on their own profile while
 the Elections module is on. Nobody sees it on someone else's profile. It
@@ -1797,6 +1820,9 @@ election, nothing links a vote to a member.
 <!-- video: 12o-tie-rule-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 12-elections-12-ties.mp4 -->
+<!-- /video -->
+
 Each election has a **tie rule**, set under **If the Top Candidates Tie** when
 you create it:
 
@@ -1854,8 +1880,9 @@ beside the notice that the results were not valid.
 **A tied motion fails** _(2026-12-16)_. Under **Declare all tied candidates
 winners**, an Approve or Deny item that ties (5 to 5, say) has no winner: the
 results read _"Tie for (item) — the motion fails; a tied question does not
-carry."_, the emailed report and certified PDF print **Motion failed**, and a
-membership vote marks the applicant not elected. The same goes for a motion
+carry."_, the emailed report prints **Motion failed**, the certified PDF prints
+a tie notice saying the motion fails, and a membership vote marks the applicant
+not elected. The same goes for a motion
 whose own bar is 50% or less, where Approve and Deny could both clear it on an
 even split. Candidate races still seat co-winners. Before, both Approve and
 Deny were marked winners, the report said **Motion passed** and the applicant
@@ -2286,6 +2313,9 @@ read-only, so the record of who was checked in can still be read.
 
 ### The Meeting Attendance page _(2026-11-13)_
 
+<!-- video: 8ef-meeting-attendance-page-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage elections.
 
 **Where to find it:** **Meeting Attendance** in the Elections pages row, or
@@ -2317,12 +2347,20 @@ the ballot send acts on. Select **Meetings** on a row to list the meetings
 behind the count, newest first: how each one counted (**Attended**,
 **Absent**, **Excused** or **On leave**), the check-in time, who recorded it,
 and where the record came from (**Entered on the meeting**, **Event
-check-in**, **Event RSVP**, **Waiver granted** or **Waiver request
-approved**). Records made before 2026-11-13 have no check-in time or
-recorder.
+check-in**, **Event RSVP**, **Waiver granted**, **Waiver request
+approved** or **Historical Data Import**). Records made before 2026-11-13 have
+no check-in time or recorder.
 
 Excused meetings and meetings during a leave of absence are not counted
 against a member, and meetings before a member joined are left out.
+
+- **Joined** means the start of the member's current period of membership:
+  a member who left and rejoined is counted from the rejoining.
+- **Excused** is a meeting with a waiver. A member who answered an event's
+  RSVP as not going, with no waiver, shows **Absent**.
+- **A waiver on a meeting the member attended** counts it as **Attended**.
+- **Not applicable** under **Attended** means no meeting in the period counts
+  for that member.
 
 _(2026-11-13)_ The **Voting** column on **Minutes → Attendance**, and its two
 voting tiles, now judge each member by the **Regular business meeting** rules

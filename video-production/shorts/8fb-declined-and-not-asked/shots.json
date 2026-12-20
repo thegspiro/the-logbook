@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FB",
+  "title": "Declined, but Not Excused",
+  "callout": "My Account → Notifications → Training and certification reminders",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You said Not going to a training session that counts, but you haven't asked to be excused.",
+      "caption": "Not going, and not excused"
+    },
+    {
+      "id": "bell",
+      "say": "So a day before requests close, a reminder arrives in the app.",
+      "caption": "A day before requests close"
+    },
+    {
+      "id": "email",
+      "say": "And by email, with the deadline, the waivers you have left, and an Ask to Be Excused button to the session's page.",
+      "caption": "Waiver Reminder"
+    },
+    {
+      "id": "once",
+      "say": "It comes once per session, and never if you change your answer, check in, or ask to be excused.",
+      "caption": "Once per session"
+    },
+    {
+      "id": "decline",
+      "say": "Declining another session, and you don't mean to ask? Untick Ask to be excused.",
+      "caption": "Untick Ask to be excused"
+    },
+    {
+      "id": "submit",
+      "say": "Tap Submit RSVP, and no reminder comes for that one.",
+      "caption": "No reminder for this one"
+    },
+    {
+      "id": "settings",
+      "say": "To stop the email, turn off Training and certification reminders under My Account, Notifications. The reminder in the app stays.",
+      "caption": "The app reminder stays"
+    }
+  ]
+}

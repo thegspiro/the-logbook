@@ -409,6 +409,24 @@ describe('SkillTemplateBuilderPage', () => {
       expect(screen.queryByLabelText(/when they see it/i)).not.toBeInTheDocument();
     });
 
+    // The read-only view must name the setting the way the builder's own
+    // dropdown does, or an officer cannot tell which choice they made.
+    it('names Assigned Members Only on the read-only view as the builder does', async () => {
+      mockRouteId = 'tpl-1';
+      currentMockTemplate = {
+        id: 'tpl-1',
+        name: 'Pump Operations',
+        visibility: 'assigned_only',
+        require_all_critical: true,
+        sections: [],
+        tags: [],
+      };
+
+      renderWithRouter(<SkillTemplateBuilderPage readOnly />);
+
+      expect(await screen.findByText('Assigned Members Only')).toBeInTheDocument();
+    });
+
     it('omits the position picker when the org has no positions to offer', () => {
       renderWithRouter(<SkillTemplateBuilderPage />);
 

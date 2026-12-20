@@ -714,7 +714,7 @@ waitlist"` over the function body returning nothing. Still pending the
 
 ### Findings
 
-#### EV-32 — MED (data exposure, HIPAA-adjacent, cross-referenced to an owner decision) — the broadened-visibility decision for RSVP dietary/accessibility answers reasoned about encryption that applies to the wrong column — FLAGGED, not fixed
+#### EV-32 — MED (data exposure, HIPAA-adjacent, cross-referenced to an owner decision) — the broadened-visibility decision for RSVP dietary/accessibility answers reasoned about encryption that applies to the wrong column — FIXED 2026-12-18
 
 **FIXED 2026-12-18, outside the rotation (owner decision 2026-12-14: encrypt
 them).** Both columns are now `EncryptedText`. Migration `447f2eb8d66f` widens

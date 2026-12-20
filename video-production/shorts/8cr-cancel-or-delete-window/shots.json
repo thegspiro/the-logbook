@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CR",
+  "title": "Cancel a Store Window, or Delete It",
+  "callout": "Department Store → Order Windows",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Calling off a store order window? The button you get depends on whether the window ever took an order.",
+      "caption": "Cancel window, or Delete"
+    },
+    {
+      "id": "delete",
+      "say": "Spring hats never took one, so it shows Delete. Tap it, then Delete window, and it is gone for good.",
+      "caption": "No orders → Delete"
+    },
+    {
+      "id": "cancel",
+      "say": "Winter hoodies has orders, so it shows Cancel window instead. That stays true even when every order was already cancelled.",
+      "caption": "Has taken orders → Cancel window"
+    },
+    {
+      "id": "money",
+      "say": "If an open order has a payment recorded, or a payment report waiting, nothing is cancelled. Refund or settle those first.",
+      "caption": "Money recorded? Refund or settle first"
+    },
+    {
+      "id": "confirm",
+      "say": "Then choose Cancel window. Every open order is cancelled, and each member is emailed. Fulfilled orders stay as they are.",
+      "caption": "Open orders cancelled, members emailed"
+    },
+    {
+      "id": "closed",
+      "say": "The window now reads Cancelled, and it can't be reopened.",
+      "caption": "Cancelled — can't be reopened"
+    },
+    {
+      "id": "member",
+      "say": "On My Orders, the member finds the order under Settled orders, marked cancelled, with no balance due.",
+      "caption": "My Orders → Settled orders"
+    }
+  ]
+}

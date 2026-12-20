@@ -38,7 +38,7 @@ const settings = (overrides: Partial<HistoryPublicSettings> = {}): HistoryPublic
   widget_token_created_at: null,
   portal_enabled: true,
   portal_has_key: true,
-  widget_websites: ['https://www.example-fd.org'],
+  widget_websites: ['https://www.example.org'],
   ...overrides,
 });
 
@@ -79,6 +79,14 @@ describe('PublicWebsiteSettings', () => {
     expect(await screen.findByText(/no active API key/)).toBeInTheDocument();
     expect(screen.getByText(/has not listed its website yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Organization Settings/ })).toHaveAttribute('href', '/settings?tab=forms');
+  });
+
+  it('does not say the built-in website needs the portal', async () => {
+    mockGet.mockResolvedValue(settings({ portal_enabled: false }));
+    renderWithRouter(<PublicWebsiteSettings />);
+    const note = await screen.findByRole('note');
+    expect(note).toHaveTextContent(/Your department’s own website does not use the portal/);
+    expect(note).not.toHaveTextContent(/no website can reach History/);
   });
 
   it('builds an iframe that names only the widget link', () => {

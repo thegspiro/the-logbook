@@ -114,6 +114,23 @@ describe('StoreOrdersTab payment handling', () => {
     expect(screen.queryByRole('button', { name: /^Mark ORD-\S+ paid$/ })).not.toBeInTheDocument();
   });
 
+  // The order dialog and My Orders both read a cancelled order's balance as
+  // owed by nobody; the list said "$45.00 due" beside the Cancelled badge.
+  it('does not show a balance due on a cancelled order', async () => {
+    mockGetOrders.mockResolvedValue({
+      items: [order({ status: 'cancelled' }), order({ id: 'o2', orderNumber: 'ORD-2026-0002' })],
+      total: 2,
+      page: 1,
+      pageSize: 25,
+    });
+    renderTab();
+    await screen.findByText(/ORD-2026-0001/);
+
+    const due = screen.getAllByText(/\$45\.00 due/);
+    expect(due).toHaveLength(1);
+    expect(due[0]?.previousElementSibling?.textContent).toMatch(/ORD-2026-0002/);
+  });
+
   it('bulk-marks the selection paid with a reference', async () => {
     const user = userEvent.setup();
     mockBulkMarkPaid.mockResolvedValue({ updated: 1, skipped: 0 });

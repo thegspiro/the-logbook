@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CE",
+  "title": "Only Cleared Members in the Firefighter Seat",
+  "callout": "Scheduling Settings → General → Medical clearance",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Some seats should go only to members who are cleared for duty. In Scheduling Settings, General, find the Medical clearance card.",
+      "caption": "Settings → General → Medical clearance"
+    },
+    {
+      "id": "enforce",
+      "say": "Enforcement starts at Off. Warn lets anyone take the seat. Choose Block, so a member who is not cleared cannot.",
+      "caption": "Enforcement: Block"
+    },
+    {
+      "id": "seats",
+      "say": "With no seat ticked, nobody is checked yet. Under Seats that need clearance, tick Firefighter.",
+      "caption": "Tick the seats that need clearance"
+    },
+    {
+      "id": "save",
+      "say": "Scroll down and tap the Save Settings button.",
+      "caption": "Save Settings"
+    },
+    {
+      "id": "assign",
+      "say": "On a shift, an officer assigns a member who is not cleared to the Firefighter seat.",
+      "caption": "Assign someone as Firefighter"
+    },
+    {
+      "id": "override",
+      "say": "The seat is refused. A scheduling manager can seat them anyway, with a reason.",
+      "caption": "Seat by officer override?"
+    },
+    {
+      "id": "reason",
+      "say": "Type the reason and tap Assign anyway. It goes to the audit log only, never on the notes the crew reads.",
+      "caption": "The reason goes to the audit log only"
+    }
+  ]
+}

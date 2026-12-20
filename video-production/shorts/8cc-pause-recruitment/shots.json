@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CC",
+  "title": "Pause Recruitment Without Losing Applicants",
+  "callout": "Pipeline Settings → Pause Recruitment",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Not taking new members for a while? Pause recruitment instead of taking your form down. In Pipeline Settings, find the Pause Recruitment card.",
+      "caption": "Pipeline Settings → Pause Recruitment"
+    },
+    {
+      "id": "choose",
+      "say": "Choose what happens to new applications: keep them on file, or close the application form. We'll close it.",
+      "caption": "Close the application form"
+    },
+    {
+      "id": "hold",
+      "say": "Tick the box to put the three applicants already in progress on hold too. They can't be moved, and get no reminders.",
+      "caption": "Applicants in progress go on hold"
+    },
+    {
+      "id": "message",
+      "say": "Type the message the form will show. Then tap the Pause Recruitment button, and confirm.",
+      "caption": "Message on the application form"
+    },
+    {
+      "id": "form",
+      "say": "Now the application form says applications are closed for now, and shows your message.",
+      "caption": "Applications are closed for now"
+    },
+    {
+      "id": "reopen",
+      "say": "To resume, tap the Re-open Recruitment button. Everyone on hold goes back to active, and gets an email.",
+      "caption": "Re-open Recruitment",
+      "speak": "To resume, tap the reopen recruitment button. Everyone on hold goes back to active, and gets an email."
+    }
+  ]
+}

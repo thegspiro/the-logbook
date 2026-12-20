@@ -47,12 +47,14 @@ interface AdministrationSectionOptions {
 // Check-In Station row exists: that row is built only when the department has
 // connected NFC ID cards, and opening the section for a holder with nothing
 // inside it is an empty heading rather than a way to their page.
+// members.manage_id_cards likewise: the ID Cards row is built under the same
+// condition, and its route admits the card grant alone.
 export const canOpenAdministrationSection = (
   checkPermission: (permission: string) => boolean,
   { checkInStationOn = false, integrationsOn = false }: AdministrationSectionOptions = {}
 ): boolean =>
   checkPermission('users.view') ||
-  (checkInStationOn && checkPermission('members.check_in')) ||
+  (checkInStationOn && (checkPermission('members.check_in') || checkPermission('members.manage_id_cards'))) ||
   (integrationsOn && INTEGRATIONS_ENTRY_PERMISSIONS.some(checkPermission)) ||
   hasAdministrationAccess(checkPermission);
 

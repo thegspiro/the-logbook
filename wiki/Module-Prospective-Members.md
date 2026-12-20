@@ -247,6 +247,9 @@ still names is kept, which the old direct unlink did not check. No migration:
 
 ### Pausing recruitment
 
+<!-- video: 8cc-pause-recruitment-vertical.mp4 -->
+<!-- /video -->
+
 **Pipeline Settings → Pause Recruitment** stops one pipeline taking applicants
 for a while. You choose, each time:
 
@@ -318,6 +321,9 @@ way is purged after that setting's grace period like any other.
 ### Day to day
 
 <!-- video: 8bv-checklist-advance-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8eh-applicant-documents-vertical.mp4 -->
 <!-- /video -->
 
 The page has **Active Pipeline**, **Inactive Applications**, **Rejected**,

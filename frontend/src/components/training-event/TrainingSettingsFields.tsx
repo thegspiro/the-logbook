@@ -79,7 +79,7 @@ export const TrainingSettingsFields: React.FC<TrainingSettingsFieldsProps> = ({
       onChange={(checked) => onChange({ require_completion_confirmation: checked })}
       disabled={disabled}
       title="Require sign-off"
-      description="Records stay pending until the instructor or a training officer approves them."
+      description="Records stay pending until a training officer approves them."
     />
     {value.require_completion_confirmation && (
       <div className="border-l-2 border-red-500/30 pl-4 md:w-1/2">
@@ -88,7 +88,7 @@ export const TrainingSettingsFields: React.FC<TrainingSettingsFieldsProps> = ({
           label="Approval deadline (days)"
           required
           error={errors.approval_deadline_days}
-          hint="Days the instructor or a training officer has to approve completions once attendance is finalized."
+          hint="Days a training officer has to approve completions once attendance is finalized."
         >
           {(field) => (
             <input

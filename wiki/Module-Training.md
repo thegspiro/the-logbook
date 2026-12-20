@@ -16,6 +16,24 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 <!-- video: 16-training-05-workflow.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ci-waiver-report-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ep-asking-for-more-information-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8er-undecided-requests-close-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8et-requests-from-the-chief-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8fb-declined-and-not-asked-vertical.mp4 -->
+<!-- /video -->
+
 - **Training Requirements** — Hours, courses, certifications, shifts, calls,
   skills evaluations, checklists, and knowledge tests with annual, biannual,
   quarterly, monthly or one-time frequencies (plus rolling, certification-period
@@ -116,8 +134,19 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   one training session that counts toward their attendance requirement
   (**Request to be excused** on the event page; **My Training > My Waiver
   Requests**). Policy at **Training Administration > Settings & Data > Session
-  Waivers**; deciders use **Training Administration > Records > Waiver Requests** or
-  `/attendance-waivers/{id}`, which never decides on load. Optional supporting
+  Waivers**; deciders use **Training > Waiver Requests** (`/attendance-waivers`,
+  shown only to members who decide), **Training Administration > Records >
+  Waiver Requests**, or `/attendance-waivers/{id}`, which never decides on load. A decider can
+  **Ask for more information** instead (`POST /training/waivers/requests/{id}/request-info`,
+  one open question at a time); the request stays pending with a **Waiting on
+  member** badge, the member answers under My Waiver Requests
+  (`.../respond`), and deciding closes an open question _(2026-11-13)_.
+  Training officers
+  (`training.manage`) see every request, its status and who decided it,
+  latest session first, at **Training Administration > Records > Waiver
+  Report**, filtered by session dates and status, with **Export CSV**; neither
+  the page nor the file carries the reason or category, and each page viewed
+  and each export is audited _(2026-12-15)_. Optional supporting
   documents, emails at each step, a seven-day expiry. Answering Not going to
   a session the member could ask about adds an **Ask to be excused** section
   to the RSVP form, ticked by default, so one **Submit RSVP** saves the
@@ -216,6 +245,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 ## Training Requirements
 
 <!-- video: 05-officer-04-programs.mp4 -->
+
+> **Video:** [Training Programs and Requirements](https://www.youtube.com/watch?v=PAQM-Ibk_Gk)
+
 <!-- /video -->
 
 ### Session attendance and the Chief's override
@@ -363,6 +395,9 @@ checklist and knowledge test) is limited to legacy records
 [Compliance](Module-Compliance#one-definition-of-who-is-graded-and-how-2026-10-05).
 
 ### Course Links: records that name no course _(2026-11-16, #4345)_
+
+<!-- video: 8ff-course-links-vertical.mp4 -->
+<!-- /video -->
 
 Compliance credits a course or certification requirement only through a
 record's `course_id`. Records with a free-text name, and imported records whose
@@ -525,6 +560,9 @@ forecast print N/A where a requirement does not apply.
 
 ### Attachments
 
+<!-- video: 8es-removing-an-attachment-vertical.mp4 -->
+<!-- /video -->
+
 `POST /training/records/{id}/attachments` stores the uploaded file (≤25MB; PDF,
 JPEG, PNG, GIF, WEBP, HEIC converted to JPEG, DOC or DOCX, detected by magic
 bytes and malware-scanned)
@@ -546,6 +584,9 @@ server-computed `can_remove`; see
 ---
 
 ## Training Sessions & Attendance Credit
+
+<!-- video: 05-officer-06-sign-off.mp4 -->
+<!-- /video -->
 
 <!-- video: 16-training-01-events.mp4 -->
 <!-- /video -->
@@ -1660,8 +1701,12 @@ as a printable grid:
 
 ### Members on leave
 
+<!-- video: 8fi-months-on-leave-vertical.mp4 -->
+<!-- /video -->
+
 Only the **quantitative** requirements bend for leave: a waiver lowers that
-requirement's own numeric target for hours, shifts and calls. A course,
+requirement's own numeric target for hours, shifts and calls, and for
+evaluated shifts, calls, transports and refusals. A course,
 certification or knowledge test is unchanged by leave, and the member's
 requirement _count_ never moves. No print page shows the leave period, the
 waived months or the adjusted target — the sheet reports the outcome, not the
@@ -1793,6 +1838,12 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
 ---
 
 ## Training, compliance and waivers, 2026-11-23
+
+<!-- video: 8cg-excuse-whole-series-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ex-copying-decisions-to-positions-vertical.mp4 -->
+<!-- /video -->
 
 Officer guide: [Training & Certification](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md).
 
@@ -2179,6 +2230,9 @@ revision `561a3e9f4165`, joining two heads that both landed that day.
 
 ## Compliance, member files and templates, 2026-11-20 – 21
 
+<!-- video: 8fm-reading-a-requirement-card-vertical.mp4 -->
+<!-- /video -->
+
 **Monthly average on hours requirements** (#4454, owner decision 2026-11-20).
 `training_compliance.monthly_pace` is the one definition: `average` is the
 hours in the months nothing excused over the number of those months (hours
@@ -2412,6 +2466,9 @@ heat map (`GET /training/competency/department`) and the per-position
 ---
 
 ## Permissions
+
+<!-- video: 8ev-finding-the-requests-you-decide-vertical.mp4 -->
+<!-- /video -->
 
 | Permission                | Scope                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

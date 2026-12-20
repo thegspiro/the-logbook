@@ -363,7 +363,7 @@ export const EventDetailPage: React.FC = () => {
     eventId,
     timezone: tz,
     officialStartTime: event?.actual_start_time ?? event?.start_datetime,
-    officialEndTime: event?.actual_end_time ?? event?.end_datetime,
+    scheduledEndTime: event?.end_datetime,
     onSuccess: async () => {
       await fetchRSVPs();
       await fetchStats();
@@ -746,7 +746,11 @@ export const EventDetailPage: React.FC = () => {
 
       setShowPostponeModal(false);
       toast.success('Event postponed');
+      // A postponement clears every check-in on the server, so the roster and
+      // the summary are stale as well as the event's times.
       await fetchEvent();
+      await fetchRSVPs();
+      await fetchStats();
     } catch (err) {
       setSubmitError(getErrorDetail(err) || 'Failed to postpone event');
     } finally {
@@ -1235,6 +1239,7 @@ export const EventDetailPage: React.FC = () => {
         message: `The export lists the dietary restrictions and accessibility needs attendees shared. ${SHARED_REQUEST_NOTE}`,
         confirmLabel: 'Export',
         cancelLabel: 'Don\u2019t export',
+        variant: 'warning',
       });
       if (!confirmed) return;
     }
@@ -2484,6 +2489,7 @@ export const EventDetailPage: React.FC = () => {
             onOverrideCheckInChange={override.setOverrideCheckIn}
             overrideCheckOut={override.overrideCheckOut}
             onOverrideCheckOutChange={override.setOverrideCheckOut}
+            suggestedCheckOut={override.suggestedCheckOut}
             submitting={override.submitting}
             submitError={override.submitError}
             onSubmit={(e) => {

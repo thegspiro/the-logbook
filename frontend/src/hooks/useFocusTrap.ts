@@ -58,10 +58,22 @@ export function firstControlIn(container: HTMLElement): HTMLElement {
  * and every confirmation on the one control that decides nothing.
  *
  * @param isActive - Whether the focus trap should be active
+ * @param options.shouldRestoreFocus - Asked as the trap closes. Returning false
+ *   leaves focus off the opener: a menu closed by choosing a page has nothing
+ *   to return to, and focus on its opener kept RouteAnnouncer from moving a
+ *   screen reader to the new page's content. Focus still inside the closed
+ *   container is released to <body> so that move can happen.
  * @returns ref - React ref to attach to the container element
  */
-export function useFocusTrap<T extends HTMLElement>(isActive: boolean) {
+export function useFocusTrap<T extends HTMLElement>(
+  isActive: boolean,
+  options?: { shouldRestoreFocus?: () => boolean }
+) {
   const containerRef = useRef<T>(null);
+  const shouldRestoreFocus = useRef(options?.shouldRestoreFocus);
+  useEffect(() => {
+    shouldRestoreFocus.current = options?.shouldRestoreFocus;
+  });
   const previousActiveElement = useRef<HTMLElement | null>(null);
   const fallbackElement = useRef<HTMLElement | null>(null);
   const wasActive = useRef(false);
@@ -171,6 +183,11 @@ export function useFocusTrap<T extends HTMLElement>(isActive: boolean) {
         if (running.current) return;
         // A dialog that opened as this one closed already holds focus.
         if (activeTraps.some((other) => other.container.contains(document.activeElement))) return;
+        if (shouldRestoreFocus.current?.() === false) {
+          const active = document.activeElement;
+          if (active instanceof HTMLElement && container.contains(active)) active.blur();
+          return;
+        }
         const target = [trap.opener, trap.fallback].find((element) => element?.isConnected);
         target?.focus();
       });

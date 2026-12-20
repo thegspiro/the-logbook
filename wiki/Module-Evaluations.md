@@ -87,6 +87,9 @@ drafting rather than during it.
 <!-- video: 16-training-04-evaluations.mp4 -->
 <!-- /video -->
 
+<!-- video: 8fo-grading-by-section-vertical.mp4 -->
+<!-- /video -->
+
 **Evaluations → Templates & periods → New template.** Choose:
 
 ![The New evaluation template dialog with the Annual Member Evaluation starter chosen, filling in the name, kind and who it applies to](images/evaluations-new-template.png)
@@ -440,6 +443,9 @@ before then it discarded them and saved nothing.
 
 ## Completing an evaluation
 
+<!-- video: 8do-setting-goals-vertical.mp4 -->
+<!-- /video -->
+
 - **The member** fills in the self-evaluation and submits it. The evaluator
   never sees it before it is submitted. If the member misses the deadline and
   the form allows it, the evaluator may go on without it; the record shows it
@@ -471,19 +477,26 @@ before then it discarded them and saved nothing.
 
 ## Self-evaluation beside the evaluation
 
+<!-- video: 8ed-self-evaluation-beside-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-22)_ Once the member has submitted their self-evaluation, the
 evaluation page shows a **Self-evaluation beside the evaluation** card: each
-rated item the member answered, with **Self:** and **Evaluator:** ratings side
+rated item in the self-evaluation, answered or not, with **Self:** and **Evaluator:** ratings side
 by side, and **Far apart** on items two or more levels apart on a scale or
 opposite on meets / does not meet — the points to raise when the review is
-discussed. **Show only those** hides the rest. Unrated and not-applicable
+discussed. **Show only those**, shown only while an item is far apart, hides
+the rest, and stops filtering once nothing is (2026-12-19). Unrated and not-applicable
 items are never marked. For the evaluator it follows their ratings as they
 change them, before saving. It is drawn from the two parts the page already
-shows, so it reveals nothing new: the evaluator sees it once the
-self-evaluation is submitted, the member once the evaluator's ratings are
+shows, so it reveals nothing new: anyone but the member who reads the
+contents sees it once the self-evaluation is submitted, the member once the evaluator's ratings are
 released to them. It is not on the PDF, which carries both parts in full.
 
 ## Naming who takes a step
+
+<!-- video: 8dw-naming-who-takes-a-step-vertical.mp4 -->
+<!-- /video -->
 
 _(2026-11-16)_ Refusing the evaluator at calibration and approval would stall
 an evaluation where the evaluator is the only holder of the step's position —
@@ -511,6 +524,9 @@ On upgrade, an evaluation already waiting on an approval whose only position
 holder is its evaluator stays open until a manager names someone.
 
 ## Handing over open work
+
+<!-- video: 8dr-hand-over-open-work-vertical.mp4 -->
+<!-- /video -->
 
 _(2026-11-21)_ When an evaluator or approver leaves or changes role, an
 `evaluations.manage` holder moves everything they still have open in one
@@ -557,6 +573,9 @@ review. It is not printed on the PDF.
 
 ## Rating last year's goals
 
+<!-- video: 8ee-rating-last-years-goals-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-21)_ A **Last review's goals** item turns the card's goals into a
 rated part of the record. When the evaluation is drafted, the goals set in the
 previous review (the one the card shows) are copied into it, and copied again
@@ -588,6 +607,9 @@ Your own evaluation is left out of the list and the export.
 
 ### Grades by evaluator
 
+<!-- video: 8dn-grades-by-evaluator-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-23)_ At the foot of the **Period results** card, **Grades by
 evaluator** counts the period's finalized reviews at each of the five grades
 (Unsatisfactory to Outstanding): one line for the **Whole department**, then
@@ -602,6 +624,9 @@ itself (owner decision 2026-11-22). Needs `evaluations.view_all`
 
 ### Signed PDFs for a period
 
+<!-- video: 8dz-period-signed-pdfs-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-11-22)_ Beside **Export CSV**, **Download signed PDFs** downloads
 `evaluation-pdfs.zip` with the signed PDF of every finalized evaluation in the
 period — the copy as signed, without any later member response. It needs
@@ -615,6 +640,9 @@ If the button is greyed out, set **Show** to **All**: it counts the finalized
 evaluations the list is showing, though the zip itself ignores that filter.
 
 ## Review history
+
+<!-- video: 8du-review-history-vertical.mp4 -->
+<!-- /video -->
 
 _(2026-11-23)_ For an `evaluations.view_all` holder, the evaluation page shows
 a **Review history** card below **Last review**: every other finalized review

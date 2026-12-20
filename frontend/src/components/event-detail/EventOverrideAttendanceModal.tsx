@@ -15,6 +15,8 @@ interface EventOverrideAttendanceModalProps {
   onOverrideCheckInChange: (value: string) => void;
   overrideCheckOut: string;
   onOverrideCheckOutChange: (value: string) => void;
+  /** The scheduled end, when the member has no check-out; null otherwise. */
+  suggestedCheckOut: string | null;
   submitting: boolean;
   submitError: string | null;
   onSubmit: (e: React.FormEvent) => void;
@@ -28,6 +30,7 @@ const EventOverrideAttendanceModal: React.FC<EventOverrideAttendanceModalProps> 
   onOverrideCheckInChange,
   overrideCheckOut,
   onOverrideCheckOutChange,
+  suggestedCheckOut,
   submitting,
   submitError,
   onSubmit,
@@ -81,6 +84,7 @@ const EventOverrideAttendanceModal: React.FC<EventOverrideAttendanceModalProps> 
             id="override_check_in"
             value={overrideCheckIn}
             onChange={(val) => onOverrideCheckInChange(val)}
+            timeLabel="Check-in time"
             className="form-input mt-1 shadow-xs sm:text-sm"
           />
         </div>
@@ -93,8 +97,30 @@ const EventOverrideAttendanceModal: React.FC<EventOverrideAttendanceModalProps> 
             id="override_check_out"
             value={overrideCheckOut}
             onChange={(val) => onOverrideCheckOutChange(val)}
+            timeLabel="Check-out time"
+            // A time picked before a date lands on the check-in's day, not the
+            // scheduled end's: on an overnight event a pre-midnight departure
+            // otherwise read as the next evening. An after-midnight one then
+            // lands before the check-in, which the save refuses by name.
+            defaultDate={overrideCheckIn.split('T')[0] || undefined}
             className="form-input mt-1 shadow-xs sm:text-sm"
           />
+          {!overrideCheckOut && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-theme-text-muted text-sm">
+                No check-out recorded. Left empty, they are credited until the event ends.
+              </p>
+              {suggestedCheckOut && (
+                <button
+                  type="button"
+                  onClick={() => onOverrideCheckOutChange(suggestedCheckOut)}
+                  className="touch:min-h-11 text-sm font-medium text-blue-700 underline dark:text-blue-300"
+                >
+                  Use the scheduled end
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {overrideCheckIn && overrideCheckOut && (

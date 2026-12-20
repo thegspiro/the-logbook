@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DP",
+  "title": "Volunteer for an Outreach Event",
+  "callout": "Events → Volunteers needed → Sign up",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The spring open house still needs help. On the Events page, its card says Volunteers needed, three open.",
+      "caption": "Volunteers needed · 3 open"
+    },
+    {
+      "id": "open",
+      "say": "Now tap the card, and the event opens at its Volunteer staffing card.",
+      "caption": "Event → Volunteer staffing"
+    },
+    {
+      "id": "seats",
+      "say": "Each row is one seat, named by its job. Here a tour guide, an educator and a greeter are still open. The greeter is optional.",
+      "caption": "One row per seat, named by its job"
+    },
+    {
+      "id": "signup",
+      "say": "Pick the job you want, and tap the Sign up button on its row.",
+      "caption": "Educator → Sign up"
+    },
+    {
+      "id": "signed",
+      "say": "Your name takes the seat. Below the seats, it says you are signed up as Educator, and you can give the spot up here or from My Shifts.",
+      "caption": "Signed up as Educator"
+    },
+    {
+      "id": "back",
+      "say": "Back on the Events page, the badge now counts just two seats open.",
+      "caption": "Volunteers needed · 2 open"
+    }
+  ]
+}

@@ -305,7 +305,10 @@ implementation detail.
 
 ### Adding a passkey
 
-1. Navigate to **My Account → Security → Passkeys** and choose **Add a passkey**
+<!-- video: 8ez-using-a-passkey-vertical.mp4 -->
+<!-- /video -->
+
+1. Navigate to **My Account → Security**, and under **Passkeys** choose **Add a passkey**
 2. Name it, choose **Create passkey**, and confirm on the device
 3. If it is your first second factor, **save the recovery codes** shown once
 

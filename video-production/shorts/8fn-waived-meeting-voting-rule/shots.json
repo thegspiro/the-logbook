@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FN",
+  "title": "A Waived Meeting and the Voting Rule",
+  "callout": "Your profile → Election eligibility",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Excused from a business meeting? Here is how it counts when voting needs six of your last twelve meetings.",
+      "caption": "A waived meeting and the voting rule"
+    },
+    {
+      "id": "shorten",
+      "say": "A waived meeting does not pull in an older one. It shortens the look-back instead, so six of twelve becomes six of the rest.",
+      "caption": "Waived: the look-back shortens"
+    },
+    {
+      "id": "counted",
+      "say": "Here, three of the last twelve were waived, so nine are counted. This member attended eight, and six are required.",
+      "caption": "8 of 9 counted, 6 required"
+    },
+    {
+      "id": "attended",
+      "say": "They came to one waived meeting anyway. That one counts as attended.",
+      "caption": "Came anyway? Counts as attended"
+    },
+    {
+      "id": "cap",
+      "say": "The bylaws rule asks for ten of twelve. Only nine are left, so all nine are needed, and eight is not enough.",
+      "caption": "10 of 12, only 9 left: all 9 needed"
+    },
+    {
+      "id": "leave",
+      "say": "A leave of absence is different. A meeting during a leave is left out, and the look-back reaches one meeting further back.",
+      "caption": "Leave: reaches back one more"
+    },
+    {
+      "id": "note",
+      "say": "Waived means an approved request to be excused, or a waiver the secretary records. Questions? Reach out to the secretary.",
+      "caption": "Waived: approved or recorded by the secretary"
+    }
+  ]
+}

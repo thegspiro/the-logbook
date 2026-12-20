@@ -73,10 +73,10 @@ export const EventNeedsSettings: React.FC = () => {
         <div className="alert-info mb-6 text-sm" role="note">
           <p className="text-theme-alert-info-title font-medium">Shared with the people running an event</p>
           <p className="text-theme-alert-info-text mt-1">
-            When you RSVP as going, what you enter here is shown to the people running that event, such as its organizer
-            and the department&apos;s event managers, so they can plan with it in mind. Dietary restrictions are shown
-            only for events that serve food. Both boxes are optional: leave one empty, or clear it on an RSVP, if you
-            would rather not share it.
+            When you RSVP as going or maybe, what you enter here is shown to the people running that event, such as its
+            organizer and the department&apos;s event managers, so they can plan with it in mind. Dietary restrictions
+            are shown only for events that serve food. Both boxes are optional: leave one empty, or clear it on an RSVP,
+            if you would rather not share it.
           </p>
           <p className="text-theme-alert-info-text mt-2">
             Saving here also updates your RSVPs to events that have not ended yet. An event stops showing what you

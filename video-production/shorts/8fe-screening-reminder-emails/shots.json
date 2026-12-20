@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FE",
+  "title": "When a Medical Screening Falls Due",
+  "callout": "Email Templates → Medical Screening Due Reminder",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Ninety, sixty, thirty and seven days before a medical screening falls due, the member is emailed.",
+      "caption": "90, 60, 30 and 7 days before it is due"
+    },
+    {
+      "id": "once",
+      "say": "Only the most urgent one reached goes out: twenty days ahead, just the thirty day email.",
+      "caption": "Only the most urgent one, once"
+    },
+    {
+      "id": "says",
+      "say": "It names the screening, the due date and the office. The subject names neither, and there is no text or bell notice.",
+      "caption": "Screening, due date, office. Email only"
+    },
+    {
+      "id": "template",
+      "say": "Its wording is in Email Templates, Training and Certifications: Medical Screening Due Reminder.",
+      "caption": "Email Templates → Training & Certifications"
+    },
+    {
+      "id": "who",
+      "say": "Only current members get it, for requirements they are graded on.",
+      "caption": "Current members only. No prospects"
+    },
+    {
+      "id": "off",
+      "say": "Switch it off, and the reminders skipped meanwhile are never sent later.",
+      "caption": "Off → skipped reminders are never sent later"
+    },
+    {
+      "id": "rule",
+      "say": "To stop them department wide, disable the Medical Screening Expiry rule. With no rule, they are on.",
+      "caption": "Notifications → Notification Rules"
+    },
+    {
+      "id": "member",
+      "say": "Members can mute them with Training and certification reminders.",
+      "caption": "My Account → Notifications"
+    }
+  ]
+}

@@ -158,6 +158,9 @@ async function mockTemplates(page: Page) {
     });
   });
   await page.route('**/api/v1/email-templates/*/backups', (route) => json(route, []));
+  // The Footers tab opens with the light/dark card. Unanswered, the
+  // catch-all's `{}` drew both choices unselected.
+  await page.route('**/api/v1/email-templates/appearance', (route) => json(route, { appearance: 'auto' }));
   await page.route(
     (url) => url.pathname === '/api/v1/email-templates',
     (route) => json(route, TEMPLATES)

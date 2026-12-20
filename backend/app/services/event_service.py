@@ -4915,6 +4915,27 @@ class EventService:
         )
         if check_in and check_out and check_out <= check_in:
             return None, "Override check-out time must be after check-in time"
+        # A corrected check-out left with only a tap to measure from is
+        # compared with the check-in crediting will use (the tap clamped to
+        # the start, pitfall #29): one at or before it would be stored and
+        # then credited as zero minutes by override_span's floor. Checked when
+        # this request sets the check-out or clears the corrected check-in
+        # beneath a stored one. Correcting only the check-in of a member who
+        # tapped in and out after the end leaves no check-out override, so
+        # there is nothing to compare.
+        times_touched = (
+            "override_check_out_at" in override_fields
+            or "override_check_in_at" in override_fields
+        )
+        if check_out and not check_in and times_touched:
+            tapped_in = self._credited_tap_check_in_time(event, rsvp)
+            check_out_utc = self._as_utc(check_out)
+            if (
+                tapped_in is not None
+                and check_out_utc is not None
+                and check_out_utc <= tapped_in
+            ):
+                return None, "Check-out must be after check-in"
 
         # A correction to one time stores no minutes: it is credited when read
         # (credited_minutes), from the corrected time and the member's other
@@ -6822,7 +6843,15 @@ class EventService:
         override = cls._as_utc(rsvp.override_check_in_at)
         if override:
             return override
+        return cls._credited_tap_check_in_time(event, rsvp)
 
+    @classmethod
+    def _credited_tap_check_in_time(
+        cls, event: Event, rsvp: EventRSVP
+    ) -> Optional[datetime]:
+        """The member's own check-in as credited, ignoring any override: the
+        tap clamped forward to the scheduled start (see
+        ``_credited_check_in_time``)."""
         checked_in_at = cls._as_utc(rsvp.checked_in_at)
         if checked_in_at is None:
             return None

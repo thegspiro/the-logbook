@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Bell, Settings } from 'lucide-react';
@@ -247,5 +247,49 @@ describe('SettingsLayout', () => {
 
       expect(within(screen.getByTestId('group-actions')).getByRole('button', { name: 'Help' })).toBeInTheDocument();
     });
+  });
+});
+
+/**
+ * On a phone both strips scroll sideways, and a section reached by a link or a
+ * hub card (Members Settings → Suspension) opened with the strip scrolled to
+ * its start and the active pill past the right edge, so nothing on screen said
+ * which section was open.
+ */
+describe('SettingsLayout strips on a phone', () => {
+  // jsdom lays nothing out, so geometry is supplied: a 300px strip, with the
+  // active pill either past its right edge or inside it.
+  const layOut = (label: string, activeLeft: number) =>
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const box = (left: number, width: number) => ({ left, width, right: left + width }) as DOMRect;
+      if (this.tagName === 'NAV') return box(0, 300);
+      if (this.tagName === 'BUTTON' && this.textContent?.startsWith(label)) return box(activeLeft, 80);
+      return box(0, 0);
+    });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('scrolls the section strip to centre an active section that starts out of view', () => {
+    layOut('Alerts', 500);
+    renderLayout({ activeSection: 'alerts', activeSubPage: null });
+
+    const strip = screen.getByRole('navigation', { name: 'Test settings sections' });
+    expect(strip.scrollLeft).toBe(500 - (300 - 80) / 2);
+  });
+
+  it('leaves the section strip alone when the active section is already visible', () => {
+    layOut('Alerts', 200);
+    renderLayout({ activeSection: 'alerts', activeSubPage: null });
+
+    expect(screen.getByRole('navigation', { name: 'Test settings sections' }).scrollLeft).toBe(0);
+  });
+
+  it('scrolls the sub-page strip to an active page that starts out of view', () => {
+    layOut('Contact', 450);
+    renderLayout({ activeSection: 'general', activeSubPage: 'contact' });
+
+    expect(screen.getByRole('navigation', { name: 'General pages' }).scrollLeft).toBe(450 - (300 - 80) / 2);
   });
 });

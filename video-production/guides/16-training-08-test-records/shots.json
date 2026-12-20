@@ -1,0 +1,60 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — CHAPTER 2, TEST RECORDS",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 2",
+  "title": "Test Records",
+  "callout": "Search every page · a year by default · export exactly what you see",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "intro",
+      "section": "Finding a record",
+      "say": "Skills Test Records, under Evaluations, is the history of every skills test your department has run. Newest first, twenty-five to a page."
+    },
+    {
+      "id": "page",
+      "say": "Page through the rest at the bottom."
+    },
+    {
+      "id": "search",
+      "say": "Search by template, candidate or examiner name. The search runs on the server, so it covers every page, not just the one on screen.",
+      "section": "Search and filter"
+    },
+    {
+      "id": "pending",
+      "say": "The status filter includes Needs Validation. Those are results a member ran, still waiting on an officer's signature."
+    },
+    {
+      "id": "range",
+      "section": "Exporting",
+      "say": "The date range opens on the last twelve months, and the list and the export both follow it."
+    },
+    {
+      "id": "widen",
+      "say": "Widen it past a year, and Export is switched off. The line under the dates says why. An export covers a year at most."
+    },
+    {
+      "id": "narrow",
+      "say": "Bring it back inside a year, and Export is ready again."
+    },
+    {
+      "id": "export",
+      "say": "Export gives you a CSV of exactly what you're looking at. Here, one member's tests this year, with a row for every step that was scored.",
+      "speak": "Export gives you a C S V of exactly what you're looking at. Here, one member's tests this year, with a row for every step that was scored."
+    },
+    {
+      "id": "outro",
+      "say": "That file is your NFPA paper trail. Proof your members were tested, and by whom.",
+      "speak": "That file is your N F P A paper trail. Proof your members were tested, and by whom."
+    }
+  ]
+}
