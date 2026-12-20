@@ -18,7 +18,8 @@ period on the department's calendar, whose type is one the requirement names
 or whose custom category is one it names, and at which the member's
 attendance is validated: checked in, or an officer's recorded check-in. That
 is the evaluation's "Events attended" rule
-(``EvaluationDataService._attended_event_ids``). Time on an outreach signup
+(``EvaluationDataService._attended_event_ids``), less drafts: a draft has not
+been announced, and the member could not open the event it would list. Time on an outreach signup
 sheet is mirrored onto the member's RSVP for the event the sheet staffs
 (``outreach_sheet_credit``), so it counts here without a rule of its own.
 
@@ -171,6 +172,9 @@ class EventCountRequirementService:
                     EventRSVP.organization_id == organization_id,
                     EventRSVP.user_id.in_(ids),
                     Event.is_cancelled.is_(False),
+                    # A draft has not been announced: members cannot open it,
+                    # so listing it here would leak its title and date.
+                    Event.is_draft.isnot(True),
                     Event.start_datetime >= start_utc,
                     Event.start_datetime < end_utc,
                     or_(*kinds),

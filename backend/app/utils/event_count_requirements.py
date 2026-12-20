@@ -59,16 +59,18 @@ def _unique(values: Iterable[str]) -> List[str]:
 
 def normalize_event_count_requirements(
     items: Iterable[Dict[str, Any]] | None,
+    taken: Iterable[str] = (),
 ) -> List[Dict[str, Any]]:
     """The canonical stored list for validated items.
 
     Keeps a requirement's id when it has one, so editing a profile does not
     orphan the rosters and reports that name it, and gives a new one an id.
     Two entries sent with the same id keep the first and give the second a
-    fresh id: an id names exactly one requirement.
+    fresh id: an id names exactly one requirement. ``taken`` are ids other
+    profiles of the department hold, which are refused the same way.
     """
     out: List[Dict[str, Any]] = []
-    used: set[str] = set()
+    used: set[str] = set(taken)
     for item in items or []:
         req_id = str(item.get("id") or "").strip()
         if not req_id or req_id in used:
