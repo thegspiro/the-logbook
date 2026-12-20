@@ -895,3 +895,62 @@ class TestALocationAnotherEventHoldsIsKept:
 
         assert deleted is False
         assert room.is_active is False
+
+
+class TestLinkedMeetingRecordsFollowTheEvent:
+    """A meeting record or minutes linked to a restricted event carry its
+    title, agenda and attendees, and are read without going through it."""
+
+    async def test_only_the_audience_finds_them(self, db_session, department):
+        from datetime import date
+
+        from app.models.meeting import Meeting, MeetingType
+        from app.models.minute import MeetingMinutes
+
+        record = Meeting(
+            organization_id=department.org_id,
+            title=BOARD_MEETING,
+            meeting_type=MeetingType.BUSINESS,
+            meeting_date=date(2026, 12, 1),
+            event_id=department.restricted_id,
+        )
+        db_session.add(record)
+        await db_session.flush()
+        by_event = MeetingMinutes(
+            organization_id=department.org_id,
+            title=f"{BOARD_MEETING} minutes",
+            meeting_date=department.start,
+            event_id=department.restricted_id,
+        )
+        by_record = MeetingMinutes(
+            organization_id=department.org_id,
+            title=f"{BOARD_MEETING} notes",
+            meeting_date=department.start,
+            meeting_id=record.id,
+        )
+        db_session.add_all([by_event, by_record])
+        await db_session.flush()
+
+        async def found(who):
+            caller = _caller(department.org_id, department.people[who])
+            with as_viewer(caller):
+                meetings = (
+                    await db_session.execute(
+                        select(Meeting.title).where(
+                            Meeting.organization_id == department.org_id
+                        )
+                    )
+                ).scalars()
+                minutes = (
+                    await db_session.execute(
+                        select(MeetingMinutes.title).where(
+                            MeetingMinutes.organization_id == department.org_id
+                        )
+                    )
+                ).scalars()
+                return sorted([*meetings, *minutes])
+
+        assert await found("outsider") == []
+        assert await found("trustee") == sorted(
+            [BOARD_MEETING, f"{BOARD_MEETING} minutes", f"{BOARD_MEETING} notes"]
+        )

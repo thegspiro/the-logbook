@@ -37,9 +37,11 @@ from typing import Any, Optional
 from sqlalchemy import ColumnElement, and_, event, exists
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import or_
-from sqlalchemy.orm import ORMExecuteState, Session, with_loader_criteria
+from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
 from app.models.event import AudienceEntryKind, Event, EventAudienceEntry
+from app.models.meeting import Meeting
+from app.models.minute import MeetingMinutes
 from app.models.user import user_positions
 
 EVENT_MANAGER_PERMISSION = "events.manage"
@@ -129,6 +131,28 @@ def audience_clause(entity: Any, user_id: str) -> ColumnElement[bool]:
     )
 
 
+def linked_event_visible(event_id: Any, user_id: str) -> ColumnElement[bool]:
+    """A row linked to ``event_id`` (or to none) that ``user_id`` may see."""
+    linked = aliased(Event)
+    return or_(
+        event_id.is_(None),
+        exists().where(linked.id == event_id, audience_clause(linked, user_id)),
+    )
+
+
+def linked_meeting_visible(meeting_id: Any, user_id: str) -> ColumnElement[bool]:
+    """Minutes linked to ``meeting_id`` (or to none) whose meeting record
+    ``user_id`` may see: minutes can name the meeting and not the event."""
+    meeting = aliased(Meeting)
+    return or_(
+        meeting_id.is_(None),
+        exists().where(
+            meeting.id == meeting_id,
+            linked_event_visible(meeting.event_id, user_id),
+        ),
+    )
+
+
 def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:
     """Keep restricted events off every anonymous or outbound reader: the
     public calendar and site, the lobby display, iCal feeds and calendar sync.
@@ -203,5 +227,22 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
             Event,
             lambda cls: audience_clause(cls, user_id),
             include_aliases=True,
-        )
+        ),
+        # A meeting record or minutes copied from a restricted event carry
+        # its title, date, agenda and attendees, and are read on their own
+        # (/meetings, /minutes-records), never through the event: each
+        # follows the event it is linked to.
+        with_loader_criteria(
+            Meeting,
+            lambda cls: linked_event_visible(cls.event_id, user_id),
+            include_aliases=True,
+        ),
+        with_loader_criteria(
+            MeetingMinutes,
+            lambda cls: and_(
+                linked_event_visible(cls.event_id, user_id),
+                linked_meeting_visible(cls.meeting_id, user_id),
+            ),
+            include_aliases=True,
+        ),
     )
