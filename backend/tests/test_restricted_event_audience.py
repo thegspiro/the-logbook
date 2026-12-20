@@ -1179,6 +1179,144 @@ class TestTheEventFolderFollowsTheEvent:
         assert await seen("trustee") == (1, ["Budget draft"])
 
 
+async def _restricted_event(db_session, department):
+    from app.core.event_audience import INCLUDE_RESTRICTED
+
+    return (
+        await db_session.execute(
+            select(Event)
+            .where(Event.id == department.restricted_id)
+            .execution_options(**{INCLUDE_RESTRICTED: True})
+        )
+    ).scalar_one()
+
+
+async def _waiver_request(db_session, department, who="trustee"):
+    from app.models.attendance_waiver import (
+        AttendanceWaiverRequest,
+        AttendanceWaiverWorkflow,
+    )
+
+    request = AttendanceWaiverRequest(
+        organization_id=department.org_id,
+        user_id=department.people[who],
+        workflow=AttendanceWaiverWorkflow.BUSINESS_MEETING,
+        event_id=department.restricted_id,
+        event_title_snapshot=BOARD_MEETING,
+        event_start_snapshot=department.start,
+        session_date=department.start.date(),
+        submitted_at=department.start - timedelta(days=1),
+    )
+    db_session.add(request)
+    await db_session.flush()
+    return request
+
+
+class TestWaiversStayWithTheAudience:
+    async def test_a_restricted_meeting_takes_no_requests(self, db_session, department):
+        from app.models.user import User
+        from app.schemas.attendance_waiver import AttendanceWaiverPolicy
+        from app.services.attendance_waiver_service import (
+            MEETING_WORKFLOW,
+            AttendanceWaiverService,
+        )
+
+        event = await _restricted_event(db_session, department)
+        member = await db_session.get(User, department.people["trustee"])
+
+        assessment = await AttendanceWaiverService(
+            db_session, MEETING_WORKFLOW
+        )._assess(
+            department.org_id, member, event, AttendanceWaiverPolicy(enabled=True)
+        )
+
+        assert (assessment.allowed, assessment.refusal_code) == (False, "restricted")
+
+    async def test_a_request_filed_before_is_hidden_outside_the_audience(
+        self, db_session, department
+    ):
+        from app.models.attendance_waiver import AttendanceWaiverRequest
+
+        await _waiver_request(db_session, department)
+
+        async def seen(who):
+            caller = _caller(department.org_id, department.people[who])
+            with as_viewer(caller):
+                return (
+                    (
+                        await db_session.execute(
+                            select(AttendanceWaiverRequest.event_title_snapshot).where(
+                                AttendanceWaiverRequest.organization_id
+                                == department.org_id
+                            )
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+
+        assert await seen("outsider") == []
+        assert await seen("guest") == [BOARD_MEETING]
+
+    async def test_its_deciders_are_narrowed_to_the_audience(
+        self, db_session, department
+    ):
+        from app.services.attendance_waiver_service import (
+            MEETING_WORKFLOW,
+            AttendanceWaiverService,
+        )
+
+        request = await _waiver_request(db_session, department)
+        people = department.people
+
+        kept = await AttendanceWaiverService(
+            db_session, MEETING_WORKFLOW
+        )._within_audience(
+            department.org_id, request, [people["outsider"], people["guest"]]
+        )
+
+        assert kept == {people["guest"]}
+
+
+class TestRestrictedTrainingStaysOutOfSalesforce:
+    async def test_a_record_from_a_restricted_event_is_not_pushed(
+        self, db_session, department
+    ):
+        from app.models.training import TrainingRecord
+        from app.services.integration_services.salesforce_sync_service import (
+            push_org_to_salesforce,
+        )
+
+        for event_id, name in (
+            (department.restricted_id, BOARD_MEETING),
+            (None, "CPR"),
+        ):
+            db_session.add(
+                TrainingRecord(
+                    organization_id=department.org_id,
+                    user_id=department.people["trustee"],
+                    course_name=name,
+                    training_type="continuing_education",
+                    source_event_id=event_id,
+                    completion_date=department.start.date(),
+                    hours_completed=1,
+                )
+            )
+        await db_session.flush()
+        pushed = []
+
+        class _Sync:
+            async def sync_all_training_to_salesforce(self, records):
+                pushed.extend(r["course_name"] for r in records)
+                return {}
+
+        await push_org_to_salesforce(
+            db_session, _Sync(), department.org_id, ["training"]
+        )
+
+        assert pushed == ["CPR"]
+
+
 class TestNotPushedToSalesforce:
     async def test_the_scheduled_push_leaves_it_out(self, db_session, department):
         from app.services.integration_services.salesforce_sync_service import (

@@ -878,7 +878,7 @@ async def push_org_to_salesforce(
     Does not commit — outbound pushes write to Salesforce, not the local DB.
     The caller owns any local writes (e.g. last_sync_at).
     """
-    from app.core.event_audience import public_event_clause
+    from app.core.event_audience import not_from_restricted_event, public_event_clause
     from app.models.event import Event
     from app.models.training import TrainingRecord
 
@@ -906,7 +906,8 @@ async def push_org_to_salesforce(
             (
                 await db.execute(
                     select(TrainingRecord).where(
-                        TrainingRecord.organization_id == organization_id
+                        TrainingRecord.organization_id == organization_id,
+                        not_from_restricted_event(TrainingRecord.source_event_id),
                     )
                 )
             )

@@ -39,6 +39,7 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import or_
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
+from app.models.attendance_waiver import AttendanceWaiverRequest
 from app.models.document import Document, DocumentFolder
 from app.models.event import AudienceEntryKind, Event, EventAudienceEntry
 from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
@@ -250,6 +251,17 @@ def in_hidden_event_folder(folder_id: Any, user_id: str) -> ColumnElement[bool]:
     )
 
 
+def not_from_restricted_event(event_id: Any) -> ColumnElement[bool]:
+    """A row copied from event ``event_id`` (or from none) that may leave
+    the department: the event is not restricted. The bare table, so a
+    viewer's session rule cannot hide the very event being checked."""
+    linked = Event.__table__.alias()
+    return or_(
+        event_id.is_(None),
+        ~exists().where(linked.c.id == event_id, linked.c.is_restricted.is_(True)),
+    )
+
+
 def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:
     """Keep restricted events off every anonymous or outbound reader: the
     public calendar and site, the lobby display, iCal feeds and calendar sync.
@@ -357,6 +369,12 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
                 include_aliases=True,
             )
             for child in _MINUTES_CHILDREN
+        ),
+        # A request to be excused keeps the session's title and date.
+        with_loader_criteria(
+            AttendanceWaiverRequest,
+            lambda cls: linked_event_visible(cls.event_id, user_id),
+            include_aliases=True,
         ),
         # An event's attachment folder is named after it and holds its
         # files: the folder and everything filed in it follow the event.
