@@ -1,6 +1,292 @@
 # Security Review — Medical Screening
 
-**Prefix:** `MS` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9, PR [#3256](https://github.com/thegspiro/the-logbook/pull/3256) — corrected here from "(this PR)", which pass 9's own section never filled in after merge), 2026-10-18 (pass 10, PR [#3427](https://github.com/thegspiro/the-logbook/pull/3427)), 2026-10-23 (pass 11, PR [#3577](https://github.com/thegspiro/the-logbook/pull/3577)), 2026-10-25 (pass 12, PR [#3711](https://github.com/thegspiro/the-logbook/pull/3711)), 2026-10-28 (pass 13, PR [#3813](https://github.com/thegspiro/the-logbook/pull/3813)), 2026-11-01 (pass 14, PR [#3911](https://github.com/thegspiro/the-logbook/pull/3911) — corrected here from "(this PR)"), 2026-11-06 (pass 15, PR [#4098](https://github.com/thegspiro/the-logbook/pull/4098)), 2026-11-19 (pass 16, PR [#4439](https://github.com/thegspiro/the-logbook/pull/4439) — corrected here from "(this PR)", which pass 16's own section never filled in after merge), 2026-11-24 (pass 17, PR [#4666](https://github.com/thegspiro/the-logbook/pull/4666)), 2026-11-29 (pass 18, PR [#4766](https://github.com/thegspiro/the-logbook/pull/4766) — corrected here from "#PR-pending", which pass 18's own section never filled in after merge), 2026-12-02 (pass 19, watchdog pickup, PR [#4874](https://github.com/thegspiro/the-logbook/pull/4874) — corrected here from "(this PR)", which pass 19's own section never filled in after merge), 2026-12-04 (pass 20, PR [#4931](https://github.com/thegspiro/the-logbook/pull/4931)), 2026-12-10 (pass 21, PR [#5121](https://github.com/thegspiro/the-logbook/pull/5121)) · **PR:** [#1816](https://github.com/thegspiro/the-logbook/pull/1816) (pass 1), [#1952](https://github.com/thegspiro/the-logbook/pull/1952) (pass 2), [#2180](https://github.com/thegspiro/the-logbook/pull/2180) (pass 3), [#2409](https://github.com/thegspiro/the-logbook/pull/2409) (pass 4), [#2557](https://github.com/thegspiro/the-logbook/pull/2557) (pass 5), [#2608](https://github.com/thegspiro/the-logbook/pull/2608) (pass 6) — corrected here from "(this PR)", which pass 6's own section never filled in after merge, [#2957](https://github.com/thegspiro/the-logbook/pull/2957) (pass 7) — likewise never filled in after merge, corrected here, [#2978](https://github.com/thegspiro/the-logbook/pull/2978) (pass 8) — also never filled in after merge; found via its own PR title ("security(medical-screening): 0 fixes, 1 flagged (MS-15)") rather than assumed, [#3256](https://github.com/thegspiro/the-logbook/pull/3256) (pass 9), [#3427](https://github.com/thegspiro/the-logbook/pull/3427) (pass 10), [#3577](https://github.com/thegspiro/the-logbook/pull/3577) (pass 11), [#3711](https://github.com/thegspiro/the-logbook/pull/3711) (pass 12), [#3813](https://github.com/thegspiro/the-logbook/pull/3813) (pass 13), [#3911](https://github.com/thegspiro/the-logbook/pull/3911) (pass 14), [#4098](https://github.com/thegspiro/the-logbook/pull/4098) (pass 15), [#4439](https://github.com/thegspiro/the-logbook/pull/4439) (pass 16), [#4666](https://github.com/thegspiro/the-logbook/pull/4666) (pass 17), [#4766](https://github.com/thegspiro/the-logbook/pull/4766) (pass 18), [#4874](https://github.com/thegspiro/the-logbook/pull/4874) (pass 19), [#4931](https://github.com/thegspiro/the-logbook/pull/4931) (pass 20), [#5121](https://github.com/thegspiro/the-logbook/pull/5121) (pass 21)
+**Prefix:** `MS` · **Iteration:** 9 · **Reviewed:** 2026-08-25 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9, PR [#3256](https://github.com/thegspiro/the-logbook/pull/3256) — corrected here from "(this PR)", which pass 9's own section never filled in after merge), 2026-10-18 (pass 10, PR [#3427](https://github.com/thegspiro/the-logbook/pull/3427)), 2026-10-23 (pass 11, PR [#3577](https://github.com/thegspiro/the-logbook/pull/3577)), 2026-10-25 (pass 12, PR [#3711](https://github.com/thegspiro/the-logbook/pull/3711)), 2026-10-28 (pass 13, PR [#3813](https://github.com/thegspiro/the-logbook/pull/3813)), 2026-11-01 (pass 14, PR [#3911](https://github.com/thegspiro/the-logbook/pull/3911) — corrected here from "(this PR)"), 2026-11-06 (pass 15, PR [#4098](https://github.com/thegspiro/the-logbook/pull/4098)), 2026-11-19 (pass 16, PR [#4439](https://github.com/thegspiro/the-logbook/pull/4439) — corrected here from "(this PR)", which pass 16's own section never filled in after merge), 2026-11-24 (pass 17, PR [#4666](https://github.com/thegspiro/the-logbook/pull/4666)), 2026-11-29 (pass 18, PR [#4766](https://github.com/thegspiro/the-logbook/pull/4766) — corrected here from "#PR-pending", which pass 18's own section never filled in after merge), 2026-12-02 (pass 19, watchdog pickup, PR [#4874](https://github.com/thegspiro/the-logbook/pull/4874) — corrected here from "(this PR)", which pass 19's own section never filled in after merge), 2026-12-04 (pass 20, PR [#4931](https://github.com/thegspiro/the-logbook/pull/4931)), 2026-12-10 (pass 21, PR [#5121](https://github.com/thegspiro/the-logbook/pull/5121)), 2026-12-20 (pass 22, watchdog pickup, PR "(this PR)") · **PR:** [#1816](https://github.com/thegspiro/the-logbook/pull/1816) (pass 1), [#1952](https://github.com/thegspiro/the-logbook/pull/1952) (pass 2), [#2180](https://github.com/thegspiro/the-logbook/pull/2180) (pass 3), [#2409](https://github.com/thegspiro/the-logbook/pull/2409) (pass 4), [#2557](https://github.com/thegspiro/the-logbook/pull/2557) (pass 5), [#2608](https://github.com/thegspiro/the-logbook/pull/2608) (pass 6) — corrected here from "(this PR)", which pass 6's own section never filled in after merge, [#2957](https://github.com/thegspiro/the-logbook/pull/2957) (pass 7) — likewise never filled in after merge, corrected here, [#2978](https://github.com/thegspiro/the-logbook/pull/2978) (pass 8) — also never filled in after merge; found via its own PR title ("security(medical-screening): 0 fixes, 1 flagged (MS-15)") rather than assumed, [#3256](https://github.com/thegspiro/the-logbook/pull/3256) (pass 9), [#3427](https://github.com/thegspiro/the-logbook/pull/3427) (pass 10), [#3577](https://github.com/thegspiro/the-logbook/pull/3577) (pass 11), [#3711](https://github.com/thegspiro/the-logbook/pull/3711) (pass 12), [#3813](https://github.com/thegspiro/the-logbook/pull/3813) (pass 13), [#3911](https://github.com/thegspiro/the-logbook/pull/3911) (pass 14), [#4098](https://github.com/thegspiro/the-logbook/pull/4098) (pass 15), [#4439](https://github.com/thegspiro/the-logbook/pull/4439) (pass 16), [#4666](https://github.com/thegspiro/the-logbook/pull/4666) (pass 17), [#4766](https://github.com/thegspiro/the-logbook/pull/4766) (pass 18), [#4874](https://github.com/thegspiro/the-logbook/pull/4874) (pass 19), [#4931](https://github.com/thegspiro/the-logbook/pull/4931) (pass 20), [#5121](https://github.com/thegspiro/the-logbook/pull/5121) (pass 21), "(this PR)" (pass 22)
+
+---
+
+## Pass 22 (2026-12-20, watchdog pickup) — a genuine new sub-feature (duty clearance gating a scheduling seat, per-requirement pricing feeding a finance forecast, a daily uncleared-member digest, NFPA 1582 standard adoption); every PHI-exposure surface it opens was already shaped not to carry PHI, re-verified by independent read; 0 fixed, 0 new findings; MS-15 (roster) re-confirmed OPEN, unchanged
+
+**Step 0.** A fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` (filtered to `claude/security-review-*`) returned
+zero results. `git fetch origin main` showed `7ae47f17c2` as `origin/main`'s
+tip. Row 09 (Medical screening, PHI) was confirmed the next `⬜` row in
+`PROGRESS.md` (row 08, Membership pipeline, was still `⬜` despite PR #5466
+already being an ancestor of `origin/main` — confirmed via `gh api
+repos/thegspiro/the-logbook/pulls/5466`, `merged: true`, and `git
+merge-base --is-ancestor` against its merge commit; all three of that PR's
+own commits already read `⬜` for row 08, so the table was wrong from that
+PR's first commit, not corrupted afterward. Corrected to plain `✅` in this
+pass's own working-tree edit, per the "ride along" rule, since it gets no
+PR of its own), and was flipped to `🔄`.
+
+**Baseline.** Pass 21's own merge, `03fe0dcf0` (PR #5121), confirmed an
+ancestor of `HEAD` via `git merge-base --is-ancestor`.
+
+**Scope:** the full set pass 21 declared, unchanged, **plus** five new files
+absorbed this pass because they are new and belong to this feature with no
+rotation-row entry yet: `services/seat_clearance_service.py` (95 L, new —
+read by `GET /shifts/{shift_id}/clearance`, this feature's own route),
+`services/medical_clearance_digest_service.py` (406 L, new),
+`services/screening_cost_forecast.py` (286 L, new — exposed through
+`finance.py`'s own `GET /reports/screening-costs`, Feature 05's route, read
+here only to confirm it carries no PHI across the module boundary),
+`services/screening_costs.py` (87 L, new), `services/screening_standards.py`
+(222 L, new), and `services/screening_member_view.py` (80 L, new).
+`backend/app/services/scheduling_service.py` and
+`backend/app/api/v1/endpoints/scheduling.py` carry the matching seat-gate
+enforcement and officer-override write path (`_medical_clearance_refusal`,
+`_clearance_override_requested`) — read in full for the PHI-disclosure
+question this pass's brief calls out, not reviewed end-to-end; that file is
+Feature 15's (Scheduling's) own scope, and its app-review pass has already
+flagged two owner-decision gaps there (SCH2-73, SCH2-74) unrelated to PHI
+exposure, left alone here for the same reason pass 22 of Feature 02 left
+`scheduling.py`'s own grant alone: read-only due diligence, not an audit.
+
+**Real delta — a genuinely new sub-feature.** `git diff --stat
+03fe0dcf0..HEAD` across the full scope above (backend files plus
+`frontend/src/modules/medical-screening/`): 37 files, 4378
+insertions/126 deletions across 35 non-merge commits (plus a long chain of
+migration re-point/merge commits from other, concurrently-landing feature
+branches rebasing their own migrations past this feature's — not counted
+as this feature's own changes, and read only far enough to confirm each one
+only moves `down_revision` pointers). What landed, by owner-decision date:
+
+- **2026-12-14 — duty clearance.** A screening requirement can be marked
+  `required_for_duty`; `MedicalScreeningService.duty_clearance` grades
+  whether a member meets every duty requirement that applies to them, as of
+  a given date, returning a bare state (`cleared` / `not_cleared` /
+  `not_applicable`) per member — "deliberately … no requirement names, dates
+  or results," read directly against the function body, not the docstring's
+  claim. `seat_clearance_service.shift_seat_clearance` (new) turns that into
+  per-seat badges behind `GET /shifts/{shift_id}/clearance`
+  (`medical_screening.view`, org-scoped through `SchedulingService
+.get_shift_by_id`). Scheduling's own seat gate (`scheduling_service.py`,
+  not this feature's scope, read only for the disclosure question) calls the
+  same `duty_clearance` to refuse an unmet seat at signup/assignment, wording
+  the refusal so it "reaches schedulers who may not see members' medical
+  status" and "says only that the member does not meet the seat's
+  requirement" — read `_medical_clearance_refusal` directly: a caller who
+  may not see clearance (no `scheduling.manage`/`medical_screening.view`) is
+  refused every gated seat for another member _before_ clearance is even
+  read, closing the oracle an assigner could otherwise build by seating and
+  unseating a member to watch which attempts are refused.
+- **2026-12-14 — NFPA 1582 standard adoption.** `screening_standards.py`
+  (new) ships a static, hand-written summary of NFPA 1582's annual
+  evaluation as adoptable components; `POST /standards/{standard_key}/adopt`
+  (`medical_screening.manage`) creates a requirement per chosen component,
+  idempotent per component via a real unique constraint
+  (`uq_screening_req_org_component`) caught as `StandardAdoptionConflict`,
+  not merely pre-checked.
+- **2026-12-14 — the member-view setting.** `screening_member_view.py` (new)
+  lets a department choose what members see of their own screenings:
+  `determination` (cleared or not, nothing else), `standing` (the pre-
+  existing behavior, the default — pitfall #19), or `full` (adds the new
+  `GET /my/records`, gated on the setting and separately audited, MS-12).
+  `determination` is enforced on the two self-service writes
+  (`_refuse_when_determination_only`, a 403) and, on the read side, by
+  `ScreeningSelfService.list_mine` itself returning an empty requirement
+  list under that setting rather than relying on the caller to ask
+  correctly — the GET route carries no equivalent guard of its own, read
+  directly to confirm the service, not the route, is where this is enforced.
+- **2026-12-14 — the daily uncleared-member digest.**
+  `medical_clearance_digest_service.py` (new), run by
+  `scheduled_tasks.run_medical_clearance_digest`. Already reviewed from the
+  cron/org-scoping/idempotency angle by
+  [`CRON19-31-scheduled-tasks.md`](./CRON19-31-scheduled-tasks.md)'s own
+  pass (every query org-scoped, a real unique constraint
+  `uq_medical_clearance_digest_send` claimed before send, `type(exc)
+.__name__` never the raw exception text); read again here for content, which
+  that pass's brief did not weigh: the email names "the member's name, the
+  shift date and the seat. Never the requirement, a result or a date the
+  screening lapses," sent only to current members holding
+  `medical_screening.view` (`_recipients`, filtered by
+  `user_has_permission(user, VIEW_PERMISSION)`) — read `render_members` and
+  `_recipients` directly, not assumed from the module docstring. The
+  template's own preview/test-send path (`email_templates.py`'s
+  `preview_email_template`, gated on `settings.manage` /
+  `organization.update_settings` — a materially broader audience than
+  `medical_screening.view`) cannot leak the real list: `TEST_RECIPIENT_FIELDS`
+  for this template type names only `recipient_name`, so
+  `live_sample_context` overlays the picked admin's own name onto the sample
+  context and leaves `members_html`/`members_text` at the fixed "Alex
+  Johnson" sample from `SAMPLE_CONTEXT` — read `live_sample_context` and
+  `_preview_member_context` directly, confirming neither calls
+  `MedicalClearanceDigestService` or any other source of real member data.
+- **2026-12-16/17 — per-requirement and per-position pricing, and a finance
+  forecast.** `screening_costs.py` (new) stores a requirement's standard
+  price and optional per-position prices as untyped JSON in one canonical
+  shape (pitfall #20), written only through
+  `MedicalScreeningService._settle_position_costs`, which resolves each
+  named position through `_position_lookup(organization_id)` — itself
+  `Position.organization_id == organization_id` — before storing its id
+  (pitfall #14c; a priced position not in this department is refused as a
+  422 via `PositionCostError`, read directly). `screening_cost_forecast.py`
+  (new), exposed through `finance.py`'s `GET /reports/screening-costs`
+  (`finance.view`, Feature 05's own route — read here only for the
+  cross-module PHI question the brief calls out): read
+  `screening_cost_forecast` in full. Its return shape is monthly/by-
+  requirement totals and counts only — no `user_id`, no member name,
+  nothing from `ScreeningRecord` beyond a `cost` and a `visit_on` date
+  threaded through from `MedicalScreeningService.expected_visits` — matching
+  its own docstring's "finance learns only that a screening will happen and
+  what it costs — never who, which result, or anything else from the
+  record," verified against the dict the function actually builds rather
+  than assumed. The CSV download path (`format=csv`) goes through
+  `_csv_download`, which is `SafeCsvWriter` (pitfall #15), confirmed by
+  reading the helper directly.
+
+### Read in full against this checklist, not trusted from the delta's own docstrings
+
+- **Dimension 1 (auth coverage).** Fresh AST walk of
+  `medical_screening.py` (every `@router.{get,post,put,patch,delete}`
+  decorator, not sampled): **27 routes, up from 21 at pass 21** — `GET
+/my/records`, `GET`/`PUT /settings`, `GET /standards`, `POST
+/standards/{standard_key}/adopt`, `GET /shifts/{shift_id}/clearance`. All 27
+  carry a `Depends`; the self-scoped exceptions grew by one (`GET
+/my/records`, bare `get_current_user`, no member id in the path) and are
+  listed with a dated justification in
+  `tests/permissionless_route_baseline.txt` — read the 2026-12-14 entry
+  directly rather than assumed present. `check_route_permissions.py
+--strict`: **366** routes app-wide (up from 355 at pass 21 — Feature 08's own
+  pass 23 and other concurrent work account for the rest), 0 errors/warnings.
+- **Dimension 2 (role fit).** `GET`/`PUT /settings`, `GET /standards` and
+  `POST /standards/.../adopt` split `.view`/`.manage` exactly as every other
+  read/write pair in this file does; `GET /shifts/{shift_id}/clearance` is
+  `.view`, matching its PHI-adjacent content (a cleared/not-cleared state
+  per member) rather than the lower bar a roster badge might tempt (XC-2).
+  Neither permission string was added to any `DEFAULT_POSITIONS` role this
+  pass (re-confirmed by grep, 0 hits) — no baseline-grant exposure
+  (CLAUDE.md Pitfall #23).
+- **Dimension 3 (tenant isolation).** `duty_clearance` filters
+  `User.organization_id == organization_id` on its own member lookup and
+  silently drops any id outside it ("ids that are not members of this
+  organization get no entry" — read and confirmed against the function
+  body); `shift_seat_clearance` resolves the shift through
+  `SchedulingService.get_shift_by_id(shift_id, organization_id)` first and
+  returns `None` (→ 404) otherwise. `_settle_position_costs` resolves every
+  named/idd position through the org-scoped `_position_lookup`, closing the
+  XC-1 gap a cross-org position id would otherwise open. `adopt_components`
+  and `adopted_components` both filter
+  `ScreeningRequirement.organization_id == organization_id`.
+  `screening_cost_forecast`'s fiscal-year lookup filters
+  `FiscalYear.organization_id == org_id` and 404s (`ReportNotFoundError`)
+  otherwise; its budget-category lookup is filtered the same way.
+  `medical_clearance_digest_service.uncleared_members`'s own shift/assignment/
+  member query filters all three of `ShiftAssignment.organization_id`,
+  `Shift.organization_id` and `User.organization_id` directly (already
+  credited to the cron pass, re-confirmed here from the content side).
+- **Dimension 4 (injection/untrusted output).** No raw SQL or
+  `.ilike()`/`.like()` in any of the six new files. `screening_costs.py`'s
+  `_cost` parser refuses a non-numeric, non-finite, negative, or boolean
+  value (`isinstance(raw, bool)` excluded explicitly, since `bool` is an
+  `int` subclass and a stray `true` is not a one-dollar price) rather than
+  coercing it. `render_members` (the digest's own HTML builder)
+  `html.escape`s every value before assembly — read directly, not assumed
+  from the module's own claim that "every value is escaped here."
+- **Dimension 5 (data exposure — weighted for PHI/HIPAA per this feature's
+  standing brief).** The question this pass's brief raised — whether PHI
+  reaches a response shape a non-medical role can read — is answered by
+  construction at every new surface read above: `duty_clearance` returns a
+  bare state with no requirement name, date or result; the digest names a
+  member, a date and a seat, to `medical_screening.view` holders only, never
+  the requirement or a result; the cost forecast carries no member identity
+  at all. One further surface outside this feature's own files, read because
+  it is the one place the override this gating creates is itself
+  PHI-adjacent: an officer's **override** of the seat gate (`scheduling.py`'s
+  `_audit_clearance_override`) is logged as `AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE`
+  (`core/audit.py`), naming the member and a reason that says they were not
+  medically cleared. `audit.view` — the permission that opens the general
+  audit-log screen and the security-monitoring entries reader — is held by
+  roles (the treasurer, named in the code's own comment) who should not see a
+  member's medical status. Read `audit_rows_visible_to`
+  (`api/v1/endpoints/audit_logs.py:48-58`) directly: every event in
+  `MEDICAL_AUDIT_EVENT_TYPES` (currently just this one) is filtered out of
+  both the audit-log endpoints (`list_audit_logs`, `get_audit_log_entry` —
+  the latter 404s rather than 403s, so its existence is not disclosed either,
+  `audit_log_stats`) and, through a shared import rather than a second
+  implementation, `security_monitoring.py`'s own entries reader — confirmed
+  there is exactly one choke point, not two independently-maintained copies,
+  by grepping every other `select(AuditLog)` site in `app/` (`users.py`'s
+  member-history query filters `event_category == "user_management"`, a
+  disjoint category from this event's `"scheduling"`;
+  `compliance_officer_service.py` filters to `event_type ==
+"compliance_attestation"` alone; `security_weekly_report.py` and
+  `audit_ship_service.py` read counts/hashes for integrity verification and
+  SIEM export respectively, never `event_data` — none of these can surface
+  the override event's content to a reader this filter would have excluded).
+  **Verified good**, not merely flagged clean by this pass's own new tests:
+  `tests/test_medical_audit_visibility.py` (new, absorbed into this
+  feature's scope for the same reason the digest service was) exercises both
+  readers with and without `medical_screening.view`, confirmed passing
+  above.
+- **Dimension 6 (abuse resistance).** No new public/unauthenticated route.
+  The digest's idempotency is a real unique constraint (credited to the cron
+  pass's own review); `adopt_components`' is too
+  (`uq_screening_req_org_component`, caught as `StandardAdoptionConflict`
+  rather than merely pre-checked, so two officers adopting the same
+  component at once cannot create it twice). `_position_lookup` and
+  `_settle_position_costs` run once per write, not per priced position —
+  no N+1.
+- **Dimension 7 (schema/migration integrity).** Four new migrations, all
+  read in full: `aafef1947a51` (`required_for_duty` `NOT NULL` with
+  `server_default '0'`; `standard_component_key` unique per org, NULLs
+  unconstrained on MySQL/MariaDB), `df95a3406a8d` (two nullable columns, no
+  backfill needed since `NULL` already reads as "never saved" in the
+  settings service), `ff74d198ae14` (new table
+  `medical_clearance_digest_sends`, `ondelete="CASCADE"` on both FKs — not
+  `SET NULL`, so pitfall #2 does not apply; two enum columns widened
+  additively, narrowed by deleting rows of the new value first on downgrade,
+  matching pitfall #35), `7ae174f4c2a9` (`standard_cost`/`position_costs`
+  nullable, `billing_cadence` `NOT NULL` with `server_default
+'per_visit'`). Every one guards table/column existence before acting
+  (pitfall #26) and is a no-op on a second run. `validate_migrations.py
+--strict`: single head, 928 revisions.
+
+**Standing items re-confirmed, read directly against current code:**
+**MS-15** (unbounded `get_compliance_roster` — `list_requirements`/
+`list_records` called with no `limit`, now at
+`medical_screening_service.py:1265/1272`, shifted from pass 21's
+`998/1005` by the standards/cost code inserted above them in the file)
+remains OPEN, LOW, owner-accepted — unchanged by this delta; neither call
+site is touched by `git diff 03fe0dcf0..HEAD`. MS-14 (narrative tier
+gating) and MS-18 (PHI encryption at rest) remain RESOLVED, unchanged —
+confirmed by grep that `provider_name`/`result_summary`/`notes` still
+carry `EncryptedText`. App-review's three open, owner-accepted flagged
+items (MS2-18/19/20) are unchanged and remain in
+`docs/KNOWN_LIMITATIONS.md`, not duplicated here. Scheduling app-review's
+two owner-decision flags on this same gate (SCH2-73: a training seat
+beside a gated one is never itself held to clearance; SCH2-74: the signup
+picker offers a seat the gate will refuse) are Feature 15's own scope and
+unchanged — noted here only because they sit beside the surface this pass
+reads, not re-opened or duplicated in this file.
+
+**0 fixed, 0 new findings.** Every new PHI-adjacent surface this delta
+opened — the duty-clearance state, the digest, the cost forecast, the
+audit trail for an officer's override — was already shaped, at the point it
+was built, not to carry PHI past the `medical_screening.view` boundary. This
+pass's independent read, worked against all seven checklist dimensions with
+the extra weight this feature's standing brief calls for, confirmed each by
+reading the function body rather than its docstring's claim, and found
+nothing beyond the one already-open, owner-accepted MS-15.
+
+### Completion gate (pass 22)
+
+| Check                                                                                                                                                                                                                                                                                                        | Result                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin, already on `PATH`)                                                                                                                                                                                                                                 | ✅ 0 violations                                                          |
+| `black --check app/ tests/ alembic/` (`black==26.10.1`, CI's pin, already on `PATH`)                                                                                                                                                                                                                         | ✅ 4112 files unchanged                                                  |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, CI's pin, already on `PATH`)                                                                                                                                                                                                                      | ✅ clean                                                                 |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                                                                            | ✅ 928 revisions, single head `3c12c630ac5a`                             |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                                                                                                                            | ✅ `DATABASE_SCHEMA.md` up to date                                       |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                                                                                                                                                        | ✅ 366 routes, 0 errors/warnings                                         |
+| `pytest tests/ -q -k "medical_screening or screening_reminder or screening_info or screening_schedule or screening_self or screening_appointment or screening_calendar or screening_cost or screening_duty or screening_standard or seat_clearance or medical_clearance or duty_clearance or medical_audit"` | ✅ 690 passed, 1 pre-existing env-only skip (`py_vapid`), 0 failed, 158s |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                                                                                           | ✅ 0 errors                                                              |
+| `cd frontend && npm run lint`                                                                                                                                                                                                                                                                                | ✅ 0 errors/warnings (`--max-warnings 10`)                               |
+| `npx vitest run src/modules/medical-screening`                                                                                                                                                                                                                                                               | ✅ 212 passed (29 files)                                                 |
+
+**Sandbox note:** `frontend/node_modules` was not yet present in this
+worktree; `npm ci` from the repo root installed it before the frontend
+checks above (same caveat every recent pass in this rotation has hit).
 
 ---
 
