@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**469 tables · 7105 columns · 1551 foreign keys**
+**469 tables · 7106 columns · 1551 foreign keys**
 
 ---
 
@@ -333,7 +333,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`budget_category_charge_positions`](#budget_category_charge_positions) | `BudgetCategoryChargePosition` | 5 | A position named as able to charge a restricted category's lines. |
 | [`budget_requests`](#budget_requests) | `BudgetRequest` | 22 | A line owner's proposed amount for a budget line in a draft year. |
 | [`budgets`](#budgets) | `Budget` | 13 | Budget line for a category within a fiscal year |
-| [`check_requests`](#check_requests) | `CheckRequest` | 43 | Request to cut a check for payment |
+| [`check_requests`](#check_requests) | `CheckRequest` | 44 | Request to cut a check for payment |
 | [`dues_payments`](#dues_payments) | `DuesPayment` | 13 | A single payment received against a member's dues (FIN-6). |
 | [`dues_schedules`](#dues_schedules) | `DuesSchedule` | 18 | Schedule for dues collection |
 | [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 17 | Individual line item within an expense report |
@@ -5349,6 +5349,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `qb_export_account` | VARCHAR(200) | yes |  |  |  |
 | `qb_export_offset_account` | VARCHAR(200) | yes |  |  |  |
 | `qb_export_entry` | JSON | yes |  |  |  |
+| `qb_export_parts` | JSON | yes |  |  |  |
 | `qb_void_exported_at` | DATETIME | yes |  |  |  |
 | `qb_void_export_log_id` | VARCHAR(36) | yes | FK |  | → `finance_export_logs.id` ON DELETE SET NULL |
 | `notes` | TEXT | yes |  |  |  |

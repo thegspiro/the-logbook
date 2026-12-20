@@ -695,6 +695,14 @@ def grant_line_key(line_id: str) -> str:
     return f"grant:{line_id}"
 
 
+def _paid_amount(pr: PurchaseRequest) -> Decimal:
+    """What a paid request cost: the actual amount, even when it is 0.00, else
+    the estimate (the SQL ``coalesce`` the reports use)."""
+    return Decimal(
+        str(pr.estimated_amount if pr.actual_amount is None else pr.actual_amount)
+    )
+
+
 def charge_parts(
     doc: Union[PurchaseRequest, CheckRequest], paid: Decimal
 ) -> list[tuple[Optional[str], Optional[str], Decimal]]:
@@ -10447,6 +10455,7 @@ class FinanceService:
                     *cr_filters,
                     plain_check,
                     CheckRequest.qb_export_account.is_(None),
+                    CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
                 ),
                 select(
@@ -10457,6 +10466,7 @@ class FinanceService:
                     *cr_filters,
                     plain_check,
                     CheckRequest.qb_export_account.is_(None),
+                    CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
                     CheckRequest.cover_budget_id.is_not(None),
                     CheckRequest.amount > CheckRequest.grant_portion,
@@ -10493,6 +10503,7 @@ class FinanceService:
                     *void_filters,
                     plain_check,
                     CheckRequest.qb_export_account.is_(None),
+                    CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
                 ),
                 select(
@@ -10503,6 +10514,7 @@ class FinanceService:
                     *void_filters,
                     plain_check,
                     CheckRequest.qb_export_account.is_(None),
+                    CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
                     CheckRequest.cover_budget_id.is_not(None),
                     CheckRequest.amount > CheckRequest.grant_portion,
@@ -10529,6 +10541,13 @@ class FinanceService:
 
         def check_entries(cr: CheckRequest) -> list[tuple[str, str, Decimal]]:
             """``(account, paid_from, amount)`` per line a check posts to."""
+            if cr.qb_export_parts:
+                # A covered check, as first sent: a void reverses these, not
+                # whatever the lines map to by then.
+                return [
+                    (account, paid_from, Decimal(amount))
+                    for account, paid_from, amount in cr.qb_export_parts
+                ]
             if cr.qb_export_account and cr.qb_export_offset_account:
                 return [(cr.qb_export_account, cr.qb_export_offset_account, cr.amount)]
             if cr.is_advance:
@@ -10629,6 +10648,7 @@ class FinanceService:
         sent_purchases: list[str] = []
         sent_reports: set[str] = set()
         sent_checks: dict[tuple[Optional[str], Optional[str]], list[str]] = {}
+        sent_check_parts: dict[str, list[list[str]]] = {}
         sent_voids: list[str] = []
         sent_reimbursements: list[tuple[CheckRequest, list[list]]] = []
         sent_dues: list[str] = []
@@ -10689,7 +10709,7 @@ class FinanceService:
                         # charged to, under the one Journal No, so the entry
                         # still balances and sums to what was paid.
                         for budget_id, grant_line_id, part in charge_parts(
-                            pr, pr.actual_amount or pr.estimated_amount
+                            pr, _paid_amount(pr)
                         ):
                             account, paid_from = line_accounts(budget_id, grant_line_id)
                             lines += journal_lines(
@@ -10726,16 +10746,19 @@ class FinanceService:
                                 part,
                                 payee(cr),
                             )
-                            # A covered check posts to two lines, which one
-                            # stored pair cannot record; it is stamped with
-                            # none, so a void or a re-send works the split
-                            # out again from the stored portions.
-                            key = (
-                                (None, None)
-                                if cr.cover_portion is not None
-                                else (account, paid_from)
-                            )
-                            sent_checks.setdefault(key, []).append(cr.id)
+                            if cr.cover_portion is not None:
+                                # Two lines cannot be one stored pair; the
+                                # pairs go in ``qb_export_parts`` instead.
+                                sent_check_parts.setdefault(cr.id, []).append(
+                                    [account, paid_from, str(part)]
+                                )
+                                sent_checks.setdefault((None, None), [])
+                                if cr.id not in sent_checks[(None, None)]:
+                                    sent_checks[(None, None)].append(cr.id)
+                            else:
+                                sent_checks.setdefault((account, paid_from), []).append(
+                                    cr.id
+                                )
                     delivered += len(checks)
                     yield csv_chunk(lines)
 
@@ -10966,6 +10989,7 @@ class FinanceService:
                     purchases=sent_purchases,
                     reports=sent_reports,
                     checks=sent_checks,
+                    check_parts=sent_check_parts,
                     voids=sent_voids,
                     dues=sent_dues,
                     returns=sent_returns,
@@ -11219,6 +11243,7 @@ class FinanceService:
         dues: Optional[list[str]] = None,
         returns: Optional[list[str]] = None,
         reimbursements: Optional[list[tuple[CheckRequest, list[list]]]] = None,
+        check_parts: Optional[dict[str, list[list[str]]]] = None,
     ) -> None:
         """Mark what a completed export carried, and the accounts it used."""
         stamp = {"qb_exported_at": stamped_at, "qb_export_log_id": log_id}
@@ -11249,6 +11274,16 @@ class FinanceService:
                     qb_export_account=account,
                     qb_export_offset_account=offset,
                 )
+            )
+        for check_id, parts in (check_parts or {}).items():
+            # Written whole, never edited in place (pitfall #12).
+            await self.db.execute(
+                update(CheckRequest)
+                .where(
+                    CheckRequest.organization_id == org_id,
+                    CheckRequest.id == check_id,
+                )
+                .values(qb_export_parts=parts)
             )
         for cr, entry in reimbursements or []:
             # The entry is written whole, never edited in place (pitfall #12).

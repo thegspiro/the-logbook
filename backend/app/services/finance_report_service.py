@@ -55,6 +55,7 @@ from app.models.finance import (
 from app.models.user import User
 from app.services.expense_substantiation import incurred_day
 from app.services.finance_service import (
+    _paid_amount,
     charge_parts,
     cover_paid_sql,
     dues_overdue_clause,
@@ -946,9 +947,7 @@ class FinanceReportService:
         )
         for pr in purchases.scalars():
             # A covered request counts as the two lines it was paid from.
-            for budget_id, grant_line_id, part in charge_parts(
-                pr, pr.actual_amount or pr.estimated_amount
-            ):
+            for budget_id, grant_line_id, part in charge_parts(pr, _paid_amount(pr)):
                 add(pr.functional_class, budget_id, grant_line_id, part)
 
         checks = await self.db.execute(

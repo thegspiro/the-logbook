@@ -332,7 +332,56 @@ class TestQuickBooksOnline:
 
 
 @pytest.mark.integration
+class TestVoidUsesTheAccountsExportedWith:
+    async def test_a_mapping_changed_after_export_does_not_move_the_reversal(
+        self, db_session, env, money, accounts
+    ):
+        cr = await _issued_check(db_session, env, money)
+        await _export(db_session, env["org_id"], env["treasurer"].id)
+
+        # The department re-maps both lines before the void goes out.
+        accounts["category"].qb_account_name = "Renamed Expense"
+        accounts["mapping"].qb_offset_account_name = "Renamed Checking"
+        accounts["grant"].qb_account_name = "Renamed Grant"
+        accounts["grant"].qb_offset_account_name = "Renamed Grant Checking"
+        await db_session.flush()
+        await FinanceService(db_session).void_check(cr.id, env["org_id"])
+        cr.voided_at = PAID
+        await db_session.flush()
+
+        voids = _rows_for(
+            await _export(db_session, env["org_id"], env["treasurer"].id),
+            f"{cr.request_number}-V",
+        )
+
+        assert [r[3:6] for r in voids] == [
+            ["Grant Checking", "400.00", ""],
+            ["Grant Equipment", "", "400.00"],
+            ["Operating Checking", "600.00", ""],
+            ["Gear Expense", "", "600.00"],
+        ]
+
+
+@pytest.mark.integration
 class TestReports:
+    async def test_a_purchase_paid_at_zero_counts_nothing_not_its_estimate(
+        self, db_session
+    ):
+        books = await make_books(db_session)
+        service = FinanceReportService(db_session)
+
+        async def total() -> D:
+            report = await service.functional_expenses(
+                books["org_id"], date(2026, 3, 1), date(2026, 3, 31)
+            )
+            return sum((c["total"] for c in report["classes"]), D("0"))
+
+        before = await total()
+        books["purchase"].actual_amount = D("0.00")
+        await db_session.flush()
+
+        assert await total() == before - D("240.50")
+
     async def test_budget_vs_actual_counts_only_the_cover_part_on_the_cover_line(
         self, db_session, env, money, accounts
     ):
@@ -392,13 +441,20 @@ class TestReports:
     async def test_a_payment_within_the_grant_portion_is_not_on_the_cover_line(
         self, db_session, env, money, accounts
     ):
+        # One request paid within its grant portion, one paid in full: only the
+        # second moved the cover line, and by its cover part alone.
         await _paid_request(db_session, env, money, "300")
+        spent = await money_pr._approved(db_session, env, money)
+        await money_pr._pay(db_session, env, spent, "1000")
 
         listed = await FinanceService(db_session).list_budget_transactions(
             env["owned"], env["org_id"], 50, 0
         )
 
-        assert listed["items"] == []
+        # The first took 300 of the grant's 400, so the second's cover is 900.
+        assert [(i["entity_id"], i["amount"]) for i in listed["items"]] == [
+            (spent.id, D("900"))
+        ]
 
     async def test_a_split_check_is_listed_on_the_cover_line_with_its_cover_amount(
         self, db_session, env, money, accounts

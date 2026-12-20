@@ -4,6 +4,8 @@
   department budget line, RESTRICT), ``grant_portion`` and ``cover_portion``.
   All three are nullable and stay NULL on every existing row: no document had a
   cover account, and a split is written only at final approval (pitfall #35).
+* ``check_requests`` also gains ``qb_export_parts`` (nullable JSON): the
+  account pairs a covered check was exported with, so its void reverses them.
 * ``grant_cover_approvals`` — the cover line owner's decision, one row per
   document. It is a table of its own rather than a nullable step on
   ``approval_step_records``, whose ``step_id`` and ``chain_id`` the approval
@@ -84,6 +86,13 @@ def upgrade() -> None:
                     table, sa.Column(column, sa.Numeric(12, 2), nullable=True)
                 )
 
+    if _has_table("check_requests") and "qb_export_parts" not in _columns(
+        "check_requests"
+    ):
+        op.add_column(
+            "check_requests", sa.Column("qb_export_parts", sa.JSON(), nullable=True)
+        )
+
     if not _has_table(APPROVALS):
         op.create_table(
             APPROVALS,
@@ -129,6 +138,9 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute(f"DROP TABLE IF EXISTS {APPROVALS}")
+
+    if _has_table("check_requests") and "qb_export_parts" in _columns("check_requests"):
+        op.drop_column("check_requests", "qb_export_parts")
 
     for table in REQUEST_TABLES:
         if not _has_table(table):

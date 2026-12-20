@@ -1786,6 +1786,10 @@ class CheckRequest(Base):
     # reversed from this, never re-derived from mappings that may have moved.
     # Written once by the export and never mutated in place.
     qb_export_entry: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    # A covered check posts to two lines, which the pair above cannot hold:
+    # ``[account, paid_from, amount]`` per line as exported, so a void reverses
+    # exactly what was sent. Written once by the export, never edited in place.
+    qb_export_parts: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     # When a reversing entry for the void was exported, and in which export.
     qb_void_exported_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
