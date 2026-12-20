@@ -16,6 +16,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockGetApplicants = vi.fn();
 
+// A coordinator who can read the pipeline list; a member reaching applicants
+// only through an assignment never asks for it (see assignedOnlyRefresh.test.ts).
+vi.mock('../../../stores/authStore', () => {
+  const state = { user: { id: 'coordinator-1' }, checkPermission: () => true };
+  return {
+    useAuthStore: Object.assign((select?: (s: typeof state) => unknown) => (select ? select(state) : state), {
+      getState: () => state,
+    }),
+  };
+});
+
 vi.mock('../services/api', () => ({
   applicantService: {
     getApplicants: (...args: unknown[]) => mockGetApplicants(...args) as unknown,

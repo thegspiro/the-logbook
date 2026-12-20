@@ -46,6 +46,9 @@ every screen. Some screens still use older wording: the expanded row on
 
 ### Tracking and stock
 
+<!-- video: 8ac-receive-stock-vertical.mp4 -->
+<!-- /video -->
+
 - **Individual & Pool Items** — individual items (serialized, assigned to one
   person) and pool/quantity items (shared stock), selected by `tracking_type`.
   A new item's tracking type follows its category until the officer picks one:
@@ -272,6 +275,9 @@ every screen. Some screens still use older wording: the expanded row on
 
 ### Planning, compliance and suppliers
 
+<!-- video: 8dc-lists-that-fail-to-load-vertical.mp4 -->
+<!-- /video -->
+
 - **Inventory Impact Planner** — scoping tool for a prospective new issue
   (see [Impact Planner](#impact-planner))
 - **Reorder Requests** — workflow (pending → approved → ordered → partially
@@ -402,6 +408,9 @@ every screen. Some screens still use older wording: the expanded row on
 ---
 
 ## Gear Requests
+
+<!-- video: 8bk-gear-request-vertical.mp4 -->
+<!-- /video -->
 
 The request form (`RequestEquipmentModal`, opened from My Issued Gear):
 
@@ -586,6 +595,9 @@ resolves by apparatus.
 
 ### Authoring and performing a check
 
+<!-- video: 8ap-check-template-vertical.mp4 -->
+<!-- /video -->
+
 - **Builder apparatus.** A checklist can be pinned to an apparatus from the
   Apparatus module only; the server rejects an apparatus id outside the
   caller's organization ("Invalid apparatus"). A department running on basic
@@ -715,6 +727,9 @@ unusable entry ("Enter whole hours, from 0 to 24. 2 is kept."), or a number
 folded back into range ("24 is the most allowed. 24 was saved.").
 
 ### Permissions
+
+<!-- video: 03-admin-24-wildcard.mp4 -->
+<!-- /video -->
 
 | Permission               | Grants                                                |
 | ------------------------ | ----------------------------------------------------- |
@@ -894,6 +909,12 @@ return reminders can also be run on demand with
 ---
 
 ## Cross-Module Connections
+
+<!-- video: 8dh-record-a-refund-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8fc-cancelling-an-order-vertical.mp4 -->
+<!-- /video -->
 
 - **Scheduling** — shift check-in and the shift detail panel link to My
   Checklists; shift templates name the checklists their shifts carry;

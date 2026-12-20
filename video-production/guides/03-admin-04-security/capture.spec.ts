@@ -674,6 +674,8 @@ async function mockSecurity(page: Page) {
     else state.unexpected.push(`${request.method()} ${path}`);
     return route.fallback();
   });
+  // The side navigation asks whether the Hours Board is switched on.
+  await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   // The routes below are registered later, so they win where they overlap.
   await page.route('**/api/v1/ip-security/**', (route) => ipSecurityRoute(route, route.request()));
   await page.route('**/api/v1/security/**', (route) => securityRoute(route, route.request()));

@@ -19,7 +19,8 @@ expectations" when the band for Exceeds starts at 3.5.
 
 An evaluator may give a section or the overall a different grade, with a
 reason. That grade stands, and both are reported, so the record shows what the
-ratings came to and what the evaluator decided.
+ratings came to and what the evaluator decided. An evaluator who picks the
+calculated grade by name has confirmed it, and the record says that too.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -92,6 +93,9 @@ def _result(
     )
     level = changed if changed is not None else calculated
     return {
+        # The evaluator chose the calculated grade by name. Nothing changed,
+        # but the record says a person decided it, not only the arithmetic.
+        "confirmed": calculated is not None and override_level == calculated,
         "score": score,
         "calculated_level": calculated,
         "calculated_label": _LABELS.get(calculated) if calculated else None,

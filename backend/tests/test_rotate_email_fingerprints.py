@@ -112,3 +112,50 @@ async def test_a_dry_run_writes_nothing(db_session, keyring):
 
     keyring(_KEY_B)
     assert user_id not in await _found_by_email(db_session)
+
+
+NEW_ADDRESS = "Chief.Moved@example.org"
+
+
+class _EmailChangedDuringRun:
+    """The session the drain sees. Once the drain has read the members, the
+    member changes their email under the new key before the drain writes."""
+
+    def __init__(self, db, user_id):
+        self._db = db
+        self._user_id = user_id
+
+    async def execute(self, statement, params=None):
+        result = await self._db.execute(statement, params or {})
+        if self._user_id and "FROM users" in str(statement):
+            await self._db.execute(
+                text("UPDATE users SET email = :em, email_hash = :fp WHERE id = :id"),
+                {
+                    "em": security.encrypt_data(NEW_ADDRESS),
+                    "fp": security.email_fingerprint(NEW_ADDRESS),
+                    "id": self._user_id,
+                },
+            )
+            self._user_id = None
+        return result
+
+
+async def test_an_email_changed_during_the_run_keeps_its_own_fingerprint(
+    db_session, keyring
+):
+    user_id = await _member_under_key_a(db_session, keyring)
+    keyring(_KEY_B, legacy=_KEY_A)
+    stats = {"current": 0, "rotated": 0, "unreadable": 0, "changed_during_run": 0}
+
+    await _script()._rotate_fingerprints(
+        _EmailChangedDuringRun(db_session, user_id), stats, commit=True
+    )
+
+    keyring(_KEY_B)
+    held = (
+        await db_session.execute(
+            text("SELECT email_hash FROM users WHERE id = :id"), {"id": user_id}
+        )
+    ).scalar_one()
+    assert held == security.email_fingerprint(NEW_ADDRESS)
+    assert stats["changed_during_run"] == 1

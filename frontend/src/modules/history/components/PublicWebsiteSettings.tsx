@@ -51,7 +51,7 @@ export const PublicWebsiteSettings: React.FC = () => {
   const { confirm } = useConfirm();
   const [settings, setSettings] = useState<HistoryPublicSettings | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -97,6 +97,7 @@ export const PublicWebsiteSettings: React.FC = () => {
     setBusy(true);
     try {
       setToken(await historyService.makeWidgetLink());
+      setCopyState('idle');
       setSettings(await historyService.getPublicSettings());
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not make the widget link'));
@@ -127,10 +128,17 @@ export const PublicWebsiteSettings: React.FC = () => {
   };
 
   const snippet = token ? buildHistoryWidgetSnippet(window.location.origin, token) : '';
-  const copySnippet = () => {
-    void navigator.clipboard.writeText(snippet);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  // The code is shown only once, so "Copied" must mean it was. A browser can
+  // refuse the write, and the Clipboard API is missing on a page served over
+  // plain HTTP; the APIKeysTab copy button handles the same case.
+  const copySnippet = async () => {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopyState('copied');
+      setTimeout(() => setCopyState((state) => (state === 'copied' ? 'idle' : state)), 2000);
+    } catch {
+      setCopyState('failed');
+    }
   };
   const portalReady = settings.portal_enabled && settings.portal_has_key;
 
@@ -140,14 +148,17 @@ export const PublicWebsiteSettings: React.FC = () => {
         Public website
       </h2>
       <p className="text-theme-text-secondary text-sm">
-        What your department&rsquo;s own website may show from History, through the Public Portal. Only records
-        published to the public are ever shown, as they were cleared.
+        What may be shown from History on the public website: your department&rsquo;s own website, and any other website
+        through the Public Portal. Only records published to the public are ever shown, as they were cleared.
       </p>
       {!portalReady && (
         <p className="alert-warning rounded-md p-3 text-sm" role="note">
+          {/* The built-in website reads History directly (public_site_history), never
+              through the portal, so only an outside website is cut off here. */}
           {settings.portal_enabled
-            ? 'The Public Portal has no active API key, so no website can reach History yet.'
-            : 'The Public Portal is switched off, so no website can reach History yet.'}{' '}
+            ? 'The Public Portal has no active API key, so no other website can reach History yet.'
+            : 'The Public Portal is switched off, so no other website can reach History yet.'}{' '}
+          Your department&rsquo;s own website does not use the portal.{' '}
           <Link to="/admin/public-portal" className="font-semibold underline">
             Open Public Portal settings
           </Link>
@@ -266,15 +277,20 @@ export const PublicWebsiteSettings: React.FC = () => {
             <button
               type="button"
               className="btn-secondary mt-2 inline-flex items-center gap-2 rounded-md px-3 py-2"
-              onClick={copySnippet}
+              onClick={() => void copySnippet()}
             >
-              {copied ? (
+              {copyState === 'copied' ? (
                 <Check className="h-4 w-4" aria-hidden="true" />
               ) : (
                 <Copy className="h-4 w-4" aria-hidden="true" />
               )}
-              {copied ? 'Copied' : 'Copy code'}
+              {copyState === 'copied' ? 'Copied' : 'Copy code'}
             </button>
+            {copyState === 'failed' && (
+              <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
+                Couldn&apos;t copy the code. Select it above and copy it yourself; it is not shown again.
+              </p>
+            )}
           </div>
         ) : (
           settings.widget_link_exists && (

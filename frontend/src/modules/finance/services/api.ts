@@ -278,9 +278,13 @@ export const budgetService = {
    * A fiscal year's budget lines as label + amount remaining, for the request
    * forms. Open to `finance.request`, unlike the rest of this service.
    */
-  async options(fiscalYearId: string): Promise<BudgetOption[]> {
+  /** `reimbursementTypeId` keeps only the lines a request of that type may come out of. */
+  async options(fiscalYearId: string, reimbursementTypeId?: string): Promise<BudgetOption[]> {
     const response = await api.get<BudgetOption[]>('/finance/budgets/options', {
-      params: { fiscal_year_id: fiscalYearId },
+      params: {
+        fiscal_year_id: fiscalYearId,
+        ...(reimbursementTypeId ? { reimbursement_type_id: reimbursementTypeId } : {}),
+      },
     });
     return asArray(response.data);
   },

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EB",
+  "title": "Who May Vote, by Member Type",
+  "callout": "Election → Eligibility → Voter rules by member type",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Who may vote is set for each member type. In the election's Eligibility section, Voter rules by member type has a row for each.",
+      "caption": "Eligibility → Voter rules by member type"
+    },
+    {
+      "id": "regular",
+      "say": "Each row has May vote, a waiting period and meeting attendance. On Regular, tap Add attendance rule: six of the last twelve meetings.",
+      "caption": "Regular: 6 of the last 12 meetings"
+    },
+    {
+      "id": "probationary",
+      "say": "Probationary members wait twelve months, counted from joining the department.",
+      "caption": "Probationary: wait 12 months"
+    },
+    {
+      "id": "honorary",
+      "say": "Set May vote to No for honorary members, and the rest of their row goes away.",
+      "caption": "Honorary: May vote → No"
+    },
+    {
+      "id": "classes",
+      "say": "Administrative and social members must meet their class row as well as the row for their status.",
+      "caption": "Class rows apply on top"
+    },
+    {
+      "id": "save",
+      "say": "These rules differ from Election Settings, so give the reason. Then tap the Save voter rules button.",
+      "caption": "Give the reason, then save"
+    },
+    {
+      "id": "roster",
+      "say": "The roster is checked again. Filter it to Ineligible: each member shows the rule that stops them.",
+      "caption": "The roster names the rule"
+    }
+  ]
+}

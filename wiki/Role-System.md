@@ -283,6 +283,9 @@ groups the Role Management screen shows.
 
 ### Grants worth knowing
 
+<!-- video: 03-admin-24-wildcard.mp4 -->
+<!-- /video -->
+
 - **`members.view`** is the redacted member directory. The ID-card scanner
   (`/members/scan`) needs `users.view` or `members.manage`.
 - **Another member's ID card page** needs `members.manage` or
@@ -365,6 +368,9 @@ groups the Role Management screen shows.
 
 ## Using the system
 
+<!-- video: 03-admin-03-positions.mp4 -->
+<!-- /video -->
+
 ### Screens
 
 | Screen                | Route             | Gate                           | What it does                                                    |
@@ -432,7 +438,15 @@ Member position can be removed only from an archived member.
   members sign in ever authorizes one, and `_collect_user_permissions` then
   returns `SUSPENDED_MEMBER_PERMISSIONS` (`organization.view`,
   `documents.view`, `events.view`, `training.view`, `scheduling.view`,
-  `scheduling.swap`) instead of what their positions and rank carry; `/auth/me`
+  `scheduling.swap`, `finance.request`) instead of what their positions and
+  rank carry; `finance.request` is there so they still see the finance
+  requests they submitted _(2026-12-18)_, which those pages confine to their
+  own, and files nothing because no finance change is a suspended write
+  endpoint. Because the same grant also opens department-wide finance reads
+  (restricted funds, approval rules and approvers, budget lines), a
+  suspended member reaches only the finance reads named in
+  `SUSPENDED_FINANCE_READS`, and a document folder restricted to
+  `finance.request` stays closed to them. `/auth/me`
   serves the same set. `get_current_user` also refuses every POST, PUT, PATCH
   and DELETE from them except the auth endpoints and the handlers named in
   `SUSPENDED_WRITE_ENDPOINTS` (`app/services/suspension_policy.py`), with

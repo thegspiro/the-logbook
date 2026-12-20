@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { StrictMode, useState } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -72,6 +72,71 @@ describe('useFocusTrap', () => {
     await user.tab();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+  });
+
+  describe('with an error notice open in the toaster', () => {
+    // An error notice stays until it is closed, and the toaster sits outside
+    // every dialog; a keyboard user in a dialog must still be able to reach
+    // the notice's close button.
+    const withNotice = () =>
+      render(
+        <>
+          <Harness />
+          <div data-rht-toaster="">
+            <button type="button">Close this notice</button>
+          </div>
+        </>
+      );
+
+    it('reaches the notice after the last control, then wraps back into the dialog', async () => {
+      const user = userEvent.setup();
+      withNotice();
+
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Close this notice' })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    });
+
+    it('reaches the notice backwards from the first control', async () => {
+      const user = userEvent.setup();
+      withNotice();
+
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await user.tab({ shift: true });
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(screen.getByRole('button', { name: 'Close this notice' })).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus();
+    });
+
+    it('skips a notice pushed below the screen', async () => {
+      const user = userEvent.setup();
+      render(
+        <>
+          <Harness />
+          <div data-rht-toaster="">
+            <button type="button">Close this notice</button>
+            <button type="button">Close the hidden notice</button>
+          </div>
+        </>
+      );
+      const hidden = screen.getByRole('button', { name: 'Close the hidden notice' });
+      vi.spyOn(hidden, 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: window.innerHeight + 40, width: 40, height: 40 })
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Open' }));
+      await user.tab();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Close this notice' })).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    });
   });
 
   it('includes an iframe in the trap only when it explicitly opts in', async () => {

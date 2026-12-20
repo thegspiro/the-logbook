@@ -59,6 +59,17 @@ describe('MyAttendanceWaiverRequests — a moved session', () => {
     mockListMine.mockResolvedValue([moved()]);
   });
 
+  it('asks My Training to open the section while a moved session waits on the member', async () => {
+    const openWrap = vi.fn((list: React.ReactNode, waiting: boolean) => (
+      <section aria-label="My Waiver Requests" data-waiting={String(waiting)}>
+        {list}
+      </section>
+    ));
+    renderWithRouter(<MyAttendanceWaiverRequests wrap={openWrap} />);
+    await screen.findByText(/Do you still need to be excused\?/);
+    expect(screen.getByRole('region', { name: 'My Waiver Requests' })).toHaveAttribute('data-waiting', 'true');
+  });
+
   it('asks whether the new date still needs a waiver', async () => {
     renderWithRouter(<MyAttendanceWaiverRequests wrap={wrap} />);
     expect(await screen.findByText(/This session moved to .*November 27, 2026/)).toBeInTheDocument();

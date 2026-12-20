@@ -122,6 +122,7 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
       message: `Every open ${view.total === 1 ? noun : plural} these filters show, on every page, will be accepted as unpaired. You can mark any of them open again with Show paired and reviewed.`,
       confirmLabel: 'Mark reviewed',
       cancelLabel: 'Keep them open',
+      variant: 'info',
     });
     if (!ok) return;
     setBusy(true);

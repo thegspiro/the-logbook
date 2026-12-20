@@ -19,7 +19,7 @@
  * supplies the section list, the active keys, and the active panel's content.
  */
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Settings as SettingsIcon, ArrowLeft } from 'lucide-react';
 import SaveStatusPill, { type SaveState } from './SaveStatusPill';
 import { Breadcrumbs, type BreadcrumbItem } from '../ux/Breadcrumbs';
@@ -173,6 +173,24 @@ export function SettingsLayout<K extends string, S extends string = string>({
   const current = sections.find((section) => section.key === activeSection);
   const subPages = current?.subPages ?? [];
   const hasSubPages = subPages.length > 0;
+
+  const sectionStrip = useRef<HTMLElement>(null);
+  const subPageStrip = useRef<HTMLElement>(null);
+  // On a phone both strips scroll sideways, and a section reached by a link or
+  // a hub card opened with the strip at its start and the active pill past the
+  // right edge, so nothing on screen said which section was open. Only the
+  // strip's own scrollLeft moves: `scrollIntoView` would also scroll the page
+  // vertically, past the header, on first load. Same approach as AdminHubFrame.
+  useEffect(() => {
+    for (const strip of [sectionStrip.current, subPageStrip.current]) {
+      const pill = strip?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!strip || !pill) continue;
+      const pillRect = pill.getBoundingClientRect();
+      const stripRect = strip.getBoundingClientRect();
+      if (pillRect.left >= stripRect.left && pillRect.right <= stripRect.right) continue;
+      strip.scrollLeft += pillRect.left - stripRect.left - (stripRect.width - pillRect.width) / 2;
+    }
+  }, [activeSection, activeSubPage]);
   // An idle pill draws nothing, so it is not a control to hand anyone: passed
   // on, it left an empty actions box — and its gap — under a phone's title.
   const showPill = saveState !== undefined && saveState !== 'idle';
@@ -261,6 +279,7 @@ export function SettingsLayout<K extends string, S extends string = string>({
             and tabIndex is what lets a keyboard reach the items it hides.
             Without the pair, a seventh section pill is simply unreachable. */}
         <nav
+          ref={sectionStrip}
           className="segmented-group hscroll flex gap-1 md:flex-wrap md:overflow-x-visible"
           aria-label={navLabel}
           data-mobile-scroll-region
@@ -286,6 +305,7 @@ export function SettingsLayout<K extends string, S extends string = string>({
         <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:gap-6">
           {hasSubPages ? (
             <nav
+              ref={subPageStrip}
               className="border-theme-surface-border hscroll flex shrink-0 gap-1 border-b pb-2 xl:w-52 xl:flex-col xl:gap-0 xl:border-b-0 xl:border-l xl:pb-0"
               aria-label={`${current?.label ?? ''} pages`.trim()}
               data-mobile-scroll-region

@@ -43,7 +43,15 @@ const appliesTo = (requirement: TrainingRequirement): string => {
     // blanks applies to no one (training_compliance.mandatory_tiers_for_requirements).
     const types = listed.map((type) => type.trim()).filter(Boolean);
     if (!types.length) return NO_MEMBERS;
-    const label = (type: string) => MEMBERSHIP_TYPE_LABELS[type] ?? type.replace(/_/g, ' ');
+    // A department tier (`senior`) has no built-in label, and its own name sits
+    // in org settings this form does not load, so it is humanized the way
+    // memberStatusLabel does when the ladder is not at hand.
+    const label = (type: string) => {
+      const known = MEMBERSHIP_TYPE_LABELS[type];
+      if (known) return known;
+      const humanized = type.replace(/_/g, ' ');
+      return `${humanized.charAt(0).toUpperCase()}${humanized.slice(1)}`;
+    };
     return `Member categories: ${types.map(label).join(', ')}`;
   }
   if (requirement.required_roles?.length || requirement.required_positions?.length) {

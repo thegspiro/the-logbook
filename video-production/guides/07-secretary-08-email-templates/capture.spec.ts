@@ -47,7 +47,7 @@ import {
  * text equal the backup's restored_* fields); Reset is opened and cancelled.
  *
  * Every page GET this capture makes is answered here: templates, footers,
- * officers, backups, previews, users, the organization profile and the
+ * the light/dark appearance (auto, the default), officers, backups, previews, users, the organization profile and the
  * email link-domain check. email_template.py and officer.py have no alias
  * generator, so every body is snake_case. The preview is the server's job;
  * the mock renders the shipped shell with DEFAULT_CSS's rules, substituting

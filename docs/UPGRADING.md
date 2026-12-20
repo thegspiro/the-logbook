@@ -4,6 +4,9 @@ Read this before pulling a new version into a running deployment.
 
 ## Check the configuration before you restart
 
+<!-- video: 03-admin-22-preflight.mp4 -->
+<!-- /video -->
+
 A configuration problem is normally discovered when the container refuses to
 boot — which means finding it by losing the service. Ask first:
 
@@ -115,6 +118,12 @@ check before each upgrade.
 
 ## Before every upgrade: back up, and do not downgrade to fix a fork
 
+<!-- video: 01-install-05-tls-upgrades.mp4 -->
+<!-- /video -->
+
+<!-- video: 03-admin-12-operations.mp4 -->
+<!-- /video -->
+
 The backend applies database migrations itself when it starts, so the restart
 _is_ the upgrade. Before it:
 
@@ -147,6 +156,23 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
+
+### RSVP dietary and accessibility answers are encrypted (2026-12-18)
+
+Migration `447f2eb8d66f` changes `event_rsvps.dietary_restrictions` and
+`event_rsvps.accessibility_needs` from `VARCHAR(500)` to `TEXT` and encrypts
+every answer already stored, with the same key as the rest of the encrypted
+columns.
+
+- **`ENCRYPTION_KEY` must be set when the upgrade runs** if any RSVP holds an
+  answer. Without it the migration stops before changing anything and the
+  backend does not start. An installation with no answers needs no key.
+- **Do not lose the key.** These answers now read only with it, like the
+  profile's Event Needs. `scripts/rotate_encryption_key.py` and
+  `scripts/reencrypt_to_aesgcm.py` cover the two columns.
+- **Anything reading the table directly sees ciphertext.** A report or query
+  run against the database, outside the application, no longer gets the text.
+- The downgrade decrypts the answers and restores `VARCHAR(500)`.
 
 ### Volunteer setup time on outreach events (2026-12-17)
 
@@ -185,6 +211,37 @@ Nothing blocks a restart.
   billed per visit until a department changes it. Each step is guarded, so a
   re-run changes nothing. `alembic downgrade` drops the three columns and the
   prices entered since.
+
+### Reimbursement request deadlines (2026-12-19)
+
+Nothing blocks a restart.
+
+- **Migration `6c1e0b7d2f94`** adds a nullable `completion_window_days` to
+  `reimbursement_request_types`, the deadline, extension, reminder and
+  `expired_at` columns to `reimbursement_requests` (all nullable, no
+  backfill), and `expired` to the request status. Existing types have no
+  window, so no request already approved starts to lapse on upgrade.
+- **A new daily task**, `reimbursement_request_deadlines`, runs at 08:30
+  department time. A deployment that drives tasks from cron adds
+  `30 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=reimbursement_request_deadlines`.
+- **Downgrade refuses once a request has lapsed.** The previous release has
+  no status for it and would show it as approved, with its budget hold
+  already released. Restore the backup taken before the upgrade instead.
+
+### Reimbursement request payouts (2026-12-19)
+
+Nothing blocks a restart.
+
+- **Migration `4482466aa0d2`** adds `payout_stages` to
+  `reimbursement_request_types` (every existing type set to `[]`: one payment
+  after completion), `paid` to the request status, the
+  `reimbursement_request_payouts` table, and a nullable
+  `reimbursement_payout_id` to `expense_reports` and `check_requests`.
+- **Downgrade refuses once a stage is paid.** A paid stage has released part
+  of its request's budget hold, which the previous release cannot represent,
+  so `alembic downgrade` stops with an error rather than leave budget lines
+  wrong. Restore the backup taken before the upgrade instead. Before any
+  stage is paid, downgrade drops the payout plans, the stages and the links.
 
 ### Reimbursement requests (2026-12-17)
 

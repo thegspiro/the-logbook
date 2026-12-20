@@ -144,3 +144,29 @@ describe('PipelineTable row actions', () => {
     expect(mockAdvance).toHaveBeenCalledWith('a1');
   });
 });
+
+describe('PipelineTable paging', () => {
+  // The arrows are icons alone, so without a label a screen reader announced
+  // two unnamed buttons beside the page numbers.
+  it('names the previous and next page buttons, and pages with them', async () => {
+    const onPageChange = vi.fn();
+    renderWithRouter(
+      <PipelineTable
+        applicants={applicants}
+        totalApplicants={60}
+        currentPage={2}
+        totalPages={3}
+        onPageChange={onPageChange}
+        onApplicantClick={vi.fn()}
+        selectedApplicants={new Set()}
+        onToggleSelect={onToggleSelect}
+        onToggleAll={onToggleAll}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+
+    expect(onPageChange.mock.calls).toEqual([[1], [3]]);
+  });
+});

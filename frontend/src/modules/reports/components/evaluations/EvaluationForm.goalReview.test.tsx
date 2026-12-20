@@ -124,6 +124,14 @@ describe('EvaluationForm goal review', () => {
 
     expect(screen.getByText(/no goals from an earlier review on this form/)).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+    expect(screen.getByText('Not asked on this review')).toBeInTheDocument();
+  });
+
+  it('does not mark a goal review that has goals to rate as not asked', () => {
+    render(<Harness initial={{ answers: {} }} copied={goals} />);
+
+    expect(screen.getAllByRole('radiogroup').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Not asked on this review')).not.toBeInTheDocument();
   });
 
   it('shows a reader the result and comment given for each goal', () => {

@@ -258,6 +258,26 @@ finalization was skipped and each download failed. The record's and the
 preview's text tables now break inside such a paragraph (`split_rows` on
 `padded` and `ruled_table`), and still break between rows wherever they can.
 
+**A sign-off or amendment row across pages** _(2026-12-18)_: the Signatures
+and Amendments tables break a row only when it is too tall for any page. Such
+a row starts beside its step and signer (or revision and author), and each
+later page of it repeats them, marked "(continued)", so a loose page of a
+refusal reason still says whose it is. A row that fits a page is never
+broken: where it does not fit the foot of one, it moves to the next. Before
+this, a table running past a page cut such a row in two under a second set of
+column headings (`_RowNamingTable` in `election_pdf_style.py`).
+
+**A record's section across pages** _(2026-12-18)_: a section of the signed
+record that fits a page stays on one. One that does not (a long form section,
+a summary with a long comment, many signatures, a long reason) runs on, and
+each later page it reaches begins with the section's heading marked
+"(continued)", as the preview's do. This covers every section: Details,
+Figures, each form section, Summary, Signatures, Amendments and the member's
+written response. The preview's own Summary and Signatures get the same.
+The note printed under the Signatures and Amendments tables is part of its
+section: when the table ends at the foot of a page, the note starts the next
+one under the continued heading.
+
 Every page carries a "PREVIEW – NOT A RECORD" banner, footer and diagonal
 mark, the document has no record fingerprint, it is not PDF/A and nothing is
 stored. Whose figures it may carry is the on-screen preview's rule (owner
@@ -286,6 +306,8 @@ that code (pitfall #29).
 | `events.meeting_attendance_pct`    | business meetings attended out of those held                                        |
 | `events.attended_count`            | department events checked in to                                                     |
 | `events.attended_by_type`          | department events checked in to, one line per event type                            |
+| `events.requirements`              | event attendance requirement periods overlapping the review, count against target   |
+| `events.requirements_met_pct`      | share of those periods met, leaving out one still open and not yet met              |
 | `shifts.hours`                     | hours on shifts worked                                                              |
 | `shifts.count`                     | shifts worked                                                                       |
 | `shifts.external_hours`            | hours worked for other agencies that the department counted, with how many shifts   |
@@ -373,6 +395,13 @@ it. If later ratings move the calculated grade, the stored level becomes an
 override and `override_reason_errors` requires its reason before submitting.
 Picking the calculated level by name clears any reason typed for another
 grade.
+
+_(2026-12-18)_ A stored level equal to the calculated one is still no
+override, but `_result` now reports it as `confirmed: true` (`GradeResult`).
+The finished record shows "Confirmed by the evaluator." under that grade, and
+the PDF prints "(confirmed by the evaluator)" beside the section grade, in the
+grade table and beside the overall. A grade nobody picked reports `false` and
+prints as before.
 
 **In the builder** _(2026-11-14)_:
 
@@ -617,7 +646,11 @@ The builder's preview reads the same goals _(2026-12-05)_. `POST
 `_goals_to_review` uses when a draft is made, so the preview cannot show
 other goals than a draft would copy. A first review on the form shows the
 empty state, "There are no goals from an earlier review on this form", as the
-evaluation and its PDF do. Sample figures show one example goal. A form never
+evaluation and its PDF do. _(2026-12-18)_ On the form such an item is drawn in
+a dashed, shaded box with a "Not asked on this review" badge, so it does not
+read as an item left unanswered, and the preview PDF prints the same badge and
+sentence under the item ("Not asked on this review": "… so there is nothing to
+rate here."). Sample figures show one example goal. A form never
 saved has no `template_id` reviews to find, so every member shows the empty
 state.
 

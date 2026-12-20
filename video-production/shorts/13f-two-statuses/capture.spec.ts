@@ -13,7 +13,7 @@ import { NOW, mockStore, state } from '../../guides/13-store-05-orders/orders';
  * shirt not yet sent to the vendor and Riley's hoodie ready for pickup and
  * unpaid. Then the unpaid-order rule in Store Settings, looked at and left
  * alone. The mocks are Chapter 6's. The browser clock is fixed at 7:30 PM on
- * Thursday, September 16, 2027.
+ * Friday, September 17, 2027.
  */
 
 test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });

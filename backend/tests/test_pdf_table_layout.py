@@ -148,3 +148,34 @@ def test_a_band_continued_on_the_next_page_keeps_its_label():
     # is printed again above the repeated header.
     assert any("Call types 1–9 of 14" in line for line in labels[0])
     assert any("Call types 1–9 of 14" in line for line in labels[1])
+
+
+def test_a_row_taller_than_a_page_continues_on_the_next():
+    # A member's list of the events that counted toward a requirement can
+    # run past a page; the row used to fail the whole PDF with a LayoutError.
+    titles = "; ".join(
+        f"Weekly drill {i} at Station {i % 4} with a long descriptive title"
+        for i in range(400)
+    )
+    pdf = _render(
+        "event_requirements",
+        {
+            "summary": {"requirements": 1, "members": 1, "met": 1, "not_met": 0},
+            "entries": [
+                {
+                    "member_name": "Pat Doe",
+                    "requirement_name": "Drills",
+                    "period_start": "2026-01-01",
+                    "period_end": "2026-12-31",
+                    "attended_count": 400,
+                    "target": 40,
+                    "status_label": "Met",
+                    "events_text": titles,
+                }
+            ],
+        },
+    )
+
+    text = "\n".join(_lines(pdf))
+    assert len(PdfReader(BytesIO(pdf)).pages) > 1
+    assert "Weekly drill 399" in text.replace("\n", " ")

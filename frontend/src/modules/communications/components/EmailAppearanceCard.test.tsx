@@ -61,6 +61,32 @@ describe('EmailAppearanceCard', () => {
     await waitFor(() => expect(screen.getByLabelText(new RegExp(FOLLOW))).toBeChecked());
   });
 
+  // The Templates tab keeps its last preview while the Footers tab is open, so
+  // the page needs to hear about a saved choice to render the preview again:
+  // otherwise it keeps showing the Light/Dark switch over a rendering the
+  // department no longer sends.
+  it('tells the page the choice it saved', async () => {
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    renderWithRouter(<EmailAppearanceCard onSaved={onSaved} />);
+
+    await user.click(await screen.findByLabelText(/Always light/));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('light'));
+  });
+
+  it('tells the page nothing when the save fails', async () => {
+    mockUpdateAppearance.mockRejectedValue(new Error('Server down'));
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    renderWithRouter(<EmailAppearanceCard onSaved={onSaved} />);
+
+    await user.click(await screen.findByLabelText(/Always light/));
+
+    await waitFor(() => expect(screen.getByLabelText(new RegExp(FOLLOW))).toBeChecked());
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
   it('is read-only without permission to change settings', async () => {
     mockCheckPermission.mockReturnValue(false);
     renderWithRouter(<EmailAppearanceCard />);

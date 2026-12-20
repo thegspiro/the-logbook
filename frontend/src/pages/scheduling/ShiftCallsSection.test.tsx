@@ -299,3 +299,46 @@ describe('ShiftCallsSection — removing a call', () => {
     );
   });
 });
+
+// A refused load (a 403 for a shift the member may not view, a 500) left the
+// list empty, and the section said "No calls logged for this shift." — a
+// claim about the shift it had no grounds for.
+describe('ShiftCallsSection — a load that failed', () => {
+  beforeEach(() => {
+    mockGetShiftCalls.mockReset();
+    mockGetShiftCalls.mockRejectedValue({
+      response: { status: 403, data: { detail: 'You are not eligible to view this shift' } },
+    });
+    mockToastError.mockReset();
+  });
+
+  it('says the calls could not be loaded instead of that none are logged', async () => {
+    renderSection({ canLog: true });
+    expect(await screen.findByText(/calls could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText('No calls logged for this shift.')).not.toBeInTheDocument();
+  });
+
+  // Reading and writing are authorized differently: the list needs a
+  // scheduling grant, while logging a call also admits the shift's named
+  // officer. A refused list says nothing about whether a write is allowed.
+  it('still offers Log Call to someone who may write', async () => {
+    renderSection({ canManage: true, canLog: true });
+    expect(await screen.findByText(/calls could not be loaded/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /log call/i })).toBeInTheDocument();
+  });
+
+  it('still says so in a department that no longer logs calls', async () => {
+    renderSection({ canLog: false });
+    expect(await screen.findByText(/calls could not be loaded/i)).toBeInTheDocument();
+  });
+
+  // The panel around this section reports the same refusal for the shift. The
+  // two toasts share an id so react-hot-toast shows the refusal once.
+  it('reports the failure under the shift-wide load toast id', async () => {
+    renderSection({ canLog: true });
+    await waitFor(() => expect(mockToastError).toHaveBeenCalled());
+    expect(mockToastError).toHaveBeenCalledWith('You are not eligible to view this shift', {
+      id: 'shift-load:shift-1',
+    });
+  });
+});

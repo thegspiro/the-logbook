@@ -907,6 +907,8 @@ async function mockElections(page: Page) {
     return route.fallback();
   });
   // The routes below are registered later, so they win where they overlap.
+  // The side navigation asks whether the Hours Board is switched on.
+  await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   await page.route(
     (url) => url.pathname === '/api/v1/elections' || url.pathname.startsWith('/api/v1/elections/'),
     (route) => electionsRoute(route, route.request())

@@ -41,6 +41,7 @@ from app.services.email_theme import (
     fact,
     facts,
 )
+from app.utils.positions import POSITION_LABELS
 
 _CHIP = "Medical screening"
 
@@ -306,7 +307,7 @@ _T = EmailTemplateType
 
 TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
     _T.SCREENING_SCHEDULED.value: [
-        {"name": "recipient_name", "description": "The member"},
+        {"name": "recipient_name", "description": "The member or applicant"},
         {
             "name": "screening_name",
             "description": "The screening requirement, e.g. Annual Physical",
@@ -331,7 +332,13 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
             "name": "office_details_text",
             "description": "The same block for the plain-text version",
         },
-        {"name": "info_url", "description": "Link to the physicals information page"},
+        {
+            "name": "info_url",
+            "description": (
+                "Link to the physicals information page, or an applicant's "
+                "private page"
+            ),
+        },
     ],
     _T.SCREENING_EXPIRY_REMINDER.value: [
         {"name": "recipient_name", "description": "The member"},
@@ -410,12 +417,15 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
         "info_url": "https://example.org/medical-screening/info",
     },
 }
+# The seat is printed under the label the real digest uses, so the preview an
+# officer checks names it the way the email in their inbox will.
+_SAMPLE_SEAT = f"January 12, 2027 &middot; {POSITION_LABELS['driver']}"
 SAMPLE_CONTEXT[_T.MEDICAL_CLEARANCE_DIGEST.value] = {
     "recipient_name": "Captain Maria Lopez",
     "member_count": "1",
     "window_days": "14",
-    "members_html": facts([[fact("Alex Johnson", "January 12, 2027 &middot; Driver")]]),
-    "members_text": "- Alex Johnson, January 12, 2027, Driver",
+    "members_html": facts([[fact("Alex Johnson", _SAMPLE_SEAT)]]),
+    "members_text": f"- Alex Johnson, January 12, 2027, {POSITION_LABELS['driver']}",
     "screening_url": "https://example.org/medical-screening?tab=compliance",
 }
 SAMPLE_CONTEXT[_T.SCREENING_APPOINTMENT_REMINDER.value] = dict(
@@ -459,10 +469,11 @@ DEFAULT_TEMPLATE_DEFS: List[Dict[str, Any]] = [
         "html": SCHEDULED_HTML,
         "text": SCHEDULED_TEXT,
         "description": (
-            "Sent to a member when an officer schedules their medical "
-            "screening, or moves it to a new date. Links to the physicals "
-            "information page. Names the screening and the date only, and is "
-            "never copied to anyone."
+            "Sent to a member or applicant when an officer schedules their "
+            "medical screening, or moves it to a new date. Links to the "
+            "physicals information page; an applicant's links to their "
+            "private physicals page. Names the screening and the date only, "
+            "and is never copied to anyone."
         ),
     },
     {

@@ -455,7 +455,7 @@ address. Otherwise the page shows no button.
 
 The application cannot tell what address the public uses: the proxy in front
 decides that. Once **Website address** is filled in (for example
-`https://www.example-fd.org`, with nothing after the domain name):
+`https://www.example.org`, with nothing after the domain name):
 
 - each page carries a canonical link and `og:url` for its own address;
 - `/sitemap.xml` lists the pages that are switched on;

@@ -18,7 +18,7 @@ from loguru import logger
 from sqlalchemy import false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission, user_has_permission
+from app.api.dependencies import require_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.security import email_fingerprints
@@ -145,20 +145,17 @@ async def get_recipient_report(
 
     Read from the delivery logs, so a message not sent in the period is not
     listed. A period longer than the log is kept is shortened to it, and the
-    response reports the period used. Evaluation, medical screening and leave
-    messages are counted but name no recipient. Template tests are left out.
+    response reports the period used. Evaluation, medical screening, leave and
+    waiver messages are counted but name no recipient. Template tests are left out.
 
-    In-app subject lines are the department-wide notification log's, so they
-    are included only for a caller who also holds notifications.manage, the
-    permission that log is gated on.
+    In-app subject lines are included for every caller of this report (owner
+    decision, 2026-12-14), though the notification Send Log shows them
+    department-wide only with notifications.manage.
 
     Requires: settings.manage permission.
     """
     report = await RecipientReportService(db).build(
-        str(current_user.organization_id),
-        channel,
-        days,
-        include_subjects=user_has_permission(current_user, "notifications.manage"),
+        str(current_user.organization_id), channel, days
     )
     await log_audit_event(
         db=db,

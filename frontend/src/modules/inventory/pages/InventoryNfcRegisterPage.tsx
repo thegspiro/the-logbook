@@ -411,8 +411,12 @@ export const InventoryNfcRegisterPage: React.FC = () => {
                           </div>
                         </td>
                         <td className="p-3" data-label="Tag">
-                          <span className="text-theme-text-primary">{tag.label || 'Unlabelled tag'}</span>{' '}
-                          <span className="text-theme-text-secondary font-mono">…{tag.uid_preview}</span>
+                          <div className="min-w-0">
+                            <span className="text-theme-text-primary">{tag.label || 'Unlabelled tag'}</span>{' '}
+                            <span className="text-theme-text-secondary font-mono whitespace-nowrap">
+                              …{tag.uid_preview}
+                            </span>
+                          </div>
                           <div className="text-theme-text-secondary text-xs">
                             Linked {formatDateTime(tag.linked_at, tz)}
                             {tag.linked_by_name ? ` by ${tag.linked_by_name}` : ''}

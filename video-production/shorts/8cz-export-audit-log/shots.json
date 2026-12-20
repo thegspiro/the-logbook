@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CZ",
+  "title": "Export the Audit Log",
+  "callout": "Organization Settings → Audit Log → Export",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Need a copy of the audit log for an auditor? Officers who can export audit logs see an Export button beside Refresh.",
+      "caption": "Export, beside Refresh"
+    },
+    {
+      "id": "filter",
+      "say": "Set a severity or a category first if you only want part of it. The search box is not applied to the file.",
+      "caption": "Severity and category apply"
+    },
+    {
+      "id": "stepup",
+      "say": "Tap Export. If you have not confirmed it's you in the last ten minutes, enter your authenticator code.",
+      "caption": "Confirm it's you"
+    },
+    {
+      "id": "saved",
+      "say": "The file is saved, and a message says Audit log exported.",
+      "caption": "Audit log exported"
+    },
+    {
+      "id": "file",
+      "say": "The file is for checking the log, not for reading. Each entry carries its tamper check hashes, so an auditor can prove offline that nothing was changed or removed.",
+      "caption": "Hashes for offline checks"
+    },
+    {
+      "id": "limits",
+      "say": "There is no cap on the number of entries, and only one export runs at a time per department. Each export is recorded in the log as well.",
+      "caption": "No cap · one at a time"
+    }
+  ]
+}

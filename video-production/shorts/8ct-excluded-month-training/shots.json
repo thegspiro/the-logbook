@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CT",
+  "title": "Training Done This Month, With the Month Left Out",
+  "callout": "Compliance Settings → Thresholds",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your compliance stops at the end of last month. So what happens to training your members do this month?",
+      "caption": "Training done this month?"
+    },
+    {
+      "id": "choice",
+      "say": "On the Thresholds tab, right below Evaluation Period, the department decides, under Training done in an excluded month.",
+      "caption": "Training done in an excluded month"
+    },
+    {
+      "id": "wait",
+      "say": "The default waits until the month closes. A class logged this month does not count yet, on My Training, the matrix, or the reports.",
+      "caption": "Default: waits until the month closes"
+    },
+    {
+      "id": "counts",
+      "say": "Choose Counts now, and it counts as soon as it is recorded. Only the deadline moves back, so nobody is flagged in the middle of the month.",
+      "caption": "Counts now: only the deadline moves back"
+    },
+    {
+      "id": "future",
+      "say": "This applies whenever the month is left out, here or by a single requirement. And anything dated after today never counts.",
+      "caption": "Future dates never count"
+    },
+    {
+      "id": "save",
+      "say": "Tap Save Configuration. Training records, shift hours, sessions, and tests all follow this one choice.",
+      "caption": "Every kind of credit follows it"
+    }
+  ]
+}

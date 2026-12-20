@@ -1,0 +1,27 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8BX",
+  "title": "Your Written Test Is Waiting on an Officer",
+  "callout": "Training → Knowledge Tests",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "waiting",
+      "say": "Finished a written test, and there's no score? If it had a written answer or an upload, an officer marks it first. Your result and credit wait until they do.",
+      "caption": "Awaiting officer review"
+    },
+    {
+      "id": "grade",
+      "say": "Your officer opens the Grading Queue, grades the answer, and finalizes the attempt.",
+      "caption": "Grading Queue → Finalize attempt"
+    },
+    {
+      "id": "result",
+      "say": "Then the card shows your score, whether you passed, and whether it counted toward your requirement.",
+      "caption": "Passed · credit recorded"
+    }
+  ]
+}

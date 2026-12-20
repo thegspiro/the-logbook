@@ -14,6 +14,12 @@ organization as well as on the permissions below.
 
 ## Key Features
 
+<!-- video: 8df-approving-donor-names-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ea-campaign-on-public-website-vertical.mp4 -->
+<!-- /video -->
+
 - **Grant opportunity library** — funding programs the department may apply
   to (agency, award range, match requirement, deadline type and date, category,
   required documents, federal program code), filterable by category and
@@ -344,6 +350,9 @@ only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
 
 ### Reminders
 
+<!-- video: 8ei-donor-names-waiting-vertical.mp4 -->
+<!-- /video -->
+
 The daily `grant_reminders` scheduled task
 (`app/services/grant_reminder_notifications.py`) sends two email-only
 reminders and one email-only notice, under the optional `fundraising_duties`
@@ -358,8 +367,9 @@ email kind:
   partial or overdue, and a balance still owed: 14 days and 1 day before the
   due date, to the active `fundraising.manage` holders. The donor is never
   emailed.
-- **Donor names waiting for review** on a campaign marked for the public
-  website, set to show names and not completed or cancelled: one email a day
+- **Donor names waiting for review** on an Active campaign marked for the
+  public website and set to show names (a Draft or Paused campaign's names
+  are counted once it is Active): one email a day
   to the active `fundraising.manage` holders with the number waiting on each
   campaign and no name. A member is sent it only when a name is waiting that
   no earlier notice to them covered. The Campaigns page shows the same count
@@ -422,6 +432,9 @@ The full column list for each table is in the generated
 | `FundraisingEventStatus` | planning, open, sold_out, completed, cancelled                                                                                          |
 
 ### Implementation notes
+
+<!-- video: 8cs-remove-a-campaign-vertical.mp4 -->
+<!-- /video -->
 
 - **`grant_notes.note_metadata`** — the column cannot be named `metadata`
   (it would shadow SQLAlchemy's `Base.metadata`). The API reads and writes it

@@ -25,7 +25,7 @@ from fastapi import (
 )
 from loguru import logger
 from pydantic import BaseModel
-from sqlalchemy import String, and_, case, cast, func, or_, select
+from sqlalchemy import String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -2096,6 +2096,7 @@ async def update_event(
     _refuse_type_change_off_training(access, update_fields)
     _refuse_training_details_from_training_manager(access, event_data)
     service = EventService(db)
+    service.may_move_requests = access != ACCESS_TRAINING_MANAGER
 
     try:
         changed_significant = set(CHANGES_MEMBERS_ARE_TOLD_OF) & set(
@@ -2219,6 +2220,10 @@ async def update_event(
                     logger.error(f"Failed to email update notifications: {email_err}")
 
         return _build_event_response(event)
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=safe_error_detail(e)
+        )
     except ValueError as e:
         # The lock is mapped on the raw error: sanitizing first capped a
         # refusal that names many fields and replaced it with a generic one.
@@ -2249,6 +2254,7 @@ async def update_future_events(
     _refuse_type_change_off_training(access, event_data.model_dump(exclude_unset=True))
     _refuse_training_details_from_training_manager(access, event_data)
     service = EventService(db)
+    service.may_move_requests = access != ACCESS_TRAINING_MANAGER
 
     try:
         updated_count = await service.update_future_events(
@@ -2547,8 +2553,11 @@ async def postpone_event(
     **Authentication required**
     **Allowed: events.manage, or training.manage on a Training event**
     """
-    await _authorize_event_admin(db, event_id, current_user, EVENT_MANAGER_PERMISSION)
+    access = await _authorize_event_admin(
+        db, event_id, current_user, EVENT_MANAGER_PERMISSION
+    )
     service = EventService(db)
+    service.may_move_requests = access != ACCESS_TRAINING_MANAGER
     try:
         event = await service.postpone_event(
             event_id=event_id,
@@ -2558,6 +2567,10 @@ async def postpone_event(
             reason=postpone_data.reason,
             send_notifications=postpone_data.send_notifications,
             postponed_by=current_user.id,
+        )
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=safe_error_detail(e)
         )
     except ValueError as e:
         raise attendance_lock_http_error(e) or HTTPException(
@@ -2943,41 +2956,29 @@ async def record_attendance_export(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Event not found"
         )
-    rows, with_needs = (
+    # Counted here rather than in SQL: the two answers are ciphertext at rest
+    # (EV-32), so the database cannot tell a blank one from a real one.
+    answers = (
         await db.execute(
             select(
-                func.count(EventRSVP.id),
-                func.count(
-                    case(
-                        (
-                            # As the page writes the file (EV2-60): a declined
-                            # member's old answer is left out of it, and a
-                            # blank answer is no answer.
-                            and_(
-                                EventRSVP.status != RSVPStatus.NOT_GOING,
-                                or_(
-                                    func.trim(
-                                        func.coalesce(
-                                            EventRSVP.dietary_restrictions, ""
-                                        )
-                                    )
-                                    != "",
-                                    func.trim(
-                                        func.coalesce(EventRSVP.accessibility_needs, "")
-                                    )
-                                    != "",
-                                ),
-                            ),
-                            EventRSVP.id,
-                        )
-                    )
-                ),
+                EventRSVP.status,
+                EventRSVP.dietary_restrictions,
+                EventRSVP.accessibility_needs,
             ).where(
                 EventRSVP.event_id == str(event_id),
                 EventRSVP.organization_id == org_id,
             )
         )
-    ).one()
+    ).all()
+    rows = len(answers)
+    # As the page writes the file (EV2-60): a declined member's old answer is
+    # left out of it, and a blank answer is no answer.
+    with_needs = sum(
+        1
+        for rsvp_status, dietary, accessibility in answers
+        if rsvp_status != RSVPStatus.NOT_GOING
+        and ((dietary or "").strip() or (accessibility or "").strip())
+    )
     entry = await log_audit_event(
         db=db,
         event_type="event_attendance_exported",

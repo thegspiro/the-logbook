@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DJ",
+  "title": "Run the Vote From Your Phone",
+  "callout": "Elections → your election, on a phone",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "At the meeting, an open election on an officer's phone is a dashboard: how many have voted, and the time left.",
+      "caption": "31 / 48 members have voted"
+    },
+    {
+      "id": "live",
+      "say": "The Live list holds tonight's jobs, from ballot emails to extending the vote.",
+      "caption": "Live: tonight's jobs"
+    },
+    {
+      "id": "more",
+      "say": "More lists every section. Officers vote too, so tap Cast Vote.",
+      "caption": "More → Cast Vote"
+    },
+    {
+      "id": "ballot",
+      "say": "Pick a name for Fire Chief, tap Cast Ballot, and confirm. A vote cannot be changed.",
+      "caption": "Pick a name, then Cast Ballot"
+    },
+    {
+      "id": "cast",
+      "say": "Your vote receipt shows just this once. Save it to check that your vote was counted.",
+      "caption": "Save your vote receipt"
+    },
+    {
+      "id": "tally",
+      "say": "The count goes up. It refreshes every fifteen seconds, and never shows who is winning.",
+      "caption": "32 / 48"
+    },
+    {
+      "id": "close",
+      "say": "When the room has voted, tap Close Election and confirm.",
+      "caption": "Close Election"
+    },
+    {
+      "id": "results",
+      "say": "The results open, ready to read out to the meeting.",
+      "caption": "Results, ready to read out"
+    }
+  ]
+}

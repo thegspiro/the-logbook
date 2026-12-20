@@ -106,6 +106,9 @@ cannot mark their own order paid, waive it or refund it. Another officer has to.
 
 ## Turning the Store On
 
+<!-- video: 13-store-01-setup.mp4 -->
+<!-- /video -->
+
 There are two separate switches, and it is worth knowing why.
 
 1. **The module** — **Organization Settings → Modules → Department Store**.
@@ -140,6 +143,9 @@ until all of them are fixed. Leaving the page with unsaved changes asks first.
 ![The Pricing and delivery section of Store Settings with Sales tax (%) at 150, flagged with the range it accepts: a percentage from 0 to 100, or empty for no tax](./images/18-10-store-settings-tax-flagged.png)
 
 ### Identity
+
+<!-- video: 13-store-09-open-banner.mp4 -->
+<!-- /video -->
 
 The **Storefront** section holds:
 
@@ -246,6 +252,9 @@ footer**.
 
 ### Unpaid orders — your department's rule
 
+<!-- video: 13g-unpaid-rule-vertical.mp4 -->
+<!-- /video -->
+
 Departments really do differ on this, so pick the rule that matches yours.
 Under **Payments**, **What happens to an unpaid order?** offers three:
 
@@ -282,6 +291,9 @@ paid or the balance is waived. The message gives the balance.
 
 ### Notifications
 
+<!-- video: 13j-nine-emails-vertical.mp4 -->
+<!-- /video -->
+
 The **Notifications** section lists every email the store can send, in two
 groups, each with a line saying who receives it. Untick one and the department
 stops sending it. All nine start switched on.
@@ -312,7 +324,7 @@ Two of these catch people out:
 - **Payment receipts** covers refunds and waivers as well as payments.
 
 **Members choose too.** A switch here decides whether the store sends a notice
-at all. Each member then chooses, under **Settings → Notifications**, which
+at all. Each member then chooses, under **My Account → Notifications**, which
 optional groups they receive. The window notices and the vendor-order email are
 **Store announcements**. Payment reminders are **Your store balance**
 _(2026-11-22)_, a group of their own, so a member who mutes announcements is
@@ -345,6 +357,9 @@ come from your department's email branding.
 
 ### Seeing one before you send it
 
+<!-- video: 13k-preview-email-vertical.mp4 -->
+<!-- /video -->
+
 Every switch has a **Preview** button. It opens the actual email: subject,
 layout, your logo, and the pay buttons as a member's phone shows them. It uses
 a sample job-shirt order and a sample window.
@@ -375,6 +390,9 @@ touch a window or email anybody, including you.
 
 ### Sending it to yourself
 
+<!-- video: 13l-test-to-me-vertical.mp4 -->
+<!-- /video -->
+
 Inside the preview, **Send this to me** emails you the same notice with the
 same sample order. A preview on screen is not an inbox. Gmail and Outlook
 change how emails look, and only a real email shows whether the Venmo button
@@ -390,6 +408,9 @@ than claiming it sent something. Every test is recorded in **Communications →
 Message History** like any other email.
 
 ### Rewriting one properly
+
+<!-- video: 13m-rewrite-store-email-vertical.mp4 -->
+<!-- /video -->
 
 The switches, previews and test sends are in the Notifications section. The
 _words_ are in **Communications → Email Templates**, with your welcome message
@@ -430,6 +451,9 @@ time zone from **Organization Settings → General → Profile**.
 
 ### When it doesn't do what you expect
 
+<!-- video: 13n-reworded-never-arrived-vertical.mp4 -->
+<!-- /video -->
+
 | What you did                                     | What happens                                                                         | What to do                                                                                                                  |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | Edited a template and nobody got it              | The **switch** for that notice is off. Editing the words does not turn it on         | Tick it under **Settings → Notifications**                                                                                  |
@@ -456,6 +480,9 @@ an answer.
 ---
 
 ## Building the Catalog
+
+<!-- video: 13-store-02-catalog.mp4 -->
+<!-- /video -->
 
 Open the console's **Catalog** page (under **Selling**) and select **New item**.
 
@@ -510,6 +537,9 @@ alphabetically.
 
 ## Personalization
 
+<!-- video: 8aq-thread-colour-vertical.mp4 -->
+<!-- /video -->
+
 For items with a name embroidered or engraved on them. On the item:
 
 | Setting                                                   | Effect                                                                                                                                                                                       |
@@ -542,6 +572,9 @@ Members shop by picture. A catalog of text sells nothing.
 ---
 
 ## Order Windows
+
+<!-- video: 13-store-03-windows.mp4 -->
+<!-- /video -->
 
 Open the console's **Order Windows** page (under **Selling**) and select **New order window**.
 
@@ -609,6 +642,9 @@ Closing times in these emails use your department's time zone.
 
 ### Cancelling or deleting a window _(2026-12-12)_
 
+<!-- video: 8cr-cancel-or-delete-window-vertical.mp4 -->
+<!-- /video -->
+
 A window you no longer want can be called off from its row. Which button you
 get depends on whether the window ever took an order:
 
@@ -650,6 +686,9 @@ orders — cancel it instead of deleting".
 ---
 
 ## Placing an Order (Member View)
+
+<!-- video: 13-store-04-member.mp4 -->
+<!-- /video -->
 
 Select **Department Store** in the sidebar.
 
@@ -702,6 +741,15 @@ showing an empty catalog.
 
 ## Paying (Member View)
 
+<!-- video: 13a-pay-from-phone-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 13b-no-zelle-button-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 13c-sent-not-paid-vertical.mp4 -->
+<!-- /video -->
+
 **My Orders** shows each order with its balance and a button for every payment
 method the department has set up.
 
@@ -748,6 +796,12 @@ Logbook.
 ---
 
 ## Working the Orders
+
+<!-- video: 13-store-05-orders.mp4 -->
+<!-- /video -->
+
+<!-- video: 13-store-08-workflow-counts.mp4 -->
+<!-- /video -->
 
 The **Overview** tab is where a stint of order work starts.
 
@@ -820,18 +874,22 @@ a refused order is skipped and listed, and the rest move.
 
 ### Cancelling an order _(2026-11-14)_
 
+<!-- video: 8fc-cancelling-an-order-vertical.mp4 -->
+<!-- /video -->
+
 Use the **Cancel order** section at the bottom of the order, for an order that
 will not be filled:
 
 1. Type a **Reason for cancelling (shown to the member)** if you want one.
 2. Select **Cancel order**, then **Cancel order** again to confirm. **Keep
    order** backs out.
-3. The member is emailed. A cancelled order cannot be reopened.
+3. The member is emailed (the cancellation notice under **Status changes**,
+   on by default). A cancelled order cannot be reopened.
 
 Cancelling does not refund money. When a payment is already recorded, the
 confirmation says so. After cancelling, use **Record refund** to record the
-money going back. A cancelled order shows the date and reason at the top and
-hides the Payment section (**Mark paid**, **Record payment**, **Waive
+money going back. A cancelled order shows the date and reason in a notice
+below the items and totals, above the remaining actions, and hides the Payment section (**Mark paid**, **Record payment**, **Waive
 payment**), **Change status** and **Balance due**. The **Refund** section
 stays whenever money has been paid.
 
@@ -841,6 +899,9 @@ mark them all ready for pickup" is one action, not forty. **Export CSV**
 downloads the list.
 
 ### Two statuses, not one
+
+<!-- video: 13f-two-statuses-vertical.mp4 -->
+<!-- /video -->
 
 Every order has an **order status** and a **payment status**, and they move
 separately:
@@ -863,6 +924,9 @@ owed, and you just need to say so. It reads the balance from the order, so
 there is no amount to mistype.
 
 ### Record how they _actually_ paid
+
+<!-- video: 13h-record-how-paid-vertical.mp4 -->
+<!-- /video -->
 
 **Paid by** starts on the method the member chose at checkout. Change it if
 they paid another way. Casey picked Venmo, then handed you cash at drill:
@@ -919,6 +983,9 @@ leaves the order **Paid**. The member sees the amount as **Owed to you** on
 
 ### Recording a refund _(2026-11-18)_
 
+<!-- video: 8dh-record-a-refund-vertical.mp4 -->
+<!-- /video -->
+
 **Refund** is its own section of the order, shown whenever money has been
 paid, cancelled orders included.
 
@@ -929,7 +996,8 @@ paid, cancelled orders included.
 3. Select **Record refund**. The confirmation names the amount and the member;
    confirm with **Refund $…**, or **Not now** to back out.
 
-The member is emailed. A refund records money going back; send the money
+The member is emailed when the store's **Payment receipts** notice is on, as
+it is by default. A refund records money going back; send the money
 itself the way it came in. A refund that leaves the order paid in full (for
 example, refunding only an overpayment) keeps it **Paid**; otherwise it reads
 **Partially paid** or **Refunded**. Before this change, **Refund** was a single
@@ -939,6 +1007,12 @@ confirmation.
 ---
 
 ## Automatic PayPal Reconciliation
+
+<!-- video: 13-store-06-paypal.mp4 -->
+<!-- /video -->
+
+<!-- video: 13e-paypal-marks-paid-vertical.mp4 -->
+<!-- /video -->
 
 This is optional. If your department has a PayPal **Business** account, an
 administrator can connect it on the **Integrations** page, under **PayPal**.
@@ -981,6 +1055,9 @@ Payments tab.
 
 ## Telling the Vendor, and Telling the Members
 
+<!-- video: 13i-tell-vendor-members-vertical.mp4 -->
+<!-- /video -->
+
 Once you have the Tally, place the order with your vendor. Then come back and
 select **Record vendor order** on the window. (It reads **Update vendor order**
 once recorded.)
@@ -1021,6 +1098,12 @@ email, so nobody is told twice.
 ---
 
 ## Closing a Window and Ordering from the Vendor
+
+<!-- video: 13-store-07-vendor.mp4 -->
+<!-- /video -->
+
+<!-- video: 13d-close-the-window-vertical.mp4 -->
+<!-- /video -->
 
 1. **Close ordering.** No new orders; existing ones keep moving.
 2. Open the window's **Tally**. It shows the money (order count, members,

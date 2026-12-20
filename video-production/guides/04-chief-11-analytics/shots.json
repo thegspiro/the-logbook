@@ -1,0 +1,39 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — EVENT ANALYTICS",
+  "series": "Fire Chief & Department Leadership",
+  "chapter": "Chapter 3",
+  "title": "Attendance Trends",
+  "callout": "Who checked in, out of who said they were going",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "cards",
+      "section": "Attendance Trends",
+      "say": "Under Events, Attendance Trends shows attendance and check-in rates across your events. Across the top: Total Events, Avg Attendance Rate, Total RSVPs and Check-in Rate."
+    },
+    {
+      "id": "types",
+      "say": "Then the Event Type Distribution, which kinds of event you run and how many of each, and the Monthly Event Trend, month by month."
+    },
+    {
+      "id": "top",
+      "say": "Top Events by Attendance lists the ten events with the most check-ins, and each one's RSVPs and rate."
+    },
+    {
+      "id": "rule",
+      "section": "The attendance rate",
+      "say": "The average attendance rate only counts events that have already happened: for each one, who checked in out of who said they were going. The Event Attendance report on the Reports page works it out the same way, so the two always agree."
+    },
+    {
+      "id": "period",
+      "section": "Period",
+      "say": "Period narrows it to a range, and Presets fills one in. Use it to see which kinds of event draw people, and how that moves month to month. It doesn't break attendance down by member or by day of the week. For one member's record, open their profile."
+    }
+  ]
+}

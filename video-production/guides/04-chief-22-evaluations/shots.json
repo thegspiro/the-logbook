@@ -1,0 +1,63 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — MEMBER PROFILES",
+  "series": "Fire Chief Guide",
+  "chapter": "Chapter 4",
+  "title": "Member Evaluations: The Chief's View",
+  "callout": "Draft a whole period · suggested ratings · grades by evaluator",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": { "width": 1180, "height": 820 },
+  "shots": [
+    {
+      "id": "list",
+      "section": "Draft a review period",
+      "say": "Member evaluations have their own place in the side navigation. As Chief you see All evaluations, every review in the department. Last year's reviews are already here."
+    },
+    {
+      "id": "period",
+      "say": "To start this year's, choose Draft a review period. Pick the period and the kind, Annual evaluation, then Preview members. Nothing is drafted yet."
+    },
+    {
+      "id": "rows",
+      "say": "Every current member is listed, with the form and the evaluator each one would get. A member who joined this month is left out, and the list says why: no full month of the period served."
+    },
+    {
+      "id": "yourself",
+      "say": "You're on the list too, with no evaluator, because nobody evaluates their own review. Choose one for yourself, here the Deputy Chief."
+    },
+    {
+      "id": "drafted",
+      "say": "Then draft them all. Ten evaluations are drafted, and each member and evaluator is emailed that their part is open."
+    },
+    {
+      "id": "figures",
+      "section": "Suggested ratings",
+      "say": "Open Jordan Hale's review, where you're the evaluator. Each item shows the member's own figures for the period. Thirty and a half training hours, with a suggested rating: Meets expectations."
+    },
+    {
+      "id": "scale",
+      "say": "Under the suggestion you see the item's whole scale, lowest range first, with the member's own range in bold. So you know what a different figure would have suggested."
+    },
+    {
+      "id": "reason",
+      "say": "You can still rate it differently. Choose Exceeds expectations, and the form asks why your rating differs from the suggested one. A reason is required. Then save the draft."
+    },
+    {
+      "id": "results",
+      "section": "Period results",
+      "say": "Back on All evaluations, choose last year's period. Period results shows how many are complete, nine of nine, and how many landed at each grade."
+    },
+    {
+      "id": "evaluators",
+      "say": "Grades by evaluator lays out each evaluator's reviews across the five grades, beside the whole department. One captain rated all three of their members Outstanding. Nothing is flagged. Reading it is your call."
+    },
+    {
+      "id": "export",
+      "say": "Export CSV downloads the period's results: each member, the form, the evaluator, where it stands, and the overall grade."
+    }
+  ]
+}

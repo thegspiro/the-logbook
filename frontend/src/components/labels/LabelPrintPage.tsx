@@ -400,7 +400,7 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
       // A printer that is out of stock accepts the job and prints nothing, so
       // a bare success toast would be a lie. Report what it told us.
       if (result.printer_errors.length > 0) {
-        toast.error(`${result.printer_name}: ${result.printer_errors.join(', ')}`, { duration: 8000 });
+        toast.error(`${result.printer_name}: ${result.printer_errors.join(', ')}`);
       } else if (result.printer_warnings.length > 0) {
         toast(`${result.printer_name}: ${result.printer_warnings.join(', ')}`, { duration: 6000 });
       }

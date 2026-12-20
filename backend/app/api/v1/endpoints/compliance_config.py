@@ -5,12 +5,17 @@ API endpoints for managing compliance configuration, profiles,
 and compliance report generation/retrieval.
 """
 
+from datetime import date
 from typing import Any, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission, user_has_permission
+from app.api.dependencies import (
+    get_current_user,
+    require_permission,
+    user_has_permission,
+)
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.security_middleware import check_rate_limit
@@ -28,9 +33,18 @@ from app.schemas.compliance_config import (
     MonthlyEmailPreviewRequest,
     MonthlyEmailPreviewResponse,
 )
+from app.schemas.event_count_requirement import (
+    EventCountProgress,
+    EventCountRequirementOption,
+    EventCountRoster,
+)
 from app.services.compliance_config_service import (
     ComplianceConfigService,
     ComplianceReportService,
+)
+from app.services.event_count_requirement_service import (
+    EventCountRequirementNotFound,
+    EventCountRequirementService,
 )
 from app.services.monthly_training_emails import send_preview
 from app.services.organization_service import OrganizationService
@@ -471,3 +485,92 @@ async def email_compliance_report(
         )
         await db.commit()
         return {"message": f"Report emailed to {len(recipients)} recipient(s)"}
+
+
+# =============================================================================
+# Event Count Requirements ("3 outreach events a year")
+# =============================================================================
+# Read by compliance.view as well as compliance.manage: manage does not imply
+# view in this permission model, and the officers who set the requirements
+# are the ones who follow them up.
+
+#: May see another member's event counts.
+_EVENT_COUNT_READERS = ("compliance.view", "compliance.manage")
+
+
+@router.get(
+    "/event-requirements",
+    response_model=List[EventCountRequirementOption],
+)
+async def list_event_count_requirements(
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_permission(*_EVENT_COUNT_READERS)),
+):
+    """List the event count requirements set on active compliance profiles.
+
+    Requires ``compliance.view`` or ``compliance.manage``.
+    """
+    async with handle_service_errors("Failed to list event count requirements"):
+        return await EventCountRequirementService(db).requirement_options(
+            str(current_user.organization_id)
+        )
+
+
+@router.get(
+    "/event-requirements/members/{user_id}",
+    response_model=List[EventCountProgress],
+)
+async def get_member_event_count_progress(
+    user_id: str,
+    as_of: Optional[date] = Query(
+        None, description="A day in the period to show; default today"
+    ),
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    """A member's progress on their event count requirements, with the
+    events that counted.
+
+    Authentication required. A member may read their own; reading another
+    member's requires ``compliance.view`` or ``compliance.manage``.
+    """
+    if user_id != str(current_user.id) and not any(
+        user_has_permission(current_user, p) for p in _EVENT_COUNT_READERS
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only view your own event requirements",
+        )
+    async with handle_service_errors("Failed to load event requirements"):
+        return await EventCountRequirementService(db).member_progress(
+            str(current_user.organization_id), user_id, as_of
+        )
+
+
+@router.get(
+    "/event-requirements/{requirement_id}/roster",
+    response_model=EventCountRoster,
+)
+async def get_event_count_roster(
+    requirement_id: str,
+    as_of: Optional[date] = Query(
+        None, description="A day in the period to show; default today"
+    ),
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_permission(*_EVENT_COUNT_READERS)),
+):
+    """Every current member an event count requirement applies to, with
+    their count and the events that counted.
+
+    Requires ``compliance.view`` or ``compliance.manage``.
+    """
+    async with handle_service_errors("Failed to load the roster"):
+        try:
+            return await EventCountRequirementService(db).roster(
+                str(current_user.organization_id), requirement_id, as_of
+            )
+        except EventCountRequirementNotFound:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Event count requirement not found",
+            )

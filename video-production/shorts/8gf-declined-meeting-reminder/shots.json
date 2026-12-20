@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GF",
+  "title": "Declined the Meeting? A Reminder to Ask",
+  "callout": "Waiver Reminder → Ask to Be Excused",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "You said Not going to a business meeting that counts, and you haven't asked to be excused.",
+      "caption": "Not going, and not excused"
+    },
+    {
+      "id": "bell",
+      "say": "A day before requests close, a reminder arrives in the app, or within 15 minutes of a later decline.",
+      "speak": "A day before requests close, a reminder arrives in the app, or within fifteen minutes of a later decline.",
+      "caption": "A day before requests close"
+    },
+    {
+      "id": "email",
+      "say": "And by email, headed Waiver Reminder, with the deadline and an Ask to Be Excused button.",
+      "caption": "Waiver Reminder"
+    },
+    {
+      "id": "ask",
+      "say": "The button opens the meeting's page. Tap Request to be excused, and pick a reason category.",
+      "caption": "Request to be excused"
+    },
+    {
+      "id": "send",
+      "say": "Type a short explanation, and tap Send request. Now it waits for a decision.",
+      "caption": "Send request"
+    },
+    {
+      "id": "once",
+      "say": "The reminder comes once per meeting. Changing your answer, checking in, or being excused by the Secretary stops it.",
+      "caption": "Once per meeting"
+    },
+    {
+      "id": "settings",
+      "say": "It's an Event reminders email, which you can turn off under My Account, Notifications. The reminder in the app stays.",
+      "caption": "Event reminders"
+    }
+  ]
+}

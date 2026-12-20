@@ -31,6 +31,26 @@ chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
 - Python 3.12 or newer (the pinned numpy needs it), `ffmpeg` built with `libx264`, `curl`, and `sha256sum`
   or `shasum`.
 - The Inter font installed for the overlays (falls back to DejaVu Sans).
+- For the videos that run backend code, a Python with the backend's packages
+  (`backend/requirements.txt`): the guides `04-chief-22-evaluations`,
+  `16-training-04-evaluations` and `16-compliance-05-monthly-emails`, and the
+  shorts `8ck-support-page`, `8cn-preview-website`,
+  `8cq-daily-clearance-digest`, `8cw-outreach-reminders`, `8do-setting-goals`,
+  `8du-review-history`, `8dw-naming-who-takes-a-step`,
+  `8dy-applicant-screening-email`, `8dz-period-signed-pdfs`,
+  `8ea-campaign-on-public-website`, `8ec-screening-day-before-reminder`,
+  `8ed-self-evaluation-beside`, `8ee-rating-last-years-goals`,
+  `8eg-screening-day-of-reminder`, `8ei-donor-names-waiting`,
+  `8ek-public-minutes-page`, `8el-public-history-pages`,
+  `8em-applicant-physicals-page`, `8er-undecided-requests-close`,
+  `8fa-leave-reminders`, `8fb-declined-and-not-asked`,
+  `8fe-screening-reminder-emails`, `8fg-website-events-page`, `8fi-months-on-leave`,
+  `8fj-website-news-posts`, `8fl-website-join-page`, `8fm-reading-a-requirement-card`, `8fn-waived-meeting-voting-rule`, `8fo-grading-by-section`, `8fp-website-address`, `8ft-attend-a-share-of-drills`, `8fu-the-last-review`, `8fw-figures-on-the-form`, `8fy-mandatory-from-the-ticks`, `8ga-leave-beside-training-hours`, `8gb-when-a-session-moves`, `8gf-declined-meeting-reminder`, `8gg-meeting-waiver-closes`, `8gi-my-applicants`, `8gj-pre-shift-work` and `8gk-follow-up-answers`. Their captures grade forms or render emails
+  and public pages with the backend's own code instead of a copy of it. Set `VIDEO_BACKEND_PYTHON` to that interpreter (it defaults
+  to `python3`; a relative path is read from the directory you run
+  `make-short.sh` in). `make-short.sh` checks it before anything is rendered
+  and stops with an error that says so. `8bz-dark-mode-email` also runs
+  backend code, but only a standard-library file, so any Python 3 does.
 
 Python packages are installed into `build/.venv` on first run, from
 [`requirements.txt`](./requirements.txt). They are not backend dependencies.
@@ -168,6 +188,50 @@ layout with the side navigation. A chapter runs for minutes, so a guide's
 capture raises its own Playwright timeout (`test.setTimeout`) above the two
 minutes the config allows a short. The pilot is Chapter 3 of the Member Guide;
 its narration follows the app where the script has drifted, as the shorts do.
+
+Type-check every capture spec and helper with the frontend's own compiler:
+
+```bash
+cd video-production && node ../node_modules/typescript-native/bin/tsc -p tsconfig.json
+```
+
+`tsconfig.json` carries the frontend's `@/` alias, JSX and Vite types, because
+a spec that imports a frontend module (the scheduling settings defaults, say)
+pulls in files that use all three.
+
+## Placing videos in the documentation
+
+Every video is placed in the docs and wiki pages it demonstrates, by the file
+name its render produces: `<id>.mp4` for a guide, `<id>-vertical.mp4` for a
+short (the file uploaded as a YouTube Short). Under each chosen heading sits an
+empty marker pair, invisible on GitHub and on the docs site:
+
+```text
+<!-- video: 03-admin-15-id-cards.mp4 -->
+<!-- /video -->
+```
+
+[`placements.json`](./placements.json) says which headings each video goes
+under, and [`place_videos.py`](./place_videos.py) writes the markers, the
+catalog at [`docs/VIDEOS.md`](../docs/VIDEOS.md) and the generated part of the
+docs site's Videos page. The catalog opens with **Generated so far**, a
+checklist of every rendered file by name, ticked once it has a YouTube link. Run it after adding a video or changing a placement:
+
+```bash
+python3 video-production/place_videos.py
+```
+
+Once a video is on YouTube, add a row to
+[`youtube-links.csv`](./youtube-links.csv): the file name (or the bare id), and
+the video's id or address. Running the script again fills every marker for that
+file with a link, lists the link in the catalog, and embeds the video on the
+docs site's Videos page. Any other tool can do the same: everything between a
+`<!-- video: … -->` line and the next `<!-- /video -->` belongs to the marker.
+
+`--check` changes nothing and exits 1 when a page, the catalog or the site page
+is out of date. A placement whose heading is missing or appears twice in its
+page is refused, so rename a heading and its placement together. The tests are
+in `tests/` (`python -m pytest video-production/tests`).
 
 ## How it works
 

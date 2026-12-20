@@ -18,6 +18,9 @@ Every administration page now opens with:
 
 ## The metrics row
 
+<!-- video: 04-chief-18-admin-numbers.mp4 -->
+<!-- /video -->
+
 Three of the four slots are the department's choice. **The fourth is always the
 count the attention queue is about**, and it is not stored at all — a page
 cannot be configured into hiding the number its own queue is measuring.
@@ -281,6 +284,9 @@ persona and a training-officer persona, because **a gate is only reachable if
 every gate above it also opens.**
 
 ## Members settings moved onto the sectioned frame _(2026-09-06 → 09-11)_
+
+<!-- video: 8cd-suspension-blocks-vertical.mp4 -->
+<!-- /video -->
 
 Five settings that lived in three different places are now sections of one
 screen at `/members/admin/settings`, on the same shared settings frame as

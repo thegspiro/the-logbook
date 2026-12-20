@@ -197,6 +197,34 @@ class TestTheThreeReportedDisagreements:
         _assert_agree(detail, graded)
 
 
+class TestAMissingCertificateIsFlagged:
+    """A certification never recorded is not "expired" to the grader, which
+    is right, but the card's "No certification on file" warning reads
+    ``blocks_activity``, and taking that from ``cert_expired`` alone left a
+    member with no certificate at all unwarned while one whose certificate
+    had lapsed was warned."""
+
+    def test_a_certificate_never_recorded_is_flagged_but_not_expired(self):
+        req = _req(requirement_type=SimpleNamespace(value="certification"), name="EMT")
+        detail, graded = _both(req, [])
+        _assert_agree(detail, graded)
+        assert (detail["cert_expired"], detail["blocks_activity"]) == (False, True)
+
+    def test_a_current_certificate_is_not_flagged(self):
+        req = _req(requirement_type=SimpleNamespace(value="certification"), name="EMT")
+        records = [_record(course_name="EMT", expiration_date=date(2027, 6, 1))]
+        detail, _graded = _both(req, records)
+        assert detail["blocks_activity"] is False
+
+    def test_a_course_requirement_not_started_is_not_flagged(self):
+        req = _req(
+            requirement_type=SimpleNamespace(value="courses"),
+            required_courses=["c1"],
+        )
+        detail, _graded = _both(req, [])
+        assert detail["blocks_activity"] is False
+
+
 _CASES = {
     "hours met": (_req(), [_record(hours_completed=30.0)]),
     "hours short": (_req(), [_record(hours_completed=3.0)]),

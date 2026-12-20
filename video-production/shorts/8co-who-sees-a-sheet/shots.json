@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CO",
+  "title": "Who Can See a Skill Sheet",
+  "callout": "Edit Template → Visibility",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Who can see a skill sheet? That's Visibility. All Members, the default, shows it to every member. Officers always see every sheet.",
+      "caption": "Visibility: All Members"
+    },
+    {
+      "id": "officers",
+      "say": "Officers Only keeps it to training officers. A member never sees it, even when they are the one being tested.",
+      "caption": "Officers Only"
+    },
+    {
+      "id": "assigned",
+      "say": "Assigned Members Only also shows it to the candidate: any member tested on this sheet, whatever that test's status.",
+      "caption": "Assigned Members Only"
+    },
+    {
+      "id": "save",
+      "say": "Scroll down and tap the Save Changes button.",
+      "caption": "Save Changes"
+    },
+    {
+      "id": "member",
+      "say": "This member was tested on it, so it's on their Skills Testing page, and they can run a practice test on themselves.",
+      "caption": "The candidate can open it"
+    },
+    {
+      "id": "peer",
+      "say": "But they can't pass it on. Choose a colleague as the candidate, and only an officer can test someone else on this sheet.",
+      "caption": "Only an officer can test someone else"
+    },
+    {
+      "id": "others",
+      "say": "Every other member below officer never sees the sheet at all.",
+      "caption": "Everyone else: not shown"
+    }
+  ]
+}

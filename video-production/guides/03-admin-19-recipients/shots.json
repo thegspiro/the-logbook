@@ -1,0 +1,58 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/03-it-manager-system-admin-guide.md — CHAPTER 7, WHO IS GETTING WHAT: THE RECIPIENTS TAB",
+  "series": "IT Manager Guide",
+  "chapter": "Chapter 7",
+  "title": "Who Is Getting What: The Recipients Tab",
+  "callout": "Counts come from what was sent, not from the settings",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "open",
+      "section": "The Recipients tab",
+      "say": "When the Chief asks why they get so many emails, open Email Templates, then the Recipients tab."
+    },
+    {
+      "id": "reads",
+      "say": "It reads what was actually sent, not what the settings say should be. Email, the last thirty days."
+    },
+    {
+      "id": "position",
+      "section": "By position",
+      "say": "By position shows everything a position's holder received while they held it."
+    },
+    {
+      "id": "chief",
+      "say": "Open the Fire Chief, and there's this month: event reminders, training approvals, attendance to validate."
+    },
+    {
+      "id": "message",
+      "section": "By message",
+      "say": "By message turns it round, and shows who got each one."
+    },
+    {
+      "id": "members",
+      "say": "Open Training Approval Request: the members who received it, and how many times."
+    },
+    {
+      "id": "change",
+      "say": "Under each message, Change it in takes you to the screen that decides who gets it."
+    },
+    {
+      "id": "sensitive",
+      "say": "Evaluation, medical and leave messages are counted, but never name anyone."
+    },
+    {
+      "id": "outro",
+      "say": "So the next time someone asks why they got an email, the answer is one tab away."
+    }
+  ]
+}

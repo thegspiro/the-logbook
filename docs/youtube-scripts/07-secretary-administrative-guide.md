@@ -1220,10 +1220,21 @@ choice. Add 1:30.
 
 **[SCREEN: related notification before action; complete action; refresh; unrelated notification remains.]**
 
+**[PRODUCTION NOTE — 2026-12-18. Recorded as `07-secretary-10-prompts-clear`.
+The inbox holds two training-submission prompts, folded into one stack, and a
+meeting reminder; approving Kara Smithers' submission removes only her prompt.
+The narration names the actions that archive their prompts this way — shift and
+event attendance validations, attendance waiver and petition reviews, and
+training submissions — rather than "an event or scheduling action", and says the
+prompt is cleared for every officer who received it.]**
+
 ### Add to “MEMBER SCANNING”
 
 > "Roster administration and scanning are separate permissions. Directory reads
 > use `members.view`; the scanner requires `users.view` or `members.manage`."
+
+**[PRODUCTION NOTE — 2026-12-18. Not filmed separately: `03-admin-11-scanner`
+shows the same two permissions side by side. Link that video here.]**
 
 **EDITOR:** Add 2:30; re-time Chapters 3–7, Wrap-Up, and clip rows.
 
@@ -1250,6 +1261,13 @@ choice. Add 1:30.
 > meeting record itself, and adding or removing its attendees and action items,
 > recorded nothing at all. All of it is recorded now, which matters the first
 > time somebody asks who moved a meeting."
+
+**[PRODUCTION NOTE — 2026-12-18. Not filmed. The first half is release
+narration for a fix to a behaviour no department ever ran into (The Logbook
+was not deployed when Unlink was fixed), so it has nobody to reassure. The
+audit-trail half is current but has no screen of its own: meeting-record
+entries appear in the general audit log like every other, which
+`03-admin-04-security` already shows.]**
 
 ---
 

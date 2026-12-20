@@ -413,6 +413,9 @@ and TLS to both.
 
 ## Updating in Production
 
+<!-- video: 03-admin-08-maintenance.mp4 -->
+<!-- /video -->
+
 ```bash
 cd /path/to/the-logbook
 

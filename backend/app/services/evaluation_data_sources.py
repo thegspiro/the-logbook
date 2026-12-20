@@ -90,6 +90,26 @@ DATA_SOURCES: tuple[DataSource, ...] = (
         "the same events as Events attended, one line per type.",
     ),
     DataSource(
+        "events.requirements",
+        "Event attendance requirements",
+        "list",
+        "events",
+        "The member's check-ins against each event attendance requirement on "
+        "their compliance profile (for example 3 community outreach events a "
+        "year), one line per requirement and period that overlaps the review, "
+        "as their profile shows it. A period is counted whole; a leave does not "
+        "lower its target.",
+    ),
+    DataSource(
+        "events.requirements_met_pct",
+        "Event attendance requirements met",
+        "percent",
+        "events",
+        "Share of the member's event attendance requirement periods overlapping "
+        "the review that were met. A period still open and not yet met is left "
+        "out, as is one the member joined too late to owe.",
+    ),
+    DataSource(
         "shifts.hours",
         "Shift hours",
         "hours",

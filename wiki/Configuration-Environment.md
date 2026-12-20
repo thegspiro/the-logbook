@@ -276,6 +276,9 @@ Use these variables instead of the SMTP variables above to send email via Cloudf
 
 ## Web Push Notifications _(2026-08-07)_
 
+<!-- video: 03-admin-21-push-sentry.mp4 -->
+<!-- /video -->
+
 Push delivers notifications to a member's **lock screen** while the app is
 closed — the channel an installed PWA exists for. It hooks in where notifications
 are recorded, so **every** existing source (event reminders, training expiry,

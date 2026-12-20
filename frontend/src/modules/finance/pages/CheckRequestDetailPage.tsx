@@ -505,7 +505,7 @@ const CheckRequestDetailPage: React.FC = () => {
         onDecided={() => void fetchCheckRequest(cr.id)}
       />
 
-      {cr.status === CheckRequestStatus.DRAFT && (
+      {cr.status === CheckRequestStatus.DRAFT && !access.readOnly && (
         <div className="card p-6">
           <ApprovalRoutePreview
             entityType={ApprovalEntityType.CHECK_REQUEST}

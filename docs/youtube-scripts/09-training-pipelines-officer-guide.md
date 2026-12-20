@@ -177,6 +177,16 @@ designated driver trainers" stays true. A program's **Target Position** can
 now also name EMT, Paramedic and the department's own seats. Details:
 docs/training/03-scheduling.md, "Trainers for other seats".]**
 
+**[PRODUCTION NOTE — 2026-12-18, as filmed (`09-pipelines-officer-05-training-seats`,
+a standalone cut of this beat). Ticking the box adds an empty seat reading
+"Open to members in the program"; the candidate still signs up or is
+assigned. The real seat is held for a designated trainer, so the narration
+says "held for a designated trainer" rather than "should be". The seat is
+open to any member with an active enrollment in a program whose Target
+Position is that seat, and the program is recorded with the assignment, shown
+on screen only as the **Training** badge's tooltip — so the narration says
+"the seat records Jamie's own program".]**
+
 > "**Three — skills tests.** Pass a skills test that's linked to a requirement,
 > and that requirement is complete."
 

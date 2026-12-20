@@ -1,0 +1,43 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/16-training-officer-part-2.md — CHAPTER 1",
+  "series": "Training Officer, Part 2",
+  "chapter": "Chapter 1",
+  "title": "Where We Left Off",
+  "callout": "Evaluate · Prove · Schedule",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "cold",
+      "say": "At the end of Part 1 you had a training program, a set of requirements, and a way to record completions. So the system now knows what your department owes, and for the first time it can tell you who hasn't paid up."
+    },
+    {
+      "id": "member",
+      "say": "The Compliance Matrix puts the worst first. Kara Smithers has six of twenty four hours, and her CPR certificate has lapsed."
+    },
+    {
+      "id": "proof",
+      "say": "That's the difference between having a training program, and being able to prove you have one."
+    },
+    {
+      "id": "three",
+      "say": "Part 2 covers three things. Evaluating members with skills tests, in summary, because it has its own video. Proving compliance, with the reports you hand a chief, an insurer, or a state inspector. And scheduling, putting training on the calendar so completions record themselves instead of you typing them in."
+    },
+    {
+      "id": "routine",
+      "say": "We finish with the weekly, monthly and quarterly routine that ties it all together. If you take one thing from this video, take that."
+    },
+    {
+      "id": "part1",
+      "say": "Haven't watched Part 1? Build your requirements first. This video assumes they exist."
+    }
+  ]
+}

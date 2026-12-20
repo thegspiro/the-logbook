@@ -41,6 +41,7 @@ const ITEM_PATHS: Record<FiscalYearOpenItem['kind'], string> = {
   purchase_request: '/finance/purchase-requests',
   expense_report: '/finance/expenses',
   check_request: '/finance/check-requests',
+  reimbursement_request: '/finance/reimbursement-requests',
   // An amendment is decided on its line's page; the item's id is the line's.
   budget_amendment: '/finance/budgets',
   // An advance's page is its check request's.
@@ -51,6 +52,7 @@ const ITEM_KINDS: Record<FiscalYearOpenItem['kind'], string> = {
   purchase_request: 'Purchase request',
   expense_report: 'Expense report',
   check_request: 'Check request',
+  reimbursement_request: 'Reimbursement request',
   budget_amendment: 'Budget amendment',
   cash_advance: 'Cash advance',
 };

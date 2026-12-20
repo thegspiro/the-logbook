@@ -9,6 +9,9 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+/** The close buttons on open notices in the app's toaster (react-hot-toast). */
+const NOTICE_BUTTON_SELECTOR = '[data-rht-toaster] button:not([disabled])';
+
 interface ActiveTrap {
   container: HTMLElement;
   opener: HTMLElement | null;
@@ -30,6 +33,21 @@ const fallbackFor = (opener: HTMLElement | null): HTMLElement | null => {
 };
 
 /**
+ * The topmost open trap's container, or null when no trap is open, and the
+ * control in it that should take focus. For a control outside every dialog —
+ * a toaster notice — that has to give focus back: <main> is behind the dialog,
+ * and the trap only wraps Tab from its own edges, so focus left there would
+ * walk the page under the dialog.
+ */
+export function topmostTrapContainer(): HTMLElement | null {
+  return activeTraps[activeTraps.length - 1]?.container ?? null;
+}
+
+export function firstControlIn(container: HTMLElement): HTMLElement {
+  return container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? container;
+}
+
+/**
  * Custom hook to trap focus within a container element
  * Useful for modals, mobile menus, and other overlay elements
  *
@@ -40,10 +58,22 @@ const fallbackFor = (opener: HTMLElement | null): HTMLElement | null => {
  * and every confirmation on the one control that decides nothing.
  *
  * @param isActive - Whether the focus trap should be active
+ * @param options.shouldRestoreFocus - Asked as the trap closes. Returning false
+ *   leaves focus off the opener: a menu closed by choosing a page has nothing
+ *   to return to, and focus on its opener kept RouteAnnouncer from moving a
+ *   screen reader to the new page's content. Focus still inside the closed
+ *   container is released to <body> so that move can happen.
  * @returns ref - React ref to attach to the container element
  */
-export function useFocusTrap<T extends HTMLElement>(isActive: boolean) {
+export function useFocusTrap<T extends HTMLElement>(
+  isActive: boolean,
+  options?: { shouldRestoreFocus?: () => boolean }
+) {
   const containerRef = useRef<T>(null);
+  const shouldRestoreFocus = useRef(options?.shouldRestoreFocus);
+  useEffect(() => {
+    shouldRestoreFocus.current = options?.shouldRestoreFocus;
+  });
   const previousActiveElement = useRef<HTMLElement | null>(null);
   const fallbackElement = useRef<HTMLElement | null>(null);
   const wasActive = useRef(false);
@@ -88,6 +118,23 @@ export function useFocusTrap<T extends HTMLElement>(isActive: boolean) {
       preferred?.focus();
     }
 
+    // An open error notice stays until it is closed (AppToast), and the
+    // toaster sits outside every dialog, so without this a keyboard user in a
+    // dialog could see a notice they had no way to close. Its close buttons
+    // join the end of the cycle — the trap still keeps focus off the page
+    // behind — and only for the topmost trap, so nested dialogs do not both
+    // move focus on one Tab.
+    // A notice pushed below the screen by a tall one above it is left out:
+    // the toaster's stack does not scroll, so a Tab stop there would close a
+    // notice nobody can see. It moves up into reach once the one above closes.
+    const getNoticeButtons = (): HTMLElement[] =>
+      activeTraps[activeTraps.length - 1] === trap
+        ? Array.from(document.querySelectorAll<HTMLElement>(NOTICE_BUTTON_SELECTOR)).filter((button) => {
+            const box = button.getBoundingClientRect();
+            return box.top < window.innerHeight;
+          })
+        : [];
+
     // Handle tab key press
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') return;
@@ -97,19 +144,24 @@ export function useFocusTrap<T extends HTMLElement>(isActive: boolean) {
 
       const firstElement = focusableElements[0];
       const lastElement = focusableElements[focusableElements.length - 1];
+      const notices = getNoticeButtons();
+      const active = document.activeElement;
+      const noticeIndex = notices.findIndex((notice) => notice === active);
 
+      let next: HTMLElement | undefined;
       if (event.shiftKey) {
         // Shift + Tab: going backwards
-        if (document.activeElement === firstElement) {
-          event.preventDefault();
-          lastElement?.focus();
-        }
-      } else {
+        if (noticeIndex >= 0) next = notices[noticeIndex - 1] ?? lastElement;
+        else if (active === firstElement) next = notices[notices.length - 1] ?? lastElement;
+      } else if (noticeIndex >= 0) {
         // Tab: going forwards
-        if (document.activeElement === lastElement) {
-          event.preventDefault();
-          firstElement?.focus();
-        }
+        next = notices[noticeIndex + 1] ?? firstElement;
+      } else if (active === lastElement) {
+        next = notices[0] ?? firstElement;
+      }
+      if (next) {
+        event.preventDefault();
+        next.focus();
       }
     };
 
@@ -131,6 +183,11 @@ export function useFocusTrap<T extends HTMLElement>(isActive: boolean) {
         if (running.current) return;
         // A dialog that opened as this one closed already holds focus.
         if (activeTraps.some((other) => other.container.contains(document.activeElement))) return;
+        if (shouldRestoreFocus.current?.() === false) {
+          const active = document.activeElement;
+          if (active instanceof HTMLElement && container.contains(active)) active.blur();
+          return;
+        }
         const target = [trap.opener, trap.fallback].find((element) => element?.isConnected);
         target?.focus();
       });

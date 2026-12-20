@@ -667,6 +667,9 @@ number**. The printer you choose is remembered for your position.
 
 ## Check-In QR Codes
 
+<!-- video: 8af-room-qr-vertical.mp4 -->
+<!-- /video -->
+
 Every station and room gets a kiosk **display code** when it is created. Its
 QR code opens the room's kiosk display, a public screen for event check-in.
 On the kiosk, each QR code is now named for screen readers _(2026-11-17)_:
@@ -824,6 +827,9 @@ For setup, see
 [Member ID Cards](../../wiki/Member-ID-Cards.md#tapping-in-at-a-room-kiosk-2026-10-03).
 
 ### Card Readers: Seeing Where Cards Were Tapped _(2026-10-25)_
+
+<!-- video: 8eq-who-tapped-a-card-vertical.mp4 -->
+<!-- /video -->
 
 **Locations → Card Readers** (`/locations/card-readers`) lists every active room
 with its **Badge check-in** switch and its kiosk taps over the last 7 days:

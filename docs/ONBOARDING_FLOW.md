@@ -259,6 +259,9 @@ Its two lists are derived from `ONBOARDING_STEPS` (`optional: false` vs
 
 ### Organization Setup (`/onboarding/start`)
 
+<!-- video: 02-setup-01-organization.mp4 -->
+<!-- /video -->
+
 **Purpose**: Collect comprehensive organization information and commit to database
 
 **Form Sections** (collapsible):
@@ -367,6 +370,9 @@ Response: {
 ---
 
 ### Stations (`/onboarding/stations`)
+
+<!-- video: 02-setup-04-stations.mp4 -->
+<!-- /video -->
 
 **Purpose**: Capture stations beyond headquarters
 
@@ -803,6 +809,9 @@ tells the frontend to set `has_session`.
 
 ### IT & Backup Contacts (`/onboarding/it-team`)
 
+<!-- video: 02-setup-05-integrations.mp4 -->
+<!-- /video -->
+
 **Purpose**: Configure IT team contact and backup access. Titled **IT &
 Backup Contacts** since 2026-09-29 (was IT Team & Backup Access), and
 **optional**: _"Optional. Choose Skip for now if your department has no IT
@@ -838,6 +847,9 @@ Body: {
 ---
 
 ### Positions (`/onboarding/positions`)
+
+<!-- video: 02-setup-03-positions.mp4 -->
+<!-- /video -->
 
 **Purpose**: Describe the department's membership ladder, rank ladder and positions
 
@@ -1022,6 +1034,9 @@ positions are protected by the handler rather than by an empty request.
 
 ### Module Overview (`/onboarding/modules`)
 
+<!-- video: 02-setup-02-modules.mp4 -->
+<!-- /video -->
+
 **Purpose**: Select and configure optional modules
 
 Each module card offers **Enable**, **Later** (set it up after onboarding) and
@@ -1130,6 +1145,9 @@ redirect to `/onboarding/modules` for a session restored from an older client.
 ---
 
 ### Setup Complete (`/onboarding/complete`)
+
+<!-- video: 02-setup-06-finish.mp4 -->
+<!-- /video -->
 
 **Purpose**: Close the wizard and hand off to the department setup checklist
 

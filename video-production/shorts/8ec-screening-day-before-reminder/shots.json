@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8EC",
+  "title": "The Reminder the Day Before a Physical",
+  "callout": "Email Templates → Medical Screening Appointment Reminder",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A medical screening tomorrow? The morning before, between six and noon department time, a reminder goes out.",
+      "caption": "The day before, 6 AM to noon, department time"
+    },
+    {
+      "id": "email",
+      "say": "It names the screening, the date and time, and the office. Never a result.",
+      "caption": "Screening, date, office. Never a result"
+    },
+    {
+      "id": "applicant",
+      "say": "Applicants still in the pipeline get it too. Their button opens their own private Physicals page.",
+      "caption": "Applicants: their own private page"
+    },
+    {
+      "id": "template",
+      "say": "Its wording is in Email Templates, Training and Certifications: Medical Screening Appointment Reminder.",
+      "caption": "Email Templates → Training & Certifications"
+    },
+    {
+      "id": "skip",
+      "say": "It is skipped when the confirmation went out in the last twenty four hours, when a member has no email address or has turned off Training and certification reminders, or when an applicant has left the pipeline.",
+      "caption": "Confirmed in the last 24 hours? Reminded on the day instead"
+    },
+    {
+      "id": "copied",
+      "say": "It goes once per appointment date, and it is never copied to anyone.",
+      "caption": "Once per appointment date, never copied"
+    },
+    {
+      "id": "off",
+      "say": "Switch it off, and nobody gets it, applicants included.",
+      "caption": "Off → no reminder for anyone"
+    }
+  ]
+}

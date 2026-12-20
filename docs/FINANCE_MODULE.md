@@ -774,20 +774,26 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
 - **No automatic close.** Starting a year never closes the current one; it is
   refused (400, naming the active year) until that year's close is begun. The
   start date is compared with the department's today (`resolve_org_today`).
-- **What each status admits** (`FinanceService._require_year_accepts`, read
+- **What each status admits** (`FinanceService.require_year_accepts`, read
   under a share lock on the year's row so it waits out a lock that is
-  landing). _New_ — create, edit, add a line item to, or submit a purchase
-  request, expense report or check request — needs a draft or active year.
-  _Finish_ — mark ordered/received/paid, cancel, pay an expense report, issue
-  or void a check — needs only a year that is not locked, so a closing year
-  settles its last bills. Approvals are not gated: a locked year has nothing
+  landing). Every request action — create, edit, add a line item to, submit,
+  mark ordered/received/paid, cancel, pay, issue or void — needs only a year
+  that is not locked. A closing year takes late requests _(owner decision
+  2026-12-18)_: last purchases arrive while the books close, a request draws
+  on the budget only once approved, and every submitted one holds the lock
+  back until it is settled. `GET /fiscal-years/options` offers a closing year
+  until it is locked, and the request forms label it **(Closing)**. Approvals are not gated: a locked year has nothing
   left to approve, which the lock's open-items rule guarantees. Budget
   amendments keep their own rule (refused only when locked).
 - **Open items** (`GET /fiscal-years/{id}/open-items`): purchase requests
   `submitted`, `pending_approval`, `approved`, `ordered` or `received`;
   expense reports and check requests `submitted`, `pending_approval` or
-  `approved`. Drafts are not open items — they moved no money and can no
-  longer be submitted. Each item carries `blocksLock`. The lock re-reads the
+  `approved`; reimbursement requests `pending_approval` (an approved one is a
+  promise to pay later, not money in flight). Drafts are not open items — they
+  moved no money, and once the year is locked they can no longer be submitted.
+  The lock reads them with NOWAIT locking reads, so a submission that
+  committed while it waited for the year is seen, and a request being changed
+  at that moment refuses the lock with "try again" rather than waiting. Each item carries `blocksLock`. The lock re-reads the
   list under the year's row lock and refuses while any blocking item is
   left, naming the count and the first five numbers.
 - **Outstanding cash advances** _(owner decision 2026-11-01, built
@@ -829,9 +835,8 @@ Receipts**, linked by `receipt_document_id`, migration `c0bf0b155719`).
   A draft has no approvers. Everyone else gets 404. Before this, the approvals
   queue linked an approver without `finance.manage` to a report that answered 404.
 - **The year's close.** Attaching a receipt also passes
-  `require_year_accepts`: a member's (`new`) is refused in a closing or locked
-  year; a finance manager's (`finish`) only in a locked one, so the office can
-  file evidence for what it is settling.
+  `require_year_accepts`, which refuses it only in a locked year: a closing
+  year still takes late reports, so it takes their receipts too.
 - **Screen.** _Expense report_ disables **Submit for Approval** while any line
   has no receipt, with the count of lines still missing one beside it.
 
@@ -981,8 +986,12 @@ lifecycle change.
   `GrantExpenditure` with `source = finance`, unique on the Finance document it
   came from, so a payment retried writes one row. A void, cancel, denial or
   unsettle reverses whichever stage the document had reached.
-- **Overspending warns; it never blocks.** The form shows what the line
-  has left and the payment response carries the warnings.
+- **Overspending warns; it never blocks.** The approver sees "Over a
+  grant's budget. It can still be approved and paid." on the Approvals row
+  and the document's own page, and the payment dialogs and the payment
+  response carry the same warnings. The request form's picker shows names
+  only (`GET /finance/grant-lines` sends no amounts), since a requester holds
+  no grant permission.
 - **Open grants only.** A line is chargeable while its grant is `awarded`,
   `active` or `reporting`. A grant closed between approval and payment still
   settles: closing stops new charges, not old ones. Submitting a draft counts
@@ -1018,10 +1027,10 @@ lifecycle change.
 ## Reimbursement requests _(2026-12-16)_
 
 Approval asked for **before** a member spends, to be paid back later (EMT
-school, say). This is the first of five planned changes; it covers request
-types, filing and approval. Budget holds, next-year obligations, completion,
-payout, expiry and service commitments are not built, so an approved request
-holds no budget and pays nothing.
+school, say). Five planned changes: the first covered request types, filing
+and approval; the second (2026-12-18) the budget hold; the third, in parts,
+the completion claim (2026-12-18), payouts (2026-12-19) and expiry
+(2026-12-19). Service commitments are not built.
 
 - **Models** (`app/models/reimbursement_request.py`, migration
   `5999bec5c672`, three new tables): `ReimbursementRequestType` (name unique
@@ -1049,16 +1058,153 @@ holds no budget and pays nothing.
   category and the amount; with none, a finance approver decides it by hand.
 - **Shared approval engine**: `ApprovalEntityType.REIMBURSEMENT_REQUEST` in
   the queue, route preview, notifications, second approval and
-  `DUAL_APPROVAL_TYPES`. Approval sets `approved` only; it charges no fund
-  and encumbers no budget.
+  `DUAL_APPROVAL_TYPES`. Approval charges no restricted fund; what it holds
+  on a budget line is below.
+- **Budget hold** (`app/services/reimbursement_request_budget.py`, migration
+  `0a59b9714001`; owner decisions 2026-12-16 and 2026-12-18). A request
+  carries `budget_id`, the line it comes out of: chosen on the form from
+  `GET /finance/budgets/options?reimbursement_type_id=…` (the year's lines in
+  the type's category and the categories below it), or, when none was chosen,
+  the year's one such line, settled at submit. Several lines and no choice
+  refuse the submit ("Choose which budget line this request comes out of");
+  none leaves the request with no line, holding nothing. A chosen line is
+  checked for year, category, the charge rules and an active category.
+  - **Active or closing year**: approval (`_finalize_approval`) encumbers
+    `total_amount` and stamps `budget_held_at`, under the line's hard ceiling,
+    so a line without room refuses the approval (409).
+  - **Draft year**: approval holds nothing. The request is a planned cost:
+    `BudgetResponse.amount_planned` per line, a note on **Budgets**, and
+    `budget_hold: "planned"` on the request. `activate_fiscal_year` holds
+    every planned request as the year starts (a request filed before its line
+    existed takes the year's one matching line then), and refuses to start
+    the year, naming each short line and its requests, when a line cannot
+    hold what was promised.
+  - **Cancelled after approval**: the hold is released, except in a locked
+    year, whose figures are final: there the cancel is refused and not
+    offered.
+  - The line candidates (picker, automatic choice, year start) are the same
+    set: in the type's category or below, under an active category, and open
+    to the member under the charge rules (`finance.manage` is exempt).
+  - The migration's downgrade releases every approved request's hold before
+    dropping the columns, leaving other holds on the line alone.
+  - The line's activity lists a held request as `reimbursement_request`,
+    encumbered. An approved request does not yet hold the year's lock back:
+    nothing pays it until the payout change.
+- **Completion claim** (`app/services/reimbursement_request_completion.py`,
+  migration `243018e18e8f`; owner decisions 2026-12-16). A type's
+  `completion_questions` are `[{label, kind: yes_no | number | date,
+required, proof_required}]`. Once approved, the member answers them
+  (`POST …/{id}/completion`); each answer is read against its kind (`yes` /
+  `no`, a number up to 1,000,000 with four decimals, an ISO date) and stored
+  with the question's label and kind, so a later edit to the type does not
+  rewrite it. A question with `proof_required` needs a file attached after
+  approval under its label (`ReimbursementRequestDocument.for_completion`); a
+  filing document of the same name does not count. The request stays
+  `approved`; `completion_state` is `claimed`, then `verified` by anyone with
+  `finance.manage` (`…/completion/verify`), or back to null with
+  `completion_return_reason` (`…/completion/return`), after which the member
+  may fix it and claim again. Neither the member nor whoever sent the claim
+  (`completion_claimed_by`, which may be a finance manager claiming for the
+  member) verifies or returns it, and a decision carries the
+  `completion_claim_number` the reviewer read, so a page left open on an
+  earlier claim is refused rather than deciding the new one. A manager may
+  claim for a member only while another finance manager could check it. A
+  claim emails the other `finance.manage` holders (`FINANCE_DUTIES`); a verification or
+  return emails the member (`FINANCE_REQUESTS`). The detail response carries
+  `can_claim`, `can_verify`, `can_attach`, `missing_proof` and each file's
+  `can_remove`, which the page shows rather than works out. The type's own
+  completion approval chain (the plan's other option) is not built.
+- **Payouts** (`app/services/reimbursement_request_payouts.py`, migration
+  `4482466aa0d2`; owner decisions 2026-12-16). A type's `payout_stages` are
+  `[{label, share, after: approval | completion, payee: member | vendor |
+either}]`, up to ten, with unique labels and shares adding up to exactly 100. A type with none pays the whole in one stage after completion. On
+  approval the stages are set out as `reimbursement_request_payouts` rows
+  (amount = share of the total, rounded half up, the last stage taking the
+  remainder), so editing the type later does not change an approved request;
+  one approved before payouts existed is set out the first time it is read.
+  A stage is payable when the request is `approved`, its year is not a draft
+  (whether or not a line has been chosen yet), and, for `after = completion`,
+  the claim is verified. A plan with a stage paid only to the vendor needs
+  the vendor named before the request can be submitted.
+  - **To the member**: `POST …/{id}/payouts/{position}/expense-report`
+    (the requester, with `finance.request`) creates a draft expense report
+    linked by `expense_reports.reimbursement_payout_id`, with one line for the
+    stage's amount on the request's budget line. Its lines are not committed
+    against the budget (the request's hold already covers them), and it may
+    not ask for more than the stage or move to another line.
+  - **To the vendor**: `POST …/{id}/payouts/{position}/check-request`
+    (`finance.manage`, and only when the request names a vendor) creates a
+    draft check request to the vendor, linked by
+    `check_requests.reimbursement_payout_id`, on the request's line. The
+    stage is checked again when the check is submitted and when it is
+    issued, so a check for a request cancelled meanwhile is refused before
+    it reaches approval.
+  - Only one live report or check per stage. Paying the report, or issuing
+    the check, spends its amount and releases the stage's whole amount from
+    the request's hold in one `_mutate_budget` call; voiding reverses both and
+    unpays the stage. Once every stage is paid and the completion claim is
+    verified (whichever comes last) the request is `paid`, counted by the
+    eligibility limits like `approved`; stages paid on approval leave the
+    claim to come. A request with a
+    stage paid or being paid can no longer be cancelled. The line's activity
+    lists a request's amount less what its stages have paid, so the payment
+    itself is not counted twice.
+  - The detail response's `payouts` carry each stage's `state` (`paid`,
+    `in_progress`, `ready`, `awaiting_completion`, `awaiting_budget`,
+    `closed`), the paying record (only to a viewer its own page opens for, by
+    that page's rule: a report's submitter, a finance manager or one of its
+    approvers; a check's requester, a finance-wide reader or one of its
+    approvers), and `can_pay_member` / `can_pay_vendor`.
+  - `budget_amount_held` on the detail view is what the line still holds:
+    the total less every paid stage. A request with nothing left held reports
+    no `budget_hold`.
+  - The cancel check and the last-stage check read the stages and the
+    linked reports and checks with locking reads, under the request lock, so
+    a payment that committed while they waited is seen.
+  - Downgrade refuses once any stage is paid (see `docs/UPGRADING.md`).
+  - Not built yet: stages placed on different fiscal years (every stage draws
+    on the request's own year), and an approved, unpaid request holding the
+    year's lock back.
+- **Expiry** (`app/services/reimbursement_request_expiry.py`, migration
+  `6c1e0b7d2f94`; owner decisions 2026-12-16). A type's
+  `completion_window_days` (null: never lapses) is added to the request's end
+  date at approval and fixed as `completion_due_on`; a request with no end
+  date has no deadline.
+  - **What meets it** is sending the completion claim. A claim sent in time
+    and then sent back still met it (`completion_claim_number` > 0); the
+    member's payment requests for completion stages follow the finance
+    office's verification, so they are not held to the date.
+  - **Lapsing**: the daily `reimbursement_request_deadlines` task (08:30
+    department time) makes an approved request past its deadline with no
+    claim sent `expired`, releases what it still holds (its total less the
+    stages paid), and emails the member. Paid stages stay paid. A request
+    with a submitted payment under way, or held in a locked year, is left and
+    tried again the next day. A claim sent after the deadline, before the
+    task has run, is refused.
+  - **Reminder**: emailed to the member from 14 days before the deadline,
+    once per deadline (`completion_reminder_sent_for`), so an extension arms
+    a new one. Both emails are `FINANCE_REQUESTS`, email only.
+  - **Extension**: `POST …/{id}/completion/deadline` (`finance.manage`,
+    `{due_on, reason}`, audited) moves the deadline later, to after today and
+    within 730 days, while no claim has been sent. Not on your own request.
+    A lapsed request is not revived; it is filed again.
+  - A lapsed request still counts toward the per-year limits for what it
+    paid before it lapsed (and as one request if it paid anything). A check
+    voided afterwards on a member's report for one of its stages cancels the
+    report rather than reopening it, since nothing could pay it again.
+  - Past the deadline, the detail view offers no claim (`can_claim`) even
+    while the request waits for the daily pass.
+  - Downgrade refuses once any request has lapsed (see `docs/UPGRADING.md`).
 - **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
   `GET /finance/reimbursement-types` (`finance.request`, `.view` or
   `.manage`), `POST`/`PUT`/`DELETE` (`finance.manage`; delete is 409 while
   requests use the type); `GET /finance/reimbursement-requests` (a caller
   without `finance.view`/`.manage` sees only their own), create, update
   (draft only), submit, cancel (requester while open, or `finance.manage`),
-  attach (requester while draft or pending; `finance.manage` while open) and
-  detach (draft only).
+  attach (requester while draft or pending, or approved with no claim sent;
+  `finance.manage` while open), detach (draft only, or proof before the claim
+  is sent), the three completion endpoints, the deadline extension and the
+  two payout endpoints above.
 - **Documents**: a file attached to a request past draft cannot be deleted
   from Documents ("This document is attached to reimbursement request …,
   which is past draft; the request keeps it as its record, so it cannot be

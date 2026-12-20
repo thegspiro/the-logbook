@@ -325,7 +325,10 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
                       {seat.member_name.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-theme-text-primary truncate text-sm font-medium">
+                      {/* Wraps rather than truncates: beside Give up and Offer on a
+                          phone, an ellipsis swallowed the "(You)" that says
+                          whose seat this is. */}
+                      <p className="text-theme-text-primary text-sm font-medium wrap-break-word">
                         {seat.member_name}
                         {seat.is_me && <span className="ml-1 text-xs text-violet-700 dark:text-violet-300">(You)</span>}
                       </p>

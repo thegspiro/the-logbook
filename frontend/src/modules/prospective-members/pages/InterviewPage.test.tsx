@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   getMyAccess: vi.fn(),
   getInterviewRequirement: vi.fn(),
   storeState: {},
+  permissions: [] as string[],
 }));
 
 vi.mock('../store/prospectiveMembersStore', () => ({
@@ -26,7 +27,11 @@ vi.mock('../store/prospectiveMembersStore', () => ({
 }));
 
 vi.mock('../../../stores/authStore', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: { id: 'user-1', timezone: 'UTC' } }),
+  useAuthStore: (selector: (s: unknown) => unknown) =>
+    selector({
+      user: { id: 'user-1', timezone: 'UTC' },
+      checkPermission: (permission: string) => mocks.permissions.includes(permission),
+    }),
 }));
 
 vi.mock('react-hot-toast', () => ({
@@ -232,5 +237,89 @@ describe('InterviewPage for an interviewer holding an office', () => {
 
     await waitFor(() => expect(mocks.createInterview).toHaveBeenCalled());
     await waitFor(() => expect(mocks.getInterviewRequirement).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe('InterviewPage back arrow', () => {
+  beforeEach(() => {
+    for (const fn of [mocks.fetchApplicant, mocks.fetchInterviews]) {
+      fn.mockReset();
+      fn.mockResolvedValue(undefined);
+    }
+    mocks.getMyAccess.mockReset();
+    mocks.getMyAccess.mockResolvedValue({ ...coordinatorAccess, view_all: false, can_manage: false });
+    mocks.getInterviewRequirement.mockReset();
+    mocks.getInterviewRequirement.mockResolvedValue(null);
+    mocks.permissions = [];
+    mocks.storeState = {
+      currentApplicant: applicant,
+      isLoadingApplicant: false,
+      interviews: [],
+      isLoadingInterviews: false,
+      fetchApplicant: mocks.fetchApplicant,
+      fetchInterviews: mocks.fetchInterviews,
+      createInterview: mocks.createInterview,
+      updateInterview: mocks.updateInterview,
+      deleteInterview: mocks.deleteInterview,
+      error: null,
+    };
+    window.history.pushState({}, '', '/prospective-members/app-1/interview');
+  });
+
+  // The pipeline route takes prospective_members.manage; an interviewer who
+  // came from My Applicants holds none, and the arrow sent them to a page
+  // that refused them.
+  it('takes an assigned interviewer back to My Applicants', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<InterviewPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Back to My Applicants' }));
+
+    expect(window.location.pathname).toBe('/prospective-members/my-applicants');
+  });
+
+  it('takes a coordinator back to the pipeline', async () => {
+    mocks.permissions = ['prospective_members.manage'];
+    const user = userEvent.setup();
+    renderWithRouter(<InterviewPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Back to prospective members' }));
+
+    expect(window.location.pathname).toBe('/prospective-members');
+  });
+});
+
+describe('InterviewPage title field', () => {
+  beforeEach(() => {
+    for (const fn of [mocks.fetchApplicant, mocks.fetchInterviews]) {
+      fn.mockReset();
+      fn.mockResolvedValue(undefined);
+    }
+    mocks.getMyAccess.mockReset();
+    mocks.getMyAccess.mockResolvedValue({ ...coordinatorAccess, interviewer_title: 'Trustee' });
+    mocks.getInterviewRequirement.mockReset();
+    mocks.getInterviewRequirement.mockResolvedValue(null);
+    mocks.permissions = [];
+    mocks.storeState = {
+      currentApplicant: applicant,
+      isLoadingApplicant: false,
+      interviews: [],
+      isLoadingInterviews: false,
+      fetchApplicant: mocks.fetchApplicant,
+      fetchInterviews: mocks.fetchInterviews,
+      createInterview: mocks.createInterview,
+      updateInterview: mocks.updateInterview,
+      deleteInterview: mocks.deleteInterview,
+      error: null,
+    };
+  });
+
+  it('is named by its label', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<InterviewPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'New Interview' }));
+
+    expect(screen.getByLabelText('Your Role / Title')).toHaveValue('Trustee');
   });
 });

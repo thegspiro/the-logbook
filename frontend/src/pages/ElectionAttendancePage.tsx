@@ -59,6 +59,7 @@ const RECORDED_VIA_LABELS: Record<string, string> = {
   event_rsvp: 'Event RSVP',
   waiver: 'Waiver granted',
   waiver_request: 'Waiver request approved',
+  historical_import: 'Historical Data Import',
 };
 
 const MEETING_TYPE_LABELS: Record<string, string> = Object.fromEntries(

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8DI",
+  "title": "Seat a Member by Officer Override",
+  "callout": "Assign someone → Seat by officer override?",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your department added its own Rescue Technician seat. No rank, certification or training program grants it, so nobody is eligible.",
+      "caption": "A seat nothing grants"
+    },
+    {
+      "id": "assign",
+      "say": "On tonight's shift, a scheduling officer assigns a member to that seat anyway.",
+      "caption": "Assign someone as Rescue Technician"
+    },
+    {
+      "id": "override",
+      "say": "The assignment is refused. If you can manage schedules, a window asks: Seat by officer override?",
+      "caption": "Seat by officer override?"
+    },
+    {
+      "id": "reason",
+      "say": "A reason is required. Type it and tap Assign anyway. It is saved on the assignment and in the audit log.",
+      "caption": "Reason → Assign anyway"
+    },
+    {
+      "id": "seated",
+      "say": "Jordan Pike now holds the Rescue Technician seat. The seat says it was filled by officer override, and gives the reason.",
+      "caption": "Seated by officer override"
+    },
+    {
+      "id": "limits",
+      "say": "The override skips only the eligibility check. The seat limit, leave and other shifts at the same time still apply.",
+      "caption": "Only eligibility is waived"
+    }
+  ]
+}

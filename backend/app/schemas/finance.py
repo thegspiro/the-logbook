@@ -226,8 +226,8 @@ class FiscalYearOpenItemResponse(UTCResponseBase):
 
     model_config = _RESPONSE_CONFIG
 
-    # purchase_request, expense_report, check_request, budget_amendment or
-    # cash_advance
+    # purchase_request, expense_report, check_request, reimbursement_request,
+    # budget_amendment or cash_advance
     kind: str
     entity_id: str
     number: str
@@ -414,6 +414,9 @@ class BudgetResponse(UTCResponseBase):
     # False once the budget is before the board, adopted, active, closing or
     # locked: the amount then changes only through a confirmed amendment.
     amount_editable: bool = True
+    # Approved reimbursement requests on this line in a draft year: what the
+    # line must hold once the year starts (reimbursement_request_budget).
+    amount_planned: Decimal = Decimal("0")
     created_by: str
     created_at: datetime
     updated_at: datetime

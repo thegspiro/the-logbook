@@ -66,7 +66,7 @@ from app.services.file_storage_service import StorageArea
 from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
 )
-from app.services.suspension_policy import SUSPENDED_MEMBER_PERMISSIONS, is_suspended
+from app.services.suspension_policy import SUSPENDED_FOLDER_PERMISSIONS, is_suspended
 from app.utils.document_locks import read_referencing_rows_nowait
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -206,10 +206,12 @@ def _get_user_permissions(user: User) -> Set[str]:
     was unreachable with no indication why.
 
     That includes a suspension: a suspended member who may sign in holds only
-    the reduced set, never their positions' or rank's grants.
+    the reduced set, never their positions' or rank's grants, and not the
+    ``finance.request`` in it, which opens their own requests and not the
+    department's finance folders.
     """
     if is_suspended(user):
-        return set(SUSPENDED_MEMBER_PERMISSIONS)
+        return set(SUSPENDED_FOLDER_PERMISSIONS)
     perms: Set[str] = set()
     for role in user.roles:
         perms.update(role.permissions or [])

@@ -943,6 +943,8 @@ export interface RecipientReportMessage {
   label: string;
   /** Counted, with no recipients, positions or subjects. */
   sensitive: boolean;
+  /** In-app only: recipients are listed, but the subject lines may name a member or quote a record. */
+  subjects_hidden: boolean;
   total: number;
   member_count: number;
   non_member_count: number;
@@ -975,8 +977,6 @@ export interface RecipientReport {
   non_member_count: number;
   /** Sensitive messages sent to members: in `total`, attributed to nobody. */
   hidden_count: number;
-  /** In-app subject lines left out: the viewer lacks `notifications.manage`. */
-  subjects_withheld?: boolean;
   messages: RecipientReportMessage[];
   positions: RecipientReportPosition[];
 }

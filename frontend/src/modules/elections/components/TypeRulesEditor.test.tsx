@@ -64,6 +64,75 @@ describe('TypeRulesEditor', () => {
     expect(row('Administrative')).toHaveAccessibleDescription(/must meet both/);
   });
 
+  describe('a tier with no rules of its own yet', () => {
+    // The backend judges an unset tier by the row its Counts as names
+    // (voter_rules.member_row_keys), so the screen must show that rule, and
+    // the first edit must start from it rather than from a blank rule.
+    const inherited: ElectionEligibilityRules = {
+      version: 2,
+      attendance: { mode: 'none' },
+      types: {
+        regular: { may_vote: true, wait: { months: 12, counted_from: 'joined' }, attendance: [] },
+      },
+    };
+
+    it('shows the rule of the row it counts as', () => {
+      render(<Harness initial={inherited} />);
+      const senior = row('Senior');
+      expect(within(senior).getByLabelText('Waiting period')).toHaveValue('months');
+      expect(within(senior).getByLabelText('Months')).toHaveValue(12);
+      expect(senior).toHaveAccessibleDescription(/judged by the Regular row/);
+    });
+
+    it('keeps the inherited wait when an attendance rule is added', async () => {
+      const user = userEvent.setup();
+      render(<Harness initial={inherited} />);
+      await user.click(within(row('Senior')).getByRole('button', { name: 'Add attendance rule' }));
+
+      const senior = lastSent().types?.senior;
+      expect(senior?.wait).toEqual({ months: 12, counted_from: 'joined' });
+      expect(senior?.attendance).toHaveLength(1);
+      expect(lastSent().types?.regular?.attendance).toEqual([]);
+    });
+
+    it('drops a half-typed count when the row it inherits from changes', async () => {
+      const user = userEvent.setup();
+      render(
+        <Harness
+          initial={{
+            version: 2,
+            attendance: { mode: 'none' },
+            types: {
+              regular: {
+                may_vote: true,
+                wait: null,
+                attendance: [
+                  { mode: 'count', min_meetings: 2, of_last_meetings: 2, meeting_types: ['business'] },
+                  { mode: 'count', min_meetings: 6, of_last_meetings: 12, meeting_types: ['training'] },
+                ],
+              },
+            },
+          }}
+        />
+      );
+      // Held back on the tier: 3 is more than the 2 looked back over.
+      const businessAttended = within(row('Senior')).getAllByLabelText('Meetings attended')[0] as HTMLElement;
+      await user.clear(businessAttended);
+      await user.type(businessAttended, '3');
+
+      await user.click(
+        within(row('Regular')).getByRole('button', { name: 'Remove attendance rule 1 for Regular members' })
+      );
+      const trainingLookBack = within(row('Senior')).getAllByLabelText('Out of the last')[0] as HTMLElement;
+      await user.clear(trainingLookBack);
+      await user.type(trainingLookBack, '10');
+
+      expect(lastSent().types?.senior?.attendance).toEqual([
+        { mode: 'count', min_meetings: 6, of_last_meetings: 10, meeting_types: ['training'] },
+      ]);
+    });
+  });
+
   it('gives a class row a grammatical note whatever the type is called', () => {
     // The note was "a {label} member", which read "a administrative member".
     render(<Harness initial={RULES} />);
@@ -134,13 +203,16 @@ describe('TypeRulesEditor', () => {
     const regular = row('Regular');
 
     await user.click(within(regular).getByRole('button', { name: 'Add attendance rule' }));
-    expect(lastSent().types?.regular?.attendance).toEqual([{ mode: 'count', min_meetings: 6, of_last_meetings: 12 }]);
+    // A new rule starts on business meetings only.
+    expect(lastSent().types?.regular?.attendance).toEqual([
+      { mode: 'count', meeting_types: ['business'], min_meetings: 6, of_last_meetings: 12 },
+    ]);
 
     await user.click(within(regular).getByRole('button', { name: 'Add attendance rule' }));
     await user.selectOptions(within(regular).getByLabelText('Attendance rule 2'), 'percent');
     expect(lastSent().types?.regular?.attendance[1]).toEqual({
       mode: 'percent',
-      meeting_types: null,
+      meeting_types: ['business'],
       min_pct: 50,
       period_months: 12,
     });

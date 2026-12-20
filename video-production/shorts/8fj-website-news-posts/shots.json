@@ -1,0 +1,57 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FJ",
+  "title": "News Posts on Your Public Website",
+  "callout": "Public Website → Website News",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "To post news on your department's website, open Public Website settings and turn on Show the News page.",
+      "caption": "Public Website → Show the News page"
+    },
+    {
+      "id": "manage",
+      "say": "Save changes, then select Write and manage posts.",
+      "caption": "Write and manage posts"
+    },
+    {
+      "id": "new",
+      "say": "Select New post, and type a title and the text. Leave a blank line between paragraphs.",
+      "caption": "New post → Title and Text"
+    },
+    {
+      "id": "status",
+      "say": "Leave Status on Draft to keep working on it, or choose Published to put it on the website. Then Save.",
+      "caption": "Status: Draft or Published"
+    },
+    {
+      "id": "listed",
+      "say": "The list shows the date it was first published, and its address, made from the title. That address never changes.",
+      "caption": "Its address never changes"
+    },
+    {
+      "id": "draft",
+      "say": "Take back to draft pulls it off the website. Publish puts it back, with its first date.",
+      "caption": "Take back to draft → Publish"
+    },
+    {
+      "id": "site",
+      "say": "On the website, the News page lists published posts, newest first. Drafts never show.",
+      "caption": "Newest first, no drafts"
+    },
+    {
+      "id": "post",
+      "say": "Each post has a page of its own.",
+      "caption": "A page for each post"
+    },
+    {
+      "id": "home",
+      "say": "And the home page shows the latest three.",
+      "caption": "Home page: the latest three"
+    }
+  ]
+}

@@ -5,11 +5,12 @@
  * election features, test ballots, and security posture.
  * Requires `elections.manage` permission.
  *
- * Voter Eligibility holds the department's defaults, as one set for regular
- * business meetings and, optionally, a second for the annual meeting. Each
- * has a reader: the election-wide rules and position voter types are copied
+ * Voter Eligibility holds the department's defaults: one set for regular
+ * business meetings and, optionally, one each for the annual meeting, a
+ * bylaws amendment and a special meeting (a kind without its own uses the
+ * regular set). Each has a reader: the election-wide rules and position voter types are copied
  * onto an election when it is created (backend `create_election`, choosing
- * the set by the election's meeting kind), and the ballot-item defaults seed
+ * the set by the election's kind of vote), and the ballot-item defaults seed
  * new items in the ballot builder. Nothing here changes an election that
  * already exists.
  *
@@ -40,6 +41,7 @@ import {
   MEETING_KIND_LABELS,
   MEETING_KINDS,
   OWN_DEFAULTS_FIELD,
+  meetingTypesPhrase,
   type OwnDefaultsKind,
 } from '../modules/elections/eligibilityRules';
 import { EligibilityDefaultsEditor } from '../modules/elections/components/EligibilityDefaultsEditor';
@@ -404,7 +406,7 @@ export const ElectionsSettingsPage: React.FC = () => {
                           </td>
                           <td data-label="Tier attendance rule" className="text-theme-text-primary py-2">
                             {tier.voting_eligible && tier.requires_meeting_attendance && tier.min_attendance_pct > 0
-                              ? `${tier.min_attendance_pct}% of meetings over ${tier.attendance_period_months} months`
+                              ? `${tier.min_attendance_pct}% of ${meetingTypesPhrase(tier.meeting_types)} over ${tier.attendance_period_months} months`
                               : 'None'}
                           </td>
                         </tr>

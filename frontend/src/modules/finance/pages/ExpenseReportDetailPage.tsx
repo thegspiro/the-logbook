@@ -727,7 +727,7 @@ const ExpenseReportDetailPage: React.FC = () => {
         onDecided={() => void fetchExpenseReport(er.id)}
       />
 
-      {er.status === ExpenseReportStatus.DRAFT && (
+      {er.status === ExpenseReportStatus.DRAFT && !access.readOnly && (
         <div className="card p-6">
           <ApprovalRoutePreview entityType={ApprovalEntityType.EXPENSE_REPORT} amount={Number(er.totalAmount)} />
         </div>

@@ -123,6 +123,27 @@ describe('EvaluationForm grades', () => {
     expect(within(overall).getByText(/3\.0 of 5 — Meets expectations/)).toBeInTheDocument();
   });
 
+  it('tells only someone who can rate that the grades update as they rate', () => {
+    const props = {
+      kind: 'evaluator' as const,
+      definition,
+      content: { answers: { scene: { rating: 3 } } },
+      data: null,
+      sources: [],
+      suggested: {},
+      overallLevels: OVERALL,
+      grades: grades(),
+    };
+    const { unmount } = render(<EvaluationForm {...props} readOnly />);
+    const read = screen.getByRole('region', { name: 'Overall grade' });
+    expect(read).toHaveTextContent("Each section's grade counts by its weight.");
+    expect(read).not.toHaveTextContent('Grades update as you rate');
+    unmount();
+
+    render(<EvaluationForm {...props} readOnly={false} onChange={vi.fn()} />);
+    expect(screen.getByRole('region', { name: 'Overall grade' })).toHaveTextContent('Grades update as you rate');
+  });
+
   it('asks for a reason only once the evaluator picks a different grade, and clears it on following the calculated one', async () => {
     const saved = vi.fn();
     const user = userEvent.setup();
@@ -200,6 +221,29 @@ describe('EvaluationForm grades', () => {
     );
     expect(screen.getByLabelText('Your grade', { selector: '#evaluator-ops-grade' })).toHaveDisplayValue('Outstanding');
     expect(screen.getByLabelText(/Why is this Outstanding rather than Meets expectations/)).toBeInTheDocument();
+  });
+
+  it('tells a reader when the evaluator confirmed the calculated grade, and not otherwise', () => {
+    const read = (section: Partial<Grades['overall']>) => (
+      <EvaluationForm
+        kind="evaluator"
+        definition={definition}
+        content={{ answers: {} }}
+        readOnly
+        data={null}
+        sources={[]}
+        suggested={{}}
+        overallLevels={OVERALL}
+        grades={grades(section)}
+      />
+    );
+    const { rerender } = render(read({ confirmed: true }));
+    const ops = () => screen.getByRole('region', { name: 'Operations' });
+    expect(within(ops()).getByText('Confirmed by the evaluator.')).toBeInTheDocument();
+    expect(within(ops()).queryByText(/Evaluator's grade/)).not.toBeInTheDocument();
+
+    rerender(read({ confirmed: false }));
+    expect(within(ops()).queryByText('Confirmed by the evaluator.')).not.toBeInTheDocument();
   });
 
   it("shows a reader the evaluator's grade and why beside the calculated one", () => {

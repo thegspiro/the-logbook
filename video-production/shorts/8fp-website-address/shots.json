@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FP",
+  "title": "Your Public Website's Address",
+  "callout": "Public Website → Website address",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your department's website is served on a port of its own, not at the address members sign in at.",
+      "caption": "The website has a port of its own"
+    },
+    {
+      "id": "point",
+      "say": "Whoever runs the server points your public address at that port.",
+      "caption": "Your address → that port"
+    },
+    {
+      "id": "type",
+      "say": "Once they have, type that address into Website address, in Public Website settings.",
+      "caption": "Website address"
+    },
+    {
+      "id": "refused",
+      "say": "Leave nothing after the domain name, or the save is refused.",
+      "caption": "Nothing after the domain name"
+    },
+    {
+      "id": "save",
+      "say": "Take it off, and press Save changes.",
+      "caption": "Save changes"
+    },
+    {
+      "id": "canonical",
+      "say": "Now each page tells search engines its own address,",
+      "caption": "Each page names its own address"
+    },
+    {
+      "id": "sitemap",
+      "say": "and the website publishes a site map of every page that is switched on.",
+      "caption": "A sitemap for search engines"
+    },
+    {
+      "id": "empty",
+      "say": "Left empty, the website still works, just without those. And typing it here never changes where the website is served.",
+      "caption": "It never moves the website"
+    }
+  ]
+}

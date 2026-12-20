@@ -55,10 +55,15 @@ The engineering audit is
   Window-type event stays on the room's display, NFC tag and ID-card reader
   for its minutes after the end. An event whose attendance has been finalized
   leaves the room. See [Events](Module-Events).
-- **Volunteer setup time is not credited.** An outreach event's setup time
-  moves the signup sheet earlier, but hours are still credited from the
-  event's start; use **Edit Times** to credit setup work. See
+- **Volunteer setup time is credited.** At an outreach event with a setup
+  time, a volunteer from the signup sheet is credited from the arrival time,
+  not the public start. Other attendees are credited from the start, and the
+  setup time is locked once attendance is finalized. See
   [Events](Module-Events).
+- **A training manager cannot move an event that came from a public
+  request.** Changing its date, time or volunteer setup time, or postponing
+  it, also reschedules the request, which needs an event manager. Other edits
+  are unaffected. See [Events](Module-Events).
 - **Smaller fixes.** A waiver request filed on its last day alerts the Chief
   as soon as it is filed. Evaluation forms list every band of the scoring rule
   under a suggested rating. Attendance Trends counts the whole last day of its

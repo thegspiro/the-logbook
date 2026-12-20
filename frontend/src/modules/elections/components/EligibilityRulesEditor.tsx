@@ -13,7 +13,13 @@ import React, { useState } from 'react';
 import type { AttendanceRule, ElectionEligibilityRules, WaitingPeriod } from '../../../types/election';
 import { AttendanceRuleMode, WaitingPeriodMode, type MemberVoterType } from '../../../constants/enums';
 import { MEETING_TYPE_OPTIONS } from '../../minutes/utils/meetingTypes';
-import { ATTENDANCE_RULE_STARTERS, ELIGIBILITY_BOUNDS, MEMBER_VOTER_TYPES, parseBounded } from '../eligibilityRules';
+import {
+  ATTENDANCE_RULE_STARTERS,
+  ELIGIBILITY_BOUNDS,
+  MEMBER_VOTER_TYPES,
+  NEW_RULE_MEETING_TYPES,
+  parseBounded,
+} from '../eligibilityRules';
 
 type NumberField = 'min_meetings' | 'of_last_meetings' | 'min_pct' | 'period_months';
 
@@ -75,6 +81,12 @@ export const EligibilityRulesEditor: React.FC<EligibilityRulesEditorProps> = ({
       onChange(
         withAttendance({
           mode,
+          // Switching the rule on starts it on business meetings; switching
+          // between count and percent keeps the types already chosen.
+          meeting_types:
+            attendance.mode === AttendanceRuleMode.NONE
+              ? (attendance.meeting_types ?? [...NEW_RULE_MEETING_TYPES])
+              : (attendance.meeting_types ?? null),
           ...Object.fromEntries(
             Object.entries(starter).map(([key, fallback]) => [key, attendance[key as keyof AttendanceRule] ?? fallback])
           ),

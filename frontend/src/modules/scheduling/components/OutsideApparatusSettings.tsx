@@ -315,7 +315,8 @@ export const OutsideApparatusSettings: React.FC = () => {
                   Evaluate shifts on {agency.name}&apos;s units
                   <span className="text-theme-text-muted block text-xs">
                     A member in a training program with an evaluation form needs one for each shift they log here. A
-                    training officer enters the {agency.name} preceptor&apos;s evaluation.
+                    training officer enters the {agency.name} preceptor&apos;s evaluation, or sends the preceptor a link
+                    to fill it in without signing in.
                   </span>
                 </span>
               </label>

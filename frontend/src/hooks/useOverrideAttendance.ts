@@ -15,7 +15,12 @@ interface UseOverrideAttendanceOptions {
   eventId: string | undefined;
   timezone: string;
   officialStartTime?: string | undefined;
-  officialEndTime?: string | undefined;
+  /**
+   * The event's scheduled end, offered as a check-out by Use the scheduled
+   * end. Never the recorded actual end: a drill that ran late, reopened,
+   * would otherwise save its later end for a member who left on time.
+   */
+  scheduledEndTime?: string | undefined;
   onSuccess: () => Promise<void>;
 }
 
@@ -23,18 +28,23 @@ export const useOverrideAttendance = ({
   eventId,
   timezone,
   officialStartTime,
-  officialEndTime,
+  scheduledEndTime,
   onSuccess,
 }: UseOverrideAttendanceOptions) => {
   const [showOverrideModal, setShowOverrideModal] = useState(false);
   const [editingRsvp, setEditingRsvp] = useState<RSVP | null>(null);
   const [overrideCheckIn, setOverrideCheckIn] = useState('');
   const [overrideCheckOut, setOverrideCheckOut] = useState('');
+  // The scheduled end, offered when the member has no check-out.
+  const [suggestedCheckOut, setSuggestedCheckOut] = useState<string | null>(null);
   // What each box opened with, when that is already the credited time (an
   // override or the member's own tap). Left as it opened, the box is not
-  // sent, so the save corrects only what the manager changed. A box that
-  // opened on the event's scheduled time is a suggestion for a member with
-  // no tap, and is sent as it stands (null when there is nothing credited).
+  // sent, so the save corrects only what the manager changed. A check-in box
+  // that opened on the scheduled start is a suggestion for a member with no
+  // tap, and is sent as it stands (null when there is nothing credited): it
+  // is what checks them in. The check-out box is always its own baseline,
+  // because the backend already credits a missing check-out to the event's
+  // end (credited_minutes, and finalize); see openModal.
   const [creditedCheckIn, setCreditedCheckIn] = useState<string | null>(null);
   const [creditedCheckOut, setCreditedCheckOut] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -56,18 +66,26 @@ export const useOverrideAttendance = ({
       setCreditedCheckIn(creditedIn ? checkIn : null);
       // Likewise the credited check-out: a tap after the end is credited to
       // the end, and pre-filling the tap would credit the minutes past it.
+      // With no check-out the box opens empty, and empty is not sent: the
+      // backend credits a missing check-out to the event's effective end.
+      // Pre-filling the scheduled end hid that choice. Sent, it froze the
+      // minutes of a member still at a running drill and showed them as
+      // checked out; withheld, it silently dropped a manager's deliberate
+      // check-out at the scheduled end, and a drill that ran late credited
+      // the member to its actual end. The end is offered as a choice instead.
       const creditedOut = rsvp.override_check_out_at || rsvp.credited_check_out_at || rsvp.checked_out_at;
-      const checkOut = creditedOut
-        ? formatForDateTimeInput(creditedOut, timezone)
-        : officialEndTime
-          ? formatForDateTimeInput(officialEndTime, timezone)
-          : '';
+      const checkOut = creditedOut ? formatForDateTimeInput(creditedOut, timezone) : '';
       setOverrideCheckOut(checkOut);
-      setCreditedCheckOut(creditedOut ? checkOut : null);
+      setCreditedCheckOut(checkOut);
+      // Offered only when it falls after the check-in: a member who tapped in
+      // after the scheduled end of a drill that ran late would otherwise be
+      // handed a check-out before their check-in, credited zero minutes.
+      const scheduledOut = scheduledEndTime ? formatForDateTimeInput(scheduledEndTime, timezone) : '';
+      setSuggestedCheckOut(!creditedOut && scheduledOut && (!checkIn || scheduledOut > checkIn) ? scheduledOut : null);
       setShowOverrideModal(true);
       setSubmitError(null);
     },
-    [timezone, officialStartTime, officialEndTime]
+    [timezone, officialStartTime, scheduledEndTime]
   );
 
   const closeModal = useCallback(() => {
@@ -98,6 +116,16 @@ export const useOverrideAttendance = ({
         if (overrideCheckOut !== creditedCheckOut) {
           data.override_check_out_at = overrideCheckOut ? localToUTC(overrideCheckOut, timezone) : null;
         }
+        // A check-out the manager sets must fall after the check-in. The API
+        // checks the order only against a check-in override, so against a
+        // tap it stored the pair and credited zero minutes; and a departure
+        // after midnight on an overnight event, picked hour-first, lands on
+        // the check-in's day, before it. Both boxes hold local
+        // "YYYY-MM-DDTHH:MM", so they compare as strings.
+        if (data.override_check_out_at && overrideCheckIn && overrideCheckOut <= overrideCheckIn) {
+          setSubmitError('Set a check-out after the check-in. Check its date.');
+          return;
+        }
 
         if (Object.keys(data).length > 0) {
           await eventService.overrideAttendance(eventId, editingRsvp.user_id, data);
@@ -124,6 +152,7 @@ export const useOverrideAttendance = ({
     setOverrideCheckIn,
     overrideCheckOut,
     setOverrideCheckOut,
+    suggestedCheckOut,
     submitting,
     submitError,
     openModal,

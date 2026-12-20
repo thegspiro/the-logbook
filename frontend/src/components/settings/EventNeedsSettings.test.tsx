@@ -52,7 +52,9 @@ describe('EventNeedsSettings', () => {
 
     const notice = await screen.findByRole('note');
     expect(notice).toHaveTextContent('Shared with the people running an event');
-    expect(notice).toHaveTextContent(/When you RSVP as going, what you enter here is shown to the people running/);
+    expect(notice).toHaveTextContent(
+      /When you RSVP as going or maybe, what you enter here is shown to the people running/
+    );
     expect(notice).toHaveTextContent(/Dietary restrictions are shown only for events that serve food/);
     expect(notice).toHaveTextContent(/Both boxes are optional/);
     // Owner decisions 2026-12-05 and 2026-12-07.

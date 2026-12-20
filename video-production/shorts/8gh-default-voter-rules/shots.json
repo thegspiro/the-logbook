@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GH",
+  "title": "The Department's Default Voter Rules",
+  "callout": "Elections → Settings → Voter Eligibility",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Every new election starts from the department's own voter rules. Open Election Settings and tap Voter Eligibility.",
+      "caption": "Election Settings → Voter Eligibility"
+    },
+    {
+      "id": "copies",
+      "say": "Each new election copies these rules when it is created, and can change its own copy until voting opens.",
+      "caption": "Copied onto each new election"
+    },
+    {
+      "id": "change",
+      "say": "Give probationary members a waiting period. Choose Wait a number of months, and make it six.",
+      "caption": "Probationary: wait 6 months"
+    },
+    {
+      "id": "saved",
+      "say": "There is no Save button. Each change saves as you make it, and the top of the page says All changes saved.",
+      "caption": "Saved as you make it"
+    },
+    {
+      "id": "kinds",
+      "say": "Tap Annual meeting. Until it is given rules of its own, the annual meeting uses these regular ones.",
+      "caption": "Other kinds of vote use these too"
+    },
+    {
+      "id": "existing",
+      "say": "An election that already exists keeps its own copy. Here, probationary members still have no waiting period.",
+      "caption": "Existing elections keep their copy"
+    }
+  ]
+}

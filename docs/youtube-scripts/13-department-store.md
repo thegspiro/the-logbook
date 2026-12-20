@@ -782,6 +782,14 @@ station.]**
 > not close an order window or disable the store; it changes navigation notice
 > presentation only."
 
+**[PRODUCTION NOTE — 2026-12-18. Filmed as `13-store-09-open-banner`. The
+setting is **Show the "Ordering is open" banner** in Store Settings, and what it
+changes is the order-window card on the member's store page, not navigation:
+off, the card names the window without the check mark and "is open". Filmed on
+a store with one always-open window, which is the case the setting's own hint
+names. The narration says "what the store page says" instead of "navigation
+notice presentation".]**
+
 ### Add to Member Side — 0:40
 
 > "A member can change the external payment method on their own order. That

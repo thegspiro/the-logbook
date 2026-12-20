@@ -20,7 +20,7 @@ import { NOW, mockStore, state } from './orders';
  * (asserted), Alex's reported Cash App payment is marked not received
  * (asserted), and two batches go through "Mark selected paid" and "Set
  * status" (both asserted). Every name, handle and number is invented. The
- * browser clock is fixed at 7:30 PM on Thursday, September 16, 2027.
+ * browser clock is fixed at 7:30 PM on Friday, September 17, 2027.
  */
 
 const SCREEN = { width: 1180, height: 820 };

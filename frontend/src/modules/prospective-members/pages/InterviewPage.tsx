@@ -7,7 +7,7 @@
  * Multiple interviewers can contribute at different stages.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useId } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import {
   ArrowLeft,
@@ -268,6 +268,7 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
     existingInterview?.recommendation ?? ''
   );
   const [recommendationNotes, setRecommendationNotes] = useState(existingInterview?.recommendation_notes ?? '');
+  const interviewerRoleId = useId();
   const [interviewerRole, setInterviewerRole] = useState(existingInterview?.interviewer_role ?? defaultTitle ?? '');
 
   const isEditing = !!existingInterview;
@@ -336,8 +337,11 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
     <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
       {/* Interviewer role */}
       <div>
-        <label className={labelClass}>Your Role / Title</label>
+        <label htmlFor={interviewerRoleId} className={labelClass}>
+          Your Role / Title
+        </label>
         <input
+          id={interviewerRoleId}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -558,6 +562,10 @@ export const InterviewPage: React.FC = () => {
   const navigate = useNavigate();
   const timezone = useTimezone();
   const currentUser = useAuthStore((s) => s.user);
+  // The pipeline route takes prospective_members.manage. An interviewer or
+  // case manager reaches this page from My Applicants holding none of it, so
+  // the arrow takes them back there rather than to a page that refuses them.
+  const canOpenPipeline = useAuthStore((s) => s.checkPermission('prospective_members.manage'));
 
   const {
     currentApplicant: storedApplicant,
@@ -657,8 +665,10 @@ export const InterviewPage: React.FC = () => {
         <div className="page-header-title flex items-center gap-3">
           <button
             type="button"
-            onClick={() => void navigate('/prospective-members')}
-            aria-label="Back to prospective members"
+            onClick={() =>
+              void navigate(canOpenPipeline ? '/prospective-members' : '/prospective-members/my-applicants')
+            }
+            aria-label={canOpenPipeline ? 'Back to prospective members' : 'Back to My Applicants'}
             className="text-theme-text-secondary hover:bg-theme-surface-secondary rounded-lg p-2"
           >
             <ArrowLeft className="h-5 w-5" />

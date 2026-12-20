@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8CG",
+  "title": "One Tap Excuses the Whole Series",
+  "callout": "Training → Waiver Requests → Approve all",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member asked to be excused from three drills at once. In Training, open Waiver Requests.",
+      "caption": "Training → Waiver Requests"
+    },
+    {
+      "id": "group",
+      "say": "Under Waiting for a decision, the three requests share one line: the member, the series, and three sessions, earliest first.",
+      "caption": "Sam Member · Company Drill series · 3 sessions"
+    },
+    {
+      "id": "own",
+      "say": "Each one still opens its own page. There is no deny all, because every denial needs its own reason.",
+      "caption": "Deny each one on its own"
+    },
+    {
+      "id": "confirm",
+      "say": "Tap the Approve all button. You confirm first. Each request is checked as if you approved it alone.",
+      "caption": "Approve all 3 requests?"
+    },
+    {
+      "id": "approved",
+      "say": "Tap Approve all. The toast says three requests approved, and the member gets one notice and one email for the series.",
+      "caption": "3 requests approved"
+    },
+    {
+      "id": "roster",
+      "say": "Open the first drill's Attendance tab. Sam is Not Going, and the badge beside the name now says Excused.",
+      "caption": "Not Going · Excused"
+    }
+  ]
+}

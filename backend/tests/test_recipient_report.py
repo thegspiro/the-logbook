@@ -11,6 +11,7 @@ from app.services.recipient_report_service import (
     Term,
     build_recipient_report,
     is_sensitive_message,
+    shows_subjects,
 )
 
 pytestmark = [pytest.mark.unit]
@@ -114,6 +115,11 @@ def test_an_outside_address_is_counted_and_never_listed():
         "leave_request",
         "open_ended_leave_digest",
         "shift_evaluation_preceptor_link",
+        "attendance_waiver_request",
+        "attendance_waiver_decline_reminder",
+        "training_waiver_update",
+        "session_waiver_decided",
+        "meeting_waiver_requested",
     ],
 )
 def test_a_sensitive_message_is_counted_but_names_nobody(key):
@@ -245,3 +251,72 @@ def test_nothing_sent_is_an_empty_report():
     assert report["total"] == 0
     assert report["messages"] == []
     assert report["positions"] == []
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        # Each of these writes a member's name or a record's own text into
+        # its subject.
+        "action_items",
+        "member_archived",
+        "prospect_inactivity",
+        "training_submission",
+        "election_nomination",
+        "pledge_reminder",
+        # A category nobody has decided on, and a notification with none.
+        "a_category_added_next_year",
+        UNTYPED_KEY,
+    ],
+)
+def test_subjects_are_hidden_unless_the_category_is_known_to_be_safe(key):
+    assert not shows_subjects(key)
+    report = _report(
+        [
+            Delivery(key, "chief", _at(2), subject="Member archived: Sam Whit"),
+            Delivery(key, "ff", _at(1), subject="Member archived: Sam Whit"),
+        ],
+        terms=[_term("chief", "Chief", 400)],
+        channel="in_app",
+    )
+
+    message = _message(report, key)
+    assert message["subjects"] == []
+    assert message["subjects_hidden"] is True
+    # Only the subject lines go: the tab still says who gets the message.
+    assert message["sensitive"] is False
+    assert [r["user_id"] for r in message["recipients"]] == ["chief", "ff"]
+    assert [p["name"] for p in message["positions"]] == ["Chief"]
+    assert report["hidden_count"] == 0
+    assert _position(report, "Chief")["total"] == 1
+
+
+def test_a_safe_category_lists_its_subjects():
+    assert shows_subjects("shift_decline")
+    report = _report(
+        [Delivery("shift_decline", "ff", _at(1), subject="Shift Coverage Needed")],
+        channel="in_app",
+    )
+
+    message = _message(report, "shift_decline")
+    assert message["subjects"] == [{"subject": "Shift Coverage Needed", "count": 1}]
+    assert message["subjects_hidden"] is False
+
+
+def test_an_email_row_never_claims_hidden_subjects():
+    # The email view lists no subject lines at all, so there is nothing to
+    # report as held back.
+    report = _report([Delivery("member_archived", "ff", _at(1))])
+
+    assert _message(report, "member_archived")["subjects_hidden"] is False
+
+
+def test_a_sensitive_message_does_not_also_report_hidden_subjects():
+    report = _report(
+        [Delivery("leave_request", "ff", _at(1), subject="Leave request")],
+        channel="in_app",
+    )
+
+    message = _message(report, "leave_request")
+    assert message["sensitive"] is True
+    assert message["subjects_hidden"] is False

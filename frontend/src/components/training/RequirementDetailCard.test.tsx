@@ -89,6 +89,29 @@ describe('RequirementDetailCard', () => {
     expect(screen.getByText(/adjusted to 2 shifts for 9 active months/)).toBeInTheDocument();
   });
 
+  it('does not say "on leave" when only a training waiver brought the target to zero', () => {
+    render(
+      <RequirementDetailCard
+        requirement={{
+          ...base,
+          name: 'Shift Coverage',
+          requirement_type: 'shifts',
+          required_hours: 0,
+          original_required_hours: 3,
+          completed_hours: 0,
+          progress_percentage: 100,
+          is_met: true,
+          waived_months: 11,
+          waiver_months: 11,
+          active_months: 1,
+        }}
+        timezone="UTC"
+      />
+    );
+    expect(screen.getByText('Nothing owed (waived)')).toBeInTheDocument();
+    expect(screen.queryByText(/on leave/)).not.toBeInTheDocument();
+  });
+
   // Workflow review W80-9: no session held yet read "0/0 sessions" and
   // "Complete", and counted as met. It is now neither.
   it('says no session has been held yet, rather than 0/0 and Complete', () => {

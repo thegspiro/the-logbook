@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FU",
+  "title": "See Last Year's Review While You Write This One",
+  "callout": "Evaluation → Last review",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Writing this year's review? When the member has a finalized review on the same form from an earlier period, a Last review card appears under the steps.",
+      "caption": "A Last review card, under the steps"
+    },
+    {
+      "id": "grades",
+      "say": "It shows that review's period and the grades as they stood: the overall, and each section, at the evaluator's grade where they changed the calculated one.",
+      "caption": "The grades as they stood"
+    },
+    {
+      "id": "goals",
+      "say": "Under Goals set then are the goals it set, with any target date, so this year's review can say whether they were met.",
+      "caption": "Goals set then"
+    },
+    {
+      "id": "note",
+      "say": "Note in this year's review how they went, then save your draft.",
+      "caption": "Say how last year's goals went"
+    },
+    {
+      "id": "open",
+      "say": "Open the last review takes you to it, to read the whole thing.",
+      "caption": "Open the last review"
+    },
+    {
+      "id": "who",
+      "say": "You see the card only if you could open that review yourself, and it is left off the PDF, which records this review alone.",
+      "caption": "Only if you could open it · not on the PDF"
+    }
+  ]
+}

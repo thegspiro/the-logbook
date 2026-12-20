@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8ED",
+  "title": "Their Self-Evaluation Beside Your Ratings",
+  "callout": "Evaluation → Self-evaluation beside the evaluation",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Writing a member's evaluation? Once they submit their self-evaluation, you can see the two side by side.",
+      "caption": "After the self-evaluation is submitted"
+    },
+    {
+      "id": "card",
+      "say": "Below your form is Self-evaluation beside the evaluation. Each rated item shows Self, their rating, and Evaluator, yours.",
+      "caption": "Self · Evaluator"
+    },
+    {
+      "id": "far",
+      "say": "Far apart marks a gap of two levels or more on a scale, or opposite answers on meets. Those are the points to talk through.",
+      "caption": "Far apart: 2+ levels, or opposite"
+    },
+    {
+      "id": "only",
+      "say": "The line under the heading counts them, and Show only those hides the rest.",
+      "caption": "Show only those"
+    },
+    {
+      "id": "live",
+      "say": "Change a rating, and the card follows it right away, before you save.",
+      "caption": "It follows your unsaved ratings"
+    },
+    {
+      "id": "none",
+      "say": "With no gap left, it reads No rated item is far apart. Save your draft when you're ready.",
+      "caption": "No rated item is far apart."
+    },
+    {
+      "id": "member",
+      "say": "The member sees this card only once your ratings are released to them.",
+      "caption": "The member sees it once released"
+    }
+  ]
+}

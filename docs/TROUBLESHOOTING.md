@@ -401,6 +401,24 @@ See detailed guide: [`ERROR_MESSAGES_LOGO_UPLOAD.md`](./ERROR_MESSAGES_LOGO_UPLO
 
 #### **Microsoft 365 / Outlook**
 
+<!-- video: 03-admin-20-microsoft-365.mp4 -->
+<!-- /video -->
+
+An App Password is Basic authentication, which Microsoft disables by default
+for existing tenants at the end of December 2026 and does not offer to tenants
+created after that. For a Microsoft 365 organization, choose **App registration
+(OAuth)** under Settings → Email instead. It takes the directory (tenant) ID,
+the application (client) ID and a client secret from an Entra ID app
+registration that has the `SMTP.SendAsApp` application permission with admin
+consent. An Exchange administrator registers that application's service
+principal in Exchange Online PowerShell and grants it `SendAs` on the mailbox.
+If **Test Connection** says that Entra ID issued a token but Exchange Online
+refused it, the registration is fine: the `SendAs` grant, or SMTP AUTH for the
+mailbox, is what is missing.
+
+The App Password steps below still apply to a personal Outlook account and to
+a tenant that keeps Basic authentication on:
+
 1. **Enable 2FA** (if required)
    - Go to: account.microsoft.com/security
    - Security basics → Advanced security options
@@ -4177,14 +4195,27 @@ docker-compose logs backend | grep "duration=" | awk -F'duration=' '{if ($2+0 > 
 
 ### Problem: Sentry not receiving error reports
 
+Sentry covers the **backend only**. The frontend has no Sentry client, so an
+error that happens in a member's browser never reaches it.
+
+Keep it off unless your department has a signed Business Associate Agreement
+with Sentry: error reports go to a third party and can carry member or health
+information (see `wiki/Configuration-Environment.md`).
+
 **Fix**:
 
-1. Verify `SENTRY_DSN` is set in your `.env` file
-2. Verify `SENTRY_ENABLED=true`
-3. Check that the Sentry DSN URL is reachable from the backend container:
+1. Verify `SENTRY_ENABLED=true` **and** `SENTRY_DSN` are both set in your
+   `.env` file. With either missing, the backend does not start Sentry and says
+   nothing about it.
+2. Restart the backend, then read its startup log:
    ```bash
-   docker-compose exec backend python -c "import sentry_sdk; print(sentry_sdk.is_initialized())"
+   docker compose logs backend | grep -i sentry
    ```
+   `Sentry SDK initialized` means it is running. `Failed to initialize Sentry
+SDK:` is followed by the reason. A separate `python -c` inside the container
+   cannot tell you either way: it starts a new interpreter, which never
+   initializes Sentry.
+3. Check that the DSN's host is reachable from the backend container.
 
 ---
 
@@ -8889,6 +8920,9 @@ Pin `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` in `.env` so bare 
 
 ### Problem: Startup is blocked complaining about unverified TLS
 
+<!-- video: 03-admin-22-preflight.mp4 -->
+<!-- /video -->
+
 **Status (Intentional):** `DB_SSL` / `REDIS_SSL` without a CA (`DB_SSL_CA` / `REDIS_SSL_CA`) encrypts but never authenticates the peer — worse than honest plaintext, because it is indistinguishable from a correct setup. It warned from 2026-07-27 and **blocks startup in production and staging** from 2026-08-01.
 
 **Fix:** Set the CA path. `SECURITY_ALLOW_UNVERIFIED_TLS=true` waives the block and logs the acceptance on every boot.
@@ -9104,6 +9138,9 @@ Pin `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` in `.env` so bare 
 ---
 
 ## Web Push Notifications (2026-08-07)
+
+<!-- video: 03-admin-21-push-sentry.mp4 -->
+<!-- /video -->
 
 ### Problem: No push notifications arrive with the app closed
 

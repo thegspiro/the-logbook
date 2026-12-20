@@ -474,3 +474,15 @@ describe('TrainingSeatsSection', () => {
     expect(screen.queryByRole('button', { name: /Assign someone/ })).not.toBeInTheDocument();
   });
 });
+
+// At 390px the member picker shared one line with the seat picker and the Move
+// button, and was squeezed until it read "Cho". On a phone it takes the row.
+describe('TrainingSeatsSection move form on a phone', () => {
+  it('gives the member picker a line of its own under 640px', () => {
+    setup({ canManageSeats: true, crew: [assignment('a-1', 'Lt. Morgan Fitzgerald', 'driver')] });
+    const field = screen.getByTestId('training-move-member-field');
+    expect(field).toContainElement(screen.getByLabelText('Move a crew member into a training seat'));
+    expect(field).toHaveClass('basis-full');
+    expect(field).toHaveClass('sm:basis-0');
+  });
+});

@@ -305,7 +305,10 @@ implementation detail.
 
 ### Adding a passkey
 
-1. Navigate to **My Account → Security → Passkeys** and choose **Add a passkey**
+<!-- video: 8ez-using-a-passkey-vertical.mp4 -->
+<!-- /video -->
+
+1. Navigate to **My Account → Security**, and under **Passkeys** choose **Add a passkey**
 2. Name it, choose **Create passkey**, and confirm on the device
 3. If it is your first second factor, **save the recovery codes** shown once
 
@@ -431,6 +434,9 @@ has, so the app sends them to sign in instead.
 
 ### Sign-Out Is Confirmed, Not Assumed
 
+<!-- video: 8br-sign-out-vertical.mp4 -->
+<!-- /video -->
+
 The server clears the httpOnly auth cookies only on a successful
 `POST /auth/logout`, so a sign-out that failed on a shared station computer
 would leave the previous member's session live behind a login screen.
@@ -444,6 +450,9 @@ the server confirms. The block is stored in `localStorage`, so a reload cannot
 bring back a plain login screen.
 
 ### Offline Queues Belong to the Member Who Queued Them
+
+<!-- video: 8bq-held-offline-vertical.mp4 -->
+<!-- /video -->
 
 Equipment checks, shift reports and generic submissions queued while offline
 record the owning member (`ownerId`) when they are written, and nothing is

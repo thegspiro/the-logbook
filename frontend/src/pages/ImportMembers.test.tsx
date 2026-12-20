@@ -530,8 +530,7 @@ describe('ImportMembers', () => {
 
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith(
-        expect.stringContaining('No rows can be imported — all 3 have problems'),
-        { duration: 8000 }
+        expect.stringContaining('No rows can be imported — all 3 have problems')
       );
     });
     // Both rows naming that role are reported, not just the first.

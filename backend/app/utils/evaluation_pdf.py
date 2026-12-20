@@ -22,7 +22,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.platypus import Flowable, Paragraph, Spacer
+from reportlab.platypus import Flowable, KeepTogether, Paragraph, Spacer, Table
 
 from app.utils.election_pdf_style import (
     BOTTOM_MARGIN,
@@ -37,7 +37,6 @@ from app.utils.election_pdf_style import (
     padded,
     page_footer,
     ruled_table,
-    section,
 )
 from app.utils.pdf_fonts import BODY_FONT, BOLD_FONT
 from app.utils.pdf_running_header import (
@@ -67,18 +66,28 @@ class _SectionPart(Flowable):
     A part is moved to the next page whole when it does not fit where it
     stands. One too long for a page of its own is split there, and what is
     left over is again a part, so it gets the continued heading too.
+
+    A record's sections use it for what a break leaves of their tables, with
+    *keep_whole* off: such a part breaks where it stands, as its table would.
     """
 
     # The gap a heading band has before the text under it (see ``padded``).
     _GAP = 8
 
     def __init__(
-        self, body: Any, continued: Callable[[], Any], heading: Optional[Any] = None
+        self,
+        body: Any,
+        continued: Callable[[], Any],
+        heading: Optional[Any] = None,
+        gap: float = _GAP,
+        keep_whole: bool = True,
     ) -> None:
         super().__init__()
+        self._keep_whole = keep_whole
         self._body = body
         self._continued = continued
         self._heading = heading
+        self._gap = gap
         self._band: Optional[Any] = None
         self._band_height = 0.0
 
@@ -92,32 +101,142 @@ class _SectionPart(Flowable):
         self._band_height = 0.0
         if self._band is not None:
             self._band_height = (
-                self._band.wrapOn(self.canv, availWidth, availHeight)[1] + self._GAP
+                self._band.wrapOn(self.canv, availWidth, availHeight)[1] + self._gap
             )
         width, height = self._body.wrapOn(self.canv, availWidth, availHeight)
         self.width, self.height = width, height + self._band_height
         return self.width, self.height
 
     def split(self, availWidth: float, availHeight: float) -> List[Any]:
-        if not self._at_top():
+        at_top = self._at_top()
+        if self._keep_whole and not at_top:
             return []
         self.wrap(availWidth, availHeight)
-        pieces = self._body.split(availWidth, availHeight - self._band_height)
+        # Lower on the page nothing stands above the body, so it can be told
+        # its frame and decide from it, as it would standing there alone.
+        # Under a heading the frame overstates the room a fresh page gives.
+        if not at_top:
+            self._body._frame = getattr(self, "_frame", None)
+        try:
+            pieces = self._body.split(availWidth, availHeight - self._band_height)
+        finally:
+            if not at_top:
+                del self._body._frame
         if len(pieces) < 2:
             return []
         return [
-            _SectionPart(pieces[0], self._continued, self._heading),
-            *[_SectionPart(piece, self._continued) for piece in pieces[1:]],
+            _SectionPart(piece, self._continued, heading, self._gap, self._keep_whole)
+            for piece, heading in zip(pieces, [self._heading, *[None] * len(pieces)])
         ]
 
     def draw(self) -> None:
         if self._band is not None:
-            self._band.drawOn(self.canv, 0, self.height - self._band_height + self._GAP)
+            self._band.drawOn(self.canv, 0, self.height - self._band_height + self._gap)
         self._body.drawOn(self.canv, 0, 0)
+
+
+class _SectionBody(Flowable):
+    """A table of a record's section, as it stands under the section's heading.
+
+    It is the table in every way but one: when it breaks across pages, what
+    goes to the later pages goes as ``_SectionPart``, and so prints the
+    section's continued heading at the top of each.
+    """
+
+    def __init__(self, body: Any, continued: Callable[[], Any], gap: float) -> None:
+        super().__init__()
+        self._body = body
+        self._continued = continued
+        self._gap = gap
+
+    def wrap(self, availWidth: float, availHeight: float) -> Tuple[float, float]:
+        self.width, self.height = self._body.wrapOn(self.canv, availWidth, availHeight)
+        return self.width, self.height
+
+    def split(self, availWidth: float, availHeight: float) -> List[Any]:
+        # The table decides how to break from the page it is on, and the
+        # frame is told only to the flowable it holds: this one.
+        self._body._frame = getattr(self, "_frame", None)
+        try:
+            pieces = self._body.split(availWidth, availHeight)
+        finally:
+            del self._body._frame
+        if len(pieces) < 2:
+            return []
+        return [
+            pieces[0],
+            *[
+                _SectionPart(piece, self._continued, gap=self._gap, keep_whole=False)
+                for piece in pieces[1:]
+            ],
+        ]
+
+    def draw(self) -> None:
+        self._body.drawOn(self.canv, 0, 0)
+
+
+def _section(heading: str, body: List[Any], styles: Dict[str, Any]) -> KeepTogether:
+    """A heading band and what follows it, as ``section`` lays them out.
+
+    A section that fits a page stays on one. One that does not runs on, and
+    each later page it reaches begins with its heading, marked "(continued)":
+    these pages are filed and handed round loose, and a page that begins
+    part-way through a table does not otherwise say which table.
+    """
+
+    def continued() -> Any:
+        return heading_band(f"{heading} (continued)", [], styles)
+
+    return KeepTogether(
+        [
+            heading_band(heading, [], styles),
+            *[_under_heading(part, continued) for part in body],
+            Spacer(1, 14),
+        ]
+    )
+
+
+def _under_heading(part: Any, continued: Callable[[], Any]) -> Any:
+    """*part* of a record's section, able to head a page it is first on."""
+    if isinstance(part, Table):
+        return _SectionBody(part, continued, _gap_under_band(part))
+    if isinstance(part, Spacer):
+        return part
+    # A note under a table is the section's too. When the table ends at the
+    # foot of a page the note starts the next, and says what it is a note on.
+    return _SectionPart(part, continued, keep_whole=False)
+
+
+def _gap_under_band(table: Table) -> float:
+    """The space a continued heading needs above what is left of *table*.
+
+    A ruled table repeats its column headings, which carry their own space,
+    on each page. Padded text has that space only above its first line.
+    """
+    return 0 if table.repeatRows else _SectionPart._GAP
 
 
 def _multiline(text: Any) -> str:
     return esc(text).replace("\n", "<br/>")
+
+
+def _row_named_again(
+    what: Any, who: Any, styles: Dict[str, Any], mark: int = 0
+) -> Callable[[], List[Any]]:
+    """The first two cells of a sign-off or amendment row, for a later page.
+
+    These pages are filed and handed round loose. A reason that runs onto a
+    second page must still say whose it is, or it reads as a statement
+    nobody made. *mark* is the cell that says "(continued)": the revision
+    column is too narrow to hold the word unbroken.
+    """
+
+    def cells() -> List[Any]:
+        texts = [esc(what), esc(who)]
+        texts[mark] += " (continued)"
+        return [Paragraph(text, styles["cell"]) for text in texts]
+
+    return cells
 
 
 def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, int]:
@@ -226,7 +345,7 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
     ]
     for line in record.get("excluded") or []:
         details.append(["Left out", value(line)])
-    story.append(section("Details", [key_value_table(details)], styles))
+    story.append(_section("Details", [key_value_table(details)], styles))
 
     figures = record.get("figures") or []
     if figures:
@@ -239,7 +358,7 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
             for label, value in figures
         )
         story.append(
-            section(
+            _section(
                 "Figures",
                 [ruled_table(rows, [0.55, 0.45], [], split_rows=True)],
                 styles,
@@ -284,6 +403,13 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
                     styles["body"],
                 )
             )
+            if grade.get("confirmed"):
+                body.append(
+                    Paragraph(
+                        f"<i>{esc(grade.get('confirmed')).capitalize()}.</i>",
+                        styles["body"],
+                    )
+                )
             if grade.get("override"):
                 body.append(
                     Paragraph(
@@ -307,7 +433,7 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
         if not preview:
             paragraphs = [p for group in groups for p in group]
             story.append(
-                section(
+                _section(
                     heading,
                     [padded(paragraphs, split_rows=True)] if paragraphs else [],
                     styles,
@@ -391,14 +517,18 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
             )
         )
     story.append(
-        section("Summary", [*grade_table, padded(summary, split_rows=True)], styles)
+        _section("Summary", [*grade_table, padded(summary, split_rows=True)], styles)
     )
 
     # Only a preview leaves the signatures out: a self-evaluation is
     # submitted, not signed. A record always prints the table, empty or not.
     if not (preview and record.get("signatures") is None):
         signature_rows: List[List[Any]] = [["Step", "Signed by", "Signature", "Date"]]
+        signature_continued: List[Optional[Callable[[], List[Any]]]] = [None]
         for sig in record.get("signatures") or []:
+            signature_continued.append(
+                _row_named_again(sig.get("label"), sig.get("name"), styles)
+            )
             disposition = esc(sig.get("disposition"))
             if sig.get("comment"):
                 disposition += f"<br/><i>Reason:</i> {_multiline(sig.get('comment'))}"
@@ -422,11 +552,15 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
             "re-confirmed their identity, on the record fingerprinted below."
         )
         story.append(
-            section(
+            _section(
                 "Signatures",
                 [
                     ruled_table(
-                        signature_rows, [0.22, 0.24, 0.32, 0.22], [], split_rows=True
+                        signature_rows,
+                        [0.22, 0.24, 0.32, 0.22],
+                        [],
+                        split_rows=True,
+                        continued=signature_continued,
                     ),
                     Spacer(1, 6),
                     Paragraph(signature_note, styles["small"]),
@@ -437,7 +571,13 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
     amendments = record.get("amendments") or []
     if amendments:
         amendment_rows: List[List[Any]] = [["Revision", "Amended by", "Date", "Reason"]]
+        amendment_continued: List[Optional[Callable[[], List[Any]]]] = [None]
         for amendment in amendments:
+            amendment_continued.append(
+                _row_named_again(
+                    amendment.get("revision"), amendment.get("by"), styles, mark=1
+                )
+            )
             amendment_rows.append(
                 [
                     Paragraph(esc(amendment.get("revision")), styles["cell"]),
@@ -447,11 +587,15 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
                 ]
             )
         story.append(
-            section(
+            _section(
                 "Amendments",
                 [
                     ruled_table(
-                        amendment_rows, [0.12, 0.22, 0.22, 0.44], [], split_rows=True
+                        amendment_rows,
+                        [0.12, 0.22, 0.22, 0.44],
+                        [],
+                        split_rows=True,
+                        continued=amendment_continued,
                     ),
                     Spacer(1, 6),
                     Paragraph(
@@ -467,7 +611,7 @@ def _layout(record: Dict[str, Any], total_pages: Optional[int]) -> Tuple[bytes, 
     response = record.get("response")
     if response:
         story.append(
-            section(
+            _section(
                 "Member's written response",
                 [
                     padded(

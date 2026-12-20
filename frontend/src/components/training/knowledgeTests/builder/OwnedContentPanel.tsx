@@ -84,7 +84,8 @@ export function OwnedContentPanel({
                 <div className="min-w-0 flex-1">
                   <p className="text-theme-text-primary font-medium break-words">{scenario.title}</p>
                   <p className="text-theme-text-muted text-sm">
-                    {scenario.question_ids.length} questions · Order {scenario.sort_order}
+                    {scenario.question_ids.length} {scenario.question_ids.length === 1 ? 'question' : 'questions'} ·
+                    Order {scenario.sort_order}
                     {scenario.locked_progression ? ' · Locked progression' : ''}
                     {scenario.active ? '' : ' · Inactive'}
                   </p>

@@ -1,0 +1,45 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/04-fire-chief-leadership-guide.md — DECISIONS THAT NEED A SECOND PERSON",
+  "series": "Fire Chief Guide",
+  "chapter": "Chapter 7",
+  "title": "Decisions That Need a Second Person",
+  "callout": "Grant finance.manage to a second member",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "requests",
+      "section": "Budget requests",
+      "say": "A few decisions can't be made by the person who started them. Here are next year's budget requests, three of them waiting on the Treasurer."
+    },
+    {
+      "id": "own",
+      "say": "This one, the Treasurer submitted. Open it and record a decision, and it's refused: whoever submitted a request can't decide it."
+    },
+    {
+      "id": "owner",
+      "say": "This line belongs to the Treasurer position. Someone else asked for it, but the Treasurer owns the line, so the answer is the same. The owner of a line can't decide its request either."
+    },
+    {
+      "id": "second",
+      "say": "A request someone else made, for a line someone else owns, goes through as normal."
+    },
+    {
+      "id": "minutes",
+      "section": "Minutes and exceptions",
+      "say": "The same rule covers an IP exception, which can't be approved by the member it's for or the officer who filed it, and minutes, which the officer who circulated them can't adopt. A second officer adopts them, and that approves the meeting in the same step."
+    },
+    {
+      "id": "outro",
+      "say": "If your department has one finance manager, grant finance dot manage to a second member. The refusal is deliberate, and there's no override."
+    }
+  ]
+}
