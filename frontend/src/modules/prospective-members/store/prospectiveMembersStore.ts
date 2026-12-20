@@ -29,6 +29,22 @@ import { useAuthStore } from '../../../stores/authStore';
 
 export type PipelineTab = 'active' | 'inactive' | 'withdrawn' | 'rejected' | 'converted';
 
+/**
+ * `GET /prospects` -- the pipeline list and its Withdrawn tab -- takes view,
+ * manage or view_all. A member who reaches an applicant only through an
+ * assignment (My Applicants) holds none of them, yet works the same drawer, so
+ * the same mutations run for them; refreshing the list afterwards would only
+ * answer 403 and file it with the error log.
+ */
+const canReadPipelineList = (): boolean => {
+  const { checkPermission } = useAuthStore.getState();
+  return (
+    checkPermission('prospective_members.view') ||
+    checkPermission('prospective_members.manage') ||
+    checkPermission('prospective_members.view_all')
+  );
+};
+
 const VIEW_MODE_STORAGE_KEY = 'prospective-members:view-mode';
 const PIPELINE_STORAGE_KEY = 'prospective-members:pipeline-id';
 
@@ -455,6 +471,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
 
   // Applicant actions
   fetchApplicants: async (page?: number) => {
+    if (!canReadPipelineList()) return;
     const state = get();
     const pageToFetch = page ?? state.currentPage;
     // The board groups into stage columns client-side, so it needs the
@@ -792,6 +809,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
   },
 
   fetchWithdrawnApplicants: async (page?: number) => {
+    if (!canReadPipelineList()) return;
     const state = get();
     const pageToFetch = page ?? state.withdrawnCurrentPage;
 
