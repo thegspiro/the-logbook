@@ -461,7 +461,9 @@ they add up to it.
 
 **Nothing owed** _(2026-11-14)_. When leave reduces a shift or call target to
 zero, the card reads **Nothing owed (on leave)** and its note ends "so nothing
-is owed for this period", instead of "0/0 shifts". When leave and waivers
+is owed for this period", instead of "0/0 shifts". _(2026-12-20)_ When a
+training waiver, not leave, brought it to zero, it reads **Nothing owed
+(waived)**, and **Nothing owed (on leave and waived)** when both did. When leave and waivers
 excuse **every** month of the period, the card reads **Excused** instead (see
 **Excused for the whole period** under
 [Creating a Waiver](#creating-a-waiver)).

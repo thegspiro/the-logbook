@@ -310,7 +310,8 @@ custom tier such as `senior` can be ticked; a type the requirement already
 carries is always shown. Shift and call requirements return `monthly_counts`
 from `evaluate_requirement_detail` (null for other types), the counterpart of
 `monthly_hours`, with the same leave fields; a target that leave reduces to
-zero reads "Nothing owed (on leave)". Evaluated shifts, transports,
+zero reads "Nothing owed (on leave)" ("(waived)" when a training waiver did
+it, "(on leave and waived)" when both did, since 2026-12-20). Evaluated shifts, transports,
 refusals and _(2026-11-15)_ evaluated calls requirements linked into a program
 with **Link existing** are graded
 from shift evaluations (`load_evaluation_credits`, rules in
