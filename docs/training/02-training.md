@@ -1813,6 +1813,9 @@ officer planning a session for one phase should say so in its description.
 ## Training Requirements
 
 <!-- video: 05-officer-04-programs.mp4 -->
+
+> **Video:** [Training Programs and Requirements](https://www.youtube.com/watch?v=PAQM-Ibk_Gk)
+
 <!-- /video -->
 
 **Who can do this:** training officers.

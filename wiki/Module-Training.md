@@ -245,6 +245,9 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 ## Training Requirements
 
 <!-- video: 05-officer-04-programs.mp4 -->
+
+> **Video:** [Training Programs and Requirements](https://www.youtube.com/watch?v=PAQM-Ibk_Gk)
+
 <!-- /video -->
 
 ### Session attendance and the Chief's override

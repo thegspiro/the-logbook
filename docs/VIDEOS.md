@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-358 videos, 0 with a link.
+358 videos, 1 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -217,6 +217,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `05-officer-04-programs.mp4`: Training Programs and Requirements
   - Placed in [02-training.md](../docs/training/02-training.md) › Training Requirements
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Requirements
+  - YouTube: [PAQM-Ibk_Gk](https://youtu.be/PAQM-Ibk_Gk)
 - `05-officer-05-bookends.mp4`: Introduction and What's Next
   - Placed in [02-training.md](../docs/training/02-training.md) › The top of the Training Administration page
 - `05-officer-06-sign-off.mp4`: Finalizing a Session with Sign-off
