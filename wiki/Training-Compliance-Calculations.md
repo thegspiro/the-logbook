@@ -297,6 +297,9 @@ with nothing in it yet. A certificate no requirement reads does not.
 
 ## Waivers and leave
 
+<!-- video: 8fa-leave-reminders-vertical.mp4 -->
+<!-- /video -->
+
 A training waiver or a leave of absence **reduces the target** of Hours,
 Shifts and Calls requirements in proportion to the months excused. Courses and
 Certification requirements are not adjusted.

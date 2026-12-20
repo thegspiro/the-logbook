@@ -2711,21 +2711,28 @@ When you create a leave with **Training Requirements** ticked, The Logbook
 
 ### Leave reminders, the open-ended digest and leave requests _(2026-11-14)_
 
+<!-- video: 8fa-leave-reminders-vertical.mp4 -->
+<!-- /video -->
+
 Set in **Members Admin → Settings → Leave of Absence**
 (`/members/admin/settings/leave`), by officers who can manage member profiles.
 The **Waivers** page links to it. Every change is recorded in the audit log.
 
 **Before a leave ends.** Under **Remind the member this many days ahead**, the
-member is emailed that many days before their leave's end date (7 by default;
-0 sends none), saying when their
+member is emailed once their leave's end date is that many days away or fewer
+(7 by default; 0 sends none). A leave recorded, or moved, to end sooner than
+that is reminded on the next daily run, with fewer days' notice
+_(clarified 2026-12-20)_. The email says when their
 training requirements apply again under the department's **Months on leave**
 rule. With **Copy the officers who manage leave** on (the default), everyone
 who can record leave is emailed the same day. Each leave is reminded once;
 moving its end date earns a new reminder.
 
-**Open-ended leaves.** On the first run of each month, the officers who manage
-leave receive one email listing every leave with no end date that began six or
-more months ago, so none is forgotten. Nothing is sent when there are none.
+**Open-ended leaves.** Once a month, the officers who manage leave receive one
+email listing every leave with no end date that began six or
+more months ago, so none is forgotten. It goes out on the 1st, or on the first
+later day of the month that has such a leave; nothing is sent in a month with
+none _(clarified 2026-12-20)_.
 
 **Leave requests** (off until the department turns on **Members may ask for
 leave**):

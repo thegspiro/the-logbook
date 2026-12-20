@@ -3160,6 +3160,26 @@
       "heading": "### Leavers' cards suspend themselves"
     }
   ],
+  "8ez-using-a-passkey": [
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "### Using a passkey for two-step sign-in _(2026-10-26)_"
+    },
+    {
+      "file": "wiki/Security-Authentication.md",
+      "heading": "### Adding a passkey"
+    }
+  ],
+  "8fa-leave-reminders": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Leave reminders, the open-ended digest and leave requests _(2026-11-14)_"
+    },
+    {
+      "file": "wiki/Training-Compliance-Calculations.md",
+      "heading": "## Waivers and leave"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

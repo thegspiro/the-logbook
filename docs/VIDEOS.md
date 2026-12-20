@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-340 videos, 0 with a link.
+342 videos, 0 with a link.
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -671,8 +671,14 @@ file, this catalog and the docs site's Videos page. A guide's file is
 - `8ey-managing-id-cards-vertical.mp4`: Manage Every ID Card at Once
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Managing NFC ID Cards for the Department _(2026-10-25)_
   - Placed in [Member-ID-Cards.md](../wiki/Member-ID-Cards.md) › Leavers' cards suspend themselves
+- `8ez-using-a-passkey-vertical.mp4`: Sign In With a Passkey
+  - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Using a passkey for two-step sign-in _(2026-10-26)_
+  - Placed in [Security-Authentication.md](../wiki/Security-Authentication.md) › Adding a passkey
 - `8f-new-member-vertical.mp4`: Add a New Member
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Adding Members
+- `8fa-leave-reminders-vertical.mp4`: When a Leave Is Ending
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Leave reminders, the open-ended digest and leave requests _(2026-11-14)_
+  - Placed in [Training-Compliance-Calculations.md](../wiki/Training-Compliance-Calculations.md) › Waivers and leave
 - `8g-two-factor-vertical.mp4`: Turn On Two-Factor
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [MFA.md](../docs/MFA.md) › Enrollment (My Account → Security)

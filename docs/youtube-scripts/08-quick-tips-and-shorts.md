@@ -9057,3 +9057,183 @@ left to SHORT 8EQ and the IT Manager guide's ID cards chapter. The handbook's
 example of an automatically suspended status, "retired", is wrong (a retired
 or on-leave member keeps a working card, `BLOCKED_MEMBER_STATUSES`), so the
 short says "dropped". 50 seconds of narration, 55 with the end card.]**
+
+---
+
+## SHORT 8EZ: Sign In With a Passkey
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Using a passkey for two-step
+sign-in" (2026-10-26), Getting Started)
+**Audience:** Every member, and especially one who would rather not type a
+code at each sign-in
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **My Account**, for an ordinary member who has
+not set up two-step sign-in yet. The **Account**, **Password** and
+**Security** tabs sit under the heading.]**
+
+> "A passkey lets you confirm sign in with Face ID, a fingerprint or your
+> phone's PIN, instead of typing a code."
+
+**[0:07 — SCREEN: Tap **Security**. Under **Two-Factor Authentication**, the
+**Passkeys** card reads "You have no passkeys." Tap **Add a passkey**.]**
+
+> "Open My Account, then Security. Under Passkeys, tap Add a passkey."
+
+**[0:13 — SCREEN: **Name this passkey**, "So you can tell your devices apart
+later." Clear the box, type "My phone", tap **Create passkey**. The device
+confirms, and the toast reads "Passkey added".]**
+
+> "Give it a name, like My phone, so you know which device it is. Tap Create
+> passkey, and confirm on your device."
+
+**[0:20 — SCREEN: **Save your recovery codes**, "They won't be shown again",
+over a grid of ten codes. Tap **Copy codes** ("Recovery codes copied"), then
+**Done**.]**
+
+> "If it's your first second step, you get recovery codes. They aren't shown
+> again, so copy them somewhere safe, then tap Done."
+
+**[0:28 — SCREEN: The card lists **My phone**, "Syncs across your devices ·
+Added" today, with its bin icon; below it **10 recovery codes left** and
+**Generate new recovery codes**.]**
+
+> "Your passkey is listed, and says whether it syncs across your devices. You
+> can have up to three."
+
+**[0:36 — SCREEN: Signed out. The sign-in page: type the username and
+password, tap **Sign in**.]**
+
+> "Next time you sign in, your password still comes first."
+
+**[0:42 — SCREEN: **Two-factor authentication**, "Confirm with the passkey on
+your phone or computer." Under it **Use your passkey**, then **Use a recovery
+code** and **Back to sign in**. Tap **Use your passkey**; it reads "Waiting
+for your passkey…" and the app opens on My Account → Security.]**
+
+> "Then tap Use your passkey, and confirm on your device. If you lose your
+> phone, use a recovery code instead."
+
+**[0:49 — SCREEN: **My phone** now reads "Added … · Last used" today.]**
+
+> "You're in, and your passkey now shows when it was last used."
+
+**Production:** new footage. `PasskeySettingsCard`
+(`frontend/src/components/settings/PasskeySettingsCard.tsx`) sits under the
+**Passkeys** heading on My Account → **Security** (`UserSettingsPage`). **Add
+a passkey** fetches `POST /auth/passkeys/register-options`, which asks for a
+step-up only when the member already has a second factor
+(`_require_stepup_once_enrolled`); **Create passkey** runs the browser prompt
+(`utils/passkeys.ts`, @simplewebauthn/browser) and sends
+`POST /auth/passkeys/register` with `{ name, credential }`. The server returns
+recovery codes only when this was the member's first second factor, and the
+card shows them once. `MAX_PASSKEYS_PER_MEMBER` is 3. At sign-in,
+`POST /auth/login` answers `{ mfa_required, mfa_token }`;
+`POST /auth/mfa/challenge` says whether the member has an authenticator
+(`totp`) and hands a single-use passkey challenge, and `LoginPage` shows the
+code box under **Use your passkey** only when `totp` is true.
+`POST /auth/mfa/login` takes `{ temp_token, passkey_credential }`, and a
+rejected passkey counts toward the account lock like a wrong code.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ez-using-a-passkey`). No real
+key material is involved: `navigator.credentials.create()` and `.get()` are
+replaced before the app loads by stand-ins that answer at once with buffers
+spelling placeholder words, and record the challenge and relying party they
+were handed, which the capture checks against the mocked server options. The
+capture asserts exactly five writes, in order: `POST
+/auth/passkeys/register-options` (no body), `POST /auth/passkeys/register`
+with `{ name: "My phone", credential }` (the stand-in's registration, encoded
+as the library sends it), `POST /auth/login`, `POST /auth/mfa/challenge` with
+`{ temp_token }`, and `POST /auth/mfa/login` with `{ temp_token,
+passkey_credential }`. The recovery codes read "demo0-only0-not00-0000n". The
+member has no authenticator app, so the sign-in step shows only **Use your
+passkey** and the recovery link, as for a passkey-only member; the code box
+for a member with both is not shown. The name box already holds "My phone"
+when it opens, so it is cleared and retyped on camera. Signing out happens
+off camera between the 0:28 and 0:36 shots, and the sign-in returns to
+`/account?tab=security` through the `from` parameter so the last shot can show
+**Last used**. "Passkey" is spoken as "pass key": the voice said "pasky"
+otherwise. Removing a passkey, step-up for a member who already has a second
+factor, and the administrators' switches are left to the handbook. 46 seconds
+of narration, 58 with the end card.]**
+
+## SHORT 8FA: When a Leave Is Ending
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "Leave reminders, the
+open-ended digest and leave requests" (2026-11-14), Membership)
+**Audience:** Officers who manage leave of absence; members who ask for leave
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **Members Settings → Leave of Absence**
+(`/members/admin/settings/leave`). Under **Before a leave ends**, **Remind
+the member this many days ahead** reads 7; change it to 10.]**
+
+> "A member on leave is reminded before it ends. In Members Settings, under
+> Leave of Absence, choose how many days ahead. Set it to ten."
+
+**[0:08 — SCREEN: **Copy the officers who manage leave**, switched on:
+"Everyone who can record leave is told the same day which member is
+returning."]**
+
+> "Copy the officers who manage leave is on, so they hear the same day."
+
+**[0:13 — SCREEN: Morgan Ellis's email, **Your leave of absence ends …**:
+**Your Leave Is Ending**, the end date, and "Under the department's rule
+<month> is excused in full, so your training requirements apply again from
+<next month>." **Open My Training** below.]**
+
+> "The member's email says when their training requirements apply again,
+> under the department's rule."
+
+**[0:19 — SCREEN: The officer's **Open-ended leaves to review (2)** email:
+**Leaves With No End Date**, Casey Whitfield and Dana Okafor, each with
+"Since <date>".]**
+
+> "Once a month, officers also get a list of leaves with no end date that
+> began six or more months ago."
+
+**[0:26 — SCREEN: Back in Leave of Absence, switch on **Members may ask for
+leave**. Under **Who decides**, tick **Captain** (2 members); **How they
+decide** stays **Any one approver**.]**
+
+> "To take requests, turn on Members may ask for leave, and choose who
+> decides."
+
+**[0:34 — SCREEN: Jamie Novak, a member, on **Leave Requests**. Under **Ask
+for leave**: **Kind of leave** Military, a **First day** and **Last day**,
+then **Send request**.]**
+
+> "A member opens Leave Requests, picks the kind and the dates, and taps the
+> Send request button."
+
+**[0:42 — SCREEN: "Your request was sent to the approvers." Under **Your
+requests**: **Military**, the dates, **Pending**, "The first approver to
+answer decides."]**
+
+> "The approvers are emailed, and the request stays Pending until they
+> decide."
+
+**Production:** new footage. Needs **members.manage** for the settings
+section; asking needs no permission. The two emails are the daily tasks'
+own (`send_leave_ending_reminders`, `send_open_ended_leave_digest` in
+`backend/app/services/leave_workflow_notices.py`), rendered with the
+backend's code by the short's `leave_emails.py`. Every date shown has a
+two-digit day: the emails print dates with `%B %d`, which pads a single
+digit ("January 05").
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fa-leave-reminders`). The
+capture asserts each settings save (`PUT /users/leaves-of-absence/settings`:
+first `end_reminder_days` 10, then `requests_enabled` with
+`request_approver_position_ids` `["pos-captain"]`) and the request's body
+(`POST /users/leave-requests`: `leave_type` military, the two dates, no
+reason). The reminder goes out on the first daily run that finds the end
+date within the window (today to today plus the setting), so the short's
+leave ends exactly ten days out; a leave recorded with less time left is
+reminded at once, with fewer days' notice. The digest is claimed per month
+but only when a leave qualifies, so "once a month" holds while the handbook's
+"on the first run of each month" holds only when a qualifying leave exists
+on the 1st. The officer copy and the digest go to the fixtures' officer. The
+question, approve-with-changes, ending early and escalation steps are left to
+the handbook. 37 seconds of narration, 55 with the end card.]**
