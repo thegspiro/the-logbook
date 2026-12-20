@@ -7,7 +7,7 @@
  * Supports review workflow, visibility controls, and configurable rating scales.
  */
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useId, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   FileText,
@@ -153,6 +153,12 @@ export const ShiftReportsTab: React.FC = () => {
   // Create form state
   const [submitting, setSubmitting] = useState(false);
   const [linkedShiftLabel, setLinkedShiftLabel] = useState<string | null>(null);
+  const shiftDateId = useId();
+  const shiftHoursId = useId();
+  // The shift whose own date and hours are in the form. Until then the form
+  // holds only defaults (today, no hours), and keeping them as a draft laid
+  // them over the shift's values the next time the report opened.
+  const [draftableShiftId, setDraftableShiftId] = useState<string | null>(null);
   const [shiftApparatusType, setShiftApparatusType] = useState<string | null>(null);
   const [form, setForm] = useState<Partial<ShiftCompletionReportCreate>>({
     shift_id: linkedShiftId,
@@ -370,6 +376,8 @@ export const ShiftReportsTab: React.FC = () => {
       // The previous shift's evaluation lines go at once: they link to that
       // shift's evaluations.
       rosterFor.current = shiftId;
+      // Both callers put the shift's date and hours in the form first.
+      setDraftableShiftId(shiftId);
       setEvaluationRoster(null);
       try {
         // The author is left off their own crew list: a report about yourself
@@ -538,7 +546,7 @@ export const ShiftReportsTab: React.FC = () => {
   // The draft as it stands, for the save that runs when the report closes.
   const currentDraft = useRef<ShiftReportDraft | null>(null);
   currentDraft.current =
-    viewMode === 'create' && form.shift_id
+    viewMode === 'create' && form.shift_id && form.shift_id === draftableShiftId
       ? {
           shiftId: form.shift_id,
           shiftLabel: linkedShiftLabel || '',
@@ -553,12 +561,12 @@ export const ShiftReportsTab: React.FC = () => {
 
   // Auto-save draft to localStorage when form changes
   useEffect(() => {
-    if (viewMode !== 'create' || !form.shift_id) return;
+    if (viewMode !== 'create' || !form.shift_id || form.shift_id !== draftableShiftId) return;
     const timer = setTimeout(() => {
       if (currentDraft.current) saveDraft({ ...currentDraft.current, savedAt: Date.now() });
     }, 1000);
     return () => clearTimeout(timer);
-  }, [viewMode, form, selectedCrewIds, traineeEvals, crewRemarks, memberCalls, linkedShiftLabel]);
+  }, [viewMode, form, selectedCrewIds, traineeEvals, crewRemarks, memberCalls, linkedShiftLabel, draftableShiftId]);
 
   // And at once when the report closes: an officer who taps a trainee's
   // evaluation link leaves inside the one-second wait above, and the
@@ -2002,8 +2010,11 @@ export const ShiftReportsTab: React.FC = () => {
               {/* Step 2: Shift-Level Data */}
               <div className="form-grid-3">
                 <div>
-                  <label className="text-theme-text-secondary mb-1 block text-sm font-medium">Shift Date</label>
+                  <label htmlFor={shiftDateId} className="text-theme-text-secondary mb-1 block text-sm font-medium">
+                    Shift Date
+                  </label>
                   <input
+                    id={shiftDateId}
                     type="date"
                     value={form.shift_date || ''}
                     readOnly
@@ -2011,8 +2022,11 @@ export const ShiftReportsTab: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-theme-text-secondary mb-1 block text-sm font-medium">Hours on Shift *</label>
+                  <label htmlFor={shiftHoursId} className="text-theme-text-secondary mb-1 block text-sm font-medium">
+                    Hours on Shift *
+                  </label>
                   <input
+                    id={shiftHoursId}
                     type="number"
                     min="0.5"
                     max="48"
@@ -2143,13 +2157,14 @@ export const ShiftReportsTab: React.FC = () => {
                               className="form-checkbox shrink-0"
                             />
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
+                              {/* Wraps: on a phone the trainee badge otherwise ran on under the Calls box. */}
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span className="text-theme-text-primary text-sm font-medium">{member.user_name}</span>
                                 <span className="text-theme-text-muted text-xs capitalize">
                                   {positionLabel(member.position)}
                                 </span>
                                 {isTrainee && (
-                                  <span className="rounded-full border border-violet-500/20 bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-700 dark:text-violet-400">
+                                  <span className="max-w-full rounded-xl border border-violet-500/20 bg-violet-500/10 px-2 py-0.5 text-xs font-medium text-violet-700 dark:text-violet-400">
                                     Trainee — {member.program_name}
                                   </span>
                                 )}

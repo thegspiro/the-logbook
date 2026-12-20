@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GJ",
+  "title": "Prep Work Before Check-In Opens",
+  "callout": "Vehicle check-in → Doing pre-shift work?",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "closed",
+      "say": "Checking the engine the afternoon before an early shift? Scan the vehicle. Check-in opens two hours before the shift, so it's still closed.",
+      "caption": "Check-in opens 2 hours before"
+    },
+    {
+      "id": "offer",
+      "say": "Tap Doing pre-shift work. It lists your shifts in the next two days, this vehicle's first.",
+      "caption": "Doing pre-shift work?"
+    },
+    {
+      "id": "start",
+      "say": "Pick the shift the work is for, and tap Start pre-shift work.",
+      "caption": "Start pre-shift work"
+    },
+    {
+      "id": "finish",
+      "say": "When you're done, scan the vehicle again, say what you did, and tap End pre-shift work.",
+      "caption": "End pre-shift work"
+    },
+    {
+      "id": "queue",
+      "say": "Nothing counts yet. An officer finds it on Shift Close-Out, under Pre-shift time awaiting review.",
+      "caption": "Pre-shift time awaiting review"
+    },
+    {
+      "id": "approve",
+      "say": "They approve it, or change the minutes first. Approved time adds hours, never an extra shift.",
+      "caption": "Adds hours, never a shift"
+    }
+  ]
+}

@@ -625,6 +625,14 @@
     {
       "file": "docs/training/07-documents-forms.md",
       "heading": "# Documents, Forms & Communications"
+    },
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### Sensitive fields _(2026-10-26)_"
+    },
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### Embedding a form on your website _(2026-10-25)_"
     }
   ],
   "07-secretary-07-elections": [
@@ -1908,6 +1916,10 @@
     {
       "file": "docs/training/05-inventory.md",
       "heading": "### Choosing which items to label"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Before you print _(2026-10-27)_"
     }
   ],
   "8at-close-out": [
@@ -3074,6 +3086,10 @@
     {
       "file": "wiki/Member-ID-Cards.md",
       "heading": "## Where cards were tapped _(2026-10-24)_"
+    },
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Card Readers: Seeing Where Cards Were Tapped _(2026-10-25)_"
     }
   ],
   "8er-undecided-requests-close": [
@@ -3158,6 +3174,10 @@
     {
       "file": "wiki/Member-ID-Cards.md",
       "heading": "### Leavers' cards suspend themselves"
+    },
+    {
+      "file": "docs/training/16-integrations.md",
+      "heading": "### Looking after every card at once _(2026-10-24)_"
     }
   ],
   "8ez-using-a-passkey": [
@@ -3342,6 +3362,190 @@
     {
       "file": "wiki/Module-History.md",
       "heading": "## Articles _(2026-11-23)_"
+    }
+  ],
+  "8fr-history-documents": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Documents _(2026-11-14)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Documents _(2026-11-14)_"
+    }
+  ],
+  "8fs-history-apparatus-timeline": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Events, Apparatus and the Timeline _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Apparatus _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Timeline _(2026-11-21)_"
+    }
+  ],
+  "8ft-attend-a-share-of-drills": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Session Attendance — Attend a Share of the Linked Drills _(2026-11-04)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "### Types, frequency and targeting"
+    }
+  ],
+  "8fu-the-last-review": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### The last review _(2026-11-20)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## The last review"
+    }
+  ],
+  "8fv-choosing-the-course": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Choosing the Course _(2026-11-11)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training Sessions & Attendance Credit"
+    }
+  ],
+  "8fw-figures-on-the-form": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Figures on the form _(2026-11-14)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "#### Figures on the form"
+    }
+  ],
+  "8fx-meeting-waiver-more-info": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Business-meeting waiver requests: the screens _(2026-11-13)_"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Business-meeting waiver requests: asking for more information _(2026-11-13)_"
+    }
+  ],
+  "8fy-mandatory-from-the-ticks": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Mandatory for, suggested from the ticks _(2026-11-11)_"
+    }
+  ],
+  "8fz-history-on-your-website": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### The Public Website _(2026-11-24)_"
+    }
+  ],
+  "8ga-leave-beside-training-hours": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Where leave shows beside training hours _(2026-11-02)_"
+    }
+  ],
+  "8gb-when-a-session-moves": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### When a session you asked about is moved _(2026-11-13)_"
+    }
+  ],
+  "8gc-outside-agency-evaluations": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Shifts on an outside agency's unit _(2026-11-02)_"
+    }
+  ],
+  "8gd-profile-by-position": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Scoping a Compliance Profile by Position _(2026-10-29)_"
+    },
+    {
+      "file": "wiki/Compliance-Configuration.md",
+      "heading": "### How a member's profile is chosen"
+    }
+  ],
+  "8ge-nfc-tag-register": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### NFC Tag Register _(2026-10-25)_"
+    },
+    {
+      "file": "wiki/Inventory-NFC-Tags.md",
+      "heading": "## The NFC Tag Register _(2026-10-24)_"
+    }
+  ],
+  "8gf-declined-meeting-reminder": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### A reminder when you declined a meeting and have not asked _(2026-11-30)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Meeting attendance and waivers"
+    }
+  ],
+  "8gg-meeting-waiver-closes": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Meeting waiver requests nobody decides close after seven days _(2026-11-13)_"
+    },
+    {
+      "file": "wiki/Module-Meeting-Minutes.md",
+      "heading": "## Meeting attendance and waivers"
+    }
+  ],
+  "8gh-default-voter-rules": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Voter Eligibility _(2026-10-29)_"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Voter Eligibility Defaults"
+    }
+  ],
+  "8gi-my-applicants": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "## Case Managers and Interviewers _(2026-10-31)_"
+    },
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "## Permissions"
+    }
+  ],
+  "8gj-pre-shift-work": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Timing work you do before check-in opens"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### Pre-shift work"
+    }
+  ],
+  "8gk-follow-up-answers": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "### Reading the answers _(2026-10-29)_"
+    },
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "### Day to day"
     }
   ],
   "16-training-07-knowledge-tests": [

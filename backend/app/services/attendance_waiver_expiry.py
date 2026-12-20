@@ -64,17 +64,19 @@ def expiry_notice(
     """
     title = request.event_title_snapshot
     day = engine._day_label(request.session_date)
+    # A business meeting's member is told about the meeting, not a "session".
+    noun = SPECS[request.workflow].session_noun
     if waiting_on_member:
         return (
             f"Waiver request closed — {title}",
             f'Your request to be excused from "{title}" on {day} was waiting '
-            f"for you to confirm the session's new date, and was not confirmed "
-            f"within seven days. It has closed; the session counts as missed.",
+            f"for you to confirm the {noun}'s new date, and was not confirmed "
+            f"within seven days. It has closed; the {noun} counts as missed.",
         )
     return (
         f"Waiver request closed — {title}",
         f'Your request to be excused from "{title}" on {day} was not decided '
-        f"within seven days of the session and has closed; the session counts "
+        f"within seven days of the {noun} and has closed; the {noun} counts "
         f"as missed.",
     )
 

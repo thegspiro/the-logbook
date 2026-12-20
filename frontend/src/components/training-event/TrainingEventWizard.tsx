@@ -65,6 +65,7 @@ import { NotificationsSection } from '../event-form/sections/NotificationsSectio
 import { AttachmentsSection } from '../event-form/sections/AttachmentsSection';
 import { TrainingInfoStep, type TrainingInfoAccess, type TrainingReadOnlyNotice } from './TrainingInfoStep';
 import { TrainingReviewStep, type ReviewTarget, type SeriesOccurrence } from './TrainingReviewStep';
+import { scrollToClear } from './clearOfBarScroll';
 import { MandatoryPrefillNote } from './MandatoryPrefillNote';
 import {
   TRAINING_FIELDS,
@@ -351,7 +352,8 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
   // wholly behind the bar with the margin unused (WCAG 2.4.11), and WebKit
   // scrolls a focused field up to the viewport's top, under the header. After
   // the browser's own scroll, a focused control still reaching under either
-  // is scrolled clear, never so far down that its top leaves the viewport.
+  // is scrolled clear, never so far down that its top goes under the header
+  // (see `scrollToClear`).
   //
   // What it describes comes too. A refused Next, a refused Days group and a
   // mapped 422 focus the field so its reason is read, and the reason sits
@@ -370,7 +372,7 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
     const target = event.target;
     const bar = stepBarRef.current;
     if (!bar || bar.contains(target) || target.id === STEP_HEADING_ID) return;
-    requestAnimationFrame(() => {
+    const bringClear = () => {
       if (document.activeElement !== target || getComputedStyle(bar).position !== 'fixed') return;
       const gap = 8;
       const banner = document.querySelector('header[role="banner"]');
@@ -386,17 +388,26 @@ export const TrainingEventWizard: React.FC<TrainingEventWizardProps> = ({
           .filter((el): el is HTMLElement => el !== null && el.getClientRects().length > 0)
           .map((el) => el.getBoundingClientRect().bottom)
       );
-      const by =
-        rect.top < top
-          ? rect.top - top
-          : Math.max(
-              0,
-              Math.min(rect.bottom - bottom, rect.top - gap),
-              Math.min(describedBottom - bottom, rect.top - top)
-            );
+      const by = scrollToClear(rect, describedBottom, { top, bottom });
       // Absolute, so a smooth scroll still under way is replaced rather than added to.
       if (by !== 0) window.scrollTo({ top: window.scrollY + by, behavior: 'instant' });
-    });
+    };
+    requestAnimationFrame(bringClear);
+    // The browser's own focus scroll is not always done by that frame: on a
+    // loaded phone it can land after the correction and leave the field under
+    // the bar. So a scroll that ends while the field keeps focus is corrected
+    // again, until the officer touches, wheels or types (their scroll is left
+    // where they put it) or the field loses focus. Where `scrollend` is not
+    // supported this adds nothing and the frame's correction stands alone.
+    const userInput = ['pointerdown', 'wheel', 'touchstart', 'keydown'] as const;
+    const stop = () => {
+      window.removeEventListener('scrollend', bringClear);
+      target.removeEventListener('blur', stop);
+      for (const type of userInput) window.removeEventListener(type, stop, true);
+    };
+    window.addEventListener('scrollend', bringClear);
+    target.addEventListener('blur', stop);
+    for (const type of userInput) window.addEventListener(type, stop, true);
   };
   const requestFocus = (id: string, outcome: Pick<FocusRequest, 'onFound' | 'onMissing'> = {}) => {
     focusSeq.current += 1;

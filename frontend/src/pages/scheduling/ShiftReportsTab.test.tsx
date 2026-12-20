@@ -517,6 +517,54 @@ describe('ShiftReportsTab — calls are counted per member', () => {
   });
 });
 
+describe('ShiftReportsTab — a report opened from a shift link', () => {
+  const shift = {
+    id: 'sh1',
+    shift_date: '2026-10-03',
+    start_time: '2026-10-03T11:00:00Z',
+    end_time: '2026-10-03T23:00:00Z',
+    apparatus_name: 'Engine 5',
+    call_count: 4,
+  };
+
+  beforeEach(() => {
+    mockGetShift.mockReset();
+    mockGetShiftCrewStatus.mockReset();
+    mockGetShift.mockResolvedValue(shift);
+    mockGetShiftCrewStatus.mockResolvedValue([
+      {
+        user_id: 'u2',
+        user_name: 'Sam Ortiz',
+        has_active_enrollment: false,
+        has_existing_report: false,
+        calls_responded: 4,
+        calls_source: 'closeout',
+      },
+    ]);
+  });
+
+  // The report saves a draft as it closes. Closed before the shift had
+  // loaded, that draft held today's date and no hours, and opening the
+  // report again laid it over the shift's own.
+  it("keeps the shift's date and hours when it closed before the shift loaded", async () => {
+    mockGetShift.mockReturnValueOnce(new Promise(() => undefined));
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    const { unmount } = renderWithRouter(<ShiftReportsTab />);
+    unmount();
+
+    renderWithRouter(<ShiftReportsTab />);
+
+    await screen.findByLabelText('Calls for Sam Ortiz');
+    // The draft is laid over the form by an effect of the render that shows
+    // the crew, so let that settle before reading the fields.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByLabelText('Shift Date')).toHaveValue('2026-10-03');
+    expect(screen.getByLabelText(/Hours on Shift/)).toHaveValue(12);
+  });
+});
+
 describe('ShiftReportsTab — skills observed on a trainee', () => {
   beforeEach(() => {
     mockGetShift.mockReset();

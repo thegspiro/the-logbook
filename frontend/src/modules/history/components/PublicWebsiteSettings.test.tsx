@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { HistoryPublicSettings } from '../types';
@@ -71,6 +71,24 @@ describe('PublicWebsiteSettings', () => {
     const code = await screen.findByLabelText(/Paste this into your website/);
     expect(code).toHaveValue(buildHistoryWidgetSnippet(window.location.origin, TOKEN));
     expect(screen.getByRole('button', { name: 'Replace the link' })).toBeInTheDocument();
+  });
+
+  it('does not say Copied when the browser refuses the copy', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    try {
+      mockGet.mockResolvedValueOnce(settings()).mockResolvedValue(settings({ widget_link_exists: true }));
+      renderWithRouter(<PublicWebsiteSettings />);
+      await userEvent.click(await screen.findByRole('button', { name: 'Make a widget link' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Copy code' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn't copy the code/);
+      expect(screen.queryByRole('button', { name: 'Copied' })).not.toBeInTheDocument();
+      expect(writeText).toHaveBeenCalledWith(buildHistoryWidgetSnippet(window.location.origin, TOKEN));
+    } finally {
+      if (original) Object.defineProperty(navigator, 'clipboard', original);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
   });
 
   it('says why nothing will show', async () => {

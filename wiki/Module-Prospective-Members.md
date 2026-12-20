@@ -34,6 +34,9 @@ Turning it off hides the screens and refuses every
 
 ## Permissions
 
+<!-- video: 8gi-my-applicants-vertical.mp4 -->
+<!-- /video -->
+
 | Permission                     | Grants                                                                                                                                                                                                |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `prospective_members.manage`   | The pipeline and Pipeline Settings screens; adding, editing, advancing, holding, rejecting, converting and purging applicants; building pipelines                                                     |
@@ -103,6 +106,7 @@ others) that fill in a starting configuration.
 | Interview Requirement | The required number of recorded interviews                                          | Auto-advance when interview requirement is met        |
 | Multi-Signer Approval | A sign-off from each required position                                              | The last signature advances                           |
 | Medical Screening     | A Passed or Completed record for each **Required Screening Type**                   | Auto-advance when all screenings pass                 |
+| Follow-up Form        | The applicant submitting a form emailed to them, pre-filled with what is on file    | Advance the applicant when they submit the form       |
 
 Every stage also has:
 
@@ -324,6 +328,9 @@ way is purged after that setting's grace period like any other.
 <!-- /video -->
 
 <!-- video: 8eh-applicant-documents-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8gk-follow-up-answers-vertical.mp4 -->
 <!-- /video -->
 
 The page has **Active Pipeline**, **Inactive Applications**, **Rejected**,

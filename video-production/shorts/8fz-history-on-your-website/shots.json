@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FZ",
+  "title": "History on Your Website",
+  "callout": "History → Titles, lists and clearance → Public website",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Choose what your department's history shows on its website. In History, tap Titles, lists and clearance.",
+      "caption": "History → Titles, lists and clearance"
+    },
+    {
+      "id": "note",
+      "say": "Scroll to Public website. While the Public Portal is off, a note says no other website can reach History yet.",
+      "caption": "Portal off → no outside website can reach History"
+    },
+    {
+      "id": "switches",
+      "say": "Under Show on the website, every part starts switched off. Turn on each one to show, and it saves straight away.",
+      "caption": "Every part starts off · each saves as you go"
+    },
+    {
+      "id": "style",
+      "say": "The Today in history widget shows only on the websites listed under Organization Settings, Forms. Pick a Style, and whether to show the department's name and logo.",
+      "caption": "Style · Show the department's name and logo"
+    },
+    {
+      "id": "link",
+      "say": "Tap Make a widget link, then Copy code, and paste it into your website. The code is shown only this once.",
+      "caption": "Make a widget link → Copy code · shown once"
+    },
+    {
+      "id": "replace",
+      "say": "Lost it? Tap Replace the link. The old code stops working at once.",
+      "caption": "Replace the link → the old code stops"
+    },
+    {
+      "id": "remove",
+      "say": "Remove the link stops the widget everywhere.",
+      "caption": "Remove the link"
+    },
+    {
+      "id": "calls",
+      "say": "And for your web developer, What a website can call lists every address.",
+      "caption": "What a website can call"
+    }
+  ]
+}

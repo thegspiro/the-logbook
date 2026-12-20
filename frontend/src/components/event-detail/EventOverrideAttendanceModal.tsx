@@ -108,7 +108,12 @@ const EventOverrideAttendanceModal: React.FC<EventOverrideAttendanceModalProps> 
           {!overrideCheckOut && (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
               <p className="text-theme-text-muted text-sm">
-                No check-out recorded. Left empty, they are credited until the event ends.
+                {/* An empty box sends no corrected check-out, and the backend
+                    then credits the member's own tap (override_span), so the
+                    event's end applies only when they never tapped out. */}
+                {editingRsvp.checked_out_at
+                  ? 'Left empty, the check-out they tapped is credited.'
+                  : 'No check-out recorded. Left empty, they are credited until the event ends.'}
               </p>
               {suggestedCheckOut && (
                 <button

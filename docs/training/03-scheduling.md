@@ -6011,6 +6011,9 @@ have moved, been renamed or work differently.
 
 ### Timing work you do before check-in opens
 
+<!-- video: 8gj-pre-shift-work-vertical.mp4 -->
+<!-- /video -->
+
 Vehicle check-in opens two hours before a shift. A member who does the
 equipment check the afternoon before a 04:00 start used to have no way to record
 that hour. Now they can, without stretching their shift attendance back over the
@@ -6019,9 +6022,10 @@ night in between.
 **As a member**
 
 1. Scan the vehicle's QR code or tap its NFC tag while check-in is still closed.
-2. The check-in page asks **Doing pre-shift work?** and lists your rostered
-   shifts starting in the next 48 hours (the scanned vehicle's shift first).
-   Pick the shift this work is for and choose **Start pre-shift work**.
+2. Under the disabled **Check In** button, choose **Doing pre-shift work?**.
+   It asks **Which shift is this work for?** and lists your rostered shifts
+   starting in the next 48 hours (the scanned vehicle's shift first). Pick
+   one and choose **Start pre-shift work**.
 3. When you finish, scan the vehicle again (or choose **End pre-shift work**).
    Checking in to the shift also ends a session still running. A session left
    open for more than 24 hours needs an officer to enter when it ended.
@@ -6029,7 +6033,9 @@ night in between.
 **Nothing counts until an officer approves it.** The shift officer, or anyone
 with `scheduling.manage`, approves, adjusts or rejects the time from the
 close-out wizard, the shift panel, or the **Pre-shift time awaiting review**
-queue on Shift Close-Out. An officer cannot approve their own time. A shift can
+queue on Shift Close-Out. A shift officer cannot approve their own time; it
+waits for someone with `scheduling.manage`, who may approve anyone's, their
+own included. A shift can
 be finalized with sessions still waiting; approving one afterwards updates the
 shift's total hours.
 
@@ -6046,7 +6052,7 @@ Off stops new sessions; running ones can still be ended and reviewed.
 A department moving off another scheduling system can bring its history in
 rather than starting from zero. It needs `scheduling.manage`.
 
-1. Go to **Administration → Scheduling → After the shift → Shift History
+1. Go to **Administration → Scheduling → Close-Out & History → Shift History
    Import** (`/scheduling/admin/history-import`).
 2. Download the CSV template (one row per member per shift), fill it in, choose
    the **time zone** the times were written in (it defaults to the department's)
@@ -6058,11 +6064,14 @@ rather than starting from zero. It needs `scheduling.manage`.
    unexpected error occurred")_.
 3. Open the draft and work through its tabs. Each issue links to the tab that
    settles it: **Members** (map to an existing member, or create a former member
-   as an **archived** former member with no password and no email (they stay off the current roster; the Members list opens on **All Current**, and **Archived** or **All Statuses** still show them) — a bulk create handles names
+   as an **archived** former member with no password, who is sent no email;
+   the record keeps the file's email address when it has one. They stay off the current roster; the Members list opens on **All Current**, and **Archived** or **All Statuses** still show them. A bulk create handles names
    nobody matches), **Units** (your own apparatus, another agency's unit, or add
    a new outside unit — names must match exactly, so `A106` is not `A106E`),
-   **Positions**, **Shifts** (the shifts the import proposes, each with a
-   confidence score), joined entries and duplicates, and **Rows** (edit, revert
+   **Positions**, **Shifts** (the shifts the import proposes; a member's entry
+   joined to a shift on anything short of a full match shows its score, such
+   as **85% match**, with **Same shift** and **Keep separate**), joined entries
+   and duplicates, and **Rows** (edit, revert
    or exclude any row).
    _Added 2026-11-10, date added 2026-11-21._ A row flagged for **overlapping
    times** shows its date, start and end as boxes right in the **Date** and
@@ -6074,7 +6083,9 @@ rather than starting from zero. It needs `scheduling.manage`.
    the file's value. Only the fields your column mapping reads are offered (a
    file with a date column but no time columns gets the date alone). An
    excluded row keeps its plain text.
-4. Choose **Commit**. The dialog says plainly that a commit **cannot be undone**.
+4. Choose **Commit import**. The dialog says plainly that the commit **cannot
+   be undone as a batch**; each shift it adds is corrected one at a time like
+   any other.
    The exception _(2026-11-19)_: batches sent here by a **Historical Data
    Import** can be undone together from that import's page, with **Undo this
    step** under its shift hours step. See

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8FW",
+  "title": "Figures on the Form",
+  "callout": "Template → Data shown with this item",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Building an evaluation form? Any item can show a figure from the member's record. You pick it under Data shown with this item.",
+      "caption": "Data shown with this item"
+    },
+    {
+      "id": "groups",
+      "say": "The list is grouped by area: Training, Business meetings, Events, Shifts, Calls, and on down to Membership.",
+      "caption": "Grouped by area"
+    },
+    {
+      "id": "off",
+      "say": "Scheduling is turned off here, so its figures are marked turned off. They may have nothing to measure.",
+      "caption": "Marked (turned off)"
+    },
+    {
+      "id": "pick",
+      "say": "Pick Business meeting attendance. Under the list, it says what it counts: business meetings attended out of those held.",
+      "caption": "Business meeting attendance"
+    },
+    {
+      "id": "save",
+      "say": "Save the draft. Each evaluation drafted on the published form carries the figure.",
+      "caption": "Save draft, then publish"
+    },
+    {
+      "id": "form",
+      "say": "On the evaluation, the figure sits above the rating, with the counts behind it: 75 percent, 6 of 8 meetings attended.",
+      "caption": "75% — 6 of 8 meetings attended"
+    }
+  ]
+}

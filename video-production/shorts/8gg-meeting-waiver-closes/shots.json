@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GG",
+  "title": "When Nobody Decides a Meeting Waiver",
+  "callout": "Governance → Waiver Requests → Closes undecided on …",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member asks to be excused from a business meeting, and nobody gets to it. On Waiver Requests, each pending request shows when it closes undecided.",
+      "caption": "Closes undecided on …"
+    },
+    {
+      "id": "page",
+      "say": "Its page gives the same time under If nobody decides: the end of the seventh day after the meeting, in your department's time zone.",
+      "caption": "Seven days after the meeting"
+    },
+    {
+      "id": "member",
+      "say": "On the meeting's page, the member sees it waiting for a decision, and can still withdraw it.",
+      "caption": "Waiting for a decision"
+    },
+    {
+      "id": "email",
+      "say": "If nobody approves or denies it by then, it closes. The member is told in the app and by email, and the meeting counts as missed.",
+      "caption": "The meeting counts as missed"
+    },
+    {
+      "id": "queue",
+      "say": "On your list, it moves to Decided and closed, marked Expired.",
+      "caption": "Expired"
+    },
+    {
+      "id": "closed",
+      "say": "Nobody can decide it now, and nothing is written to the minutes' roll call. Only an approval does that.",
+      "caption": "Nothing on the roll call"
+    }
+  ]
+}

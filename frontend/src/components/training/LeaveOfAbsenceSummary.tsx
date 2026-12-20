@@ -32,7 +32,7 @@ export const LeaveOfAbsenceSummary: React.FC<LeaveOfAbsenceSummaryProps> = ({ le
   return (
     <div className="mb-4 rounded-sm border border-blue-500/20 bg-blue-500/10 px-3 py-2">
       <p className="text-sm font-medium text-blue-700 dark:text-blue-300">
-        Leave of absence{leaves.length > 1 ? 's' : ''}
+        {leaves.length > 1 ? 'Leaves of absence' : 'Leave of absence'}
       </p>
       <ul className="mt-1 space-y-0.5">
         {leaves.map((leave) => (

@@ -240,8 +240,10 @@ async function mock(page: Page) {
       const officer = state.viewer === 'officer';
 
       if (path === 'attention' && method === 'GET') {
-        const waiting = officer && (state.askedAt === null || state.answeredAt !== null) ? 1 : 0;
-        return json(route, { decides: officer, pending: waiting });
+        // attention() still counts a request with an open question: it can be
+        // decided without the answer. Only a moved session's reconfirmation
+        // takes one out of the count.
+        return json(route, { decides: officer, pending: officer ? 1 : 0 });
       }
       if (path === '' && method === 'GET' && officer) {
         const which = url.searchParams.get('state');

@@ -8416,8 +8416,8 @@ Requests**. Hose Advancement Drill, the date · Family, "Closes undecided on
 **[0:25 — SCREEN: Taylor's inbox on the morning it closed: "Waiver request closed — Hose
 Advancement Drill", received 12:35 AM. "Your request to be excused from
 "Hose Advancement Drill" on December 14, 2026 was not decided within seven
-days of the session and has closed; the session counts as missed." and
-**View Request**.]**
+days of the training session and has closed; the training session counts as
+missed." and **View Request**.]**
 
 > "Then it closes. The session counts as missed, and the member is told in
 > the app and by email."
@@ -8460,7 +8460,9 @@ request (its live key is cleared), refusing `deadline_passed`. The request's
 own page after closing, and the queue's **Decided and closed** list where an
 expired request moves, are not filmed. The narration avoids saying "My
 Waiver Requests", which the transcriber hears as "my waiver request". 50
-seconds of narration, 54 with the end card.]**
+seconds of narration, 54 with the end card. Re-rendered 2026-12-20: the email now says "the training session"
+where it said "the session", since the same notice now words a business
+meeting's request as a meeting.]**
 
 ---
 
@@ -10681,3 +10683,1859 @@ so the photo is chosen from the three offered. Not shown: **Subtitle**,
 and a download itself (no file is made on camera). No QR code, phone number
 or URL is on screen. Narration runs about 49 seconds, 54 with the end
 card.]**
+
+## SHORT 8FR: Keep the Department's Papers
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (handbook: Membership, Documents, 2026-11-14)
+**Audience:** Department historians, anyone holding `history.manage`
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Department History** on a phone; **Documents** in the
+sections list is tapped, and **Documents** shows three papers with their
+first-page previews: minutes, a newspaper clipping and a certificate.]**
+
+> "Your archive can keep the department's letters, minutes and clippings. In
+> History, tap Documents."
+
+**[0:06 — SCREEN: **Upload** → **Upload Documents**; the **Files** card
+reads "Up to 25 at a time: PDFs, or scans as JPEG, PNG or WebP, up to 50 MB
+each. Convert Word and other files to PDF first."]**
+
+> "Tap Upload. Add PDFs or scanned images, up to fifty megabytes each and
+> twenty-five at a time."
+
+**[0:12 — SCREEN: **Choose files** is given four files at once; in the queue
+the scanned letter and two PDFs of minutes read **Ready**, and "Annual dinner
+programme.docx" reads "Convert Word files to PDF first".]**
+
+> "A Word file is refused straight away. Save it as a PDF first."
+
+**[0:17 — SCREEN: **Catalogue for every file**, **Title** left empty with
+its hint "Leave blank and each file is titled with its own name."; **Upload
+3 files**; the queue marks two **Uploaded**, and "Minutes, April 1931.pdf"
+reads "This PDF is password-protected. Remove the password and upload it
+again".]**
+
+> "Leave the title blank, and each file keeps its own name. A PDF that needs a
+> password to open is refused too."
+
+**[0:25 — SCREEN: The letter's **Uploaded** link opens its page with a
+**Draft** badge; **Edit**; **Type** set to Letter, **Date** "Year only"
+1931, **Author or sender** and **Recipient** typed.]**
+
+> "Each file is now a draft. Open one, tap Edit, and fill in the type, the
+> date, who wrote it and to whom."
+
+**[0:35 — SCREEN: **Transcription** typed, its hint "The typed text of a
+handwritten or scanned page. It is searchable…"; **Save**; the toast
+"Saved", back on the page.]**
+
+> "Words in a scan are not searched, so type a transcription. Then tap Save."
+
+**[0:41 — SCREEN: **Publication** → **Publish to members**; the toast
+"Published to members".]**
+
+> "When it's ready, tap the Publish to members button."
+
+**[0:45 — SCREEN: The page's head reads **Published to members**; the scan
+and the **Open full size** button under it.]**
+
+> "Members tap Open full size to read a cleaned copy, with hidden details
+> removed."
+
+**Production:** new footage
+(`frontend/src/modules/history/pages/HistoryDocumentsPage.tsx`,
+`HistoryDocumentUploadPage.tsx`, `HistoryDocumentPage.tsx`,
+`HistoryDocumentEditPage.tsx`, `components/DocumentCatalogueFields.tsx`,
+`components/DocumentDetails.tsx`, `hooks/useUploadQueue.ts` and
+`utils/documentCatalogue.ts`). Uploading and editing need `history.manage`;
+publishing needs `history.publish`. The browser refuses a Word file, any
+other type and anything over 50 MB before sending it (`documentPrecheck`),
+and takes the first 25 files of a pick; the server checks type and size
+again (`DOCUMENT_RULES`) and refuses a PDF that needs a password to open
+(`history_document_files`). Each file is its own `POST /history/documents`
+(multipart: `file`, `catalogue` as JSON, one `batch_id` for the batch), and
+a blank title becomes the file's name without its extension
+(`default_title`). **Save** sends `PATCH /history/documents/{id}` with every
+catalogue field, a blank one as `null` (`documentCatalogueForUpdate`).
+**Open full size** (**Open the PDF** for a PDF) opens
+`/history/documents/{id}/view`, the cleaned copy, in a new tab; only
+`history.manage` gets **Original**.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fr-history-documents`). A
+historian holding `history.view`, `history.manage` and `history.publish`,
+three invented papers in the list and four invented files: "Letter to the
+council, 1931.jpg", "Minutes, March 1931.pdf", "Minutes, April
+1931.pdf" and "Annual dinner programme.docx". The scans and previews are
+drawings served as SVG with wavy strokes for words, so nothing on them is
+legible. The capture reads each multipart upload and asserts three requests
+in order (the Word file never sent), each with its own file name and type,
+the catalogue `{taken_date_precision: "year", taken_date_circa: false,
+tag_member_ids: []}` and one shared batch id; the April minutes are
+answered with the server's own password refusal. It asserts the whole
+`PATCH` body (type, `1931-01-01` at year precision, author, recipient,
+transcription, every other field `null`, `edit_kind: "minor"`) and the
+publish body `{level: "members"}`. Narration was cut from the plan to keep
+the short under a minute: the file types are named in the caption rather
+than read out, and the closing line no longer lists what the cleaned copy
+loses (scripts, attachments, location data). Not shown: the **Catalogue for
+every file** and **People in every file** fields filled in for a batch,
+tagging people, search, the **Original** download, public clearance, and
+the new tab itself. No QR code, phone number or URL is on screen. Narration
+runs about 42 seconds, 55 with the end card.]**
+
+---
+
+## SHORT 8FS: The Trucks and Days That Made Us
+
+**Length:** 64 seconds
+**Extracted From:** Standalone (handbook: Membership, Events, Apparatus and
+the Timeline, 2026-11-21)
+**Audience:** Department historians, anyone holding `history.manage`
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Department History** on a phone; **Apparatus** in the
+sections list is tapped, and **Historical apparatus** lists three old
+trucks.]**
+
+> "Every engine and truck your department has ever run can have a record. In
+> History, tap Apparatus."
+
+**[0:06 — SCREEN: **Add an apparatus**; the **Start from a truck in the
+fleet** card with its note ("Copies its name, type, year, make, model,
+figures, unit number, in-service date and disposal once. Nothing syncs
+afterwards…"), its **Truck** list and **Start record**.]**
+
+> "Tap Add an apparatus. If you use the Apparatus module, Start from a truck
+> in the fleet copies one truck's details, once."
+
+**[0:15 — SCREEN: **Name** "1958 Westbrook pumper"; **Into service** 1958
+and **Out of service** 1983, both **Year only**.]**
+
+> "Or fill it in yourself. Only the name is required. Add the years it went
+> into and out of service."
+
+**[0:22 — SCREEN: **Unit numbers** → **Add a unit number**; **Unit number
+1** filled with "Engine 3", **Station** Central Station, **From** 1958, **To**
+1971.]**
+
+> "Under Unit numbers, add each number it carried, with its station and the
+> years it began and ended."
+
+**[0:31 — SCREEN: **Add apparatus**; the toast "Apparatus added as a draft",
+the record's page with its **Draft** badge, and its **Timeline**: entered
+service, **Became Engine 3** (Central Station), left service.]**
+
+> "Tap the Add apparatus button. It starts as a draft, with a timeline of its
+> own."
+
+**[0:39 — SCREEN: **Events**; **Add an event**; **Title** "Mill Street
+lumber yard fire" and **Began** August 14, 1962 (**Exact day**).]**
+
+> "Under Events, tap Add an event. Only the title and the date it began are
+> required."
+
+**[0:45 — SCREEN: **Apparatus** → **Add an apparatus**; "Westbrook" typed,
+the truck offered as "1958 Westbrook pumper (Engine 3 · 1958–1983)" and
+chosen; **Add event**.]**
+
+> "Under Apparatus, search for the truck to link it. Then tap the Add event
+> button."
+
+**[0:53 — SCREEN: **Timeline**, its filters (**Event type**, **Show
+milestones as well as events**, the **Milestones** boxes) and the decades,
+the 1980s open with "1958 Westbrook pumper left service"; the **1960s** are
+opened to show "1931 Hartwell pumper left service" and the new fire with its
+**Draft** badge.]**
+
+> "The Timeline shows events by decade, with milestones like a truck going
+> into or out of service."
+
+**Production:** new footage
+(`frontend/src/modules/history/pages/HistoryApparatusListPage.tsx`,
+`HistoryApparatusFormPage.tsx`, `HistoryApparatusPage.tsx`,
+`HistoryEventsPage.tsx`, `HistoryEventFormPage.tsx` and
+`HistoryTimelinePage.tsx`, with `components/DesignationsEditor.tsx` and
+`ApparatusPicker.tsx`). Adding either record needs `history.manage`. **Start
+from a truck in the fleet** shows only with the Apparatus module on and at
+least one truck offered by `GET /history/apparatus/fleet-options`;
+`create_from_fleet` in `backend/app/services/history_apparatus_service.py`
+copies the name, type, year, make, model, body builder, pump, tank and ladder
+figures, the in-service date, the disposal and the unit number (with the
+truck's station) once, and nothing else. **Add apparatus** sends
+`POST /history/apparatus` (`apparatusForCreate`), blanks left out. **Add
+event** refuses a missing title or start date and sends `POST /history/events`
+(`eventForCreate`) with every link list. The apparatus picker searches
+`GET /history/apparatus?search=…&limit=10` from the first letter. The
+timeline's labels and order are `history_timeline_service.py`'s: "… entered
+service", "… left service" with the disposal as its detail, "Became …" for a
+unit number on the truck's own timeline only, the newest decade opened
+first, and drafts sent to the archive's keepers with a **Draft** badge.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fs-history-apparatus-timeline`).
+Three invented trucks (1931 Hartwell pumper, 1949 Dalton ladder truck, 1988
+Ridgeline tanker), invented stations and events, a historian holding
+`history.view`, `history.manage` and `history.publish`, and the Apparatus
+module on with one fleet truck ("Engine 5 · 2006 Example Coach pumper")
+offered. The fleet card is narrated and shown but not used, so the form can
+show **Unit numbers**. The capture asserts the whole apparatus create body
+(the name, the two year-only dates, disposition `unknown`, and one
+designation with its station and From/To), the picker's query
+(`search=Westbrook`, `limit=10`), the whole event create body (title,
+`1962-08-14` at day precision, `apparatus_ids` holding the new truck, three
+empty link lists) and the timeline's `kinds` (`event` and all six
+milestones). Cut from the plan to keep the short near a minute: **Type**,
+**What became of it** and the event's **Type** (so the timeline entry shows
+no type), **People**, and a second unit number. The moves from the apparatus
+page to **Events**, and from the event page to **Timeline**, are made off
+camera; in the app they go through the History overview's **Events** and
+**Timeline** cards, which the hook shows. The
+**Name** box's own placeholder, "1924 Ahrens-Fox pumper", names a real maker;
+it is the app's text and is on screen for the fleet shot. No QR code, phone
+number or URL is on screen. Narration runs about 46 seconds; the short
+runs 64 with the actions and the end card.]**
+
+---
+
+## SHORT 8FT: Attend 60% of the Drills
+
+**Length:** 58 seconds
+**Extracted From:** Standalone (the handbook's "Session Attendance — Attend a
+Share of the Linked Drills" (2026-11-04), Training)
+**Audience:** Training officers who set drill-attendance rules; members who
+read their attendance on My Training
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **Training Administration → Curriculum →
+Requirements**, with **Use Template** and **Create Requirement**.]**
+
+> "When the rule is to attend sixty percent of the drills, not a number of
+> hours, use a Session Attendance requirement."
+
+**[0:07 — SCREEN: **Create Requirement**: the name "Company Drill
+Attendance" typed, **Requirement Type** changed from **Hours** to **Session
+Attendance**. **Training Type** and **Required Hours** leave the form.]**
+
+> "Create a requirement, and set Requirement Type to Session Attendance.
+> Training Type goes away, because this type counts sessions."
+
+**[0:15 — SCREEN: **Sessions to Attend (%)**, required, with 60 typed.]**
+
+> "Enter Sessions to Attend, as a percentage. A two-hour drill and a four-hour
+> drill count the same."
+
+**[0:21 — SCREEN: The help text under it: "Of the training sessions linked to
+this requirement and held in the period. Link sessions when you create them or
+from their event pages; sessions not linked are optional. A waiver or leave
+covering a session's day excuses the member from it." **Allow the Chief to
+override it for a member** is left unticked.]**
+
+> "Only sessions linked to it count. Tick it under Counts toward attendance
+> when you create a drill. Sessions not linked are optional."
+
+**[0:29 — SCREEN: **Create Requirement**, and "Requirement created".]**
+
+> "Tap the Create Requirement button."
+
+**[0:33 — SCREEN: **My Training → Training Requirements**: the **Company
+Drill Attendance** card reads **2/3 sessions**, a two-thirds bar, "Annual" and
+"Due: 12/31/2026 (107 days)", not **Complete**.]**
+
+> "On My Training, the card counts sessions. Five linked drills were held this
+> year, and sixty percent of five is three, so it reads two of three."
+
+**[0:43 — SCREEN: Hold on the card.]**
+
+> "A drill counts once its attendance is finalized. Drills before a member
+> joined, or on a day a waiver or leave covers, are not charged."
+
+**Production:** new footage. Needs **training.manage** for the requirement
+form (`RequirementModal`, `POST /training/requirements` with
+`required_attendance_pct` and `allows_chief_override`), and a member's My
+Training (`GET /training/module-config/my-training`, drawn by
+`RequirementDetailCard` with the `sessions` unit from
+`utils/requirementUnits.ts`). The rule is
+`training_compliance.tally_session_attendance`: a linked session counts once
+it is finalized and not cancelled (`load_held_sessions`), not before the
+member's join date, not on a day a waiver or leave excuses unless the member
+attended, and the member needs the percentage of the sessions charged,
+rounded up (`_sessions_needed`). Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ft-attend-a-share-of-drills`).
+Filmed as planned, as a training officer, with the date fixed at September 15,
+2026. The capture asserts the whole create body `RequirementModal` sends
+(`requirement_type: "session_attendance"`, `required_attendance_pct: 60`,
+`allows_chief_override: false`, every other type's target null) and that the
+form drops **Training Type** and never shows **Required Hours**. The card is
+the backend's own: the short's `attendance_card.py` runs
+`TrainingService.evaluate_requirement_detail` in memory, as the my-training
+endpoint does, over five linked drills held in 2026 (two attended) for a
+member who joined in 2023, and the capture asserts 2 of 3 sessions, not met.
+The officer's own My Training is shown, loaded off camera. The saved
+requirement's card on the Requirements list is not shown: its type badge reads
+the raw value "session_attendance", because `getRequirementTypeLabel` in
+`TrainingRequirementsPage.tsx` has no case for the type, and its details list
+no attendance percentage. The handbook's quoted refusal ("Attendance
+percentage must be set for a session attendance requirement") is not the
+form's text, which is "Enter the share of linked sessions to attend."; and its
+"With no linked session held yet in the period, or every one excused, the
+requirement reads met" is out of date: with none held the card reads **No
+sessions held yet** and is not graded, and with every one excused it counts as
+met but reads **Excused** (owner decision 2026-12-01). Not shown: linking a
+drill under **Counts toward attendance**, the event badge, the Compliance
+Matrix and the Chief's override. No QR code, phone number or URL is on
+screen. Narration runs about 52 seconds, 58 with the end card.]**
+
+---
+
+## SHORT 8FU: See Last Year's Review While You Write This One
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "The last review"
+(2026-11-20), Training)
+**Audience:** Officers who write members' evaluations
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: This year's annual review of a member, the evaluator's
+draft open under **Your evaluation**; scroll past the form to **Steps** and
+the **Last review** card beneath them.]**
+
+> "Writing this year's review? When the member has a finalized review on the
+> same form from an earlier period, a Last review card appears under the
+> steps."
+
+**[0:10 — SCREEN: The card's first lines: last year's period and dates,
+**Overall: Exceeds expectations**, then **Operational performance** at
+**Exceeds expectations** (the evaluator's grade; the rating calculates
+Meets) and **Professionalism** at **Meets expectations**.]**
+
+> "It shows that review's period and the grades as they stood: the overall,
+> and each section, at the evaluator's grade where they changed the
+> calculated one."
+
+**[0:20 — SCREEN: **Goals set then**: "Goals for the coming year, goal 1",
+its text and **Target:** date, then goal 2 with no target.]**
+
+> "Under Goals set then are the goals it set, with any target date, so this
+> year's review can say whether they were met."
+
+**[0:27 — SCREEN: Up to the form's **Progress since the last review**; type
+how the goals went; **Save draft**.]**
+
+> "Note in this year's review how they went, then save your draft."
+
+**[0:36 — SCREEN: Back at the card, tap **Open the last review**; last
+year's review opens, finalized.]**
+
+> "Open the last review takes you to it, to read the whole thing."
+
+**[0:40 — SCREEN: Last year's review, its Development section and overall
+grade.]**
+
+> "You see the card only if you could open that review yourself, and it is
+> left off the PDF, which records this review alone."
+
+**Production:** new footage. Needs **evaluations.conduct**, a sectioned form
+with a Goals item, and a finalized review of the same member on that form for
+an earlier period that the viewer may open (here, one they wrote themselves).
+The card comes from `previous_review_summary` in
+`backend/app/services/evaluation_service.py`, read through `detail` as the
+viewer (`_previous_review`), and is drawn by `PreviousReviewPanel.tsx`.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fu-the-last-review`). On a
+phone the side column follows the form, so the card sits _under_ the steps,
+not beside them as on a wider screen, and the narration says so. The form is
+graded by section (Operational performance 60%, Professionalism 40%) with an
+ungraded Development section holding a narrative item, **Progress since the
+last review**, and **Goals for the coming year**. Last year's part rated
+Fireground skills Meets and regraded the section to Exceeds with a reason, so
+the card shows the override rather than the calculated grade; the overall
+(3.6 of 5) reads Exceeds. The card, last year's grades and this year's live
+grades are the backend's own (`previous_review_summary`, `grade_content`,
+the grades endpoint), run by `last_review_backend.py`; every served detail is
+validated as `EvaluationDetail` and the draft as `PartWrite` with the save's
+checks. The capture asserts the one write, `PUT
+/evaluations/ev-<year>-dunmore/parts/evaluator`, carries the typed progress
+text with the ratings and next year's goal unchanged and no section grade,
+and that the opened review shows no card of its own (`include_previous` is
+False there). The planned "Write how they went" was heard as "Despite how
+they went" in the full render, so the line says "Note". Invented names
+throughout; no QR code, phone number or URL is on screen. Narration runs
+about 47 seconds; the short runs 52 with the end card.]**
+
+---
+
+## SHORT 8FV: Let the Course Fill In the Session
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "Choosing the Course"
+(2026-11-11), Training)
+**Audience:** Training officers and event managers who set up training
+sessions
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The training-event form on **Training Info**, under
+**Course**: **No course yet (filed under the event title)** selected, its
+note naming the event's title, then **From the Course Library** and
+**One-off course name (not added to the Course Library)**.]**
+
+> "On the Training Info step, under Course, there are three choices. No
+> course yet is the default."
+
+**[0:07 — SCREEN: Tap **From the Course Library**; the **Course** list
+appears under it; pick **CPR-HCP - CPR/AED Renewal**.]**
+
+> "Choose From the Course Library, then pick the course from the list."
+
+**[0:11 — SCREEN: The course's card: its name, description, and "Code:
+CPR-HCP · Type: Certification · Credits: 4h · Expires: 24 months ·
+Instructor: Morgan Ellery · Max participants: 12", then "Type, hours,
+instructor and expiry are filled from the course; change them below."]**
+
+> "A card shows what the course brought with it: its code, type, credit
+> hours, expiry and instructor."
+
+**[0:18 — SCREEN: **Training Type** Certification ("From the course; you can
+change it."), **Lead Instructor** Morgan Ellery (Captain) ("From the
+course."), **Credit Hours** 4 ("From the course (4 hours)."). The course was
+saved with a duration and no credit hours.]**
+
+> "Below, the training type, lead instructor and credit hours are filled in,
+> and you can change them. A course saved with only a duration counts as that
+> many hours."
+
+**[0:28 — SCREEN: **This training issues a certification** ticked, and
+**Expiration (months)** 24, "From the course."]**
+
+> "The course expires, so this training issues a certification, good for
+> twenty four months."
+
+**[0:34 — SCREEN: **Next** to **Settings**: under **RSVP**, **Max
+Attendees** 12, "From the course. Leave blank for unlimited."]**
+
+> "On the Settings step, the maximum attendees came from the course too."
+
+**[0:38 — SCREEN: **Next** to **Review**: **Training Details** reads
+**Course** "CPR-HCP - CPR/AED Renewal (Course Library)" and Credit Hours "4
+hours (from the course)"; tap **Create Event**.]**
+
+> "Review names the course. Tap the Create Event button."
+
+**[0:45 — SCREEN: The event page, its **Training details** card: **Course**
+CPR-HCP - CPR/AED Renewal, Certification, Morgan Ellery, 4 hours, expires
+after 24 months.]**
+
+> "The event's training details name the course, so members' records are
+> filed under it."
+
+**Production:** new footage. Needs **events.manage** and a Course Library
+course with an instructor who is a current member, an expiry and a maximum
+number of participants. The fill is `applyLibraryCourse` in
+`frontend/src/components/training-event/trainingDetailsModel.ts` (credit
+hours are the course's credit hours, else its duration); the event's
+maximum attendees come from `pickCourse` in `TrainingEventWizard.tsx`; the
+backend files the session under the course in `build_session_for_event`
+(`backend/app/services/training_session_service.py`).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fv-choosing-the-course`). The
+form is opened from Events Administration → **Create Event** with the type
+set to **Training**, so its last button reads **Create Event**; the same
+form under Training Administration's **Create Session** reads **Create
+Training Session**. Event Details (title "CPR Renewal Night", a Thursday 6–10
+PM, Station 1 Meeting Hall) is filled before the recording starts, so the
+short opens on Training Info. The course, CPR-HCP - CPR/AED Renewal, was saved
+with a 4-hour duration and no credit hours, to show the duration standing in
+for them. The capture asserts the one write, `POST /events`, carries
+`max_attendees` 12 and `training_details` of exactly `course_id`, type
+`certification`, `credit_hours` 4, the instructor's name and member id,
+`issues_certification` true with `expiration_months` 24, the completion
+defaults and no attendance links. The planned "You can still change any of
+it" moved into the fields line to keep the short near 50 seconds. Invented
+names throughout; no QR code, phone number or URL is on screen. Narration
+runs about 50 seconds; the short runs 54 with the end card.]**
+
+---
+
+## SHORT 8FW: Figures on the Form
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Figures on the form"
+(2026-11-14, with its 2026-11-20 and 2026-11-21 updates), Member Performance
+Evaluations)
+**Audience:** Training officers and chiefs building evaluation templates
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on the template builder's **Sections & items**
+tab, the item **Meeting attendance**; scroll down to **Data shown with this
+item**, reading **None**.]**
+
+> "Building an evaluation form? Any item can show a figure from the member's
+> record. You pick it under Data shown with this item."
+
+**[0:07 — SCREEN: The list open: **None**, then **Training** and its figures,
+**Business meetings**, **Events**, **Shifts**, **Calls**.]**
+
+> "The list is grouped by area: Training, Business meetings, Events, Shifts,
+> Calls, and on down to Membership."
+
+**[0:14 — SCREEN: The **Shifts** and **Calls** groups, every figure in them
+ending "(turned off)".]**
+
+> "Scheduling is turned off here, so its figures are marked turned off. They
+> may have nothing to measure."
+
+**[0:21 — SCREEN: Tap **Business meeting attendance**. Under the list:
+"Business meetings attended out of those held.", then **Scoring rule** and
+**Add band**.]**
+
+> "Pick Business meeting attendance. Under the list, it says what it counts:
+> business meetings attended out of those held."
+
+**[0:28 — SCREEN: Tap **Save draft**; "Draft saved".]**
+
+> "Save the draft. Each evaluation drafted on the published form carries the
+> figure."
+
+**[0:36 — SCREEN: A member's evaluation on that form, the evaluator's
+**Participation** section: under **Meeting attendance**, "Business meeting
+attendance: 75% (6 of 8 meetings attended)" above the rating.]**
+
+> "On the evaluation, the figure sits above the rating, with the counts behind
+> it: 75 percent, 6 of 8 meetings attended."
+
+**Production:** new footage, the template builder (`ItemEditor.tsx`, with
+`groupDataSources` in `utils/evaluationTemplate.ts`) and the evaluator's form
+(`EvaluationForm.tsx`, `formatFigure` and `figureDetail` in
+`utils/evaluationRecord.ts`). Needs **evaluations.configure** for the builder
+and **evaluations.conduct** for the evaluation. The list's groups follow the
+catalog's modules (`DATA_SOURCES` in
+`backend/app/services/evaluation_data_sources.py`); "(turned off)" comes from
+the catalog's `unavailable_reason`, set by
+`EvaluationTemplateService._unavailable_sources` when the Training or
+Scheduling module or call tracking is off (the call figures need Scheduling as
+well). The figure is `_meeting_attendance` (the voting check's
+`tally_attendance`), and its counts are worded the same way on screen and by
+the PDF's `figure_detail`. A department with Scheduling off; the Annual Member
+Evaluation draft with one section, **Participation** (**Meeting attendance**
+and **Teamwork**, 50% each); Sam Whitlock at six of eight business meetings.
+Every name is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fw-figures-on-the-form`). A
+recording never shows the browser's own dropdown, so for the list shots the
+capture gives the select a row count and it draws in place, as a list box with
+the real options and group headings, much as a phone's picker lists them;
+**Business meeting attendance** is tapped in that list and the select then
+closes back to one line. The catalog on screen is the backend's own
+`data_sources`, run by the short's `figures_backend.py` under these settings
+(Scheduling off, call tracking detailed), so every "(turned off)" is the
+service's decision: the five Shifts figures and the two Calls figures. The
+figure is `tally_attendance` over eight invented meetings, stored by
+`build_snapshot`, and the capture asserts the screen's "(6 of 8 meetings
+attended)" matches the PDF's `figure_detail`. Every served body is validated
+against its schema (`DataSourceResponse`, `EvaluationTemplateDetail`,
+`EvaluationDetail`), and the one write, `PUT
+/evaluations/templates/tpl-annual/draft`, is asserted to be the loaded draft
+with exactly `data_block: {source: "events.meeting_attendance_pct",
+scoring_rule: null}` added to **Meeting attendance**, and to pass the publish
+checks. Publishing and drafting are not shown: the evaluation is cut to
+directly, on the form as published with the figure. At the phone's width the
+longest "(turned off)" rows and the **Evaluation tool** box are cut short at
+the right edge. Not shown: a scoring rule and its "No rating is suggested for
+values …" warning, the "(turned off)" warning under a chosen figure, and the
+PDF. Invented names throughout; no QR code, phone number or URL is on screen.
+Narration runs about 45 seconds; the short runs 50 with the end card.]**
+
+## SHORT 8FX: Ask Before You Excuse a Meeting
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Business-meeting waiver
+requests: the screens" and "Business-meeting waiver requests: asking for more
+information" (2026-11-13), Events & Meetings)
+**Audience:** Officers who decide members' requests to be excused from
+business meetings, and the members who ask
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone, on **Governance → Waiver Requests** (**Attendance
+waiver requests**, "Members asking to be excused from a business meeting"):
+under **Waiting for a decision (1)**, Morgan Vale's request for Monthly
+Business Meeting · the date · Family, **Pending**. Tap it: "Morgan Vale asks
+to be excused", with the meeting, date, category and reason.]**
+
+> "A member asked to be excused from a business meeting, and you need to know
+> more first. In Governance, open Waiver Requests and tap the request."
+
+**[0:10 — SCREEN: Scroll to **Ask for more information**, above **Decide**:
+"The request stays pending. The member is told there is a question, by email
+and in the app, and the question itself is shown only here and to them."
+Type in **Your question**.]**
+
+> "Under Ask for more information, type your question. Only the member and the
+> officers who decide can read it."
+
+**[0:18 — SCREEN: Tap **Ask the member**; toast "Question sent to the
+member". The page reads "Waiting on Morgan Vale's answer to the question asked
+… You can still decide without it.", and the question is listed under
+**Questions and answers**.]**
+
+> "Tap the Ask the member button. The request stays pending, and you can still
+> decide without the answer."
+
+**[0:25 — SCREEN: Tap **Waiver Requests** in the Governance strip: the row
+now carries **Pending** and **Waiting on member**.]**
+
+> "Back on the list, the request is marked Waiting on member."
+
+**[0:30 — SCREEN: The member, on the meeting's page: the waiver card, "You
+asked to be excused from this meeting on … It is waiting for a decision.",
+then "Alex Tester asked for more information before deciding:", the question,
+and **Your answer**. Type the answer.]**
+
+> "The member gets an email and a notice, never the question itself. Both
+> open the meeting's page, where the question waits with a box for the
+> answer."
+
+**[0:40 — SCREEN: Tap **Send answer**; toast "Answer sent". The card is back
+to "It is waiting for a decision." with **Withdraw request**.]**
+
+> "They tap Send answer. Everyone who decides is told, and the request is back
+> with them for a decision."
+
+**Production:** new footage, the meeting workflow's queue and request pages
+(`AttendanceWaiverQueuePage.tsx` and `AttendanceWaiverDecisionPage.tsx` with
+`MEETING_WAIVER_WORKFLOW`) and the event page's `AttendanceWaiverCard.tsx`,
+which holds the answer form for meetings because they have no list like My
+Training's (`memberListPath: null`). The backend is `request_info` and
+`respond` in `attendance_waiver_service.py`: the member's in-app notice and
+email (subject "Question about your waiver request — …") never carry the
+question and link to `member_answer_url`, the meeting's event page; the
+answer prompts the deciders in the app and by email. The officer decides as
+the Secretary, with no **meetings.manage**: **Waiver Requests** is offered
+because `GET /meetings/waiver-requests/attention` says `decides`. Morgan
+Vale's request (Family) for the Monthly Business Meeting. Every name is
+invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fx-meeting-waiver-more-info`).
+Filmed as planned. The capture asserts the two writes and nothing else: `POST
+/meetings/waiver-requests/{id}/request-info` with exactly `{note}` (the
+question) and `POST …/respond` with exactly `{note}` (the answer). The mock
+then answers as the response builder does: after the question, still
+**Pending** with `info_requested_at` set, `can_request_info` off and
+`can_decide` still on; after the answer, `info_requested_at` cleared and
+`can_respond` off. The **Waiver Requests** count on the Governance strip stays
+at 1 after the question, as `attention` counts a request with an open
+question: it can still be decided. The return to the list is a tap on the
+strip's **Waiver Requests**, not the breadcrumb, whose trail on the request
+page reads "Waiver Requests › Waiver requests › Attendance waiver request"
+(the section and the parent crumb name the same page). The member's notice
+itself (the bell row and the email) is not shown; the member is cut to on the
+meeting's page, where it links. Not shown: deciding after the answer, and the
+answer prompting the Chief or President who asked. Invented names throughout;
+no QR code, phone number or URL is on screen. Narration runs about 45
+seconds; the short runs 50 with the end card.]**
+
+---
+
+## SHORT 8FY: Mandatory For, From Your Ticks
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "Mandatory for, suggested from
+the ticks" (2026-11-11), Training, with "Counting is not the same as
+mandatory" under Session Attendance)
+**Audience:** Training officers and event managers who set up drills that
+count toward a Session Attendance requirement
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: The training-event form on **Training Info**, under
+**Counts toward attendance**: its note, then **Monthly Drills (60%)**
+"Member categories: Active, Probationary", **Officer Drills (50%)** "Applies
+to members by rank or position" and **Life Member Drills (30%)** "Member
+categories: Life".]**
+
+> "On Training Info, Counts toward attendance lists your attendance
+> requirements, and who each one applies to."
+
+**[0:06 — SCREEN: Tick **Monthly Drills (60%)**, then **Officer Drills
+(50%)**; **Life Member Drills** stays unticked.]**
+
+> "Select each one this drill counts toward: Monthly Drills, for active and
+> probationary members, and Officer Drills, which goes by rank."
+
+**[0:14 — SCREEN: The note above the list: "It does not make attending
+mandatory; that is set under Mandatory attendance on the Settings step,
+which uses these ticks to suggest who."]**
+
+> "A tick counts attendance toward the percentage. It doesn't make the drill
+> mandatory."
+
+**[0:18 — SCREEN: **Next** to **Settings**: under **Attendance**,
+**Mandatory attendance** unticked; tick it.]**
+
+> "On the Settings step, Mandatory attendance is still off. Turn it on."
+
+**[0:23 — SCREEN: **Mandatory for** opens on **Only these member types**
+with **Probationary** and **Active Member** ticked, **Senior Member** and
+**Life Member** not; below, the note **Pre-filled from Counts toward
+attendance**, "Monthly Drills → Probationary, Active Member."]**
+
+> "Mandatory for is filled in from what you selected: probationary and active
+> members."
+
+**[0:28 — SCREEN: The note's second line: "Officer Drills: It applies by
+rank or position, which can't be chosen as a member type; choose All members
+if they must attend."]**
+
+> "Officer Drills goes by rank, which isn't a member type, so it adds no one.
+> The note says why."
+
+**[0:34 — SCREEN: Tick **Life Member** by hand; the line under the note,
+"Once you change these, ticks on Training Info no longer update them."
+**Next** to **Review**.]**
+
+> "It's a suggestion. Life members must come too? Select Life Member. From now
+> on, your choices on Training Info stop changing it."
+
+**[0:42 — SCREEN: Tap **Create Event**; the event page's header carries
+**Training**, **Mandatory** and **Counts toward attendance**.]**
+
+> "Create the event. The drill is mandatory, and it counts toward both
+> requirements."
+
+**Production:** new footage. Needs **events.manage** (the suggestion is
+`POST /training/sessions/mandatory-tiers`, gated on events.manage or
+training.manage) and three Session Attendance requirements: one by member
+category (Active, Probationary), one by rank, one for Life members. The
+checklist is `AttendanceRequirementChecklist.tsx`; the suggestion and its
+"stop once edited" rule are `useMandatoryTierPrefill.ts`, its note
+`MandatoryPrefillNote.tsx`; who a requirement stands for is
+`mandatory_tiers_for_requirements` in
+`backend/app/services/training_compliance.py`, over the department's ladder
+(`mandatory_for_tiers`).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fy-mandatory-from-the-ticks`).
+The form is opened from Events Administration → **Create Event** with the
+type set to **Training**; Event Details ("Pump Operations Drill", a Tuesday
+7–9 PM, Station 2 Training Ground) is filled before the recording starts, so
+the short opens on Training Info, no course chosen. The planned Senior
+Member requirement became **Life Member Drills**, because the checklist
+wrote a Senior requirement's scope in lower case ("Member categories:
+senior") when it was filmed; it has since been fixed to read "Senior", so a
+re-film could use Senior again. The narration says "select" and "turn it on" for the ticks,
+because the transcriber heard "tick" as "take". The suggestion's answers are
+the backend's own: the short's `mandatory_tiers.py` runs
+`mandatory_tiers_for_requirements` over the same requirements and the
+default ladder (Probationary, Active Member, Senior Member, Life Member),
+which also supplies the Settings step's member types. The capture asserts
+the two bodies the ticks send (`{requirement_ids: [Monthly]}`, then
+`[Monthly, Officer]`), that Mandatory attendance is still unticked on
+Settings, and that `POST /events` carries `is_mandatory` true,
+`mandatory_membership_types` `["probationary", "active", "life"]` and
+`training_details` with no course, the completion defaults and both
+requirements in `attendance_requirement_ids`. The step to Review is taken at
+the end of the "own" beat, so the event page shows while the last line
+plays. Not shown: a requirement for all members suggesting **All members**,
+the "Not pre-filled" note when nothing maps, and editing an existing event.
+Invented names throughout; no QR code, phone number or URL is on screen.
+Narration runs about 45 seconds; the short runs 56 with the end card.]**
+
+---
+
+## SHORT 8FZ: History on Your Website
+
+**Length:** 57 seconds
+**Extracted From:** Standalone (handbook: Membership, "The Public Website",
+2026-11-24)
+**Audience:** Department historians and administrators, anyone holding
+`history.manage` or `settings.manage`
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: **Department History** on a phone; **Titles, lists and
+clearance** at the foot of the sections list is tapped, and the page headed
+**Titles and Clearance** opens on its **Clearance list**.]**
+
+> "Choose what your department's history shows on its website. In History,
+> tap Titles, lists and clearance."
+
+**[0:07 — SCREEN: Scroll to **Public website**; its note reads "The Public
+Portal is switched off, so no other website can reach History yet. Your
+department's own website does not use the portal. **Open Public Portal
+settings**".]**
+
+> "Scroll to Public website. While the Public Portal is off, a note says no
+> other website can reach History yet."
+
+**[0:13 — SCREEN: **Show on the website**: ten boxes, all unticked —
+People, Honor Roll, Photos, Documents, Events, Apparatus, Stations,
+Articles, Timeline, Today in history. **People**, **Photos** and **Today in
+history** are ticked, one at a time.]**
+
+> "Under Show on the website, every part starts switched off. Turn on each
+> one to show, and it saves straight away."
+
+**[0:20 — SCREEN: **"Today in history" widget**: its explanation, "May be
+shown on: https://www.example.org"; **Style** set to **Dark**; **Show the
+department's name and logo** unticked.]**
+
+> "The Today in history widget shows only on the websites listed under
+> Organization Settings, Forms. Pick a Style, and whether to show the
+> department's name and logo."
+
+**[0:32 — SCREEN: **Make a widget link**; the box "Paste this into your
+website. It is shown only now; if it is lost, replace the link." holds an
+`<iframe>` line; **Copy code** turns to **Copied**.]**
+
+> "Tap Make a widget link, then Copy code, and paste it into your website.
+> The code is shown only this once."
+
+**[0:39 — SCREEN: **Replace the link** → the dialog **Replace the widget
+link** ("The current link stops working at once…") → **Replace link**; new
+code in the box.]**
+
+> "Lost it? Tap Replace the link. The old code stops working at once."
+
+**[0:45 — SCREEN: **Remove the link** → **Remove the widget link** ("Any
+website showing the widget shows nothing from now on.") → **Remove link**;
+the button reads **Make a widget link** again.]**
+
+> "Remove the link stops the widget everywhere."
+
+**[0:48 — SCREEN: **What a website can call** opened: the `X-API-Key` note,
+"A part that is switched off answers 404", and twelve
+`GET /api/public/v1/history/…` addresses.]**
+
+> "And for your web developer, What a website can call lists every address."
+
+**Production:** new footage
+(`frontend/src/modules/history/components/PublicWebsiteSettings.tsx` on
+`pages/HistorySettingsPage.tsx`, the snippet from
+`utils/widgetSnippet.ts`). The page needs `history.manage` or
+`settings.manage`, and so do its endpoints
+(`backend/app/api/v1/endpoints/history_public.py`): `GET` and `PUT
+/history/public-settings` (only the fields sent change),
+`POST /history/public-settings/widget-link` (a new secret, returned once,
+kept as a hash, replacing any earlier one) and `DELETE` of the same. An
+unsaved department's row has every switch off, **Style** "Follow the
+visitor's setting" and branding on (`HistoryPublicService.settings`). The
+widget's allowed websites are the Forms list (`department_embed_origins`).
+The public addresses are `backend/app/api/public/history.py`.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8fz-history-on-your-website`).
+A historian holding `history.view` and `history.manage`, with the Public
+Portal switched off and the department's website list holding
+`https://www.example.org`. The narration says "turn on" rather than "tick",
+which the transcriber hears as "take". The capture asserts each write's
+body: `{people: true}`, `{photos: true}`, `{today: true}`,
+`{widget_theme: "dark"}`, `{widget_show_branding: false}`, then two
+`POST …/widget-link` and one `DELETE`, in that order, and that every switch
+was unticked first. The widget tokens are invented strings
+("demo-not-a-real-token", "demo-replacement-not-real") that the server would
+never accept (it looks up only tokens of 32 to 64 characters); the snippet
+is built from the page's own address, shown as the `.invalid` decoy, and the
+capture reads the clipboard back to check **Copy code** copied the same
+line. The box is three lines tall, so the token itself is mostly scrolled
+out of view. Not shown: the "no active API key" wording of the note, the
+warning when no website is listed under Forms, and the widget itself on a
+website. Invented names throughout; no QR code or phone number is on screen.
+Narration runs about 51 seconds; the short runs 57 with the end card.]**
+
+---
+
+## SHORT 8GA: Your Leave, Beside Your Hours
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (the handbook's "Where leave shows beside
+training hours" (2026-11-02), Training, the My Training half)
+**Audience:** Members who have been on a leave of absence
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **My Training**, scrolled to **Training
+Requirements**.]**
+
+> "On My Training, any leave you were on shows right beside your training
+> hours."
+
+**[0:05 — SCREEN: The blue leave box above the cards: "Medical: Sep 8, 2026 –
+Nov 30, 2026", and "Training done during leave still counts. Any day of leave
+excuses the whole month."]**
+
+> "Each leave is listed with its dates, and your department's rule. Here, any
+> day of leave excuses the whole month."
+
+**[0:10 — SCREEN: The second line: "Personal: Mar 2, 2026 – Mar 27, 2026
+(training requirements stay in force)".]**
+
+> "Your personal leave in March says training requirements stay in force, so
+> it excuses nothing."
+
+**[0:15 — SCREEN: The **Annual Training Hours** card, 30/27 hrs total,
+**Complete**, with its blue note "Adjusted for 3 months on leave (originally
+36 hrs, adjusted to 27 hrs for 9 active months)".]**
+
+> "A requirement your leave reduced has a blue note. Your 36 hours were
+> adjusted to 27, for 9 active months."
+
+**[0:23 — SCREEN: Tap **Show monthly hours**: September, October and November
+each labelled **Leave**, October with 2 hours; March, 6 hours, unlabelled.]**
+
+> "Show monthly hours labels September to November as leave. March is not,
+> and your 2 hours in October still count."
+
+**[0:31 — SCREEN: The **Duty Shifts** card (2 shifts a quarter): **Nothing
+owed (on leave)**, and "Adjusted for 2 months on leave (originally 2 shifts,
+so nothing is owed for this period)".]**
+
+> "Two months of leave this quarter bring your 2 shifts down to zero, so this
+> card reads Nothing owed, on leave."
+
+**Production:** new footage, as a member (`training.view`), with **Show
+requirement details** on in the department's member visibility settings.
+The leave box is `LeaveOfAbsenceSummary.tsx`, fed by `leaves_of_absence` and
+`leave_month_rule` on `GET /training/module-config/my-training`
+(`_member_leaves`: an exempt leave sends `excuses_training: false`); the card
+and its note are `RequirementDetailCard.tsx`, the months
+`RequirementMonthlyHours.tsx`. An exempt leave is skipped when leaves become
+waiver periods (`_leave_and_waiver_periods` in
+`backend/app/services/training_waiver_service.py`), and a shift or call
+target is rounded down (`adjust_required(..., whole_units=True)`), which is
+how two of a quarter's three months bring 2 shifts to zero. Not covered here:
+the department rule itself and the officer's view of a member (short 8FI).
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8ga-leave-beside-training-hours`).
+Filmed as planned, as the fixtures' member on a fixed day, December 15: the
+leave must cover two months of the current quarter for the shifts target to
+reach zero. The leave box's heading read "Leave of absences" with two leaves
+listed when it was first filmed (the component appended an "s"); it was
+fixed on 2026-12-20 to "Leaves of absence", and the short was re-rendered
+showing the corrected heading. The narration says "each leave" rather than
+naming it. Every card is the backend's: the short's
+`leave_cards.py` runs `TrainingService.evaluate_requirement_detail` in
+memory, as `GET /training/module-config/my-training` does, with the medical
+leave as the `WaiverPeriod` the waiver service builds under Full month and
+the exempt personal leave left out, as `_leave_and_waiver_periods` leaves it
+out. The capture asserts the graded figures (27 of 36 hours, 3 months on
+leave, 9 active; September to November flagged; the quarterly 2 shifts at 0
+with October and November flagged; neither card "excused"), the on-screen
+text of both leave lines, both notes, 30/27 hrs total and Complete, the
+month labels (Oct "leave, 2 hours", Mar "6 hours", unlabelled), and that the
+page writes nothing and leaves no GET unmocked. The Duty Shifts card's own
+**Show monthly shifts** is on screen but not opened. Not shown: a training
+waiver's "waived months" wording, the 15-day or proportional rules' partial
+months, and the officer's view of the member, which short 8FI already
+covers. Invented names throughout; no URL, phone number or QR code is on
+screen. Narration runs about 39 seconds; the short runs 43 with the end
+card.]**
+
+---
+
+## SHORT 8GB: When a Session You Asked About Moves
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "When a session you asked
+about is moved" (2026-11-13), Training)
+**Audience:** Members who ask to be excused from training sessions
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **My Training**; **My Waiver Requests** is open.
+Ventilation Drill, the new date · Work, "Closes undecided on …", **Pending**,
+and the yellow box "This session moved to Tuesday, … at 7:00 PM. Do you still
+need to be excused?" with **Confirm** and **Withdraw**.]**
+
+> "Your captain moved a drill you asked to be excused from. On My Training,
+> your request now asks if you still need to be excused."
+
+**[0:08 — SCREEN: Hold on **Confirm**; the row reads **Pending**, with no
+"decided by".]**
+
+> "If you still can't go, tap Confirm. The officers decide again, because an
+> approval for the old date does not carry over."
+
+**[0:16 — SCREEN: Centre "Closes undecided on Wednesday, … at 12:00 AM".]**
+
+> "If you do neither, it closes seven days after the new date, and never
+> sooner than seven days from the notice. Then the drill counts as missed."
+
+**[0:25 — SCREEN: Tap **Withdraw**: the dialog "Withdraw your request?" — "You
+will no longer be asking to be excused from Ventilation Drill, and it will
+count toward your attendance requirement." — with **Keep it** and **Withdraw
+request**.]**
+
+> "If you can make the new date after all, tap the Withdraw button."
+
+**[0:29 — SCREEN: Tap **Withdraw request**; the toast "Request withdrawn"; the
+row now reads **Withdrawn**, with no box and no closing line.]**
+
+> "Your request is withdrawn, and the drill counts toward your attendance as
+> usual."
+
+**[0:34 — SCREEN: The row below: Pump Operations Class, its date · Family ·
+decided by Lt. Dana Okafor, **Approved**.]**
+
+> "An approval stands if a session is moved, not postponed, within the same
+> day, or an officer corrects the time of one already held."
+
+**Production:** new footage, as a member (`events.view`, `training.view`; no
+decider role). Both requests had been approved; this morning an officer moved
+Ventilation Drill a week later and Pump Operations Class an hour earlier on
+the same day. `reconfirm_for_rescheduled_events`
+(`backend/app/services/attendance_waiver_service.py`) sent the first back to
+the member (pending, decision cleared, `reconfirm_requested_at` set, so
+`can_confirm` and `can_withdraw`), and `_correction_keeps_decision` kept the
+second, updating only its snapshot. The row and its box are
+`MyAttendanceWaiverRequests.tsx`; "Closes undecided on" is
+`closesUndecidedText`, worded from the response's `expires_at`
+(`expires_at_for`). **Withdraw** is `POST
+/training/waivers/requests/{id}/withdraw` with no body, after the
+"Withdraw your request?" dialog. The notice and the email are not shown, and
+Confirm is not tapped: short 8FK taps it on the session's page. Every name
+is invented.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8gb-when-a-session-moves`).
+Filmed as planned, on My Training only; the session's page and its
+**Postponed** banner are short 8FK's. The drill's old start is two days after
+the capture's day at 7:00 PM and its new start a week later at the same time;
+Pump Operations Class moves from 7:00 to 6:00 PM six days out. The short's
+`moved.py` runs the backend's own `_correction_keeps_decision` on both moves
+(false for the drill, true for the class), `local_date` for each request's
+new session date, and `expires_at_for` with and without the notice's
+`reconfirm_requested_at`; the capture refuses to run unless the closing time
+is the department's midnight that ends the seventh day after the new date,
+later than seven days from the notice (the floor, narrated but not on
+screen, which decides only when a session already held is corrected), and
+asserts the exact "Closes undecided on …" text from it. **Withdraw** is
+asserted to send one `POST /training/waivers/requests/{id}/withdraw` with no
+body, the only write; the row then reads **Withdrawn** without the box or the
+closing line, and the capture leaves no GET unmocked. While it was being
+filmed, My Waiver Requests opened collapsed even though a moved request waits
+on the member, because the section opened itself only for an officer's
+question; that was fixed on 2026-12-20, and the short was re-rendered with the
+section opening itself, which the capture asserts. The last line was planned as "only moves within the same day";
+it says "moved, not postponed" because a postponement never keeps a
+decision, and "tap Withdraw instead" became "tap the Withdraw button", which
+the voice says more clearly. Not shown: a denied request voided by a move, a cancelled session,
+the in-app notice and the email, and Confirm's refusals (checked in, or no
+longer counted). No URL, phone number or QR code is on screen. Narration
+runs about 41 seconds; the short runs 46 with the end card.]**
+
+---
+
+## SHORT 8GC: Evaluating Shifts With Another Agency
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Shifts on an outside agency's
+unit" (2026-11-02), Training)
+**Audience:** Scheduling officers and training officers with trainees who
+ride another agency's units
+**Added:** 2026-12-19
+
+**[0:00 — SCREEN: A phone on **Scheduling Administration → Settings →
+Outside Apparatus**: Harlow Valley Ambulance, its Medic 12, and **Evaluate
+shifts on Harlow Valley Ambulance's units** unticked.]**
+
+> "A trainee riding another agency's ambulance can have those shifts
+> evaluated."
+
+**[0:05 — SCREEN: Tick **Evaluate shifts on Harlow Valley Ambulance's
+units**; the toast "Shift evaluations turned on".]**
+
+> "In Outside Apparatus, a scheduling officer ticks Evaluate shifts on Harlow
+> Valley Ambulance's units. It starts off for every agency."
+
+**[0:17 — SCREEN: **Training Administration → Settings & Data → Shift
+Evaluations**, **Outside shifts awaiting an evaluation**: Devon Albright,
+**Not started**, and Priya Natarajan, **Started**, each with the date, 7:00
+AM–7:00 PM and Harlow Valley Ambulance Medic 12.]**
+
+> "Training officers find them under Training Administration, Shift
+> Evaluations, each marked Not started or Started."
+
+**[0:24 — SCREEN: Devon Albright's row.]**
+
+> "A shift is listed if the trainee was already enrolled, on its date, in a
+> program with a shift evaluation form."
+
+**[0:31 — SCREEN: Priya Natarajan's row, with **Continue**.]**
+
+> "Shifts still waiting for approval are listed too. Rejected ones drop off."
+
+**[0:36 — SCREEN: The **Preceptor link** button on Devon's row (not
+opened).]**
+
+> "Preceptor link lets the agency's preceptor fill it out themselves, with no
+> account."
+
+**[0:41 — SCREEN: Tap **Enter evaluation**: "EMT Shift Evaluation — Devon
+Albright", Harlow Valley Ambulance Medic 12 · EMT Internship. Type the
+**Preceptor**, then **Number of Calls**, and tap **Save draft**.]**
+
+> "Or tap Enter evaluation, type the preceptor who filled out the paper form,
+> and fill it in. Drafts save as you go."
+
+**Production:** new footage, as an officer holding `scheduling.manage` and
+`training.manage`. The checkbox is `OutsideApparatusSettings.tsx` (PATCH
+`/scheduling/external-hours/agencies/{id}` with `evaluate_shifts`, default
+`False` in `ExternalAgencyCreate`); the list is
+`OutsideShiftEvaluationsList.tsx` inside `ShiftEvaluationSettingsPanel.tsx`,
+fed by `GET /training/shift-evaluations/external/outstanding`
+(`ShiftEvaluationService.outstanding_entries`: evaluated agencies only,
+`_EVALUATED_ENTRY_STATUSES` counted and pending, active enrollments in a
+program with a form; `_Scope.as_of` keeps enrollments begun by the shift's
+date); the entry page is `ShiftEvaluationPage.tsx` at
+`/scheduling/outside-shifts/:entryId/evaluations/:scopeKey`. Not covered here:
+logging the outside shift (short 8BN), the member's badges, the preceptor
+link dialog and the preceptor's page, the link window setting, and credit.
+
+**[PRODUCTION NOTE — 2026-12-19, as filmed (`8gc-outside-agency-evaluations`).
+Filmed as planned on a phone. The capture asserts that both agencies start
+unticked, that the tick sends exactly `{"evaluate_shifts": true}` to Harlow
+Valley Ambulance's PATCH, that the outside list (served only once an agency
+is evaluated, as `outstanding_entries` returns nothing otherwise) shows
+Devon newest first, Not started, and Priya, Started, with Continue, and that
+Save draft PUTs `/training/shift-evaluations/external/ex-devon/enr-devon`
+with `preceptor_name: "Sam Whitfield"`, `statistics: {calls: 4}` and
+`submit: false`; no other write is made and no GET is left unmocked. The
+pending and rejected rule is narrated, not staged: the list row does not show
+a shift's approval state. **Preceptor link** is pointed to but not opened, so
+no link, address or QR code is on screen. When it was first filmed, the
+list's own description and the checkbox's hint said the preceptor's
+evaluation is entered by a training officer from paper, which predates
+preceptor links (2026-11-13); both were corrected on 2026-12-20 to name the
+link as well, and the short was re-rendered with the new wording. The navigation from Scheduling to Training is
+off camera, so the ticked box holds for a few seconds. All names are
+invented. Narration runs about 45 seconds; the short runs 53 with the end
+card.]**
+
+---
+
+## SHORT 8GD: A Compliance Profile for One Position
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "Scoping a Compliance Profile by
+Position" (2026-10-29), Training)
+**Audience:** Training officers and compliance officers whose life members
+include some who still ride and some who have stopped
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone on **Training Administration → Settings & Data →
+Compliance**: the **Compliance settings** card, listing "Compliance profiles
+for particular membership types and positions, with their own thresholds",
+and **Open compliance settings**.]**
+
+> "Life members who still ride and life members who have stopped can owe
+> different training."
+
+**[0:05 — SCREEN: Tap **Open compliance settings**; **Compliance Settings**
+opens. Tap **Profiles**: the existing **Operational Life Members** card,
+Priority: 10, Types: life, no positions.]**
+
+> "Under Training Administration, Settings and Data, Compliance, open
+> compliance settings, then Profiles."
+
+**[0:12 — SCREEN: Tap **Add Profile**; **New Profile**. Type "Life Members
+(Non-Operational)" in **Profile Name** and tick **life** under **Applies to
+Membership Types**.]**
+
+> "Tap Add Profile, name it, and tick life under membership types."
+
+**[0:20 — SCREEN: **Applies to Members Holding a Position**: tick
+**Non-Operational Life Member**.]**
+
+> "Under Applies to Members Holding a Position, tick Non-Operational Life
+> Member. A member must match both."
+
+**[0:27 — SCREEN: The hint above the list: "Leave empty to apply regardless
+of position. When membership types are also selected, a member must match
+both".]**
+
+> "With no position ticked, a profile applies whatever position a member
+> holds."
+
+**[0:32 — SCREEN: **Required Training Requirements**: tick **Bloodborne
+Pathogens Refresher**.]**
+
+> "Tick what they still owe under Required Training Requirements."
+
+**[0:37 — SCREEN: **Priority**: replace 0 with 20 (no tie warning).]**
+
+> "Operational Life Members covers every life member at priority ten, so give
+> this one twenty. A member who matches both is graded by the higher one
+> only."
+
+**[0:46 — SCREEN: Tap **Create Profile**; the toast "Profile created" and the
+new card: Priority: 20, Types: life, Positions: Non-Operational Life Member,
+Required: Bloodborne Pathogens Refresher, above Operational Life Members.]**
+
+> "Save it with Create Profile. The new card shows the position beside the
+> type."
+
+**Production:** new footage, as an officer holding `training.manage` and
+`compliance.manage`. The panel is `ComplianceSettingsPanel.tsx`
+(`/training/admin?page=settings&tab=compliance-settings`); the form is
+`ComplianceRequirementsConfigPage.tsx` (`/training/compliance-config`), which
+POSTs `/compliance/config/profiles` with the ticked positions' ids as
+`role_ids` (`ComplianceProfileCreate`; checked in-org by
+`ComplianceConfigService`). Matching is `matching_profiles` /
+`_find_matching_profile` in `backend/app/services/training_compliance.py`:
+types must match (or none listed) **and** the member must hold any one of the
+`role_ids` positions (or none listed); profiles are tried highest priority
+first (ties: oldest first) and only the first match grades. Not covered here:
+threshold overrides, optional requirements, admin hours and event attendance
+on a profile, editing an existing profile, and tie warnings.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gd-profile-by-position`).
+Filmed on a phone. The plan's "Riding Life Members" and "Non-Riding Life
+Member" were renamed Operational Life Members and Non-Operational Life
+Member, the example the form's own hint uses, because the narration
+transcriber heard "riding" as "writing" on every take; the hook still says
+"still ride". "Tap Create Profile" was heard as "TAC create profile" and
+became "Save it with Create Profile". The capture asserts that the existing
+profile lists no positions, that exactly one position is ticked, and that
+Create Profile POSTs `/compliance/config/profiles` with exactly
+`{name: "Life Members (Non-Operational)", description: null,
+membership_types: ["life"], role_ids: ["p-nonop"],
+required_requirement_ids: ["r-bbp"], optional_requirement_ids: [],
+compliant_threshold_override: null, at_risk_threshold_override: null,
+admin_hours_requirements: [], event_count_requirements: [], priority: 20}`;
+no other write is made and no GET is left unmocked. The new card is read back
+from the config, listed first because the API returns profiles in grading
+order. **Priority** is changed by selecting the 0 and typing over it:
+emptying the box first leaves a 0 the controlled input keeps, showing "020"
+(the value still saves as 20). The box was fixed after filming and now
+stays empty when cleared. All names are invented. Narration runs about
+50 seconds; the short runs 55 with the end card.]**
+
+---
+
+## SHORT 8GE: Every NFC Tag in One List
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "NFC Tag Register"
+(2026-10-25), Inventory)
+**Audience:** Quartermasters
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone on **Inventory Administration → NFC Tag
+Register**: the heading, "Every NFC tag on an item, a storage area or a
+checklist compartment", and the **Tagged** filter.]**
+
+> "A tag on the wrong coat, or one lost in the bay? Open Inventory
+> Administration, then the NFC Tag Register."
+
+**[0:07 — SCREEN: Scroll the register: Air cylinder, spare (Item, tag
+**Cylinder neck …0001**, last tapped yesterday); Bunker coat, size M (**Lost**,
+offering **Mark found**); Cab (Compartment · Engine 1 Daily Check, **Not
+recorded**); Gear room, shelf B (Storage area).]**
+
+> "Every linked tag is listed: on an item, a storage area or a compartment.
+> Each shows what it names and, for item tags, the last time staff tapped
+> it."
+
+**[0:17 — SCREEN: Tick the tags ending 0001 and 0006; the **2 selected**
+bar appears above the list; tap its **Mark lost**. Toast "2 tags marked
+lost"; both rows now read **Lost** with **Mark found**.]**
+
+> "Tap Mark lost on one tag, or tick several and use the bar above the
+> list."
+
+**[0:24 — SCREEN: **Move** on the tag ending 0002 opens **Move tag …0002**:
+"Now on Bunker coat, size L", the size L coat marked (current), and the size
+M and XL coats. Choose **Bunker coat, size XL** and tap **Move tag**. Toast
+"Tag …0002 moved to Bunker coat, size XL".]**
+
+> "Move puts a tag on another target of the same kind, like another coat."
+
+**[0:30 — SCREEN: **Unlink** on the lost coat's tag: **Unlink this NFC
+tag?**, "The tag itself is not erased, and can be linked again elsewhere."
+Tap **Unlink tag**; toast "Tag unlinked".]**
+
+> "Unlink asks you first. The tag isn't erased, so it can be linked again
+> elsewhere."
+
+**[0:39 — SCREEN: **Status** → **Lost**; two tags remain. Tap **CSV**; toast
+"CSV exported".]**
+
+> "Filter to lost tags, then tap CSV to download the filtered list."
+
+**[0:44 — SCREEN: Back at the heading.]**
+
+> "Checklist managers can open the register too, but see only compartment
+> tags."
+
+**Production:** new footage, as a quartermaster holding `inventory.manage`,
+with NFC tag tracking on. The page is `InventoryNfcRegisterPage.tsx` at
+`/inventory/admin/nfc/tags` (route open to `inventory.manage` or
+`inventory.check_manage`), fed by `GET /inventory/nfc-tags`
+(`InventoryNfcRegisterService.list_tags`, ordered by what the tag names; last
+tapped only for item tags). Mark lost/found in the bar is `POST
+/inventory/nfc-tags/bulk-status` with `{tag_ids, status}`; a row's own Mark
+lost goes through the same call. Move is `MoveNfcTagDialog.tsx`, searching
+`GET /nfc-tags/move-targets?kind=` the tag's own kind and posting `POST
+/nfc-tags/{id}/move` with one target id; Unlink is `DELETE /nfc-tags/{id}`
+after `useConfirm`; CSV is `GET /nfc-tags/export` with the page's filters
+(written with `SafeCsvWriter`). The checklist manager's limit is
+`_register_kinds` in `inventory_nfc.py` and the page's `seesEveryKind`. Not
+covered here: linking tags, Tag Items in Bulk, relabelling, the search box and
+the audit log entries.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8ge-nfc-tag-register`). Filmed
+as planned on a phone. The capture asserts that ticking the tags ending 0001
+and 0006 and the bar's **Mark lost** sends exactly `{"tag_ids":
+["tag-cylinder", "tag-monitor"], "status": "lost"}` to `bulk-status`; that
+the move dialog searches `kind=item` only, shows the current coat disabled,
+and **Move tag** POSTs `{"item_id": "item-coat-xl"}` to
+`/inventory/nfc-tags/tag-coat-l/move`; that **Unlink tag** DELETEs
+`tag-coat-m`; and that **CSV** after **Status → Lost** requests the export
+with `status=lost` and nothing else. Those three writes are the only ones
+made, and no GET is left unmocked. The row's own **Mark lost** is pointed to
+in narration but the bar is what is pressed. The checklist manager's view is
+narrated over the heading, not staged. The handbook's dated section calls the
+export button **Download**; on screen it reads **CSV** (as the later "The NFC
+Tag Register" section says), so the narration says CSV; the handbook was
+corrected after filming. On a phone the tag cell parted the "…" from its
+digits; that was fixed after filming too. Tags show only the
+four-character preview the API returns, an invented 0001–0006; all items,
+serials and names are invented. Narration runs about 49 seconds; the short
+runs 54 with the end card.]**
+
+## SHORT 8GF: Declined the Meeting? A Reminder to Ask
+
+**Length:** 56 seconds
+**Extracted From:** Standalone (the handbook's "A reminder when you declined
+a meeting and have not asked" (2026-11-30), Events & Meetings)
+**Audience:** Members whose business meetings count toward meeting
+attendance
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone on the Monthly Business Meeting's page. The card:
+"This meeting counts toward your meeting attendance. Can't make it? Ask to be
+excused.", **Ask by** the meeting's start, "You have used 1 of 3 waivers for
+<year> (2 left)." and **Request to be excused**. Below, **Your RSVP**: **Not
+Going**.]**
+
+> "You said Not going to a business meeting that counts, and you haven't
+> asked to be excused."
+
+**[0:07 — SCREEN: **Notifications**, **My Notifications**. Tap the notice
+**You declined "Monthly Business Meeting" — ask to be excused by <day>** to
+open it.]**
+
+> "A day before requests close, a reminder arrives in the app, or within 15
+> minutes of a later decline."
+
+**[0:15 — SCREEN: The email with the same subject: **Waiver Reminder**, the
+meeting and its date, "Requests for this business meeting close <deadline>.
+After that it counts as missed.", "You have used 1 of 3 waivers (2 left).",
+and the **Ask to Be Excused** button, tapped.]**
+
+> "And by email, headed Waiver Reminder, with the deadline and an Ask to Be
+> Excused button."
+
+**[0:23 — SCREEN: The meeting's page. Tap **Request to be excused**; the
+**Ask to be excused** dialog says when requests close and shows the waivers
+left. **Reason category**: Work.]**
+
+> "The button opens the meeting's page. Tap Request to be excused, and pick a
+> reason category."
+
+**[0:29 — SCREEN: **Explanation**: "Covering a night shift at my day job that
+evening." Tap **Send request**: "Request sent", and the card reads "You asked
+to be excused from this meeting on … It is waiting for a decision." with
+**Withdraw request**.]**
+
+> "Type a short explanation, and tap Send request. Now it waits for a
+> decision."
+
+**[0:36 — SCREEN: **Your RSVP** still **Not Going**; the card still waiting
+for a decision.]**
+
+> "The reminder comes once per meeting. Changing your answer, checking in, or
+> being excused by the Secretary stops it."
+
+**[0:44 — SCREEN: **My Account → Notifications** (`/account?tab=notifications`),
+**Emails you can turn off**: **Event reminders**, whose list ends "A reminder
+to ask to be excused from a business meeting you said you cannot attend,
+before the deadline to ask", switched on.]**
+
+> "It's an Event reminders email, which you can turn off under My Account,
+> Notifications. The reminder in the app stays."
+
+**Production:** new footage, as a member with no management permission; the
+business-meeting twin of 8FB. The reminder is the decline-reminder sweep's
+own (`AttendanceWaiverDeclineReminders._remind` in
+`backend/app/services/attendance_waiver_decline_reminders.py`, every 15
+minutes, `MEETING_SPEC`), rendered with the backend's code by the short's
+`decline_reminder.py`. The email kind is `MEETING_SPEC.decline_reminder_email_kind`,
+**Event reminders**. The request is `POST /meetings/waiver-requests` from
+`AttendanceWaiverRequestDialog` on the meeting's page; meeting requests take
+no documents. Every date shown has a two-digit day.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gf-declined-meeting-reminder`).
+`decline_reminder.py` runs `_remind` with the meeting workflow twice against
+stand-ins for its reads (the member, the department, the engine's
+eligibility answer): 25 hours before the deadline it sends nothing, and
+inside the last 24 hours it writes the in-app row and sends the email; the
+capture asserts both, the **Event reminders** kind (whose list names this
+reminder), the subject, every sentence, and the button's link to the
+meeting's page on the `.invalid` decoy origin. The inbox shows that row as
+written. The email's button is tapped but does not navigate; the next shot
+opens the page it links to. The capture asserts that **Send request** POSTs
+exactly `{ event_id, category: "Work", reason }` to
+`/meetings/waiver-requests`, that the dialog has no file field, and that it
+is the only write; the Event reminders switch is shown, not changed (8FB
+shows a switch being saved). Narrated stop conditions (a changed answer, a
+check-in, the Secretary's excuse) are not staged, nor are the late-decline
+reminder, a leave that covers the meeting, or the reschedule caveat
+(MM7-10). Narration runs about 44 seconds; the short runs 56 with the end
+card.]**
+
+---
+
+## SHORT 8GG: When Nobody Decides a Meeting Waiver
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Meeting waiver requests nobody
+decides close after seven days" (2026-11-13), Events & Meetings)
+**Audience:** Secretaries and officers who decide members' requests to be
+excused from a business meeting, and the members who make them
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone, on **Governance → Waiver Requests**
+(**Attendance waiver requests**, "Members asking to be excused from a business
+meeting"): under **Waiting for a decision (1)**, Casey Lindqvist's request for
+Monthly Business Meeting · the date · Work, "Asked …", and "Closes undecided
+on Wednesday, December 23, 2026 at 12:00 AM" above **Pending**.]**
+
+> "A member asks to be excused from a business meeting, and nobody gets to
+> it. On Waiver Requests, each pending request shows when it closes
+> undecided."
+
+**[0:09 — SCREEN: Tap the request: "Casey Lindqvist asks to be excused",
+**Pending**, with **If nobody decides** and the same "Closes undecided on …"
+among the meeting, date, asked, category and reason.]**
+
+> "Its page gives the same time under If nobody decides: the end of the
+> seventh day after the meeting, in your department's time zone."
+
+**[0:19 — SCREEN: Signed in as Casey, the meeting's page: the card "You asked
+to be excused from this meeting on … It is waiting for a decision." with
+**Withdraw request**.]**
+
+> "On the meeting's page, the member sees it waiting for a decision, and can
+> still withdraw it."
+
+**[0:25 — SCREEN: Casey's inbox after it closed: "Waiver request closed —
+Monthly Business Meeting", received 12:35 AM, the one sentence and **View
+Request**.]**
+
+> "If nobody approves or denies it by then, it closes. The member is told in
+> the app and by email, and the meeting counts as missed."
+
+**[0:36 — SCREEN: The Secretary's **Waiver Requests** again: **Waiting for a
+decision (0)**, "Nothing is waiting for you.", and the request under
+**Decided and closed** marked **Expired**.]**
+
+> "On your list, it moves to Decided and closed, marked Expired."
+
+**[0:41 — SCREEN: Tap it: **Expired**, no **If nobody decides**, no **Ask for
+more information** or **Decide**; its **History** ends "Expired undecided".]**
+
+> "Nobody can decide it now, and nothing is written to the minutes' roll call.
+> Only an approval does that."
+
+**Production:** new footage, no writes. `expires_at` is `expires_at_for` in
+`backend/app/services/attendance_waiver_service.py`, worded by
+`closesUndecidedText` (`frontend/src/utils/attendanceWaivers.ts`); the
+closing is `AttendanceWaiverExpiry` in
+`backend/app/services/attendance_waiver_expiry.py`, run hourly for both
+workflows. Only an approval reaches the minutes (`grant_meeting_waiver`).
+The training version is SHORT 8ER.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gg-meeting-waiver-closes`).
+Nothing is written, and the capture asserts that no request other than a GET
+reaches the API and that no GET is left unmocked. The meeting is five days
+before the capture's morning; the closing time is the department's midnight
+that ends its seventh day after, shown as "… at 12:00 AM" on the eighth, and
+the capture asserts that exact text on the queue row and the request's page.
+The Secretary is a decider by position (`attention` says `decides`), with
+only `events.view`. The member's meeting card words no closing time — a
+meeting has no list like My Training's, where 8ER shows it — and the capture
+asserts it shows none; the narration says only that it waits. The email is
+not a mock-up: `closed.py` renders it with the backend's own `expiry_notice`
+and `send_waiver_email` under the meeting workflow (the button to the
+meeting's page), with the `.invalid` decoy origin as the link; the capture
+asserts its subject, its one sentence, that the in-app notice carries the
+same words, and that it names no category or reason. While filming, that
+sentence said "the session counts as missed" for a meeting, because
+`expiry_notice` worded both workflows alike; it now uses each workflow's own
+noun ("the business meeting counts as missed"), and the short was re-rendered
+with the corrected email. After the
+closing, the mocks answer as the sweep leaves the request: **Expired**, no
+`expires_at`, every action off, and an "Expired undecided" log entry with no
+actor. The handbook's reminder lists (two days before and on the last day)
+are not filmed. Narration runs about 48 seconds; the short runs 51 with the
+end card.]**
+
+---
+
+## SHORT 8GH: The Department's Default Voter Rules
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Voter Eligibility"
+(2026-10-29), Election Settings, Elections)
+**Audience:** Election secretaries and officers who hold elections.manage and
+set who may vote in the department's elections
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone, on **Election Settings** (Elections →
+**Settings**), opened at **Proxy Voting**; tap **Voter Eligibility** in the
+section strip.]**
+
+> "Every new election starts from the department's own voter rules. Open
+> Election Settings and tap Voter Eligibility."
+
+**[0:07 — SCREEN: The section's head: "The department's default rules for who
+may vote. They are copied onto each election when it is created, where they
+can still be changed until voting opens. Changing them here does not change
+an election that already exists." Below it, the four kinds of vote, with
+**Regular business meeting** chosen.]**
+
+> "Each new election copies these rules when it is created, and can change
+> its own copy until voting opens."
+
+**[0:14 — SCREEN: Under **Rules by member type**, **Probationary members**:
+**Waiting period** set to **Wait a number of months**; **Months** starts at
+**12**, **Counted from** **Joining the department**; the months are changed
+to **6**.]**
+
+> "Give probationary members a waiting period. Choose Wait a number of months,
+> and make it six."
+
+**[0:20 — SCREEN: The changed row, then the top of the page, where the pill
+under the title reads **All changes saved**.]**
+
+> "There is no Save button. Each change saves as you make it, and the top of
+> the page says All changes saved."
+
+**[0:27 — SCREEN: Tap **Annual meeting**: **Use different rules at the annual
+meeting**, off, and "The annual meeting uses the regular business meeting
+rules."]**
+
+> "Tap Annual meeting. Until it is given rules of its own, the annual meeting
+> uses these regular ones."
+
+**[0:36 — SCREEN: A draft election created before the change, the 2027
+Officer Election, at its **Eligibility** section: "Copied from the
+department's defaults in Election Settings when this election was created.
+They can be changed until voting opens.", **Kind of vote** **Regular business
+meeting**, and **Probationary members** still at **No waiting period**.]**
+
+> "An election that already exists keeps its own copy. Here, probationary
+> members still have no waiting period."
+
+**Production:** new footage (`ElectionsSettingsPage` in
+`frontend/src/pages/`, `/elections/settings?tab=eligibility`, shown to
+**elections.manage**; the set is `EligibilityDefaultsEditor` with
+`TypeRulesEditor`). A change is written through `useSettingsAutosave`'s
+debounced save as `PATCH /elections/settings` with the whole settings object;
+`update_election_settings` (`backend/app/api/v1/endpoints/elections.py`)
+writes only `organizations.settings`. A new election copies
+`_defaults_for_kind` (`backend/app/services/election_defaults.py`) for its
+kind of vote, and `update_election` refuses its rules once voting opens. How
+an election changes its own copy, row by row, is SHORT 8EB. **Require voters
+to be checked in as present**, **Who can vote on a new item** and **Who votes
+for each position** are not shown.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gh-default-voter-rules`). The
+department's defaults let every member type vote but honorary, junior and
+prospective members, with no waits or attendance rules, and the existing
+draft election holds the same rules as its copy. Choosing **Wait a number of
+months** writes once with 12 months, and typing 6 writes again once the
+typing stops; the capture asserts there are no other writes, that each
+`PATCH /elections/settings` carries the settings exactly as loaded with only
+the regular set's probationary row changed, and that the last carries a
+six-month wait counted from joining. The pill joining the header shifts the
+page, so the row is brought back into view before the camera goes up to the
+pill. The election is opened off camera, so its page load is not seen; its
+roster is empty, and no GET is left unmocked. Narration runs about 44
+seconds; the short runs 49 with the end card.]**
+
+---
+
+## SHORT 8GI: An Applicant of Your Own
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Case Managers and
+Interviewers" (2026-10-31), Prospective Members)
+**Audience:** Board members, trustees and other members asked to look after
+or interview an applicant, and the membership coordinators who assign them
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone, the coordinator on the recruitment pipeline. Tap
+Owen Marsh; in his drawer, **Assigned** reads "Nobody is assigned to this
+applicant." Choose Dana Whitfield under **Member**, **As** Case manager, and
+tap **Assign**: the toast "Dana Whitfield assigned as case manager", and
+Dana listed with the **Case manager** badge.]**
+
+> "An officer opens an applicant and, under Assigned, makes a member their
+> case manager. That assignment is all the member needs."
+
+**[0:10 — SCREEN: Dana's phone. She holds no recruitment permission. Tap
+**More**; the menu offers **My Applicants** below Documents. Tap it.]**
+
+> "With no recruitment permission, the member now finds My Applicants in
+> their menu."
+
+**[0:16 — SCREEN: **My Applicants**, "Applicants you are assigned to as case
+manager or interviewer.": Owen Marsh on Background Check with **Case
+manager**, Nadia Ferris on Board Interview with **Interviewer**, each with
+**Open** and **Interview**.]**
+
+> "It lists each applicant they're assigned to, with their role: case
+> manager, or interviewer."
+
+**[0:22 — SCREEN: **Open** on Owen: his drawer, with **Edit** on his contact
+details and **Upload** under Documents; along the bottom, notes, Interview,
+Back, Withdraw, Skip and **Advance**.]**
+
+> "A case manager works the applicant: documents, checklists, and the buttons
+> to advance, skip, or move back."
+
+**[0:29 — SCREEN: The same row has no Hold and no Reject (the coordinator's
+had both), and **Assigned** lists Dana with no Member or As picker and no
+**Assign**.]**
+
+> "There's no Hold or Reject, and no way to assign anyone. Those stay with the
+> officers."
+
+**[0:35 — SCREEN: Tap the Withdraw button: "Withdraw this application? It
+leaves the pipeline and moves to the Withdrawn tab, where you can reactivate
+it." Tap **Confirm Withdraw**: the toast "Owen's application withdrawn", and
+**Application Withdrawn** at the top of the drawer.]**
+
+> "They can withdraw an application. Tap the Withdraw button, then Confirm
+> Withdraw."
+
+**[0:42 — SCREEN: Back on My Applicants, tap **Interview** on Nadia Ferris:
+"Interview: Nadia Ferris", **Interview Records (0)**. Tap **New
+Interview**: **Submit Interview Feedback**, with **Your Role / Title**
+already reading Trustee.]**
+
+> "An interviewer opens the Interview page and logs their own interview,
+> without seeing anyone else's."
+
+**Production:** new footage. The menu entry is `useHasAssignedApplicants`
+(`GET /prospective-members/my-applicants`, no permission needed); the page is
+`MyApplicantsPage`. What each member may do with an applicant is
+`ProspectAccess` (`backend/app/services/prospect_access.py`), served as
+`GET /prospects/{id}/my-access`: a case manager `can_work` but not
+`can_manage`, an interviewer neither, and both `can_log_interview`. The
+drawer's action row (`ApplicantActionPanels`) and the Assigned section's
+picker follow it; `set_prospect_status` refuses a case manager any status
+but `withdrawn`, and assigning needs `prospective_members.manage`.
+`list_interviews` shows an interviewer who is nothing more only their own.
+SHORT 8EH covers a case manager's documents.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gi-my-applicants`). The
+coordinator is the fixture user with `prospective_members.manage` and
+`view_all`; Dana Whitfield, a trustee, holds only `events.view`,
+`training.view` and `documents.view`. The `my-access` answers are not
+copied: `access.py` builds all three with the backend's own `ProspectAccess`
+and `interviewer_title` (which is where "Trustee" in the interview form comes
+from). The capture asserts the two writes and nothing else: `POST
+/prospects/{id}/assignments` with `{user_id, role: "case_manager"}`, and
+`POST /prospects/{id}/status` with exactly `{status: "withdrawn"}`. It also
+asserts that Hold, Reject, Convert and Assign are absent from Dana's drawer
+while Interview, Back, Withdraw, Skip and Advance are there, and leaves no GET
+unmocked. On a phone the row's buttons are icons (`action-label` is hidden
+below 480px), so Advance is the only one labelled on screen; the coordinator's
+row at 0:00 shows the Hold and Reject icons the case manager's lacks. The
+handbook's "checklists" is not filmed: Owen's stage is not a Checklist stage.
+When this was filmed, **Confirm Withdraw** also refreshed the pipeline's list
+and its Withdrawn tab, which a member with no `view` or `manage` is refused;
+the mocks answered 403 as the backend does, and nothing on screen changed. Three
+fixes were made after filming, none of them visible here: the store no longer
+asks for the list without one of those permissions, the Interview page's back
+arrow takes such a member to My Applicants instead of the pipeline they cannot
+open, and "Your Role / Title" is now the field's label. The planned "Tap Withdraw" was
+heard as "tack with draw" in the full render; the line now names the button,
+and every take scores 1.00, though the full render still hears "tack the
+Withdraw button". Narration runs about 40 seconds; the short runs 53 with the end card.]**
+
+---
+
+## SHORT 8GJ: Prep Work Before Check-In Opens
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Timing work you do before
+check-in opens", under "Pre-Shift Work and Importing Shift History"
+(2026-10-11), Scheduling)
+**Audience:** Members who check the apparatus before an early shift, and the
+shift officers who approve their time
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A member's phone at 3:10 PM, on the check-in page for
+Engine 1 after scanning it: **Shift Check-In**, Engine 1, tomorrow, 4:00 AM -
+4:00 PM. **Check In** is disabled, with "This shift has not started yet.
+Check-in opens 2 hours before the shift starts." beneath it, then **Doing
+pre-shift work?**.]**
+
+> "Checking the engine the afternoon before an early shift? Scan the vehicle.
+> Check-in opens two hours before the shift, so it's still closed."
+
+**[0:08 — SCREEN: Tap **Doing pre-shift work?**: "Which shift is this work
+for?" lists Engine 1 (tomorrow, 4:00 AM, Driver/Operator), already chosen,
+and Ladder 2 (the day after, 6:00 AM, Firefighter), with **Cancel** and
+**Start pre-shift work**.]**
+
+> "Tap Doing pre-shift work. It lists your shifts in the next two days, this
+> vehicle's first."
+
+**[0:14 — SCREEN: Tap **Start pre-shift work**: the toast "Pre-shift work
+started. Scan the vehicle again when you finish.", and the **Pre-Shift Work**
+card: "Pre-shift work in progress. For Engine 1 on Mon, Dec 21 at 4:00 AM.
+Started 3:10 PM."]**
+
+> "Pick the shift the work is for, and tap Start pre-shift work."
+
+**[0:20 — SCREEN: At 4:00 PM the vehicle is scanned again and the page opens
+on the running session. Type "Checked the SCBA bottles and the pump panel"
+under **What did you do? (optional)** and tap **End pre-shift work**: the
+toast "Pre-shift work recorded (50m). An officer will review it.", and the
+check-in page is back, Check In still closed.]**
+
+> "When you're done, scan the vehicle again, say what you did, and tap End
+> pre-shift work."
+
+**[0:26 — SCREEN: The shift officer's phone that evening, on Scheduling
+Administration's Shift Close-Out. Under **Pre-shift time awaiting review**:
+Jordan Pike, for Engine 1, 3:10 PM → 4:00 PM, 50m, **Awaiting review**, the
+note, **Minutes to credit** 50, **Reject** and **Approve**.]**
+
+> "Nothing counts yet. An officer finds it on Shift Close-Out, under Pre-shift
+> time awaiting review."
+
+**[0:35 — SCREEN: Tap **Approve**: the toast "Pre-shift time approved", and
+the session leaves the queue.]**
+
+> "They approve it, or change the minutes first. Approved time adds hours,
+> never an extra shift."
+
+**Production:** new footage. The member's side is `ShiftCheckInPage` with
+`PreShiftWorkOffer` and `ActivePreShiftWorkCard`; the officer's is
+`PreShiftWorkQueueSection` on `SchedulingCloseoutPage`, rendering
+`PreShiftWorkReviewList`, which the close-out wizard and the shift panel also
+use. The backend is `PreShiftWorkService`
+(`backend/app/services/pre_shift_work_service.py`): `eligible_shifts` offers
+the member's rostered shifts starting within `PRE_WORK_LOOKAHEAD_HOURS` (48)
+whose check-in is still closed, the scanned vehicle's first; `end` refuses a
+session past 24 hours; `review` lets `scheduling.manage` or the shift's
+officer decide, but not a shift officer their own time. Hours readers take
+approved minutes from `approved_pre_work_minutes`, beside `ShiftAttendance`
+rather than in it, so no shift is added. Turned off with **Allow pre-shift
+work** in Shift Settings.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gj-pre-shift-work`). Jordan
+Pike holds only `scheduling.view`; the officer is the fixture user, with
+`scheduling.manage`, and is also the shift's officer. The line under Check In
+and the offer are not copied: `window.py` runs the backend's
+`SchedulingService._checkin_window_error` and
+`PreShiftWorkService._shift_ineligible_reason` for both shifts at the filmed
+offsets, and the capture fails unless check-in is closed and both shifts may
+take pre-shift work. The capture asserts the three writes and nothing else:
+`POST /scheduling/pre-shift-work` with `{shift_id, apparatus_id}`, `POST
+/pre-shift-work/{id}/end` with `{note}`, and `POST /pre-shift-work/{id}/review`
+with exactly `{decision: "approve", approved_minutes: 50}`; `window.py` then
+parses each with the request schema its endpoint declares. No GET is left
+unmocked. The second scan is shown as the page reopening on the running
+session (the browser's clock moved to 4:00 PM off camera). Approving is shown
+from the department-wide queue only; the close-out wizard and the shift panel
+show the same list. The handbook's step 2 read as if the page asked the
+question and listed the shifts at once; on screen **Doing pre-shift work?** is a
+button, and the list ("Which shift is this work for?") opens when it is
+tapped. The handbook was corrected after filming, along with its "an officer
+cannot approve their own time", which holds only for a shift officer without
+`scheduling.manage`. The transcriber hears "End pre-shift work" as "and pre-shift work"
+(0.94 after six takes). Narration runs about 40 seconds; the short runs 45 with
+the end card.]**
+
+---
+
+## SHORT 8GK: Reading an Applicant's Follow-up Answers
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (the handbook's "Reading the answers"
+(2026-10-29), with "Reminders" just above it, Prospective Members)
+**Audience:** Membership coordinators and the officers who interview
+applicants
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone, the coordinator on the recruitment pipeline. Tap
+Rosa Delgado; in her drawer, **Follow-up Forms** lists Applicant Details
+Confirmation, "Stage: Confirm Your Details", **Submitted**, with when it was
+last sent and when it was submitted.]**
+
+> "Open an applicant, and Follow-up Forms shows each form sent and where it
+> stands. This one is submitted."
+
+**[0:05 — SCREEN: Below it, Gear Sizing, "Stage: Gear Sizing", **Sent**:
+**Last sent**, **Reminders** "2 of 3, last" and the date, and **Resend**.]**
+
+> "This one is still out. Two of its three reminders have gone, each a week
+> after the last contact."
+
+**[0:11 — SCREEN: Tap the drawer's Interview button: "Interview: Rosa
+Delgado". Scroll to the **Follow-up Forms** panel: Applicant Details
+Confirmation, "Stage: Confirm Your Details · Submitted" and the date. Gear
+Sizing is not listed.]**
+
+> "To read the answers, tap Interview. The Follow-up Forms panel lists each
+> submitted form, its stage, and when it came in."
+
+**[0:21 — SCREEN: The answers in the form's order: First name, Last name,
+Email, Mobile phone, then "Which station is closest to you?" reading
+"Station 2, Ridge Road" and "When can you usually respond?" reading
+"Nights, Weekends".]**
+
+> "The answers follow the form's order. A choice shows its label, not a stored
+> code."
+
+**[0:26 — SCREEN: "Any medical condition the department should know about?"
+with the **Sensitive** badge, its answer reading "Withheld: you do not have
+permission to view sensitive answers".]**
+
+> "A question marked sensitive is withheld unless you may view sensitive
+> answers, so it is never mistaken for a blank."
+
+**[0:31 — SCREEN: "Anything else the interview panel should know?" reading
+"(no answer)", then **Signature** reading "Signed".]**
+
+> "A question left blank reads no answer. And a signature simply reads
+> Signed."
+
+**Production:** new footage. The drawer section is `FollowUpFormsSection`
+(`GET /prospects/{id}/follow-up-forms`); **Reminders** shows only while the
+form is unsubmitted and `reminder_count` is above nought, out of
+`FOLLOW_UP_MAX_REMINDERS` (3, `MAX_REMINDERS` in
+`follow_up_form_service.py`). The panel is `FollowUpAnswersPanel` on
+`InterviewPage`, which lists only submitted requests and reads each through
+`GET /prospects/{id}/interview/follow-up-forms/{request_id}/answers`. The
+answer text is the backend's `display_answer` (option labels, "Signed" for a
+signature); the withholding is `_follow_up_answers` in
+`membership_pipeline.py`, which reveals a sensitive answer only to a holder of
+`sensitive_answers.view` or, on this route, an assigned interviewer. No seeded
+position holds `sensitive_answers.view`. SHORT 8GI covers interviewers and
+case managers; guide `04-chief-16-follow-up` covers setting up the stage.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gk-follow-up-answers`). The
+coordinator holds exactly the seeded Membership Coordinator position's grants
+(`prospective_members.manage` and `view_all`, no `sensitive_answers.view`).
+The answers are not copied: `answers.py` feeds the form's fields (in reverse,
+so the backend's own sort orders them) and the stored values, HTML-escaped,
+choices by value and the signature as image data, through the backend's
+`_follow_up_answers` and `FollowUpFormService.submitted_answers` with a
+stand-in session, for that position and no interviewer assignment; the capture
+asserts the result before filming it. Nothing on screen writes, and the
+capture asserts that no write was sent and no GET was left unmocked. On a phone
+the drawer's Interview button is an icon (its label is hidden below 480px),
+titled "Open interview view". The handbook's election package option is not
+filmed. Narration runs about 38 seconds, every take scoring 1.00; the short
+runs 43 with the end card.]**
