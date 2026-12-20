@@ -652,6 +652,8 @@ YouTube link; an empty one is still to upload.
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Membership Management
 - `07-secretary-06-documents.mp4`: Document Management
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Documents, Forms & Communications
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Sensitive fields _(2026-10-26)_
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Embedding a form on your website _(2026-10-25)_
 - `07-secretary-07-elections.mp4`: Elections, Messages and the Public Portal
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Public Portal Configuration
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Department Messages
@@ -718,6 +720,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › What "anonymous" means here
 - `8as-label-room-vertical.mp4`: Label a Whole Storeroom in One Go
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Choosing which items to label
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Before you print _(2026-10-27)_
   - Placed in [Module-Label-Printing.md](../wiki/Module-Label-Printing.md) › Printing labels
 - `8at-close-out-vertical.mp4`: Applicants Move When You Close the Event Out
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Stage Types
@@ -1024,6 +1027,7 @@ YouTube link; an empty one is still to upload.
 - `8eq-who-tapped-a-card-vertical.mp4`: Who Tapped a Card
   - Placed in [Member-ID-Cards.md](../wiki/Member-ID-Cards.md) › Where cards were tapped _(2026-10-24)_
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Seeing who tapped a card _(2026-10-24)_
+  - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Card Readers: Seeing Where Cards Were Tapped _(2026-10-25)_
 - `8er-undecided-requests-close-vertical.mp4`: When Nobody Decides a Waiver
   - Placed in [02-training.md](../docs/training/02-training.md) › Requests nobody decides close after seven days _(2026-11-13)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features

@@ -2302,6 +2302,9 @@ _(2026-10-29)_ The preview now sits directly under the controls instead of a scr
 
 ### Before you print _(2026-10-27)_
 
+<!-- video: 8as-label-room-vertical.mp4 -->
+<!-- /video -->
+
 A web page cannot choose the printer's paper. The printer feeds whatever stock
 its driver's paper size setting names, so a Rollo left on its 4" x 6"
 default prints a 2" x 1" job scaled onto the wrong size. So when you print

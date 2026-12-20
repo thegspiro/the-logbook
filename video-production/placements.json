@@ -625,6 +625,14 @@
     {
       "file": "docs/training/07-documents-forms.md",
       "heading": "# Documents, Forms & Communications"
+    },
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### Sensitive fields _(2026-10-26)_"
+    },
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### Embedding a form on your website _(2026-10-25)_"
     }
   ],
   "07-secretary-07-elections": [
@@ -1908,6 +1916,10 @@
     {
       "file": "docs/training/05-inventory.md",
       "heading": "### Choosing which items to label"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Before you print _(2026-10-27)_"
     }
   ],
   "8at-close-out": [
@@ -3074,6 +3086,10 @@
     {
       "file": "wiki/Member-ID-Cards.md",
       "heading": "## Where cards were tapped _(2026-10-24)_"
+    },
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Card Readers: Seeing Where Cards Were Tapped _(2026-10-25)_"
     }
   ],
   "8er-undecided-requests-close": [
