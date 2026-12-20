@@ -1933,8 +1933,8 @@ drill and a four-hour drill count the same.
    disappears: this type does not read it. (**Required Hours** shows only on an
    **Hours** requirement.)
 3. Enter **Sessions to Attend (%)**, from 1 to 100. It is required; the form
-   refuses to save without it ("Attendance percentage must be set for a session
-   attendance requirement").
+   refuses to save without it ("Enter the share of linked sessions to
+   attend.").
 4. Set the frequency and who it applies to as for any requirement, and save.
 
 **Linking the sessions it counts.** Only sessions linked to the requirement
@@ -1987,8 +1987,11 @@ period:
   member attended anyway, in which case it counts.
 - The member needs the percentage of the sessions charged to them, rounded up:
   60% of 5 sessions is 3, 60% of 4 is 3.
-- With no linked session held yet in the period, or every one excused, the
-  requirement reads met.
+- With no linked session held yet in the period, the requirement is not
+  graded: the member's card reads **No sessions held yet** and "Not graded
+  until a session is held".
+- With every session excused, it counts as met but reads **Excused for the
+  whole period** rather than met, on the card and in the Compliance Matrix.
 
 The Compliance Matrix describes the requirement as, for example, "60% of
 sessions", and counts a member's progress in sessions.
