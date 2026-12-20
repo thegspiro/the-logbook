@@ -8,7 +8,7 @@ keep credit for years of service from day one.
 **Who can use it:** anyone with the `scheduling.manage` permission.
 
 **Where:** **Scheduling → Administration → Shift History Import**, under
-"After the shift" (`/scheduling/admin/history-import`).
+the **Close-Out & History** tab (`/scheduling/admin/history-import`).
 
 > **Nothing reaches the schedule until you commit.** An upload becomes a
 > _draft_. You can review it over several sittings, and every decision is saved

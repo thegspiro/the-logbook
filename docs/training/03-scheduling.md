@@ -6052,7 +6052,7 @@ Off stops new sessions; running ones can still be ended and reviewed.
 A department moving off another scheduling system can bring its history in
 rather than starting from zero. It needs `scheduling.manage`.
 
-1. Go to **Administration → Scheduling → After the shift → Shift History
+1. Go to **Administration → Scheduling → Close-Out & History → Shift History
    Import** (`/scheduling/admin/history-import`).
 2. Download the CSV template (one row per member per shift), fill it in, choose
    the **time zone** the times were written in (it defaults to the department's)
@@ -6064,11 +6064,14 @@ rather than starting from zero. It needs `scheduling.manage`.
    unexpected error occurred")_.
 3. Open the draft and work through its tabs. Each issue links to the tab that
    settles it: **Members** (map to an existing member, or create a former member
-   as an **archived** former member with no password and no email (they stay off the current roster; the Members list opens on **All Current**, and **Archived** or **All Statuses** still show them) — a bulk create handles names
+   as an **archived** former member with no password, who is sent no email;
+   the record keeps the file's email address when it has one. They stay off the current roster; the Members list opens on **All Current**, and **Archived** or **All Statuses** still show them. A bulk create handles names
    nobody matches), **Units** (your own apparatus, another agency's unit, or add
    a new outside unit — names must match exactly, so `A106` is not `A106E`),
-   **Positions**, **Shifts** (the shifts the import proposes, each with a
-   confidence score), joined entries and duplicates, and **Rows** (edit, revert
+   **Positions**, **Shifts** (the shifts the import proposes; a member's entry
+   joined to a shift on anything short of a full match shows its score, such
+   as **85% match**, with **Same shift** and **Keep separate**), joined entries
+   and duplicates, and **Rows** (edit, revert
    or exclude any row).
    _Added 2026-11-10, date added 2026-11-21._ A row flagged for **overlapping
    times** shows its date, start and end as boxes right in the **Date** and
@@ -6080,7 +6083,9 @@ rather than starting from zero. It needs `scheduling.manage`.
    the file's value. Only the fields your column mapping reads are offered (a
    file with a date column but no time columns gets the date alone). An
    excluded row keeps its plain text.
-4. Choose **Commit**. The dialog says plainly that a commit **cannot be undone**.
+4. Choose **Commit import**. The dialog says plainly that the commit **cannot
+   be undone as a batch**; each shift it adds is corrected one at a time like
+   any other.
    The exception _(2026-11-19)_: batches sent here by a **Historical Data
    Import** can be undone together from that import's page, with **Undo this
    step** under its shift hours step. See
