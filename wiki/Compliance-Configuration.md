@@ -237,6 +237,7 @@ department.
 | Required Training Requirements         | The requirements that grade this group — **only these**                                                                                                                                                                                                                |
 | Optional Requirements                  | Listed on the member's training page, marked Optional; never graded, reminded or counted                                                                                                                                                                               |
 | Required Admin Hours                   | Approved [Admin Hours](Module-Admin-Hours) per category and period (annual, biannual or quarterly)                                                                                                                                                                     |
+| Required Event Attendance              | Check-ins at events of chosen types or categories per period, for example 3 community outreach events a year. See below _(2026-12-19)_                                                                                                                                 |
 | Active                                 | Inactive profiles are skipped                                                                                                                                                                                                                                          |
 
 ### How a member's profile is chosen
@@ -263,6 +264,31 @@ profile with matching rules of their own that ignored the **junior** option,
 so a junior member graded under a Junior profile could take the admin-hours
 targets of the profile matching their stored membership type (often
 Probationary) — one member under two profiles.
+
+**Required Event Attendance** _(owner decisions 2026-12-19)_. Each entry
+names the event types and custom categories that count, how many events a
+member must attend, and the period: per year, half year, quarter or month,
+starting on the month and day the department picks (a fiscal year starting
+July 1, say). A member's validated check-in counts: checked in, or an
+officer's recorded check-in, at an event that was not cancelled and started
+inside the period on the department's calendar. Time on an outreach signup
+sheet counts through the event it staffs. For a member who joins during a
+period the department picks per entry: no reduction, a share scaled by the
+time left (half the year left owes half, rounded up), or one fixed
+percentage. The targets come from the same profile as admin hours do, and
+they are shown on the member's profile with the events that counted; they
+do not change the training compliance percentage.
+
+**Quarterly reminders** are off unless an entry's **Email quarterly
+reminders** box is ticked. Then, in the first week of each quarter of the
+entry's year (quarters start on its start month and day), each member who
+owes it and has not met it yet gets one email listing their count, what is
+left, when the period ends and the events that counted. A member who has
+met it, or who owes nothing, gets none. The email is the optional **Event
+attendance requirement reminders** kind: on by default, a member can turn it
+off and the department can make it required. Each reminder is sent at most
+once per member and quarter; a failed send is retried the next day while the
+first week lasts, and a box ticked mid-quarter waits for the next quarter.
 
 > **A profile saved with no Required Training Requirements ticked grades its
 > members against nothing**, so every one of them reads N/A and drops out of the

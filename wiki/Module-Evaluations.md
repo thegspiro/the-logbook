@@ -159,6 +159,15 @@ offered, since a published form may already use it. When a scoring rule's
 bands leave values uncovered, the editor says "No rating is suggested for
 values …".
 
+**Event attendance requirements** _(2026-12-19)_. Two sources read the
+requirements a member's compliance profile sets ("3 community outreach events
+a year"): `events.requirements` lists each requirement and period that
+overlaps the review, with the count, the target and whether it was met, and
+`events.requirements_met_pct` is the share of those periods met, leaving out
+one still open and not yet met. The second can carry a scoring rule. Both are
+the standing the member's profile shows; a period is counted whole, so a leave
+does not lower its target.
+
 For each item you can also choose whether it may be N/A, whether a comment is
 optional, required or not offered, whether certain levels need a specific
 example, whether the member answers it in their self-evaluation, and its

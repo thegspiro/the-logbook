@@ -28,7 +28,7 @@ def test_the_contract_covers_exactly_the_reports_the_service_generates():
         name for name in export_spec() if f'"{name}": self._generate_{name}' in source
     )
     assert generated == set(export_spec())
-    assert len(export_spec()) == 14
+    assert len(export_spec()) == 15
 
 
 def test_a_plain_report_takes_its_rows_and_columns_from_the_contract():
@@ -238,3 +238,42 @@ def test_a_malformed_leave_date_reads_not_available():
         )
         == "N/A – no end date"
     )
+
+
+def test_event_requirements_rows_carry_the_period_as_the_page_spells_it():
+    table = build_export_table(
+        "event_requirements",
+        {
+            "summary": {"requirements": 1, "members": 1, "met": 1, "not_met": 0},
+            "entries": [
+                {
+                    "member_name": "Pat Doe",
+                    "requirement_name": "Community outreach",
+                    "period_start": "2026-01-01",
+                    "period_end": "2026-12-31",
+                    "attended_count": 3,
+                    "target": 3,
+                    "status_label": "Met",
+                    "events_text": "School visit; Station tour; Fair booth",
+                }
+            ],
+        },
+    )
+
+    assert _headers(table) == [
+        "Member",
+        "Requirement",
+        "Period",
+        "Attended",
+        "Target",
+        "Status",
+        "Events that counted",
+    ]
+    assert table.rows[0]["period_text"] == "Jan 1, 2026 – Dec 31, 2026"
+    assert table.kpis == [
+        ("Requirements", "1"),
+        ("Members", "1"),
+        ("Met", "1"),
+        ("Not Met", "0"),
+    ]
+    assert table.contains_member_data

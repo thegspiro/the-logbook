@@ -45,6 +45,14 @@ if TYPE_CHECKING:
     from app.services.membership_tier_service import MembershipTierService
 
 RULES_VERSION = 2
+#: The meeting types a membership tier's own attendance percentage counts.
+#: A tier's benefits carry no meeting-type choice, and counting every type
+#: put board, trustee and committee meetings -- which most members are never
+#: invited to -- in each member's denominator, so a regular member's
+#: percentage fell for meetings they could not attend. Voting attendance is
+#: a bylaw measure of the general membership meeting (owner decision,
+#: 2026-12-19).
+TIER_ATTENDANCE_MEETING_TYPES: tuple[str, ...] = ("business",)
 CLASS_ROW_KEYS = (MemberClass.ADMINISTRATIVE, MemberClass.SOCIAL)
 
 # Regular first because it is the row most departments set; the department's
@@ -237,6 +245,7 @@ def rules_from_v1(
                             benefits.get("voting_attendance_period_months")
                         )
                         or 12,
+                        "meeting_types": list(TIER_ATTENDANCE_MEETING_TYPES),
                     }
                 )
 

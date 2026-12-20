@@ -15,7 +15,12 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { AttendanceRule, ElectionEligibilityRules, TypeRule, VoterRow } from '../../../types/election';
 import { AttendanceRuleMode, WaitCountedFrom } from '../../../constants/enums';
 import { MEETING_TYPE_OPTIONS } from '../../minutes/utils/meetingTypes';
-import { ATTENDANCE_RULE_STARTERS, ELIGIBILITY_BOUNDS, parseBounded } from '../eligibilityRules';
+import {
+  ATTENDANCE_RULE_STARTERS,
+  ELIGIBILITY_BOUNDS,
+  NEW_RULE_MEETING_TYPES,
+  parseBounded,
+} from '../eligibilityRules';
 
 /** Mirrors backend `MAX_TYPE_ATTENDANCE_RULES`. */
 const MAX_ATTENDANCE_RULES = 4;
@@ -394,7 +399,11 @@ export const TypeRulesEditor: React.FC<TypeRulesEditorProps> = ({
                         ...rule,
                         attendance: [
                           ...rule.attendance,
-                          { mode: AttendanceRuleMode.COUNT, ...ATTENDANCE_RULE_STARTERS.count },
+                          {
+                            mode: AttendanceRuleMode.COUNT,
+                            meeting_types: [...NEW_RULE_MEETING_TYPES],
+                            ...ATTENDANCE_RULE_STARTERS.count,
+                          },
                         ],
                       })
                     }

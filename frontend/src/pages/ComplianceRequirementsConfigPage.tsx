@@ -39,11 +39,16 @@ import { emailTemplatesService } from '../services/communicationsServices';
 import MonthlyEmailsSettings from '../components/training/MonthlyEmailsSettings';
 import { DEFAULT_MONTHLY_EMAILS } from '../components/training/monthlyEmailsDefaults';
 import { adminHoursCategoryService } from '../modules/admin-hours/services/api';
+import { eventService } from '../services/eventServices';
+import EventCountRequirementsEditor from '../components/training/EventCountRequirementsEditor';
+import type { EventCategoryOption } from '../components/training/EventCountRequirementsEditor';
+import { describeEventCount, eventCountRequirementProblem } from '../utils/eventCountRequirements';
 import type { AdminHoursCategory } from '../modules/admin-hours/types';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { LeaveMonthRule } from '../constants/enums';
 import type {
   AdminHoursRequirementItem,
+  EventCountRequirementItem,
   ComplianceConfigData,
   ComplianceConfigUpdate,
   ComplianceProfile,
@@ -216,6 +221,8 @@ export default function ComplianceRequirementsConfigPage() {
   const [profilePriority, setProfilePriority] = useState(0);
   const [profileHoursReqs, setProfileHoursReqs] = useState<AdminHoursRequirementItem[]>([]);
   const [adminHoursCategories, setAdminHoursCategories] = useState<AdminHoursCategory[]>([]);
+  const [profileEventReqs, setProfileEventReqs] = useState<EventCountRequirementItem[]>([]);
+  const [eventCategories, setEventCategories] = useState<EventCategoryOption[]>([]);
 
   // Report generation state
   const [isGenerating, setIsGenerating] = useState(false);
@@ -401,6 +408,17 @@ export default function ComplianceRequirementsConfigPage() {
     }
   }, []);
 
+  const loadEventCategories = useCallback(async () => {
+    try {
+      const data = await eventService.getVisibleEventTypesWithCategories();
+      setEventCategories(
+        asArray(data?.custom_event_categories ?? []).map((c) => ({ value: c.value, label: c.label || c.value }))
+      );
+    } catch {
+      // Non-critical — the event types are still offered without categories
+    }
+  }, []);
+
   useEffect(() => {
     const load = async () => {
       setIsLoading(true);
@@ -409,6 +427,12 @@ export default function ComplianceRequirementsConfigPage() {
     };
     void load();
   }, [loadConfig, loadRequirements, loadPositions, loadReports, loadAdminHoursCategories]);
+
+  // Not waited on: only the event attendance checkboxes need the
+  // department's categories, and the event types are offered without them.
+  useEffect(() => {
+    void loadEventCategories();
+  }, [loadEventCategories]);
 
   // Not part of the load the page waits on: only the Required boxes need it,
   // and they stay read-only until it arrives.
@@ -492,6 +516,7 @@ export default function ComplianceRequirementsConfigPage() {
     setProfileAtRiskOverride('');
     setProfilePriority(0);
     setProfileHoursReqs([]);
+    setProfileEventReqs([]);
     setShowProfileForm(false);
   };
 
@@ -508,6 +533,7 @@ export default function ComplianceRequirementsConfigPage() {
     setProfileAtRiskOverride(profile.atRiskThresholdOverride?.toString() ?? '');
     setProfilePriority(profile.priority);
     setProfileHoursReqs(profile.adminHoursRequirements ?? []);
+    setProfileEventReqs(profile.eventCountRequirements ?? []);
     setShowProfileForm(true);
   };
 
@@ -529,6 +555,18 @@ export default function ComplianceRequirementsConfigPage() {
     const hoursCategoryIds = profileHoursReqs.map((r: AdminHoursRequirementItem) => r.category_id);
     if (new Set(hoursCategoryIds).size !== hoursCategoryIds.length) {
       toast.error('Each admin hours category can only appear once per profile');
+      return;
+    }
+    for (const req of profileEventReqs) {
+      const problem = eventCountRequirementProblem(req);
+      if (problem) {
+        toast.error(problem);
+        return;
+      }
+    }
+    const eventReqNames = profileEventReqs.map((r: EventCountRequirementItem) => r.name.trim().toLowerCase());
+    if (new Set(eventReqNames).size !== eventReqNames.length) {
+      toast.error('Each event attendance requirement needs its own name');
       return;
     }
 
@@ -560,6 +598,12 @@ export default function ComplianceRequirementsConfigPage() {
         // Always sent (even empty) so removing the last requirement actually
         // clears the stored list on update rather than leaving it behind.
         admin_hours_requirements: profileHoursReqs,
+        // Always sent, for the same reason. Each keeps its id, so the
+        // members' progress and the rosters that name it carry over.
+        event_count_requirements: profileEventReqs.map((r: EventCountRequirementItem) => ({
+          ...r,
+          name: r.name.trim(),
+        })),
         priority: profilePriority,
       };
 
@@ -1434,6 +1478,21 @@ export default function ComplianceRequirementsConfigPage() {
                     )}
                   </div>
                 </div>
+
+                {/* Event Attendance Requirements */}
+                <div className="md:col-span-2">
+                  <p className={labelClass}>Required Event Attendance</p>
+                  <p className="text-theme-text-secondary mb-2 text-xs">
+                    Members matching this profile must check in to this many events of the chosen types or categories in
+                    each period, for example 3 community outreach events a year. Shown to members beside their admin
+                    hours; it does not change their training compliance percentage.
+                  </p>
+                  <EventCountRequirementsEditor
+                    value={profileEventReqs}
+                    onChange={setProfileEventReqs}
+                    categories={eventCategories}
+                  />
+                </div>
               </div>
 
               <div className="mt-4 flex justify-end gap-2">
@@ -1568,6 +1627,23 @@ export default function ComplianceRequirementsConfigPage() {
                       >
                         {getAdminHoursCategoryName(req.category_id)}: {req.required_hours}h /{' '}
                         {req.frequency === 'quarterly' ? 'quarter' : 'year'}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {profile.eventCountRequirements && profile.eventCountRequirements.length > 0 && (
+                <div className="mt-2">
+                  <span className="text-theme-text-secondary text-xs font-medium">Required Event Attendance:</span>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {profile.eventCountRequirements.map((req: EventCountRequirementItem) => (
+                      <span
+                        key={req.id ?? req.name}
+                        className="rounded bg-green-50 px-2 py-0.5 text-xs text-green-800 dark:bg-green-900/20 dark:text-green-300"
+                      >
+                        {req.name}: {describeEventCount(req)}
+                        {req.quarterly_reminders ? ', quarterly reminders' : ''}
                       </span>
                     ))}
                   </div>

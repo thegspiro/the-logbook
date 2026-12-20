@@ -19,6 +19,7 @@ import {
   WaitCountedFrom,
   WaitingPeriodMode,
 } from '../../constants/enums';
+import type { MeetingType } from '../minutes/types/minutes';
 import { MEETING_TYPE_OPTIONS } from '../minutes/utils/meetingTypes';
 
 // `administrative` and `social` are the member's **class** alone — what kind
@@ -84,6 +85,15 @@ export const MEMBER_VOTER_TYPES: { value: MemberVoterType; label: string; decide
   { value: MemberVoterType.ADMINISTRATIVE, label: 'Administrative', decidedBy: 'class' },
   { value: MemberVoterType.SOCIAL, label: 'Social', decidedBy: 'class' },
 ];
+
+/**
+ * The meeting types a newly added attendance rule counts. Voting attendance is
+ * a measure of the general business meeting; counting every type would put
+ * board, trustee and committee meetings most members are never invited to in
+ * their denominator (owner decision, 2026-12-19). The secretary can still
+ * tick other types, or untick all of them to count every meeting.
+ */
+export const NEW_RULE_MEETING_TYPES: readonly MeetingType[] = ['business'];
 
 /** Starting values offered when a secretary switches the attendance rule on. */
 export const ATTENDANCE_RULE_STARTERS: Record<'count' | 'percent', Partial<AttendanceRule>> = {

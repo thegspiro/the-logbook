@@ -12,6 +12,7 @@ import type {
   MemberRosterReport,
   PipelineOverviewReport,
   PositionHoursReport,
+  EventRequirementsReport,
   TrainingProgressReport,
   TrainingSummaryReport,
 } from '../modules/reports/types';
@@ -7271,6 +7272,14 @@ const emptyReport = (type: string): unknown => {
         summary: { total_hours: 0, total_shifts: 0, total_calls: 0, members: 0, by_position: [] },
         entries: [],
       } satisfies PositionHoursReport;
+    case 'event_requirements':
+      return {
+        report_type: 'event_requirements',
+        generated_at: GENERATED_AT,
+        ...PERIOD,
+        summary: { requirements: 0, members: 0, met: 0, not_met: 0 },
+        entries: [],
+      } satisfies EventRequirementsReport;
     case 'department_overview':
       return {
         report_type: 'department_overview',

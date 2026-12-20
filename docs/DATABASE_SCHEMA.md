@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**466 tables · 7067 columns · 1542 foreign keys**
+**467 tables · 7076 columns · 1543 foreign keys**
 
 ---
 
@@ -159,8 +159,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`compliance_configs`](#compliance_configs) | `ComplianceConfig` | 18 | Organization-level compliance configuration. |
-| [`compliance_profiles`](#compliance_profiles) | `ComplianceProfile` | 15 | Role/membership-type specific compliance profile. |
+| [`compliance_profiles`](#compliance_profiles) | `ComplianceProfile` | 16 | Role/membership-type specific compliance profile. |
 | [`compliance_reports`](#compliance_reports) | `ComplianceReport` | 15 | Stored compliance reports (auto-generated or manual). |
+| [`event_count_reminder_sends`](#event_count_reminder_sends) | `EventCountReminderSend` | 8 | One quarterly reminder about one event count requirement to one member. |
 | [`monthly_training_email_sends`](#monthly_training_email_sends) | `MonthlyTrainingEmailSend` | 9 | One monthly training email to one recipient for one period. |
 
 ### Consent
@@ -2693,6 +2694,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `required_requirement_ids` | JSON | yes |  |  |  |
 | `optional_requirement_ids` | JSON | yes |  |  |  |
 | `admin_hours_requirements` | JSON | yes |  |  |  |
+| `event_count_requirements` | JSON | yes |  |  |  |
 | `is_active` | BOOL | no |  | `1` |  |
 | `priority` | INTEGER | no |  | `0` |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
@@ -2726,6 +2728,27 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - `idx_compliance_reports_org_period` (`organization_id`, `period_year`, `period_month`)
 - `idx_compliance_reports_status` (`status`)
+
+### `event_count_reminder_sends`
+
+**EventCountReminderSend** · `app/models/compliance_config.py`
+
+> One quarterly reminder about one event count requirement to one member. The row is the idempotency key (pitfall #36): the sender inserts and commits it before sending, so a rerun or a second worker finds it and sends nothing. ``quarter_start`` is the first day of the requirement's quarter on the department's calendar.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `requirement_id` | VARCHAR(36) | no |  |  |  |
+| `quarter_start` | DATE | no |  |  |  |
+| `recipient_key` | VARCHAR(36) | no |  |  |  |
+| `status` | VARCHAR(10) | no |  | `claimed` |  |
+| `sent_at` | DATETIME | yes |  |  |  |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+
+**Constraints**
+
+- UNIQUE `uq_event_count_reminder_send` (`organization_id`, `requirement_id`, `quarter_start`, `recipient_key`)
 
 ### `monthly_training_email_sends`
 
@@ -16084,7 +16107,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (374 references)
+### → `organizations` (375 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16182,6 +16205,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `event_apparatus_seats` | `organization_id` | CASCADE | no |
 | `event_apparatus_units` | `organization_id` | CASCADE | no |
 | `event_attendance_petitions` | `organization_id` | CASCADE | no |
+| `event_count_reminder_sends` | `organization_id` | CASCADE | no |
 | `event_external_attendees` | `organization_id` | CASCADE | no |
 | `event_hour_mappings` | `organization_id` | CASCADE | no |
 | `event_request_email_templates` | `organization_id` | CASCADE | no |

@@ -203,13 +203,16 @@ describe('TypeRulesEditor', () => {
     const regular = row('Regular');
 
     await user.click(within(regular).getByRole('button', { name: 'Add attendance rule' }));
-    expect(lastSent().types?.regular?.attendance).toEqual([{ mode: 'count', min_meetings: 6, of_last_meetings: 12 }]);
+    // A new rule starts on business meetings only.
+    expect(lastSent().types?.regular?.attendance).toEqual([
+      { mode: 'count', meeting_types: ['business'], min_meetings: 6, of_last_meetings: 12 },
+    ]);
 
     await user.click(within(regular).getByRole('button', { name: 'Add attendance rule' }));
     await user.selectOptions(within(regular).getByLabelText('Attendance rule 2'), 'percent');
     expect(lastSent().types?.regular?.attendance[1]).toEqual({
       mode: 'percent',
-      meeting_types: null,
+      meeting_types: ['business'],
       min_pct: 50,
       period_months: 12,
     });
