@@ -62,6 +62,9 @@ vote can happen at a meeting, by email, or both.
 <!-- /video -->
 
 <!-- video: 07-secretary-07-elections.mp4 -->
+
+> **Video:** [Elections, Messages and the Public Portal](https://www.youtube.com/watch?v=1P4TIulu64Q)
+
 <!-- /video -->
 
 **Where to find it:** **Governance → Elections**.
@@ -678,6 +681,9 @@ add or remove one.
 ## Voter Eligibility & Overrides
 
 <!-- video: 12-elections-03-voters.mp4 -->
+
+> **Video:** [Who Can Vote, Test Ballots and Opening the Election](https://www.youtube.com/watch?v=ggghOhk67AM)
+
 <!-- /video -->
 
 <!-- video: 12a-why-cant-vote-vertical.mp4 -->
@@ -1046,6 +1052,9 @@ recorded in the audit log.
 ## Opening an Election
 
 <!-- video: 12-elections-03-voters.mp4 -->
+
+> **Video:** [Who Can Vote, Test Ballots and Opening the Election](https://www.youtube.com/watch?v=ggghOhk67AM)
+
 <!-- /video -->
 
 **Who can do this:** roles that can manage elections.
@@ -1282,6 +1291,9 @@ The page shows **Reminder sent** with the time.
 ## Casting Votes
 
 <!-- video: 12-elections-04-voting.mp4 -->
+
+> **Video:** [The Voting Experience](https://www.youtube.com/watch?v=rRIihPM2NQA)
+
 <!-- /video -->
 
 ### In the App
@@ -1565,6 +1577,9 @@ can confirm it any more.
 ## Proxy Voting
 
 <!-- video: 12-elections-05-proxy-monitor.mp4 -->
+
+> **Video:** [Proxy Voting and Watching the Vote](https://www.youtube.com/watch?v=RT4-r2dU2-A)
+
 <!-- /video -->
 
 A proxy lets one member vote for another who cannot attend. An officer turns
@@ -1652,6 +1667,9 @@ an **anonymous** election it is allowed only if the absent member agrees:
 ## Monitoring & Results
 
 <!-- video: 12-elections-06-results.mp4 -->
+
+> **Video:** [Closing, Results and Quorum](https://www.youtube.com/watch?v=_mSMqeXZKQU)
+
 <!-- /video -->
 
 ### While Voting Is Open

@@ -32,6 +32,9 @@ handle departures, and answer records requests.
 ## Your Privacy Choices
 
 <!-- video: 6-member-07-profile.mp4 -->
+
+> **Video:** [Your Profile & Personal Settings](https://www.youtube.com/watch?v=TQhQRMcWh4g)
+
 <!-- /video -->
 
 <!-- video: 8l-texts-vertical.mp4 -->
