@@ -278,9 +278,13 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
       // The stored audience is the one the author was replacing, so clearing
       // the schedule (which publishes) or moving it earlier would send to
       // them sooner than planned. A later time is still saved, so a postponed
-      // message does not go out at its old time.
+      // message does not go out at its old time. The expiry is held back with
+      // it: the server checks it against the send time the message keeps, so
+      // one chosen for the held time could refuse the whole save. Both are
+      // still unsaved, and so are sent again on the next save.
       if ((refused.target || refused.target_type) && 'scheduled_at' in rest && !isPostponement(rest.scheduled_at)) {
         delete rest.scheduled_at;
+        delete rest.expires_at;
       }
       return rest;
     };

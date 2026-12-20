@@ -441,12 +441,15 @@ describe('MessageComposeForm editing a message whose audience has since gone', (
     fireEvent.change(await screen.findByLabelText('Schedule for later (optional)'), {
       target: { value: '2099-01-01T09:00' },
     });
+    // Valid only with the new, earlier send time.
+    fireEvent.change(screen.getByLabelText(/^Expires/), { target: { value: '2099-01-01T12:00' } });
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     expect(await screen.findByText('At least one target member is required')).toBeInTheDocument();
     const [, retry] = mockUpdate.mock.calls[1] as [string, Record<string, unknown>];
     expect(retry).toHaveProperty('title');
     expect(retry).not.toHaveProperty('scheduled_at');
+    expect(retry).not.toHaveProperty('expires_at');
   });
 
   it('sends a restored original time after a partial save postponed the message', async () => {
