@@ -7,11 +7,13 @@ course, so these run on unsaved model instances.
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.event import Event
-from app.models.training import TrainingCourse
+from app.models.training import TrainingCourse, TrainingSession
 from app.schemas.training_session import TrainingSessionAttach, TrainingSessionCreate
 from app.services.training_session_service import (
     TrainingSessionService,
@@ -80,3 +82,36 @@ def test_the_training_admin_path_credits_a_courses_duration_too() -> None:
         course_id=course.id,
     )
     assert _course_fills_blanks(create, course)[0] == 4.0
+
+
+def _reset_credit(course: TrainingCourse) -> float | None:
+    """An event edit that clears Credit Hours, the course and times unchanged."""
+    event = _event()
+    session = TrainingSession(
+        id=str(uuid.uuid4()),
+        event_id=event.id,
+        course_id=course.id,
+        course_name=course.name,
+        course_code=course.code,
+        credit_hours=1.0,
+    )
+    # Planning reads only the payload and the courses, never the database.
+    plan = TrainingSessionService(MagicMock(spec=AsyncSession))._plan_session_changes(
+        event,
+        session,
+        {"credit_hours": None},
+        course,
+        course,
+        previous_title=None,
+    )
+    return plan.changes.get("credit_hours")
+
+
+def test_clearing_credit_hours_credits_a_courses_duration_as_create_does() -> None:
+    # Clearing the figure means what leaving it blank means on create, and
+    # create credits a duration-only course its duration, not the length.
+    assert _reset_credit(_course(credit_hours=None, duration_hours=4.0)) == 4.0
+
+
+def test_clearing_credit_hours_with_a_course_of_neither_credits_the_length() -> None:
+    assert _reset_credit(_course(credit_hours=None, duration_hours=None)) == 3.0
