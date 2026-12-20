@@ -113,6 +113,17 @@ def _cover_needs_grant_line(
     return value
 
 
+def _cover_beside_no_other_target(
+    value: Optional[str], info: ValidationInfo
+) -> Optional[str]:
+    """The Update schemas' half of the cover rule: only a conflict inside the
+    payload. Whether the stored row has a grant line is not known here (an
+    update may send the cover alone), so the service checks the merged row."""
+    if value and (info.data.get("budget_id") or info.data.get("fund_campaign_id")):
+        raise ValueError("A second account only covers a grant line.")
+    return value
+
+
 # ============================================
 # Fiscal Year Schemas
 # ============================================
@@ -1458,6 +1469,33 @@ class GrantChargeOptionResponse(BaseModel):
     lines: list[GrantChargeLineOptionResponse]
 
 
+class ShortfallCheckRequest(BaseModel):
+    """The amount a request form is about to charge a grant line"""
+
+    model_config = _REQUEST_CONFIG
+
+    amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
+
+
+class ShortfallCheckResponse(BaseModel):
+    """Whether the amount is more than the grant line has left. A bare flag:
+    a requester holds no grant permission, so no figure is sent."""
+
+    model_config = _RESPONSE_CONFIG
+
+    short: bool
+
+
+class CoverLineOptionResponse(BaseModel):
+    """A department budget line that may cover a grant overrun, by name only"""
+
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    name: str
+    category_name: str
+
+
 class GrantAccountsLineResponse(BaseModel):
     """A grant line's posting settings, for Finance's QuickBooks settings."""
 
@@ -1834,7 +1872,7 @@ class PurchaseRequestUpdate(BaseModel):
     # A department budget line that covers what the grant line cannot pay
     # (docs/superpowers/specs/2026-12-20-grant-overrun-cover-design.md).
     cover_budget_id: Optional[str] = None
-    _check_cover = field_validator("cover_budget_id")(_cover_needs_grant_line)
+    _check_cover = field_validator("cover_budget_id")(_cover_beside_no_other_target)
     title: Optional[str] = Field(None, min_length=1, max_length=300)
     description: Optional[str] = None
     vendor: Optional[str] = None
@@ -2323,7 +2361,7 @@ class CheckRequestUpdate(BaseModel):
     # A department budget line that covers what the grant line cannot pay
     # (docs/superpowers/specs/2026-12-20-grant-overrun-cover-design.md).
     cover_budget_id: Optional[str] = None
-    _check_cover = field_validator("cover_budget_id")(_cover_needs_grant_line)
+    _check_cover = field_validator("cover_budget_id")(_cover_beside_no_other_target)
     payee_name: Optional[str] = Field(None, min_length=1, max_length=300)
     payee_address: Optional[str] = None
     amount: Optional[Decimal] = Field(None, gt=0, max_digits=12, decimal_places=2)

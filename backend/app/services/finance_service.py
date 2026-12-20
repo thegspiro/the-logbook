@@ -3189,6 +3189,63 @@ class FinanceService:
             )
         return options
 
+    async def list_cover_lines(
+        self,
+        org_id: str,
+        user_id: str,
+        fiscal_year_id: str,
+        charger_id: Optional[str] = None,
+    ) -> list[dict]:
+        """The lines of one fiscal year that may cover this member's grant
+        overrun, by name only.
+
+        What ``_assert_cover_line_allowed`` would accept: a line the member may
+        charge (``list_budget_options``, which also names it), with an owner to
+        approve, that no position the member holds owns, in an active category.
+        Amounts are never sent: the picker serves members who may hold no
+        finance view grant.
+        """
+        options = await self.list_budget_options(
+            org_id, fiscal_year_id, charger_id=charger_id, sees_all_amounts=False
+        )
+        usable = {str(o["id"]): o["label"] for o in options if o["category_active"]}
+        if not usable:
+            return []
+        held = await held_position_ids(self.db, org_id, user_id)
+        result = await self.db.execute(
+            select(
+                Budget.id,
+                Budget.owner_position_id,
+                BudgetCategory.owner_position_id.label("category_owner"),
+                BudgetCategory.name.label("category_name"),
+            )
+            .join(
+                BudgetCategory,
+                and_(
+                    BudgetCategory.id == Budget.category_id,
+                    BudgetCategory.organization_id == org_id,
+                ),
+            )
+            .where(
+                Budget.organization_id == org_id,
+                Budget.fiscal_year_id == fiscal_year_id,
+                Budget.id.in_(usable),
+            )
+        )
+        lines = []
+        for row in result.all():
+            owner_id, _ = resolve_owner(row.owner_position_id, row.category_owner)
+            if owner_id is None or owner_id in held:
+                continue
+            lines.append(
+                {
+                    "id": row.id,
+                    "name": usable[str(row.id)],
+                    "category_name": row.category_name,
+                }
+            )
+        return sorted(lines, key=lambda line: (line["name"].casefold(), line["id"]))
+
     async def budget_line_labels(
         self, org_id: str, fiscal_year_id: str, budget_ids: Iterable[Optional[str]]
     ) -> dict[str, str]:
@@ -6096,10 +6153,14 @@ class FinanceService:
         **kwargs,
     ) -> PurchaseRequest:
         self._assert_single_charge_target(kwargs)
+        self._assert_cover_needs_grant_line(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
         await assert_may_charge(self.db, org_id, charger_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
             org_id, [kwargs.get("budget_id")]
+        )
+        await self._assert_cover_for_write(
+            org_id, requested_by, kwargs.get("cover_budget_id"), charger_id
         )
         fiscal_year_id = kwargs.get("fiscal_year_id", "")
         await self.require_year_accepts(fiscal_year_id, org_id)
@@ -6132,6 +6193,7 @@ class FinanceService:
         ):
             raise ValueError("Cannot edit a purchase request in this status")
         self._assert_single_charge_target_after(pr, kwargs)
+        self._assert_cover_after(pr, kwargs)
         await self._validate_finance_fks(org_id, kwargs, current=pr)
         # The requester scope doubles as the charger: None is finance.manage.
         # Only a change of line is checked, so a request filed before its line
@@ -6146,6 +6208,13 @@ class FinanceService:
             await self._assert_budget_open_for_new_charges(
                 org_id, [kwargs.get("budget_id")]
             )
+        await self._assert_cover_for_write(
+            org_id,
+            requester_id or pr.requested_by,
+            kwargs.get("cover_budget_id"),
+            requester_id,
+            current=pr.cover_budget_id,
+        )
         apply_updates(pr, kwargs)
         await self.db.flush()
         await self.db.refresh(pr, ["updated_at"])
@@ -6166,6 +6235,7 @@ class FinanceService:
         await self._assert_grant_lines_open_for_new_charges(
             org_id, [pr.grant_budget_item_id]
         )
+        await self._assert_cover_for_submit(org_id, pr, requester_id)
 
         pr.status = PurchaseRequestStatus.SUBMITTED
 
@@ -7809,10 +7879,14 @@ class FinanceService:
         if kwargs.get("is_advance"):
             _refuse_advance_charges(kwargs)
         self._assert_single_charge_target(kwargs)
+        self._assert_cover_needs_grant_line(kwargs)
         await self._validate_finance_fks(org_id, kwargs)
         await assert_may_charge(self.db, org_id, charger_id, kwargs.get("budget_id"))
         await self._assert_budget_open_for_new_charges(
             org_id, [kwargs.get("budget_id")]
+        )
+        await self._assert_cover_for_write(
+            org_id, requested_by, kwargs.get("cover_budget_id"), charger_id
         )
         fiscal_year_id = kwargs.get("fiscal_year_id", "")
         await self.require_year_accepts(fiscal_year_id, org_id)
@@ -7849,6 +7923,7 @@ class FinanceService:
         if cr.expense_report_id:
             _refuse_reimbursement_changes(cr, kwargs)
         self._assert_single_charge_target_after(cr, kwargs)
+        self._assert_cover_after(cr, kwargs)
         await self._validate_finance_fks(org_id, kwargs, current=cr)
         # As update_purchase_request: only a change of line is checked.
         if kwargs.get("budget_id") != cr.budget_id:
@@ -7858,6 +7933,13 @@ class FinanceService:
             await self._assert_budget_open_for_new_charges(
                 org_id, [kwargs.get("budget_id")]
             )
+        await self._assert_cover_for_write(
+            org_id,
+            requester_id or cr.requested_by,
+            kwargs.get("cover_budget_id"),
+            requester_id,
+            current=cr.cover_budget_id,
+        )
         apply_updates(cr, kwargs)
         await self.db.flush()
         await self.db.refresh(cr, ["updated_at"])
@@ -7884,6 +7966,7 @@ class FinanceService:
         await self._assert_grant_lines_open_for_new_charges(
             org_id, [cr.grant_budget_item_id]
         )
+        await self._assert_cover_for_submit(org_id, cr, requester_id)
         if cr.is_advance:
             await assert_no_overdue(self.db, org_id, cr.requested_by)
         if stage is not None:
@@ -11136,6 +11219,101 @@ class FinanceService:
                 for field in _CHARGE_FIELDS
             }
         )
+
+    @staticmethod
+    def _assert_cover_needs_grant_line(merged: dict) -> None:
+        """A second account only covers a grant line. ``merged`` is a whole
+        charge (a create payload, or the stored row with an update applied)."""
+        if merged.get("cover_budget_id") and not merged.get("grant_budget_item_id"):
+            raise ValueError("A second account only covers a grant line.")
+
+    @classmethod
+    def _assert_cover_after(cls, row: Any, updates: dict) -> None:
+        """The Update schemas see only their own payload, so a cover sent
+        without the grant line, or a grant line cleared beside a stored cover,
+        is judged here against the merged row."""
+        cls._assert_cover_needs_grant_line(
+            {
+                field: updates[field] if field in updates else getattr(row, field)
+                for field in ("cover_budget_id", "grant_budget_item_id")
+            }
+        )
+
+    async def _assert_cover_line_allowed(
+        self,
+        org_id: str,
+        requester_id: str,
+        cover_budget_id: str,
+        *,
+        subject_to_access: bool = True,
+    ) -> None:
+        """Refuse a cover line the requester may not name.
+
+        The line must be in the org and have an effective owner to approve it
+        (the line's own, else its category's), must not be owned by a position
+        the requester holds (nobody approves their own request), and, unless
+        ``subject_to_access`` is False (``finance.manage``), must be one the
+        requester may charge. Order is the order of the messages: a line from
+        another department reads as not found, never as owned or restricted.
+        """
+        budget = await self.get_budget(cover_budget_id, org_id)
+        if budget is None:
+            raise ValueError("That budget line was not found.")
+        category = await self.get_budget_category(budget.category_id, org_id)
+        owner_id, _ = resolve_owner(
+            budget.owner_position_id,
+            category.owner_position_id if category else None,
+        )
+        if owner_id is None:
+            raise ValueError(
+                "That budget line has no owner to approve covering this request."
+            )
+        if owner_id in await held_position_ids(self.db, org_id, requester_id):
+            raise ValueError(
+                "You answer for that budget line, so it cannot cover your own request."
+            )
+        if subject_to_access:
+            await assert_may_charge(self.db, org_id, requester_id, cover_budget_id)
+
+    async def _assert_cover_for_write(
+        self,
+        org_id: str,
+        requester_id: str,
+        cover_budget_id: Optional[str],
+        charger_id: Optional[str],
+        current: Optional[str] = None,
+    ) -> None:
+        """Check a cover line named on a create or update. On an update only a
+        newly chosen line is checked (``current`` is the stored one), so a
+        draft whose cover line changed owner since is still editable and is
+        refused at submit instead."""
+        if not cover_budget_id or str(cover_budget_id) == str(current or ""):
+            return
+        await self._assert_cover_line_allowed(
+            org_id,
+            requester_id,
+            cover_budget_id,
+            subject_to_access=charger_id is not None,
+        )
+        await self._assert_budget_open_for_new_charges(org_id, [cover_budget_id])
+
+    async def _assert_cover_for_submit(
+        self, org_id: str, row: Any, submitter_id: Optional[str]
+    ) -> None:
+        """Check the cover line again as the draft is submitted: it may have
+        changed owner, or the requester may have come to hold the owner
+        position, since it was chosen. The creator is the requester whoever
+        submits; ``submitter_id`` None (``finance.manage``) is not held to the
+        charge rule."""
+        if not row.cover_budget_id:
+            return
+        await self._assert_cover_line_allowed(
+            org_id,
+            row.requested_by,
+            row.cover_budget_id,
+            subject_to_access=submitter_id is not None,
+        )
+        await self._assert_budget_open_for_new_charges(org_id, [row.cover_budget_id])
 
     async def _validate_finance_fks(
         self, org_id: str, data: dict, current: Any = None

@@ -5627,7 +5627,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `entity_type` | ENUM(`purchase_request`, `expense_report`, `check_request`, `reimbursement_request`) | no |  |  |  |
 | `entity_id` | VARCHAR(36) | no |  |  |  |
 | `cover_budget_id` | VARCHAR(36) | no | FK |  | → `budgets.id` ON DELETE RESTRICT |
-| `status` | ENUM(`pending`, `approved`, `denied`, `cancelled`) | no |  | `'pending'` |  |
+| `status` | ENUM(`pending`, `approved`, `denied`, `cancelled`) | no |  | `pending` |  |
 | `acted_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `acted_at` | DATETIME | yes |  |  |  |
 | `reason` | TEXT | yes |  |  |  |

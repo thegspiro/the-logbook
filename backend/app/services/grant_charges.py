@@ -248,6 +248,25 @@ async def _grant_totals(
     return Decimal(spent or 0) + committed, per_line
 
 
+async def available_for(db: AsyncSession, org_id: str, line_id: str) -> Decimal:
+    """What a grant line can still pay: the lesser of its own remaining and
+    what is left of the award, never below zero.
+
+    An award of None means the line alone decides. Reads without locking, for
+    a form's shortfall check; final approval calls it with the line locked
+    (``lock_lines``) and so reads the figure it then reserves against.
+    """
+    line = await get_line_in_org(db, org_id, line_id)
+    if line is None:
+        raise ValueError("Grant line not found")
+    available = Decimal(line.amount_remaining or 0)
+    application = await _application(db, org_id, line.application_id)
+    if application.amount_awarded is not None:
+        grant_total, _ = await _grant_totals(db, line.application_id)
+        available = min(available, Decimal(application.amount_awarded) - grant_total)
+    return max(Decimal(0), available)
+
+
 async def adjust_reserved(
     db: AsyncSession, org_id: str, line_id: str, delta: Decimal
 ) -> list[str]:

@@ -974,6 +974,7 @@ class GrantCoverApproval(Base):
         ),
         nullable=False,
         default=CoverApprovalStatus.PENDING,
+        server_default="pending",
     )
     acted_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

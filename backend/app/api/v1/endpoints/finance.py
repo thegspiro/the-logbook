@@ -87,6 +87,7 @@ from app.schemas.finance import (
     CheckRequestCreate,
     CheckRequestResponse,
     CheckRequestUpdate,
+    CoverLineOptionResponse,
     DualApprovalTypeThresholdResponse,
     DuesDefaultAccountsUpdate,
     DuesDelinquencyReportResponse,
@@ -151,6 +152,8 @@ from app.schemas.finance import (
     ScreeningCostSettingsResponse,
     ScreeningCostSettingsUpdate,
     ShareLineReceiptRequest,
+    ShortfallCheckRequest,
+    ShortfallCheckResponse,
     StartFromLastYearResponse,
     UnroutedApprovalResponse,
 )
@@ -206,6 +209,7 @@ from app.services.finance_service import (
 )
 from app.services.functional_expenses import FunctionalClassifier
 from app.services.grant_charges import (
+    available_for,
     chargeable_grant_lines,
     grant_accounts,
     grant_line_names,
@@ -2968,6 +2972,61 @@ async def list_chargeable_grant_lines(
     A requester holds no grant permission, so no amounts or funder are sent.
     """
     return await chargeable_grant_lines(db, str(current_user.organization_id))
+
+
+@router.post(
+    "/grant-lines/{line_id}/shortfall-check",
+    response_model=ShortfallCheckResponse,
+)
+async def check_grant_line_shortfall(
+    line_id: str,
+    data: ShortfallCheckRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Whether an amount is more than a grant line has left, so a request form
+    can offer a second account to cover the difference.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Answers with a flag and no figures: a requester holds no grant
+    permission, and the line's remaining and the award's balance stay
+    behind the grant screens. The line is found only through a grant in the
+    caller's department.
+    """
+    try:
+        available = await available_for(db, str(current_user.organization_id), line_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Grant line not found")
+    return ShortfallCheckResponse(short=data.amount > available)
+
+
+@router.get("/cover-lines", response_model=list[CoverLineOptionResponse])
+async def list_cover_lines(
+    fiscal_year_id: str = Query(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """The department budget lines that could cover a grant overrun, for the
+    request forms' second-account picker.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Lines come by name only, from one fiscal year. A line with no owner to
+    approve it, one a position the caller holds owns, and a restricted line
+    the caller may not charge are left out, so every line offered passes the
+    checks the request write makes.
+    """
+    return await FinanceService(db).list_cover_lines(
+        str(current_user.organization_id),
+        str(current_user.id),
+        fiscal_year_id,
+        charger_id=_requester_scope(current_user),
+    )
 
 
 @router.get("/grant-accounts", response_model=list[GrantAccountsGrantResponse])

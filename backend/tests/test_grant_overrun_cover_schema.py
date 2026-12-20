@@ -46,13 +46,14 @@ _CHECK = {"fiscalYearId": "fy-1", "payeeName": "Acme", "amount": "100.00"}
 
 @pytest.mark.unit
 class TestCoverNeedsAGrantLine:
+    # The Update schemas do not see the stored row, so they refuse only a
+    # conflict inside the payload; the service checks the merged row
+    # (tests/test_grant_overrun_cover_charging.py).
     @pytest.mark.parametrize(
         ("schema", "base"),
         [
             (PurchaseRequestCreate, _PURCHASE),
             (CheckRequestCreate, _CHECK),
-            (PurchaseRequestUpdate, {}),
-            (CheckRequestUpdate, {}),
         ],
     )
     def test_cover_needs_a_grant_line(self, schema, base):
