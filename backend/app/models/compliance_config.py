@@ -288,6 +288,22 @@ class ComplianceProfile(Base):
         ),
     )
 
+    # -- Event attendance count requirements --
+    # "Attend 3 community outreach events a year" (owner decisions,
+    # 2026-12-19). One canonical shape, settled on write by
+    # ``app/utils/event_count_requirements.normalize_event_count_requirements``.
+    # Progress is never stored: it is counted from check-ins.
+    event_count_requirements: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
+        JSON,
+        nullable=True,
+        comment=(
+            "List of {id, name, event_types, custom_categories, "
+            "required_count, period, period_start_month, period_start_day, "
+            "proration, proration_percent} objects: events of those kinds a "
+            "member must check in to per period."
+        ),
+    )
+
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"
     )

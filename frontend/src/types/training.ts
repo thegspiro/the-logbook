@@ -3221,6 +3221,57 @@ export interface AdminHoursRequirementItem {
   frequency: string;
 }
 
+/** How a member who joins after a period begins has their target reduced. */
+export type EventCountProration = 'none' | 'time_left' | 'fixed_percent';
+export type EventCountPeriod = 'year' | 'half_year' | 'quarter' | 'month';
+
+/**
+ * "Check in to 3 community outreach events a year": one entry of a profile's
+ * event count requirements. snake_case inside the camelCase profile, like
+ * AdminHoursRequirementItem. `id` is absent on a requirement not yet saved.
+ */
+export interface EventCountRequirementItem {
+  id?: string | undefined;
+  name: string;
+  event_types: string[];
+  custom_categories: string[];
+  required_count: number;
+  period: EventCountPeriod;
+  period_start_month: number;
+  period_start_day: number;
+  proration: EventCountProration;
+  proration_percent: number | null;
+}
+
+export type EventCountStatus = 'met' | 'in_progress' | 'not_met' | 'not_applicable';
+
+/** An event whose validated check-in counted toward a requirement. */
+export interface CountedEvent {
+  event_id: string;
+  title: string;
+  start_datetime: string;
+  event_type: string;
+  custom_category: string | null;
+}
+
+/** GET /compliance/event-requirements/members/{id}: one member, one requirement. */
+export interface EventCountProgress {
+  requirement_id: string;
+  name: string;
+  event_types: string[];
+  custom_categories: string[];
+  period: EventCountPeriod;
+  period_start: string;
+  period_end: string;
+  required_count: number;
+  target: number;
+  prorated: boolean;
+  attended_count: number;
+  status: EventCountStatus;
+  profile_name: string;
+  events: CountedEvent[];
+}
+
 export interface AdminHoursComplianceItem {
   categoryId: string;
   categoryName: string;
@@ -3248,6 +3299,7 @@ export interface ComplianceProfile {
   requiredRequirementIds?: string[] | null;
   optionalRequirementIds?: string[] | null;
   adminHoursRequirements?: AdminHoursRequirementItem[];
+  eventCountRequirements?: EventCountRequirementItem[] | null;
   isActive: boolean;
   priority: number;
   createdAt: string;
@@ -3268,6 +3320,7 @@ export interface ComplianceProfileCreate {
   required_requirement_ids?: string[] | undefined;
   optional_requirement_ids?: string[] | undefined;
   admin_hours_requirements?: AdminHoursRequirementItem[] | undefined;
+  event_count_requirements?: EventCountRequirementItem[] | undefined;
   is_active?: boolean | undefined;
   priority?: number | undefined;
 }
@@ -3282,6 +3335,7 @@ export interface ComplianceProfileUpdate {
   required_requirement_ids?: string[] | undefined;
   optional_requirement_ids?: string[] | undefined;
   admin_hours_requirements?: AdminHoursRequirementItem[] | undefined;
+  event_count_requirements?: EventCountRequirementItem[] | undefined;
   is_active?: boolean | undefined;
   priority?: number | undefined;
 }

@@ -4345,6 +4345,12 @@ Profiles let different groups be held to different standards.
      standing or percentage, and no reminders are sent. Ticking a requirement
      Required takes it out of this list;
    - **Required Admin Hours** — admin-hours categories and the hours required.
+   - **Required Event Attendance** — events of chosen types or categories a
+     member must check in to each period ("3 community outreach events a
+     year"), the period and the day it starts, and how a member who joins
+     during the period is treated: no reduction, scaled by the time left, or
+     a fixed percentage. Members see their count and the events that counted
+     on their profile.
 3. Save.
 
 ![A new compliance profile being filled in: Priority 10 with the amber warning that Line Officers also has priority 10 and which profile grades a member who matches both, and the Required and Optional requirement lists with one ticked in each](./images/08-124-profile-priority-tie-warning.png)
