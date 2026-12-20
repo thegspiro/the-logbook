@@ -2,6 +2,26 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Historical Import — Business Meetings and the Department's Time Zone (Owner Decisions, 2026-12-20)
+
+The historical import brings in past business meetings for voting eligibility
+(PR #5484). Two owner decisions on time zones:
+
+- **A file is read only in the department's time zone.** An upload, or a
+  settings change on a saved import, that names another zone is refused with
+  a message naming the zone to export in. The forms show the zone as text.
+- **Accepted: changing the department's own time zone after a commit can
+  import part of a meeting twice.** Meetings are dated on the department's
+  calendar. A meeting whose rows sit close to midnight can fall on two dates
+  under a new zone. The import records each meeting under one key, its
+  earliest row start. After the change, the rows that moved to the other date
+  form a group that does not hold that start, so it matches nothing already
+  imported, and a later commit creates a second meeting for attendance
+  already counted. A department that
+  changes its zone should check imported meetings near midnight and delete any
+  duplicate. Raised by review on #5484; the owner accepted it rather than store
+  every row's start with each meeting.
+
 ## Owner Decisions of 2026-12-16 — Grant Spending Goes Through Finance
 
 Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#grant-spending-2026-12-16).
