@@ -788,7 +788,7 @@ describe('Members roster — filter choices kept for the day', () => {
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'dropped');
     first.unmount();
     // Remembered, so what follows tests the reason it is not used.
-    expect(localStorage.getItem('members_roster_filters')).toContain('"status":"dropped"');
+    expect(localStorage.getItem('members_roster_filters:me')).toContain('"status":"dropped"');
 
     // 9 AM the next morning in the department's time zone (America/New_York).
     vi.setSystemTime(new Date('2026-12-21T14:00:00Z'));
@@ -803,11 +803,48 @@ describe('Members roster — filter choices kept for the day', () => {
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'dropped');
     first.unmount();
     // Remembered, so what follows tests the reason it is not used.
-    expect(localStorage.getItem('members_roster_filters')).toContain('"status":"dropped"');
+    expect(localStorage.getItem('members_roster_filters:me')).toContain('"status":"dropped"');
 
     await openRoster('/members?status=active');
 
     expect(screen.getByLabelText('Filter by status')).toHaveValue('active');
+  });
+
+  it('opens a link on the whole list it points at, not on remembered row filters', async () => {
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.selectOptions(screen.getByLabelText('Filter by member class'), 'social');
+    first.unmount();
+    expect(localStorage.getItem('members_roster_filters:me')).toContain('"memberClass":"social"');
+
+    await openRoster('/members?status=active');
+
+    expect(screen.getByLabelText('Filter by member class')).toHaveValue('all');
+    expect(within(table()).getByText('Laura Adams')).toBeInTheDocument();
+  });
+
+  it('does not save the view a link opened over the choices made before it', async () => {
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'dropped');
+    first.unmount();
+
+    const linked = await openRoster('/members?status=active');
+    linked.unmount();
+    await openRoster();
+
+    expect(screen.getByLabelText('Filter by status')).toHaveValue('dropped');
+  });
+
+  it('saves a link-opened view once the viewer changes something in it', async () => {
+    const user = userEvent.setup();
+    const linked = await openRoster('/members?status=active');
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'all');
+    linked.unmount();
+
+    await openRoster();
+
+    expect(screen.getByLabelText('Filter by status')).toHaveValue('all');
   });
 
   it('does not reopen on a choice this viewer is no longer offered', async () => {
@@ -816,7 +853,7 @@ describe('Members roster — filter choices kept for the day', () => {
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'dropped');
     first.unmount();
     // Remembered, so what follows tests the reason it is not used.
-    expect(localStorage.getItem('members_roster_filters')).toContain('"status":"dropped"');
+    expect(localStorage.getItem('members_roster_filters:me')).toContain('"status":"dropped"');
 
     installDefaults([]);
     await openRoster();

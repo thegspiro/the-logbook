@@ -4,15 +4,18 @@
  * Owner request, 2026-12-20: somebody working through the roster should not
  * have to choose the same filters again each time they come back to it, and
  * the choices start fresh the next day. Kept in localStorage, so they outlast
- * a closed tab, under the member's id, so a shared station computer never
- * hands one member's choices to the next. The search box is deliberately not
- * kept: it can hold a member's name.
+ * a closed tab, under a key per member, so a shared station computer neither
+ * hands one member's choices to the next nor loses the first member's when
+ * the next one opens the roster. The search box is deliberately not kept: it
+ * can hold a member's name.
  */
 
 import { SeatPeriod } from './rosterSeatPeriod';
 import type { SortDirection } from '../../components/ux/SortableHeader';
 
-export const ROSTER_FILTERS_KEY = 'members_roster_filters';
+const ROSTER_FILTERS_PREFIX = 'members_roster_filters:';
+
+export const rosterFiltersKey = (userId: string): string => `${ROSTER_FILTERS_PREFIX}${userId}`;
 
 export interface RosterFilters {
   status: string;
@@ -49,19 +52,40 @@ function isRosterFilters(value: unknown): value is RosterFilters {
   );
 }
 
+function parseStored(raw: string | null): Partial<StoredRosterFilters> | null {
+  if (raw === null) return null;
+  try {
+    return JSON.parse(raw) as Partial<StoredRosterFilters> | null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remove every member's record that is not from `day`, or cannot be read. */
+function sweepOtherDays(day: string): void {
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key?.startsWith(ROSTER_FILTERS_PREFIX)) keys.push(key);
+  }
+  for (const key of keys) {
+    if (parseStored(localStorage.getItem(key))?.day !== day) localStorage.removeItem(key);
+  }
+}
+
 /**
- * This member's choices from earlier today, or null. Anything else found
- * under the key (another member's, yesterday's, or unreadable) is removed.
+ * This member's choices from earlier today, or null. Records from another day,
+ * any member's, are removed on the way, so a station computer does not collect
+ * one per member who ever used it.
  */
 export function readRosterFilters(userId: string, day: string): RosterFilters | null {
   try {
-    const raw = localStorage.getItem(ROSTER_FILTERS_KEY);
-    if (raw === null) return null;
-    const stored = JSON.parse(raw) as Partial<StoredRosterFilters> | null;
+    sweepOtherDays(day);
+    const stored = parseStored(localStorage.getItem(rosterFiltersKey(userId)));
     if (stored && stored.userId === userId && stored.day === day && isRosterFilters(stored.filters)) {
       return stored.filters;
     }
-    localStorage.removeItem(ROSTER_FILTERS_KEY);
+    localStorage.removeItem(rosterFiltersKey(userId));
     return null;
   } catch {
     // Storage unavailable (private browsing) or a value that is not JSON: the
@@ -73,7 +97,7 @@ export function readRosterFilters(userId: string, day: string): RosterFilters | 
 export function writeRosterFilters(userId: string, day: string, filters: RosterFilters): void {
   try {
     const stored: StoredRosterFilters = { userId, day, filters };
-    localStorage.setItem(ROSTER_FILTERS_KEY, JSON.stringify(stored));
+    localStorage.setItem(rosterFiltersKey(userId), JSON.stringify(stored));
   } catch {
     // Storage full or unavailable: the choices last only as long as the page.
   }
