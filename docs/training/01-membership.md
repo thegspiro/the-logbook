@@ -3750,8 +3750,9 @@ History is an optional module, and it is off until an administrator turns it
 on in **Settings → Modules → Additional Modules**.
 
 Once it is on, select **History** in the menu. Its overview leads to
-**Past members**, **Photos and media**, **Documents**, **Articles**,
-**Stations** and **Honor Roll**. You need no permission to
+**Past members**, **Photos and media**, **Documents**, **Timeline**,
+**Events**, **Articles**, **Apparatus**, **Stations** and **Honor Roll**.
+You need no permission to
 read published records. Being a signed-in member of the department is
 enough.
 
