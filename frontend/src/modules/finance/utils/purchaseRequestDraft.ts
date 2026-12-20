@@ -20,6 +20,8 @@ export interface PurchaseRequestFormValues {
   fundCampaignId?: string | undefined;
   /** A grant budget line; the server refuses it beside a budget line or fund. */
   grantBudgetItemId?: string | undefined;
+  /** The department line covering a short grant line; only valid beside a grant line. */
+  coverBudgetId?: string | undefined;
   fiscalYearId: string;
 }
 
@@ -44,6 +46,7 @@ export function createPurchaseRequestPayload(values: PurchaseRequestFormValues):
   if (values.budgetId) payload.budgetId = values.budgetId;
   if (values.fundCampaignId) payload.fundCampaignId = values.fundCampaignId;
   if (values.grantBudgetItemId) payload.grantBudgetItemId = values.grantBudgetItemId;
+  if (values.grantBudgetItemId && values.coverBudgetId) payload.coverBudgetId = values.coverBudgetId;
   return payload;
 }
 
@@ -58,5 +61,6 @@ export function updatePurchaseRequestPayload(values: PurchaseRequestFormValues):
     budgetId: blankToNull(values.budgetId),
     fundCampaignId: blankToNull(values.fundCampaignId),
     grantBudgetItemId: blankToNull(values.grantBudgetItemId),
+    coverBudgetId: values.grantBudgetItemId ? blankToNull(values.coverBudgetId) : null,
   };
 }

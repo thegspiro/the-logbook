@@ -1086,7 +1086,7 @@ export const FundOverspendMode = {
 } as const;
 export type FundOverspendMode = (typeof FundOverspendMode)[keyof typeof FundOverspendMode];
 
-export interface PurchaseRequest extends FunctionalClassFields, FundFields, GrantFields {
+export interface PurchaseRequest extends FunctionalClassFields, FundFields, GrantFields, GrantCoverFields {
   id: string;
   organizationId: string;
   requestNumber: string;
@@ -1274,7 +1274,7 @@ export interface ExpenseReport {
   approvalSteps: ApprovalStepRecord[];
 }
 
-export interface CheckRequest extends FunctionalClassFields, FundFields, GrantFields {
+export interface CheckRequest extends FunctionalClassFields, FundFields, GrantFields, GrantCoverFields {
   id: string;
   organizationId: string;
   requestNumber: string;
@@ -2033,6 +2033,25 @@ export interface GrantLinePostingPayload {
   qbAccountName?: string | null;
   qbOffsetAccountName?: string | null;
   functionalClass?: FunctionalClass | null;
+}
+
+/**
+ * The department budget line named to cover what a short grant line cannot.
+ * The portions come back only to viewers who may see grant figures.
+ */
+export interface GrantCoverFields {
+  coverBudgetId?: string | null | undefined;
+  /** Detail responses only. */
+  coverBudgetName?: string | null;
+  grantPortion?: MonetaryAmount | null;
+  coverPortion?: MonetaryAmount | null;
+}
+
+/** A department budget line a short grant line may be covered from (`GET /finance/cover-lines`). */
+export interface CoverLineOption {
+  id: string;
+  name: string;
+  categoryName: string;
 }
 
 /** The grant budget line a payment is charged to; mutually exclusive with a budget line and a restricted fund. */

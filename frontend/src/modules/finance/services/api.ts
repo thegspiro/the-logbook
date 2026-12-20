@@ -103,6 +103,7 @@ import type {
   FundOption,
   GrantAccountsGrant,
   GrantAccountsLine,
+  CoverLineOption,
   GrantChargeOption,
   GrantLinePostingPayload,
   ExportRunPayload,
@@ -577,6 +578,25 @@ export const grantLinesService = {
   /** The open grants and their lines, by name only, for the "Paid from grant" picker. */
   async list(): Promise<GrantChargeOption[]> {
     const response = await api.get<GrantChargeOption[]>('/finance/grant-lines');
+    return asArray(response.data);
+  },
+};
+
+/** A short grant line and the department budget lines that may cover the difference. */
+export const grantCoverService = {
+  /** Whether the amount is more than the line has left; a bare flag, no figures. */
+  async isShort(lineId: string, amount: number): Promise<boolean> {
+    const response = await api.post<{ short: boolean }>(`/finance/grant-lines/${lineId}/shortfall-check`, {
+      amount: amount.toFixed(2),
+    });
+    return response.data.short;
+  },
+
+  /** The lines the requester may name, by name only, for one fiscal year. */
+  async coverLines(fiscalYearId: string): Promise<CoverLineOption[]> {
+    const response = await api.get<CoverLineOption[]>('/finance/cover-lines', {
+      params: { fiscal_year_id: fiscalYearId },
+    });
     return asArray(response.data);
   },
 };
