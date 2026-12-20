@@ -2111,3 +2111,45 @@ class TestDeletingKeepsWaiverRequestsPrivate:
             await EventService(db_session).delete_event(
                 department.restricted_id, department.org_id
             )
+
+
+class TestVotingAttendanceIgnoresWhoIsReading:
+    async def test_an_outsider_reads_the_same_percentage(self, db_session, department):
+        from app.models.meeting import MeetingAttendee
+        from app.services.membership_tier_service import MembershipTierService
+
+        from app.models.meeting import Meeting, MeetingType
+
+        linked = await _board_minutes(db_session, department)
+        # An open meeting the trustee missed, so the board meeting they
+        # attended is what lifts them from 0% to 50%.
+        db_session.add(
+            Meeting(
+                organization_id=department.org_id,
+                title=OPEN_DRILL,
+                meeting_type=MeetingType.BUSINESS,
+                meeting_date=linked.record.meeting_date,
+            )
+        )
+        db_session.add(
+            MeetingAttendee(
+                organization_id=department.org_id,
+                meeting_id=linked.record.id,
+                user_id=department.people["trustee"],
+                present=True,
+            )
+        )
+        await db_session.flush()
+        service = MembershipTierService(db_session)
+
+        unseen = await service.get_meeting_attendance_pct(
+            department.people["trustee"], department.org_id
+        )
+        outsider = _caller(department.org_id, department.people["outsider"])
+        with as_viewer(outsider):
+            read_by_outsider = await service.get_meeting_attendance_pct(
+                department.people["trustee"], department.org_id
+            )
+
+        assert unseen == 50.0
+        assert read_by_outsider == unseen

@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.audit import log_audit_event
+from app.core.event_audience import INCLUDE_RESTRICTED
 from app.models.meeting import Meeting, MeetingAttendee
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
@@ -569,20 +570,29 @@ class MembershipTierService:
         ]
         if meeting_types:
             meeting_filters.append(Meeting.meeting_type.in_(list(meeting_types)))
+        # A member's voting eligibility must not depend on who is asking: an
+        # officer outside a restricted meeting's audience, or the member once
+        # they have left it, counts the same meetings and attendance. Only ids
+        # and dates leave these queries.
+        everything = {INCLUDE_RESTRICTED: True}
         window_meetings_subq = select(Meeting.id).where(*meeting_filters)
         meetings_result = await self.db.execute(
-            select(Meeting.id, Meeting.meeting_date).where(*meeting_filters)
+            select(Meeting.id, Meeting.meeting_date)
+            .where(*meeting_filters)
+            .execution_options(**everything)
         )
         meetings = [(row[0], row[1]) for row in meetings_result.all()]
         if not meetings:
             return None
 
         waived_result = await self.db.execute(
-            select(MeetingAttendee.meeting_id).where(
+            select(MeetingAttendee.meeting_id)
+            .where(
                 MeetingAttendee.user_id == user_id,
                 MeetingAttendee.waiver_reason.isnot(None),
                 MeetingAttendee.meeting_id.in_(window_meetings_subq),
             )
+            .execution_options(**everything)
         )
         waived_ids = {row[0] for row in waived_result.all()}
 
@@ -596,11 +606,13 @@ class MembershipTierService:
         leaves = list(leave_result.scalars().all())
 
         attended_result = await self.db.execute(
-            select(MeetingAttendee.meeting_id).where(
+            select(MeetingAttendee.meeting_id)
+            .where(
                 MeetingAttendee.user_id == user_id,
                 MeetingAttendee.present.is_(True),
                 MeetingAttendee.meeting_id.in_(window_meetings_subq),
             )
+            .execution_options(**everything)
         )
         present_ids = {row[0] for row in attended_result.all()}
 
