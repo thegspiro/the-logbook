@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-374 videos, 1 with a link.
+376 videos, 1 with a link.
 
 ## Generated so far
 
@@ -281,6 +281,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ge-nfc-tag-register-vertical.mp4`: Every NFC Tag in One List
 - [ ] `8gf-declined-meeting-reminder-vertical.mp4`: Declined the Meeting? A Reminder to Ask
 - [ ] `8gg-meeting-waiver-closes-vertical.mp4`: When Nobody Decides a Meeting Waiver
+- [ ] `8gh-default-voter-rules-vertical.mp4`: The Department's Default Voter Rules
+- [ ] `8gi-my-applicants-vertical.mp4`: An Applicant of Your Own
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1162,6 +1164,12 @@ YouTube link; an empty one is still to upload.
 - `8gg-meeting-waiver-closes-vertical.mp4`: When Nobody Decides a Meeting Waiver
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Meeting waiver requests nobody decides close after seven days _(2026-11-13)_
   - Placed in [Module-Meeting-Minutes.md](../wiki/Module-Meeting-Minutes.md) › Meeting attendance and waivers
+- `8gh-default-voter-rules-vertical.mp4`: The Department's Default Voter Rules
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Voter Eligibility Defaults
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › Voter Eligibility _(2026-10-29)_
+- `8gi-my-applicants-vertical.mp4`: An Applicant of Your Own
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Case Managers and Interviewers _(2026-10-31)_
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Permissions
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month

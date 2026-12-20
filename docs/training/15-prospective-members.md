@@ -1670,6 +1670,9 @@ event that first created the applicant stays with the event's history.
 
 ## Case Managers and Interviewers _(2026-10-31)_
 
+<!-- video: 8gi-my-applicants-vertical.mp4 -->
+<!-- /video -->
+
 An officer with **manage** can assign members to an applicant as a **case
 manager** or an **interviewer**. The assignment is itself the grant: a board
 member or trustee with no recruitment permission reaches their own applicant

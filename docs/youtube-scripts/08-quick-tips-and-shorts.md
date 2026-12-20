@@ -12173,3 +12173,189 @@ closing, the mocks answer as the sweep leaves the request: **Expired**, no
 actor. The handbook's reminder lists (two days before and on the last day)
 are not filmed. Narration runs about 48 seconds; the short runs 51 with the
 end card.]**
+
+---
+
+## SHORT 8GH: The Department's Default Voter Rules
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Voter Eligibility"
+(2026-10-29), Election Settings, Elections)
+**Audience:** Election secretaries and officers who hold elections.manage and
+set who may vote in the department's elections
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone, on **Election Settings** (Elections →
+**Settings**), opened at **Proxy Voting**; tap **Voter Eligibility** in the
+section strip.]**
+
+> "Every new election starts from the department's own voter rules. Open
+> Election Settings and tap Voter Eligibility."
+
+**[0:07 — SCREEN: The section's head: "The department's default rules for who
+may vote. They are copied onto each election when it is created, where they
+can still be changed until voting opens. Changing them here does not change
+an election that already exists." Below it, the four kinds of vote, with
+**Regular business meeting** chosen.]**
+
+> "Each new election copies these rules when it is created, and can change
+> its own copy until voting opens."
+
+**[0:14 — SCREEN: Under **Rules by member type**, **Probationary members**:
+**Waiting period** set to **Wait a number of months**; **Months** starts at
+**12**, **Counted from** **Joining the department**; the months are changed
+to **6**.]**
+
+> "Give probationary members a waiting period. Choose Wait a number of months,
+> and make it six."
+
+**[0:20 — SCREEN: The changed row, then the top of the page, where the pill
+under the title reads **All changes saved**.]**
+
+> "There is no Save button. Each change saves as you make it, and the top of
+> the page says All changes saved."
+
+**[0:27 — SCREEN: Tap **Annual meeting**: **Use different rules at the annual
+meeting**, off, and "The annual meeting uses the regular business meeting
+rules."]**
+
+> "Tap Annual meeting. Until it is given rules of its own, the annual meeting
+> uses these regular ones."
+
+**[0:36 — SCREEN: A draft election created before the change, the 2027
+Officer Election, at its **Eligibility** section: "Copied from the
+department's defaults in Election Settings when this election was created.
+They can be changed until voting opens.", **Kind of vote** **Regular business
+meeting**, and **Probationary members** still at **No waiting period**.]**
+
+> "An election that already exists keeps its own copy. Here, probationary
+> members still have no waiting period."
+
+**Production:** new footage (`ElectionsSettingsPage` in
+`frontend/src/pages/`, `/elections/settings?tab=eligibility`, shown to
+**elections.manage**; the set is `EligibilityDefaultsEditor` with
+`TypeRulesEditor`). A change is written through `useSettingsAutosave`'s
+debounced save as `PATCH /elections/settings` with the whole settings object;
+`update_election_settings` (`backend/app/api/v1/endpoints/elections.py`)
+writes only `organizations.settings`. A new election copies
+`_defaults_for_kind` (`backend/app/services/election_defaults.py`) for its
+kind of vote, and `update_election` refuses its rules once voting opens. How
+an election changes its own copy, row by row, is SHORT 8EB. **Require voters
+to be checked in as present**, **Who can vote on a new item** and **Who votes
+for each position** are not shown.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gh-default-voter-rules`). The
+department's defaults let every member type vote but honorary, junior and
+prospective members, with no waits or attendance rules, and the existing
+draft election holds the same rules as its copy. Choosing **Wait a number of
+months** writes once with 12 months, and typing 6 writes again once the
+typing stops; the capture asserts there are no other writes, that each
+`PATCH /elections/settings` carries the settings exactly as loaded with only
+the regular set's probationary row changed, and that the last carries a
+six-month wait counted from joining. The pill joining the header shifts the
+page, so the row is brought back into view before the camera goes up to the
+pill. The election is opened off camera, so its page load is not seen; its
+roster is empty, and no GET is left unmocked. Narration runs about 44
+seconds; the short runs 49 with the end card.]**
+
+---
+
+## SHORT 8GI: An Applicant of Your Own
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Case Managers and
+Interviewers" (2026-10-31), Prospective Members)
+**Audience:** Board members, trustees and other members asked to look after
+or interview an applicant, and the membership coordinators who assign them
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone, the coordinator on the recruitment pipeline. Tap
+Owen Marsh; in his drawer, **Assigned** reads "Nobody is assigned to this
+applicant." Choose Dana Whitfield under **Member**, **As** Case manager, and
+tap **Assign**: the toast "Dana Whitfield assigned as case manager", and
+Dana listed with the **Case manager** badge.]**
+
+> "An officer opens an applicant and, under Assigned, makes a member their
+> case manager. That assignment is all the member needs."
+
+**[0:10 — SCREEN: Dana's phone. She holds no recruitment permission. Tap
+**More**; the menu offers **My Applicants** below Documents. Tap it.]**
+
+> "With no recruitment permission, the member now finds My Applicants in
+> their menu."
+
+**[0:16 — SCREEN: **My Applicants**, "Applicants you are assigned to as case
+manager or interviewer.": Owen Marsh on Background Check with **Case
+manager**, Nadia Ferris on Board Interview with **Interviewer**, each with
+**Open** and **Interview**.]**
+
+> "It lists each applicant they're assigned to, with their role: case
+> manager, or interviewer."
+
+**[0:22 — SCREEN: **Open** on Owen: his drawer, with **Edit** on his contact
+details and **Upload** under Documents; along the bottom, notes, Interview,
+Back, Withdraw, Skip and **Advance**.]**
+
+> "A case manager works the applicant: documents, checklists, and the buttons
+> to advance, skip, or move back."
+
+**[0:29 — SCREEN: The same row has no Hold and no Reject (the coordinator's
+had both), and **Assigned** lists Dana with no Member or As picker and no
+**Assign**.]**
+
+> "There's no Hold or Reject, and no way to assign anyone. Those stay with the
+> officers."
+
+**[0:35 — SCREEN: Tap the Withdraw button: "Withdraw this application? It
+leaves the pipeline and moves to the Withdrawn tab, where you can reactivate
+it." Tap **Confirm Withdraw**: the toast "Owen's application withdrawn", and
+**Application Withdrawn** at the top of the drawer.]**
+
+> "They can withdraw an application. Tap the Withdraw button, then Confirm
+> Withdraw."
+
+**[0:42 — SCREEN: Back on My Applicants, tap **Interview** on Nadia Ferris:
+"Interview: Nadia Ferris", **Interview Records (0)**. Tap **New
+Interview**: **Submit Interview Feedback**, with **Your Role / Title**
+already reading Trustee.]**
+
+> "An interviewer opens the Interview page and logs their own interview,
+> without seeing anyone else's."
+
+**Production:** new footage. The menu entry is `useHasAssignedApplicants`
+(`GET /prospective-members/my-applicants`, no permission needed); the page is
+`MyApplicantsPage`. What each member may do with an applicant is
+`ProspectAccess` (`backend/app/services/prospect_access.py`), served as
+`GET /prospects/{id}/my-access`: a case manager `can_work` but not
+`can_manage`, an interviewer neither, and both `can_log_interview`. The
+drawer's action row (`ApplicantActionPanels`) and the Assigned section's
+picker follow it; `set_prospect_status` refuses a case manager any status
+but `withdrawn`, and assigning needs `prospective_members.manage`.
+`list_interviews` shows an interviewer who is nothing more only their own.
+SHORT 8EH covers a case manager's documents.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gi-my-applicants`). The
+coordinator is the fixture user with `prospective_members.manage` and
+`view_all`; Dana Whitfield, a trustee, holds only `events.view`,
+`training.view` and `documents.view`. The `my-access` answers are not
+copied: `access.py` builds all three with the backend's own `ProspectAccess`
+and `interviewer_title` (which is where "Trustee" in the interview form comes
+from). The capture asserts the two writes and nothing else: `POST
+/prospects/{id}/assignments` with `{user_id, role: "case_manager"}`, and
+`POST /prospects/{id}/status` with exactly `{status: "withdrawn"}`. It also
+asserts that Hold, Reject, Convert and Assign are absent from Dana's drawer
+while Interview, Back, Withdraw, Skip and Advance are there, and leaves no GET
+unmocked. On a phone the row's buttons are icons (`action-label` is hidden
+below 480px), so Advance is the only one labelled on screen; the coordinator's
+row at 0:00 shows the Hold and Reject icons the case manager's lacks. The
+handbook's "checklists" is not filmed: Owen's stage is not a Checklist stage.
+When this was filmed, **Confirm Withdraw** also refreshed the pipeline's list
+and its Withdrawn tab, which a member with no `view` or `manage` is refused;
+the mocks answered 403 as the backend does, and nothing on screen changed. Three
+fixes were made after filming, none of them visible here: the store no longer
+asks for the list without one of those permissions, the Interview page's back
+arrow takes such a member to My Applicants instead of the pipeline they cannot
+open, and "Your Role / Title" is now the field's label. The planned "Tap Withdraw" was
+heard as "tack with draw" in the full render; the line now names the button,
+and every take scores 1.00, though the full render still hears "tack the
+Withdraw button". Narration runs about 40 seconds; the short runs 53 with the end card.]**

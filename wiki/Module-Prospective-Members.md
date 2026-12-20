@@ -34,6 +34,9 @@ Turning it off hides the screens and refuses every
 
 ## Permissions
 
+<!-- video: 8gi-my-applicants-vertical.mp4 -->
+<!-- /video -->
+
 | Permission                     | Grants                                                                                                                                                                                                |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `prospective_members.manage`   | The pipeline and Pipeline Settings screens; adding, editing, advancing, holding, rejecting, converting and purging applicants; building pipelines                                                     |

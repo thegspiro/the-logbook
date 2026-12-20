@@ -3508,6 +3508,26 @@
       "heading": "## Meeting attendance and waivers"
     }
   ],
+  "8gh-default-voter-rules": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Voter Eligibility _(2026-10-29)_"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Voter Eligibility Defaults"
+    }
+  ],
+  "8gi-my-applicants": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "## Case Managers and Interviewers _(2026-10-31)_"
+    },
+    {
+      "file": "wiki/Module-Prospective-Members.md",
+      "heading": "## Permissions"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

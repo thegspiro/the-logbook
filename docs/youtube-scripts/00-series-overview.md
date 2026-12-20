@@ -327,6 +327,8 @@ services.
 | 8ge | Every NFC Tag in One List                                                              | Standalone    |
 | 8gf | Declined the Meeting? A Reminder to Ask                                                | Standalone    |
 | 8gg | When Nobody Decides a Meeting Waiver                                                   | Standalone    |
+| 8gh | The Department's Default Voter Rules                                                   | Standalone    |
+| 8gi | An Applicant of Your Own                                                               | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
