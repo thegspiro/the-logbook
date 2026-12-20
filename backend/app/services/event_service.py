@@ -4459,6 +4459,12 @@ class EventService:
             head_of_queue = head_of_queue.where(
                 1 + EventRSVP.guest_count <= event.max_attendees
             )
+        audience = await EventAudienceService(self.db).member_ids(event)
+        if audience is not None:
+            # A member who has left a restricted meeting's audience keeps
+            # their place in the queue but is never handed the seat, or told
+            # about a meeting they can no longer open.
+            head_of_queue = head_of_queue.where(EventRSVP.user_id.in_(sorted(audience)))
         if passing_over:
             # Responses an officer has just moved to the waitlist by hand:
             # the seats they gave up are not theirs to take straight back.

@@ -23,6 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.event_audience import INCLUDE_RESTRICTED, PRIVATE_MEETING_TITLE
 from app.core.utils import generate_uuid
 from app.models.admin_hours import AdminHoursCategory
 from app.models.apparatus import (
@@ -456,7 +457,12 @@ class ApparatusEventService:
         for index, night in enumerate(nights):
             start, end = _utc(night.start_datetime), _utc(night.end_datetime)
             query = (
-                select(EventApparatusUnit.apparatus_id, Event.id, Event.title)
+                select(
+                    EventApparatusUnit.apparatus_id,
+                    Event.id,
+                    Event.title,
+                    Event.is_restricted,
+                )
                 .join(Event, Event.id == EventApparatusUnit.event_id)
                 .where(
                     EventApparatusUnit.organization_id == str(organization_id),
@@ -466,12 +472,19 @@ class ApparatusEventService:
                     Event.start_datetime < end,
                     Event.end_datetime > start,
                 )
+                # A restricted meeting the caller cannot see still holds its
+                # apparatus; only its name is held back, below.
+                .execution_options(**{INCLUDE_RESTRICTED: True})
             )
             if exclude_event_ids:
                 query = query.where(
                     Event.id.notin_([str(e) for e in exclude_event_ids])
                 )
-            for apparatus_id, event_id, title in (await self.db.execute(query)).all():
+            for apparatus_id, event_id, title, restricted in (
+                await self.db.execute(query)
+            ).all():
+                if restricted:
+                    title = PRIVATE_MEETING_TITLE
                 unit = apparatus[str(apparatus_id)]
                 conflicts.append(
                     ApparatusConflict(

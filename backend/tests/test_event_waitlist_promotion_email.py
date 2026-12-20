@@ -48,6 +48,7 @@ def _event(**kw):
         location=kw.get("location", "Training Bay"),
         location_id=kw.get("location_id"),
         max_attendees=kw.get("max_attendees", 5),
+        is_restricted=False,
         is_cancelled=False,
         attendance_finalized_at=None,
     )

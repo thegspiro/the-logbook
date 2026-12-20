@@ -972,3 +972,90 @@ class TestNotPushedToSalesforce:
         await push_org_to_salesforce(db_session, _Sync(), department.org_id, ["events"])
 
         assert pushed == [OPEN_DRILL]
+
+
+class TestApparatusOnARestrictedEventIsStillBooked:
+    async def test_the_conflict_is_reported_without_its_name(
+        self, db_session, department
+    ):
+        from app.models.apparatus import Apparatus, ApparatusStatus, ApparatusType
+        from app.models.apparatus_event import EventApparatusPlan, EventApparatusUnit
+        from app.schemas.apparatus_event import NightSpec
+        from app.services.apparatus_event_service import ApparatusEventService
+
+        org = department.org_id
+        unit_type = ApparatusType(organization_id=org, name="Engine", code="ENG")
+        status = ApparatusStatus(
+            organization_id=org, name="In Service", code="IS", is_available=True
+        )
+        db_session.add_all([unit_type, status])
+        await db_session.flush()
+        engine = Apparatus(
+            organization_id=org,
+            unit_number="E1",
+            apparatus_type_id=unit_type.id,
+            status_id=status.id,
+        )
+        db_session.add(engine)
+        await db_session.flush()
+        plan = EventApparatusPlan(
+            organization_id=org,
+            event_id=department.restricted_id,
+            series_id=_uid(),
+        )
+        db_session.add(plan)
+        await db_session.flush()
+        db_session.add(
+            EventApparatusUnit(
+                organization_id=org,
+                plan_id=plan.id,
+                event_id=department.restricted_id,
+                apparatus_id=engine.id,
+                sort_order=0,
+            )
+        )
+        await db_session.flush()
+        night = NightSpec(
+            start_datetime=department.start,
+            end_datetime=department.start + timedelta(hours=1),
+        )
+        outsider = _caller(org, department.people["outsider"])
+
+        with as_viewer(outsider):
+            conflicts = await ApparatusEventService(db_session).find_conflicts(
+                org, {str(engine.id): engine}, [night]
+            )
+
+        assert [c.conflicting_title for c in conflicts] == [PRIVATE_MEETING_TITLE]
+        assert BOARD_MEETING not in conflicts[0].reason
+
+
+class TestTheWaitlistServesOnlyTheAudience:
+    async def test_a_former_member_of_the_audience_is_passed_over(
+        self, db_session, department
+    ):
+        from app.models.event import EventRSVP, RSVPStatus
+
+        await db_session.execute(
+            text("UPDATE events SET max_attendees = 1 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+        earlier = datetime.now(timezone.utc) - timedelta(hours=2)
+        for who, minutes in (("outsider", 0), ("trustee", 30)):
+            db_session.add(
+                EventRSVP(
+                    organization_id=department.org_id,
+                    event_id=department.restricted_id,
+                    user_id=department.people[who],
+                    status=RSVPStatus.WAITLISTED,
+                    responded_at=earlier + timedelta(minutes=minutes),
+                )
+            )
+        await db_session.flush()
+
+        promoted = await EventService(db_session).promote_from_waitlist(
+            department.restricted_id, department.org_id
+        )
+
+        assert promoted is not None
+        assert str(promoted.user_id) == department.people["trustee"]
