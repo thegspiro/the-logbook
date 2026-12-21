@@ -1,5 +1,7 @@
 """Grant overrun cover: the owner's decision on using a line to cover a request."""
 
+from decimal import Decimal
+
 import pytest
 from sqlalchemy import select
 
@@ -497,3 +499,122 @@ class TestDetailCarriesTheCover:
         body = await _detail(db_session, env["member"], row)
         assert body["coverBudgetName"] is None
         assert body["coverApproval"] is None
+
+
+@pytest.mark.integration
+class TestTheOwnerSeesWhatTheyFund:
+    """The cover line's owner often holds finance.request alone; they are
+    asked to fund the request, so they may read it, and the pending list says
+    what it is."""
+
+    @pytest.mark.parametrize(
+        ("model", "kind"), [(PurchaseRequest, PR), (CheckRequest, CR)]
+    )
+    async def test_the_owner_reads_the_detail_and_a_bystander_does_not(
+        self, db_session, env, people, model, kind
+    ):
+        row = await _submit(db_session, env, model)
+        path = "purchase-requests" if kind == PR else "check-requests"
+        async with _client(db_session, people["owner"]) as client:
+            got = await client.get(f"/finance/{path}/{row.id}")
+            assert got.status_code == 200, got.text
+            # Still no grant figures for a viewer without the grant grant.
+            assert got.json()["grantPortion"] is None
+        async with _client(db_session, people["bystander"]) as client:
+            assert (await client.get(f"/finance/{path}/{row.id}")).status_code == 404
+
+    async def test_the_owner_still_reads_it_once_the_chain_runs(
+        self, db_session, env, people
+    ):
+        await _chain(db_session, env, PR)
+        row = await _submit(db_session, env)
+        approval = await _approval(db_session, row)
+        await FinanceService(db_session).approve_cover(
+            approval.id, env["org_id"], people["owner"]
+        )
+        assert await _steps(db_session, row)
+        async with _client(db_session, people["owner"]) as client:
+            got = await client.get(f"/finance/purchase-requests/{row.id}")
+            assert got.status_code == 200, got.text
+
+    @pytest.mark.parametrize(
+        ("model", "kind"), [(PurchaseRequest, PR), (CheckRequest, CR)]
+    )
+    async def test_the_pending_list_says_what_is_asked(
+        self, db_session, env, people, model, kind
+    ):
+        row = await _submit(db_session, env, model)
+        async with _client(db_session, people["owner"]) as client:
+            listed = (await client.get("/finance/cover-approvals/pending")).json()
+        (item,) = listed
+        expected_title = row.title if kind == PR else f"Check to {row.payee_name}"
+        expected_amount = row.estimated_amount if kind == PR else row.amount
+        assert item["entityTitle"] == expected_title
+        assert item["entityNumber"] == row.request_number
+        assert item["requesterName"]
+        assert item["requesterName"] != "Unknown"
+        assert Decimal(str(item["entityAmount"])) == expected_amount
+        # The split would reveal what the grant has left.
+        assert "grantPortion" not in item
+        assert "coverPortion" not in item
+
+
+@pytest.mark.integration
+class TestOverrideReasonRefusal:
+    """A missing override reason is told apart from every other 400, so the
+    page asks for a reason only when that is what is missing."""
+
+    async def test_a_missing_reason_is_marked(self, db_session, env, people):
+        row = await _submit(db_session, env)
+        approval = await _approval(db_session, row)
+        async with _client(db_session, people["admin"]) as client:
+            got = await client.post(
+                f"/finance/cover-approvals/{approval.id}/approve", json={}
+            )
+        assert got.status_code == 400, got.text
+        detail = got.json()["detail"]
+        assert detail["error_type"] == "cover_reason_required"
+        assert "giving a reason" in detail["message"]
+
+    async def test_another_refusal_is_not(self, db_session, env, people):
+        row = await _submit(db_session, env)
+        approval = await _approval(db_session, row)
+        # The fiscal year closes while the cover waits.
+        from app.models.finance import FiscalYear, FiscalYearStatus
+
+        (await db_session.get(FiscalYear, env["year"])).status = FiscalYearStatus.CLOSED
+        await db_session.flush()
+        async with _client(db_session, people["owner"]) as client:
+            got = await client.post(
+                f"/finance/cover-approvals/{approval.id}/approve", json={}
+            )
+        assert got.status_code == 400, got.text
+        assert isinstance(got.json()["detail"], str)
+
+
+@pytest.mark.integration
+class TestAnApproverWithoutRequest:
+    async def test_an_approvals_admin_without_finance_request_can_override(
+        self, db_session, env
+    ):
+        """The routes open to finance.request or finance.approve, as the
+        Approvals page does."""
+        row = await _submit(db_session, env)
+        approval = await _approval(db_session, row)
+        pos = await _position(
+            db_session,
+            env["org_id"],
+            "Approver Only",
+            ["finance.approve", "finance.configure_approvals"],
+        )
+        admin = await _user(db_session, env["org_id"], "approver-only", [pos])
+        async with _client(db_session, admin) as client:
+            listed = await client.get("/finance/cover-approvals/pending")
+            assert listed.status_code == 200, listed.text
+            assert [i["id"] for i in listed.json()] == [approval.id]
+            done = await client.post(
+                f"/finance/cover-approvals/{approval.id}/approve",
+                json={"reason": "Chief is away"},
+            )
+            assert done.status_code == 200, done.text
+            assert done.json()["overridden"] is True

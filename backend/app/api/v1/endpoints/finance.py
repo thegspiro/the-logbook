@@ -202,6 +202,7 @@ from app.services.finance_service import (
     AmendmentAlreadyReversedError,
     AmendmentDecidedError,
     BudgetLimitExceededError,
+    CoverReasonRequiredError,
     ExportInProgressError,
     FinanceEntityNotFoundError,
     FinanceService,
@@ -3608,13 +3609,23 @@ async def manual_deny(
 def _cover_decision_error(e: Exception) -> HTTPException:
     if isinstance(e, ApproverMismatchError):
         return HTTPException(status_code=403, detail=str(e))
+    if isinstance(e, CoverReasonRequiredError):
+        # Marked, because every other refusal of a cover decision (a closed
+        # year, a grant line no longer chargeable) is a 400 too, and only
+        # this one should make the page ask for an override reason.
+        return HTTPException(
+            status_code=400,
+            detail={"error_type": "cover_reason_required", "message": str(e)},
+        )
     return _manual_decision_error(e)
 
 
 @router.get("/cover-approvals/pending", response_model=list[CoverApprovalResponse])
 async def get_pending_cover_approvals(
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("finance.request")),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.approve")
+    ),
 ):
     """
     List the cover approvals waiting on the caller
@@ -3622,15 +3633,24 @@ async def get_pending_cover_approvals(
     A cover approval asks the owner of a department budget line to let it
     cover what a grant line cannot pay for a request. The list holds those
     whose line resolves to a position the caller holds, and every pending one
-    for an approvals administrator.
+    for an approvals administrator. Each says what it asks to fund: the
+    request's title, number, requester and amount, never the grant/cover
+    split.
 
     **Authentication required**
-    **Requires permission: finance.request**
+    **Requires permission: finance.request or finance.approve**
     """
     service = FinanceService(db)
-    return await service.pending_cover_approvals(
-        str(current_user.organization_id), current_user
-    )
+    org_id = str(current_user.organization_id)
+    approvals = await service.pending_cover_approvals(org_id, current_user)
+    subjects = await service.cover_approval_subjects(org_id, approvals)
+    rows = []
+    for approval in approvals:
+        row = CoverApprovalResponse.model_validate(approval)
+        for field, value in subjects.get(str(approval.id), {}).items():
+            setattr(row, field, value)
+        rows.append(row)
+    return rows
 
 
 @router.post(
@@ -3641,7 +3661,9 @@ async def approve_cover(
     approval_id: str,
     data: CoverApprovalActionRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("finance.request")),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.approve")
+    ),
 ):
     """
     Agree to cover a request's grant overrun from a budget line
@@ -3652,7 +3674,7 @@ async def approve_cover(
     uncovered one would have.
 
     **Authentication required**
-    **Requires permission: finance.request**
+    **Requires permission: finance.request or finance.approve**
     """
     service = FinanceService(db)
     try:
@@ -3690,7 +3712,9 @@ async def deny_cover(
     approval_id: str,
     data: ManualDenyRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("finance.request")),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.approve")
+    ),
 ):
     """
     Refuse to cover a request's grant overrun
@@ -3699,7 +3723,7 @@ async def deny_cover(
     shown to the requester; the request is denied.
 
     **Authentication required**
-    **Requires permission: finance.request**
+    **Requires permission: finance.request or finance.approve**
     """
     service = FinanceService(db)
     try:
@@ -4196,7 +4220,9 @@ async def get_purchase_request(
 
     Another member's request is a 404 to a caller without the view or
     manage grant, unless they are one of its approvers (``reviews_entity``):
-    the approval email sends a named approver here to decide on it.
+    the approval email sends a named approver here to decide on it. The
+    owner of the line named to cover a grant overrun counts as one, so they
+    can read what they are asked to fund.
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -5087,7 +5113,9 @@ async def get_check_request(
 
     Another member's request is a 404 to a caller without the view or
     manage grant, unless they are one of its approvers (``reviews_entity``):
-    the approval email sends a named approver here to decide on it.
+    the approval email sends a named approver here to decide on it. The
+    owner of the line named to cover a grant overrun counts as one, so they
+    can read what they are asked to fund.
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)

@@ -5317,6 +5317,117 @@ class FinanceService:
             )
         ).scalar_one_or_none()
 
+    async def _owns_cover_of(
+        self,
+        user: User,
+        entity_type: ApprovalEntityType,
+        entity_id: str,
+        org_id: str,
+    ) -> bool:
+        """Whether ``user`` holds the position that owns the cover line of
+        this document's cover approval, resolved now as deciding it is."""
+        found = await self.db.execute(
+            select(GrantCoverApproval.id)
+            .join(Budget, Budget.id == GrantCoverApproval.cover_budget_id)
+            .join(BudgetCategory, BudgetCategory.id == Budget.category_id)
+            .where(
+                GrantCoverApproval.organization_id == org_id,
+                GrantCoverApproval.entity_type == entity_type,
+                GrantCoverApproval.entity_id == str(entity_id),
+                Budget.organization_id == org_id,
+                effective_owner_column().in_(
+                    held_positions_query(org_id, str(user.id))
+                ),
+            )
+            .limit(1)
+        )
+        return found.first() is not None
+
+    async def cover_approval_subjects(
+        self, org_id: str, approvals: Iterable[GrantCoverApproval]
+    ) -> dict[str, dict]:
+        """What each cover approval asks the owner to fund, by approval id:
+        the document's title, number, requester and its own amount.
+
+        Never the grant/cover split: the amount less the cover portion is what
+        the grant has left, a figure the owner may not hold the grant to see.
+        """
+        approvals = list(approvals)
+        by_kind: dict[ApprovalEntityType, list[str]] = {}
+        for approval in approvals:
+            by_kind.setdefault(approval.entity_type, []).append(approval.entity_id)
+        documents: dict[tuple[ApprovalEntityType, str], tuple] = {}
+        if by_kind.get(ApprovalEntityType.PURCHASE_REQUEST):
+            result = await self.db.execute(
+                select(
+                    PurchaseRequest.id,
+                    PurchaseRequest.title,
+                    PurchaseRequest.request_number,
+                    PurchaseRequest.estimated_amount,
+                    PurchaseRequest.requested_by,
+                ).where(
+                    PurchaseRequest.organization_id == org_id,
+                    PurchaseRequest.id.in_(
+                        by_kind[ApprovalEntityType.PURCHASE_REQUEST]
+                    ),
+                )
+            )
+            for row in result:
+                documents[(ApprovalEntityType.PURCHASE_REQUEST, str(row[0]))] = tuple(
+                    row[1:]
+                )
+        if by_kind.get(ApprovalEntityType.CHECK_REQUEST):
+            result = await self.db.execute(
+                select(
+                    CheckRequest.id,
+                    # The title the unrouted list gives a check.
+                    literal("Check to ") + CheckRequest.payee_name,
+                    CheckRequest.request_number,
+                    CheckRequest.amount,
+                    CheckRequest.requested_by,
+                ).where(
+                    CheckRequest.organization_id == org_id,
+                    CheckRequest.id.in_(by_kind[ApprovalEntityType.CHECK_REQUEST]),
+                )
+            )
+            for row in result:
+                documents[(ApprovalEntityType.CHECK_REQUEST, str(row[0]))] = tuple(
+                    row[1:]
+                )
+        requester_ids = sorted({str(doc[3]) for doc in documents.values() if doc[3]})
+        names: dict[str, str] = {}
+        if requester_ids:
+            result = await self.db.execute(
+                select(
+                    User.id,
+                    User.first_name,
+                    User.last_name,
+                    User.preferred_name,
+                    User.username,
+                ).where(User.organization_id == org_id, User.id.in_(requester_ids))
+            )
+            for row in result:
+                names[str(row.id)] = (
+                    format_display_name(
+                        row.first_name, row.last_name, row.preferred_name
+                    )
+                    or row.username
+                    or "Unknown"
+                )
+        subjects: dict[str, dict] = {}
+        for approval in approvals:
+            doc = documents.get((approval.entity_type, str(approval.entity_id)))
+            if doc is None:
+                continue
+            title, number, amount, requester_id = doc
+            subjects[str(approval.id)] = {
+                "entity_title": title,
+                "entity_number": number,
+                "entity_amount": amount,
+                "requester_name": names.get(str(requester_id), "Unknown"),
+            }
+        return subjects
+
     async def pending_cover_approvals(
         self, org_id: str, user: User
     ) -> list[GrantCoverApproval]:
@@ -7565,7 +7676,9 @@ class FinanceService:
         (``manual_approve``), so they are its approvers. They read the document
         they are asked to decide on, its receipts included, without the
         org-wide grant. So is one held for a second approver after its chain
-        finished. A draft has no approvers.
+        finished. The owner of the line named to cover a grant overrun is
+        one too, from submit on: they decide before any step exists. A draft
+        has no approvers.
 
         A suspended member is no one's approver. Having acted on a step is
         not a grant that outlives the suspension: a department that lets
@@ -7575,6 +7688,12 @@ class FinanceService:
         if not submitted or is_suspended(user):
             return False
         if is_approvals_admin(user):
+            return True
+        # The cover line's owner decides first, and usually holds no Finance
+        # approval grant; they read what they are asked to fund, before and
+        # after their decision. Checked before the no-records shortcut: a
+        # document held for the cover has no step records yet.
+        if await self._owns_cover_of(user, entity_type, entity_id, org_id):
             return True
         records = await self.get_approval_records(entity_type, entity_id, org_id)
         if not records:

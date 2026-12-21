@@ -1833,6 +1833,13 @@ class CoverApprovalResponse(UTCResponseBase):
     acted_at: Optional[datetime] = None
     reason: Optional[str] = None
     overridden: bool = False
+    # What the owner is asked to fund, on the pending list only: the
+    # document's title, number, requester and its own amount. Never the
+    # grant/cover split, which would tell the owner what the grant has left.
+    entity_title: Optional[str] = None
+    entity_number: Optional[str] = None
+    entity_amount: Optional[Decimal] = None
+    requester_name: Optional[str] = None
 
 
 class PurchaseRequestCreate(BaseModel):
