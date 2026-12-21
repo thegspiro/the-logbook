@@ -102,6 +102,21 @@ describe('ReactivateMemberModal', () => {
     expect(mockToastSuccess).toHaveBeenCalledWith('Pat Returner has been reactivated');
   });
 
+  it('says when the member came back without their old rank and roles', async () => {
+    const user = userEvent.setup();
+    mockReactivateMember.mockResolvedValue({ user_id: 'u9', new_status: 'active', access_removed: true });
+    renderModal();
+    await screen.findByRole('group', { name: /Earlier service/ });
+    await user.click(screen.getByRole('button', { name: 'Reactivate' }));
+
+    await waitFor(() =>
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        expect.stringMatching(/Pat Returner is back as a regular member.*old rank and roles/),
+        expect.anything()
+      )
+    );
+  });
+
   it('omits a blank reason rather than sending an empty string', async () => {
     const user = userEvent.setup();
     renderModal();

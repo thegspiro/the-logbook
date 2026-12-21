@@ -12628,7 +12628,9 @@ archived one (reproduced). The restored member gets `*` back.
 status route does. This narrows who may restore a member, so it waits for your
 sign-off. It is the recommended fix.
 
-✅ **Owner decision 2026-12-15: apply the same account ceiling and step-up to undo-drop and reactivate as the status route.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: apply the same account ceiling and step-up to undo-drop and reactivate as the status route.** Not yet built for undo-drop, nor the step-up for reactivate.
+
+✅ **Owner decision 2026-12-21, replacing the ceiling for a member who returns:** a member manager may bring back a former officer, who comes back as a regular member. **Built 2026-12-21** (`rejoin_access_service.py`) for both Reactivate and a status change out of dropped or retired: where the old rank and positions reach beyond the officer's own permissions, both are removed, the base Member position is kept, and `member_access_removed_on_return` is audit-logged with what went. Somebody who holds that access gives it back. An officer whose access covers the member returns them unchanged. Moving a former officer between dropped and retired is still refused. Tests: `tests/test_returning_officer_access.py`.
 
 ### ORU2-6 — Two definitions of "on leave"
 

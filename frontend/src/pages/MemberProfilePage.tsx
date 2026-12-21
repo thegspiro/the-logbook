@@ -75,6 +75,8 @@ import { DIRECTORY_INTEGRATIONS } from '../modules/membership/constants/googleAc
 import { useMemberGoogleAccount } from '../modules/membership/hooks/useMemberGoogleAccount';
 import { ReactivateMemberModal } from '../components/ReactivateMemberModal';
 import { AnonymizeMemberModal } from '../components/AnonymizeMemberModal';
+import toast from 'react-hot-toast';
+import { ACCESS_REMOVED_NOTICE } from '../utils/rejoinAccess';
 import { RejoinServiceFields } from '../components/RejoinServiceFields';
 import { useRejoinServiceOptions } from '../hooks/useRejoinServiceOptions';
 import { ServiceHistorySection } from '../components/member-profile/ServiceHistorySection';
@@ -513,12 +515,15 @@ export const MemberProfilePage: React.FC = () => {
     try {
       setStatusChanging(true);
       setError(null);
-      await memberStatusService.changeStatus(userId, {
+      const result = await memberStatusService.changeStatus(userId, {
         new_status: newStatus,
         reason: statusReason.trim() || undefined,
         ...(isRejoining ? rejoin.options : {}),
         ...(isLeaving ? { separation_date: separationDate || undefined } : {}),
       });
+      if (result.access_removed) {
+        toast.success(`This member is back as a regular member. ${ACCESS_REMOVED_NOTICE}`, { duration: 10000 });
+      }
       // Re-fetch user to get the updated status
       await fetchUserData(userId);
       setStatusModalOpen(false);
