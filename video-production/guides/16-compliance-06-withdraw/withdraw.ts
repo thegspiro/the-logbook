@@ -392,6 +392,9 @@ export async function mock(page: Page) {
       active_certifications: 1,
     })
   );
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty rather than showing a failed read.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.route(`**/api/v1/training/module-config/members/${MEMBER.id}/requirements**`, (route) =>
     json(route, {
       user_id: MEMBER.id,
