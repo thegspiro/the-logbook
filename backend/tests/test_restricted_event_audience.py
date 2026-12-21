@@ -3676,6 +3676,7 @@ class TestAudienceEditsMoveSeats:
         ).scalar_one()
         outsider.positions.append(await db_session.get(Position, department.board))
         await db_session.flush()
+        await EventService(db_session).settle_seats_after_position_changes()
 
     async def _take_the_trustees_board_seat(self, db_session, department):
         from sqlalchemy.orm import selectinload
@@ -3707,30 +3708,87 @@ class TestAudienceEditsMoveSeats:
         )
 
         await self._take_the_trustees_board_seat(db_session, department)
-        admitted = await EventService(db_session).admit_where_positions_freed_seats()
+        admitted = await EventService(db_session).settle_seats_after_position_changes()
 
         assert admitted == 1
         assert (await self._statuses(db_session, department))["guest"] == "going"
 
-    async def test_giving_up_a_position_locks_no_meeting(self, db_session, department):
-        from app.models.event import RSVPStatus
+    async def test_a_position_change_locks_nothing_at_its_flush(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
 
-        # A role removal holds shared locks on member rows from the
-        # administrator check; a meeting lock taken at its flush would
-        # invert an RSVP's meeting-then-profile order.
+        from app.models.event import RSVPStatus
+        from app.models.user import Position, User
+
+        # A role edit holds the administrator check's locks on member rows by
+        # the time it flushes; a meeting or RSVP lock taken there would invert
+        # an RSVP's meeting-then-profile order. Seats are settled after the
+        # commit instead.
         await self._going(
             db_session,
             department,
             1,
-            [("trustee", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+            [("trustee", RSVPStatus.GOING), ("outsider", RSVPStatus.GOING)],
         )
+        users = {
+            u.id: u
+            for u in (
+                await db_session.execute(
+                    select(User)
+                    .where(
+                        User.id.in_(
+                            [
+                                department.people["trustee"],
+                                department.people["outsider"],
+                            ]
+                        )
+                    )
+                    .options(selectinload(User.positions))
+                )
+            ).scalars()
+        }
+        board = await db_session.get(Position, department.board)
 
         async with _statements(db_session) as sent:
-            await self._take_the_trustees_board_seat(db_session, department)
+            users[department.people["outsider"]].positions.append(board)
+            trustee = users[department.people["trustee"]]
+            trustee.positions = [p for p in trustee.positions if p.id != board.id]
+            await db_session.flush()
 
-        assert not [
-            s for s in sent if s.startswith("select events.id") and "for update" in s
-        ]
+        assert not [s for s in sent if "for update" in s or "share mode" in s]
+
+    async def test_settling_locks_the_meeting_before_its_answers(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import RSVPStatus
+        from app.models.user import Position, User
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        outsider = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["outsider"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        outsider.positions.append(await db_session.get(Position, department.board))
+        await db_session.flush()
+
+        async with _statements(db_session) as sent:
+            await EventService(db_session).settle_seats_after_position_changes()
+
+        locked = [s for s in sent if s.endswith("for update")]
+        assert locked
+        assert locked[0].startswith("select events.")
+        assert "lock in share mode" in locked[1] or "for share" in locked[1]
 
     async def test_giving_up_a_position_frees_nothing_without_a_seat(
         self, db_session, department
@@ -3746,7 +3804,7 @@ class TestAudienceEditsMoveSeats:
 
         await self._take_the_trustees_board_seat(db_session, department)
 
-        assert await EventService(db_session).admit_where_positions_freed_seats() == 0
+        assert await EventService(db_session).settle_seats_after_position_changes() == 0
 
     async def test_taking_up_a_position_waits_when_the_seat_was_taken(
         self, db_session, department
@@ -3813,65 +3871,6 @@ class TestAudienceEditsMoveSeats:
             "outsider": "waitlisted",
             "trustee": "going",
         }
-
-    async def test_a_role_edit_can_lock_the_meetings_first(
-        self, db_session, department
-    ):
-        from app.core.event_audience import lock_meetings_for_new_positions
-        from app.models.event import RSVPStatus
-
-        await self._going(
-            db_session,
-            department,
-            1,
-            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
-        )
-
-        async with _statements(db_session) as sent:
-            await lock_meetings_for_new_positions(
-                db_session, department.people["outsider"], [department.board]
-            )
-
-        assert any(
-            s.startswith("select events.id") and s.endswith("for update") for s in sent
-        )
-
-    async def test_taking_up_a_position_finds_its_meetings_by_current_reads(
-        self, db_session, department
-    ):
-        from app.models.event import RSVPStatus
-
-        # A meeting made private since the transaction's first read is
-        # missing from its snapshot: finding the meetings to settle with a
-        # plain read would leave it out entirely.
-        await self._going(
-            db_session,
-            department,
-            1,
-            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
-        )
-
-        async with _statements(db_session) as sent:
-            await self._give_the_outsider_the_board_seat(db_session, department)
-
-        found = [
-            s
-            for s in sent
-            if s.startswith("select event_rsvps.id, event_rsvps.event_id")
-        ]
-        assert found
-        assert all(
-            s.endswith("for update") and ("lock in share mode" in s or "for share" in s)
-            for s in found
-        )
-        # Whether the answer held a seat, before and after the flush, is read
-        # the same way, or a stale "held" on both sides hides the return.
-        compared = [s for s in sent if s.startswith("select event_rsvps.id from")]
-        assert len(compared) == 2
-        assert all(
-            s.endswith("lock in share mode") or s.endswith("for share")
-            for s in compared
-        )
 
     async def test_taking_up_a_position_keeps_a_seat_that_fits(
         self, db_session, department

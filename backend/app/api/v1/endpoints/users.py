@@ -46,7 +46,6 @@ from app.core.config import settings
 from app.core.constants import AUDIT_EVENT_ACCOUNT_UNLOCKED, ROLE_MEMBER
 from app.core.database import database_manager, get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
-from app.core.event_audience import lock_meetings_for_new_positions
 from app.core.permissions import get_rank_default_permissions
 from app.core.security import email_fingerprints
 from app.core.security_middleware import check_rate_limit, get_client_ip
@@ -1567,13 +1566,6 @@ async def assign_user_roles(
         get_client_ip(request),
     )
 
-    # Before the administrator check's shared locks on member rows: the flush
-    # locks any private meeting a new position brings the member back to,
-    # and an RSVP takes a meeting's lock before a member's (lock order).
-    await lock_meetings_for_new_positions(
-        db, user_id, [r.id for r in roles if str(r.id) not in held]
-    )
-
     # The escalation ceiling above only guards *raising* permissions. This call
     # replaces the user's entire position set — including with an empty list —
     # so it is also the cheapest way to strip the last administrator.
@@ -1607,9 +1599,9 @@ async def assign_user_roles(
     note_position_actor(db, current_user.id)
     user.roles = roles
     await db.commit()
-    # A member who gave up a position left its private meetings: the next
-    # in line gets the seat they held.
-    await EventService(db).admit_where_positions_freed_seats()
+    # Positions move seats at private meetings; settled now, after the
+    # commit, under each meeting's own lock.
+    await EventService(db).settle_seats_after_position_changes()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s
@@ -1723,6 +1715,9 @@ async def add_role_to_user(
     note_position_actor(db, current_user.id)
     user.roles.append(role)
     await db.commit()
+    # Positions move seats at private meetings; settled now, after the
+    # commit, under each meeting's own lock.
+    await EventService(db).settle_seats_after_position_changes()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s
@@ -1840,9 +1835,9 @@ async def remove_role_from_user(
     note_position_actor(db, current_user.id)
     user.roles.remove(role_to_remove)
     await db.commit()
-    # A member who gave up a position left its private meetings: the next
-    # in line gets the seat they held.
-    await EventService(db).admit_where_positions_freed_seats()
+    # Positions move seats at private meetings; settled now, after the
+    # commit, under each meeting's own lock.
+    await EventService(db).settle_seats_after_position_changes()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s

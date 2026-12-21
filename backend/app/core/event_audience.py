@@ -35,9 +35,9 @@ import contextvars
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from sqlalchemy import ColumnElement, and_, case, event, exists, func
+from sqlalchemy import ColumnElement, and_, event, exists, func
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import literal, or_, select, update
+from sqlalchemy import literal, or_, select
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
 from app.models.analytics import AnalyticsEvent
@@ -523,18 +523,22 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
 
 # A member who takes up a position becomes the audience of every private
 # meeting it is invited to, and an old Going answer of theirs counts as a seat
-# again (rsvp_holds_seat). Positions are assigned on many paths, none of which
-# knows about meetings, so this is done at the flush, the way
-# app/models/member_position_term keeps the position history. The answer keeps
-# its seat when it fits; otherwise it waits behind those confirmed since, as
-# EventService.settle_seats_after_audience_change does for an audience edit.
+# again (rsvp_holds_seat); one who gives a position up leaves those meetings
+# and frees their seat. Positions change on many paths, none of which knows
+# about meetings, so the flush notes the answers it reached, the way
+# app/models/member_position_term keeps the position history.
 #
-# A member who gives a position up leaves those meetings and frees their seat.
-# Admitting the next in line sends mail and commits, which a flush cannot do,
-# so the meetings are noted on the session for the caller to admit after its
-# commit (EventService.admit_where_positions_freed_seats).
+# The flush only notes them and takes no lock. It runs inside whatever the
+# caller has already locked (the administrator check's member rows and
+# continuity lock), and a meeting lock taken there inverts the order an RSVP
+# takes (meeting, then RSVP, then the member's profile), which deadlocks.
+# The seats are settled after the commit, in a transaction of their own that
+# locks each meeting first (EventService.settle_seats_after_position_changes):
+# a returning answer keeps its seat when it fits and otherwise waits behind
+# those confirmed since; a freed seat goes to the next in line.
 _SEATS_BEFORE = "event_audience_seats_before_position_change"
 SEATS_FREED = "event_audience_seats_freed_by_position_change"
+SEATS_RETURNING = "event_audience_seats_returning_by_position_change"
 
 
 def _position_changes(
@@ -571,21 +575,10 @@ def _answers_reached(
     A draft is left out only for a departure, whose freed seat is filled with
     a notice about a meeting nobody can open yet. A returning seat is settled
     on a draft too: publishing does not recount the roster.
-
-    A departure reads the snapshot and locks nothing: a seat it misses is
-    filled by the next release, never overbooked.
     """
     now = datetime.now(timezone.utc)
     rows: list[Any] = []
     for user_id, position_id in changed:
-        invitation = select(literal(1)).where(
-            EventAudienceEntry.event_id == Event.id,
-            EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
-            EventAudienceEntry.position_id == position_id,
-        )
-        if not departing:
-            invitation = invitation.with_for_update(read=True)
-        invited_by = invitation.exists()
         query = (
             select(EventRSVP.id, EventRSVP.event_id, Event.organization_id)
             .join(Event, Event.id == EventRSVP.event_id)
@@ -600,72 +593,28 @@ def _answers_reached(
                 Event.attendance_finalized_at.is_(None),
                 Event.max_attendees > 0,
                 Event.end_datetime > now,
-                invited_by,
+                exists().where(
+                    EventAudienceEntry.event_id == Event.id,
+                    EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
+                    EventAudienceEntry.position_id == position_id,
+                ),
             )
         )
         if departing:
             query = query.where(Event.is_draft.is_not(True))
-        else:
-            # Current reads, taking the meetings' locks: a meeting made
-            # private, or invited by this position, since the transaction's
-            # first read is missing from its snapshot and would never be
-            # settled. Its own lock order is the seat count's: the meeting
-            # before user_positions, which this flush has yet to write.
-            query = query.with_for_update()
         rows += connection.execute(query).all()
     return rows
 
 
-def _holding(connection: Any, rsvp_ids: list[str], *, locking: bool) -> set[str]:
-    """Those of ``rsvp_ids`` that hold a seat. ``locking`` reads the audience
-    as it stands now, for a returning seat; a snapshot that predates a
-    meeting being made private would show the seat held on both sides of
-    the flush and hide the return."""
+def _holding(connection: Any, rsvp_ids: list[str]) -> set[str]:
     if not rsvp_ids:
         return set()
-    query = select(EventRSVP.id).where(
-        EventRSVP.id.in_(rsvp_ids), rsvp_holds_seat(locking=locking)
-    )
-    if locking:
-        query = query.with_for_update(read=True)
-    return {str(rsvp_id) for rsvp_id in connection.execute(query).scalars()}
-
-
-def _seats_held(connection: Any, answers: list[Any], leaving: list[Any]) -> set[str]:
-    return _holding(connection, [str(r.id) for r in answers], locking=True) | _holding(
-        connection, [str(r.id) for r in leaving], locking=False
-    )
-
-
-async def lock_meetings_for_new_positions(
-    db: Any, user_id: Any, position_ids: Any
-) -> None:
-    """Lock the private meetings ``user_id`` would rejoin by taking up
-    ``position_ids``, for a caller that takes other locks before its flush.
-
-    The flush settles those seats under the meetings' locks. A caller that
-    first takes shared locks on member rows (the administrator check) and
-    only then reaches the flush would hold them while waiting for a meeting,
-    the reverse of an RSVP, which locks the meeting and then the member's
-    profile.
-    """
-    gained = {(str(user_id), str(p)) for p in position_ids if p}
-    if not gained:
-        return
-
-    def lock(sync_session: Session) -> None:
-        connection = sync_session.connection()
-        answers = _answers_reached(connection, gained, departing=False)
-        for event_id, organization_id in sorted(
-            {(str(r.event_id), str(r.organization_id)) for r in answers}
-        ):
-            connection.execute(
-                select(Event.id)
-                .where(Event.id == event_id, Event.organization_id == organization_id)
-                .with_for_update()
-            )
-
-    await db.run_sync(lock)
+    return {
+        str(rsvp_id)
+        for rsvp_id in connection.execute(
+            select(EventRSVP.id).where(EventRSVP.id.in_(rsvp_ids), rsvp_holds_seat())
+        ).scalars()
+    }
 
 
 @event.listens_for(Session, "before_flush")
@@ -678,78 +627,37 @@ def _note_seats_before_position_change(
     connection = session.connection()
     answers = _answers_reached(connection, gained, departing=False)
     leaving = _answers_reached(connection, lost, departing=True)
-    # A returning seat is settled at the flush and needs its meeting locked;
-    # that lock is taken before this flush writes user_positions, because a
-    # seat count locks the meeting and then reads user_positions under a
-    # shared lock, and the other order would let the two wait on each other.
-    # A departure takes no meeting lock here at all: the seat it frees is
-    # filled after the commit, under admission's own locks. A role removal
-    # holds shared locks on member rows from the administrator check, so a
-    # meeting lock taken here would invert an RSVP's meeting-then-profile
-    # order.
-    for event_id, organization_id in sorted(
-        {(str(r.event_id), str(r.organization_id)) for r in answers}
-    ):
-        connection.execute(
-            select(Event.id)
-            .where(Event.id == event_id, Event.organization_id == organization_id)
-            .with_for_update()
-        )
     if answers or leaving:
         session.info[_SEATS_BEFORE] = (
             answers,
             leaving,
-            _seats_held(connection, answers, leaving),
+            _holding(connection, [str(r.id) for r in answers + leaving]),
         )
 
 
 @event.listens_for(Session, "after_flush")
-def _settle_seats_after_position_change(session: Session, flush_context: Any) -> None:
+def _note_seats_after_position_change(session: Session, flush_context: Any) -> None:
     noted = session.info.pop(_SEATS_BEFORE, None)
     if not noted:
         return
     answers, leaving, held_before = noted
-    connection = session.connection()
-    held_now = _seats_held(connection, answers, leaving)
+    held_now = _holding(session.connection(), [str(r.id) for r in answers + leaving])
     for rsvp_id, event_id, organization_id in leaving:
         if str(rsvp_id) in held_before and str(rsvp_id) not in held_now:
             session.info.setdefault(SEATS_FREED, set()).add(
                 (str(event_id), str(organization_id))
             )
-    returning = held_now - held_before
-    # Seats as rsvp_seats_sql in event_service counts them: a volunteer
-    # takes none of their own (that module imports this one).
-    seats = EventRSVP.guest_count + case((EventRSVP.is_volunteer.is_(True), 0), else_=1)
     for rsvp_id, event_id, organization_id in answers:
-        if str(rsvp_id) not in returning:
-            continue
-        cap = connection.execute(
-            select(Event.max_attendees)
-            .where(Event.id == event_id, Event.organization_id == organization_id)
-            .with_for_update()
-        ).scalar_one()
-        occupied = connection.execute(
-            select(func.coalesce(func.sum(seats), 0))
-            .where(
-                EventRSVP.event_id == event_id,
-                EventRSVP.status == RSVPStatus.GOING,
-                rsvp_holds_seat(locking=True),
-            )
-            .with_for_update()
-        ).scalar_one()
-        if cap and occupied > cap:
-            connection.execute(
-                update(EventRSVP)
-                .where(EventRSVP.id == rsvp_id)
-                .values(
-                    status=RSVPStatus.WAITLISTED,
-                    responded_at=datetime.now(timezone.utc),
-                )
+        # Settled after the commit against the meeting as it stands then;
+        # an answer that already held a seat was counted all along.
+        if str(rsvp_id) not in held_before:
+            session.info.setdefault(SEATS_RETURNING, set()).add(
+                (str(rsvp_id), str(event_id), str(organization_id))
             )
 
 
 @event.listens_for(Session, "after_soft_rollback")
-def _forget_freed_seats(session: Session, previous_transaction: Any) -> None:
-    # A rolled-back removal freed nothing.
-    session.info.pop(SEATS_FREED, None)
-    session.info.pop(_SEATS_BEFORE, None)
+def _forget_noted_seats(session: Session, previous_transaction: Any) -> None:
+    # A rolled-back position change moved no seat.
+    for key in (SEATS_FREED, SEATS_RETURNING, _SEATS_BEFORE):
+        session.info.pop(key, None)

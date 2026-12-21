@@ -41,6 +41,7 @@ from app.core.config import settings
 from app.core.event_audience import (
     INCLUDE_RESTRICTED,
     SEATS_FREED,
+    SEATS_RETURNING,
     conflict_titles,
     limited_viewer_id,
     rsvp_holds_seat,
@@ -4556,19 +4557,92 @@ class EventService:
             return False
         return EventService._may_admit(event)
 
-    async def admit_where_positions_freed_seats(self) -> int:
-        """After a commit that took positions away: admit the next in line
-        at each private meeting where a seat was freed by it.
+    async def settle_seats_after_position_changes(self) -> int:
+        """After a commit that changed positions: settle the seats it moved
+        at private meetings, and return how many members were admitted.
 
-        The flush hook in app/core/event_audience notes those meetings on the
-        session, because admission sends mail and commits, which a flush
-        cannot. Returns how many members were admitted.
+        The flush hook in app/core/event_audience notes the answers a
+        position change reached, and takes no lock: it runs inside the
+        caller's own locks, and a meeting lock taken there would invert an
+        RSVP's order. Here each meeting is locked first, in a stable order,
+        and counted with current reads (pitfall #27). An answer that came
+        back with a position keeps its seat when it fits and otherwise waits
+        behind those confirmed since, as after an audience edit; a seat a
+        departure freed goes to the next in line.
         """
-        freed = self.db.info.pop(SEATS_FREED, None) or set()
+        returning = self.db.info.pop(SEATS_RETURNING, None) or set()
+        freed = set(self.db.info.pop(SEATS_FREED, None) or set())
+        by_event: Dict[Tuple[str, str], Set[str]] = {}
+        for rsvp_id, event_id, organization_id in returning:
+            by_event.setdefault((event_id, organization_id), set()).add(rsvp_id)
+        for (event_id, organization_id), rsvp_ids in sorted(by_event.items()):
+            if await self._wait_returning_answers(event_id, organization_id, rsvp_ids):
+                freed.add((event_id, organization_id))
+        if returning:
+            await self.db.commit()
         admitted = 0
         for event_id, organization_id in sorted(freed):
             admitted += await self.admit_from_waitlist(event_id, organization_id)
         return admitted
+
+    async def _wait_returning_answers(
+        self, event_id: str, organization_id: str, rsvp_ids: Set[str]
+    ) -> bool:
+        """Move answers that came back over a meeting's cap to the waitlist,
+        latest first. True when one moved: demoting latest first can leave
+        room a smaller party in line would fit."""
+        event = (
+            await self.db.execute(
+                select(Event)
+                .where(
+                    Event.id == event_id,
+                    Event.organization_id == organization_id,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True, **{INCLUDE_RESTRICTED: True})
+            )
+        ).scalar_one_or_none()
+        if (
+            event is None
+            or not event.max_attendees
+            or event.is_cancelled
+            or attendance_is_finalized(event)
+        ):
+            return False
+        holders = (
+            (
+                await self.db.execute(
+                    select(EventRSVP)
+                    .where(
+                        EventRSVP.event_id == event_id,
+                        EventRSVP.status == RSVPStatus.GOING,
+                        rsvp_holds_seat(locking=True),
+                    )
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        occupied = sum(rsvp_seats(r) for r in holders)
+        movable = [
+            r
+            for r in holders
+            if str(r.id) in rsvp_ids and not r.checked_in and rsvp_seats(r)
+        ]
+        moved = False
+        for rsvp in sorted(
+            movable, key=lambda r: (r.responded_at, str(r.id)), reverse=True
+        ):
+            if occupied <= event.max_attendees:
+                break
+            rsvp.status = RSVPStatus.WAITLISTED
+            # Behind those already in line, as when an officer moves someone.
+            rsvp.responded_at = datetime.now(dt_timezone.utc)
+            occupied -= rsvp_seats(rsvp)
+            moved = True
+        return moved and self._may_admit(event)
 
     async def admit_from_waitlist(
         self, event_id: UUID | str, organization_id: UUID | str
