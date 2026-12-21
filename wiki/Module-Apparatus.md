@@ -271,6 +271,9 @@ switch is on, and it is off by default for each new vehicle.
 
 ## EVOC driver levels
 
+<!-- video: 8hc-evoc-on-a-vehicle-vertical.mp4 -->
+<!-- /video -->
+
 EVOC (Emergency Vehicle Operator Course) levels are organization-configurable
 rows in `evoc_levels` — a level number, name, code and description, cumulative
 by default (a higher level implies the lower ones) and optionally tied to a

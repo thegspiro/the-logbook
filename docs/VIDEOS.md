@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-396 videos, 10 with a link.
+397 videos, 10 with a link.
 
 ## Generated so far
 
@@ -303,6 +303,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8ha-group-the-list-vertical.mp4`: Grouping the List
 - [ ] `8hb-rig-deficiency-vertical.mp4`: Why a Rig Shows Deficiency
+- [ ] `8hc-evoc-on-a-vehicle-vertical.mp4`: Required EVOC Level on a Vehicle
 - [ ] `8hd-rooms-inside-rooms-vertical.mp4`: Nesting Rooms Inside Rooms
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1254,6 +1255,9 @@ YouTube link; an empty one is still to upload.
 - `8hb-rig-deficiency-vertical.mp4`: Why a Rig Shows Deficiency
   - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Why a Rig Shows Deficiency
   - Placed in [Module-Apparatus.md](../wiki/Module-Apparatus.md) › Equipment checks
+- `8hc-evoc-on-a-vehicle-vertical.mp4`: Required EVOC Level on a Vehicle
+  - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Required EVOC Level on a Vehicle
+  - Placed in [Module-Apparatus.md](../wiki/Module-Apparatus.md) › EVOC driver levels
 - `8hd-rooms-inside-rooms-vertical.mp4`: Nesting Rooms Inside Rooms
   - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Nesting Rooms Inside Rooms
 - `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar

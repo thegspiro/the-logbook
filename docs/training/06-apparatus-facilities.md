@@ -499,6 +499,9 @@ save itself was reported as failed.
 
 ### Required EVOC Level on a Vehicle
 
+<!-- video: 8hc-evoc-on-a-vehicle-vertical.mp4 -->
+<!-- /video -->
+
 Each vehicle can name the lowest EVOC level needed to drive it:
 
 1. Open the vehicle and select **Edit**.
