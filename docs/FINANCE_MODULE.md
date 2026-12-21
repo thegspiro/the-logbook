@@ -1024,6 +1024,68 @@ lifecycle change.
   grant application cannot be deleted at all, so there is no application-level
   guard.
 
+## Covering a grant overrun _(2026-12-20)_
+
+A purchase request or check request charged to a grant line can name a
+department budget line to cover what the grant line cannot pay. The cover
+line's owner approves it first; at final approval the grant line takes what it
+still has left and the cover line takes the rest. Expense reports are not part of
+this (owner decision, 2026-12-20): an expense line charged to a grant gets the
+figure-free warning but cannot name a cover account.
+
+- **The requester's check.** With a grant line and an amount entered, the form
+  asks `POST /finance/grant-lines/{line_id}/shortfall-check` and gets `{"short":
+bool}` back, never a figure. When short it shows: _"This request is more than
+  this grant line has left. Add a second account to cover the difference."_ with
+  a picker of department budget lines (`GET /finance/cover-lines`). The cover is
+  optional, as an over-grant request without one still warns and never blocks
+  (GF-7).
+- **What "short" means.** Available is the lesser of the line's remaining
+  (which already nets other documents' reservations) and the award less the
+  grant's spent and reserved total, never below 0; an award of none leaves the
+  line alone to decide.
+- **Who may be named.** A budget line in the department that the requester may
+  charge, that has an effective owner (its own or its category's), and whose
+  owner position the requester does not hold: someone else always approves the
+  cover. Checked when the draft is saved and again at submit.
+- **The owner's approval.** Submitting creates the cover approval first,
+  pending, and holds the chain's own steps until it is approved. A holder of the
+  line's owner position (resolved at the moment they act, so an owner change
+  while pending is honoured) approves or denies it from **Approvals**, never the
+  requester, even one who has since come to hold that position. A user who may
+  override approvals (`approvals.admin` and `finance.approve`) can act with a
+  reason; a missing reason is a 400. **A denial denies the document.**
+  `manual_approve` refuses while a cover approval is pending. The Approvals
+  route now opens on `finance.approve` **or** `finance.request`, because a
+  line's owner may hold only the request permission; the page shows each user
+  only the rows they may act on.
+- **The split at final approval.** With the grant line locked, `grant_portion =
+min(amount, available)` and `cover_portion = amount - grant_portion`, stored
+  on the document. The grant line reserves the first and the cover line
+  encumbers the second. A cover line with too little budget refuses the
+  approval with the existing over-budget error and nothing is reserved on the
+  grant line. A department line is never pushed over. If `cover_portion` is 0
+  the cover line is untouched.
+- **Payment order.** The paid amount goes to the grant line first, up to
+  `grant_portion`, then to the cover line up to `cover_portion`; any excess goes
+  to the grant line, which warns (GF-7). Paid less than the grant portion, the
+  cover line's encumbrance is fully released and nothing is spent on it.
+- **Cancel, void, deny.** Each reverses exactly what was done, from the stored
+  portions; both return to their pre-approval values. A document sent back to
+  draft discards its cover approval and makes a new one on resubmit, so the
+  requester can change or drop the cover account.
+- **Exports, QuickBooks and reports.** A split document is two lines: the grant
+  line's accounts for `grant_portion` and the cover line's for the rest. A
+  covered check stores the account pairs it was exported with
+  (`check_requests.qb_export_parts`) so a void reverses those. The
+  budget-vs-actual report and the budget transaction list count the cover part
+  against the cover line. A reimbursement report claiming a split purchase
+  settles against the stored portions and does not repeat the cover account.
+- **Figure-free warning.** A viewer holding none of `fundraising.view`,
+  `finance.view`, `finance.approve` or `finance.manage` reads _"This request is
+  more than its grant line has left."_ and no split; everyone else keeps the
+  full warnings.
+
 ## Reimbursement requests _(2026-12-16)_
 
 Approval asked for **before** a member spends, to be paid back later (EMT

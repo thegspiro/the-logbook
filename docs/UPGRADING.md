@@ -157,6 +157,20 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Grant overrun cover (2026-12-20)
+
+Nothing blocks a restart, and existing requests are unchanged.
+
+- **Migration `58196fa56cd7`** adds nullable `cover_budget_id` (a foreign key to
+  `budgets`, `ON DELETE RESTRICT`), `grant_portion` and `cover_portion` to
+  `purchase_requests` and `check_requests`, a nullable `qb_export_parts` to
+  `check_requests`, and creates `grant_cover_approvals`. Every existing row
+  keeps NULL in the new columns, which reads as "no cover". Each step is
+  skipped when already applied or when `create_all` has not built the table.
+- **Downgrade** drops the columns and the table, discarding stored splits and
+  cover decisions; a document approved with a split would then read as charged
+  wholly to its grant line.
+
 ### RSVP dietary and accessibility answers are encrypted (2026-12-18)
 
 Migration `447f2eb8d66f` changes `event_rsvps.dietary_restrictions` and
