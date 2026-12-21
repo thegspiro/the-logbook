@@ -121,16 +121,22 @@ const draftShiftValues = (draft: ShiftReportDraft | null): Partial<ShiftCompleti
   };
 };
 
+// Hours the officer typed are kept: only an untouched figure is a placeholder.
 const withoutPlaceholderShiftValues = (
   form: Partial<ShiftCompletionReportCreate>,
-  earlier: ShiftReportDraft | null
+  earlier: ShiftReportDraft | null,
+  hoursTyped: boolean
 ): Record<string, unknown> => {
-  const { shift_date: _date, hours_on_shift: _hours, ...rest } = form;
+  const { shift_date: _date, hours_on_shift: hours, ...rest } = form;
   const kept = earlier?.formData ?? {};
   return {
     ...rest,
     ...('shift_date' in kept ? { shift_date: kept.shift_date } : {}),
-    ...('hours_on_shift' in kept ? { hours_on_shift: kept.hours_on_shift } : {}),
+    ...(hoursTyped
+      ? { hours_on_shift: hours }
+      : 'hours_on_shift' in kept
+        ? { hours_on_shift: kept.hours_on_shift }
+        : {}),
   };
 };
 
@@ -211,6 +217,12 @@ export const ShiftReportsTab: React.FC = () => {
   // view and coming back through New report) keeps what is there now: laying
   // the opening draft back over it undid every edit made since.
   const shiftLoadedFor = useRef<string | null>(null);
+  // The shift whose Hours on Shift the officer typed into. Those are kept
+  // over the scheduled figure and over the opening draft's.
+  const hoursTypedFor = useRef<string | null>(null);
+  // The shift whose crew choices have been set up from its draft or the
+  // crew's defaults; a later load of its crew keeps the choices made since.
+  const crewChosenFor = useRef<string | null>(null);
   // Also the shift a report may be submitted for. A restored draft names its
   // crew and hours before the crew arrives, but the evaluations and call
   // corrections sent are read from the loaded crew, so submitting earlier
@@ -433,12 +445,9 @@ export const ShiftReportsTab: React.FC = () => {
       // The previous shift's evaluation lines go at once: they link to that
       // shift's evaluations.
       rosterFor.current = shiftId;
-      // Both callers put the shift's date and hours in the form first.
-      setDraftableShiftId(shiftId);
-      // A second load of the same shift (a retry, or a return from another
-      // view) keeps the crew choices made since the report opened.
-      const reloading = shiftLoadedFor.current === shiftId;
-      shiftLoadedFor.current = shiftId;
+      // A second load of the same shift's crew (a refresh, or a return from
+      // another view) keeps the crew choices made since the report opened.
+      const reloading = crewChosenFor.current === shiftId;
       crewLoadedFor.current = null;
       setEvaluationRoster(null);
       try {
@@ -455,6 +464,7 @@ export const ShiftReportsTab: React.FC = () => {
           Object.fromEntries(Object.entries(saved ?? {}).filter(([id]) => onShift.has(id)));
         const eligible = crew.filter((m) => !m.has_existing_report);
         crewLoadedFor.current = shiftId;
+        crewChosenFor.current = shiftId;
         if (reloading) {
           setSelectedCrewIds((prev) =>
             prev.size > 0
@@ -514,6 +524,7 @@ export const ShiftReportsTab: React.FC = () => {
           await loadCrewForShift(linkedShiftId);
           return;
         }
+        const hoursTyped = hoursTypedFor.current === linkedShiftId;
         setForm((prev) => ({
           ...prev,
           shift_id: linkedShiftId,
@@ -521,7 +532,12 @@ export const ShiftReportsTab: React.FC = () => {
           hours_on_shift: hours,
           calls_responded: shift.call_count || prev.calls_responded,
           ...draftShiftValues(draftRestoredFor(linkedShiftId)),
+          ...(hoursTyped ? { hours_on_shift: prev.hours_on_shift } : {}),
         }));
+        // Marked here, with the shift's own date and hours in the form, not
+        // by the crew load: the crew section's Refresh loads only the crew.
+        shiftLoadedFor.current = linkedShiftId;
+        setDraftableShiftId(linkedShiftId);
         await loadCrewForShift(linkedShiftId);
       } catch {
         // Shift may not exist — continue with defaults
@@ -644,7 +660,13 @@ export const ShiftReportsTab: React.FC = () => {
       ? {
           shiftId: form.shift_id,
           shiftLabel: linkedShiftLabel || '',
-          formData: shiftValuesLoaded ? form : withoutPlaceholderShiftValues(form, draftRestoredFor(form.shift_id)),
+          formData: shiftValuesLoaded
+            ? form
+            : withoutPlaceholderShiftValues(
+                form,
+                draftRestoredFor(form.shift_id),
+                hoursTypedFor.current === form.shift_id
+              ),
           crewSelections: Array.from(selectedCrewIds),
           traineeEvals,
           crewRemarks,
@@ -766,6 +788,8 @@ export const ShiftReportsTab: React.FC = () => {
     setRestoredFor(null);
     shiftLoadedFor.current = null;
     crewLoadedFor.current = null;
+    crewChosenFor.current = null;
+    hoursTypedFor.current = null;
     resetNewForm();
     setCrewMembers([]);
     setSelectedCrewIds(new Set());
@@ -785,6 +809,8 @@ export const ShiftReportsTab: React.FC = () => {
       hours_on_shift: shiftHoursForOneMember(shift),
       calls_responded: shift.call_count || 0,
     });
+    shiftLoadedFor.current = shift.id;
+    setDraftableShiftId(shift.id);
     setLinkedShiftLabel(`${shiftReportLabel(shift)}${shift.shift_date}`);
     setShiftApparatusType(shift.apparatus_type ?? null);
     await loadCrewForShift(shift.id);
@@ -819,8 +845,11 @@ export const ShiftReportsTab: React.FC = () => {
       toast.error('Enter the hours on shift');
       return;
     }
-    if (crewLoadedFor.current !== form.shift_id) {
-      toast.error("The shift's crew has not loaded yet. Your draft is kept; send it once the crew list appears.");
+    // The date sent must be the shift's own (the server skips a report
+    // dated otherwise), and the evaluations and corrections are read from
+    // the loaded crew.
+    if (shiftLoadedFor.current !== form.shift_id || crewLoadedFor.current !== form.shift_id) {
+      toast.error('This shift has not finished loading. Your draft is kept; send it once its crew list appears.');
       return;
     }
 
@@ -917,6 +946,8 @@ export const ShiftReportsTab: React.FC = () => {
       }
       shiftLoadedFor.current = null;
       crewLoadedFor.current = null;
+      crewChosenFor.current = null;
+      hoursTypedFor.current = null;
       resetNewForm();
       setCrewMembers([]);
       setSelectedCrewIds(new Set());
@@ -2132,7 +2163,10 @@ export const ShiftReportsTab: React.FC = () => {
                     max="48"
                     step="0.5"
                     value={form.hours_on_shift || ''}
-                    onChange={(e) => setForm((prev) => ({ ...prev, hours_on_shift: parseFloat(e.target.value) || 0 }))}
+                    onChange={(e) => {
+                      hoursTypedFor.current = form.shift_id ?? null;
+                      setForm((prev) => ({ ...prev, hours_on_shift: parseFloat(e.target.value) || 0 }));
+                    }}
                     className="form-input text-sm focus:ring-violet-500"
                   />
                 </div>

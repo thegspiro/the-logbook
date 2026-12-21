@@ -681,6 +681,70 @@ describe('ShiftReportsTab — a report opened from a shift link', () => {
     expect(screen.getByLabelText('Calls for Sam Ortiz')).toHaveValue(8);
     expect(screen.getByLabelText(/Hours on Shift/)).toHaveValue(10);
   });
+
+  // Refresh in the crew section loads only the crew, but marked the shift as
+  // loaded, so the shift's own date was never laid over today's placeholder:
+  // the server skips a report whose date is not its shift's.
+  it("takes the shift's date when it loads after the crew was refreshed on its own", async () => {
+    mockGetShift.mockRejectedValueOnce(new Error('offline'));
+    mockGetShiftCrewStatus.mockReset();
+    mockGetShiftCrewStatus.mockResolvedValue([]);
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    renderWithRouter(<ShiftReportsTab />);
+
+    await waitFor(() => expect(mockGetShift).toHaveBeenCalledTimes(1));
+    await userEvent.click(await screen.findByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(mockGetShiftCrewStatus).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByRole('button', { name: 'Written by me' }));
+    await userEvent.click(await screen.findByRole('button', { name: /New report/ }));
+
+    await waitFor(() => expect(mockGetShift).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByLabelText('Shift Date')).toHaveValue('2026-10-03'));
+  });
+
+  // Before the shift loads its date and hours are placeholders and are left
+  // out of the draft, but hours the officer typed are theirs, not a
+  // placeholder, and were dropped on every save.
+  it('saves hours typed while the shift could not load', async () => {
+    mockGetShift.mockReset();
+    mockGetShift.mockRejectedValue(new Error('offline'));
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    renderWithRouter(<ShiftReportsTab />);
+
+    await waitFor(() => expect(mockGetShift).toHaveBeenCalledTimes(1));
+    await userEvent.type(screen.getByLabelText(/Hours on Shift/), '10');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    });
+
+    const saved = JSON.parse(localStorage.getItem('shift-report-draft-sh1') ?? '{}') as {
+      formData?: Record<string, unknown>;
+    };
+    expect(saved.formData?.hours_on_shift).toBe(10);
+  });
+
+  // The shift's details arriving after the officer corrected its hours laid
+  // the scheduled hours back over the correction.
+  it('keeps hours typed before the shift loads when it then loads', async () => {
+    let releaseShift: (value: typeof shift) => void = () => undefined;
+    mockGetShift.mockReturnValueOnce(
+      new Promise((resolve) => {
+        releaseShift = resolve;
+      })
+    );
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    renderWithRouter(<ShiftReportsTab />);
+
+    await userEvent.type(screen.getByLabelText(/Hours on Shift/), '10');
+    await act(async () => {
+      releaseShift(shift);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    await screen.findByLabelText('Calls for Sam Ortiz');
+    expect(screen.getByLabelText('Shift Date')).toHaveValue('2026-10-03');
+    expect(screen.getByLabelText(/Hours on Shift/)).toHaveValue(10);
+  });
 });
 
 describe('ShiftReportsTab — skills observed on a trainee', () => {
