@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HH",
+  "title": "Unlocking a Retake",
+  "callout": "Grading Queue → Filter by test → Unlock retake",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Failed a knowledge test, and the card says Officer unlock needed? Here's why.",
+      "caption": "Officer unlock needed"
+    },
+    {
+      "id": "rules",
+      "say": "Each test has retake rules: a cooldown in hours, and Require an officer unlock for retakes.",
+      "caption": "Retake rules: cooldown · officer unlock"
+    },
+    {
+      "id": "fresh",
+      "say": "A retake can also draw a fresh paper.",
+      "caption": "Draw a fresh paper on each retake"
+    },
+    {
+      "id": "queue",
+      "say": "To unlock it, close the settings, open the Grading Queue, and filter by the test.",
+      "caption": "Grading Queue → Filter by test"
+    },
+    {
+      "id": "unlock",
+      "say": "On Jordan's attempt, tap Unlock retake.",
+      "caption": "Unlock retake"
+    },
+    {
+      "id": "limits",
+      "say": "It's good for one attempt, and skips the cooldown and the unlock rule, but not a pending review or a requirement's attempt limit.",
+      "caption": "One use · not past review or a requirement's limit"
+    },
+    {
+      "id": "confirm",
+      "say": "Tap Confirm unlock, and it's done.",
+      "caption": "Confirm unlock"
+    },
+    {
+      "id": "start",
+      "say": "Now Jordan sees Take again, and the new attempt starts.",
+      "caption": "Take again → a new attempt"
+    }
+  ]
+}

@@ -14417,3 +14417,97 @@ and no input of any kind; opening the sheet, choosing a row and landing on
 `/training/submit` write nothing to the API; the sheet closes and the bottom
 bar returns on arrival; no GET is left unmocked. Every narration line scored
 1.00; the short runs 46 seconds with the end card.]**
+
+---
+
+## SHORT 8HH: Unlocking a Retake
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Retakes", Online Knowledge Tests)
+**Audience:** Training officers; members who sit knowledge tests
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A member's phone, Training → **Knowledge Tests**. The
+Hazmat Awareness Refresher card: **Not passed**, "Last result: 64%", the
+badge **Officer unlock needed** and "An officer must unlock a retake". No
+button on the card.]**
+
+> "Failed a knowledge test, and the card says Officer unlock needed? Here's
+> why."
+
+**[0:08 — SCREEN: The training officer's phone, Training Administration →
+Evaluations → **Knowledge Tests**. **Settings** on the test opens **Edit test
+settings**, scrolled to **Retake rules**: **Cooldown in hours (optional)** 24,
+**Require an officer unlock for retakes** ticked.]**
+
+> "Each test has retake rules: a cooldown in hours, and Require an officer
+> unlock for retakes."
+
+**[0:14 — SCREEN: **Draw a fresh paper on each retake**, ticked, above
+them.]**
+
+> "A retake can also draw a fresh paper."
+
+**[0:17 — SCREEN: **Cancel**; the **Grading Queue** section ("No attempts
+awaiting review."); **Filter by test** set to the test, which lists its
+attempts: Jordan Reyes, **Submitted**, Attempt 1, Score 64%, and another
+member's 85%.]**
+
+> "To unlock it, close the settings, open the Grading Queue, and filter by
+> the test."
+
+**[0:26 — SCREEN: **Unlock retake** on Jordan's row opens the **Unlock
+retake** dialog: "Give Jordan Reyes one more attempt at Hazmat Awareness
+Refresher. This lifts the cooldown and officer-unlock rule for that attempt,
+but does not lift attempt limits."]**
+
+> "On Jordan's attempt, tap Unlock retake."
+
+**[0:29 — SCREEN: Hold on the dialog, with its optional **Retake note**.]**
+
+> "It's good for one attempt, and skips the cooldown and the unlock rule, but
+> not a pending review or a requirement's attempt limit."
+
+**[0:37 — SCREEN: **Confirm unlock**; the queue reads "Retake unlocked for
+Jordan Reyes on Hazmat Awareness Refresher."]**
+
+> "Tap Confirm unlock, and it's done."
+
+**[0:43 — SCREEN: Back on the member's phone, the card has **Take again**;
+tapped, the new attempt opens with its 30-minute clock.]**
+
+> "Now Jordan sees Take again, and the new attempt starts."
+
+**Production:** new footage. Settings: `TestSettingsEditor.tsx` (fieldset
+**Retake rules**). Queue and button: `GradingQueuePanel.tsx` — **Filter by
+test** lists the test's attempts, and **Unlock retake** appears only on a
+**Submitted** (graded) attempt; the dialog is `RetakeUnlockDialog.tsx` and
+POSTs `/training/knowledge-tests/{test_id}/retake-unlocks` with `{user_id,
+note}` (`training.manage`). The member's card is `MyKnowledgeTestsPage.tsx`,
+reading `my_retake` from `retake_status` in
+`backend/app/api/v1/endpoints/knowledge_tests.py`: an open attempt resumes; a
+pending review blocks before any unlock is counted; an unused unlock then
+lets the member start; otherwise the unlock rule, then the cooldown, blocks.
+`start_attempt` spends an unlock only when the retake needed it, checks
+requirement attempt caps separately, and refuses a second unused unlock for
+the same member with 409.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hh-retake-unlock`). The test has
+both a 24-hour cooldown and the unlock rule; with both, `retake_status`
+reports the unlock rule, so the member's card shows **Officer unlock needed**
+and "An officer must unlock a retake" rather than a "Next eligible" time (a
+cooldown-only test shows **Retake cooldown** and "Next eligible: …"
+instead). The screen labels the graded attempt **Submitted**, so the
+narration says "Jordan's attempt" rather than "graded attempt". The
+member's failed attempt also reads "Requirement credit recorded.": the
+backend records a failed score on the linked requirement and sets
+`credited`, so that line appears under **Not passed** too. **Settings** opens
+the test's detail page with the settings dialog over it, so closing it shows
+that page before the Grading Queue. The cut from member to officer and back
+is a sign-in off camera. Asserted: the card's blocked state and no button
+before the unlock; the settings' values; Confirm unlock sends exactly one
+`POST …/retake-unlocks` with `{user_id: <Jordan>, note: null}`; the stand-in
+refuses a start with 409 until an unused unlock exists, and the only start
+POST comes after the unlock, returns 201 and spends the unlock; no GET is
+left unmocked. Narration scored 1.00 on every line but one at 0.96; the short
+runs 51 seconds with the end card.]**

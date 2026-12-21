@@ -3752,6 +3752,16 @@
       "heading": "### Quick Add"
     }
   ],
+  "8hh-retake-unlock": [
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "## Retakes"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Knowledge Tests"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
