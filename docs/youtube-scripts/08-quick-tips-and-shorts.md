@@ -12919,3 +12919,88 @@ own notice of a submission (**Applicant Needs Your Attention**, sent to case
 managers who did not already get the coordinators' notice) is not filmed.
 Narration runs about 41 seconds, every take scoring 1.00; the short
 runs 53 with the end card.]**
+
+---
+
+## SHORT 8GQ: The Performance Evaluations Header
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "The page header" (2026-11-04),
+under "Member Performance Evaluations", Training)
+**Audience:** Officers who manage or configure member evaluations
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone on **Evaluations → Templates & periods**. Above the
+title, the section strip: **My evaluations** with a red **1**, **All
+evaluations** with a red **3**, and **Templates & periods**, the open section,
+with no count.]**
+
+> "Every evaluations page opens with a strip of its sections, and the strip
+> carries counts."
+
+**[0:06 — SCREEN: The strip at its start, **My evaluations 1** in view.]**
+
+> "My evaluations counts your own evaluations waiting on you: a
+> self-evaluation, or one to acknowledge."
+
+**[0:13 — SCREEN: The strip scrolls to **All evaluations 3**.]**
+
+> "If you conduct or manage evaluations, the next section counts the ones
+> that are overdue."
+
+**[0:18 — SCREEN: The strip scrolls to **Templates & periods**. Under the
+title and its subtitle, **New review period** and **New template**.]**
+
+> "In the header, New review period shows for those who manage evaluations,
+> and New template for those who configure them."
+
+**[0:25 — SCREEN: Hold on the two buttons, each as wide as the page.]**
+
+> "On a phone, each button takes a full row."
+
+**[0:28 — SCREEN: Tap **New review period**. In **New review period**, type
+"2027 Annual Review" for **Name**, set **Starts** to January 1, 2027 and
+**Ends** to December 31, 2027, and tap **Open period**. "Review period
+opened".]**
+
+> "Tap New review period, name it, set when it starts and ends, and tap Open
+> period."
+
+**[0:36 — SCREEN: Under **Review periods**, **2027 Annual Review**, Jan 1,
+2027 – Dec 31, 2027, **Open**, 0 evaluations, above 2026 Annual Review.]**
+
+> "The new period is listed, marked Open."
+
+**[0:40 — SCREEN: Back at the top: the subtitle ends "The emails people
+receive about their evaluations are worded in **Email Templates**."]**
+
+> "Emails about evaluations are worded in Email Templates, linked from the
+> line under the title."
+
+**Production:** new footage. The page is `EvaluationsPage`
+(`/reports/evaluations`) under `EvaluationsPageHeader`. The strip's badges are
+`GET /evaluations/attention` (`attention_counts`): `mine` is the caller's own
+evaluations with their self-evaluation or acknowledgement open, `overdue` the
+evaluations the caller may list on the conduct page with an open step past
+due, 0 for anyone without `evaluations.conduct`, `view_all` or `manage`. The
+conduct list is named **All evaluations** for `view_all` and `manage`,
+**Evaluations I conduct** otherwise. **New review period** shows for
+`evaluations.manage`, **New template** for `evaluations.configure`; on a phone
+`page-header-actions` grows each to the row. **Open period** sends `POST
+/evaluations/periods`. The **Email Templates** link shows for
+`settings.manage`, which its route asks for; anyone else reads that an
+administrator words the emails under Communications → Email Templates.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gq-evaluations-header`). The
+officer holds `evaluations.manage`, `evaluations.configure` and
+`settings.manage`. The department is already running (two published forms, an
+open period with evaluations drafted, a second member who conducts), so the
+**Getting started** checklist stays hidden and the lists sit straight under
+the header. The capture asserts the badges (1 and 3, none on Templates &
+periods), that each button is as wide as the row and the two are stacked, and
+that **Open period** sends exactly `{name: "2027 Annual Review", start_date:
+"2027-01-01", end_date: "2027-12-31"}` to `POST /evaluations/periods`, the
+only write. **New template** and the **Email Templates** link are pointed to,
+not opened. The handbook's note that the **Where evaluations happen** box is
+gone is not filmed. No GET is left unmocked. Narration runs about 45 seconds,
+every take scoring 1.00; the short runs 49 with the end card.]**

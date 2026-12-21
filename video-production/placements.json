@@ -3584,6 +3584,16 @@
       "heading": "### The coordinator notice _(2026-10-29)_"
     }
   ],
+  "8gq-evaluations-header": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### The page header _(2026-11-04)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## Where it lives"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
