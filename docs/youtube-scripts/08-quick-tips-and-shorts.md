@@ -13450,6 +13450,81 @@ requests routed to the viewer). No GET is left unmocked. Narration runs about
 47 seconds, every line scoring 0.95 or better; the short runs 52 with the end
 card.]**
 
+## SHORT 8GV: Why a Past Shift Is Locked
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Past shifts lock", Scheduling)
+**Audience:** Members on a shift roster, officers who assign crew, and
+scheduling administrators who correct old rosters
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone. **Shift Details** for today's Engine 1 shift,
+**7:00 AM - 7:00 PM**, opened at 8:00 PM by a firefighter on the crew. Her own
+row reads **Assigned** with the confirm (check mark) and decline buttons, and
+**You are assigned to this shift** has **Withdraw** beside it.]**
+
+> "Your shift ended at seven, and your department gives an hour's grace. Until
+> eight, you can still confirm it, decline it, or withdraw."
+
+**[0:08 — SCREEN: The screen left open a few seconds past 8:00 PM. The check
+mark is tapped; the error notice reads "Unable to confirm assignment. This
+shift ended too long ago to change its roster. A scheduling administrator can
+still correct it."]**
+
+> "Leave the screen open past eight, then tap the check mark. It's refused:
+> this shift ended too long ago to change its roster."
+
+**[0:17 — SCREEN: The notice closed. Her row shows only **Assigned**; the
+confirm and decline buttons and **Withdraw** are gone.]**
+
+> "Close the notice. The buttons and Withdraw are gone, but your status stays."
+
+**[0:25 — SCREEN: The same shift on the lieutenant's phone (he assigns crew and
+is the shift officer): the crew list, with no **Remove** beside any name.]**
+
+> "An officer sees no Remove beside any name."
+
+**[0:31 — SCREEN: The same shift on a scheduling administrator's phone:
+**Remove** beside every crew member.]**
+
+> "A scheduling administrator can still correct it. Fixing an old roster is
+> their job."
+
+**[0:40 — SCREEN: The shift after it is closed out: the green **Shift finalized
+on** badge with **Reopen**, and the crew list with no **Remove**.]**
+
+> "Once the shift is closed out, the crew is locked for everyone. To fix it,
+> reopen the shift first."
+
+**Production:** new footage. Needs three viewers on one shift: a member on the
+crew with nothing but **scheduling.view**, an officer with
+**scheduling.assign** (not **scheduling.manage**), and an administrator with
+**scheduling.assign** and **scheduling.manage**. The grace period is
+**Officers can add members until** (`late_signup_grace_minutes`, default 60).
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gv-past-shifts-lock`). On
+screen nothing names the lock: Shift Details simply stops offering the
+controls, re-checking the clock every 30 seconds. The refusal is only seen by
+a request that gets there after the deadline, so the capture opens the panel
+at exactly 8:00:00 PM (still inside the grace period: the rule is "later than
+the deadline") and taps 29 seconds later, before the panel's next clock tick.
+The tap is asserted to POST `/scheduling/assignments/{id}/confirm` with no
+body, and the mock answers with the backend's own detail: `lock.py` runs
+`_roster_deadline_from` and `SchedulingService._roster_locked_error` behind the
+confirm endpoint's `_safe_detail`, so the notice carries the endpoint's
+"Unable to confirm assignment." before the handbook's sentence. An error
+notice stays until it is closed, hence "Close the notice". The repaint after
+the refused tap applies the lock, so the buttons go at once. The lieutenant is
+also the shift's named officer, which is why his phone shows **Cancel shift**
+and **Close out shift**; the signup-reopen buttons are gone from it too
+(asserted, not narrated). The administrator needs **scheduling.assign** as well
+as **scheduling.manage** to see **Remove** at all. The closing line does not
+show the refusal "Shift was finalized"; `lock.py` confirms it is what the
+administrator gets. No GET is left unmocked. Narration runs about 47 seconds,
+every line scoring 1.00; the short runs 51 with the end card.]**
+
+---
+
 ## SHORT 8GW: Location in the Photos You Upload
 
 **Length:** 54 seconds

@@ -341,6 +341,7 @@ services.
 | 8gs | Messages in the Corner of the Screen                                                   | Standalone    |
 | 8gt | Rules Every Voter Must Meet                                                            | Standalone    |
 | 8gu | I Was There — Asking to Be Marked Present                                              | Standalone    |
+| 8gv | Why a Past Shift Is Locked                                                             | Standalone    |
 | 8gw | Location in the Photos You Upload                                                      | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |

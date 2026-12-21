@@ -3654,6 +3654,16 @@
       "heading": "## Photo Location Metadata _(2026-11-26, every upload path 2026-12-02, WebP, GIF and HEIC 2026-12-09)_"
     }
   ],
+  "8gv-past-shifts-lock": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Past shifts lock"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### The shift detail panel"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
