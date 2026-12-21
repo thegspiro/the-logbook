@@ -29,11 +29,13 @@ from app.core.utils import safe_error_detail
 from app.models.document import DocumentFolder
 from app.models.finance import (
     ApprovalEntityType,
+    CheckRequest,
     CheckRequestStatus,
     ExpenseLineItem,
     ExpenseReportStatus,
     FiscalYearStatus,
     FunctionalClass,
+    PurchaseRequest,
     PurchaseRequestStatus,
 )
 from app.models.user import User
@@ -4206,6 +4208,48 @@ async def _with_approval_steps(
     return payload
 
 
+async def _readable_purchase_request(
+    service: FinanceService, user: User, pr_id: str, org_id: str
+) -> Optional[PurchaseRequest]:
+    """The request if ``user`` may read it: an org-wide reader, its requester,
+    or one of its approvers (``reviews_entity``), the cover line's owner
+    included. The detail and its receipt are read by the same people."""
+    pr = await service.get_purchase_request(
+        pr_id, org_id, restrict_to_user=_read_scope(user)
+    )
+    if pr is None and _read_scope(user) is not None:
+        other = await service.get_purchase_request(pr_id, org_id)
+        if other is not None and await service.reviews_entity(
+            user,
+            ApprovalEntityType.PURCHASE_REQUEST,
+            other.id,
+            org_id,
+            submitted=other.status != PurchaseRequestStatus.DRAFT,
+        ):
+            pr = other
+    return pr
+
+
+async def _readable_check_request(
+    service: FinanceService, user: User, cr_id: str, org_id: str
+) -> Optional[CheckRequest]:
+    """The check request twin of ``_readable_purchase_request``."""
+    cr = await service.get_check_request(
+        cr_id, org_id, restrict_to_user=_read_scope(user)
+    )
+    if cr is None and _read_scope(user) is not None:
+        other = await service.get_check_request(cr_id, org_id)
+        if other is not None and await service.reviews_entity(
+            user,
+            ApprovalEntityType.CHECK_REQUEST,
+            other.id,
+            org_id,
+            submitted=other.status != CheckRequestStatus.DRAFT,
+        ):
+            cr = other
+    return cr
+
+
 @router.get("/purchase-requests/{pr_id}", response_model=PurchaseRequestResponse)
 async def get_purchase_request(
     pr_id: str,
@@ -4226,19 +4270,7 @@ async def get_purchase_request(
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
-    pr = await service.get_purchase_request(
-        pr_id, org_id, restrict_to_user=_read_scope(current_user)
-    )
-    if pr is None and _read_scope(current_user) is not None:
-        other = await service.get_purchase_request(pr_id, org_id)
-        if other is not None and await service.reviews_entity(
-            current_user,
-            ApprovalEntityType.PURCHASE_REQUEST,
-            other.id,
-            org_id,
-            submitted=other.status != PurchaseRequestStatus.DRAFT,
-        ):
-            pr = other
+    pr = await _readable_purchase_request(service, current_user, pr_id, org_id)
     if not pr:
         raise HTTPException(status_code=404, detail="Purchase request not found")
     payload = await _with_approval_steps(
@@ -5119,19 +5151,7 @@ async def get_check_request(
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
-    cr = await service.get_check_request(
-        cr_id, org_id, restrict_to_user=_read_scope(current_user)
-    )
-    if cr is None and _read_scope(current_user) is not None:
-        other = await service.get_check_request(cr_id, org_id)
-        if other is not None and await service.reviews_entity(
-            current_user,
-            ApprovalEntityType.CHECK_REQUEST,
-            other.id,
-            org_id,
-            submitted=other.status != CheckRequestStatus.DRAFT,
-        ):
-            cr = other
+    cr = await _readable_check_request(service, current_user, cr_id, org_id)
     if not cr:
         raise HTTPException(status_code=404, detail="Check request not found")
     payload = await _with_approval_steps(
@@ -6402,8 +6422,8 @@ async def download_purchase_request_receipt(
     Readable by whoever may read the request itself.
     """
     org_id = str(current_user.organization_id)
-    pr = await FinanceService(db).get_purchase_request(
-        pr_id, org_id, restrict_to_user=_read_scope(current_user)
+    pr = await _readable_purchase_request(
+        FinanceService(db), current_user, pr_id, org_id
     )
     if not pr or not pr.receipt_document_id:
         raise HTTPException(status_code=404, detail="Receipt not found")
@@ -6492,9 +6512,7 @@ async def download_check_request_receipt(
     Readable by whoever may read the request itself.
     """
     org_id = str(current_user.organization_id)
-    cr = await FinanceService(db).get_check_request(
-        cr_id, org_id, restrict_to_user=_read_scope(current_user)
-    )
+    cr = await _readable_check_request(FinanceService(db), current_user, cr_id, org_id)
     if not cr or not cr.receipt_document_id:
         raise HTTPException(status_code=404, detail="Receipt not found")
     tz = await resolve_scheduling_timezone(db, org_id)
