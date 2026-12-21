@@ -3257,3 +3257,95 @@ class TestAudienceEditsMoveSeats:
 
         assert rsvp is None
         assert error == OUTSIDE_AUDIENCE_RSVP
+
+    async def test_a_closed_roster_is_left_as_it_is(self, db_session, department):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("recused", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        await db_session.execute(
+            text("UPDATE events SET attendance_finalized_at = NOW() WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(audience_removed_member_ids=[]),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "going",
+            "trustee": "going",
+        }
+
+    async def test_a_member_already_checked_in_stays_going(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("recused", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        await db_session.execute(
+            text(
+                "UPDATE event_rsvps SET checked_in = 1 "
+                "WHERE event_id = :e AND user_id = :u"
+            ),
+            {"e": department.restricted_id, "u": department.people["recused"]},
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(audience_removed_member_ids=[]),
+            department.people["manager"],
+        )
+
+        assert (await self._statuses(db_session, department))["recused"] == "going"
+
+    async def test_a_party_too_big_for_the_new_cap_does_not_hold_up_a_smaller_one(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            4,
+            [("recused", RSVPStatus.GOING), ("outsider", RSVPStatus.GOING)],
+        )
+        await db_session.execute(
+            text(
+                "UPDATE event_rsvps SET guest_count = 2 "
+                "WHERE event_id = :e AND user_id = :u"
+            ),
+            {"e": department.restricted_id, "u": department.people["recused"]},
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                max_attendees=2,
+                audience_removed_member_ids=[],
+                audience_added_member_ids=[
+                    uuid.UUID(department.people["guest"]),
+                    uuid.UUID(department.people["outsider"]),
+                ],
+            ),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "waitlisted",
+            "outsider": "going",
+        }

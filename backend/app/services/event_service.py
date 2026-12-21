@@ -4438,6 +4438,11 @@ class EventService:
                 .where(EventRSVP.event_id.in_([str(e.id) for e in events]))
                 .where(EventRSVP.status == RSVPStatus.GOING)
                 .where(rsvp_holds_seat())
+                # A locking read: the event row lock serializes this edit
+                # with RSVPs, but a plain read answers from the transaction's
+                # first snapshot and can miss a seat taken since (pitfall
+                # #27).
+                .with_for_update()
                 .execution_options(**{INCLUDE_RESTRICTED: True})
             )
         ).all()
@@ -4462,6 +4467,10 @@ class EventService:
         after = await self._seat_holders(events)
         freed: List[str] = []
         for event in events:
+            # A closed roster is the record of who came; an audience edit
+            # after it does not rewrite anyone's answer.
+            if attendance_is_finalized(event):
+                continue
             key = str(event.id)
             was, now = before.get(key, set()), after.get(key, set())
             if was - now and self._may_admit(event):
@@ -4472,22 +4481,33 @@ class EventService:
             holders = (
                 (
                     await self.db.execute(
-                        select(EventRSVP).where(EventRSVP.id.in_(sorted(now)))
+                        select(EventRSVP)
+                        .where(EventRSVP.id.in_(sorted(now)))
+                        .with_for_update()
                     )
                 )
                 .scalars()
                 .all()
             )
             occupied = sum(rsvp_seats(r) for r in holders)
+            # Someone already checked in is at the meeting and stays Going.
+            movable = [
+                r for r in holders if str(r.id) in returning and not r.checked_in
+            ]
+            demoted = False
             for rsvp in sorted(
-                (r for r in holders if str(r.id) in returning),
-                key=lambda r: (r.responded_at, str(r.id)),
-                reverse=True,
+                movable, key=lambda r: (r.responded_at, str(r.id)), reverse=True
             ):
                 if occupied <= event.max_attendees:
                     break
                 rsvp.status = RSVPStatus.WAITLISTED
                 occupied -= rsvp_seats(rsvp)
+                demoted = True
+            # Demoting latest first can leave room a smaller party behind
+            # an oversized one would fit; the waitlist's own promotion skips
+            # parties that can never fit, so let it fill what is left.
+            if demoted and key not in freed and self._may_admit(event):
+                freed.append(key)
         return freed
 
     @staticmethod
