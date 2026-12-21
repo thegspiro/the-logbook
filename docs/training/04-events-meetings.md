@@ -605,6 +605,9 @@ who does not manage events, finds them beside the title:
 
 ### "I was there" — asking to be marked present
 
+<!-- video: 8gu-i-was-there-vertical.mp4 -->
+<!-- /video -->
+
 A dead phone, no signal, a QR code nobody put up: a member who was at an event
 but has no check-in can ask its organizer to mark them present.
 

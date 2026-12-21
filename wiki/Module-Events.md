@@ -1319,6 +1319,9 @@ check-in" before anything is written.
 
 ## Attendance Requests ("I was there")
 
+<!-- video: 8gu-i-was-there-vertical.mp4 -->
+<!-- /video -->
+
 A member with no check-in can ask to be marked present after the event. Stored
 in `event_attendance_petitions`, unique on `(event_id, user_id)` — one request
 per member per event, a double tap included. Responses are excluded from the

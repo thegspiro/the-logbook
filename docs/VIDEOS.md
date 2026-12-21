@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-387 videos, 10 with a link.
+388 videos, 10 with a link.
 
 ## Generated so far
 
@@ -294,6 +294,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8gr-event-attendance-requirements-vertical.mp4`: Require Events, Then See Who Came
 - [ ] `8gs-corner-messages-vertical.mp4`: Messages in the Corner of the Screen
 - [ ] `8gt-voter-rules-vertical.mp4`: Rules Every Voter Must Meet
+- [ ] `8gu-i-was-there-vertical.mp4`: I Was There — Asking to Be Marked Present
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1218,6 +1219,9 @@ YouTube link; an empty one is still to upload.
 - `8gt-voter-rules-vertical.mp4`: Rules Every Voter Must Meet
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Election-Wide Voter Rules
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Rules Every Voter Must Meet _(2026-10-29)_
+- `8gu-i-was-there-vertical.mp4`: I Was There — Asking to Be Marked Present
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Attendance Requests ("I was there")
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › "I was there" — asking to be marked present
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month
