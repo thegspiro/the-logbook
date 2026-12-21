@@ -13598,6 +13598,8 @@ HTML only). Closing the form after the refusal asks **Discard your changes?**
 first, because a file is still chosen. Narration runs about 41 seconds, every
 line scoring 1.00; the short runs 54 with the end card.]**
 
+---
+
 ## SHORT 8GX: Putting Your Own Items First
 
 **Length:** 46 seconds
@@ -13661,6 +13663,8 @@ and the supply room are invented. The 25-item cap and "yours alone" are
 spoken, not shown. Narration runs about 41 seconds; four lines scored 1.00 and
 the pin line 0.95 (the voice said "pinned section" and the check heard "pin
 section"); the short runs 46 with the end card.]**
+
+---
 
 ## SHORT 8GY: Photo Use Consent
 
@@ -13739,6 +13743,8 @@ inactive are included, ordered by last name, no answer as Not answered, no
 contact fields. "No phone numbers, no email" is spoken, not shown: the cards
 simply carry none. Every name and number is invented. Narration runs about 40
 seconds, every line scoring 1.00; the short runs 50 with the end card.]**
+
+---
 
 ## SHORT 8GZ: Saved Ballot Templates
 
