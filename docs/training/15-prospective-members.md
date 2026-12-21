@@ -1562,6 +1562,9 @@ way the answers are kept as a submission of the form in the Forms module.
 
 ### Reminders _(2026-10-29)_
 
+<!-- video: 8go-applicant-reminders-vertical.mp4 -->
+<!-- /video -->
+
 While the form is not submitted, the applicant is emailed a reminder seven days
 after the last contact, up to three times. Each reminder uses the
 **Application Follow-up Form Reminder** template and carries the same link.
@@ -1587,6 +1590,9 @@ There are no settings for the timing.
   be switched off.
 
 ### The coordinator notice _(2026-10-29)_
+
+<!-- video: 8go-applicant-reminders-vertical.mp4 -->
+<!-- /video -->
 
 When an applicant submits a follow-up form, the membership coordinators are
 emailed the **Application Follow-up Form Submitted** template. It names the
