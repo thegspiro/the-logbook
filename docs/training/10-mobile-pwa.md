@@ -258,18 +258,20 @@ The round **Add** button in the middle of the bottom bar opens a short list of
 the things members log most. Each row opens the screen that already handles
 that entry. Quick Add has no forms of its own.
 
-| Row                      | Who sees it                                                  |
-| ------------------------ | ------------------------------------------------------------ |
-| **Log training hours**   | Everyone, when Training is turned on                         |
-| **Start a rig check**    | Everyone, when Inventory is turned on                        |
-| **Add an action item**   | Everyone                                                     |
-| **Clock in**             | Everyone                                                     |
-| **Check into a shift**   | Everyone, when Scheduling is turned on                       |
-| **Scan a member ID**     | Members who can view the member list or manage members       |
-| **Log a shift report**   | Officers who can manage training records                     |
-| **Request equipment**    | Officers who can manage inventory                             |
-| **Create an event**      | Officers who can manage all events                            |
-| **Add a member**         | Officers who can manage member profiles                       |
+The sheet groups its rows under three headings, in this order _(2026-12-21)_:
+
+| Row                      | Section       | Who sees it                                                         |
+| ------------------------ | ------------- | ------------------------------------------------------------------- |
+| **Log training hours**   | Log something | Everyone, when Training is turned on                                |
+| **Start a rig check**    | Log something | Everyone, when Inventory is turned on                               |
+| **Add an action item**   | Log something | Everyone, when Meeting Minutes is turned on                         |
+| **Log a shift report**   | Log something | Officers who can manage training, when Training is turned on        |
+| **Clock in**             | Check in      | Everyone                                                            |
+| **Check into a shift**   | Check in      | Everyone, when Scheduling is turned on                              |
+| **Scan a member ID**     | Check in      | Members who can view the member list or manage members              |
+| **Request equipment**    | Department    | Officers who can manage inventory, when Inventory is turned on      |
+| **Create an event**      | Department    | Officers who can manage all events                                  |
+| **Add a member**         | Department    | Officers who can create new members                                 |
 
 A row only appears if you can actually open the page behind it. You never get
 a row that leads to an "Access Denied" page.
