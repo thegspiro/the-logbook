@@ -12,7 +12,6 @@ import {
   recordShots,
   settle,
   tap,
-  zoneDay,
   zoned,
 } from '../../lib/recorder';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
@@ -50,7 +49,10 @@ import { MODULE_CONFIG } from '../../guides/15-skills-01-sheet/skills';
  */
 
 const ID = '8gr-event-attendance-requirements';
-const TODAY = zoneDay(0);
+// The scene is pinned to the day it was filmed rather than read from the
+// clock: the counted events are fixed autumn dates and the narration calls
+// them earlier check-ins, which a rebuild before October would contradict.
+const TODAY = new Date('2026-12-21T00:00:00Z');
 const NOW = zoned(TODAY, 10, 0);
 const YEAR = TODAY.getUTCFullYear();
 const STAMP = '2026-03-02T15:00:00Z';
