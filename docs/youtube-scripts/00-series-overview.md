@@ -331,6 +331,8 @@ services.
 | 8gi | An Applicant of Your Own                                                               | Standalone    |
 | 8gj | Prep Work Before Check-In Opens                                                        | Standalone    |
 | 8gk | Reading an Applicant's Follow-up Answers                                               | Standalone    |
+| 8gl | Importing Years of Past Shifts                                                         | Standalone    |
+| 8gm | Filling In a Shift Evaluation                                                          | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

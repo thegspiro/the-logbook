@@ -3548,6 +3548,26 @@
       "heading": "### Day to day"
     }
   ],
+  "8gl-shift-history-import": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Importing years of past shifts"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Shift History Import"
+    }
+  ],
+  "8gm-shift-evaluation": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Shift Evaluations _(2026-10-31 / 11-01)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Shift Evaluations: credit and the frozen requirement list"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

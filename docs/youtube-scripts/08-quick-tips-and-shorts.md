@@ -12547,3 +12547,191 @@ the drawer's Interview button is an icon (its label is hidden below 480px),
 titled "Open interview view". The handbook's election package option is not
 filmed. Narration runs about 38 seconds, every take scoring 1.00; the short
 runs 43 with the end card.]**
+
+---
+
+## SHORT 8GL: Importing Years of Past Shifts
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Importing years of past
+shifts", under "Pre-Shift Work and Importing Shift History" (2026-10-11),
+Scheduling)
+**Audience:** Scheduling administrators bringing a department over from
+another scheduling system
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone on Scheduling Administration. Tap the
+**Close-Out & History** tab, then **Shift History Import** in its page strip.
+The page opens on **Upload a file** and an empty **Imports** list.]**
+
+> "Moving off another scheduling system? Bring your past shifts. In Scheduling
+> Administration, under Close-Out and History, open Shift History Import."
+
+**[0:10 — SCREEN: Tap **Download template**: shift_history_template.csv. The
+card reads "A CSV with one row per member per shift".]**
+
+> "Download the template. It takes one row per member per shift."
+
+**[0:14 — SCREEN: old-system-2021.csv is chosen; **Times in the file are in**
+changes from "The department's time zone" to **UTC**; tap **Upload and
+review**. "Read 7 rows from old-system-2021.csv", and the draft opens: "7 rows
+· times read in UTC · 2 issues to resolve", **Commit import** disabled.]**
+
+> "Choose the time zone the times were written in, and upload. That makes a
+> draft. Nothing is written yet."
+
+**[0:20 — SCREEN: The **Issues** tab: "No member matches 'Dale Ostrow'. Map
+the rows to a member, or create an archived former member." Tap **Resolve**:
+the **Members** tab, Dale Ostrow · #098, **No match**. Choose **Create as an
+archived former member**; with **Show settled** ticked, his row reads **Will
+be created**.]**
+
+> "Each issue opens the tab that settles it. Someone nobody matches can be
+> created as an archived former member."
+
+**[0:28 — SCREEN: The **Shifts** tab: "E1 - Engine 1 · Mar 6, 11:00 AM –
+11:00 PM", three members, Priya Okafor's line badged **85% match**. Tap **Same
+shift**.]**
+
+> "Shifts shows the crews it built. Someone who signed in thirty minutes late
+> is an eighty-five percent match. Same shift, or keep separate?"
+
+**[0:37 — SCREEN: "ready to commit". Tap **Commit import**: "Commit this
+import?" — 3 new shifts, 7 entries, 1 archived former-member record, and
+**This cannot be undone as a batch.** Tap **Commit import**: "Imported 7
+attendance records on 3 shifts", and the committed import's figures.]**
+
+> "Once nothing blocks it, commit. The warning is plain: it can't be undone as
+> a batch."
+
+**Production:** new footage. The page is `ShiftHistoryImportPage`
+(`/scheduling/admin/history-import`, `scheduling.manage`), the review
+`ShiftHistoryImportReviewPage` with its Issues, Columns & time zone, Members,
+Units, Positions, Shifts and Rows tabs; the API is
+`/scheduling/history-import` (`shift_history_import.py`). The upload posts the
+file and `timezone` as multipart and stores a draft; the template is the
+engine's `TEMPLATE_HEADERS`. Members are matched by membership number, email,
+username or exact name; a 60–89% crew match (`PROBABLE_MATCH_CONFIDENCE`,
+`AUTO_MATCH_CONFIDENCE` in `shift_history_import_engine.py`) blocks until
+answered. A created former member is an `ARCHIVED` record with no password
+(`create_former_members`). The Units, Positions and Rows tabs, the overlap fix
+in the Rows tab and the remembered decisions are not filmed.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gl-shift-history-import`). The
+handbook's path, **Administration → Scheduling → After the shift**, is not what
+the screen shows: "After the shift" is the area's internal section name, and
+its tab reads **Close-Out & History**, so the narration names that. Every
+review screen is the backend's own reading of the file: `draft.py` runs the
+upload route's `read_csv` and `detect_column_mapping`, then the engine's
+`parse_rows` and `analyze` and the service's `analysis_view` over an invented
+department (four members, Engine 1 and Ladder 2), once for each decision, and
+validates each with `ShiftHistoryImportDetail`; the 85% and the dialog's
+counts come from there. The capture asserts the upload's multipart body (the
+file and `timezone=UTC`), `{members: {"number:098": {action: "create"}}}` to
+`PUT /mappings`, `{match_decision: "accept"}` to `PATCH /rows/{line 4}`, and
+`POST /commit` with axios's `null`, then parses the bodies with the endpoints'
+request schemas, and fails on any unmocked GET. The committed figures are
+derived from the last analysis, since a commit needs a database. The dialog
+says "This cannot be undone as a batch", so the narration says that too. The
+overlap fix was left out to keep the short under 50 seconds. Narration runs
+about 39 seconds, every take scoring 0.95 or above; the short runs 49 with the
+end card.]**
+
+---
+
+## SHORT 8GM: Filling In a Shift Evaluation
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Shift Evaluations"
+(2026-10-31 / 11-01), "After a shift" and "What a submitted evaluation
+credits, and when it changes", Training)
+**Audience:** Shift officers and training officers who evaluate trainees
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone, the shift officer on the Shift Completion Report
+for yesterday's Engine 1 shift, scrolled to **Crew Members**. Under Devon
+Marsh, a trainee in Probationary Firefighter, the line **Firefighter Shift
+Evaluation**, "Probationary Firefighter", **Not started**, "Required before
+close-out" and **Start evaluation**.]**
+
+> "After a shift, each trainee who needs an evaluation has a line on the Shift
+> Completion Report."
+
+**[0:06 — SCREEN: Below it, Lena Ortiz's line: **In progress**, "2 rated so
+far", **Continue evaluation**.]**
+
+> "It reads Not started, In progress, Submitted or Optional. This one is
+> required before close-out."
+
+**[0:12 — SCREEN: Tap **Start evaluation**. The page "Firefighter Shift
+Evaluation — Devon Marsh": the date, "7:00 AM–7:00 PM · Engine 1 ·
+Probationary Firefighter", **Not saved yet**, a chip per trainee on the shift,
+and **Shift statistics** with **Number of Calls** already reading 4.]**
+
+> "Tap Start evaluation. Its page names the shift, the unit and the program,
+> and the calls come from the shift."
+
+**[0:19 — SCREEN: The rating key (1 Unsatisfactory to 4 Exceeds
+expectations, N/A Not Observed). Under **Fireground Skills**, tap 4 for
+Donning gear and SCBA and 3 for Hose line advancement.]**
+
+> "Tap a rating for each item, on the form's own scale."
+
+**[0:23 — SCREEN: Tap 2 for Radio communications. **Comment \*** "— required
+for a rating of 2 or lower" opens beneath it; type "Repeat orders back to
+command."]**
+
+> "A low rating opens a required comment by itself. Say what the trainee
+> should work on."
+
+**[0:28 — SCREEN: Tap **N/A** for Ladder raise.]**
+
+> "Not Observed covers anything you did not see on the shift."
+
+**[0:32 — SCREEN: Tap **Submit evaluation**. "Evaluation submitted", and the
+page returns to the report.]**
+
+> "Then tap Submit evaluation. Drafts also save as you go."
+
+**[0:36 — SCREEN: Devon's line now reads **Submitted**, "Average 3.0 · 1 low
+rating", **View / edit**.]**
+
+> "Back on the report, it reads Submitted, with the average. Only a submitted
+> evaluation counts toward evaluated shifts."
+
+**Production:** new footage. The line is `ShiftEvaluationStatusLine` on the
+report (`ShiftReportsTab`), fed by `GET
+/training/shift-evaluations/shifts/{shift}`; its four badges and the "rated so
+far" and "Average … · … low rating" details are that component's. The page is
+`ShiftEvaluationPage` with `ShiftEvaluationFields`: a comment is required at
+or below the form's `comment_required_at_or_below` (`commentRequired`, and
+`ShiftEvaluationService._settle_answers` on the server), the calls are
+prefilled by `_prefill_statistics` from the shift, drafts autosave every 30
+seconds and on leaving, and **Submit evaluation** saves with `submit: true`
+and returns to the report. Only a submitted evaluation earns credit
+(`sync_credit` runs on submission), and then only once the member may see it.
+Building the form is out of scope; SHORT 8DN covers grades by evaluator, 8ED
+the self-evaluation beside it, and 8GC outside agencies' shifts.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gm-shift-evaluation`). The
+officer is the fixture user, the shift's own officer, also holding
+`training.manage`. The form and the summary are not copied: `settle.py`
+parses the form with the backend's `ShiftEvaluationTemplateWrite` and serves
+that snapshot, then parses the expected save with `ShiftEvaluationSave` and
+settles it with `_settle_answers`, which refuses a submission with anything
+unanswered; the saved evaluation and the Submitted line carry its average
+(3.0), rated count (3) and low-rating count (1). The capture asserts the one
+write: `PUT /training/shift-evaluations/shifts/{shift}/members/{member}/{scope}`
+with exactly the four answers (4, 3, 2 with its comment, N/A), `statistics:
+{calls: 4}`, `closing_comments: null` and `submit: true`; an autosaved draft,
+had one fired, would have been checked as a `submit: false` subset. No GET is
+left unmocked. A separate calls shot was cut to keep the short under 50
+seconds. Two app faults are on or just off screen. At phone width the
+**Trainee — Probationary Firefighter** badge in each crew row runs under the
+row's **Calls** label. And opened from its link, the report shows today's date
+and no hours instead of the shift's: the dev build's StrictMode remount saves
+a local draft of the empty form, which the draft restore then lays over the
+shift's prefill (in production the same happens whenever the shift loads more
+than a second after the page), so the capture starts scrolled to the crew.
+Narration runs about 40 seconds, every take scoring 1.00; the short runs 49
+with the end card.]**
