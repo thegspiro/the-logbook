@@ -289,7 +289,11 @@ describe('MessageComposeForm editing a message whose audience has since gone', (
     expect(payload.target_roles).toEqual(['role-officer']);
   });
 
-  it('does not count or send a member who no longer exists', async () => {
+  // The member list leaves former members out for an author without
+  // members.manage, so a saved recipient missing from it is usually somebody
+  // who left. A title-only edit must not quietly take them off the audience;
+  // the server drops an id whose account is gone.
+  it('keeps a saved recipient the member list does not hold, as a former member', async () => {
     const user = userEvent.setup();
     render(
       <MessageComposeForm
@@ -299,7 +303,246 @@ describe('MessageComposeForm editing a message whose audience has since gone', (
       />
     );
 
-    expect(await screen.findByText('Members (1 selected)')).toBeInTheDocument();
+    expect(await screen.findByText('Members (2 selected)')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Former member' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(mockUpdate.mock.calls.length).toBe(1));
+    const [, payload] = mockUpdate.mock.calls[0] as [string, Record<string, unknown>];
+    expect(payload.target_member_ids).toEqual(['u1', 'u-removed']);
+  });
+
+  // The server refuses an audience of nobody but deleted accounts as a field
+  // error; the edit saves everything else and flags the audience.
+  it('saves the rest of an edit when the server refuses the audience', async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockReset();
+    mockUpdate
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'target_member_ids', message: 'At least one target member is required' }] },
+        },
+      })
+      .mockResolvedValue({ id: 'm1' });
+    render(
+      <MessageComposeForm
+        message={{ ...storedMessage, target_type: 'members', target_member_ids: ['u-removed'] }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    await user.click(await screen.findByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByText('At least one target member is required')).toBeInTheDocument();
+    expect(mockUpdate.mock.calls.length).toBe(2);
+    const [, retry] = mockUpdate.mock.calls[1] as [string, Record<string, unknown>];
+    expect(retry).toHaveProperty('title');
+    expect(retry).not.toHaveProperty('target_type');
+    expect(retry).not.toHaveProperty('target_member_ids');
+  });
+
+  // Clearing the schedule publishes the message; a partial save after the
+  // audience is refused must not publish it to the stored audience.
+  it('keeps the message scheduled when the server refuses the audience', async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockReset();
+    mockUpdate
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'target_member_ids', message: 'At least one target member is required' }] },
+        },
+      })
+      .mockResolvedValue({ id: 'm1' });
+    render(
+      <MessageComposeForm
+        message={{
+          ...storedMessage,
+          target_type: 'members',
+          target_member_ids: ['u-removed'],
+          scheduled_at: '2099-01-01T14:00:00Z',
+        }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    fireEvent.change(await screen.findByLabelText('Schedule for later (optional)'), { target: { value: '' } });
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByText('At least one target member is required')).toBeInTheDocument();
+    const [, first] = mockUpdate.mock.calls[0] as [string, Record<string, unknown>];
+    expect(first).toHaveProperty('scheduled_at', null);
+    const [, retry] = mockUpdate.mock.calls[1] as [string, Record<string, unknown>];
+    expect(retry).toHaveProperty('title');
+    expect(retry).not.toHaveProperty('scheduled_at');
+  });
+
+  it('still saves a postponed schedule when the server refuses the audience', async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockReset();
+    mockUpdate
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'target_member_ids', message: 'At least one target member is required' }] },
+        },
+      })
+      .mockResolvedValue({ id: 'm1' });
+    render(
+      <MessageComposeForm
+        message={{
+          ...storedMessage,
+          target_type: 'members',
+          target_member_ids: ['u-removed'],
+          scheduled_at: '2099-01-01T14:00:00Z',
+        }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    fireEvent.change(await screen.findByLabelText('Schedule for later (optional)'), {
+      target: { value: '2099-01-02T09:00' },
+    });
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByText('At least one target member is required')).toBeInTheDocument();
+    const [, retry] = mockUpdate.mock.calls[1] as [string, Record<string, unknown>];
+    expect(retry.scheduled_at).toEqual(expect.stringContaining('Z'));
+  });
+
+  it('holds back an earlier schedule when the server refuses the audience', async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockReset();
+    mockUpdate
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'target_member_ids', message: 'At least one target member is required' }] },
+        },
+      })
+      .mockResolvedValue({ id: 'm1' });
+    render(
+      <MessageComposeForm
+        message={{
+          ...storedMessage,
+          target_type: 'members',
+          target_member_ids: ['u-removed'],
+          scheduled_at: '2099-01-02T14:00:00Z',
+        }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    fireEvent.change(await screen.findByLabelText('Schedule for later (optional)'), {
+      target: { value: '2099-01-01T09:00' },
+    });
+    // Valid only with the new, earlier send time.
+    fireEvent.change(screen.getByLabelText(/^Expires/), { target: { value: '2099-01-01T12:00' } });
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByText('At least one target member is required')).toBeInTheDocument();
+    const [, retry] = mockUpdate.mock.calls[1] as [string, Record<string, unknown>];
+    expect(retry).toHaveProperty('title');
+    expect(retry).not.toHaveProperty('scheduled_at');
+    expect(retry).not.toHaveProperty('expires_at');
+    expect(screen.getByText('Not saved: the send time is held until the audience is fixed.')).toBeInTheDocument();
+    expect(screen.getByText('Not saved: this expiry is before the send time that was kept.')).toBeInTheDocument();
+  });
+
+  it('still saves a cleared expiry when an earlier schedule is held back', async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockReset();
+    mockUpdate
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'target_member_ids', message: 'At least one target member is required' }] },
+        },
+      })
+      .mockResolvedValue({ id: 'm1' });
+    render(
+      <MessageComposeForm
+        message={{
+          ...storedMessage,
+          target_type: 'members',
+          target_member_ids: ['u-removed'],
+          scheduled_at: '2099-01-02T14:00:00Z',
+          expires_at: '2099-01-03T14:00:00Z',
+        }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    fireEvent.change(await screen.findByLabelText('Schedule for later (optional)'), {
+      target: { value: '2099-01-01T09:00' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Expires/), { target: { value: '' } });
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(await screen.findByText('At least one target member is required')).toBeInTheDocument();
+    const [, retry] = mockUpdate.mock.calls[1] as [string, Record<string, unknown>];
+    expect(retry).not.toHaveProperty('scheduled_at');
+    expect(retry).toHaveProperty('expires_at', null);
+  });
+
+  it('sends a restored original time after a partial save postponed the message', async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockReset();
+    mockUpdate
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'target_member_ids', message: 'At least one target member is required' }] },
+        },
+      })
+      .mockResolvedValue({ id: 'm1' });
+    render(
+      <MessageComposeForm
+        message={{
+          ...storedMessage,
+          target_type: 'members',
+          target_member_ids: ['u1', 'u-removed'],
+          scheduled_at: '2099-01-01T14:00:00Z',
+        }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+    const schedule = await screen.findByLabelText('Schedule for later (optional)');
+    const original = (schedule as HTMLInputElement).value;
+
+    fireEvent.change(schedule, { target: { value: '2099-01-03T09:00' } });
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(await screen.findByText('At least one target member is required')).toBeInTheDocument();
+    const [, postponed] = mockUpdate.mock.calls[1] as [string, Record<string, unknown>];
+    expect(postponed.scheduled_at).toEqual(expect.stringContaining('Z'));
+
+    fireEvent.change(schedule, { target: { value: original } });
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(mockUpdate.mock.calls.length).toBe(3));
+    const [, restored] = mockUpdate.mock.calls[2] as [string, Record<string, unknown>];
+    expect(restored.scheduled_at).toEqual(expect.stringContaining('Z'));
+  });
+
+  it('lets the author untick a former member the list does not hold', async () => {
+    const user = userEvent.setup();
+    render(
+      <MessageComposeForm
+        message={{ ...storedMessage, target_type: 'members', target_member_ids: ['u1', 'u-removed'] }}
+        onSaved={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Former member' }));
+    expect(screen.getByText('Members (1 selected)')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(mockUpdate.mock.calls.length).toBe(1));

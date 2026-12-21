@@ -68,6 +68,7 @@ def _event(**kw):
         location_id=kw.get("location_id"),
         is_cancelled=kw.get("is_cancelled", False),
         is_draft=kw.get("is_draft", False),
+        is_restricted=False,
         attendance_finalized_at=None,
         rsvps=kw.get("rsvps", []),
     )
@@ -199,7 +200,7 @@ class TestCancelEventSendsIt:
     async def _cancel(self, db, email, current=None):
         svc = EventService(db)
         if current is None:
-            current = AsyncMock(side_effect=lambda ids, _org: list(ids))
+            current = AsyncMock(side_effect=lambda ids, _org, **_audience: list(ids))
         with (
             patch.object(
                 EventService,
@@ -378,7 +379,7 @@ class TestUpdateEndpointSendsIt:
         service.email_event_change = email
         # Its query has a real-database test of its own.
         service.current_member_ids = current or AsyncMock(
-            side_effect=lambda ids, _org: list(ids)
+            side_effect=lambda ids, _org, **_audience: list(ids)
         )
         notifications = MagicMock()
         notifications.log_notification = AsyncMock(return_value=(object(), None))

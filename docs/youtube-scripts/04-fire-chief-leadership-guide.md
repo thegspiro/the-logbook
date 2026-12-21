@@ -1492,6 +1492,18 @@ not have). Payment, void and cancel are narrated over the **Expenditures** tab
 rather than performed. The over-budget warning is filmed on the Approvals row;
 it also shows on the document's own page and in the payment dialogs.]**
 
+**[PRODUCTION NOTE — 2026-12-21. Since #5494 a purchase or check request that
+is more than its grant line has left says so on the form ("This request is more
+than this grant line has left. Add a second account to cover the difference.")
+and offers a department budget line to cover the rest. That line's owner
+approves the cover first on **Approvals**; at final approval the grant line
+takes what it has left and the cover line the rest. Expense reports cannot name
+a cover. The cover is optional, so "It doesn't block them" is still right, and
+the filmed request fits its line, so no take is wrong. The guide's "The Budget
+box goes away, because the grant line is the only charge" is true only while
+the request fits the line. A pickup showing the cover picker is optional.
+Details: docs/FINANCE_MODULE.md, "Covering a grant overrun".]**
+
 ### YEAR-END AWARDS: THE HOURS BOARD (added 2026-12-16)
 
 **[SCREEN: Members Admin → Settings → **Hours Board**. Turn on **Show the

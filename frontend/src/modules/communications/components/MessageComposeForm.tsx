@@ -17,7 +17,7 @@ import type { User } from '../../../types/user';
 import { UserStatus, isActiveAccount } from '../../../constants/enums';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
-import { displayNameOf } from '../../../utils/memberName';
+import { FORMER_MEMBER_LABEL, displayNameOf } from '../../../utils/memberName';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { FormField } from '../../../components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
@@ -96,6 +96,11 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
   const loadedScheduledAt = message?.scheduled_at ? formatForDateTimeInput(message.scheduled_at, tz) : '';
   const [expiresAt, setExpiresAt] = useState(loadedExpiresAt);
   const [scheduledAt, setScheduledAt] = useState(loadedScheduledAt);
+  // The times the server holds now. A partial save keeps the form open with
+  // the original record, so comparing against the loaded values would omit a
+  // time the author restored after a partial save had changed it.
+  const [savedExpiresAt, setSavedExpiresAt] = useState(loadedExpiresAt);
+  const [savedScheduledAt, setSavedScheduledAt] = useState(loadedScheduledAt);
   // A published message cannot be rescheduled; the server refuses it (MSG2-8).
   const canSchedule = !isEditing || Boolean(message?.scheduled_at);
 
@@ -120,17 +125,22 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
         const [roleList, memberList] = await Promise.all([messagesService.getAvailableRoles(), userService.getUsers()]);
         setRoles(roleList);
         setMembers(memberList);
-        // A message keeps the ids it was written with, so a role deleted or a
-        // member removed since then is still in its stored audience. Nothing
-        // here can show or untick it, so drop it rather than send it back on
-        // save. A legacy entry stored as a role *name* becomes that role's id,
-        // which is what the checkboxes compare against.
+        // A message keeps the ids it was written with, so a role deleted since
+        // then is still in its stored audience. Nothing here can show or
+        // untick it, so drop it rather than send it back on save. A legacy
+        // entry stored as a role *name* becomes that role's id, which is what
+        // the checkboxes compare against.
+        //
+        // Members are kept: the list leaves former members out for an author
+        // without members.manage (owner decision, 2026-12-20), so a missing id
+        // is usually somebody who left, not somebody deleted. They are listed
+        // as "Former member" below for the author to untick, and the server
+        // drops any id whose account no longer exists.
         const roleIdByKey = new Map<string, string>();
         for (const role of roleList) {
           roleIdByKey.set(role.id, role.id);
           roleIdByKey.set(role.name, role.id);
         }
-        const memberIds = new Set(memberList.map((m) => m.id));
         setTargetRoles((prev) => {
           const kept = prev.flatMap((entry) => {
             const roleId = roleIdByKey.get(entry);
@@ -138,7 +148,6 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
           });
           return [...new Set(kept)];
         });
-        setTargetMembers((prev) => prev.filter((id) => memberIds.has(id)));
       } catch {
         // Targeting dropdowns are optional; the form still works for "all".
       }
@@ -190,8 +199,8 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
           // Sent only when changed (null when cleared). The server checks the
           // expiry whenever it is present, so re-sending a past one refused
           // every edit of an expired message, even a typo fix (MSG2-7).
-          ...(expiresAt !== loadedExpiresAt ? { expires_at: expiresAt ? localToUTC(expiresAt, tz) : null } : {}),
-          ...(scheduledAt !== loadedScheduledAt
+          ...(expiresAt !== savedExpiresAt ? { expires_at: expiresAt ? localToUTC(expiresAt, tz) : null } : {}),
+          ...(scheduledAt !== savedScheduledAt
             ? { scheduled_at: scheduledAt ? localToUTC(scheduledAt, tz) : null }
             : {}),
         };
@@ -248,6 +257,16 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
    * value, the rest is written, and the form stays open with the field
    * flagged until it is fixed.
    */
+  /** Whether a scheduled_at value moves a pending message later, not sooner. */
+  const isPostponement = (value: unknown): boolean => {
+    if (typeof value !== 'string' || !savedScheduledAt) return false;
+    return new Date(value).getTime() > new Date(localToUTC(savedScheduledAt, tz)).getTime();
+  };
+
+  /** Whether an expires_at value falls after the send time the server holds. */
+  const isAfterSavedSchedule = (value: string): boolean =>
+    !savedScheduledAt || new Date(value).getTime() > new Date(localToUTC(savedScheduledAt, tz)).getTime();
+
   const saveEdit = async (
     messageId: string,
     update: Record<string, unknown>,
@@ -259,18 +278,38 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
       for (const field of Object.keys(refused) as MessageField[]) {
         for (const key of MESSAGE_FIELD_KEYS[field]) delete rest[key];
       }
+      // A refused audience holds back any schedule change but a postponement.
+      // The stored audience is the one the author was replacing, so clearing
+      // the schedule (which publishes) or moving it earlier would send to
+      // them sooner than planned. A later time is still saved, so a postponed
+      // message does not go out at its old time. A held time is flagged, and
+      // so is an expiry it makes invalid: the server checks the expiry
+      // against the send time the message keeps, and one chosen for the held
+      // time would refuse the whole save. Any other expiry change still saves.
+      if ((refused.target || refused.target_type) && 'scheduled_at' in rest && !isPostponement(rest.scheduled_at)) {
+        delete rest.scheduled_at;
+        refused = { ...refused, scheduled_at: 'Not saved: the send time is held until the audience is fixed.' };
+        if (typeof rest.expires_at === 'string' && !isAfterSavedSchedule(rest.expires_at)) {
+          delete rest.expires_at;
+          refused = { ...refused, expires_at: 'Not saved: this expiry is before the send time that was kept.' };
+        }
+      }
       return rest;
     };
+    let sent = without();
     try {
-      await messagesService.updateMessage(messageId, without());
+      await messagesService.updateMessage(messageId, sent);
     } catch (err: unknown) {
       const mapped = mapServerFieldErrors(err, MESSAGE_FIELDS);
       if (!mapped || Object.keys(mapped.fieldErrors).length === 0 || mapped.unmatched.length > 0) {
         throw err;
       }
       refused = { ...refused, ...mapped.fieldErrors };
-      await messagesService.updateMessage(messageId, without());
+      sent = without();
+      await messagesService.updateMessage(messageId, sent);
     }
+    if ('scheduled_at' in sent) setSavedScheduledAt(scheduledAt);
+    if ('expires_at' in sent) setSavedExpiresAt(expiresAt);
     if (Object.keys(refused).length > 0) {
       showErrors(refused);
       setSavedExcept(true);
@@ -291,6 +330,12 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
     const legalName = `${m.first_name ?? ''} ${m.last_name ?? ''}`.toLowerCase();
     return name.includes(q) || legalName.includes(q) || (m.membership_number ?? '').toLowerCase().includes(q);
   });
+
+  // Saved recipients the member list does not hold: former members this
+  // author is not sent. Shown, ticked, under a neutral label so a save keeps
+  // them unless the author unticks them.
+  const listedMemberIds = new Set(members.map((m) => m.id));
+  const unlistedTargets = (message?.target_member_ids ?? []).filter((id) => !listedMemberIds.has(id));
 
   // The audience list's refusal is announced on the group, since no one
   // checkbox in it is the one at fault.
@@ -481,6 +526,21 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
                 {isActiveAccount(m.status) ? '' : ' (former member)'}
               </label>
             ))}
+            {!memberSearch.trim() &&
+              unlistedTargets.map((id) => (
+                <label key={id} className="touch:min-h-11 flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className={checkboxClass}
+                    checked={targetMembers.includes(id)}
+                    onChange={() => {
+                      setTargetMembers((prev) => toggle(prev, id));
+                      clearError('target');
+                    }}
+                  />
+                  {FORMER_MEMBER_LABEL}
+                </label>
+              ))}
           </div>
         </fieldset>
       )}

@@ -588,6 +588,9 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: [...TEST_USER.permissions, 'users.create', 'admin_hours.manage'] });
   await mock(page);
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty rather than showing a failed read.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.goto('/members/admin');
 
   const main = page.getByRole('main');
@@ -643,7 +646,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
 
     await shot('add', async () => {
       await tap(page, main.getByRole('button', { name: 'Add Member', exact: true }));
-      await page.waitForURL(/\/members\/admin\?tab=add$/);
+      await page.waitForURL(/\/members\/add$/);
       const first = main.locator('#add-firstName');
       await first.waitFor();
       await settle(page);

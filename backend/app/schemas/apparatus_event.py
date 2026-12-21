@@ -348,6 +348,8 @@ class CrewBoardResponse(UTCResponseBase):
     end_datetime: datetime
     location: Optional[str] = None
     is_cancelled: bool
+    # A draft night is hidden from members; its crew cannot be messaged.
+    is_draft: bool = False
     attendance_finalized: bool
     template_id: Optional[str] = None
     template_name: Optional[str] = None

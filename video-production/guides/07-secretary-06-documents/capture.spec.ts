@@ -7,6 +7,7 @@ import {
   centre,
   choose,
   dayKey,
+  decoyOrigin,
   decoyQr,
   prepare,
   recordShots,
@@ -727,31 +728,11 @@ async function type(page: Page, box: Locator, text: string) {
 }
 
 /** Where the public link and embed code appear to live; the dev server's own address is never shown. */
+// The Share dialog builds its link and embed code from window.location.origin,
+// which in a capture is the dev server. The shared decoy rewrites it wherever
+// it lands (a field's value, its value attribute or plain text); this guide
+// has always shown this address.
 const SHOWN_ORIGIN = 'https://logbook.your-department.invalid';
-
-/**
- * The Share dialog builds its link and embed code from window.location.origin,
- * which in a capture is the dev server. Rewrite it as the field is set, as the
- * scheduling guide does for the calendar feed.
- */
-async function decoyOrigin(page: Page) {
-  await page.addInitScript((shown) => {
-    for (const proto of [HTMLInputElement.prototype, HTMLTextAreaElement.prototype]) {
-      const native = Object.getOwnPropertyDescriptor(proto, 'value');
-      if (!native?.set || !native.get) continue;
-      const { get, set } = native;
-      Object.defineProperty(proto, 'value', {
-        configurable: true,
-        get() {
-          return get.call(this);
-        },
-        set(v: unknown) {
-          set.call(this, typeof v === 'string' ? v.split(window.location.origin).join(shown) : v);
-        },
-      });
-    }
-  }, SHOWN_ORIGIN);
-}
 
 /** The QR code is swapped once it draws, and again if a reload ever redraws it. */
 async function hideQr(page: Page) {
@@ -776,7 +757,7 @@ test('capture 07-secretary-06-documents', async ({ page }) => {
     });
   }
   await prepare(page);
-  await decoyOrigin(page);
+  await decoyOrigin(page, SHOWN_ORIGIN);
   // scheduling.assign: the server asks for it, beside members.manage, to
   // record a leave of absence.
   await signIn(page, { permissions: [...TEST_USER.permissions, 'scheduling.assign'] });

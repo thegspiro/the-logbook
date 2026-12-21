@@ -17,7 +17,7 @@ send is logged and never fails the approval that triggered it.
 
 import html
 from collections import defaultdict
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, Sequence
 
 from loguru import logger
 from sqlalchemy import select
@@ -33,7 +33,20 @@ from app.services.email_policy import (
     recipients_for,
 )
 from app.services.email_service import EmailService
+from app.services.event_audience_service import EventAudienceService
 from app.utils.org_timezone import stored_calendar_day
+
+
+async def _within_audience(
+    db: AsyncSession, minutes: MeetingMinutes, members: Sequence[User]
+) -> List[User]:
+    """``members`` less anyone outside the audience of any restricted event
+    *minutes* belong to, directly or through their meeting record."""
+    audience = EventAudienceService(db)
+    keep = {str(m.id) for m in members}
+    for restricted in await audience.restricted_events_of_minutes(minutes):
+        keep &= set(await audience.keep_audience(restricted, keep))
+    return [m for m in members if str(m.id) in keep]
 
 
 async def notify_action_item_assignees(
@@ -65,6 +78,7 @@ async def notify_action_item_assignees(
         .scalars()
         .all()
     )
+    members = await _within_audience(db, minutes, members)
     recipients = recipients_for(
         [m for m in members if m.email],
         EmailKind.MINUTES_ACTION_ITEMS,
@@ -142,6 +156,7 @@ async def notify_minutes_circulated(db: AsyncSession, minutes: MeetingMinutes) -
     if minutes.submitted_by:
         conditions.append(User.id != str(minutes.submitted_by))
     members = (await db.execute(select(User).where(*conditions))).scalars().all()
+    members = await _within_audience(db, minutes, members)
     recipients = recipients_for(
         [m for m in members if m.email],
         EmailKind.MINUTES_CIRCULATED,

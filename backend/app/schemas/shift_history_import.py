@@ -348,6 +348,10 @@ class ShiftHistoryImportDetail(BaseModel):
     unit_mappings: Dict[str, Any]
     position_mappings: Dict[str, Any]
     existing_shift_decisions: Dict[str, Any]
+    # The department's zone now. It differs from ``import.timezone`` only for
+    # a draft uploaded before the department's zone was corrected, which must
+    # be re-read before it can be committed.
+    department_timezone: Optional[str] = None
     analysis: Optional[ImportAnalysis] = None
 
     model_config = ConfigDict(populate_by_name=True)

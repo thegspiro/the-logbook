@@ -74,7 +74,13 @@ def _no_redis():
 
 
 def _user():
-    return SimpleNamespace(id="admin-1", organization_id="org-1", username="it.mgr")
+    return SimpleNamespace(
+        id="admin-1",
+        organization_id="org-1",
+        username="it.mgr",
+        positions=[],
+        rank=None,
+    )
 
 
 class _Rows:

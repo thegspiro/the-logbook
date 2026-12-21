@@ -2,7 +2,7 @@
   "kind": "guide",
   "script": "docs/youtube-scripts/01-installing-the-logbook.md — AUGUST 14 RELEASE INSERT, TLS AND SAFE UPGRADES",
   "series": "Installing The Logbook",
-  "chapter": "After Start the Services",
+  "chapter": "Chapter 4 Extra",
   "title": "TLS and Safe Upgrades",
   "callout": "Existing audit archive files keep their mode: check them after upgrading.",
   "endCard": {

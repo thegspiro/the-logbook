@@ -442,7 +442,11 @@ course_id}`, `POST /training/course-links/link-suggested`. Snake_case like the
   `training_course_link_records` row per record it changed, holding the
   record's `previous_category_id` and `previous_training_type`. Both tables are
   new; no existing row changes, so **links made before this revision have no
-  row and cannot be undone**.
+  row and cannot be undone**. The `label` is `_label_of` in
+  `training_course_links.py` — the spelling most unlinked records use, the
+  same one the row shows — on both paths _(2026-12-20)_; a single link used to
+  record the alphabetically first spelling, so **Recent links** could name a
+  row "Vehicle Extrication" as "Capce Vehicle Extrication (3088740)".
 - **Undo** (`POST /training/course-links/{link_id}/undo`, `training.manage`,
   audited as `training_course_link_undone`) locks the link row, then puts back
   `course_id = NULL` and the previous category and type on each record still

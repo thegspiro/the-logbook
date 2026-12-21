@@ -449,6 +449,26 @@ def test_a_note_under_a_table_is_never_alone_under_no_heading(heading, note, lin
     assert heading in page
 
 
+@pytest.mark.parametrize("lines", range(40, 56))
+@pytest.mark.parametrize("signers", [1, 2])
+def test_a_sign_off_row_that_ends_at_a_page_break_leaves_no_empty_row(lines, signers):
+    # A break after a reason's last line sends only the row's padding over.
+    # That printed as a row naming the signer again, with nothing signed.
+    first = {
+        **RECORD["signatures"][0],
+        "comment": "\n".join(f"line{n}" for n in range(lines)),
+    }
+    second = {**RECORD["signatures"][0], "label": "Chief review", "name": "Lee Later"}
+    record = {**RECORD, "signatures": [first, second][:signers]}
+    pages = _pages(render_evaluation_pdf(record))
+    last = _page_of(pages, f"line{lines - 1}")
+
+    for page in pages[last:]:
+        assert "acknowledgement (continued)" not in page
+    if signers == 2:
+        assert "Lee Later" in "".join(pages)
+
+
 def test_a_record_section_that_fits_its_page_is_not_marked_continued():
     record = {
         **RECORD,

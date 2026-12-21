@@ -25,6 +25,8 @@ vi.mock('../services/api', () => ({
     listRequirements: (...a: unknown[]) => listRequirements(...a) as unknown,
     listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
+    // A completed record shows its visit cost, which loads on its own.
+    getRecordCharge: () => Promise.resolve(null),
   },
 }));
 

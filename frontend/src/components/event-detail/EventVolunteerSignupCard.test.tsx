@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -70,6 +70,7 @@ vi.mock('react-hot-toast', () => ({
 import { renderWithRouter } from '../../test/utils';
 import EventVolunteerSignupCard from './EventVolunteerSignupCard';
 import type { EventVolunteerSeatBoard } from '../../types/event';
+import { toLocalISODate } from '../../utils/dateFormatting';
 
 const board = (overrides: Partial<EventVolunteerSeatBoard> = {}): EventVolunteerSeatBoard => ({
   shift_id: 'shift-7',
@@ -98,6 +99,10 @@ describe('EventVolunteerSignupCard', () => {
     leaveSheetWaitlist.mockResolvedValue(undefined);
     getVolunteerSeats.mockReset();
     getVolunteerSeats.mockResolvedValue(board());
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('lists every seat as the shift crew board does, held or open', async () => {
@@ -210,6 +215,14 @@ describe('EventVolunteerSignupCard', () => {
   // Owner decision, 2026-12-12: hand the spot to a named colleague from here,
   // through the schedule board's own offer, so the seat is held until they accept.
   it('offers the spot to a named colleague, keeping it until they accept', async () => {
+    // Only Date is faked, so userEvent and waitFor keep their real timers.
+    // Pinned before the hardcoded shift's 15:00Z start: past it, the signup
+    // window the offer dialog gates on reads as closed and the dialog never
+    // opens (same shape as Pitfall #40 -- this fixture names an absolute
+    // "today" rather than a time relative to the test, so it drifted closed
+    // once run later in the same day it was written).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-20T10:00:00Z'));
     granted.current = ['scheduling.swap', 'scheduling.view'];
     const user = userEvent.setup();
     getVolunteerSeats.mockResolvedValue(
@@ -219,16 +232,18 @@ describe('EventVolunteerSignupCard', () => {
         my_role_label: 'Educator',
       })
     );
-    // Two days ahead of whenever this runs: a shift that has started can no
-    // longer be offered, so a fixed date fails once it passes.
-    const starts = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    // A week out, read as the test runs: an offer is refused once the shift
+    // has started, so a fixed date turned this test red the day it passed.
+    const start = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    start.setUTCHours(15, 0, 0, 0);
+    const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
     getShift.mockReset();
     getShift.mockResolvedValue({
       id: 'shift-7',
       organization_id: 'org',
-      shift_date: starts.toISOString().split('T')[0] ?? '',
-      start_time: starts.toISOString(),
-      end_time: new Date(starts.getTime() + 3 * 60 * 60 * 1000).toISOString(),
+      shift_date: toLocalISODate(start, 'UTC'),
+      start_time: start.toISOString(),
+      end_time: end.toISOString(),
       is_outreach: true,
       positions: [{ position: 'volunteer', required: true }],
       attendee_count: 1,

@@ -37,6 +37,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
+from app.core.event_audience import public_event_clause
 from app.core.security import email_fingerprints
 from app.core.utils import generate_uuid
 from app.models.event import Event, EventExternalAttendee
@@ -173,7 +174,13 @@ class GuestCheckInService:
 
         prospect_created = False
         prospect: Optional[ProspectiveMember] = None
-        if event.guest_check_in_creates_prospect and normalized_email:
+        # A private meeting opens no applicant record: the record would name
+        # it for every applicant reviewer.
+        if (
+            event.guest_check_in_creates_prospect
+            and not event.is_restricted
+            and normalized_email
+        ):
             prospect, prospect_created = await self._link_prospect(
                 event=event,
                 organization_id=organization_id,
@@ -721,7 +728,11 @@ class GuestCheckInService:
         last name to file it under. ``failed`` is True only when the pipeline
         raised, so the caller knows its session needs a rollback.
         """
-        if not event.guest_check_in_creates_prospect or not attendee.email:
+        if (
+            not event.guest_check_in_creates_prospect
+            or event.is_restricted
+            or not attendee.email
+        ):
             return None, False
 
         first_name, _, last_name = (attendee.name or "").strip().rpartition(" ")
@@ -834,6 +845,9 @@ class GuestCheckInService:
                     Event.guest_check_in_token == token,
                     Event.is_cancelled.is_(False),
                     Event.is_draft.is_(False),
+                    # A restricted meeting takes no guest sign-ins: the sign-in
+                    # page would name it to anyone holding the code.
+                    public_event_clause(),
                 )
                 .options(selectinload(Event.location_obj))
             )

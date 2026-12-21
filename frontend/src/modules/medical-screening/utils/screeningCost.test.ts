@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { costSummary, parseCost } from './screeningCost';
+import { ScreeningStatus } from '../types';
+import { costSummary, parseCost, recordsAVisit } from './screeningCost';
 
 describe('parseCost', () => {
   it('reads a blank box as no price', () => {
@@ -63,5 +64,24 @@ describe('costSummary', () => {
         billing_cadence: 'monthly',
       })
     ).toBe('Cost: EMS $80.00. Billed monthly.');
+  });
+});
+
+describe('recordsAVisit', () => {
+  const today = '2027-03-01';
+
+  it('counts a result dated today or earlier as a held visit', () => {
+    expect(recordsAVisit({ status: ScreeningStatus.PASSED, completed_date: '2027-03-01' }, today)).toBe(true);
+    expect(recordsAVisit({ status: ScreeningStatus.FAILED, completed_date: '2027-02-10' }, today)).toBe(true);
+  });
+
+  it('does not count a result dated after today, as the server does not charge it yet', () => {
+    expect(recordsAVisit({ status: ScreeningStatus.PASSED, completed_date: '2027-03-02' }, today)).toBe(false);
+  });
+
+  it('does not count a booking, a waiver or an undated result', () => {
+    expect(recordsAVisit({ status: ScreeningStatus.SCHEDULED, completed_date: '2027-02-01' }, today)).toBe(false);
+    expect(recordsAVisit({ status: ScreeningStatus.WAIVED, completed_date: '2027-02-01' }, today)).toBe(false);
+    expect(recordsAVisit({ status: ScreeningStatus.PASSED, completed_date: '' }, today)).toBe(false);
   });
 });

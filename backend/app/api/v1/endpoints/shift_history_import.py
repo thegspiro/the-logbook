@@ -106,8 +106,8 @@ async def upload_import(
 ):
     """Store an uploaded CSV as a draft. Nothing is written to the schedule.
 
-    ``timezone`` is the IANA zone the file's times are in; it defaults to the
-    department's.
+    The file is read in the department's time zone. ``timezone`` may name
+    it, and is refused if it names any other.
     """
     if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted")
@@ -194,7 +194,7 @@ async def update_import_settings(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("scheduling.manage")),
 ):
-    """Change the time zone the file is read in, or the column mapping."""
+    """Change the column mapping. A time zone other than the department's is refused."""
     org = str(current_user.organization_id)
     service = ShiftHistoryImportService(db)
     try:

@@ -44,6 +44,7 @@ from app.schemas.finance import (
     BudgetUpdate,
     CheckRequestCreate,
     CheckRequestUpdate,
+    CoverApprovalActionRequest,
     DuesDefaultAccountsUpdate,
     DuesScheduleCreate,
     DuesScheduleUpdate,
@@ -72,6 +73,7 @@ from app.schemas.finance import (
     ReimbursementReportCreate,
     ScreeningCostSettingsUpdate,
     ShareLineReceiptRequest,
+    ShortfallCheckRequest,
 )
 
 _STEP = {
@@ -208,6 +210,7 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
         "is_active": False,
     },
     ApprovalActionRequest: {"notes": "Looks fine"},
+    CoverApprovalActionRequest: {"reason": "Chief is away"},
     ApprovalEmailResendRequest: {"link_version": 3},
     FunctionalClassUpdate: {"functional_class": "fundraising"},
     BudgetCategoryChargeAccessUpdate: {
@@ -374,6 +377,7 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
         "bell_notices": True,
     },
     ScreeningCostSettingsUpdate: {"budget_category_id": "cat-1"},
+    ShortfallCheckRequest: {"amount": "125.50"},
 }
 
 REQUEST_SCHEMAS = list(SNAKE_BODIES)

@@ -1487,14 +1487,14 @@ switched on under Settings → Modules.
 | `/finance/budget-amendments`               | Budget Amendments (queue)    | `finance.manage` or `finance.budget_review`                              |
 | `/finance/purchase-requests`               | Purchase Requests            | `finance.request`, `finance.view` or `finance.manage`                    |
 | `/finance/purchase-requests/new`           | New Purchase Request         | `finance.request` or `finance.manage`                                    |
-| `/finance/purchase-requests/:id`           | Purchase Request Detail      | `finance.request`, `finance.view` or `finance.manage`                    |
+| `/finance/purchase-requests/:id`           | Purchase Request Detail      | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |
 | `/finance/purchase-requests/:id/edit`      | Edit Purchase Request        | `finance.request` or `finance.manage`                                    |
 | `/finance/expenses`                        | Expense Reports              | `finance.request`, `finance.view` or `finance.manage`                    |
 | `/finance/expenses/new`                    | New Expense Report           | `finance.request` or `finance.manage`                                    |
 | `/finance/expenses/:id`                    | Expense Report Detail        | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |
 | `/finance/check-requests`                  | Check Requests               | `finance.request`, `finance.view` or `finance.manage`                    |
 | `/finance/check-requests/new`              | New Check Request            | `finance.request` or `finance.manage`                                    |
-| `/finance/check-requests/:id`              | Check Request Detail         | `finance.request`, `finance.view` or `finance.manage`                    |
+| `/finance/check-requests/:id`              | Check Request Detail         | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |
 | `/finance/reimbursement-requests`          | Reimbursement Requests       | `finance.request`, `finance.view` or `finance.manage`                    |
 | `/finance/reimbursement-requests/new`      | New Reimbursement Request    | `finance.request` or `finance.manage`                                    |
 | `/finance/reimbursement-requests/:id`      | Reimbursement Request Detail | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |
@@ -1502,12 +1502,18 @@ switched on under Settings → Modules.
 | `/finance/my-dues`                         | My Dues                      | Authenticated                                                            |
 | `/finance/dues`                            | Dues                         | `finance.view`                                                           |
 | `/finance/reports`                         | Finance Reports              | `finance.view`                                                           |
-| `/finance/approvals`                       | Approvals                    | `finance.approve`                                                        |
+| `/finance/approvals`                       | Approvals                    | `finance.approve` or `finance.request`                                   |
 | `/finance/settings`                        | Finance Settings             | `finance.manage`                                                         |
 | `/finance/settings/approval-chains`        | Approval Chains              | `finance.configure_approvals`                                            |
 | `/finance/settings/quickbooks`             | QuickBooks Export            | `finance.manage`                                                         |
 | `/finance/settings/reimbursement-types`    | Reimbursement Types          | `finance.manage`                                                         |
 | `/finance/approvals/:token`                | Tokenized Approval Landing   | Token-based                                                              |
+
+> **Approvals** _(2026-12-20)_. `/finance/approvals` opens on `finance.approve`
+> or `finance.request`, so the owner of a budget line named to cover a grant overrun, who may hold
+> nothing more, can decide it there. The approval-step and unrouted lists on
+> the page still need `finance.approve`; a `finance.request` holder sees only
+> the cover approvals waiting on them.
 
 > **Next year's budget requests** _(2026-10-08)_. `/finance/budget-requests`
 > is a line owner's screen for proposing next year's amounts: it lists the

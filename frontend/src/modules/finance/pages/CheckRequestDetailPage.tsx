@@ -14,6 +14,7 @@ import { useFinanceRequestAccess } from '../hooks/useFinanceRequestAccess';
 import { checkRequestService, functionalClassService } from '../services/api';
 import { FunctionalClassControl } from '../components/FunctionalClassControl';
 import { FundNameItem, FundShortfallNotice } from '../components/FundShortfallNotice';
+import { CoverLineItem } from '../components/CoverLineItem';
 import { GrantLineItem, GrantWarningsNotice } from '../components/GrantWarningsNotice';
 import { toastGrantWarnings } from '../utils/grantWarnings';
 import { ManualApprovalPanel } from '../components/ManualApprovalPanel';
@@ -410,6 +411,7 @@ const CheckRequestDetailPage: React.FC = () => {
           )}
           <FundNameItem name={cr.fundName} />
           <GrantLineItem title={cr.grantTitle} line={cr.grantLineName} />
+          <CoverLineItem request={cr} />
           {cr.qbExportedAt && (
             <div>
               <p className="text-theme-text-secondary text-xs">Sent to QuickBooks</p>
@@ -501,6 +503,8 @@ const CheckRequestDetailPage: React.FC = () => {
         approvalStepCount={cr.approvalSteps.length}
         awaitingSecondApproval={cr.awaitingSecondApproval}
         firstApprovedBy={cr.firstApprovedBy}
+        coverPending={cr.coverApproval?.status === 'pending'}
+        coverBudgetName={cr.coverBudgetName}
         requesterId={cr.requestedBy}
         onDecided={() => void fetchCheckRequest(cr.id)}
       />

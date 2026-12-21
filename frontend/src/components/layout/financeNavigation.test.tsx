@@ -126,6 +126,7 @@ describe('Finance navigation', () => {
       'My Expense Reports',
       'My Check Requests',
       'My Reimbursement Requests',
+      'Approvals',
     ]);
   });
 
@@ -175,6 +176,7 @@ describe('Finance navigation', () => {
       'My Expense Reports',
       'My Check Requests',
       'My Reimbursement Requests',
+      'Approvals',
     ]);
   });
 

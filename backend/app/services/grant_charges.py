@@ -125,6 +125,9 @@ async def get_line_in_org(
         )
     )
     if for_update:
+        # The grant's row before its line: every line lock is taken under it
+        # (``lock_lines``), so the award's headroom is serialized.
+        await lock_grants_of_lines(db, org_id, [line_id])
         # populate_existing: a session that already holds this line in its
         # identity map would otherwise get that instance back with the
         # attributes it loaded before the lock, and a recompute would write
@@ -136,13 +139,18 @@ async def get_line_in_org(
     return result.scalar_one_or_none()
 
 
-async def _application(db: AsyncSession, org_id: str, application_id: str):
-    result = await db.execute(
-        select(GrantApplication).where(
-            GrantApplication.id == application_id,
-            GrantApplication.organization_id == org_id,
-        )
+async def _application(
+    db: AsyncSession, org_id: str, application_id: str, *, for_update: bool = False
+):
+    query = select(GrantApplication).where(
+        GrantApplication.id == application_id,
+        GrantApplication.organization_id == org_id,
     )
+    if for_update:
+        # A caller holding the row reads the award as committed, not as its
+        # snapshot had it.
+        query = query.with_for_update().execution_options(populate_existing=True)
+    result = await db.execute(query)
     return result.scalar_one()
 
 
@@ -167,12 +175,47 @@ async def assert_grant_line_chargeable(
     return line
 
 
-async def lock_lines(db: AsyncSession, org_id: str, line_ids: Iterable[str]) -> None:
-    """Lock the lines in sorted id order, so two settlements touching the same
-    lines in different orders cannot each hold one the other is waiting for."""
+async def lock_grants_of_lines(
+    db: AsyncSession, org_id: str, line_ids: Iterable[str]
+) -> None:
+    """Lock the rows of the grants these lines belong to, in sorted id order.
+
+    The one lock order for grant money is budget rows, then the grant row,
+    then its lines. A line is only ever locked under its grant's row (from
+    ``lock_lines`` and ``get_line_in_org``), so anything that reads the
+    award's whole spent-and-reserved total under that row sees every other
+    document's reservation on any of its lines committed, and none can move
+    one while it decides (Pitfall #27). Taking the grant first also keeps the
+    shared lock an expenditure's foreign key takes on it, after the line, from
+    reversing the order. The lines themselves are read by a subquery, which a
+    locking read does not lock.
+    """
     ids = sorted({str(i) for i in line_ids})
     if not ids:
         return
+    await db.execute(
+        select(GrantApplication.id)
+        .where(
+            GrantApplication.organization_id == org_id,
+            GrantApplication.id.in_(
+                select(GrantBudgetItem.application_id).where(
+                    GrantBudgetItem.id.in_(ids)
+                )
+            ),
+        )
+        .order_by(GrantApplication.id)
+        .with_for_update(of=GrantApplication)
+    )
+
+
+async def lock_lines(db: AsyncSession, org_id: str, line_ids: Iterable[str]) -> None:
+    """Lock the lines in sorted id order, so two settlements touching the same
+    lines in different orders cannot each hold one the other is waiting for.
+    Their grants' rows are locked first (``lock_grants_of_lines``)."""
+    ids = sorted({str(i) for i in line_ids})
+    if not ids:
+        return
+    await lock_grants_of_lines(db, org_id, ids)
     await db.execute(
         select(GrantBudgetItem.id)
         .join(GrantApplication, GrantBudgetItem.application_id == GrantApplication.id)
@@ -217,35 +260,67 @@ async def recompute_line_totals(
 
 
 async def _grant_totals(
-    db: AsyncSession, application_id: str
+    db: AsyncSession, application_id: str, *, for_update: bool = False
 ) -> tuple[Decimal, dict[str, Decimal]]:
     """Spent + committed for a grant and for each of its lines.
 
     The grant total is summed from every expenditure, not from the lines: a
     hand-entered expenditure may carry no budget line, and it still spends
-    the award.
+    the award. ``for_update`` makes both reads locking reads, for a caller
+    holding the grant's row (``lock_grants_of_lines``) that decides on the total:
+    they then see what other transactions committed since this one's first
+    read, not that read's snapshot (Pitfall #27).
     """
-    result = await db.execute(
-        select(
-            GrantBudgetItem.id,
-            GrantBudgetItem.amount_spent,
-            GrantBudgetItem.amount_committed,
-        ).where(GrantBudgetItem.application_id == application_id)
+    lines_query = select(
+        GrantBudgetItem.id,
+        GrantBudgetItem.amount_spent,
+        GrantBudgetItem.amount_committed,
+    ).where(GrantBudgetItem.application_id == application_id)
+    spent_query = select(func.coalesce(func.sum(GrantExpenditure.amount), 0)).where(
+        GrantExpenditure.application_id == application_id
     )
+    if for_update:
+        lines_query = lines_query.with_for_update()
+        spent_query = spent_query.with_for_update()
+    result = await db.execute(lines_query)
     per_line: dict[str, Decimal] = {}
     committed = Decimal("0")
     for row in result:
         line_committed = Decimal(row.amount_committed or 0)
         per_line[row.id] = Decimal(row.amount_spent or 0) + line_committed
         committed += line_committed
-    spent = (
-        await db.execute(
-            select(func.coalesce(func.sum(GrantExpenditure.amount), 0)).where(
-                GrantExpenditure.application_id == application_id
-            )
-        )
-    ).scalar()
+    spent = (await db.execute(spent_query)).scalar()
     return Decimal(spent or 0) + committed, per_line
+
+
+async def available_for(
+    db: AsyncSession, org_id: str, line_id: str, *, for_update: bool = False
+) -> Decimal:
+    """What a grant line can still pay: the lesser of its own remaining and
+    what is left of the award, never below zero.
+
+    An award of None means the line alone decides. Reads without locking, for
+    a form's shortfall check. Final approval passes ``for_update``: the grant
+    row and the line are then locked (grant first, ``lock_grants_of_lines``) and
+    the line and the award's totals read by locking reads, which see the
+    latest committed figures rather than the transaction's first-read
+    snapshot (Pitfall #27). The split is made against the headroom it then
+    reserves against, and no other document on any line of the grant can
+    move that headroom until this one commits.
+    """
+    line = await get_line_in_org(db, org_id, line_id, for_update=for_update)
+    if line is None:
+        raise ValueError("Grant line not found")
+    available = Decimal(line.amount_remaining or 0)
+    application = await _application(
+        db, org_id, line.application_id, for_update=for_update
+    )
+    if application.amount_awarded is not None:
+        grant_total, _ = await _grant_totals(
+            db, line.application_id, for_update=for_update
+        )
+        available = min(available, Decimal(application.amount_awarded) - grant_total)
+    return max(Decimal(0), available)
 
 
 async def adjust_reserved(

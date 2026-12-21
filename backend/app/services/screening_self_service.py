@@ -356,6 +356,7 @@ class ScreeningSelfService:
         if created:
             self.db.add(record)
         await self.db.flush()
+        await self.screening.sync_charge(record)
 
         entry: Optional[AdminHoursEntry] = None
         if category is not None and hours_start is not None and hours_end is not None:

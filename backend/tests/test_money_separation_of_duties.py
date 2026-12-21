@@ -72,6 +72,7 @@ class TestFinanceDisbursementSoD:
     async def test_officer_cannot_approve_an_advance_they_raised_for_a_member(self):
         svc = FinanceService(MagicMock())
         svc._lock_unrouted_entity = AsyncMock(return_value=SimpleNamespace())
+        svc._cover_is_pending = AsyncMock(return_value=False)
         svc._entity_creator_id = AsyncMock(return_value="member")
         svc._entity_raiser_id = AsyncMock(return_value="u2")
         with pytest.raises(SeparationOfDutiesError, match="You raised this cash"):

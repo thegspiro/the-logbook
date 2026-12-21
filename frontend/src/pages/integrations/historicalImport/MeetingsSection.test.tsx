@@ -8,6 +8,7 @@ const mockPreview = vi.fn();
 const mockSettings = vi.fn();
 const mockCommit = vi.fn();
 const mockUndoPreview = vi.fn();
+const mockUndo = vi.fn();
 
 vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
   historicalImportService: {
@@ -15,6 +16,7 @@ vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
     updateMeetingSettings: (...a: unknown[]) => mockSettings(...a) as unknown,
     commitMeetings: (...a: unknown[]) => mockCommit(...a) as unknown,
     getUndoPreview: (...a: unknown[]) => mockUndoPreview(...a) as unknown,
+    undoStep: (...a: unknown[]) => mockUndo(...a) as unknown,
   },
 }));
 
@@ -94,7 +96,7 @@ const openSection = async () => {
 
 describe('MeetingsSection', () => {
   beforeEach(() => {
-    for (const mock of [mockPreview, mockSettings, mockCommit, mockUndoPreview]) mock.mockReset();
+    for (const mock of [mockPreview, mockSettings, mockCommit, mockUndoPreview, mockUndo]) mock.mockReset();
     mockUndoPreview.mockRejectedValue(new Error('not in this test'));
     mockPreview.mockResolvedValue(preview());
     mockSettings.mockResolvedValue(preview());
@@ -236,6 +238,52 @@ describe('MeetingsSection', () => {
 
     await screen.findByText(/23 meetings created/);
     await waitFor(() => expect(mockUndoPreview.mock.calls.length).toBeGreaterThan(before));
+  });
+
+  it('still lists the meetings an undo kept once the preview reloads', async () => {
+    const step = (committed: boolean) => ({
+      committed,
+      blocked_by: [],
+      removable: 22,
+      kept_total: 1,
+      kept: [{ kind: 'meeting', record_id: 'm-1', label: 'Business Meeting, 2026-11-09' }],
+      already_gone: 0,
+    });
+    mockPreview.mockResolvedValueOnce(
+      preview({
+        meetings_created: 23,
+        result: { meetings_created: 23, present: 300, absent: 120, committed_at: '2026-12-15T19:00:00Z' },
+      })
+    );
+    mockUndoPreview.mockResolvedValue({ steps: { meetings: step(true) }, members_created: 0 });
+    mockUndo.mockImplementation(() => {
+      // As the server does: once undone, the step reads as not committed.
+      mockUndoPreview.mockResolvedValue({ steps: { meetings: step(false) }, members_created: 0 });
+      return Promise.resolve(undone);
+    });
+    const undone = {
+      step: 'meetings',
+      removed: 22,
+      kept: 1,
+      members_removed: 0,
+      members_kept: 0,
+      preview: { steps: { meetings: step(false) }, members_created: 0 },
+    };
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <MeetingsSection detail={detail} />
+      </ConfirmProvider>
+    );
+    await user.click(screen.getByRole('button', { name: 'Set up meetings' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Undo this step' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Undo this step' }));
+
+    // The undo cleared the commit, so the section reads its preview again.
+    await waitFor(() => expect(mockPreview).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Business Meeting, 2026-11-09')).toBeInTheDocument();
   });
 
   it('keeps the meetings when the confirmation is declined', async () => {

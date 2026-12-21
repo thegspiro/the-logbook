@@ -10,8 +10,11 @@ papers, kept in a protected History folder in Documents. Phase 5 (2026-11-21)
 adds events, historical apparatus, the department timeline and "Today in
 history" inside the app, with managed lists of stations, apparatus types and
 event types. Phase 6 (2026-11-23) adds articles, with PDF and Word export.
-Phase 7 (2026-11-24) publishes outward: the department's website reads History
+Phase 7 (2026-11-24) publishes outward: an outside website reads History
 through the Public Portal, and a "Today in history" widget can be framed on it.
+Since 2026-12-02 the built-in public website also shows History, reading it
+directly rather than through the portal (see
+[Publishing outward](#publishing-outward)).
 
 Decisions the owner made are recorded in
 [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md#history--decisions-the-module-ships-with-2026-11-03).
@@ -572,8 +575,18 @@ list, a member-only field or the research notes cannot reach the website,
 because none of them is in that copy. Each view names its fields one by one,
 so a field added to a record's copy later is not published by accident.
 
-**What has to be on.** The portal (switched on, with the Public Information
-module), the History module, and the part asked for, under History settings →
+**The built-in website does not use the portal.** `public_site_history.py`
+reads the same cleared copies through `HistoryPublicService` and the same
+switches below, so the two readers cannot disagree, but it needs neither the
+portal nor a key; it needs only its own **Show the History pages** switch.
+Since 2026-12-20 History's Public website settings say so: with the portal off
+or unkeyed, the note reads "no **other** website can reach History yet" and
+adds that the department's own website does not use the portal. Before, it
+said no website could, which was never true of the built-in one.
+
+**What has to be on** (for a website on the portal). The portal (switched on,
+with the Public Information module), the History module, and the part asked
+for, under History settings →
 "Public website" (`history_public_settings`, one row per department). Each part
 starts switched off: people, the Honor Roll, photos, documents, events,
 apparatus, stations, articles, the timeline and "Today in history". A part that is off

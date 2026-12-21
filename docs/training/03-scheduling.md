@@ -106,7 +106,10 @@ you: in **Week** it moves to the same weekday in the new week, and in
 **Month** it keeps the day number (the 31st becomes the last day of a shorter
 month). Before, the day panel stayed on the old date and said "No shifts
 scheduled". Switching from **Week** to **Month** on a week that spans two
-months opens the month of the day you selected. On a phone you get the month view, with a coloured bar
+months opens the month of the day you selected. _(2026-12-19)_ A link or a
+refresh that opens the schedule on a week or month that today is not in now
+selects the day in the link. Before, the day panel stayed on today, a day not
+on screen, and read "No shifts scheduled" beside a month of shifts. On a phone you get the month view, with a coloured bar
 for each shift. Both views list every shift in the range; a busy month is no
 longer cut off after 500 shifts.
 
@@ -4177,7 +4180,7 @@ refused, and the pattern shows _Template inactive — this pattern is not
 generating shifts_. Shifts it already made stay. It resumes once the template is
 reactivated or the pattern is pointed at another template. To reactivate a
 template, select **Reactivate** on its card under **Shift Templates** in Shift Planning
-_(2026-10-24; renamed 2026-12-19)_; patterns using it generate shifts again.
+_(2026-10-24; location corrected 2026-12-19)_; patterns using it generate shifts again.
 
 ![Deleting the Day Shift template: the confirmation explaining that a template any shift or pattern uses is deactivated instead of deleted, its shifts keeping it and its patterns pausing, and that an unused one is deleted for good, with Keep it and Delete](./images/03-147-template-delete-confirm.png)
 
@@ -4189,9 +4192,12 @@ _(2026-10-24; renamed 2026-12-19)_; patterns using it generate shifts again.
 **Resume**. A paused pattern reads **Paused**, generates nothing when automatic
 generation runs (daily, for a department that has it turned on), and its
 **Generate** button is disabled _(corrected 2026-12-19)_. Shifts it already made stay.
+_(2026-12-19)_ Pausing, resuming, editing or deleting a pattern refreshes the
+list in place: it no longer blanks to a spinner, so the page keeps its scroll
+position and the next card does not slide under your finger or pointer.
 **Generate** is also disabled while the pattern's template is inactive.
 
-![The Templates tab with the Reserve Engine — Out of Service template marked inactive and its Reactivate button](./images/03-129-template-reactivate.png)
+![Shift Templates with the Reserve Engine — Out of Service template marked inactive and its Reactivate button](./images/03-129-template-reactivate.png)
 
 On the basic apparatus list, anyone with scheduling manage rights can turn on
 **Show inactive** and select **Reactivate**; reactivating changes only the flag
@@ -4693,11 +4699,17 @@ to complete.
 - A shift that has already started is skipped.
 - A shift with nobody on it yet is not counted as reminded. A member added
   later, still before the start, gets the reminder.
-- _(2026-12-14)_ A community outreach signup sheet is reminded per
-  volunteer. One who takes a seat after the sheet's reminder went out is
-  reminded on the next check, once, and nobody already reminded is told
-  again. A volunteer who takes a seat less than an hour before the start
-  gets the signup confirmation and no reminder. _(2026-12-18)_ The
+- _(2026-12-18)_ A community outreach signup sheet is reminded per
+  volunteer (owner decision of 2026-12-14). One who takes a seat after the
+  sheet's reminder went out, whether they signed up, an officer added them or
+  they picked the seat up through a swap or an offer, is reminded on the next
+  check, once, and nobody already reminded is told again. A volunteer who
+  takes a seat less than an hour before the start gets the signup
+  confirmation and no reminder; this applies to the sheet's first reminder
+  too. Where **Enable assignment notifications** (**Shift Assignment
+  Alerts**) is switched off no confirmation goes out, so that volunteer is
+  reminded after all. A duty shift is still reminded once, and a member added
+  to it afterwards is not reminded. The
   addresses copied on reminders are sent the full roster again whenever a
   volunteer has joined since their last copy, including one who joined in
   the last hour. They are not told when a volunteer leaves.
@@ -6054,9 +6066,11 @@ rather than starting from zero. It needs `scheduling.manage`.
 
 1. Go to **Administration → Scheduling → Close-Out & History → Shift History
    Import** (`/scheduling/admin/history-import`).
-2. Download the CSV template (one row per member per shift), fill it in, choose
-   the **time zone** the times were written in (it defaults to the department's)
-   and upload it. The upload is a **draft**; nothing is written yet.
+2. Download the CSV template (one row per member per shift), fill it in and
+   upload it. Every time in the file is read in the department's time zone,
+   which the form names under **Times in the file**; export the file in that
+   zone _(2026-12-21; before, the form let you choose another zone)_. The
+   upload is a **draft**; nothing is written yet.
    A file the reader cannot handle, such as one with a single huge cell or
    one that is not plain text, is refused with _"The file could not be read
    as CSV: a cell may be too large, or the file may not be plain text. Save
@@ -6176,5 +6190,32 @@ dates its end in the card heading, so a 25.5-hour attendance no longer reads as
 former-member record".
 
 ![Shift History Import: the upload form with its time zone picker above the list of imports, one draft waiting for review](./images/03-120-history-import-list.png)
+
+_(2026-12-21)_ The upload form no longer offers a time zone. Every file is read
+in the department's time zone, which the form names; export the file in that
+zone. The picker in the screenshot above is gone. If the department's zone was
+changed after you opened the page, the upload is refused with _"Files are read
+in the department's time zone, …. Export the file in that time zone and upload
+it again."_ Reload the page so it names the new zone.
+
+**A draft uploaded before a time zone correction** _(2026-12-21)_. The
+**Columns & time zone** tab no longer has a zone picker either. It reads
+"Times are read in _zone_, the department's time zone." If the hours look an
+hour or more off, the file was written in another zone: export it again in the
+department's zone and upload that. If someone changed the department's zone in
+Settings after a draft was uploaded, the tab shows a warning and a **Re-read
+in** _new zone_ button, and the **Issues** tab lists "This file was read in
+_old zone_, but the department's time zone is now _new zone_…", which blocks
+the commit. Select **Re-read in** _new zone_, then check the times. Member,
+unit and position decisions and row edits are kept. Answers to probable
+matches with shifts already on the schedule (**Add to that shift** /
+**Import separately**) are cleared and asked again, because the new times can
+pair a row with a different shift. Batches sent from a **Historical Data
+Import** keep that import's zone and show no such warning.
+
+> **Screenshot needed**: `03-651-history-import-stale-zone` — at 1280px, a
+> draft's **Columns & time zone** tab after the department's zone was changed
+> from America/Chicago to America/New_York: "Times are read in
+> America/Chicago." and the warning with **Re-read in America/New York**.
 
 ![A draft import's Members tab with Show settled ticked: three names from the file marked No match, each with a Choose… picker, above the names matched automatically to members on file](./images/03-121-history-import-members.png)

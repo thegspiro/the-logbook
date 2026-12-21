@@ -1109,6 +1109,27 @@ with nothing credited reads "No credited shifts in this period."
 
 ![Hours by Position filters to Driver/Operator, with that position's total and member rows](./images/08-128-report-hours-by-position.png)
 
+**Event Attendance Requirements** _(2026-12-19)_ lists one row per member,
+requirement and period: **Member**, **Requirement**, **Period**, **Attended**
+("2 of 3"), **Status** (**Met**, **In progress**, **Not met** or **Not
+required**) and **Events that counted**. The figures are the ones each member's
+profile shows (see
+[Event Attendance Requirements](#event-attendance-requirements-2026-12-19)).
+Every period that shares a day with the reporting period is listed, so a year
+of a quarterly requirement gives four rows per member; with no dates set it
+shows the period each requirement is in today. When there is more than one
+requirement, the **Requirement** list narrows the table to one. The cards above
+it are **Requirements**, **Members**, **Met** and **Not Met**; the CSV and PDF
+add a **Target** column. Because it lists every member's attendance, the card
+appears only for officers with **View compliance records** or **Manage
+compliance records**.
+
+> **Screenshot needed**: `08-209-event-attendance-requirements-report` — the
+> Event Attendance Requirements report for the current year: the Requirements,
+> Members, Met and Not Met cards, and rows for several members on Community
+> outreach reading "1 of 3" In progress and "3 of 3" Met, with the counted
+> events listed.
+
 > **Important: two reports measure training-program progress, not
 > compliance.** **Program Requirement Progress** and the **Program Progress by
 > Requirement** tab of the **Training & Program Progress Summary** count a
@@ -1515,7 +1536,8 @@ report opens in the app, where the reader's own access applies.
 that data.** The roster, the applicant pipeline, the training reports and the
 admin-hours report each need the permission that protects the same records
 (viewing members, viewing prospective members, managing training, managing
-admin hours). Every recipient must be an active member who holds it. An outside
+admin hours), and the event attendance requirements report needs viewing or
+managing compliance records. Every recipient must be an active member who holds it. An outside
 address, or a member without it, is refused when you save, and the refused
 addresses are named. Other reports (fleet, inventory, events, call volume, the
 department overview) may go to outside addresses; each such send is recorded in
@@ -1840,6 +1862,9 @@ Every create, edit and delete is written to the audit log.
 ## Public Portal Configuration
 
 <!-- video: 07-secretary-07-elections.mp4 -->
+
+> **Video:** [Elections, Messages and the Public Portal](https://www.youtube.com/watch?v=1P4TIulu64Q)
+
 <!-- /video -->
 
 **Who can use it:** officers with **settings.manage**, with the **Public
@@ -2060,6 +2085,9 @@ department has **posted publicly**, newest first, twenty to a page. Each set
 has its own page with what the public copy holds: attendance, sections,
 motions, action items, closed sessions (their reason, the authority for
 closing and the times only), election results and the adoption record.
+A motion's result and an action item's status read in words, as in the
+minutes PDF: "Passed · Vote 19-2", "— In progress" _(2026-12-20)_. Before,
+the page printed the stored codes, such as "passed" and "in_progress".
 
 Two switches must both be on. The website's **Show the Minutes page** can
 hide minutes from the website; it cannot show any the department holds back.
@@ -2911,6 +2939,9 @@ server's own configuration.
 ## Email Templates
 
 <!-- video: 07-secretary-08-email-templates.mp4 -->
+
+> **Video:** [Email Templates](https://www.youtube.com/watch?v=i8m9ubMJ-qA)
+
 <!-- /video -->
 
 **Who can open it:** officers with **settings.manage**.
@@ -3488,13 +3519,20 @@ Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 
 ![Email recipients by position, with the Fire Chief row open to show messages received by its holder](./images/08-184-email-recipients-by-position.png)
 
-| What if …?                                                  | What happens                                                                                                                                     |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A message you know was sent is not listed                   | It was not sent in the period, or the send failed. Choose a longer period                                                                        |
-| The longest period offered is less than 365 days            | Your department keeps the log for less time than that. The page says how long                                                                    |
-| The in-app view shows categories but no subjects            | Your account lacks **Manage Notifications**                                                                                                      |
-| A position's count is more than its current holder received | It includes what earlier holders received while they held it. The opened row names them: "Includes … sent to earlier holders while they held it" |
-| The report cannot load                                      | "The recipient report could not be loaded." with **Try again**                                                                                   |
+> **Screenshot needed**: `08-210-inapp-recipients-subjects-hidden` — the
+> Recipients tab on **In-app notifications**, **By message**, with two rows
+> open: a shift reminder listing its subject lines, and an archived-member (or
+> action-item) notification showing its count, recipients and positions with
+> "Subject lines are not shown for this notification because they can name a
+> member or quote a record." in place of the list.
+
+| What if …?                                                  | What happens                                                                                                                                                                     |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A message you know was sent is not listed                   | It was not sent in the period, or the send failed. Choose a longer period                                                                                                        |
+| The longest period offered is less than 365 days            | Your department keeps the log for less time than that. The page says how long                                                                                                    |
+| The in-app view shows a category but no subjects            | Its subject can name a member or quote a record, so it is hidden for everyone (since 2026-12-18). The note under it says so; the count, recipients and positions are still shown |
+| A position's count is more than its current holder received | It includes what earlier holders received while they held it. The opened row names them: "Includes … sent to earlier holders while they held it"                                 |
+| The report cannot load                                      | "The recipient report could not be loaded." with **Try again**                                                                                                                   |
 
 _(2026-12-15)_ Because every email is now recorded in **History** (see
 [Email Templates](#email-templates)), this tab now also counts the emails that
@@ -4393,12 +4431,11 @@ Profiles let different groups be held to different standards.
      standing or percentage, and no reminders are sent. Ticking a requirement
      Required takes it out of this list;
    - **Required Admin Hours** — admin-hours categories and the hours required.
-   - **Required Event Attendance** — events of chosen types or categories a
-     member must check in to each period ("3 community outreach events a
-     year"), the period and the day it starts, and how a member who joins
-     during the period is treated: no reduction, scaled by the time left, or
-     a fixed percentage. Members see their count and the events that counted
-     on their profile.
+   - **Required Event Attendance** _(2026-12-19)_ — events of chosen types or
+     categories a member must check in to each period ("3 community outreach
+     events a year"). See
+     [Event Attendance Requirements](#event-attendance-requirements-2026-12-19)
+     below.
 3. Save.
 
 ![A new compliance profile being filled in: Priority 10 with the amber warning that Line Officers also has priority 10 and which profile grades a member who matches both, and the Required and Optional requirement lists with one ticked in each](./images/08-124-profile-priority-tie-warning.png)
@@ -4430,6 +4467,103 @@ overrides, and its membership-type and requirement choices.
 > it matters which one a profile uses.
 
 ![The Profiles tab: each profile with the groups it targets and the requirements it demands](./images/08-70-compliance-profiles.png)
+
+### Event Attendance Requirements _(2026-12-19)_
+
+**Who can do this:** officers who can change the department's settings.
+
+A compliance profile can require its members to attend a number of events of
+chosen types each period: "3 community outreach events a year", or "1 fundraiser
+a quarter". The requirement is its own item. It does not change the member's
+training compliance percentage or colour.
+
+**To set one up:**
+
+1. On the **Profiles** tab, select **Add Profile**, or **Edit** on the profile
+   for the members who owe it.
+2. Under **Required Event Attendance**, select **Add event attendance
+   requirement**.
+3. Fill in:
+   - **Name** — what members will see, for example "Community outreach". Each
+     requirement on a profile needs its own name;
+   - **Events** — how many, from 1 to 1000;
+   - **Period** — **Per year**, **Per half year**, **Per quarter** or **Per
+     month**;
+   - **Periods start on** — a month and a day from 1 to 28. A fiscal year
+     starting July 1 gives periods of July 1 to June 30;
+   - **Members who join during a period** — **Scale by the time left in the
+     period** (the default: a member who joins with half the year left owes
+     half the count, rounded up), **A fixed percentage of the count** (then
+     type the **Percentage owed**, 1 to 100), or **No reduction: the full
+     count**. A member who owes anything owes at least one event;
+   - **Events that count** — tick any of the event types, and any of the
+     department's custom event categories (marked "(category)"). At least one
+     is needed. A category the department has since removed shows as
+     "(retired)" so you can untick it;
+   - **Email quarterly reminders** — off unless you tick it. See below.
+4. Select **Create Profile** or **Update Profile**.
+
+The profile's card then lists each one under **Required Event Attendance**, for
+example "Community outreach: 3 events / year", with ", quarterly reminders"
+when they are on. A profile can hold up to 20. The trash button beside one
+removes it when you save.
+
+> **Screenshot needed**: `08-207-event-attendance-requirement-editor` — the
+> profile form's **Required Event Attendance** section with one requirement
+> filled in: Name "Community outreach", Events 3, Per year, Periods start on
+> January 1, Scale by the time left in the period with its note, Public
+> Education ticked under Events that count, and Email quarterly reminders
+> ticked. Below the form, the profile card's green "Community outreach: 3
+> events / year, quarterly reminders" tag.
+
+**What counts.** A member's validated check-in counts: they checked in, or an
+officer recorded their check-in, at an event of a ticked type or category that
+was not cancelled, is not a draft, and started inside the period on the
+department's calendar. An RSVP alone does not count. Time worked on a community
+outreach signup sheet counts through the event the sheet staffs. Each event
+counts once.
+
+**Which members owe it.** The members the profile applies to, chosen the same
+way as for admin hours: the profile that grades the member's training when it
+sets event requirements, otherwise the first matching profile that does. A
+member who joined after a period ended owes nothing in it.
+
+**What a member sees.** Their profile page has an **Event Attendance
+Requirements** card: each requirement with "2 of 3 events", a progress bar, the
+period's dates and a status: **Complete**, **In progress**, **Not met** (the
+period is over) or **Not required**. A reduced target adds "Reduced from 3
+because you joined during the period." **Events that counted** opens the list,
+each event linked. The card shows only when a requirement applies. If it could
+not be loaded it says so, with **Try again**. Officers with **View compliance
+records** or **Manage compliance records** see the same card on any member's
+profile. Other members cannot.
+
+> **Screenshot needed**: `08-208-member-event-attendance-card` — a member's
+> profile page with the **Event Attendance Requirements** card: Community
+> outreach, "2 of 3 events", the amber bar, the period's dates and In progress,
+> with **Events that counted (2)** opened to two linked events.
+
+**Quarterly reminders.** With **Email quarterly reminders** ticked, in the
+first week of each quarter each member who owes the requirement and has not
+met it yet gets one email: their count, how many are left, when the period
+ends, the events that counted, and a **See my progress** link to their
+profile. A member owing several requirements gets one email listing them. A
+member who has met it, or owes nothing, gets none. Quarters start on the
+requirement's own start month and day, so a year starting July 1 is reminded
+in the first week of July, October, January and April. The emails go out daily
+at about 09:20 during that week, at most once per member and quarter; a failed
+send is tried again the next day. A box ticked partway through a quarter waits
+for the next one. Unless the department made it required, a member turns
+off **Event attendance requirement reminders** under **My Account →
+Notifications → Emails you can turn off**; a required one is listed under
+**Always emailed to you** instead.
+
+**In reports and annual reviews.** The **Event Attendance Requirements** report
+on **Administration > Reports** lists each member's count against target, period
+by period (see [Available Report Types](#available-report-types)). Evaluation
+forms can use the same figures, **Event attendance requirements** and **Event
+attendance requirements met** (see
+[Member Performance Evaluations](./02-training.md#member-performance-evaluations)).
 
 ### Automated Reporting
 

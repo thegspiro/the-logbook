@@ -1,6 +1,216 @@
 # Security Review — Documents & Legal
 
-**Prefix:** `DOC` · **Iteration:** 10 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-18 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17, PR [#4670](https://github.com/thegspiro/the-logbook/pull/4670) — corrected here from "(this PR)"), 2026-11-29 (pass 18, PR [#4768](https://github.com/thegspiro/the-logbook/pull/4768) — corrected here from "#PR-pending"), 2026-12-03 (pass 19, watchdog pickup, PR [#4875](https://github.com/thegspiro/the-logbook/pull/4875) — corrected here from "(this PR)"), 2026-12-04 (pass 20, PR [#4934](https://github.com/thegspiro/the-logbook/pull/4934) — corrected here from "(this PR)"), 2026-12-10 (pass 21) · **PR:** #1821 (original), fixes landed in #1826 (pass 1 follow-up), (this PR) (pass 2), #2187 (pass 3), #2411 (pass 4), #2559 (pass 5), #2611 (pass 6), #2962 (pass 7), #3160 (pass 8), #3262 (pass 9), #3431 (pass 10), #3579 (pass 11), #3734 (pass 12), #3816 (pass 13), #3913 (pass 14), #4103 (pass 15), #4440 (pass 16), [#4670](https://github.com/thegspiro/the-logbook/pull/4670) (pass 17), [#4768](https://github.com/thegspiro/the-logbook/pull/4768) (pass 18), [#4875](https://github.com/thegspiro/the-logbook/pull/4875) (pass 19), [#4934](https://github.com/thegspiro/the-logbook/pull/4934) (pass 20), pass 21 (this PR)
+**Prefix:** `DOC` · **Iteration:** 10 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-27 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-18 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15), 2026-11-19 (pass 16), 2026-11-24 (pass 17, PR [#4670](https://github.com/thegspiro/the-logbook/pull/4670) — corrected here from "(this PR)"), 2026-11-29 (pass 18, PR [#4768](https://github.com/thegspiro/the-logbook/pull/4768) — corrected here from "#PR-pending"), 2026-12-03 (pass 19, watchdog pickup, PR [#4875](https://github.com/thegspiro/the-logbook/pull/4875) — corrected here from "(this PR)"), 2026-12-04 (pass 20, PR [#4934](https://github.com/thegspiro/the-logbook/pull/4934) — corrected here from "(this PR)"), 2026-12-10 (pass 21, PR [#5126](https://github.com/thegspiro/the-logbook/pull/5126) — corrected here from "(this PR)"), 2026-12-20 (pass 22) · **PR:** #1821 (original), fixes landed in #1826 (pass 1 follow-up), (this PR) (pass 2), #2187 (pass 3), #2411 (pass 4), #2559 (pass 5), #2611 (pass 6), #2962 (pass 7), #3160 (pass 8), #3262 (pass 9), #3431 (pass 10), #3579 (pass 11), #3734 (pass 12), #3816 (pass 13), #3913 (pass 14), #4103 (pass 15), #4440 (pass 16), [#4670](https://github.com/thegspiro/the-logbook/pull/4670) (pass 17), [#4768](https://github.com/thegspiro/the-logbook/pull/4768) (pass 18), [#4875](https://github.com/thegspiro/the-logbook/pull/4875) (pass 19), [#4934](https://github.com/thegspiro/the-logbook/pull/4934) (pass 20), [#5126](https://github.com/thegspiro/the-logbook/pull/5126) (pass 21), pass 22 (this PR)
+
+---
+
+## Pass 22 (2026-12-20, watchdog pickup) — modest real delta: upload commit-ordering fix and a suspended-officer pass-down gap, both already landed; 0 new findings, 1 guard test added for an uncovered fix
+
+**Step 0.** This iteration ran in an isolated git worktree, dispatched by the
+parent watchdog session (the dedicated `/loop 30m /security-review` session
+was reported unreachable, consistent with every prior pickup in this log). A
+fresh `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`,
+filtered to `claude/security-review-*` heads, returned zero results. PR #5481
+(Feature 09, Medical screening, pass 22) had already merged into `main` as
+`55ef216d7c`, confirmed `state: closed, merged: true` via `gh api
+repos/thegspiro/the-logbook/pulls/5481`. Row 09 was still `✅ (pending this
+PR's merge)` in `PROGRESS.md`'s table; corrected to plain `✅` in that file's
+own working tree, riding along in this PR per the established convention
+(this PR touches `docs/security-review/PROGRESS.md` for exactly that reason,
+beyond the feature its title names). Row 07 (Users & organizations) was found
+stale the same way — left over from PR #5445, which two earlier iterations'
+own narrative said had been corrected but the table edit never actually
+landed — and corrected to plain `✅` too, as a bookkeeping slip rather than a
+recordable event. Row 10 (Documents & legal) was confirmed the next `⬜` row
+and became this iteration's work.
+
+**Baseline.** `74d80b8324` (PR #5126's merge, pass 21's own head — this
+file's own header had pass 21's PR still as "(this PR)", never filled in
+after merge; found via `git log --all --oneline --grep "security(documents"
+-i` and corrected in the header above, the same slip every recent pass has
+hit and fixed for its predecessor). Confirmed an ancestor of the current
+`origin/main` (`55ef216d7c`) via `git merge-base --is-ancestor`. 1648 commits
+between baseline and head.
+
+**Scope:** unchanged — the fourteen declared backend files, `member_documents.py`/
+`document_provenance.py` (absorbed pass 16/17), the frontend tree
+(`DocumentsPage.tsx`, `legal/LegalPage.tsx`, `modules/documents/`,
+`components/documents/`).
+
+**Delta since pass 21.** `git diff --stat 74d80b8324..origin/main` across
+every declared file: a real but modest delta, confined to three files —
+`documents.py` (+6/−5), `documents_service.py` (+85/−6, all of it the new
+`commit` keyword argument on `create_document`, not a logic change to any
+other method), `print_document_service.py` (+7/−6), plus
+`admin_only_folder_digest.py` (+8/−3, below). Every other of the fourteen
+backend files, both frontend scope areas, and every migration filename
+matching `document`/`legal`/`folder` are byte-identical to pass 21 (checked
+directly, not inferred from an empty `git diff --stat` on a directory as a
+whole). `git diff --diff-filter=A --name-only` against the baseline, filtered
+for `document`/`legal`, found no new backend file (the ten hits are all
+training-video production assets with "documents" in a guide name, unrelated
+to this feature).
+
+- **`documents.py` / `documents_service.py` — a cross-feature upload
+  commit-ordering fix (`75ceca080`, "Keep an upload's stored file once its
+  rows have committed"), read in full rather than taken on the commit
+  message's word.** `upload_document` used to call `create_document`, which
+  committed and refreshed internally; a failure in the audit-log call or the
+  `attach_document_names` enrichment immediately afterward — still inside the
+  same `try` as the file write — triggered the `except` branch's
+  `file_storage.delete_quietly(file_path)`, deleting a file whose document
+  row had **already committed**, leaving a row that pointed at nothing. The
+  fix gives `create_document` a keyword-only `commit=False` that flushes
+  instead of committing; `upload_document` now calls it inside the `try`,
+  commits explicitly on the next line (still inside the `try`, so a failure
+  at or before the commit still rolls back and deletes the file), and moves
+  `db.refresh(document)` and everything after it — the audit log, the name
+  enrichment — **outside** the `try`, so nothing past the commit can trigger
+  the delete. Verified this is the actual effect by reading
+  `DocumentsService.create_document`'s new docstring and body directly: with
+  `commit=False` it only `self.db.add()`s and `await self.db.flush()`s,
+  returning before any commit/refresh. The same commit applied this pattern
+  to seven other upload paths outside this feature's scope (apparatus,
+  facility, self-report, training-record, prospect-document), all sharing
+  one root cause — not re-derived here, only this feature's own two call
+  sites (`documents.py`'s `upload_document`; no second create path in this
+  feature uses `create_document` with a stored file). No new query, no
+  change to any permission or org-scoping check on either side of the
+  commit — this is a data-integrity fix (an orphaned row pointing at a
+  deleted file, not the reverse direction Pitfall #1/DOC-1 cover), not an
+  access-control one. `tests/test_document_delete_files.py` and
+  `tests/test_documents_access.py` (both pre-existing, re-run below) exercise
+  `create_document` and still pass, confirming the default (`commit=True`)
+  behavior every other caller relies on is unchanged.
+- **`print_document_service.py` — a suspended shift officer no longer reads
+  a shift's pass-down notes off the printed roster (`58de5b3847`, "Let a
+  department choose what a suspension blocks", #5328; owner decision
+  2026-12-16).** `_may_see_pass_down`'s shift-officer branch now also
+  requires `not is_suspended(viewer)`. Read against the canonical source it
+  mirrors: `scheduling.py`'s own `_is_shift_officer` (used by
+  `_authorize_handoff_access`, which gates the actual
+  pass-down-read endpoint) already returns `False` for a suspended user, with
+  its own comment stating the same rule this fix brings `_may_see_pass_down`
+  into line with — "a suspended member keeps the seat on the record but not
+  the authority it carries." Before this fix, a suspended officer could not
+  reach the handoff endpoint directly, but the printed shift roster — a
+  separate code path that re-derives the same access rule rather than calling
+  `_is_shift_officer` — still handed them the same text on paper, so the
+  restriction Feature 15's own endpoint enforced had a second, unguarded
+  door. Confirmed no other re-implementation of this rule exists in this
+  feature's two print-path files (`grep -n "shift_officer_id"` in both:
+  one other hit, a display-only officer-name lookup with no authorization
+  effect). **No standing finding — this was a real, now-closed gap, but it
+  was fixed by the feature that introduced the suspension concept (Feature
+  07/PR #5328), not left open by this one**, so it is recorded here as
+  closed rather than opened as DOC-33.
+  - **Gap found and fixed this pass: no test asserted it.** `58de5b3847`
+    changed `print_document_service.py` but added no test under
+    `tests/test_print_documents.py` (confirmed: `git show 58de5b3847 --stat`
+    touches no test file in this feature). The five existing pass-down tests
+    cover the shift-manager, shift-officer, rostered-crew, declined-assignment
+    and everyone-else cases, but none with a suspended viewer — a
+    security-relevant behavior change with no regression test, the exact gap
+    CLAUDE.md Pitfall #37 exists to close. **Fixed:** added
+    `test_a_suspended_shift_officer_does_not_see_the_pass_down` to
+    `tests/test_print_documents.py`, and extended the `_viewer()` test
+    factory with `status`/`deleted_at` fields (`is_suspended`'s own inputs),
+    defaulting both to the non-suspended values every existing test already
+    assumed, so none of the other 60 tests in the file changed behavior. Run
+    red first: with the guard temporarily reverted to its pre-fix form (the
+    `and not is_suspended(viewer)` clause removed), the new test failed with
+    `AssertionError: assert 'Pass-down' not in [None, 'Crew (1)',
+'Pass-down']`; restoring the real file made it pass, and the full file
+    (61 tests) still passes.
+- **`admin_only_folder_digest.py` (+8/−3) — a cross-feature notification-review
+  fix (`3a51cc1ede`, "Fix review findings from #5153 and #5146: digest/report
+  org, partial-batch history, store test sender, waiver pre-check", #5185),
+  read for this feature's own slice only.** Two independent changes, both
+  correctness rather than access-control: (1) `EmailService(organization=
+organization)` is now constructed once outside the per-recipient loop
+  (previously a bare `EmailService()` per iteration), so the digest actually
+  uses the organization's configured sender settings rather than silently
+  falling back to the default on every send; (2) `await db.commit()` now
+  runs unconditionally at the end of the function rather than only
+  `if sent_total:` inside that branch, so the `MessageHistory` row(s)
+  `EmailService.send_email` writes for a _failed_ attempt are no longer
+  rolled back when the scheduler's own session closes without committing —
+  confirmed by reading the new trailing comment and `_record_digest`'s own
+  gate (still `if sent_total:`, unchanged), so the digest-sent stamp's
+  semantics are untouched; only the failure audit trail's durability
+  changed. No new query, no change to who receives the digest or what it
+  names (still `documents.manage`-eligible admins named by
+  `_admin_only_folder_recipients`, org-scoped, unchanged from pass 20's
+  review).
+
+**Re-enumeration (AST, not inherited from pass 21's count).** Fresh
+`ast.parse` walk (decorator-by-decorator, script in this pass's own scratch
+directory, not a diff read) over the four endpoint files: `documents.py` 17 /
+`station_documents.py` 2 / `legal_documents.py` 7 = 26, + `api/public/legal.py`
+1 = **27 routes, unchanged** from pass 21. Every route in `documents.py`/
+`legal_documents.py` carries a `require_permission(...)` dependency, matching
+the sensitivity of its data (reads on `documents.view`/the legal OR-list,
+writes on `documents.manage`/`legal.publish`); `station_documents.py`'s two
+routes carry only `get_current_user` and both remain in
+`tests/permissionless_route_baseline.txt` (re-confirmed present, unchanged —
+a self-scoped, caller-supplied check-sheet render/print with nothing
+persisted); `api/public/legal.py`'s one route is rate-limited
+(`_rate_limit_legal`), the intentional public surface. `check_route_permissions.py
+--strict`: 366 total application routes repo-wide, 0 errors, 0 warnings.
+
+**No migration in this window touches `document_folders`, `documents`,
+`legal_documents`, or `legal_document_revisions`** — every migration filename
+added since baseline was checked individually; none matches.
+
+**No CSV/spreadsheet export exists in this feature** (checklist §4, CLAUDE.md
+Pitfall #15) — re-confirmed: no `csv.writer`/`SafeCsvWriter` call anywhere in
+the four declared backend files, `documents_service.py`, or the two files
+touched this pass. **N/A**, not silently skipped.
+
+**Standing findings — none open.** Re-confirmed against
+`docs/KNOWN_LIMITATIONS.md`: DOC-9 and DOC-31 remain closed (both `✅
+RESOLVED`). DOC2-24/DOC2-25/DOC2-28 (app-review's own owner-decision items,
+all three now recorded as owner-decided 2026-12-16 in `KNOWN_LIMITATIONS.md`,
+not yet built) are app-review's, not security-review's, per every prior
+pass's same note.
+
+**One scope-home question settled, not a finding.**
+`SEC-00-cross-cutting-baseline.md` flags `app/services/instructor_erasure.py`
+(verified good ✅ there) as a candidate to fold into either this feature's
+declared scope or Feature 18 (Training extended)'s, "whichever a future pass
+decides is the better home." Read its own 120 lines directly rather than
+deciding by name alone: it rewrites `EventTemplate.training_details`,
+`TrainingSession.instructor` and `TrainingRecord.instructor` — three
+Training-domain models, none of them `Document`/`DocumentFolder` — and is
+called only from Feature 07's anonymization/permanent-delete paths, never
+from anything in this feature's own files. Its subject is training
+attribution text, not a stored file or folder, so it is Training's, not
+Documents': recorded here so Feature 18's own pass can claim it without
+re-litigating the choice, and so this feature's rotation row does not grow
+to cover a file nothing in it imports.
+
+**0 fixed-in-this-feature's-own-code, 2 already fixed elsewhere (re-verified,
+not re-reported as open), 1 guard test added, 0 new findings.** Every
+security-relevant line in this delta was already sound on inspection or was
+closed by the commit that introduced the gap; the one coverage gap found
+(the untested suspension guard) is now closed by this pass's own test.
+
+### Completion gate (pass 22)
+
+| Check                                                                                                 | Result                                                                                   |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (`flake8==7.4.1`, CI's pin)                                             | ✅ 0 violations                                                                          |
+| `black --check app/ tests/ alembic/` (`black==26.10.1` via `python3 -m black`, CI's pin)              | ✅ all files unchanged                                                                   |
+| `isort --check-only app/ tests/ alembic/` (`isort==9.0.2`, CI's pin)                                  | ✅ clean                                                                                 |
+| `python3 scripts/validate_migrations.py --strict`                                                     | ✅ 928 revisions, single head `3c12c630ac5a`, no fork                                    |
+| `python3 scripts/check_route_permissions.py --strict`                                                 | ✅ 366 routes, 0 errors, 0 warnings                                                      |
+| Scoped backend tests (`-k "document or legal"`, incl. this pass's new `test_print_documents.py` case) | ✅ 850 passed, 1 pre-existing environment-only skip (`py_vapid` not installed), 0 failed |
+| `cd frontend && npm run typecheck`                                                                    | ✅ clean                                                                                 |
+| `cd frontend && npm run lint`                                                                         | ✅ clean (0 problems)                                                                    |
+
+### Next
+
+Feature 11 (Inventory), once this PR merges.
 
 ---
 

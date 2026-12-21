@@ -32,11 +32,12 @@ ORG = "org-1"
 TZ = "America/New_York"
 
 
-def _viewer(user_id="viewer-1", permissions=("scheduling.view",)):
+def _viewer(user_id="viewer-1", permissions=("scheduling.view",), status="active"):
     """A calling user with an explicit permission set.
 
     Shaped for `_collect_user_permissions`: positions carry a list of
-    permission strings, and `rank` contributes its own defaults.
+    permission strings, and `rank` contributes its own defaults. `status`/
+    `deleted_at` are what `is_suspended` reads.
     """
     return SimpleNamespace(
         id=user_id,
@@ -46,6 +47,8 @@ def _viewer(user_id="viewer-1", permissions=("scheduling.view",)):
         first_name="View",
         last_name="Er",
         username="viewer",
+        status=status,
+        deleted_at=None,
     )
 
 
@@ -288,6 +291,27 @@ class TestShiftRoster:
         )
         doc = await build_shift_roster(db, ORG, "shift-1", TZ, _viewer())
         assert "Pass-down" in [s.heading for s in doc.sections]
+
+    async def test_a_suspended_shift_officer_does_not_see_the_pass_down(self):
+        # A suspended member keeps the seat on the record but not the
+        # authority it carries (app/services/suspension_policy.py) — the same
+        # rule scheduling.py's own _is_shift_officer enforces for the handoff
+        # endpoint this builder mirrors.
+        db = _db(
+            scalars=[
+                _shift(
+                    pass_down_notes="Ladder 2 out of service",
+                    shift_officer_id="viewer-1",
+                ),
+                _user(),
+            ],
+            rows=[(_assignment(), _user())],
+        )
+        doc = await build_shift_roster(
+            db, ORG, "shift-1", TZ, _viewer(status="suspended")
+        )
+        assert "Pass-down" not in [s.heading for s in doc.sections]
+        assert "Ladder 2" not in str(doc.to_dict())
 
     async def test_a_declined_assignment_does_not_confer_pass_down_access(self):
         # Declined is not "on the shift" — the handoff rule counts only

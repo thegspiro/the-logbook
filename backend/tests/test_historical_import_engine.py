@@ -6,7 +6,8 @@ column per kind of hour, military times written past 2400, a date column
 carrying a midnight timestamp — because those are what the rules exist for.
 """
 
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -502,6 +503,23 @@ class TestMeetingRules:
         (early,) = _route(Date="2026-12-14", Start="", End="1930", Admin="4").items
         assert not engine.is_meeting_row({}, early, self.SCHEDULE)
 
+    def test_a_row_ending_the_next_morning_spans_the_meeting(self):
+        # 0700 to "3200" is 07:00 to 08:00 the next day: it covers 20:00.
+        (item,) = _route(Date="2026-12-14", Start="0700", End="3200", Admin="25").items
+        assert (item.end_cell, item.end_next_day) == ("0800", True)
+        assert engine.is_meeting_row({}, item, self.SCHEDULE)
+
+    def test_a_row_with_both_clocks_past_midnight_stays_in_the_morning(self):
+        # Sunday 2500 to 2700 is Monday 01:00 to 03:00, not Monday evening.
+        (item,) = _route(Date="2026-12-13", Start="2500", End="2700", Admin="2").items
+        assert (item.local_date, item.start_cell, item.end_cell) == (
+            date(2026, 12, 14),
+            "0100",
+            "0300",
+        )
+        assert not item.end_next_day
+        assert not engine.is_meeting_row({}, item, self.SCHEDULE)
+
     def test_schedule_row_on_another_day_never_counts(self):
         item = self._item(date(2026, 12, 7), engine.ADMIN, "20:00", "21:00")
         assert not engine.is_meeting_row({}, item, self.SCHEDULE)
@@ -530,6 +548,14 @@ class TestMeetingRules:
         assert engine.MeetingSettings.from_stored(None).mode == "schedule"
 
     def test_source_id(self):
+        # Keyed on the UTC start, so a change of department timezone, which
+        # moves the meeting's date, leaves its key alone.
+        eastern = ZoneInfo("America/New_York")
+        starts = datetime(2026, 1, 12, 19, 30, tzinfo=eastern)
+        assert engine.meeting_source_id(starts) == "meeting:2026-01-13T00:30Z"
+
+    def test_source_id_of_a_meeting_no_row_timed(self):
+        # The file's date, which an edit to the schedule's window cannot move.
         assert engine.meeting_source_id(date(2026, 1, 12)) == "meeting:2026-01-12"
 
     def test_a_day_qualifies_on_distinct_members(self):

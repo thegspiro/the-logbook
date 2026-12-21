@@ -27,6 +27,7 @@ from starlette.requests import HTTPConnection
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.event_audience import clear_event_viewer, set_event_viewer
 from app.core.permissions import (
     expand_legacy_permissions,
     get_rank_default_permissions,
@@ -431,7 +432,9 @@ async def get_current_user(
     # objects is an unbounded one.
     cached_user: User | None = getattr(request.state, "authenticated_user", None)
     if cached_user is not None:
+        set_event_viewer(cached_user)
         return cached_user
+    clear_event_viewer()
 
     # Two curated codes for the same 401: "no credentials at all" and
     # "credentials present but rejected" send IT down different paths
@@ -569,6 +572,9 @@ async def get_current_user(
     # Cached only here, past every rejection above, so a refusal is never
     # short-circuited into an approval on the second resolution.
     request.state.authenticated_user = user
+    # Every event read for the rest of this request applies the restricted
+    # audience rule for this member (app/core/event_audience.py).
+    set_event_viewer(user)
     return user
 
 

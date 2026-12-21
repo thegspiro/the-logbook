@@ -219,6 +219,8 @@ export interface CrewBoard {
   end_datetime: string;
   location: string | null;
   is_cancelled: boolean;
+  /** A draft night is hidden from members, and the server refuses to message its crew. */
+  is_draft: boolean;
   attendance_finalized: boolean;
   template_id: string | null;
   template_name: string | null;

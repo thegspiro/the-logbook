@@ -47,8 +47,9 @@ minutes of setup saves a lot of hand-mapping later.
   agency's unit (a county ambulance, a neighbouring department's engine) become
   [outside-agency hours](Module-Scheduling#shifts-with-other-departments)
   rather than shifts. You can also add these units during review.
-- **Check the department's time zone** in Settings. A file is read in that zone
-  unless you choose another one at upload.
+- **Check the department's time zone** in Settings. Every file is read in that
+  zone, so export the file in it _(2026-12-21; before, another zone could be
+  chosen at upload)_.
 
 ---
 
@@ -180,9 +181,12 @@ screens show.
 
 1. Open **Shift History Import**.
 2. Drop the CSV on the upload box, or click it to browse.
-3. Under **Times in the file are in**, leave _The department's time zone_ unless
-   the file was written somewhere else. You can change this later.
-4. Click **Upload and review**.
+3. Check the zone named under **Times in the file**: it is the department's,
+   and every time in the file is read in it. There is no other to choose.
+4. Click **Upload and review**. If the department's zone was changed after you
+   opened the page, the upload is refused with "Files are read in the
+   department's time zone, …. Export the file in that time zone and upload it
+   again." Reload the page so it names the new zone.
 
 The file is read and you're taken straight to its review page. A file the
 reader cannot handle (a single cell over 128 KiB, or not plain text) is refused
@@ -230,9 +234,23 @@ this import_.
 
 ### Columns & time zone
 
-- **Time zone:** every time in the file is read in this zone. If the hours look
-  an hour or more off, the file was probably written in a different zone. Change
-  it here and the whole file is re-read.
+- **Time zone:** the zone every time in the file is read in, always the
+  department's. If the hours look an hour or more off, the file was written in
+  another zone: export it again in the department's and upload that
+  _(2026-12-21; before, the zone could be changed here)_.
+- **A draft from before a time zone correction:** if the department's zone was
+  changed in Settings after the file was uploaded, the tab says so and offers
+  **Re-read in** _the new zone_. The draft can't be committed until it is
+  re-read, because every time would otherwise land in the old zone. Check the
+  times after re-reading. Member, unit and position decisions and row edits
+  are kept; answers to probable matches with shifts already on the schedule
+  are cleared and asked again, because the new times can pair a row with a
+  different shift. The Issues tab lists the zone change too ("This file was
+  read in _old zone_, but the department's time zone is now _new zone_. Re-read
+  it in _new zone_ and check the times before committing."), and its
+  **Resolve** opens this tab. A batch sent from a
+  [Historical Data Import](Integration-Historical-Data-Import) keeps that
+  import's zone and shows no such warning.
 - **Columns:** which column of your file feeds each field. Pick
   _Not in this file_ for anything the file doesn't have, then click **Save
   columns**. Re-mapping keeps any per-row edits you've made.
@@ -535,7 +553,7 @@ app. Twice a year the clock is ambiguous, and the standard rule applies:
 | "…put the same member on this shift twice"                   | Exclude one row, or **Keep separate** one of them                                                             |
 | "A new member … would reuse the membership number …"         | That ID belongs to someone already in the system. Map the person to that member, or edit the ID on their rows |
 | "… has no name in the file"                                  | A person with only an ID or email can be mapped, but can't be created. Add a name on their rows, or map them  |
-| All hours look an hour or more off                           | Change the time zone on **Columns & time zone**                                                               |
+| All hours look an hour or more off                           | The file was written in another zone. Export it again in the department's time zone and upload it             |
 | Positions tab is empty                                       | Positions appear once every member and unit is settled                                                        |
 | "Nothing in this file is new"                                | Every row is excluded, skipped or already recorded, so there is nothing to commit. Discard the draft          |
 | Imported something wrong                                     | Fix the affected shifts on the schedule. A Historical Data Import's batches can be undone from its page       |

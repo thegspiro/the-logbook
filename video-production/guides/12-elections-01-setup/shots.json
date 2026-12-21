@@ -43,7 +43,7 @@
     },
     {
       "id": "eligibility-regular",
-      "say": "Each member type has its own box: whether it may vote, any waiting period, and attendance rules. Regular members here must attend three of their last six meetings."
+      "say": "Each member type has its own box: whether it may vote, any waiting period, and attendance rules. Regular members here must attend three of their last six business meetings."
     },
     {
       "id": "eligibility-wait",

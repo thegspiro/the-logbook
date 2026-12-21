@@ -229,6 +229,41 @@ outside them: the search box (the _command palette_), the equipment-check
 "jump to" lists, the checklist picker and the "before publishing" panel. Menus
 and drop-down lists also close when you click away.
 
+### Messages in the corner of the screen _(2026-12-19)_
+
+After you save, send or delete something, a short message appears at the top
+right of the screen (on a phone, across the top, under the header). There are
+two kinds:
+
+- **A green tick (or a plain message) tells you something worked.** It goes
+  away by itself after about four seconds. Missing one loses nothing: the page
+  itself shows the change.
+- **A red message tells you something went wrong, and stays until you close
+  it.** Select the **X** beside it (its name for a screen reader is **Close
+  this notice**). It tells you what to fix, so it waits until you have read
+  it, however long that takes or however far across the screen you were
+  looking.
+
+A few more things about red messages:
+
+- **A long one scrolls.** Some list every member or seat that was skipped. The
+  message never grows past the screen: scroll inside it, and the **X** stays
+  at its top.
+- **Inside a pop-up window, Tab reaches it.** After the window's last button,
+  **Tab** moves to the **X** on each open red message, then back into the
+  window. **Shift+Tab** from the window's first control goes the other way.
+  Closing the message with the keyboard puts you back where you were.
+- **Signing out clears them all.** A red message can name other members, so
+  none is left on the screen for the next person on a shared station computer.
+  The same happens when a different member signs in on the browser.
+
+> **Screenshot needed**: `00-37-error-notice-close` — at 1280px, a red error
+> notice at the top right of a page with its **X** (Close this notice) button
+> beside the message, next to a green success notice for comparison. A second
+> frame at 390px with a long error notice (for example a pattern generation
+> listing several unfilled seats) scrolled part-way, its **X** still pinned at
+> the notice's top.
+
 ### Using a screen reader _(2026-12-16)_
 
 <!-- video: 8cx-screen-reader-vertical.mp4 -->
@@ -502,6 +537,9 @@ that event is archived. Notifications about anything else stay.
 ## Account Settings
 
 <!-- video: 6-member-07-profile.mp4 -->
+
+> **Video:** [Your Profile & Personal Settings](https://www.youtube.com/watch?v=TQhQRMcWh4g)
+
 <!-- /video -->
 
 <!-- video: 8g-two-factor-vertical.mp4 -->
@@ -884,6 +922,9 @@ Other changes you may notice:
   still on **My Training**.
 - **On a tablet,** lists of cards show two columns, and edit and delete
   buttons are always visible because a touch screen can't hover.
+- **Red error messages stay until you close them** _(2026-12-19)_. They used
+  to vanish after a few seconds. Select the **X** beside one to close it; see
+  [Messages in the corner of the screen](#messages-in-the-corner-of-the-screen-2026-12-19).
 
 ---
 

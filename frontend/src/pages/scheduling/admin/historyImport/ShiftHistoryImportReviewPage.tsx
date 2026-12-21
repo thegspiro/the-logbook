@@ -49,6 +49,7 @@ type TabId = 'issues' | 'columns' | 'members' | 'units' | 'positions' | 'shifts'
  * buttons that answer it.
  */
 const ISSUE_TAB: Record<string, TabId> = {
+  timezone_changed: 'columns',
   position_unmatched: 'positions',
   new_member_without_name: 'members',
   new_member_identifier_taken: 'members',

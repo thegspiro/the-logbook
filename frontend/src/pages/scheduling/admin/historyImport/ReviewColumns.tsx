@@ -2,9 +2,11 @@
  * Which column of the file feeds which import field, and the time zone the
  * file is read in.
  *
- * Detected from the header row at upload; corrected here for exports whose
- * headers the import does not recognise. Changing either re-reads every row
- * from the cells as uploaded, keeping any per-row edits.
+ * The mapping is detected from the header row at upload and corrected here
+ * for exports whose headers the import does not recognise; changing it
+ * re-reads every row from the cells as uploaded, keeping any per-row edits.
+ * The time zone is shown, not chosen: files are read only in the
+ * department's zone (owner decision, 2026-12-20).
  */
 
 import React, { useEffect, useState } from 'react';
@@ -14,7 +16,7 @@ import type {
 } from '../../../../modules/scheduling/types/historyImport';
 import { callTypeField, HISTORY_IMPORT_FIELD_LABELS } from '../../../../modules/scheduling/types/historyImport';
 import { useTimezone } from '../../../../hooks/useTimezone';
-import { timezoneOptions } from './historyImportTimezones';
+import { zoneLabel } from './historyImportTimezones';
 
 interface ReviewColumnsProps {
   detail: HistoryImportDetail;
@@ -23,7 +25,14 @@ interface ReviewColumnsProps {
 }
 
 const ReviewColumns: React.FC<ReviewColumnsProps> = ({ detail, busy, onSettings }) => {
-  const viewerZone = useTimezone();
+  const sessionZone = useTimezone();
+  // The server's answer wins: the session's copy is not refreshed when the
+  // department's zone is changed in Settings.
+  const departmentZone = detail.department_timezone || sessionZone;
+  // A draft uploaded before the department's zone was corrected must be
+  // re-read before the server will commit it. A historical import batch
+  // follows its parent import's zone instead.
+  const staleZone = !detail.import.historical_import_id && detail.import.timezone !== departmentZone;
   const [mapping, setMapping] = useState<Record<string, string>>(detail.column_mapping);
 
   useEffect(() => {
@@ -49,28 +58,28 @@ const ReviewColumns: React.FC<ReviewColumnsProps> = ({ detail, busy, onSettings 
         <h2 id="review-columns-heading" className="text-theme-text-primary text-lg font-semibold">
           Time zone
         </h2>
-        <p className="text-theme-text-secondary mb-3 text-sm">
-          Every time in the file is read in this zone. If the hours look an hour or more off, the file was probably
-          written in a different zone.
+        <p className="text-theme-text-secondary text-sm">
+          Times are read in {zoneLabel(detail.import.timezone)}
+          {detail.import.timezone === departmentZone ? ", the department's time zone." : '.'} If the hours look an hour
+          or more off, the file was written in another zone: export it again in the department's and upload it.
         </p>
-        <div className="sm:w-80">
-          <label htmlFor="review-timezone" className="form-label">
-            Times in the file are in
-          </label>
-          <select
-            id="review-timezone"
-            className="form-input"
-            value={detail.import.timezone}
-            disabled={busy}
-            onChange={(e) => onSettings({ timezone: e.target.value })}
-          >
-            {timezoneOptions(detail.import.timezone, viewerZone).map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {staleZone && (
+          <div className="alert-warning split-row mt-3 gap-3 rounded-lg p-3 text-sm sm:items-center">
+            <p>
+              This file was read in {zoneLabel(detail.import.timezone)}, but the department's time zone is now{' '}
+              {zoneLabel(departmentZone)}. Re-read it in that zone and check the times before committing. Matches to
+              shifts already on the schedule are asked again, since the times move.
+            </p>
+            <button
+              type="button"
+              className="btn-primary shrink-0"
+              disabled={busy}
+              onClick={() => onSettings({ timezone: departmentZone })}
+            >
+              Re-read in {zoneLabel(departmentZone)}
+            </button>
+          </div>
+        )}
       </div>
 
       <form

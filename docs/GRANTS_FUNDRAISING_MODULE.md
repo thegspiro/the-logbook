@@ -436,6 +436,7 @@ Once awarded, track compliance obligations:
   - **Hand entry.** Creating, editing or deleting a manual expenditure needs `finance.manage`.
   - **Posting.** Each line carries its QuickBooks account, offset account and functional class (dialog on the detail page; `finance.manage`).
   - **Deleting** a budget line that has Finance charges returns 409.
+  - **Covered overruns.** A purchase or check request that is more than its grant line has left can name a department budget line to cover the difference (see [Covering a grant overrun](./FINANCE_MODULE.md#covering-a-grant-overrun-2026-12-20)). At final approval the line reserves only what it can still pay, and payment records only the grant portion as the `GrantExpenditure`. Anyone without `fundraising.view`, `finance.view`, `finance.approve` or `finance.manage` sees the warning without figures.
 - **Document repository** — Store receipts, invoices, bid documents, progress reports
 - **NFIRS/NERIS compliance** — Status indicator showing whether incident reporting requirements are being met (links to future Incidents module)
 - **Audit preparation** — One-click export of all grant documentation

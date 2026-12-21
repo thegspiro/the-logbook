@@ -26,6 +26,7 @@ from app.api.dependencies import (
 )
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.event_audience import PRIVATE_MEETING_TITLE
 from app.core.utils import safe_error_detail
 from app.models.user import User
 from app.schemas.course_cohort import (
@@ -48,6 +49,7 @@ from app.schemas.course_cohort import (
     CourseCohortUpdate,
 )
 from app.services.course_cohort_service import CourseCohortService
+from app.services.event_audience_service import hidden_event_ids
 
 router = APIRouter()
 
@@ -346,17 +348,31 @@ async def _build_detail(
         base.notes = None
         base.created_by = None
         base.generated_by = None
+    hidden = await hidden_event_ids(
+        service.db, (c["row"].event_id for c in detail["classes"])
+    )
+    classes = []
+    for c in detail["classes"]:
+        response = _class_response(
+            c["row"],
+            class_course_name=c.get("class_course_name"),
+            rsvp_count=c.get("rsvp_count"),
+            checked_in_count=c.get("checked_in_count"),
+        )
+        if str(c["row"].event_id) in hidden:
+            # A class whose event was made restricted copied its title,
+            # description and instructor; a reader outside the audience sees
+            # the busy block's time and room only.
+            response.title = PRIVATE_MEETING_TITLE
+            response.description = None
+            response.instructor = None
+            response.instructor_id = None
+            response.event_id = None
+            response.training_session_id = None
+        classes.append(response)
     return CourseCohortDetailResponse(
         **base.model_dump(),
-        classes=[
-            _class_response(
-                c["row"],
-                class_course_name=c.get("class_course_name"),
-                rsvp_count=c.get("rsvp_count"),
-                checked_in_count=c.get("checked_in_count"),
-            )
-            for c in detail["classes"]
-        ],
+        classes=classes,
         members=[
             _member_response(
                 m["row"],
@@ -739,14 +755,21 @@ async def remove_cohort_member(
         )
 
 
-def _missed_class_response(entry: dict) -> CohortMissedClassResponse:
+def _missed_class_response(entry: dict, hidden: set[str]) -> CohortMissedClassResponse:
     cohort_class = entry["cohort_class"]
     resolution = entry.get("resolution")
     makeup = entry.get("makeup_class")
     return CohortMissedClassResponse(
         cohort_class_id=cohort_class.id,
         sequence=cohort_class.sequence,
-        title=cohort_class.title,
+        # The class copied its title from an event that may now be restricted;
+        # the officer deciding the make-up sees only the busy block's name,
+        # as on the cohort page.
+        title=(
+            PRIVATE_MEETING_TITLE
+            if str(cohort_class.event_id) in hidden
+            else cohort_class.title
+        ),
         scheduled_start=cohort_class.scheduled_start,
         scheduled_end=cohort_class.scheduled_end,
         credit_hours=cohort_class.credit_hours,
@@ -764,6 +787,13 @@ def _missed_class_response(entry: dict) -> CohortMissedClassResponse:
         ),
         recorded_at=resolution.recorded_at if resolution else None,
     )
+
+
+async def _missed_class_responses(
+    db: AsyncSession, entries: List[dict]
+) -> List[CohortMissedClassResponse]:
+    hidden = await hidden_event_ids(db, (e["cohort_class"].event_id for e in entries))
+    return [_missed_class_response(e, hidden) for e in entries]
 
 
 async def _missed_entry(
@@ -802,7 +832,7 @@ async def list_missed_classes(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=safe_error_detail(e)
         )
-    return [_missed_class_response(e) for e in entries]
+    return await _missed_class_responses(db, entries)
 
 
 @router.post(
@@ -856,9 +886,8 @@ async def credit_missed_class(
     entry = await _missed_entry(
         service, cohort_id, user_id, cohort_class_id, current_user.organization_id
     )
-    return CohortMissedClassDecisionResult(
-        missed_class=_missed_class_response(entry), warnings=warnings
-    )
+    (missed,) = await _missed_class_responses(db, [entry])
+    return CohortMissedClassDecisionResult(missed_class=missed, warnings=warnings)
 
 
 @router.post(
@@ -914,4 +943,5 @@ async def schedule_makeup_class(
     entry = await _missed_entry(
         service, cohort_id, user_id, cohort_class_id, current_user.organization_id
     )
-    return CohortMissedClassDecisionResult(missed_class=_missed_class_response(entry))
+    (missed,) = await _missed_class_responses(db, [entry])
+    return CohortMissedClassDecisionResult(missed_class=missed)

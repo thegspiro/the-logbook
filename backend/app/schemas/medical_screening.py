@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.models.medical_screening import (
     ScreeningBillingCadence,
+    ScreeningChargePayer,
     ScreeningStatus,
     ScreeningType,
 )
@@ -23,6 +24,7 @@ from app.utils.rich_text import FORMAT_HTML, html_to_text, sanitize_html
 _SCREENING_TYPES = {e.value for e in ScreeningType}
 _SCREENING_STATUSES = {e.value for e in ScreeningStatus}
 _BILLING_CADENCES = {e.value for e in ScreeningBillingCadence}
+_CHARGE_PAYERS = {e.value for e in ScreeningChargePayer}
 
 #: The largest price a ``Numeric(10, 2)`` column holds.
 MAX_SCREENING_COST = Decimal("99999999.99")
@@ -390,6 +392,47 @@ class ScreeningRecordResponse(ScreeningRecordBase, UTCResponseBase):
     requirement_name: Optional[str] = None
     created_at: datetime
     updated_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ScreeningChargeUpdate(BaseModel):
+    """The screening officer's changes to one visit's charge.
+
+    Owner decision 2026-12-17: a visit's cost comes from its requirement's
+    prices, and the officer can set a different figure for this one visit.
+    An omitted field is left alone; ``cost_override: null`` returns the visit
+    to its price.
+    """
+
+    cost_override: Optional[Decimal] = Field(
+        None, ge=0, le=MAX_SCREENING_COST, decimal_places=2
+    )
+    paid_by: Optional[str] = Field(
+        None, description="Who paid the clinic: department or member."
+    )
+
+    @field_validator("paid_by")
+    @classmethod
+    def _valid_payer(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_enum(v, _CHARGE_PAYERS, "paid_by")
+
+
+class ScreeningChargeResponse(UTCResponseBase):
+    """What one visit cost, as finance will see it: no type, status or result.
+
+    ``standard_cost`` is the visit's price when it was recorded, or null when
+    nothing priced it; ``cost`` is what it cost, the override when one is set.
+    """
+
+    screening_record_id: str
+    visit_date: date
+    standard_cost: Optional[Decimal] = None
+    cost_override: Optional[Decimal] = None
+    cost: Optional[Decimal] = None
+    paid_by: str
+    override_set_by: Optional[str] = None
+    override_set_at: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
 
