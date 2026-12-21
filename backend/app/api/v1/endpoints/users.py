@@ -1599,6 +1599,9 @@ async def assign_user_roles(
     note_position_actor(db, current_user.id)
     user.roles = roles
     await db.commit()
+    # Positions move seats at private meetings; settled now, after the
+    # commit, under each meeting's own lock.
+    await EventService(db).settle_seats_after_position_changes()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s
@@ -1712,6 +1715,9 @@ async def add_role_to_user(
     note_position_actor(db, current_user.id)
     user.roles.append(role)
     await db.commit()
+    # Positions move seats at private meetings; settled now, after the
+    # commit, under each meeting's own lock.
+    await EventService(db).settle_seats_after_position_changes()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s
@@ -1829,6 +1835,9 @@ async def remove_role_from_user(
     note_position_actor(db, current_user.id)
     user.roles.remove(role_to_remove)
     await db.commit()
+    # Positions move seats at private meetings; settled now, after the
+    # commit, under each meeting's own lock.
+    await EventService(db).settle_seats_after_position_changes()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s

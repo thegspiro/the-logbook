@@ -31,7 +31,7 @@ from loguru import logger
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.event_audience import conflict_titles
+from app.core.event_audience import INCLUDE_RESTRICTED, conflict_titles
 from app.models.event import Event, EventRSVP
 from app.models.location import Location
 from app.models.training import (
@@ -70,6 +70,7 @@ from app.schemas.course_cohort import (
 from app.schemas.event import EventUpdate
 from app.schemas.training_program import ProgramEnrollmentCreate
 from app.schemas.training_session import TrainingSessionCreate
+from app.services.event_audience_service import hidden_event_ids
 from app.services.event_service import (
     EventService,
     attendance_is_finalized,
@@ -89,6 +90,15 @@ from app.utils.scheduling_dates import (
 # Bounds the generation transaction. A syllabus longer than this is a data-entry
 # mistake, not a course.
 MAX_GENERATED_CLASSES = 200
+
+PRIVATE_MAKEUP_REFUSAL = (
+    "A class held as a private meeting has no make-up session; credit it instead."
+)
+
+PRIVATE_CLASS_REFUSAL = (
+    "This includes a private meeting you cannot see, so only an events "
+    "manager can change it."
+)
 
 
 def _shift_local_days(value: datetime, delta: timedelta, tz: ZoneInfo) -> datetime:
@@ -829,6 +839,7 @@ class CourseCohortService:
             raise ValueError("Class not found")
         if cohort_class.status == CohortClassStatus.CANCELLED:
             raise ValueError("This class is cancelled — restore it before moving it")
+        await self._refuse_private_events([cohort_class])
 
         if data.instructor_id:
             await assert_in_org(
@@ -902,6 +913,7 @@ class CourseCohortService:
         )
         if not cohort_class:
             raise ValueError("Class not found")
+        await self._refuse_private_events([cohort_class])
 
         cohort_class.status = CohortClassStatus.CANCELLED
         cohort_class.cancellation_reason = reason
@@ -1100,6 +1112,7 @@ class CourseCohortService:
         # every class before it already moved and committed while the caller
         # receives a 409 reporting that nothing happened.
         await self._assert_shiftable(rows, organization_id)
+        await self._refuse_private_events(rows)
 
         # The shared resolver rather than `ZoneInfo(await _get_org_timezone(...))`:
         # a timezone typed into org settings by hand can be nonsense, and this
@@ -1125,6 +1138,26 @@ class CourseCohortService:
             raise
         await event_service.complete_deferred_writes(organization_id)
         return len(rows)
+
+    async def _event_is_restricted(self, event_id: Any, organization_id: Any) -> bool:
+        return bool(
+            (
+                await self.db.execute(
+                    select(Event.is_restricted)
+                    .where(Event.id == str(event_id))
+                    .where(Event.organization_id == str(organization_id))
+                    .execution_options(**{INCLUDE_RESTRICTED: True})
+                )
+            ).scalar_one_or_none()
+        )
+
+    async def _refuse_private_events(self, rows: Sequence[CourseCohortClass]) -> None:
+        """Refuse, before anything is written, a change that would reach an
+        event the caller cannot see. The audience rule hides that event from
+        the event writes below, so the class would move or cancel while its
+        calendar entry, which the audience reads, stayed as it was."""
+        if await hidden_event_ids(self.db, (row.event_id for row in rows)):
+            raise ValueError(PRIVATE_CLASS_REFUSAL)
 
     async def _class_events(
         self, rows: Sequence[CourseCohortClass], organization_id: UUID | str
@@ -1224,6 +1257,7 @@ class CourseCohortService:
             )
         )
         rows = list(result.scalars().all())
+        await self._refuse_private_events(rows)
         events = await self._class_events(rows, organization_id)
         locked = sum(1 for event in events.values() if attendance_is_finalized(event))
         if locked:
@@ -1936,6 +1970,12 @@ class CourseCohortService:
             raise ValueError(
                 "That class has no course to schedule a make-up of; credit it instead"
             )
+        if cohort_class.event_id and await self._event_is_restricted(
+            cohort_class.event_id, organization_id
+        ):
+            # The make-up would be an ordinary class on the calendar, carrying
+            # the private meeting's title, description and instructor.
+            raise ValueError(PRIVATE_MAKEUP_REFUSAL)
 
         makeup = await self._insert_ad_hoc_class(
             cohort,
