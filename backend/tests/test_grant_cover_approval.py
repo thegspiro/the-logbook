@@ -686,3 +686,46 @@ class TestTheCoverOwnerOpensTheReceipt:
                 **{key: str(row.id)}, db=db_session, current_user=people["bystander"]
             )
         assert refused.value.status_code == 404
+
+
+@pytest.mark.integration
+class TestAnApprovalsAdministratorOpensTheDetail:
+    """The cover approvals list links an approvals administrator to the
+    request, so its detail opens to them without finance.request; whether
+    they may read this one is still decided per request."""
+
+    @pytest.mark.parametrize(
+        ("model", "path"),
+        [(PurchaseRequest, "purchase-requests"), (CheckRequest, "check-requests")],
+    )
+    async def test_an_approvals_only_user_reads_a_covered_request(
+        self, db_session, env, model, path
+    ):
+        row = await _submit(db_session, env, model)
+        pos = await _position(
+            db_session,
+            env["org_id"],
+            "Approver Only",
+            ["finance.approve", "finance.configure_approvals"],
+        )
+        admin = await _user(db_session, env["org_id"], "approver-only", [pos])
+        async with _client(db_session, admin) as client:
+            got = await client.get(f"/finance/{path}/{row.id}")
+        assert got.status_code == 200, got.text
+
+    @pytest.mark.parametrize(
+        ("model", "path"),
+        [(PurchaseRequest, "purchase-requests"), (CheckRequest, "check-requests")],
+    )
+    async def test_an_approver_who_reviews_nothing_on_it_gets_a_404(
+        self, db_session, env, model, path
+    ):
+        # A draft has no approvers.
+        row = await _draft(db_session, env, model, cover_budget_id=env["owned"])
+        pos = await _position(
+            db_session, env["org_id"], "Approves Only", ["finance.approve"]
+        )
+        approver = await _user(db_session, env["org_id"], "approves-only", [pos])
+        async with _client(db_session, approver) as client:
+            got = await client.get(f"/finance/{path}/{row.id}")
+        assert got.status_code == 404, got.text

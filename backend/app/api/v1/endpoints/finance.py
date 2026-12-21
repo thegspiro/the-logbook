@@ -4255,18 +4255,23 @@ async def get_purchase_request(
     pr_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
-        require_permission("finance.request", "finance.view", "finance.manage")
+        require_permission(
+            "finance.request", "finance.view", "finance.manage", "finance.approve"
+        )
     ),
 ):
     """A purchase request, with its approval steps.
 
-    **Requires permission: finance.request, finance.view or finance.manage**
+    **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
     Another member's request is a 404 to a caller without the view or
     manage grant, unless they are one of its approvers (``reviews_entity``):
     the approval email sends a named approver here to decide on it. The
     owner of the line named to cover a grant overrun counts as one, so they
-    can read what they are asked to fund.
+    can read what they are asked to fund. ``finance.approve`` opens the route
+    to an approver who raises no requests (an approvals administrator sent
+    here from a cover approval); which request they may read is still
+    ``reviews_entity``'s answer.
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -5136,18 +5141,23 @@ async def get_check_request(
     cr_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
-        require_permission("finance.request", "finance.view", "finance.manage")
+        require_permission(
+            "finance.request", "finance.view", "finance.manage", "finance.approve"
+        )
     ),
 ):
     """A check request, with its approval steps.
 
-    **Requires permission: finance.request, finance.view or finance.manage**
+    **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
     Another member's request is a 404 to a caller without the view or
     manage grant, unless they are one of its approvers (``reviews_entity``):
     the approval email sends a named approver here to decide on it. The
     owner of the line named to cover a grant overrun counts as one, so they
-    can read what they are asked to fund.
+    can read what they are asked to fund. ``finance.approve`` opens the route
+    to an approver who raises no requests (an approvals administrator sent
+    here from a cover approval); which request they may read is still
+    ``reviews_entity``'s answer.
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -6412,12 +6422,14 @@ async def download_purchase_request_receipt(
     pr_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
-        require_permission("finance.request", "finance.view", "finance.manage")
+        require_permission(
+            "finance.request", "finance.view", "finance.manage", "finance.approve"
+        )
     ),
 ):
     """The receipt uploaded to a purchase request.
 
-    **Requires permission: finance.request, finance.view or finance.manage**
+    **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
     Readable by whoever may read the request itself.
     """
@@ -6502,12 +6514,14 @@ async def download_check_request_receipt(
     cr_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
-        require_permission("finance.request", "finance.view", "finance.manage")
+        require_permission(
+            "finance.request", "finance.view", "finance.manage", "finance.approve"
+        )
     ),
 ):
     """The receipt uploaded to a check request.
 
-    **Requires permission: finance.request, finance.view or finance.manage**
+    **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
     Readable by whoever may read the request itself.
     """
