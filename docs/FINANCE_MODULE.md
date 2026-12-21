@@ -1100,7 +1100,10 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   to the grant line, which warns (GF-7). Paid less than the grant portion, the
   cover line's encumbrance is fully released and nothing is spent on it.
 - **Cancel, void, deny.** Each reverses exactly what was done, from the stored
-  portions; both return to their pre-approval values. Cancelling a document
+  portions; both return to their pre-approval values. A cancelled purchase
+  request keeps its stored portions: a claim on it that a reimbursement check
+  paid and a void took back is still divided by them in the reports for the
+  time the check stood. Cancelling a document
   whose cover is still pending marks the cover approval `cancelled`. The cover
   account is changed or dropped while the document is a draft; Finance has no
   send-back-to-draft, and a denial is final, so a submitted document keeps the

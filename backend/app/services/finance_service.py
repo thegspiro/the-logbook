@@ -7328,9 +7328,13 @@ class FinanceService:
             await self._reserve_grant(
                 pr.grant_budget_item_id, -self._grant_reserved(pr), org_id
             )
-            # The approval is undone, so its split is too.
-            pr.grant_portion = None
-            pr.cover_portion = None
+            # The split is kept, not cleared. A reimbursement check may have
+            # paid a claim on this purchase and been voided since, and the
+            # reports for the time it stood (``claim_cover_paid_sql``,
+            # ``covered_claims``) divide that claim by these portions whatever
+            # the purchase's status. Nothing live reads them off a cancelled
+            # request: its cover and grant holdings key on the statuses that
+            # hold money, and a cancelled request cannot be approved again.
 
         pr.status = PurchaseRequestStatus.CANCELLED
         await self._cancel_pending_cover(

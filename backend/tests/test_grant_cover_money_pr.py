@@ -297,7 +297,9 @@ class TestCancel:
         assert await _figures(db_session, env) == before
         line = await _grant_line(db_session, env["short_line"])
         assert line.amount_remaining == D("400")
-        assert (pr.grant_portion, pr.cover_portion) == (None, None)
+        # The split stays as a record of what approval fixed: reports divide
+        # a claim paid on it by these portions after the request is cancelled.
+        assert (pr.grant_portion, pr.cover_portion) == (D("400"), D("600"))
 
 
 @pytest.mark.integration

@@ -698,3 +698,71 @@ class TestOnlyTheLinesAPaymentReachesNeedAccounts:
             ["Grant Equipment", "350.00", ""],
             ["Grant Checking", "", "350.00"],
         ]
+
+
+@pytest.mark.integration
+class TestACancelledPurchaseKeepsItsPaidClaimsSplit:
+    """A reimbursement check paid a claim on a covered purchase in March and
+    was voided in April; the report and then the purchase were cancelled.
+    March's reports still show the money as it was paid: its cover part on
+    the cover line, not all of it on the grant."""
+
+    async def _paid_voided_and_cancelled(self, db, env, money):
+        pr = await money_pr._approved(db, env, money)
+        service = FinanceService(db)
+        report = await service.create_reimbursement_report(
+            pr.id, env["org_id"], env["member"].id, requester_scope=None
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db.flush()
+        check = CheckRequest(
+            organization_id=env["org_id"],
+            fiscal_year_id=env["year"],
+            request_number="CK-VOIDED-CLAIM",
+            requested_by=env["member"].id,
+            payee_name="Member",
+            amount=D("1000"),
+            expense_report_id=report.id,
+            status=CheckRequestStatus.APPROVED,
+        )
+        db.add(check)
+        await db.flush()
+        await service.issue_check(
+            check.id, env["org_id"], "1001", acted_by=env["treasurer"].id
+        )
+        check.check_date = PAID
+        await db.flush()
+        await service.void_check(check.id, env["org_id"])
+        check.voided_at = PAID.replace(month=4)
+        await db.flush()
+        await service.cancel_expense_report(report.id, env["org_id"])
+        await service.cancel_purchase_request(pr.id, env["org_id"])
+        return pr
+
+    async def test_budget_vs_actual_keeps_the_cover_part_before_the_void(
+        self, db_session, env, money, accounts
+    ):
+        await self._paid_voided_and_cancelled(db_session, env, money)
+
+        report = await FinanceReportService(db_session).budget_vs_actual(
+            env["org_id"], env["year"], date(2026, 3, 31)
+        )
+
+        by_id = {row["budget_id"]: row for row in report["rows"]}
+        assert by_id[env["owned"]]["spent"] == D("600.00")
+
+    async def test_functional_expenses_keep_dividing_the_claim(
+        self, db_session, env, money, accounts
+    ):
+        accounts["grant"].functional_class = FunctionalClass.FUNDRAISING
+        accounts["category"].functional_class = FunctionalClass.PROGRAM
+        await db_session.flush()
+        await self._paid_voided_and_cancelled(db_session, env, money)
+
+        report = await FinanceReportService(db_session).functional_expenses(
+            env["org_id"], date(2026, 3, 1), date(2026, 3, 31)
+        )
+
+        by_class = {c["functional_class"]: c["total"] for c in report["classes"]}
+        assert by_class["fundraising"] == D("400.00")
+        assert by_class["program"] == D("600.00")
