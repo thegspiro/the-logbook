@@ -1040,6 +1040,18 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   a picker of department budget lines (`GET /finance/cover-lines`). The cover is
   optional, as an over-grant request without one still warns and never blocks
   (GF-7).
+- **The check is rate-limited and audited** _(owner decision, 2026-12-21)_.
+  A yes/no answer asked often enough narrows down the line's balance, so a
+  member gets 10 checks per grant line in any 24 hours, counted per
+  organization, member and line (`check_rate_limit`, scope
+  `grant_shortfall_check`, across addresses). The 11th gets 429 with _"Too many
+  checks on this grant line today. Save the request and Finance will review the
+  amount."_ A member holding a grant-figure permission (`fundraising.view`,
+  `finance.view`, `finance.approve`, `finance.manage`) is not counted. Every
+  answered check writes a `finance.grant_line_shortfall_checked` audit event
+  with the line id, the amount and the result, by ids only. The picker treats a
+  429 like a failed check: no warning, any chosen cover kept, and the server's
+  message in one muted line; the server still re-checks the amount on save.
 - **What "short" means.** Available is the lesser of the line's remaining
   (which already nets other documents' reservations) and the award less the
   grant's spent and reserved total, never below 0; an award of none leaves the
@@ -1049,7 +1061,13 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   owner position the requester does not hold: someone else always approves the
   cover. Checked when the draft is saved and again at submit.
 - **The owner's approval.** Submitting creates the cover approval first,
-  pending, and holds the chain's own steps until it is approved. A holder of the
+  pending, and holds the chain's own steps until it is approved. It also emails
+  the active members holding the line's owner position who can open the cover
+  queue (`finance.request` or `finance.approve`), never the requester
+  (`finance_cover_requested`, kind `FINANCE_DUTIES`, email only, sent after the
+  commit and skipped if the cover was decided by then): the request's title,
+  amount and requester and the line's name, with a link to **Approvals**, never
+  the split (owner decision of 2026-12-21). A holder of the
   line's owner position (resolved at the moment they act, so an owner change
   while pending is honoured) approves or denies it from **Approvals**, never the
   requester, even one who has since come to hold that position. A user who may
@@ -1072,9 +1090,13 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   `coverBudgetName` and `coverApproval` (status, and the reason on a denial),
   which are not figures and are not redacted, so the requester sees what the
   request waits on.
-- **The split at final approval.** With the grant line locked, `grant_portion =
-min(amount, available)` and `cover_portion = amount - grant_portion`, stored
-  on the document. The grant line reserves the first and the cover line
+- **The split at final approval.** With the cover line, the grant's row and the
+  grant line locked, in that order, `grant_portion = min(amount, available)` and
+  `cover_portion = amount - grant_portion`, stored on the document. The award's
+  spent and reserved total is read by locking reads under the grant's row, and
+  every line lock is taken under that row (`grant_charges.lock_grants_of_lines`),
+  so two documents on different lines of one grant, approved at once, see each
+  other's reservations and cannot together pass the award. The grant line reserves the first and the cover line
   encumbers the second. A cover line with too little budget refuses the
   approval with the existing over-budget error and nothing is reserved on the
   grant line. A department line is never pushed over. If `cover_portion` is 0
@@ -1084,7 +1106,10 @@ min(amount, available)` and `cover_portion = amount - grant_portion`, stored
   to the grant line, which warns (GF-7). Paid less than the grant portion, the
   cover line's encumbrance is fully released and nothing is spent on it.
 - **Cancel, void, deny.** Each reverses exactly what was done, from the stored
-  portions; both return to their pre-approval values. Cancelling a document
+  portions; both return to their pre-approval values. A cancelled purchase
+  request keeps its stored portions: a claim on it that a reimbursement check
+  paid and a void took back is still divided by them in the reports for the
+  time the check stood. Cancelling a document
   whose cover is still pending marks the cover approval `cancelled`. The cover
   account is changed or dropped while the document is a draft; Finance has no
   send-back-to-draft, and a denial is final, so a submitted document keeps the
@@ -1095,7 +1120,21 @@ min(amount, available)` and `cover_portion = amount - grant_portion`, stored
   (`check_requests.qb_export_parts`) so a void reverses those. The
   budget-vs-actual report and the budget transaction list count the cover part
   against the cover line. A reimbursement report claiming a split purchase
-  settles against the stored portions and does not repeat the cover account.
+  settles against the stored portions and does not repeat the cover account:
+  its one copied line names the grant line, so the claimant never reads the
+  split and cannot edit a cover share. Paying it divides the report's lines on
+  that grant line by the payment rule — the grant up to `grant_portion`, then
+  the cover up to `cover_portion`, any excess to the grant — in line id order
+  (`ClaimSplitter` in `finance_service.py`), and the CSV export, QuickBooks
+  Online, functional expenses, budget-vs-actual and the cover line's
+  transaction list divide it the same way; the payments register lists the cover
+  line among its budget lines when the cover paid a part. Submitting it checks the lines the
+  approved split charges, whatever amount the claim carries: the cover line,
+  category included, when its approved share is above zero, and the grant line
+  when its share is or the claim runs past the approved total. A claim the
+  cover pays whole is not held by a closed grant. The refusal names neither the
+  cover's category nor any figure, and because it follows the approved split,
+  lowering the claim's amount cannot reveal the grant's share.
 - **Figure-free warning.** A viewer holding none of `fundraising.view`,
   `finance.view`, `finance.approve` or `finance.manage` reads _"This request is
   more than its grant line has left."_ and no split; everyone else keeps the

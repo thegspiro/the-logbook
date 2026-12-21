@@ -37,6 +37,7 @@ from app.services.grant_charges import (
     assert_lines_uncharged,
     finance_document_refs,
     get_line_in_org,
+    lock_lines,
     recompute_line_totals,
 )
 from app.utils.grant_spending import spending_warnings
@@ -831,9 +832,10 @@ class GrantService:
         # upgrade to the exclusive FOR UPDATE lock `_update_budget_item_spent`
         # takes below — a lock-upgrade deadlock InnoDB resolves by killing
         # one transaction (an unhandled 500, not retried). Locking first
-        # gives every transaction the same acquisition order.
+        # gives every transaction the same acquisition order, the grant's
+        # row before the line, as every Finance path takes them.
         if data.get("budget_item_id"):
-            await self._lock_budget_item(data["budget_item_id"])
+            await lock_lines(self.db, organization_id, [data["budget_item_id"]])
 
         expenditure = GrantExpenditure(
             application_id=application_id,
@@ -919,9 +921,11 @@ class GrantService:
         # that changes budget_item_id takes the same FK-check shared lock an
         # INSERT does, ahead of the exclusive FOR UPDATE lock the recompute
         # takes below.
-        for bid in {old_budget_item_id, new_budget_item_id}:
-            if bid is not None:
-                await self._lock_budget_item(bid)
+        await lock_lines(
+            self.db,
+            organization_id,
+            [bid for bid in (old_budget_item_id, new_budget_item_id) if bid],
+        )
         apply_updates(expenditure, data, skip={"application_id", "id"})
         await self.db.flush()
 
@@ -965,27 +969,18 @@ class GrantService:
             return False
         await self._refuse_finance_row(expenditure, organization_id)
         budget_item_id = expenditure.budget_item_id
+        # The grant's row and the line before the DELETE, as create and
+        # update take them: the DELETE locks the expenditure row, and a
+        # covered approval on the same grant holds the grant's row while it
+        # reads the grant's expenditures, so locking the grant after the
+        # flush would take the two in opposite orders and deadlock.
+        if budget_item_id:
+            await lock_lines(self.db, organization_id, [budget_item_id])
         await self.db.delete(expenditure)
         await self.db.flush()
         if budget_item_id:
             await self._update_budget_item_spent(budget_item_id, organization_id)
         return True
-
-    async def _lock_budget_item(self, budget_item_id: str) -> None:
-        """Acquire a FOR UPDATE lock on a budget item ahead of a child insert/update.
-
-        Called before `create_expenditure`/`update_expenditure` flush a
-        `GrantExpenditure` row whose `budget_item_id` FK would otherwise be
-        the first thing to lock this row this transaction (see the callers
-        for the deadlock this avoids). Not org-scoped — the id has already
-        been validated in-org via `_budget_item_in_application` by the time
-        either caller reaches this.
-        """
-        await self.db.execute(
-            select(GrantBudgetItem.id)
-            .where(GrantBudgetItem.id == budget_item_id)
-            .with_for_update()
-        )
 
     async def _update_budget_item_spent(
         self, budget_item_id: str, organization_id: str

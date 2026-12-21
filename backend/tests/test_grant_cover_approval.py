@@ -1,10 +1,18 @@
 """Grant overrun cover: the owner's decision on using a line to cover a request."""
 
+import io
 from decimal import Decimal
 
 import pytest
+from fastapi import HTTPException, UploadFile
 from sqlalchemy import select
 
+from app.api.v1.endpoints.finance import (
+    download_check_request_receipt,
+    download_purchase_request_receipt,
+    upload_check_request_receipt,
+    upload_purchase_request_receipt,
+)
 from app.models.finance import (
     ApprovalChain,
     ApprovalChainStep,
@@ -19,6 +27,7 @@ from app.models.finance import (
     PurchaseRequest,
     PurchaseRequestStatus,
 )
+from app.services import file_storage_service
 from app.services.finance_approver_matching import ApproverMismatchError
 from app.services.finance_service import (
     CoverReasonRequiredError,
@@ -618,3 +627,105 @@ class TestAnApproverWithoutRequest:
             )
             assert done.status_code == 200, done.text
             assert done.json()["overridden"] is True
+
+
+@pytest.fixture
+def uploads(tmp_path, monkeypatch):
+    monkeypatch.setattr(file_storage_service, "UPLOADS_ROOT", str(tmp_path))
+    return tmp_path
+
+
+async def _submitted_with_receipt(db, env, model):
+    """A covered draft the requester attaches a receipt to, then submits."""
+    row = await _draft(db, env, model, cover_budget_id=env["owned"])
+    upload = (
+        upload_purchase_request_receipt
+        if model is PurchaseRequest
+        else upload_check_request_receipt
+    )
+    key = "pr_id" if model is PurchaseRequest else "cr_id"
+    await upload(
+        **{key: str(row.id)},
+        file=UploadFile(file=io.BytesIO(b"%PDF-1.4 receipt"), filename="r.pdf"),
+        db=db,
+        current_user=env["member"],
+    )
+    service = FinanceService(db)
+    if model is PurchaseRequest:
+        await service.submit_purchase_request(row.id, env["org_id"], env["member"].id)
+    else:
+        await service.submit_check_request(row.id, env["org_id"], env["member"].id)
+    return row
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("uploads")
+class TestTheCoverOwnerOpensTheReceipt:
+    """The receipt is read by whoever may read the request, and the cover
+    line's owner may read what they are asked to fund."""
+
+    @pytest.mark.parametrize("model", [PurchaseRequest, CheckRequest])
+    async def test_the_owner_downloads_it_and_a_bystander_does_not(
+        self, db_session, env, people, model
+    ):
+        row = await _submitted_with_receipt(db_session, env, model)
+        download = (
+            download_purchase_request_receipt
+            if model is PurchaseRequest
+            else download_check_request_receipt
+        )
+        key = "pr_id" if model is PurchaseRequest else "cr_id"
+
+        served = await download(
+            **{key: str(row.id)}, db=db_session, current_user=people["owner"]
+        )
+        assert served.status_code == 200
+
+        with pytest.raises(HTTPException) as refused:
+            await download(
+                **{key: str(row.id)}, db=db_session, current_user=people["bystander"]
+            )
+        assert refused.value.status_code == 404
+
+
+@pytest.mark.integration
+class TestAnApprovalsAdministratorOpensTheDetail:
+    """The cover approvals list links an approvals administrator to the
+    request, so its detail opens to them without finance.request; whether
+    they may read this one is still decided per request."""
+
+    @pytest.mark.parametrize(
+        ("model", "path"),
+        [(PurchaseRequest, "purchase-requests"), (CheckRequest, "check-requests")],
+    )
+    async def test_an_approvals_only_user_reads_a_covered_request(
+        self, db_session, env, model, path
+    ):
+        row = await _submit(db_session, env, model)
+        pos = await _position(
+            db_session,
+            env["org_id"],
+            "Approver Only",
+            ["finance.approve", "finance.configure_approvals"],
+        )
+        admin = await _user(db_session, env["org_id"], "approver-only", [pos])
+        async with _client(db_session, admin) as client:
+            got = await client.get(f"/finance/{path}/{row.id}")
+        assert got.status_code == 200, got.text
+
+    @pytest.mark.parametrize(
+        ("model", "path"),
+        [(PurchaseRequest, "purchase-requests"), (CheckRequest, "check-requests")],
+    )
+    async def test_an_approver_who_reviews_nothing_on_it_gets_a_404(
+        self, db_session, env, model, path
+    ):
+        # A draft has no approvers.
+        row = await _draft(db_session, env, model, cover_budget_id=env["owned"])
+        pos = await _position(
+            db_session, env["org_id"], "Approves Only", ["finance.approve"]
+        )
+        approver = await _user(db_session, env["org_id"], "approves-only", [pos])
+        async with _client(db_session, approver) as client:
+            got = await client.get(f"/finance/{path}/{row.id}")
+        assert got.status_code == 404, got.text

@@ -110,6 +110,7 @@ from app.services.expense_mileage import (
 from app.services.expense_substantiation import describe_late, late_items
 from app.services.finance_approval_notifications import (
     APPROVED,
+    COVER_REQUESTED,
     DECIDED,
     DENIED,
     SECOND_APPROVAL,
@@ -704,7 +705,10 @@ def paid_amount(pr: PurchaseRequest) -> Decimal:
 
 
 def charge_parts(
-    doc: Union[PurchaseRequest, CheckRequest], paid: Decimal
+    doc: Union[PurchaseRequest, CheckRequest],
+    paid: Decimal,
+    *,
+    portions: Optional[tuple[Decimal, Decimal]] = None,
 ) -> list[tuple[Optional[str], Optional[str], Decimal]]:
     """``(budget_id, grant_line_id, amount)`` for each line a payment of
     ``paid`` on ``doc`` is charged to.
@@ -713,13 +717,18 @@ def charge_parts(
     part and its cover part, divided by the rule payment itself uses
     (``FinanceService._split_payment``), so exports, QuickBooks and reports
     agree with what was spent. A part of nothing is left out; the parts sum
-    to ``paid``.
+    to ``paid``. ``portions`` replaces the stored ``(grant_portion,
+    cover_portion)`` with what is left of them (``ClaimSplitter``).
     """
     paid = Decimal(str(paid))
     if doc.cover_portion is None or not doc.cover_budget_id:
         return [(doc.budget_id, doc.grant_budget_item_id, paid)]
+    grant_portion, cover_portion = portions or (
+        Decimal(str(doc.grant_portion or 0)),
+        Decimal(str(doc.cover_portion)),
+    )
     to_grant, to_cover = FinanceService._split_payment(
-        paid, Decimal(str(doc.grant_portion or 0)), Decimal(str(doc.cover_portion))
+        paid, grant_portion, cover_portion
     )
     parts: list[tuple[Optional[str], Optional[str], Decimal]] = []
     if to_grant > 0 or to_cover <= 0:
@@ -729,6 +738,90 @@ def charge_parts(
     return parts
 
 
+class ClaimSplitter:
+    """Divides the lines of a report claiming back a covered purchase.
+
+    The report carries the claim on the grant line alone, so a member who
+    only raises requests never reads the split or the cover account off it
+    (spec: the report settles against the purchase's stored portions and does
+    not repeat the cover account). A line on the purchase's grant line is
+    divided by those portions with ``charge_parts``, and what it used is taken
+    off them, so lines taken in line id order -- the order every caller walks
+    them -- divide together as one payment of their sum would. Any other
+    line, and every line of a report claiming nothing covered, is its own one
+    part.
+    """
+
+    def __init__(self, claimed: Optional[PurchaseRequest]) -> None:
+        self._claimed = (
+            claimed
+            if claimed is not None
+            and claimed.cover_portion is not None
+            and claimed.cover_budget_id
+            else None
+        )
+        self._grant_left = Decimal(str(getattr(claimed, "grant_portion", 0) or 0))
+        self._cover_left = Decimal(str(getattr(claimed, "cover_portion", 0) or 0))
+
+    def parts(
+        self, item: ExpenseLineItem
+    ) -> list[tuple[Optional[str], Optional[str], Decimal]]:
+        amount = Decimal(str(item.amount))
+        claimed = self._claimed
+        if claimed is None or item.grant_budget_item_id != (
+            claimed.grant_budget_item_id
+        ):
+            return [(item.budget_id, item.grant_budget_item_id, amount)]
+        parts = charge_parts(
+            claimed, amount, portions=(self._grant_left, self._cover_left)
+        )
+        for budget_id, _, part in parts:
+            if budget_id is not None:
+                self._cover_left -= part
+        self._grant_left = max(self._grant_left - amount, Decimal(0))
+        return parts
+
+
+def report_line_parts(
+    items: Iterable[ExpenseLineItem], claimed: Optional[PurchaseRequest]
+) -> list[tuple[ExpenseLineItem, Optional[str], Optional[str], Decimal]]:
+    """``(line, budget_id, grant_line_id, amount)`` for every part of a
+    report's lines, in line id order (``ClaimSplitter``)."""
+    splitter = ClaimSplitter(claimed)
+    return [
+        (item, budget_id, grant_line_id, part)
+        for item in sorted(items, key=lambda i: i.id)
+        for budget_id, grant_line_id, part in splitter.parts(item)
+    ]
+
+
+async def covered_claims(
+    db: AsyncSession, org_id: str, report_ids: Iterable[Optional[str]]
+) -> dict[str, PurchaseRequest]:
+    """Report id -> the covered purchase it claims back, for those of these
+    reports that claim one (``ClaimSplitter``)."""
+    wanted = sorted({i for i in report_ids if i})
+    if not wanted:
+        return {}
+    result = await db.execute(
+        select(ExpenseReport.id, PurchaseRequest)
+        .join(
+            PurchaseRequest,
+            and_(
+                PurchaseRequest.id == ExpenseReport.purchase_request_id,
+                PurchaseRequest.organization_id == org_id,
+            ),
+        )
+        .where(
+            ExpenseReport.organization_id == org_id,
+            ExpenseReport.id.in_(wanted),
+            PurchaseRequest.cover_portion.is_not(None),
+            PurchaseRequest.cover_budget_id.is_not(None),
+        )
+    )
+    return {report_id: pr for report_id, pr in result.all()}
+
+
 def cover_paid_sql(paid, grant_portion, cover_portion):
     """SQL twin of the cover half of ``FinanceService._split_payment``, for
     queries that total a cover line: ``min(max(paid - grant_portion, 0),
@@ -736,6 +829,26 @@ def cover_paid_sql(paid, grant_portion, cover_portion):
     return func.least(
         func.greatest(paid - grant_portion, 0),
         cover_portion,
+    )
+
+
+def claim_cover_paid_sql():
+    """What a report claiming back a covered purchase spends of the cover
+    line: ``cover_paid_sql`` over the sum of the report's lines on the
+    purchase's grant line, the SQL twin of ``ClaimSplitter``'s cover parts.
+    For a select of ``ExpenseReport`` joined to that ``PurchaseRequest``."""
+    claimed_on_grant = (
+        select(func.coalesce(func.sum(ExpenseLineItem.amount), 0))
+        .where(
+            ExpenseLineItem.expense_report_id == ExpenseReport.id,
+            ExpenseLineItem.grant_budget_item_id
+            == PurchaseRequest.grant_budget_item_id,
+        )
+        .correlate(ExpenseReport, PurchaseRequest)
+        .scalar_subquery()
+    )
+    return cover_paid_sql(
+        claimed_on_grant, PurchaseRequest.grant_portion, PurchaseRequest.cover_portion
     )
 
 
@@ -2466,12 +2579,51 @@ class FinanceService:
                 check_cover_paid > 0,
             )
         )
+        # A paid report claiming back a covered purchase names only the grant
+        # line; its cover part (``claim_cover_paid_sql``) is spent here.
+        claim_cover_paid = claim_cover_paid_sql()
+        covered_claims = (
+            select(
+                ExpenseReport.id.label("row_id"),
+                literal("expense_report").label("kind"),
+                ExpenseReport.id.label("entity_id"),
+                ExpenseReport.report_number.label("number"),
+                ExpenseReport.title.label("description"),
+                PurchaseRequest.vendor.label("counterparty"),
+                ExpenseReport.submitted_by.label("requester_id"),
+                User.first_name,
+                User.last_name,
+                User.preferred_name,
+                User.username,
+                cast(ExpenseReport.status, String(30)).label("status"),
+                claim_cover_paid.label("amount"),
+                literal("spent").label("effect"),
+                ExpenseReport.paid_at.label("occurred_at"),
+            )
+            .select_from(ExpenseReport)
+            .join(
+                PurchaseRequest,
+                and_(
+                    PurchaseRequest.id == ExpenseReport.purchase_request_id,
+                    PurchaseRequest.organization_id == org_id,
+                ),
+            )
+            .outerjoin(User, requester_join(ExpenseReport.submitted_by))
+            .where(
+                ExpenseReport.organization_id == org_id,
+                er_paid,
+                PurchaseRequest.cover_budget_id == budget_id,
+                PurchaseRequest.cover_portion.is_not(None),
+                claim_cover_paid > 0,
+            )
+        )
         movements = union_all(
             purchases,
             covered_purchases,
             checks,
             covered_checks,
             expenses,
+            covered_claims,
             reimbursements,
         ).subquery()
 
@@ -5250,13 +5402,22 @@ class FinanceService:
     async def _cover_is_pending(
         self, entity_type: ApprovalEntityType, entity_id: str, org_id: str
     ) -> bool:
+        """Whether the document's cover line owner has yet to decide.
+
+        Called with the document's row locked. A locking read (Pitfall #27):
+        the approver's transaction has already read, so a plain SELECT
+        answers from a snapshot that can predate the submission that created
+        the pending cover, and the manual approval would skip the owner's
+        consent."""
         result = await self.db.execute(
-            select(GrantCoverApproval.id).where(
+            select(GrantCoverApproval.id)
+            .where(
                 GrantCoverApproval.organization_id == org_id,
                 GrantCoverApproval.entity_type == entity_type,
                 GrantCoverApproval.entity_id == entity_id,
                 GrantCoverApproval.status == CoverApprovalStatus.PENDING,
             )
+            .with_for_update()
         )
         return result.first() is not None
 
@@ -5284,6 +5445,17 @@ class FinanceService:
             )
         )
         await self.db.flush()
+        # Only this submit creates the pending record, under the document's
+        # row lock, so a retried submit -- refused as no longer a draft --
+        # queues no second email (pitfall #36).
+        self.approval_notices.append(
+            ApprovalNotice(
+                kind=COVER_REQUESTED,
+                org_id=str(org_id),
+                entity_type=entity_type,
+                entity_id=str(entity.id),
+            )
+        )
 
     async def _cancel_pending_cover(
         self, entity_type: ApprovalEntityType, entity_id: str, org_id: str
@@ -6474,9 +6646,12 @@ class FinanceService:
     ) -> None:
         """Fix and hold a covered request's split at final approval.
 
-        Lock order is budget rows, then grant lines, the order every Finance
-        path keeps: the cover row is locked before the grant line is, and the
-        cover line is encumbered before the grant line is reserved, so a
+        Lock order is budget rows, then the grant's row, then its lines, the
+        order every Finance path keeps (``lock_grants_of_lines``): holding the
+        grant's row serializes the award's headroom the split is made
+        against, across every line of the grant. The cover row is locked
+        before the grant is, and the cover line is encumbered before the
+        grant line is reserved, so a
         cover line without room (``BudgetLimitExceededError``, fail-closed)
         refuses the approval with nothing reserved on the grant. A check
         request (``encumber_cover=False``) holds nothing on a department
@@ -7165,9 +7340,13 @@ class FinanceService:
             await self._reserve_grant(
                 pr.grant_budget_item_id, -self._grant_reserved(pr), org_id
             )
-            # The approval is undone, so its split is too.
-            pr.grant_portion = None
-            pr.cover_portion = None
+            # The split is kept, not cleared. A reimbursement check may have
+            # paid a claim on this purchase and been voided since, and the
+            # reports for the time it stood (``claim_cover_paid_sql``,
+            # ``covered_claims``) divide that claim by these portions whatever
+            # the purchase's status. Nothing live reads them off a cancelled
+            # request: its cover and grant holdings key on the statuses that
+            # hold money, and a cancelled request cannot be approved again.
 
         pr.status = PurchaseRequestStatus.CANCELLED
         await self._cancel_pending_cover(
@@ -7744,12 +7923,7 @@ class FinanceService:
             raise ValueError("Only draft reports can be submitted")
         if er.total_amount <= 0:
             raise ValueError("Expense report must have line items")
-        await self._assert_budget_open_for_new_charges(
-            org_id, [item.budget_id for item in er.line_items]
-        )
-        await self._assert_grant_lines_open_for_new_charges(
-            org_id, [item.grant_budget_item_id for item in er.line_items]
-        )
+        await self._assert_report_targets_open(er, org_id)
         # A mileage line's trip log stands in for its receipt (owner decision
         # 2026-11-01; app/services/expense_mileage.py).
         missing = [
@@ -7819,6 +7993,77 @@ class FinanceService:
         await self.db.flush()
         await self.db.refresh(er, ["updated_at"])
         return er
+
+    async def _assert_report_targets_open(self, er: ExpenseReport, org_id: str) -> None:
+        """Refuse to submit a report charging a line that takes no new charges.
+
+        A claim on a covered purchase names only the grant line, and settling
+        divides it between that line and the cover, so its targets come from
+        the purchase's approved split rather than the lines as stored: the
+        cover line when its share is above zero, the grant line when its
+        share is, or when the claim runs past the approved total. A claim the
+        cover pays whole is not held up by a closed grant, and one whose cover
+        has closed is refused at any amount.
+
+        The cover's refusal names neither the cover's category nor any
+        figure: the claimant does not read the cover account or the split
+        off the report (``redact_grant_figures``).
+        """
+        claimed: Optional[PurchaseRequest] = None
+        if er.purchase_request_id:
+            # Already locked by ``_lock_claimed_purchase``.
+            claimed = await lock_purchase(self.db, org_id, er.purchase_request_id)
+        covered = (
+            claimed
+            if claimed is not None
+            and claimed.cover_portion is not None
+            and claimed.cover_budget_id
+            else None
+        )
+        budget_ids: list[str] = []
+        cover_ids: list[str] = []
+        grant_line_ids: list[str] = []
+        claimed_total = Decimal(0)
+        claims_the_grant_line = False
+        for item in er.line_items:
+            on_covered_line = (
+                covered is not None
+                and item.grant_budget_item_id == covered.grant_budget_item_id
+            )
+            if item.budget_id:
+                budget_ids.append(item.budget_id)
+            if on_covered_line:
+                claims_the_grant_line = True
+                claimed_total += Decimal(str(item.amount))
+            elif item.grant_budget_item_id:
+                grant_line_ids.append(item.grant_budget_item_id)
+        # A claim whose lines were all moved off the purchase's grant line is
+        # paid from those other lines alone, so the split charges nothing.
+        if covered is not None and claims_the_grant_line:
+            # SEC (owner decision of 2026-12-21): the targets follow the split
+            # fixed at approval, not the amount typed on the claim. Were they
+            # the amount's (``report_line_parts``), lowering the claim until a
+            # closed cover stopped refusing it would read off the grant's
+            # share, which a claimant may not see. Only what the claimant
+            # already knows -- the approved total -- moves the answer: past
+            # it, the excess goes to the grant line (GF-7).
+            grant_portion = Decimal(str(covered.grant_portion or 0))
+            cover_portion = Decimal(str(covered.cover_portion or 0))
+            if cover_portion > 0 and covered.cover_budget_id:
+                cover_ids.append(covered.cover_budget_id)
+            if covered.grant_budget_item_id and (
+                grant_portion > 0 or claimed_total > grant_portion + cover_portion
+            ):
+                grant_line_ids.append(covered.grant_budget_item_id)
+        await self._assert_budget_open_for_new_charges(org_id, budget_ids)
+        try:
+            await self._assert_budget_open_for_new_charges(org_id, cover_ids)
+        except ValueError:
+            raise ValueError(
+                "The budget line covering this purchase takes no new charges, "
+                "so the claim cannot be submitted. Ask the finance office."
+            ) from None
+        await self._assert_grant_lines_open_for_new_charges(org_id, grant_line_ids)
 
     async def _apply_advance(self, er: ExpenseReport, org_id: str) -> Decimal:
         """How much of this report its cash advance covers: the report's
@@ -8038,47 +8283,28 @@ class FinanceService:
         # The line is the request's own charge, which its approval already
         # authorized, so it is copied rather than re-checked against who may
         # charge the line today. The request's receipt, if any, comes with it.
-        # A split request's charge is copied as its two parts, divided by the
-        # payment rule, so the report's lines spend what the split says.
-        charges: list[tuple[dict, Decimal]] = [
-            (
-                {
-                    "budget_id": pr.budget_id,
-                    "fund_campaign_id": pr.fund_campaign_id,
-                    "grant_budget_item_id": pr.grant_budget_item_id,
-                },
-                claimed,
+        # A split request's claim is copied whole onto its grant line: paying
+        # the report divides it by the request's stored portions
+        # (``ClaimSplitter``), so the report never names the cover account
+        # and the member cannot move money onto it.
+        self.db.add(
+            ExpenseLineItem(
+                expense_report_id=er.id,
+                budget_id=pr.budget_id,
+                fund_campaign_id=pr.fund_campaign_id,
+                grant_budget_item_id=pr.grant_budget_item_id,
+                functional_class=pr.functional_class,
+                description=pr.title[:500],
+                amount=claimed,
+                date_incurred=date_incurred
+                or pr.received_at
+                or pr.ordered_at
+                or datetime.now(timezone.utc),
+                expense_type=ExpenseType.GENERAL,
+                merchant=merchant or pr.vendor,
+                receipt_document_id=pr.receipt_document_id,
             )
-        ]
-        if pr.cover_portion is not None and pr.cover_budget_id:
-            to_grant, to_cover = self._split_payment(
-                claimed,
-                Decimal(str(pr.grant_portion or 0)),
-                Decimal(str(pr.cover_portion)),
-            )
-            charges = [
-                ({"grant_budget_item_id": pr.grant_budget_item_id}, to_grant),
-                ({"budget_id": pr.cover_budget_id}, to_cover),
-            ]
-        for target, part in charges:
-            if part <= 0:
-                continue
-            self.db.add(
-                ExpenseLineItem(
-                    expense_report_id=er.id,
-                    **target,
-                    functional_class=pr.functional_class,
-                    description=pr.title[:500],
-                    amount=part,
-                    date_incurred=date_incurred
-                    or pr.received_at
-                    or pr.ordered_at
-                    or datetime.now(timezone.utc),
-                    expense_type=ExpenseType.GENERAL,
-                    merchant=merchant or pr.vendor,
-                    receipt_document_id=pr.receipt_document_id,
-                )
-            )
+        )
         await self.db.flush()
         await self.db.refresh(er, ["created_at", "updated_at", "line_items"])
         logger.info(
@@ -8252,13 +8478,6 @@ class FinanceService:
         """
         deltas: dict[str, list[Decimal]] = {}
         pr: Optional[PurchaseRequest] = None
-        for item in er.line_items:
-            if item.budget_id:
-                deltas.setdefault(item.budget_id, [Decimal("0"), Decimal("0")])
-                deltas[item.budget_id][0] += Decimal(str(item.amount))
-                # What approval committed is released as it is spent.
-                if er.budget_committed_at is not None:
-                    deltas[item.budget_id][1] -= Decimal(str(item.amount))
         if er.purchase_request_id:
             pr = await lock_purchase(self.db, org_id, er.purchase_request_id)
             if pr is None or pr.status not in CLAIMABLE_PURCHASE_STATUSES:
@@ -8266,6 +8485,15 @@ class FinanceService:
                     "The purchase request this report claims back is no longer "
                     "approved and unpaid, so the report cannot be paid."
                 )
+        parts = report_line_parts(er.line_items, pr)
+        for _, budget_id, _, amount in parts:
+            if budget_id:
+                deltas.setdefault(budget_id, [Decimal("0"), Decimal("0")])
+                deltas[budget_id][0] += amount
+                # What approval committed is released as it is spent.
+                if er.budget_committed_at is not None:
+                    deltas[budget_id][1] -= amount
+        if pr is not None:
             if pr.budget_id:
                 deltas.setdefault(pr.budget_id, [Decimal("0"), Decimal("0")])
                 deltas[pr.budget_id][1] -= Decimal(str(pr.estimated_amount))
@@ -8291,22 +8519,18 @@ class FinanceService:
         grant_lines = await self._lock_report_grant_lines(er, pr, org_id)
         if grant_lines:
             spend_day = await self._payment_day(paid_at, org_id)
-            for item in er.line_items:
-                if not item.grant_budget_item_id:
+            for item, _, grant_line_id, amount in parts:
+                if not grant_line_id:
                     continue
                 if er.budget_committed_at is not None:
-                    await self._reserve_grant(
-                        item.grant_budget_item_id,
-                        -Decimal(str(item.amount)),
-                        org_id,
-                    )
+                    await self._reserve_grant(grant_line_id, -amount, org_id)
                 await record_finance_spend(
                     self.db,
                     org_id,
-                    line_id=item.grant_budget_item_id,
+                    line_id=grant_line_id,
                     entity_type=FinanceEntityType.EXPENSE_LINE,
                     entity_id=item.id,
-                    amount=Decimal(str(item.amount)),
+                    amount=amount,
                     description=expenditure_description(item.description, er.title),
                     expenditure_date=spend_day,
                     vendor=item.merchant or None,
@@ -8473,26 +8697,29 @@ class FinanceService:
             stage is not None and stage[0].status == ReimbursementRequestStatus.EXPIRED
         )
         deltas: dict[str, list[Decimal]] = {}
-        for item in er.line_items:
-            if item.budget_id:
-                deltas.setdefault(item.budget_id, [Decimal("0"), Decimal("0")])
-                deltas[item.budget_id][0] -= Decimal(str(item.amount))
-                # Approved again, so committed again.
-                if er.budget_committed_at is not None and not lapsed:
-                    deltas[item.budget_id][1] += Decimal(str(item.amount))
-        reopened: Optional[PurchaseRequest] = None
+        pr: Optional[PurchaseRequest] = None
         if er.purchase_request_id:
             pr = await lock_purchase(self.db, org_id, er.purchase_request_id)
-            if pr is not None and pr.status == PurchaseRequestStatus.REIMBURSED:
-                if pr.budget_id:
-                    deltas.setdefault(pr.budget_id, [Decimal("0"), Decimal("0")])
-                    deltas[pr.budget_id][1] += Decimal(str(pr.estimated_amount))
-                if pr.cover_budget_id and pr.cover_portion:
-                    deltas.setdefault(pr.cover_budget_id, [Decimal("0"), Decimal("0")])
-                    deltas[pr.cover_budget_id][1] += Decimal(str(pr.cover_portion))
-                pr.status = reopened_status(pr)
-                pr.paid_at = None
-                reopened = pr
+        # Divided as settling divided it: the portions stay on the purchase.
+        parts = report_line_parts(er.line_items, pr)
+        for _, budget_id, _, amount in parts:
+            if budget_id:
+                deltas.setdefault(budget_id, [Decimal("0"), Decimal("0")])
+                deltas[budget_id][0] -= amount
+                # Approved again, so committed again.
+                if er.budget_committed_at is not None and not lapsed:
+                    deltas[budget_id][1] += amount
+        reopened: Optional[PurchaseRequest] = None
+        if pr is not None and pr.status == PurchaseRequestStatus.REIMBURSED:
+            if pr.budget_id:
+                deltas.setdefault(pr.budget_id, [Decimal("0"), Decimal("0")])
+                deltas[pr.budget_id][1] += Decimal(str(pr.estimated_amount))
+            if pr.cover_budget_id and pr.cover_portion:
+                deltas.setdefault(pr.cover_budget_id, [Decimal("0"), Decimal("0")])
+                deltas[pr.cover_budget_id][1] += Decimal(str(pr.cover_portion))
+            pr.status = reopened_status(pr)
+            pr.paid_at = None
+            reopened = pr
         if stage is not None:
             request, payout = stage
             if payout.paid_at is not None:
@@ -8506,16 +8733,14 @@ class FinanceService:
                 budget_id, org_id, spent_delta=spent, encumbered_delta=encumbered
             )
         if await self._lock_report_grant_lines(er, reopened, org_id):
-            for item in er.line_items:
-                if not item.grant_budget_item_id:
+            for item, _, grant_line_id, amount in parts:
+                if not grant_line_id:
                     continue
                 await remove_finance_spend(
                     self.db, org_id, FinanceEntityType.EXPENSE_LINE, item.id
                 )
                 if er.budget_committed_at is not None and not lapsed:
-                    await self._reserve_grant(
-                        item.grant_budget_item_id, Decimal(str(item.amount)), org_id
-                    )
+                    await self._reserve_grant(grant_line_id, amount, org_id)
             if reopened is not None and reopened.grant_budget_item_id:
                 await self._reserve_grant(
                     reopened.grant_budget_item_id,
@@ -10088,7 +10313,7 @@ class FinanceService:
         """Map each exported budget line to its (account, offset) QuickBooks pair.
 
         ``sources`` are selects of ``(document number, budget_id,
-        grant_budget_item_id)``. A budget line's account comes from the
+        grant_budget_item_id)``, or lists of such rows worked out already. A budget line's account comes from the
         category's own ``qb_account_name`` and falls back to the export
         mapping named after the category; the offset only exists on the
         mapping. A grant line posts to its own account and offset, keyed by
@@ -10100,7 +10325,10 @@ class FinanceService:
         """
         rows: list = []
         for statement in sources:
-            rows.extend((await self.db.execute(statement)).all())
+            if isinstance(statement, list):
+                rows.extend(statement)
+            else:
+                rows.extend((await self.db.execute(statement)).all())
         # Problems found elsewhere (dues schedules, cash-advance accounts)
         # refuse the export in the same message, so the treasurer sees
         # everything to fix at once.
@@ -10414,6 +10642,23 @@ class FinanceService:
             .join(ExpenseReport)
             .where(*er_filters)
         )
+        # Reports claiming back a covered purchase: their grant-line claim
+        # posts as the purchase's two parts (``ClaimSplitter``).
+        claim_ids = list(
+            (
+                await self.db.execute(
+                    select(ExpenseReport.id).where(
+                        *er_filters, ExpenseReport.purchase_request_id.is_not(None)
+                    )
+                )
+            ).scalars()
+        )
+        claims = await covered_claims(
+            self.db, org_id, [*claim_ids, *reimbursed_reports]
+        )
+        claim_reports = await self._reimbursed_reports(
+            org_id, [i for i in claim_ids if i in claims]
+        )
         void_count = await self.db.scalar(
             select(func.count())
             .select_from(CheckRequest)
@@ -10484,8 +10729,20 @@ class FinanceService:
         reimbursement_rows = sum(
             len(cr.qb_export_entry or [])
             for cr in [*reimbursements, *reimbursement_voids]
-        ) + sum(2 * len(report.line_items) for report in reimbursed_reports.values())
-        rows = 2 * total + int(settling_count or 0) + reimbursement_rows + 1
+        ) + sum(
+            2 * len(report_line_parts(report.line_items, claims.get(report.id)))
+            for report in reimbursed_reports.values()
+        )
+        rows = (
+            2 * total
+            + 2
+            * await self._extra_split_parts(
+                pr_filters, cr_filters, void_filters, plain_check, claim_reports, claims
+            )
+            + int(settling_count or 0)
+            + reimbursement_rows
+            + 1
+        )
         if rows > max_rows:
             raise ValueError(
                 f"QuickBooks Online imports files of fewer than {max_rows + 1:,} "
@@ -10560,6 +10817,30 @@ class FinanceService:
             )
         advance_account = advance_setup["advances_account"] or ""
         advance_cash = advance_setup["cash_account"] or ""
+        # A covered payment posts only the parts it was paid from
+        # (``charge_parts``): no grant part when the cover paid it all, no
+        # cover part when the grant did, so neither needs accounts then.
+        pr_paid = func.coalesce(
+            PurchaseRequest.actual_amount, PurchaseRequest.estimated_amount
+        )
+        pr_cover_part = cover_paid_sql(
+            pr_paid, PurchaseRequest.grant_portion, PurchaseRequest.cover_portion
+        )
+        cr_cover_part = cover_paid_sql(
+            CheckRequest.amount, CheckRequest.grant_portion, CheckRequest.cover_portion
+        )
+        pr_posts_own_line = or_(
+            PurchaseRequest.cover_portion.is_(None),
+            PurchaseRequest.cover_budget_id.is_(None),
+            pr_paid - pr_cover_part > 0,
+            pr_cover_part <= 0,
+        )
+        cr_posts_own_line = or_(
+            CheckRequest.cover_portion.is_(None),
+            CheckRequest.cover_budget_id.is_(None),
+            CheckRequest.amount - cr_cover_part > 0,
+            cr_cover_part <= 0,
+        )
         accounts = await self._resolve_export_accounts(
             org_id,
             [
@@ -10567,9 +10848,7 @@ class FinanceService:
                     PurchaseRequest.request_number,
                     PurchaseRequest.budget_id,
                     PurchaseRequest.grant_budget_item_id,
-                ).where(*pr_filters),
-                # A covered request also posts to its cover line, once the
-                # payment is more than the grant portion.
+                ).where(*pr_filters, pr_posts_own_line),
                 select(
                     PurchaseRequest.request_number,
                     PurchaseRequest.cover_budget_id,
@@ -10577,11 +10856,7 @@ class FinanceService:
                 ).where(
                     *pr_filters,
                     PurchaseRequest.cover_budget_id.is_not(None),
-                    func.coalesce(
-                        PurchaseRequest.actual_amount,
-                        PurchaseRequest.estimated_amount,
-                    )
-                    > PurchaseRequest.grant_portion,
+                    pr_cover_part > 0,
                 ),
                 select(
                     CheckRequest.request_number,
@@ -10593,6 +10868,7 @@ class FinanceService:
                     CheckRequest.qb_export_account.is_(None),
                     CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
+                    cr_posts_own_line,
                 ),
                 select(
                     CheckRequest.request_number,
@@ -10605,7 +10881,7 @@ class FinanceService:
                     CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
                     CheckRequest.cover_budget_id.is_not(None),
-                    CheckRequest.amount > CheckRequest.grant_portion,
+                    cr_cover_part > 0,
                 ),
                 select(
                     ExpenseReport.report_number,
@@ -10614,7 +10890,14 @@ class FinanceService:
                 )
                 .select_from(ExpenseLineItem)
                 .join(ExpenseReport)
-                .where(*er_filters),
+                .where(*er_filters, ExpenseReport.id.not_in(list(claims) or [""])),
+                [
+                    (er.report_number, budget_id, grant_line_id)
+                    for er in claim_reports.values()
+                    for _, budget_id, grant_line_id, _ in report_line_parts(
+                        er.line_items, claims[er.id]
+                    )
+                ],
                 # A reimbursement check posts to its report's lines' accounts.
                 select(
                     CheckRequest.request_number,
@@ -10629,8 +10912,18 @@ class FinanceService:
                 .where(
                     *cr_filters,
                     CheckRequest.expense_report_id.is_not(None),
+                    CheckRequest.expense_report_id.not_in(list(claims) or [""]),
                     CheckRequest.qb_export_entry.is_(None),
                 ),
+                [
+                    (cr.request_number, budget_id, grant_line_id)
+                    for cr in reimbursements
+                    if not cr.qb_export_entry and cr.expense_report_id in claims
+                    for _, budget_id, grant_line_id, _ in report_line_parts(
+                        reimbursed_reports[cr.expense_report_id].line_items,
+                        claims[cr.expense_report_id],
+                    )
+                ],
                 select(
                     CheckRequest.request_number,
                     CheckRequest.budget_id,
@@ -10641,6 +10934,7 @@ class FinanceService:
                     CheckRequest.qb_export_account.is_(None),
                     CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
+                    cr_posts_own_line,
                 ),
                 select(
                     CheckRequest.request_number,
@@ -10653,7 +10947,7 @@ class FinanceService:
                     CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
                     CheckRequest.cover_budget_id.is_not(None),
-                    CheckRequest.amount > CheckRequest.grant_portion,
+                    cr_cover_part > 0,
                 ),
             ],
             extra_issues=other_issues,
@@ -10759,12 +11053,12 @@ class FinanceService:
             report = reimbursed_reports[cr.expense_report_id or ""]
             left = _qb_amount(report.advance_applied or Decimal("0"))
             entry: list[list] = []
-            for item in sorted(report.line_items, key=lambda i: i.id):
-                account, paid_from = line_accounts(
-                    item.budget_id, item.grant_budget_item_id
-                )
+            for item, budget_id, grant_line_id, part in report_line_parts(
+                report.line_items, claims.get(report.id)
+            ):
+                account, paid_from = line_accounts(budget_id, grant_line_id)
                 rows, left = line_entry(
-                    account, paid_from, item.amount, line_description(item), left
+                    account, paid_from, part, line_description(item), left
                 )
                 entry += rows
             # Stored as text so the record reads back exactly as it was sent.
@@ -10792,6 +11086,8 @@ class FinanceService:
         # What each report's cash advance has left to cover, as its lines go
         # out; carried across batch boundaries, which can split a report.
         advance_left: dict[str, Decimal] = {}
+        # Likewise what each covered claim's portions have left.
+        splitters: dict[str, ClaimSplitter] = {}
 
         async def stream() -> AsyncIterator[str]:
             output = io.StringIO()
@@ -10930,24 +11226,27 @@ class FinanceService:
                         break
                     lines = []
                     for item, er in records:
-                        account, paid_from = line_accounts(
-                            item.budget_id, item.grant_budget_item_id
-                        )
                         if er.id not in advance_left:
                             advance_left[er.id] = _qb_amount(
                                 er.advance_applied or Decimal("0")
                             )
-                        rows, advance_left[er.id] = line_entry(
-                            account,
-                            paid_from,
-                            item.amount,
-                            line_description(item),
-                            advance_left[er.id],
-                        )
+                        if er.id not in splitters:
+                            splitters[er.id] = ClaimSplitter(claims.get(er.id))
                         day = local_day(er.paid_at)
-                        lines += [
-                            [er.report_number, day, er.title, *row] for row in rows
-                        ]
+                        for budget_id, grant_line_id, part in splitters[er.id].parts(
+                            item
+                        ):
+                            account, paid_from = line_accounts(budget_id, grant_line_id)
+                            rows, advance_left[er.id] = line_entry(
+                                account,
+                                paid_from,
+                                part,
+                                line_description(item),
+                                advance_left[er.id],
+                            )
+                            lines += [
+                                [er.report_number, day, er.title, *row] for row in rows
+                            ]
                         sent_reports.add(er.id)
                     delivered += len(records)
                     yield csv_chunk(lines)
@@ -11365,6 +11664,52 @@ class FinanceService:
             )
         )
         return {er.id: er for er in result.scalars()}
+
+    async def _extra_split_parts(
+        self,
+        pr_filters: list,
+        cr_filters: list,
+        void_filters: list,
+        plain_check: Any,
+        claim_reports: dict[str, ExpenseReport],
+        claims: dict[str, PurchaseRequest],
+    ) -> int:
+        """How many more journal pairs than documents (or expense lines) a
+        file carries: a covered payment posts a pair per part it was paid
+        from (``charge_parts``), and a claim on a covered purchase a pair per
+        part of each line (``ClaimSplitter``). Counted from what each will
+        post, so the import limit is checked against the file's real rows."""
+        extra = 0
+        purchases = await self.db.execute(
+            select(PurchaseRequest).where(
+                *pr_filters, PurchaseRequest.cover_portion.is_not(None)
+            )
+        )
+        for pr in purchases.scalars():
+            extra += len(charge_parts(pr, paid_amount(pr))) - 1
+        checks = await self.db.execute(
+            select(CheckRequest).where(
+                *cr_filters, plain_check, CheckRequest.cover_portion.is_not(None)
+            )
+        )
+        for cr in checks.scalars():
+            if cr.qb_export_parts:
+                extra += len(cr.qb_export_parts) - 1
+            elif not (cr.qb_export_account and cr.qb_export_offset_account):
+                extra += len(charge_parts(cr, cr.amount)) - 1
+        # A reversal posts the parts its check was first sent with.
+        voids = await self.db.execute(
+            select(CheckRequest).where(
+                *void_filters, plain_check, CheckRequest.qb_export_parts.is_not(None)
+            )
+        )
+        for cr in voids.scalars():
+            extra += len(cr.qb_export_parts or []) - 1
+        for er in claim_reports.values():
+            extra += len(report_line_parts(er.line_items, claims.get(er.id))) - len(
+                er.line_items
+            )
+        return extra
 
     async def _stamp_exported(
         self,
@@ -11928,6 +12273,22 @@ class FinanceService:
                     standing[str(claimed.grant_budget_item_id)] = self._grant_reserved(
                         claimed
                     )
+                if claimed is not None and claimed.cover_portion is not None:
+                    # Only the grant part of the claim reaches the grant line;
+                    # paying it puts the rest on the cover line.
+                    items = (
+                        await self.db.execute(
+                            select(ExpenseLineItem).where(
+                                ExpenseLineItem.expense_report_id == str(entity.id)
+                            )
+                        )
+                    ).scalars()
+                    charges = {}
+                    for _, _, line_id, amount in report_line_parts(items, claimed):
+                        if line_id:
+                            charges[str(line_id)] = (
+                                charges.get(str(line_id), Decimal(0)) + amount
+                            )
             elif not undecided:
                 standing = dict(charges)
         else:

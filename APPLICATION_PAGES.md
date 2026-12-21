@@ -1487,14 +1487,14 @@ switched on under Settings → Modules.
 | `/finance/budget-amendments`               | Budget Amendments (queue)    | `finance.manage` or `finance.budget_review`                              |
 | `/finance/purchase-requests`               | Purchase Requests            | `finance.request`, `finance.view` or `finance.manage`                    |
 | `/finance/purchase-requests/new`           | New Purchase Request         | `finance.request` or `finance.manage`                                    |
-| `/finance/purchase-requests/:id`           | Purchase Request Detail      | `finance.request`, `finance.view` or `finance.manage`                    |
+| `/finance/purchase-requests/:id`           | Purchase Request Detail      | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |
 | `/finance/purchase-requests/:id/edit`      | Edit Purchase Request        | `finance.request` or `finance.manage`                                    |
 | `/finance/expenses`                        | Expense Reports              | `finance.request`, `finance.view` or `finance.manage`                    |
 | `/finance/expenses/new`                    | New Expense Report           | `finance.request` or `finance.manage`                                    |
 | `/finance/expenses/:id`                    | Expense Report Detail        | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |
 | `/finance/check-requests`                  | Check Requests               | `finance.request`, `finance.view` or `finance.manage`                    |
 | `/finance/check-requests/new`              | New Check Request            | `finance.request` or `finance.manage`                                    |
-| `/finance/check-requests/:id`              | Check Request Detail         | `finance.request`, `finance.view` or `finance.manage`                    |
+| `/finance/check-requests/:id`              | Check Request Detail         | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |
 | `/finance/reimbursement-requests`          | Reimbursement Requests       | `finance.request`, `finance.view` or `finance.manage`                    |
 | `/finance/reimbursement-requests/new`      | New Reimbursement Request    | `finance.request` or `finance.manage`                                    |
 | `/finance/reimbursement-requests/:id`      | Reimbursement Request Detail | `finance.request`, `finance.view`, `finance.manage` or `finance.approve` |

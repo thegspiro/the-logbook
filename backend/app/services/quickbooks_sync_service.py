@@ -108,7 +108,9 @@ from app.services.finance_service import (
     _qb_amount,
     _resolve_category_accounts,
     charge_parts,
+    covered_claims,
     paid_amount,
+    report_line_parts,
 )
 from app.services.grant_charges import line_label
 from app.utils.constant_time import text_equals
@@ -728,9 +730,12 @@ async def _load_payment(
                     f"{cr.request_number} settles a cash advance; send it in the "
                     "CSV export"
                 )
+            claims = await covered_claims(db, org_id, [report.id])
             lines = [
-                (item.budget_id, item.grant_budget_item_id, item.amount)
-                for item in sorted(report.line_items, key=lambda i: i.id)
+                (budget_id, grant_line_id, part)
+                for _, budget_id, grant_line_id, part in report_line_parts(
+                    report.line_items, claims.get(report.id)
+                )
             ]
         return _Payment(
             cr.payee_name.strip(),
@@ -770,13 +775,16 @@ async def _load_payment(
         )
         if not vendor:
             raise _NotPostable(f"{er.report_number} has no member to pay")
+        claims = await covered_claims(db, org_id, [er.id])
         return _Payment(
             vendor,
             _local_day(er.paid_at, tz),
             er.report_number,
             [
-                (item.budget_id, item.grant_budget_item_id, item.amount)
-                for item in sorted(er.line_items, key=lambda i: i.id)
+                (budget_id, grant_line_id, part)
+                for _, budget_id, grant_line_id, part in report_line_parts(
+                    er.line_items, claims.get(er.id)
+                )
             ],
         )
 

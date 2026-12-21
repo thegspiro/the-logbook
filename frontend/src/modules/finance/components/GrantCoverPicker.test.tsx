@@ -51,7 +51,13 @@ describe('GrantCoverPicker', () => {
     renderPicker();
     expect(await screen.findByText(COPY)).toBeInTheDocument();
     expect(isShort).toHaveBeenCalledWith('l-scba', 500);
-    expect(coverLines).toHaveBeenCalledWith('fy-1');
+    // coverLines fires from a second effect gated on `short`, which only
+    // becomes true in the same render that shows COPY -- but the effect
+    // itself runs as a separate passive-effect pass, not necessarily before
+    // findByText's own DOM-mutation-driven resolution. waitFor (rather than
+    // a bare assertion) closes that race instead of relying on React having
+    // already flushed it by this point.
+    await waitFor(() => expect(coverLines).toHaveBeenCalledWith('fy-1'));
     expect(await screen.findByRole('option', { name: 'Supplies (Operations)' })).toBeInTheDocument();
   });
 
@@ -85,6 +91,55 @@ describe('GrantCoverPicker', () => {
     await waitFor(() => expect(isShort).toHaveBeenCalled());
     expect(screen.queryByText(COPY)).not.toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  describe("when the day's checks on the line are spent", () => {
+    const LIMIT = 'Too many checks on this grant line today. Save the request and Finance will review the amount.';
+    const tooMany = () =>
+      Object.assign(new Error('Request failed'), { response: { status: 429, data: { detail: LIMIT } } });
+
+    it('shows the server message once, no warning, and keeps the cover', async () => {
+      isShort.mockRejectedValue(tooMany());
+      renderPicker({ value: 'b-1' });
+      expect(await screen.findByText(LIMIT)).toBeInTheDocument();
+      expect(screen.getAllByText(LIMIT)).toHaveLength(1);
+      expect(screen.queryByText(COPY)).not.toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('drops the message once a check is answered again', async () => {
+      isShort.mockRejectedValueOnce(tooMany()).mockResolvedValueOnce(true);
+      const Host = () => {
+        const [amount, setAmount] = useState('500.00');
+        return (
+          <>
+            <button type="button" onClick={() => setAmount('600.00')}>
+              larger
+            </button>
+            <GrantCoverPicker
+              id="cover"
+              fiscalYearId="fy-1"
+              grantLineId="l-scba"
+              amount={amount}
+              value=""
+              onChange={onChange}
+            />
+          </>
+        );
+      };
+      render(<Host />);
+      expect(await screen.findByText(LIMIT)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'larger' }));
+      expect(await screen.findByText(COPY)).toBeInTheDocument();
+      expect(screen.queryByText(LIMIT)).not.toBeInTheDocument();
+    });
+
+    it('shows no message for a failure that is not the limit', async () => {
+      isShort.mockRejectedValue(Object.assign(new Error('x'), { response: { status: 500, data: { detail: 'Boom' } } }));
+      renderPicker();
+      await waitFor(() => expect(isShort).toHaveBeenCalled());
+      expect(screen.queryByText('Boom')).not.toBeInTheDocument();
+    });
   });
 
   it('checks again when the amount changes', async () => {
