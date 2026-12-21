@@ -12460,7 +12460,11 @@ members too.
 **The decision:** which definition of "total" is authoritative, and whether the
 roster gets a Dropped tile or filter.
 
-✅ **Owner decision 2026-12-15: the member total is everyone not archived, on both the roster and the dashboard,** and the roster gets a Dropped tile and filter. Recorded, not yet built.
+~~Owner decision 2026-12-15: the member total is everyone not archived, on both the roster and the dashboard, and the roster gets a Dropped tile and filter.~~ Replaced by the decision below.
+
+✅ **Owner decision 2026-12-20: the member total counts current members only — active, probationary, on leave, inactive and suspended — on both the roster and the dashboard.** Dropped, retired (a life member who has died) and archived members have left the department. The roster opens on current members; a member with `members.manage` finds the others under the Dropped, Retired, Archived and All Statuses filters and in a Former tile (dropped plus retired). Nobody else is offered them: the member directory (`GET /users/directory`) lists current members only. Built: `CURRENT_MEMBER_STATUSES` in `app/models/user.py`, mirrored by `isCurrentMember()` in `constants/enums.ts`.
+
+The same holds wherever the app lists or opens members: `GET /users` and `GET /users/with-roles` send former members only to `members.manage`, and a former member's profile (`GET /users/{id}/with-roles`) answers 404 to anyone else but the member themselves. An old record that names somebody who has left (a waiver, a shift report, a grant assignee) reads "Former member" for those callers. The one exception is the history module: `history.manage` may ask `GET /users?include_former=true` while the History module is on, so a historian can link a person record to a former member's account. Opening or correcting that member's own record, their service dates included, still needs `members.manage`, which `history.manage` does not imply (owner decision, 2026-12-20).
 
 ## Finance — Decisions From App Review B20 Pass 6 (2026-11-26)
 

@@ -19,7 +19,7 @@ from app.core.utils import ensure_found
 from app.models.notification import MessagePriority, MessageTargetType
 from app.models.user import User
 from app.services.message_delivery_service import deliver_department_message
-from app.services.messaging_service import MessagingService
+from app.services.messaging_service import AudienceRefusal, MessagingService
 
 router = APIRouter()
 
@@ -375,6 +375,12 @@ async def update_message(
     message, error = await service.update_message(
         message_id, current_user.organization_id, updates
     )
+    if isinstance(error, AudienceRefusal):
+        # A field error, so the edit form saves the rest and flags the audience.
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=[{"field": error.field, "message": str(error)}],
+        )
     if error or message is None:
         _raise_message_error(error or "An unexpected error occurred")
     if getattr(message, "_published_by_update", False):

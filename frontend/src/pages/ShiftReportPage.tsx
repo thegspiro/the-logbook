@@ -23,7 +23,7 @@ import { formatHours } from '../utils/hoursFormatting';
 import type { ShiftCompletionReport, TraineeShiftStats } from '../types/training';
 import { StarRating } from '../modules/scheduling/components/StarRating';
 import { ReportContentDisplay } from '../modules/scheduling/components/ReportContentDisplay';
-import { attributionName } from '../utils/memberName';
+import { FORMER_MEMBER_LABEL, attributionName } from '../utils/memberName';
 import { evaluationAverageLabel, formatEvaluationAverage } from '../utils/shiftEvaluations';
 import { StatGrid } from '@/components/ux/StatGrid';
 
@@ -45,7 +45,9 @@ const ReportCard: React.FC<{
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <div className="mb-1 flex items-center space-x-2">
-              <span className="text-theme-text-primary font-medium">{memberMap[report.trainee_id] || 'Unknown'}</span>
+              <span className="text-theme-text-primary font-medium">
+                {memberMap[report.trainee_id] || FORMER_MEMBER_LABEL}
+              </span>
               {report.performance_rating && (
                 <StarRating value={report.performance_rating} onChange={() => {}} size="sm" />
               )}
@@ -89,13 +91,13 @@ const ReportCard: React.FC<{
             {attributionName(
               report.officer_id ? memberMap[report.officer_id] : null,
               report.officer_id,
-              'Unknown Officer'
+              FORMER_MEMBER_LABEL
             )}{' '}
             on {formatDate(report.created_at, tz)}
           </div>
           {(report.reviewer_name || report.reviewed_by) && (
             <div className="text-theme-text-muted text-xs">
-              Reviewed by: {report.reviewer_name || memberMap[report.reviewed_by || ''] || 'Unknown'}
+              Reviewed by: {report.reviewer_name || memberMap[report.reviewed_by || ''] || FORMER_MEMBER_LABEL}
             </div>
           )}
         </div>

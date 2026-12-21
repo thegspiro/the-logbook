@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router';
 import {
   Users,
@@ -36,8 +36,15 @@ import type { CardSortOption } from '../components/ux/CardSortControl';
 import { SortableHeader } from '../components/ux/SortableHeader';
 import { sortItems } from '../utils/sortItems';
 import type { SortDirection } from '../components/ux/SortableHeader';
-import type { MemberStats } from '../types/member';
-import { MEMBER_CLASS_LABELS, MemberClass, UserStatus, isActiveAccount, userStatusLabel } from '../constants/enums';
+import {
+  DROPPED_STATUSES,
+  MEMBER_CLASS_LABELS,
+  MemberClass,
+  UserStatus,
+  isActiveAccount,
+  isCurrentMember,
+  userStatusLabel,
+} from '../constants/enums';
 import { canonicalMemberStatus, effectiveMemberClass, statusOptionsFor } from '../utils/membership';
 import { useMembershipTierOptions } from '../hooks/useMembershipTierOptions';
 import { buildCsv, downloadCsv } from '../utils/csv';
@@ -46,6 +53,8 @@ import { StatGrid } from '@/components/ux/StatGrid';
 import { seatHoursService, type SeatHoursMember } from '../services/seatHoursService';
 import { RosterSeatFilter } from './members/RosterSeatFilter';
 import { SEAT_PERIOD_LABELS, SeatPeriod, seatPeriodDates } from './members/rosterSeatPeriod';
+import { readRosterFilters, writeRosterFilters, type RosterFilters } from './members/rosterFilterMemory';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../constants/config';
 import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 
 /**
@@ -55,8 +64,23 @@ import { positionLabel } from '../modules/scheduling/utils/positionLabels';
  */
 type RosterMember = MemberDirectoryEntry & Partial<User>;
 
-/** Status-filter value for every member who is not archived. */
+/** Status-filter value for every member still in the department (isCurrentMember). */
 const CURRENT_MEMBERS_FILTER = 'current';
+/** Status-filter value for dropped members, voluntary and involuntary alike. */
+const DROPPED_MEMBERS_FILTER = 'dropped';
+
+/**
+ * The tiles above the roster. Total counts current members only (owner
+ * decision, 2026-12-20), the same count as the dashboard's; Former is the
+ * dropped and retired members a coordinator can still look up.
+ */
+interface RosterStats {
+  total: number;
+  active: number;
+  inactive: number;
+  onLeave: number;
+  former: number;
+}
 
 const Members: React.FC = () => {
   const navigate = useNavigate();
@@ -87,47 +111,68 @@ const Members: React.FC = () => {
   // Another member's hours are an officer's to see (scheduling.report), so
   // only they get the Time in seat filter (owner decisions, 2026-11-26).
   const canSeeSeatHours = checkPermission('scheduling.report');
-  const [seatFilter, setSeatFilter] = useState<{ position: string; period: SeatPeriod }>({
-    position: '',
-    period: SeatPeriod.THIS_YEAR,
+  // The filters this member chose earlier today, which the roster reopens on
+  // (see rosterFilterMemory). Read once: what is chosen afterwards is written
+  // back by the effect further down. Each value is still checked against what
+  // this viewer is offered, since their grants may have changed since.
+  const memberId = currentUser?.id;
+  const [rememberedFilters] = useState(() => (memberId ? readRosterFilters(memberId, getTodayLocalDate(tz)) : null));
+  // `?status=` seeds the status filter: the dashboard's Active members tile
+  // links here with `?status=active`, and the Active choice below selects
+  // the same accounts it counts (isActiveAccount, so probationary members
+  // too). Only a value the select offers this viewer is taken.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const offeredStatuses: readonly string[] = [
+    ...(canManageMembers
+      ? [CURRENT_MEMBERS_FILTER, DROPPED_MEMBERS_FILTER, UserStatus.RETIRED, UserStatus.ARCHIVED]
+      : []),
+    'all',
+    UserStatus.ACTIVE,
+    UserStatus.INACTIVE,
+    UserStatus.LEAVE,
+  ];
+  const [linkedStatus] = useState(() => {
+    const requested = searchParams.get('status');
+    return requested && offeredStatuses.includes(requested) ? requested : null;
   });
+  // A link opens on exactly the list it points at: the tile that sent the
+  // viewer here counted every active member, so a class, membership-status or
+  // seat filter remembered from earlier would hide some of the people it
+  // counted. Sort order and page size still carry over; they hide nobody.
+  const rememberedRowFilters = linkedStatus ? null : rememberedFilters;
+  const [seatFilter, setSeatFilter] = useState<{ position: string; period: SeatPeriod }>(() =>
+    rememberedRowFilters && canSeeSeatHours
+      ? { position: rememberedRowFilters.seatPosition, period: rememberedRowFilters.seatPeriod }
+      : { position: '', period: SeatPeriod.THIS_YEAR }
+  );
   const [seatHours, setSeatHours] = useState<Map<string, SeatHoursMember> | null>(null);
   // The seat and period the loaded hours were read for. While a newer choice
   // is loading, seatHours still holds the older figures, so an export labels
   // them from here rather than from the picker.
   const [seatHoursFor, setSeatHoursFor] = useState(seatFilter);
   const [members, setMembers] = useState<RosterMember[]>([]);
-  const [stats, setStats] = useState<MemberStats>({
+  const [stats, setStats] = useState<RosterStats>({
     total: 0,
     active: 0,
     inactive: 0,
     onLeave: 0,
-    retired: 0,
-    expiringCertifications: 0,
+    former: 0,
   });
   const [searchQuery, setSearchQuery] = useState('');
-  // A member's directory opens on Active (W15-4); the server already leaves
-  // archived members out of it. A coordinator opens on everyone except the
-  // archived: the shift history import files every former member it meets as
-  // archived, so an older department's "All" is mostly people who left decades
-  // ago. They stay one filter choice away, under Archived or All Statuses.
+  // A member's directory opens on Active (W15-4); the server sends it current
+  // members only, so a dropped or retired member never reaches their browser.
+  // A coordinator opens on the current members: dropped, retired and archived
+  // members have left (owner decision, 2026-12-20), and the shift history
+  // import files every former member it meets as archived, so an older
+  // department's "All" is mostly people who left decades ago. They stay one
+  // filter choice away, under Dropped, Retired, Archived or All Statuses.
   const defaultFilterStatus = canManageMembers ? CURRENT_MEMBERS_FILTER : UserStatus.ACTIVE;
-  // `?status=` seeds the status filter: the dashboard's Active members tile
-  // links here with `?status=active`, and the Active choice below selects
-  // the same accounts it counts (isActiveAccount, so probationary members
-  // too). Only a value the select offers this viewer is taken.
-  const [searchParams, setSearchParams] = useSearchParams();
+  // A link wins over the status remembered from earlier today, since it was
+  // followed to see that list.
   const [filterStatus, setFilterStatus] = useState<string>(() => {
-    const requested = searchParams.get('status');
-    const offered: readonly string[] = [
-      ...(canManageMembers ? [CURRENT_MEMBERS_FILTER, UserStatus.ARCHIVED] : []),
-      'all',
-      UserStatus.ACTIVE,
-      UserStatus.INACTIVE,
-      UserStatus.LEAVE,
-      UserStatus.RETIRED,
-    ];
-    return requested && offered.includes(requested) ? requested : defaultFilterStatus;
+    if (linkedStatus) return linkedStatus;
+    const remembered = rememberedFilters?.status;
+    return remembered && offeredStatuses.includes(remembered) ? remembered : defaultFilterStatus;
   });
   const changeFilterStatus = (value: string) => {
     setFilterStatus(value);
@@ -144,8 +189,14 @@ const Members: React.FC = () => {
   // each is the default; 'unset' on class finds the members whose class was
   // never recorded (a tier member backfilled before the class existed), so an
   // officer can set it from the edit page.
-  const [filterClass, setFilterClass] = useState<string>('all');
-  const [filterMemberStatus, setFilterMemberStatus] = useState<string>('all');
+  const [filterClass, setFilterClass] = useState<string>(() => {
+    const remembered = rememberedRowFilters?.memberClass;
+    const known: readonly string[] = ['all', 'unset', ...Object.values(MemberClass)];
+    return remembered && known.includes(remembered) ? remembered : 'all';
+  });
+  const [filterMemberStatus, setFilterMemberStatus] = useState<string>(
+    () => rememberedRowFilters?.memberStatus ?? 'all'
+  );
   // The department's tier names, which every member may read.
   const { tiers } = useMembershipTierOptions();
   const [loading, setLoading] = useState(true);
@@ -163,12 +214,54 @@ const Members: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Sorting state (#30)
-  const [sortField, setSortField] = useState<string | null>(null);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(null);
+  const [sortField, setSortField] = useState<string | null>(() => rememberedFilters?.sortField ?? null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(() => rememberedFilters?.sortDirection ?? null);
 
   // Pagination state (#11)
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState<number>(() => {
+    const remembered = rememberedFilters?.pageSize;
+    return remembered !== undefined && (PAGE_SIZE_OPTIONS as readonly number[]).includes(remembered)
+      ? remembered
+      : DEFAULT_PAGE_SIZE;
+  });
+
+  // Keep today's choices for the next visit. The day is the department's, so
+  // they lapse at its midnight and the roster opens on its defaults again.
+  // A view a link opened is the link's, not a choice: it is not saved until
+  // the viewer changes something in it, so glancing at the dashboard's Active
+  // members does not replace the Dropped list they were working through.
+  const shownFilters: RosterFilters = {
+    status: filterStatus,
+    memberClass: filterClass,
+    memberStatus: filterMemberStatus,
+    seatPosition: seatFilter.position,
+    seatPeriod: seatFilter.period,
+    sortField,
+    sortDirection,
+    pageSize,
+  };
+  const shownFiltersKey = JSON.stringify(shownFilters);
+  const linkViewKey = useRef<string | null>(linkedStatus ? shownFiltersKey : null);
+  useEffect(() => {
+    if (!memberId) return;
+    if (linkViewKey.current !== null) {
+      if (shownFiltersKey === linkViewKey.current) return;
+      linkViewKey.current = null;
+      // The view is the viewer's now, so the link's seed comes off this
+      // history entry: Back from a profile must reopen what they narrowed it
+      // to, which a `?status=` still in the URL would override.
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete('status');
+          return next;
+        },
+        { replace: true }
+      );
+    }
+    writeRosterFilters(memberId, getTodayLocalDate(tz), JSON.parse(shownFiltersKey) as RosterFilters);
+  }, [memberId, tz, shownFiltersKey, setSearchParams]);
 
   const loadMembers = useCallback(async () => {
     setLoading(true);
@@ -183,13 +276,14 @@ const Members: React.FC = () => {
       setMembers(users);
 
       // Calculate stats from real data
-      const calculatedStats: MemberStats = {
-        total: users.filter((u) => u.status !== UserStatus.ARCHIVED).length,
+      const calculatedStats: RosterStats = {
+        total: users.filter((u) => isCurrentMember(u.status)).length,
         active: users.filter((u) => isActiveAccount(u.status)).length,
         inactive: users.filter((u) => u.status === UserStatus.INACTIVE).length,
         onLeave: users.filter((u) => u.status === UserStatus.LEAVE).length,
-        retired: users.filter((u) => u.status === UserStatus.RETIRED).length,
-        expiringCertifications: 0,
+        former: users.filter(
+          (u) => u.status === UserStatus.RETIRED || (DROPPED_STATUSES as readonly string[]).includes(u.status)
+        ).length,
       };
       setStats(calculatedStats);
     } catch (err: unknown) {
@@ -295,7 +389,8 @@ const Members: React.FC = () => {
       // tile links here with ?status=active expecting the same roster.
       const matchesFilter =
         filterStatus === 'all' ||
-        (filterStatus === CURRENT_MEMBERS_FILTER && member.status !== UserStatus.ARCHIVED) ||
+        (filterStatus === CURRENT_MEMBERS_FILTER && isCurrentMember(member.status)) ||
+        (filterStatus === DROPPED_MEMBERS_FILTER && (DROPPED_STATUSES as readonly string[]).includes(member.status)) ||
         (filterStatus === UserStatus.ACTIVE && isActiveAccount(member.status)) ||
         member.status === filterStatus;
 
@@ -534,7 +629,7 @@ const Members: React.FC = () => {
         )}
 
         {/* Stats Cards */}
-        <StatGrid columns={5} className="mb-6 sm:mb-8">
+        <StatGrid columns={canManageMembers ? 5 : 4} className="mb-6 sm:mb-8">
           <div className="card p-4">
             <p className="text-theme-text-muted text-xs font-medium uppercase">Total Members</p>
             <p className="text-theme-text-primary mt-1 text-2xl font-bold">{stats.total}</p>
@@ -551,10 +646,13 @@ const Members: React.FC = () => {
             <p className="text-theme-text-muted text-xs font-medium uppercase">On Leave</p>
             <p className="mt-1 text-2xl font-bold text-yellow-700 dark:text-yellow-400">{stats.onLeave}</p>
           </div>
-          <div className="card p-4">
-            <p className="text-theme-text-muted text-xs font-medium uppercase">Retired</p>
-            <p className="mt-1 text-2xl font-bold text-blue-700 dark:text-blue-400">{stats.retired}</p>
-          </div>
+          {/* Only a coordinator's roster holds former members to count. */}
+          {canManageMembers && (
+            <div className="card p-4">
+              <p className="text-theme-text-muted text-xs font-medium uppercase">Former</p>
+              <p className="text-theme-text-muted mt-1 text-2xl font-bold">{stats.former}</p>
+            </div>
+          )}
         </StatGrid>
 
         {/* Actions Bar */}
@@ -590,7 +688,8 @@ const Members: React.FC = () => {
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
                 <option value="leave">On Leave</option>
-                <option value="retired">Retired</option>
+                {canManageMembers && <option value={DROPPED_MEMBERS_FILTER}>Dropped</option>}
+                {canManageMembers && <option value={UserStatus.RETIRED}>Retired</option>}
                 {canManageMembers && <option value={UserStatus.ARCHIVED}>Archived</option>}
               </select>
               <select

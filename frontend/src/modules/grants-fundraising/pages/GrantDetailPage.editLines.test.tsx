@@ -35,8 +35,8 @@ const { service, getDirectory } = vi.hoisted(() => ({
 }));
 
 vi.mock('../services/api', () => ({ grantsService: service }));
-vi.mock('@/services/memberDirectoryService', () => ({
-  memberDirectoryService: { getDirectory: (...a: unknown[]) => getDirectory(...a) as unknown },
+vi.mock('@/services/userServices', () => ({
+  userService: { getUsers: (...a: unknown[]) => getDirectory(...a) as unknown },
 }));
 
 import GrantDetailPage from './GrantDetailPage';

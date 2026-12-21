@@ -20,6 +20,7 @@ import { useTimezone } from '../hooks/useTimezone';
 import { getWaiverStatusBadge } from '../utils/waiverStatus';
 import type { WaiverDates, WaiverStatusBadge } from '../utils/waiverStatus';
 import { StatGrid } from '@/components/ux/StatGrid';
+import { FORMER_MEMBER_LABEL } from '../utils/memberName';
 
 type StatusFilter = 'all' | 'active' | 'future' | 'expired' | 'inactive';
 
@@ -125,7 +126,7 @@ const TrainingWaiversTab: React.FC = () => {
         return {
           id: w.id,
           user_id: w.user_id,
-          member_name: member?.full_name || member?.username || w.user_id,
+          member_name: member?.full_name || member?.username || FORMER_MEMBER_LABEL,
           member_rank: member?.rank || '',
           waiver_type: w.waiver_type,
           reason: w.reason,

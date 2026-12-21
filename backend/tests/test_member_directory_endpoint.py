@@ -137,6 +137,45 @@ async def test_archived_members_are_not_listed(db_session):
     assert on_leave.id in ids
 
 
+@pytest.mark.parametrize(
+    "former",
+    [UserStatus.DROPPED_VOLUNTARY, UserStatus.DROPPED_INVOLUNTARY, UserStatus.RETIRED],
+)
+async def test_dropped_and_retired_members_are_not_listed(db_session, former):
+    """Only current members are in the directory (owner decision, 2026-12-20).
+
+    A dropped member is seen only by those who manage the membership, on
+    ``GET /users``; a member without that access sees who is in the
+    department today.
+    """
+    org = await _org(db_session)
+    caller = await _member(db_session, org)
+    left = await _member(db_session, org, status=former)
+
+    rows = await list_member_directory(db=db_session, current_user=caller)
+
+    assert left.id not in {str(r.id) for r in rows}
+
+
+async def test_every_current_status_is_listed(db_session):
+    org = await _org(db_session)
+    caller = await _member(db_session, org)
+    current = [
+        await _member(db_session, org, status=status)
+        for status in (
+            UserStatus.PROBATIONARY,
+            UserStatus.INACTIVE,
+            UserStatus.LEAVE,
+            UserStatus.SUSPENDED,
+        )
+    ]
+
+    rows = await list_member_directory(db=db_session, current_user=caller)
+
+    ids = {str(r.id) for r in rows}
+    assert {m.id for m in current} <= ids
+
+
 async def test_directory_is_org_scoped(db_session):
     org = await _org(db_session)
     other = await _org(db_session)

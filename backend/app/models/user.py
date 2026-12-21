@@ -150,6 +150,18 @@ class UserStatus(str, enum.Enum):
 # locked every probie and junior out of the app with "Account is inactive".
 ACTIVE_ACCOUNT_STATUSES = (UserStatus.ACTIVE, UserStatus.PROBATIONARY)
 
+# Account statuses of somebody who is still in the department, whether or not
+# they can take part today: on leave, inactive and suspended members are
+# still members. Dropped, retired and archived members have left (owner
+# decision, 2026-12-20; retired here means a life member who has died). This
+# is what "total members" counts on the roster and the dashboard, and the
+# only statuses the member directory lists.
+CURRENT_MEMBER_STATUSES = ACTIVE_ACCOUNT_STATUSES + (
+    UserStatus.INACTIVE,
+    UserStatus.LEAVE,
+    UserStatus.SUSPENDED,
+)
+
 
 class MembershipType(str, enum.Enum):
     """

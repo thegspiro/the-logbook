@@ -91,18 +91,41 @@ You can:
   only when you can see at least one email address. Officers can also search
   by username. You can search by a member's preferred name or their legal
   first name.
-- **Filter** by status: **All Statuses**, **Active**, **Inactive**,
-  **On Leave** or **Retired**. Officers who manage members also get
-  **Archived**.
+- **Filter** by status: **All Statuses**, **Active**, **Inactive** or
+  **On Leave**. Officers who manage members also get **All Current**,
+  **Dropped**, **Retired** and **Archived**.
 - **Open a member's profile** by selecting their row, their card on a phone,
   or their name. The name is a real link, so you can open it in a new tab.
 
 **Which list opens first.** A member's directory opens on **Active**. Choose
-**All Statuses** to include inactive, on-leave and retired members. Former
-members who have been archived never appear in a member's directory.
+**All Statuses** to include inactive, on-leave and suspended members. The
+directory lists current members only: dropped, retired and archived members
+never appear in it.
 
-An officer who can manage members opens on **All Statuses**. That list
-includes archived members, because those are the records officers look after.
+An officer who can manage members opens on **All Current**: everyone still in
+the department, which leaves out dropped, retired and archived members. To see
+them, choose **Dropped**, **Retired**, **Archived** or **All Statuses**.
+
+**Former members are for membership managers.** Only someone with the
+manage membership permission sees dropped, retired and archived members, in
+the Members list, in member pickers, or on their profile. Everyone else sees
+**Former member** where an old record (a waiver, a shift report, a grant
+assignee) names somebody who has left. A Historian can still choose a former
+member when starting a history record from the member list; changing that
+member's own record, such as their service start and end dates, needs the
+manage membership permission as well.
+
+**Member counts.** **Total Members** counts current members only (active,
+probationary, on leave, inactive and suspended), the same number the dashboard
+shows. An officer who can manage members also sees **Former**, the dropped and
+retired members together.
+
+**Your filters stay put for the day.** The status, class, membership-status and
+Time in seat filters, the sort order and the page size are kept when you leave
+the Members page and come back, until midnight. The next day the list opens on
+its usual filters again. The search box is not kept. A link that opens the list
+on a status, such as the dashboard's Active members tile, still opens on that
+status.
 
 > **Good to know.** What the directory hides from a member is not sent to
 > their browser either. A member's directory carries only what it shows: no
