@@ -719,33 +719,51 @@ export const ShiftReportsTab: React.FC = () => {
     });
   };
 
+  const blankForm = (): Partial<ShiftCompletionReportCreate> => ({
+    shift_id: undefined,
+    shift_date: getTodayLocalDate(tz),
+    hours_on_shift: 0,
+    calls_responded: 0,
+    call_types: [],
+    performance_rating: undefined,
+    areas_of_strength: '',
+    areas_for_improvement: '',
+    officer_narrative: '',
+    skills_observed: [],
+    tasks_performed: [],
+    trainee_id: '',
+  });
+
   const resetNewForm = () => {
     setLinkedShiftLabel(null);
-    setForm({
-      shift_id: undefined,
-      shift_date: getTodayLocalDate(tz),
-      hours_on_shift: 0,
-      calls_responded: 0,
-      call_types: [],
-      performance_rating: undefined,
-      areas_of_strength: '',
-      areas_for_improvement: '',
-      officer_narrative: '',
-      skills_observed: [],
-      tasks_performed: [],
-      trainee_id: '',
-    });
+    setForm(blankForm());
+  };
+
+  // A report belongs to one shift. Changing it keeps what was written as that
+  // shift's draft, saved now rather than after the autosave's wait, and starts
+  // the next shift from a blank form: carried over, one shift's notes were
+  // saved under, and filed with, the next shift picked.
+  const changeShift = () => {
+    if (currentDraft.current) saveDraft({ ...currentDraft.current, savedAt: Date.now() });
+    resetNewForm();
+    setCrewMembers([]);
+    setSelectedCrewIds(new Set());
+    setTraineeEvals({});
+    setCrewRemarks({});
+    setMemberCalls({});
+    setExpandedTraineeId(null);
+    setCrewLoadError(false);
   };
 
   // Batch workflow handlers
   const handleSelectShift = async (shift: ShiftRecord) => {
-    setForm((prev) => ({
-      ...prev,
+    setForm({
+      ...blankForm(),
       shift_id: shift.id,
       shift_date: shift.shift_date,
       hours_on_shift: shiftHoursForOneMember(shift),
       calls_responded: shift.call_count || 0,
-    }));
+    });
     setLinkedShiftLabel(`${shiftReportLabel(shift)}${shift.shift_date}`);
     setShiftApparatusType(shift.apparatus_type ?? null);
     await loadCrewForShift(shift.id);
@@ -2054,13 +2072,7 @@ export const ShiftReportsTab: React.FC = () => {
                 {!linkedShiftId && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setForm((prev) => ({ ...prev, shift_id: undefined }));
-                      setLinkedShiftLabel(null);
-                      setCrewMembers([]);
-                      setSelectedCrewIds(new Set());
-                      setCrewLoadError(false);
-                    }}
+                    onClick={changeShift}
                     className="text-xs text-blue-600 hover:underline dark:text-blue-400"
                   >
                     Change shift

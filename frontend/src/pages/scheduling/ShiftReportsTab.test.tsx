@@ -718,6 +718,46 @@ describe('ShiftReportsTab — reports filed by the officer on the rig', () => {
     await waitFor(() => expect(screen.queryByText(/Engine 2/)).not.toBeInTheDocument());
   });
 
+  // Change shift kept the outgoing shift's form, so a note restored from one
+  // shift's draft was saved under, and filed with, the next shift picked.
+  it("keeps one shift's draft notes off the next shift picked", async () => {
+    localStorage.setItem(
+      'shift-report-draft-1',
+      JSON.stringify({
+        shiftId: '1',
+        shiftLabel: '',
+        formData: { shift_id: '1', officer_narrative: 'Radio fault on Engine 1' },
+        crewSelections: [],
+        traineeEvals: {},
+        crewRemarks: {},
+        memberCalls: {},
+        savedAt: Date.now(),
+      })
+    );
+    mockGetShiftCrewStatus.mockReset();
+    mockGetShiftCrewStatus.mockReturnValueOnce(new Promise(() => undefined)).mockResolvedValue([]);
+    searchParams = new URLSearchParams('view=create');
+    renderWithRouter(<ShiftReportsTab />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Engine 1/ }));
+    expect(await screen.findByLabelText('Overall Shift Narrative')).toHaveValue('Radio fault on Engine 1');
+    await userEvent.click(screen.getByRole('button', { name: 'Change shift' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Engine 2/ }));
+
+    expect(await screen.findByLabelText('Overall Shift Narrative')).toHaveValue('');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    });
+    const second = JSON.parse(localStorage.getItem('shift-report-draft-2') ?? '{}') as {
+      formData?: Record<string, unknown>;
+    };
+    expect(second.formData?.officer_narrative ?? '').toBe('');
+    const first = JSON.parse(localStorage.getItem('shift-report-draft-1') ?? '{}') as {
+      formData?: Record<string, unknown>;
+    };
+    expect(first.formData?.officer_narrative).toBe('Radio fault on Engine 1');
+  });
+
   it('says why the list is empty when the viewer officered none of them', async () => {
     mockGetOrgSettings.mockResolvedValue({ shift_reports: { authorship: 'shift_officer' } });
     mockGetRecentShifts.mockResolvedValue({ shifts: [shift('2', 'someone-else')], total: 1 });
