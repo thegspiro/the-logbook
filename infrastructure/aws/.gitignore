@@ -1,3 +1,6 @@
 dist/
 cdk.out/
 cdk.context.json
+
+# The CDK app's source, which the Python lib/ rule above would hide.
+!lib/
