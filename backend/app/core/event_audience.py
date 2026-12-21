@@ -606,17 +606,6 @@ def _answers_reached(
     return rows
 
 
-def _holding(connection: Any, rsvp_ids: list[str]) -> set[str]:
-    if not rsvp_ids:
-        return set()
-    return {
-        str(rsvp_id)
-        for rsvp_id in connection.execute(
-            select(EventRSVP.id).where(EventRSVP.id.in_(rsvp_ids), rsvp_holds_seat())
-        ).scalars()
-    }
-
-
 @event.listens_for(Session, "before_flush")
 def _note_seats_before_position_change(
     session: Session, flush_context: Any, instances: Any
@@ -628,11 +617,7 @@ def _note_seats_before_position_change(
     answers = _answers_reached(connection, gained, departing=False)
     leaving = _answers_reached(connection, lost, departing=True)
     if answers or leaving:
-        session.info[_SEATS_BEFORE] = (
-            answers,
-            leaving,
-            _holding(connection, [str(r.id) for r in answers + leaving]),
-        )
+        session.info[_SEATS_BEFORE] = (answers, leaving)
 
 
 @event.listens_for(Session, "after_flush")
@@ -640,20 +625,22 @@ def _note_seats_after_position_change(session: Session, flush_context: Any) -> N
     noted = session.info.pop(_SEATS_BEFORE, None)
     if not noted:
         return
-    answers, leaving, held_before = noted
-    held_now = _holding(session.connection(), [str(r.id) for r in answers + leaving])
-    for rsvp_id, event_id, organization_id in leaving:
-        if str(rsvp_id) in held_before and str(rsvp_id) not in held_now:
-            session.info.setdefault(SEATS_FREED, set()).add(
-                (str(event_id), str(organization_id))
-            )
+    # Whether an answer held a seat is not read here: the flush's reads are
+    # plain, so they answer from the request's first snapshot and can miss a
+    # change another transaction committed since (a meeting invited by one
+    # position and then the other, a seat filled meanwhile). Settling counts
+    # under each meeting's lock, so every answer reached goes there; it moves
+    # someone only while the meeting is over its cap, and admits only into a
+    # seat that is free.
+    answers, leaving = noted
+    for _rsvp_id, event_id, organization_id in leaving:
+        session.info.setdefault(SEATS_FREED, set()).add(
+            (str(event_id), str(organization_id))
+        )
     for rsvp_id, event_id, organization_id in answers:
-        # Settled after the commit against the meeting as it stands then;
-        # an answer that already held a seat was counted all along.
-        if str(rsvp_id) not in held_before:
-            session.info.setdefault(SEATS_RETURNING, set()).add(
-                (str(rsvp_id), str(event_id), str(organization_id))
-            )
+        session.info.setdefault(SEATS_RETURNING, set()).add(
+            (str(rsvp_id), str(event_id), str(organization_id))
+        )
 
 
 @event.listens_for(Session, "after_soft_rollback")

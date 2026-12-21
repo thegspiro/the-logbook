@@ -3890,3 +3890,46 @@ class TestAudienceEditsMoveSeats:
             "outsider": "going",
             "trustee": "going",
         }
+
+    async def test_swapping_one_invited_position_for_another_is_still_settled(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
+        from app.models.user import Position, User
+
+        # The flush reads whether an answer held a seat from the request's
+        # first snapshot, which can predate another transaction filling the
+        # seat. Here the meeting is over its cap when the trustee trades one
+        # invited position for another; settling must still count them.
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.POSITION.value,
+                position_id=department.other,
+            )
+        )
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("guest", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        trustee = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["trustee"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        trustee.positions = [
+            p for p in trustee.positions if str(p.id) != department.board
+        ] + [await db_session.get(Position, department.other)]
+        await db_session.flush()
+        await EventService(db_session).settle_seats_after_position_changes()
+
+        statuses = await self._statuses(db_session, department)
+        assert statuses["guest"] == "going"
+        assert statuses["trustee"] == "waitlisted"
