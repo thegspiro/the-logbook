@@ -172,9 +172,54 @@ def rsvp_holds_seat() -> ColumnElement[bool]:
     next member of the audience on the waitlist for it. Every seat count
     goes through this, so admission, promotion and the capacity shown agree.
     """
+    # Spelled out rather than built from audience_clause: that clause nests
+    # its EXISTS checks inside the event's, and SQLAlchemy correlates a
+    # subquery only to the SELECT directly around it. The RSVP's user_id
+    # would then be read from a fresh, uncorrelated event_rsvps in each
+    # check, matching any RSVP holder instead of this one.
+    member = EventRSVP.user_id
+    entries = EventAudienceEntry
     linked = aliased(Event)
-    return exists().where(
-        linked.id == EventRSVP.event_id, audience_clause(linked, EventRSVP.user_id)
+    open_or_hosted = (
+        exists()
+        .where(
+            linked.id == EventRSVP.event_id,
+            or_(
+                linked.is_restricted.is_(False),
+                linked.organizer_id == member,
+                linked.alternate_organizer_id == member,
+            ),
+        )
+        .correlate(EventRSVP)
+    )
+
+    def listed(kind: AudienceEntryKind) -> Any:
+        return (
+            exists()
+            .where(
+                entries.event_id == EventRSVP.event_id,
+                entries.kind == kind.value,
+                entries.user_id == member,
+            )
+            .correlate(EventRSVP)
+        )
+
+    by_position = (
+        exists()
+        .where(
+            entries.event_id == EventRSVP.event_id,
+            entries.kind == AudienceEntryKind.POSITION.value,
+            entries.position_id == user_positions.c.position_id,
+            user_positions.c.user_id == member,
+        )
+        .correlate(EventRSVP)
+    )
+    return or_(
+        open_or_hosted,
+        and_(
+            ~listed(AudienceEntryKind.MEMBER_REMOVED),
+            or_(by_position, listed(AudienceEntryKind.MEMBER_ADDED)),
+        ),
     )
 
 

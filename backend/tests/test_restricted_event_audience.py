@@ -3004,6 +3004,34 @@ class TestOnlyTheAudienceHoldsSeats:
         assert error is None
         assert rsvp.status == RSVPStatus.GOING
 
+    async def test_each_answer_is_checked_against_its_own_member(
+        self, db_session, department
+    ):
+        from app.models.event import EventRSVP, RSVPStatus
+
+        await db_session.execute(
+            text("UPDATE events SET max_attendees = 4 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+        # Trustee (by position), guest (added), outsider (not in it) and
+        # the recused trustee (removed): two of the four hold seats.
+        for who in ("trustee", "guest", "outsider", "recused"):
+            db_session.add(
+                EventRSVP(
+                    organization_id=department.org_id,
+                    event_id=department.restricted_id,
+                    user_id=department.people[who],
+                    status=RSVPStatus.GOING,
+                )
+            )
+        await db_session.flush()
+
+        stats = await EventService(db_session).get_event_stats(
+            uuid.UUID(department.restricted_id), department.org_id
+        )
+
+        assert stats.capacity_percentage == 50
+
     async def test_the_stats_count_only_audience_seats(self, db_session, department):
         await self._full_with_an_outsider(db_session, department)
         stats = await EventService(db_session).get_event_stats(
