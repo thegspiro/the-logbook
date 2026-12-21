@@ -37,6 +37,7 @@ services.
 | 7   | Secretary & Administrative Officer Guide                                | Secretaries, treasurers, admin staff   | 20–25 min   |
 | 21  | The Physicals Coordinator's Guide — Booking, Recording, Privacy         | Medical officers, physicals leads      | 17–20 min   |
 | 17  | The Treasurer's Guide — The Department's Money, Start to Finish         | Treasurers, spending approvers         | 26–31 min   |
+| 18  | The Historian's Guide — Keeping the Department's Story                  | Historians, clearance reviewers        | 24–29 min   |
 
 > **Script 21 is a series of 12 short episodes.** Episodes 1–2 are the job and who can
 > see results, 3–5 set it up, 6–10 are the work, 11 is the money and 12 is the routine.
@@ -59,6 +60,11 @@ services.
 > has its own 0:00 clock and stands alone: setup (1–4), the work that arrives during
 > the year (5–10), and reporting, QuickBooks, year end and the routine (11–14).
 > Script 7 no longer needs to stand in for the Treasurer.
+
+> **Script 18 is also a series of 14 short episodes.** Setup (1–2), people (3–6),
+> photos, papers, trucks, stations, events and the timeline (7–10), and writing,
+> publishing, the website and the routine (11–14). History is an optional module,
+> so every episode needs it switched on.
 
 ### Feature Deep Dives (Medium/Short-Form, focused on one subsystem)
 
