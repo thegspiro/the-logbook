@@ -35,6 +35,7 @@ def _event():
         organization_id="org-1",
         is_cancelled=False,
         is_draft=False,
+        is_restricted=False,
         custom_fields={},
         attendance_finalized_at=None,
         end_datetime=datetime.now(timezone.utc) + timedelta(days=1),

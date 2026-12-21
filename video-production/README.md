@@ -205,7 +205,7 @@ node video-production/lib/cards.cjs 07-secretary-09-weekly  # one guide's thumbn
 ```
 
 They land in `build/cards/thumbnails/<id>.png` and
-`build/cards/playlists/<n>-<name>.png`. `make-short.sh` renders a guide's
+`build/cards/playlists/<nn>-<name>.png` (the series number padded to two digits, the playlist name lower-cased with dashes). `make-short.sh` renders a guide's
 thumbnail as its last step, so a fresh render always has one.
 
 - **One playlist per series.** A guide's series is the number its id starts

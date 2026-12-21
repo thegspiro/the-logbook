@@ -171,6 +171,36 @@ Nothing blocks a restart, and existing requests are unchanged.
   cover decisions; a document approved with a split would then read as charged
   wholly to its grant line.
 
+### Restricted event audience and virtual events (2026-12-20)
+
+Nothing blocks a restart, and nothing an existing member could see is hidden
+by the upgrade.
+
+- **Migration `b44fd2e5aeb9`** adds `events.is_restricted` (default false),
+  `events.attendance_mode` (default `in_person`) and a nullable
+  `events.virtual_meeting_url`, and creates `event_audience_entries`, which
+  names the positions and the members added to or removed from a restricted
+  event. Every existing event reads as unrestricted and in person from the
+  server defaults, so there is no backfill. Each step is skipped when already
+  applied or when `create_all` has not built `events` yet.
+- **Downgrade** drops the table and the three columns. A restricted event then
+  shows to every member again, and every event's virtual link is lost. Before
+  rolling back past this revision, check which events are restricted and
+  whether their titles or details should be seen department-wide.
+
+### Screening visit charges (2026-12-18)
+
+Nothing blocks a restart.
+
+- **Migration `bb6823ce1398`** creates `screening_charges`, one row per
+  screening visit (unique on `screening_record_id`), holding the visit date,
+  the standard cost, an officer's override, the billing cadence and who paid
+  the clinic. The table starts empty. Visits recorded before the upgrade have
+  no charge row until their record is next saved; until then the cost
+  forecast prices them from the requirement, as before.
+- **Downgrade** drops the table, discarding every officer's cost override and
+  payer choice. The previous release reads neither, so it boots.
+
 ### RSVP dietary and accessibility answers are encrypted (2026-12-18)
 
 Migration `447f2eb8d66f` changes `event_rsvps.dietary_restrictions` and

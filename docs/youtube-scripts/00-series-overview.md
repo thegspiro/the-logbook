@@ -35,6 +35,7 @@ services.
 | 16  | Training Officer, Part 2 — Evaluating, Reporting & Running the Calendar | Training officers, compliance officers | 15–18 min   |
 | 6   | The Member Experience — Your Day-to-Day Guide                           | All members, firefighters, engineers   | 22–26 min   |
 | 7   | Secretary & Administrative Officer Guide                                | Secretaries, treasurers, admin staff   | 20–25 min   |
+| 17  | The Treasurer's Guide — The Department's Money, Start to Finish         | Treasurers, spending approvers         | 26–31 min   |
 
 > **Scripts 5 and 16 are one guide in two parts.** They were a single 26-minute
 > video; it was the longest thing in the series aimed at somebody with a job to do
@@ -47,6 +48,11 @@ services.
 > completions). Part 2 uses it (skills testing, compliance reporting, the training
 > calendar, and the weekly/monthly/quarterly routine). Publish them a week apart;
 > Part 1's close explicitly tells viewers to go and build before starting Part 2.
+
+> **Script 17 is a series of 14 short episodes, not one long video.** Each episode
+> has its own 0:00 clock and stands alone: setup (1–4), the work that arrives during
+> the year (5–10), and reporting, QuickBooks, year end and the routine (11–14).
+> Script 7 no longer needs to stand in for the Treasurer.
 
 ### Feature Deep Dives (Medium/Short-Form, focused on one subsystem)
 

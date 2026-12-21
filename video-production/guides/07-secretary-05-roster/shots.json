@@ -23,7 +23,7 @@
     },
     {
       "id": "roster",
-      "say": "Members, in the sidebar, is the roster itself, with counts by status. Filter by status: active, inactive, on leave, retired, or archived for members who have left. Search finds a name, a membership number, or an email address."
+      "say": "Members, in the sidebar, is the roster itself, with counts by status. It opens on current members, and Total Members counts only them. Filter by status: active, inactive or on leave. Members who have left are under Dropped, Retired and Archived, and the Former tile counts the dropped and retired. Search finds a name, a membership number, or an email address."
     },
     {
       "id": "add",
