@@ -936,8 +936,9 @@ class GrantCoverApproval(Base):
 
     Its own table, not a step of ApprovalStepRecord: that model's step_id and
     chain_id are assumed present throughout the approval code, and a cover
-    approval belongs to no chain. One per document; sending a document back
-    discards it and resubmitting makes a new one.
+    approval belongs to no chain. One per document, made at submit: the cover
+    is changed only while the document is a draft, a denial is final, and
+    cancelling the document marks a pending one cancelled.
     """
 
     __tablename__ = "grant_cover_approvals"

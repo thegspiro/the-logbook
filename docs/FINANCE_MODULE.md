@@ -1054,11 +1054,24 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   while pending is honoured) approves or denies it from **Approvals**, never the
   requester, even one who has since come to hold that position. A user who may
   override approvals (`approvals.admin` and `finance.approve`) can act with a
-  reason; a missing reason is a 400. **A denial denies the document.**
+  reason; a missing reason is a 400 whose `detail` is
+  `{"error_type": "cover_reason_required", "message": …}`, so the page asks
+  for a reason only then and shows any other 400 (a closed year, a grant line
+  no longer chargeable) as it stands. The cover routes take `finance.request`
+  or `finance.approve`. **A denial denies the document.**
   `manual_approve` refuses while a cover approval is pending. The Approvals
   route now opens on `finance.approve` **or** `finance.request`, because a
   line's owner may hold only the request permission; the page shows each user
-  only the rows they may act on.
+  only the rows they may act on, and an empty state when there are none. Each
+  pending cover shows the request's title, number, requester and its own
+  amount (never the split, which would tell the owner what the grant has
+  left), and the owner counts as one of the document's approvers
+  (`reviews_entity`), so they can open its detail page with the grant figures
+  still withheld.
+- **On the detail page.** Purchase and check request details carry
+  `coverBudgetName` and `coverApproval` (status, and the reason on a denial),
+  which are not figures and are not redacted, so the requester sees what the
+  request waits on.
 - **The split at final approval.** With the grant line locked, `grant_portion =
 min(amount, available)` and `cover_portion = amount - grant_portion`, stored
   on the document. The grant line reserves the first and the cover line
@@ -1071,9 +1084,11 @@ min(amount, available)` and `cover_portion = amount - grant_portion`, stored
   to the grant line, which warns (GF-7). Paid less than the grant portion, the
   cover line's encumbrance is fully released and nothing is spent on it.
 - **Cancel, void, deny.** Each reverses exactly what was done, from the stored
-  portions; both return to their pre-approval values. A document sent back to
-  draft discards its cover approval and makes a new one on resubmit, so the
-  requester can change or drop the cover account.
+  portions; both return to their pre-approval values. Cancelling a document
+  whose cover is still pending marks the cover approval `cancelled`. The cover
+  account is changed or dropped while the document is a draft; Finance has no
+  send-back-to-draft, and a denial is final, so a submitted document keeps the
+  cover it was submitted with.
 - **Exports, QuickBooks and reports.** A split document is two lines: the grant
   line's accounts for `grant_portion` and the cover line's for the rest. A
   covered check stores the account pairs it was exported with

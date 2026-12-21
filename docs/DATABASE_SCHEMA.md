@@ -5653,7 +5653,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **GrantCoverApproval** · `app/models/finance.py`
 
-> The owner's decision on using a department line to cover a grant overrun. Its own table, not a step of ApprovalStepRecord: that model's step_id and chain_id are assumed present throughout the approval code, and a cover approval belongs to no chain. One per document; sending a document back discards it and resubmitting makes a new one.
+> The owner's decision on using a department line to cover a grant overrun. Its own table, not a step of ApprovalStepRecord: that model's step_id and chain_id are assumed present throughout the approval code, and a cover approval belongs to no chain. One per document, made at submit: the cover is changed only while the document is a draft, a denial is final, and cancelling the document marks a pending one cancelled.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|

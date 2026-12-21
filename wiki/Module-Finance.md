@@ -298,9 +298,14 @@ of department budget lines. The picker lists only lines that have an owner and
 that you do not own yourself.
 
 - **The owner approves first.** The line's owner sees the cover under
-  **Approvals** and approves or denies it. Your request goes on to its normal
-  approvers only after that. A denial denies the request. Someone allowed to
-  override can approve with a written reason.
+  **Approvals**, with the request's title, number, requester and amount, and
+  can open the request itself before approving or denying it. Your request goes
+  on to its normal approvers only after that. A denial denies the request, and
+  the request's page shows the owner's reason. Someone allowed to override can
+  approve with a written reason.
+- **Change or drop the cover while the request is a draft.** Once submitted it
+  keeps the cover it was submitted with; cancelling the request closes a cover
+  still waiting on the owner.
 - **The split is fixed at final approval.** The grant line takes what it still
   has left and the cover line takes the rest. Payment fills the grant portion
   first.
