@@ -621,6 +621,8 @@ stuck on an old version, **My Account → App** is the place to go. It shows:
   not, it says **"This device is running the version your server has."** That
   is useful too: it rules the device out. It does not look for new releases of
   The Logbook. Those reach your server only when whoever runs it updates it.
+  If the device has already failed to install the newer version, it says so
+  and points you to **Force refresh** instead _(2026-12-21)_.
 - **Force refresh.** The last resort. It deletes every stored copy of the app on
   this device, then reloads it fresh. You confirm first, in a
   **"Force refresh this device?"** dialog.
