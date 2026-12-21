@@ -503,6 +503,8 @@ const CheckRequestDetailPage: React.FC = () => {
         approvalStepCount={cr.approvalSteps.length}
         awaitingSecondApproval={cr.awaitingSecondApproval}
         firstApprovedBy={cr.firstApprovedBy}
+        coverPending={cr.coverApproval?.status === 'pending'}
+        coverBudgetName={cr.coverBudgetName}
         requesterId={cr.requestedBy}
         onDecided={() => void fetchCheckRequest(cr.id)}
       />
