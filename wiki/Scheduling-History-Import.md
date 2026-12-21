@@ -241,7 +241,11 @@ this import_.
   changed in Settings after the file was uploaded, the tab says so and offers
   **Re-read in** _the new zone_. The draft can't be committed until it is
   re-read, because every time would otherwise land in the old zone. Check the
-  times after re-reading; your review decisions are kept.
+  times after re-reading. Member, unit and position decisions and row edits
+  are kept; answers to probable matches with shifts already on the schedule
+  are cleared and asked again, because the new times can pair a row with a
+  different shift. The Issues tab lists the zone change too, and its
+  **Resolve** opens this tab.
 - **Columns:** which column of your file feeds each field. Pick
   _Not in this file_ for anything the file doesn't have, then click **Save
   columns**. Re-mapping keeps any per-row edits you've made.

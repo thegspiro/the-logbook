@@ -260,6 +260,26 @@ describe('ShiftHistoryImportReviewPage', () => {
     expect(screen.getByText('Dana Former')).toBeInTheDocument();
   });
 
+  it('sends a draft from before a time zone correction to the Columns tab', async () => {
+    const message = "This file was read in America/New_York, but the department's time zone is now America/Chicago.";
+    mockGet.mockResolvedValue({
+      ...draft({
+        can_commit: false,
+        blocking_issue_count: 1,
+        issues: [{ code: 'timezone_changed', message, blocking: true, row_ids: [] }],
+      }),
+      department_timezone: 'America/Chicago',
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText(message);
+    expect(screen.getByRole('button', { name: 'Commit import' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Resolve' }));
+
+    expect(screen.getByRole('tab', { name: /Columns & time zone/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Re-read in America/Chicago' })).toBeInTheDocument();
+  });
+
   it('saves a decision to create a former member', async () => {
     const user = userEvent.setup();
     renderPage();

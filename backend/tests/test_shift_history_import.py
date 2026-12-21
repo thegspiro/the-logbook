@@ -413,6 +413,89 @@ class TestDepartmentZoneChange:
         start = start if start.tzinfo else start.replace(tzinfo=timezone.utc)
         assert start == datetime(2025, 3, 1, 13, 0, tzinfo=timezone.utc)
 
+    async def test_the_analysis_blocks_a_draft_in_the_old_zone(self, db_session, world):
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,4,,")
+        )
+        import_id = draft.id
+        await self._move_department(db_session, world, "America/Chicago")
+        draft = await service.get_draft(world.org_id, import_id)
+        analysis = (await service.detail(draft))["analysis"]
+        assert analysis["can_commit"] is False
+        stale = [i for i in analysis["issues"] if i["code"] == "timezone_changed"]
+        assert len(stale) == 1
+        assert stale[0]["blocking"] is True
+        assert "America/Chicago" in stale[0]["message"]
+
+        await service.update_settings(draft, timezone_name="America/Chicago")
+        analysis = (await service.detail(draft))["analysis"]
+        assert analysis["can_commit"] is True
+        assert not [i for i in analysis["issues"] if i["code"] == "timezone_changed"]
+
+    async def test_an_approval_does_not_follow_the_row_to_another_shift(
+        self, db_session, world
+    ):
+        """The answer to a probable match is keyed by the row; re-reading the
+        file in another zone can pair that row with a different shift, which
+        the officer never saw."""
+
+        def scheduled(hour: int) -> Shift:
+            return Shift(
+                id=_uid(),
+                organization_id=world.org_id,
+                shift_date=date(2025, 3, 1),
+                start_time=datetime(2025, 3, 1, hour, 30, tzinfo=timezone.utc),
+                end_time=datetime(2025, 3, 2, hour, 30, tzinfo=timezone.utc),
+                apparatus_id=world.a106e,
+                is_finalized=True,
+            )
+
+        # 07:00 reads as 12:00 UTC in New York and 15:00 UTC in Los Angeles.
+        new_york_shift, los_angeles_shift = scheduled(12), scheduled(15)
+        db_session.add_all([new_york_shift, los_angeles_shift])
+        await db_session.flush()
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,2,,")
+        )
+        import_id = draft.id
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_shift_id == new_york_shift.id
+        await service.update_mappings(
+            draft, existing_shifts={analysis.shifts[0].key: "accept"}
+        )
+
+        await self._move_department(db_session, world, "America/Los_Angeles")
+        draft = await service.get_draft(world.org_id, import_id)
+        await service.update_settings(draft, timezone_name="America/Los_Angeles")
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_shift_id == los_angeles_shift.id
+        assert analysis.shifts[0].existing_status == "pending"
+        assert not analysis.can_commit
+
+    async def test_resending_the_same_zone_keeps_the_approvals(self, db_session, world):
+        db_session.add(
+            Shift(
+                id=_uid(),
+                organization_id=world.org_id,
+                shift_date=date(2025, 3, 1),
+                start_time=datetime(2025, 3, 1, 12, 30, tzinfo=timezone.utc),
+                end_time=datetime(2025, 3, 2, 12, 30, tzinfo=timezone.utc),
+                apparatus_id=world.a106e,
+                is_finalized=True,
+            )
+        )
+        await db_session.flush()
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,2,,")
+        )
+        analysis, _ = await service.analyze(draft)
+        await service.update_mappings(
+            draft, existing_shifts={analysis.shifts[0].key: "accept"}
+        )
+        await service.update_settings(draft, timezone_name="America/New_York")
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_status == "accepted"
+
 
 class TestCommit:
     async def _committed(self, db_session, world, rows: List[str], **mappings):

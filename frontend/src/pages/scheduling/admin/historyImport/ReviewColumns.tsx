@@ -67,7 +67,8 @@ const ReviewColumns: React.FC<ReviewColumnsProps> = ({ detail, busy, onSettings 
           <div className="alert-warning split-row mt-3 gap-3 rounded-lg p-3 text-sm sm:items-center">
             <p>
               This file was read in {zoneLabel(detail.import.timezone)}, but the department's time zone is now{' '}
-              {zoneLabel(departmentZone)}. Re-read it in that zone and check the times before committing.
+              {zoneLabel(departmentZone)}. Re-read it in that zone and check the times before committing. Matches to
+              shifts already on the schedule are asked again, since the times move.
             </p>
             <button
               type="button"

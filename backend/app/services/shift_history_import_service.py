@@ -294,9 +294,15 @@ class ShiftHistoryImportService:
         column_mapping: Optional[Mapping[str, Optional[str]]] = None,
     ) -> None:
         if timezone_name is not None:
-            draft.timezone = await self._file_timezone(
-                draft.organization_id, timezone_name
-            )
+            zone = await self._file_timezone(draft.organization_id, timezone_name)
+            if zone != draft.timezone:
+                # An answer to a probable match is keyed by the row, and the
+                # candidate is chosen again on every analysis. Read in another
+                # zone, the row can pair with a different scheduled shift, and
+                # the old "add them to it" would be applied to a shift the
+                # officer never saw. Every match is asked again.
+                draft.existing_shift_decisions = {}
+            draft.timezone = zone
         if column_mapping is not None:
             draft.column_mapping = await self.validated_column_mapping(
                 draft.organization_id, draft.headers or [], column_mapping
@@ -595,26 +601,39 @@ class ShiftHistoryImportService:
     # Analysis
     # ------------------------------------------------------------------
 
-    async def _refuse_a_stale_zone(self, draft: ShiftHistoryImport) -> None:
-        """Refuse a draft read in a zone the department no longer has.
+    @staticmethod
+    def _stale_zone_message(
+        draft: ShiftHistoryImport, org: Optional[Organization]
+    ) -> Optional[str]:
+        """Why a draft read in a zone the department no longer has cannot be
+        committed, or None when it can.
 
         A draft keeps the zone it was uploaded in. If the department's zone
         was corrected since, committing would write every time in the old
         one. Re-reading the draft in the current zone (update_settings)
         clears this. A batch from the historical import follows its parent
         import's zone and is left to that workflow.
+
+        Shared by the analysis, so the review page shows the draft as not
+        ready, and by commit, which refuses it either way.
         """
         if draft.historical_import_id:
-            return
-        department = scheduling_timezone(
-            await self._organization(draft.organization_id)
-        ).key
-        if draft.timezone != department:
-            raise ImportNotReady(
-                f"This file was read in {draft.timezone}, but the department's "
-                f"time zone is now {department}. Re-read it in {department} "
-                "and check the times before committing."
-            )
+            return None
+        department = scheduling_timezone(org).key
+        if draft.timezone == department:
+            return None
+        return (
+            f"This file was read in {draft.timezone}, but the department's "
+            f"time zone is now {department}. Re-read it in {department} "
+            "and check the times before committing."
+        )
+
+    async def _refuse_a_stale_zone(self, draft: ShiftHistoryImport) -> None:
+        message = self._stale_zone_message(
+            draft, await self._organization(draft.organization_id)
+        )
+        if message:
+            raise ImportNotReady(message)
 
     async def _file_timezone(
         self, organization_id: str, timezone_name: Optional[str]
@@ -865,7 +884,13 @@ class ShiftHistoryImportService:
                 org_id, [u.id for u in own_units], span
             )
             context.existing_external = await self._existing_external(org_id, span)
-        return engine.analyze(parsed, context), stored_rows
+        analysis = engine.analyze(parsed, context)
+        stale = self._stale_zone_message(draft, org)
+        if stale:
+            analysis.issues.insert(
+                0, engine.Issue(code="timezone_changed", message=stale, blocking=True)
+            )
+        return analysis, stored_rows
 
     async def _imported_source_ids(
         self, organization_id: str, source_system: str, ids: List[str]
