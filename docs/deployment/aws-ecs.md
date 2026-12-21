@@ -61,7 +61,9 @@ npm ci
 cd infrastructure/aws
 
 # Once per account and Region: creates the bucket and roles CDK deploys with.
-npx cdk bootstrap
+# Naming the account and Region means CDK does not need to run the app
+# (which needs the deploy's own values) to find out where to bootstrap.
+npx cdk bootstrap aws://123456789012/us-east-1   # your account ID and Region
 
 # With Route 53 hosting the domain's zone:
 npm run deploy -- \
