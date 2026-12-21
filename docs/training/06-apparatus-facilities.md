@@ -282,8 +282,10 @@ page.
 - The vehicle page says when the problem was found.
 - **Only a passing check clears it.** Logging the repair does not.
 - If you can view equipment check results, the page has a **See what was
-  found →** link. It opens the failures in **Check Reports**, from the date of
-  the problem.
+  found →** link. It opens the failures in **Check Reports** over a range that
+  takes in the day of the problem: the usual last 30 days, or from that day if
+  it is older. The list shows every vehicle's failures in that range, not only
+  this one's _(2026-12-21)_.
 
 **Putting a shift on a rig.** **Create Shift** and the shift panel's apparatus
 picker list every vehicle in the Apparatus module. A shift template that names
