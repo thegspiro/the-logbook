@@ -741,7 +741,7 @@ const ItemTable: React.FC<ItemTableProps> = ({
                         <th
                           scope="rowgroup"
                           colSpan={20}
-                          className="border-theme-surface-border border-y px-3 py-2 text-left"
+                          className="rwd-table-lead border-theme-surface-border border-y px-3 py-2 text-left"
                         >
                           <button
                             type="button"
