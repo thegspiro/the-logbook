@@ -37,7 +37,7 @@
 | 5       | Community Outreach: Put It on the Calendar                  | 1:35   |
 | 6       | Community Outreach: Find Your Volunteers                    | 1:30   |
 | 7       | Community Outreach: Plan an Open House                      | 1:40   |
-| 8       | Community Outreach: Take the Engine Along                   | 1:25   |
+| 8       | Community Outreach: Take the Engine Along                   | 1:35   |
 | 9       | Community Outreach: Log Community Risk Reduction            | 1:40   |
 | 10      | Community Outreach: Close It Out                            | 1:25   |
 | 11      | Community Outreach: Hear Back                               | 1:15   |
@@ -347,7 +347,7 @@ set up by an administrator.]**
 
 ---
 
-## EPISODE 8: Community Outreach: Take the Engine Along (0:00 – 1:25)
+## EPISODE 8: Community Outreach: Take the Engine Along (0:00 – 1:35)
 
 ### HOOK (0:00 – 0:10)
 
@@ -355,7 +355,7 @@ set up by an administrator.]**
 
 > "Let's be honest. They didn't come to see you. They came to see the truck. So let's make sure somebody's there to drive it."
 
-### MAKE A TEMPLATE (0:10 – 0:45)
+### MAKE A TEMPLATE (0:10 – 0:55)
 
 **[SCREEN: Community Outreach → Apparatus Events → Templates → New template. Fill in the name, the apparatus and the seats.]**
 
@@ -365,11 +365,11 @@ set up by an administrator.]**
 
 > "For the driver's seat, you can have The Logbook check that the person is cleared to drive that vehicle. Enforce stops them signing up if they aren't. Warn only lets them, and tells you."
 
-> "And pick an hours category. If you leave it blank, your crew's time isn't credited, and they'll mention it."
+> "Then check the hours category. Leave it alone, and the crew's time goes wherever that type of event normally goes. Pick one here, and it's used for the crew instead. If neither is set, nobody gets their hours, and they'll mention it."
 
-**[CALLOUT: "No category, no credited hours"]**
+**[CALLOUT: "Blank = the event type's usual hours category"]**
 
-### SCHEDULE THE NIGHTS (0:45 – 1:10)
+### SCHEDULE THE NIGHTS (0:55 – 1:20)
 
 **[SCREEN: Schedule nights. Use Every week to add the run of dates. Tap Create nights.]**
 
@@ -379,7 +379,7 @@ set up by an administrator.]**
 
 > "Email members asks everybody about the whole run in one message. Closer to the day, Message crew reaches just the people going. One small thing: this isn't a shift, so it won't count as one."
 
-### ADD A CREW TO A VISIT (1:10 – 1:25)
+### ADD A CREW TO A VISIT (1:20 – 1:35)
 
 **[SCREEN: A scheduled school visit → Apparatus Crew → Add apparatus crew.]**
 
