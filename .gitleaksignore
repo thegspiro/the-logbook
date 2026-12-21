@@ -29,3 +29,8 @@ c9cc55b140d960cc583dcc1c6e699e2397410814:frontend/src/e2e/elections-journey.spec
 # short asserts in a mocked adopt request; flagged only because the property
 # is named `key`. Not a credential; reviewed 2026-12-19.
 0989a5ddf077026390ceeceabe62581febf42554:video-production/shorts/8cj-required-for-duty/capture.spec.ts:generic-api-key:334
+
+# A made-up application-form link token, shown in the mocked reminder email of
+# the applicant-reminders video short; the link is on the .invalid decoy
+# origin. Not a credential; reviewed 2026-12-21.
+281c9e6e7937014035564c696a70f2b6d7653cbb:video-production/shorts/8go-applicant-reminders/capture.spec.ts:generic-api-key:80
