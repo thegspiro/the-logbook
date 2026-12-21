@@ -779,6 +779,55 @@ class TestTheForecastReadsTheCharge:
             ("Not linked to a requirement", "monthly")
         ]
 
+    async def test_a_requirement_row_names_the_cadence_its_visits_are_billed_by(
+        self, db_session
+    ):
+        # A visit held under monthly terms keeps them after the requirement
+        # moves to per-visit billing, so it is a row of its own: one row per
+        # requirement saying "per visit" would contradict the month its bill
+        # is placed in.
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        other = await _member(db_session, org)
+        requirement = await _requirement(
+            db_session, org, billing_cadence=ScreeningBillingCadence.MONTHLY
+        )
+        service = MedicalScreeningService(db_session)
+        await service.create_record(
+            org,
+            _create(
+                member,
+                requirement,
+                status="passed",
+                completed_date=_today(),
+                expiration_date=_today() + timedelta(days=366),
+            ),
+        )
+        requirement.billing_cadence = ScreeningBillingCadence.PER_VISIT
+        await db_session.flush()
+        await _record(
+            db_session,
+            org,
+            requirement,
+            user_id=other,
+            status=ScreeningStatus.SCHEDULED,
+            scheduled_date=_today() + timedelta(days=10),
+        )
+        year = await _year(db_session, org, _today(), days=200)
+
+        report = await screening_cost_forecast(db_session, org, year.id)
+
+        assert sorted(
+            (r["billing_cadence"], r["visits"], r["amount"])
+            for r in report["requirements"]
+        ) == [
+            ("monthly", 1, Decimal("150.00")),
+            ("per_visit", 1, Decimal("150.00")),
+        ]
+        assert {r["requirement_id"] for r in report["requirements"]} == {
+            str(requirement.id)
+        }
+
     async def test_a_booking_is_still_priced_from_its_requirement(self, db_session):
         org = await _org(db_session)
         member = await _member(db_session, org)
