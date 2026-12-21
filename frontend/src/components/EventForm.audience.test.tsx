@@ -45,6 +45,8 @@ const POSITIONS = [
 const MEMBERS = [
   { id: 'm-ada', first_name: 'Ada', last_name: 'Lane', username: 'ada', status: 'active' },
   { id: 'm-bo', first_name: 'Bo', last_name: 'Reyes', username: 'bo', status: 'active' },
+  { id: 'm-cy', first_name: 'Cy', last_name: 'Moss', username: 'cy', status: 'leave' },
+  { id: 'm-dee', first_name: 'Dee', last_name: 'Park', username: 'dee', status: 'retired' },
 ] as unknown as User[];
 
 const submitted = (onSubmit: ReturnType<typeof vi.fn>): EventCreate => onSubmit.mock.calls[0]?.[0] as EventCreate;
@@ -130,6 +132,16 @@ describe('EventForm audience and attendance mode', () => {
       expect(await screen.findByRole('heading', { name: /volunteer sign-up/i })).toBeInTheDocument();
       await user.click(screen.getByLabelText(/only invited members/i));
       expect(screen.queryByRole('heading', { name: /volunteer sign-up/i })).not.toBeInTheDocument();
+    });
+
+    it('offers any current member, one on leave included, but not one who has left', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventForm onSubmit={onSubmit} onCancel={onCancel} />);
+      await user.click(screen.getByLabelText(/only invited members/i));
+
+      const leaveOut = await screen.findByLabelText('Leave out');
+      expect(await within(leaveOut).findByRole('option', { name: 'Cy Moss' })).toBeInTheDocument();
+      expect(within(leaveOut).queryByRole('option', { name: 'Dee Park' })).not.toBeInTheDocument();
     });
 
     it('says when no one is invited', async () => {

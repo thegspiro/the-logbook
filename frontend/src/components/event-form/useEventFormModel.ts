@@ -23,7 +23,7 @@ import type {
 } from '../../types/event';
 import { eventRequestService, eventService, locationsService } from '../../services/api';
 import { configuredRoleNeeds, sheetPayload } from '../../utils/outreachRoles';
-import { EventType as EventTypeEnum } from '../../constants/enums';
+import { EventType as EventTypeEnum, isCurrentMember } from '../../constants/enums';
 import type { Location } from '../../services/api';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { useTimezone } from '../../hooks/useTimezone';
@@ -324,7 +324,7 @@ export const useEventFormModel = ({
   // Loaded once the event is first restricted, and only for whoever may change it.
   const audienceShown = canChangeAudience && Boolean(formData.is_restricted);
   const audiencePositions = useAudiencePositions(audienceShown);
-  const audienceMembers = useOrganizerOptions(audienceShown);
+  const audienceMembers = useOrganizerOptions(audienceShown, isCurrentMember);
   const isVirtual = formData.attendance_mode === 'virtual';
   const offersMeetingLink = formData.attendance_mode === 'virtual' || formData.attendance_mode === 'hybrid';
   const seriesSkipsStaffing = Boolean(isRecurring && onSubmitRecurring);
