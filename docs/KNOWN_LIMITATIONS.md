@@ -13727,6 +13727,19 @@ open reorders reduce the shortfall.
 
 ✅ **Owner decision 2026-12-16: match the screens: the Maintenance page's 90-day window with no double count, and value from lots or quantity as each item is stocked, medical stock by permission.** Recorded, not yet built.
 
+**Partially built (security review INV-11 pass 22, 2026-12-21):** PR #5416
+changed `get_inventory_summary`'s `total_items`/`total_value` to read
+`ready_on_hand`'s lot-aware stock instead of the raw `quantity` column —
+the "value from lots or quantity as each item is stocked" third of the
+decision above. The other two thirds are still open and unchanged by that
+PR: `total_items`/`total_value` still include medical stock regardless of
+`inventory.view_medical` (`get_inventory_summary`'s one caller,
+`inventory.py:3198`, passes no `exclude_item_types`), and
+`maintenance_due_count` still adds `maintenance_due_count +
+items_in_maintenance` with no deduplication
+(`inventory_service.py:6148`). Neither is a regression — both read the
+same way before PR #5416 landed.
+
 ### INV2-30 — The maintenance lists show medical items to `inventory.view`
 
 `/maintenance/due` and `/maintenance/never-inspected` return medical items,
