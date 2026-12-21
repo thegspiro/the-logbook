@@ -32,8 +32,8 @@ mcp==2.3.0
 # opentelemetry-sdk pins opentelemetry-api and opentelemetry-semantic-
 # conventions to its own exact version (its own install_requires), so all
 # three must move in lockstep or pip's resolver rejects the set outright.
-opentelemetry-api==1.46.1
-opentelemetry-sdk==1.46.1
+opentelemetry-api==1.46.2
+opentelemetry-sdk==1.46.2
 opentelemetry-semantic-conventions==0.67b2
 
 # ============================================
