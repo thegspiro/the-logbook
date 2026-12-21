@@ -56,9 +56,12 @@ from app.models.user import User
 from app.services.expense_substantiation import incurred_day
 from app.services.finance_service import (
     charge_parts,
+    claim_cover_paid_sql,
     cover_paid_sql,
+    covered_claims,
     dues_overdue_clause,
     paid_amount,
+    report_line_parts,
     waived_portion,
 )
 from app.services.functional_expenses import FunctionalClassifier
@@ -388,6 +391,50 @@ class FinanceReportService:
                 .group_by(ExpenseLineItem.budget_id)
             )
         )
+        # A report claiming back a covered purchase spends the cover line's
+        # part of its claim there; its lines name only the grant line.
+        claimed = (
+            select(
+                PurchaseRequest.cover_budget_id.label("budget_id"),
+                claim_cover_paid_sql().label("amount"),
+            )
+            .select_from(ExpenseReport)
+            .join(
+                PurchaseRequest,
+                and_(
+                    PurchaseRequest.id == ExpenseReport.purchase_request_id,
+                    PurchaseRequest.organization_id == org_id,
+                ),
+            )
+            .where(
+                ExpenseReport.organization_id == org_id,
+                PurchaseRequest.cover_budget_id.in_(budget_ids),
+                PurchaseRequest.cover_portion.is_not(None),
+            )
+        )
+        for window in (
+            [
+                ExpenseReport.status == ExpenseReportStatus.PAID,
+                ExpenseReport.paid_at < through,
+            ],
+            [
+                exists().where(
+                    CheckRequest.organization_id == org_id,
+                    CheckRequest.expense_report_id == ExpenseReport.id,
+                    CheckRequest.status == CheckRequestStatus.VOIDED,
+                    CheckRequest.check_date < through,
+                    CheckRequest.voided_at >= through,
+                )
+            ],
+        ):
+            per_report = claimed.where(*window).subquery()
+            add(
+                await self._sum_by_line(
+                    select(
+                        per_report.c.budget_id, func.sum(per_report.c.amount)
+                    ).group_by(per_report.c.budget_id)
+                )
+            )
         # A report paid by a reimbursement check since voided was spent from
         # the check's date until the void, as the check itself would have been.
         add(
@@ -996,6 +1043,7 @@ class FinanceReportService:
             org_id, [cr.expense_report_id for cr in reimbursement_checks]
         )
         reimbursed_items = await self._line_items(list(reimbursed))
+        reimbursed_claims = await covered_claims(self.db, org_id, reimbursed)
         for cr in reimbursement_checks:
             if (cr.expense_report_id or "") not in reimbursed:
                 continue
@@ -1013,21 +1061,20 @@ class FinanceReportService:
                 sign -= 1
             if not sign:
                 continue
-            for item in reimbursed_items.get(cr.expense_report_id or "", []):
+            # A claim on a covered purchase counts as the purchase's two parts.
+            for item, budget_id, grant_line_id, part in report_line_parts(
+                reimbursed_items.get(cr.expense_report_id or "", []),
+                reimbursed_claims.get(cr.expense_report_id or ""),
+            ):
                 add(
                     item.functional_class,
-                    item.budget_id,
-                    item.grant_budget_item_id,
-                    sign * _money(item.amount),
+                    budget_id,
+                    grant_line_id,
+                    sign * _money(part),
                 )
 
-        lines = await self.db.execute(
-            select(
-                ExpenseLineItem.functional_class,
-                ExpenseLineItem.budget_id,
-                ExpenseLineItem.grant_budget_item_id,
-                ExpenseLineItem.amount,
-            )
+        paid_lines = await self.db.execute(
+            select(ExpenseLineItem)
             .join(ExpenseReport, ExpenseReport.id == ExpenseLineItem.expense_report_id)
             .where(
                 ExpenseReport.organization_id == org_id,
@@ -1037,8 +1084,15 @@ class FinanceReportService:
                 ~_paid_by_check(org_id),
             )
         )
-        for override, budget_id, grant_line_id, amount in lines.all():
-            add(override, budget_id, grant_line_id, amount)
+        by_report: dict[str, list[ExpenseLineItem]] = {}
+        for item in paid_lines.scalars():
+            by_report.setdefault(item.expense_report_id, []).append(item)
+        claims = await covered_claims(self.db, org_id, by_report)
+        for report_id, report_items in by_report.items():
+            for item, budget_id, grant_line_id, part in report_line_parts(
+                report_items, claims.get(report_id)
+            ):
+                add(item.functional_class, budget_id, grant_line_id, part)
 
         classes: list[dict[str, Any]] = []
         for fc_value in [fc.value for fc in FunctionalClass] + [None]:

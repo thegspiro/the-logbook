@@ -20,6 +20,7 @@ from app.core.config import settings
 from app.models.finance import (
     Budget,
     BudgetCategory,
+    CheckRequest,
     CheckRequestStatus,
     ExpenseReportStatus,
     ExportMapping,
@@ -485,3 +486,129 @@ class TestReports:
         by_class = {c["functional_class"]: c["total"] for c in report["classes"]}
         assert by_class["fundraising"] == D("400.00")
         assert by_class["program"] == D("600.00")
+
+
+async def _paid_claim(db, env, money):
+    """A report claiming back the covered request in full, paid in March."""
+    pr = await money_pr._approved(db, env, money)
+    service = FinanceService(db)
+    report = await service.create_reimbursement_report(
+        pr.id, env["org_id"], env["member"].id, requester_scope=None
+    )
+    report.status = ExpenseReportStatus.APPROVED
+    await db.flush()
+    await service.mark_expense_paid(
+        report.id, env["org_id"], "check", acted_by=env["treasurer"].id
+    )
+    report.paid_at = PAID
+    await db.flush()
+    return pr, report
+
+
+@pytest.mark.integration
+class TestAClaimOnACoveredRequestInTheLedgers:
+    """The report names only the grant line; every ledger divides its claim
+    by the request's portions, as paying it did."""
+
+    async def test_budget_vs_actual_puts_the_cover_part_on_the_cover_line(
+        self, db_session, env, money, accounts
+    ):
+        await _paid_claim(db_session, env, money)
+
+        report = await FinanceReportService(db_session).budget_vs_actual(
+            env["org_id"], env["year"], date(2026, 3, 31)
+        )
+
+        by_id = {row["budget_id"]: row for row in report["rows"]}
+        assert by_id[env["owned"]]["spent"] == D("600.00")
+
+    async def test_the_cover_lines_transactions_list_the_claims_cover_part(
+        self, db_session, env, money, accounts
+    ):
+        _, report = await _paid_claim(db_session, env, money)
+
+        listed = await FinanceService(db_session).list_budget_transactions(
+            env["owned"], env["org_id"], 50, 0
+        )
+
+        assert [
+            (i["entity_id"], i["amount"], i["effect"]) for i in listed["items"]
+        ] == [(report.id, D("600"), "spent")]
+
+    async def test_functional_expenses_divide_the_claim(
+        self, db_session, env, money, accounts
+    ):
+        accounts["grant"].functional_class = FunctionalClass.FUNDRAISING
+        accounts["category"].functional_class = FunctionalClass.PROGRAM
+        await db_session.flush()
+        await _paid_claim(db_session, env, money)
+
+        report = await FinanceReportService(db_session).functional_expenses(
+            env["org_id"], date(2026, 3, 1), date(2026, 3, 31)
+        )
+
+        by_class = {c["functional_class"]: c["total"] for c in report["classes"]}
+        assert by_class["fundraising"] == D("400.00")
+        assert by_class["program"] == D("600.00")
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("_qbo_accounts")
+class TestAClaimOnACoveredRequestInQuickBooksOnline:
+    async def test_the_claims_one_line_posts_as_the_two_parts(
+        self, db_session, env, money, accounts
+    ):
+        accounts["grant"].qb_offset_account_name = "Operating Checking"
+        _, report = await _paid_claim(db_session, env, money)
+        await _connect(db_session, env["org_id"])
+        intuit = FakeIntuit()
+
+        counts = await _run(db_session, env["org_id"], intuit)
+
+        assert counts["posted"] >= 1, counts
+        lines = _bodies(intuit)[report.report_number]["Line"]
+        assert [
+            (
+                line["AccountBasedExpenseLineDetail"]["AccountRef"]["value"],
+                Decimal(str(line["Amount"])),
+            )
+            for line in lines
+        ] == [("70", D("400")), ("71", D("600"))]
+
+
+@pytest.mark.integration
+class TestAClaimOnACoveredRequestInTheCsvExport:
+    async def test_a_reimbursement_check_posts_the_claim_as_its_two_parts(
+        self, db_session, env, money, accounts
+    ):
+        pr = await money_pr._approved(db_session, env, money)
+        service = FinanceService(db_session)
+        report = await service.create_reimbursement_report(
+            pr.id, env["org_id"], env["member"].id, requester_scope=None
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db_session.flush()
+        check = CheckRequest(
+            organization_id=env["org_id"],
+            fiscal_year_id=env["year"],
+            request_number="CK-CLAIM",
+            requested_by=env["member"].id,
+            payee_name="Member",
+            amount=D("1000"),
+            expense_report_id=report.id,
+            status=CheckRequestStatus.APPROVED,
+        )
+        db_session.add(check)
+        await db_session.flush()
+        await service.issue_check(
+            check.id, env["org_id"], "1001", acted_by=env["treasurer"].id
+        )
+        check.check_date = PAID
+        await db_session.flush()
+
+        rows = await _export(db_session, env["org_id"], env["treasurer"].id)
+
+        assert sorted(r[3:6] for r in _rows_for(rows, "CK-CLAIM") if r[4]) == [
+            ["Gear Expense", "600.00", ""],
+            ["Grant Equipment", "400.00", ""],
+        ]

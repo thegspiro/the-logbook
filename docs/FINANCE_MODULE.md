@@ -1095,7 +1095,14 @@ min(amount, available)` and `cover_portion = amount - grant_portion`, stored
   (`check_requests.qb_export_parts`) so a void reverses those. The
   budget-vs-actual report and the budget transaction list count the cover part
   against the cover line. A reimbursement report claiming a split purchase
-  settles against the stored portions and does not repeat the cover account.
+  settles against the stored portions and does not repeat the cover account:
+  its one copied line names the grant line, so the claimant never reads the
+  split and cannot edit a cover share. Paying it divides the report's lines on
+  that grant line by the payment rule — the grant up to `grant_portion`, then
+  the cover up to `cover_portion`, any excess to the grant — in line id order
+  (`ClaimSplitter` in `finance_service.py`), and the CSV export, QuickBooks
+  Online, functional expenses, budget-vs-actual and the cover line's
+  transaction list divide it the same way.
 - **Figure-free warning.** A viewer holding none of `fundraising.view`,
   `finance.view`, `finance.approve` or `finance.manage` reads _"This request is
   more than its grant line has left."_ and no split; everyone else keeps the

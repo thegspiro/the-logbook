@@ -33,7 +33,7 @@ from app.models.grant import (
     GrantBudgetItem,
     GrantExpenditure,
 )
-from app.schemas.finance import PurchaseRequestResponse
+from app.schemas.finance import ExpenseReportResponse, PurchaseRequestResponse
 from app.services import grant_charges
 from app.services.finance_service import BudgetLimitExceededError, FinanceService
 from app.services.restricted_funds import KIND_EXPENSE
@@ -311,24 +311,54 @@ class TestAReportClaimingASplitPurchase:
         await db.flush()
         return pr, report
 
-    async def test_the_claim_copies_the_split_onto_its_lines(
+    async def test_the_claim_is_one_line_on_the_grant_line(
         self, db_session, env, money
     ):
+        # The report never repeats the cover account: settling it divides the
+        # line by the purchase's stored portions instead.
         _, report = await self._claimed(db_session, env, money)
-        charges = sorted(
+        assert [
             (item.grant_budget_item_id, item.budget_id, item.amount)
             for item in report.line_items
-            if item.grant_budget_item_id
-        ) + sorted(
-            (item.grant_budget_item_id, item.budget_id, item.amount)
-            for item in report.line_items
-            if item.budget_id
-        )
-        assert charges == [
-            (env["short_line"], None, D("400")),
-            (None, env["owned"], D("600")),
-        ]
+        ] == [(env["short_line"], None, D("1000"))]
         assert report.total_amount == D("1000")
+
+    async def test_a_request_only_claimant_sees_no_split_on_the_report(
+        self, db_session, env, money
+    ):
+        pr = await _approved(db_session, env, money)
+        report = await FinanceService(db_session).create_reimbursement_report(
+            pr.id, env["org_id"], env["member"].id, requester_scope=env["member"].id
+        )
+        body = ExpenseReportResponse.model_validate(report).model_dump_json()
+        assert env["owned"] not in body
+        assert "600" not in body
+        assert "400" not in body
+        assert "portion" not in body.lower()
+        assert "cover" not in body.lower()
+
+    async def test_raising_the_claimed_amount_never_charges_the_cover_more(
+        self, db_session, env, money
+    ):
+        pr = await _approved(db_session, env, money)
+        service = FinanceService(db_session)
+        report = await service.create_reimbursement_report(
+            pr.id, env["org_id"], env["member"].id, requester_scope=env["member"].id
+        )
+        (line,) = report.line_items
+        await service.update_expense_line_item(
+            report.id, line.id, env["org_id"], env["member"].id, amount=D("1500")
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db_session.flush()
+        await service.mark_expense_paid(
+            report.id, env["org_id"], "check", acted_by=env["treasurer"].id
+        )
+        # The cover line pays its 600 portion and no more; the 500 beyond the
+        # estimate is the grant line's, which only warns.
+        assert await _figures(db_session, env) == (0, D("900"), 0, D("600"))
+        (row,) = await _expenditures(db_session, env["short_line"])
+        assert row.amount == D("900")
 
     async def test_paying_the_report_releases_the_portions_and_spends_its_lines(
         self, db_session, env, money
