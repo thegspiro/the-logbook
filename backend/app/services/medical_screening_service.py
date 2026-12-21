@@ -1236,7 +1236,10 @@ class MedicalScreeningService:
         if invoice_id is not None:
             await self.db.execute(
                 select(ScreeningInvoice.id)
-                .where(ScreeningInvoice.id == invoice_id)
+                .where(
+                    ScreeningInvoice.id == invoice_id,
+                    ScreeningInvoice.organization_id == record.organization_id,
+                )
                 .with_for_update(read=True)
             )
         charge = (
