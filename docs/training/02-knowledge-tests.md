@@ -89,7 +89,7 @@ Ask members to order the steps in a station’s documentation exercise: open the
 
 ### Fill-in-the-blank
 
-Write a sentence such as “On the drill sheet, use the **\_ channel and meet at _**.” Select **Add blank** for each gap. Each blank gets its own placeholder, a generated name such as `{{blank_1a2b3c4d}}`; select **Insert** beside it to add it to the end of the question, then move it to the right place in the sentence. Each placeholder must appear in the question exactly once. Add accepted text for each blank (e.g., `Training`, `Bay 2`) and tick **Case sensitive** where case matters. Partial credit counts the proportion of blanks exactly matched after whitespace and case normalization.
+Write a sentence such as “On the drill sheet, use the ___ channel and meet at ___.” Select **Add blank** for each gap. Each blank gets its own placeholder, a generated name such as `{{blank_1a2b3c4d}}`; select **Insert** beside it to add it to the end of the question, then move it to the right place in the sentence. Each placeholder must appear in the question exactly once. Add accepted text for each blank (e.g., `Training`, `Bay 2`) and tick **Case sensitive** where case matters. Partial credit counts the proportion of blanks exactly matched after whitespace and case normalization.
 
 ![Member view of the fill-in-the-blank question](./images/02-168-knowledge-fill-in-blank.png)
 
@@ -137,7 +137,7 @@ Mark two boxes on a training panel diagram and provide **Intake** and **Discharg
 
 ### Inline dropdowns
 
-Use **Add dropdown** for each choice inside a passage, e.g., “Log the drill under **\_ and file the training sheet with _**.” As with blanks, each dropdown gets a generated placeholder; use **Insert** to add it to the question and place it once in the passage. Each dropdown has its own options and one **Correct dropdown option**. Partial credit counts the proportion of correct dropdowns.
+Use **Add dropdown** for each choice inside a passage, e.g., “Log the drill under ___ and file the training sheet with ___.” As with blanks, each dropdown gets a generated placeholder; use **Insert** to add it to the question and place it once in the passage. Each dropdown has its own options and one **Correct dropdown option**. Partial credit counts the proportion of correct dropdowns.
 
 ![Member view of the inline dropdowns question](./images/02-176-knowledge-inline-dropdown.png)
 
