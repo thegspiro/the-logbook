@@ -28,6 +28,7 @@ import { useFinanceRequestAccess } from '../hooks/useFinanceRequestAccess';
 import { functionalClassService, purchaseRequestService } from '../services/api';
 import { FunctionalClassControl } from '../components/FunctionalClassControl';
 import { FundNameItem, FundShortfallNotice } from '../components/FundShortfallNotice';
+import { CoverLineItem } from '../components/CoverLineItem';
 import { GrantLineItem, GrantWarningsNotice } from '../components/GrantWarningsNotice';
 import { ManualApprovalPanel } from '../components/ManualApprovalPanel';
 import { ReceiptControl } from '../components/ReceiptControl';
@@ -592,6 +593,7 @@ const PurchaseRequestDetailPage: React.FC = () => {
           />
           <FundNameItem name={pr.fundName} />
           <GrantLineItem title={pr.grantTitle} line={pr.grantLineName} />
+          <CoverLineItem request={pr} />
           {pr.qbExportedAt && (
             <div>
               <p className="text-theme-text-secondary text-xs">Sent to QuickBooks</p>

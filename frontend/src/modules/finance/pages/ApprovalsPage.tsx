@@ -38,6 +38,7 @@ import { useConfirm } from '@/contexts/ConfirmContext';
 import { ApprovalEmailDelivery } from '../types';
 import type { PendingApproval, UnroutedApproval } from '../types';
 import { ApprovalDecisionDialog } from '../components/ApprovalDecisionDialog';
+import { CoverApprovalsSection } from '../components/CoverApprovalsSection';
 import { LateLinesBadge } from '../components/LateLinesBadge';
 import { FundShortfallBadge } from '../components/FundShortfallBadge';
 import { GrantWarningsNotice } from '../components/GrantWarningsNotice';
@@ -340,11 +341,21 @@ const ApprovalsPage: React.FC = () => {
   const [decision, setDecision] = useState<ApprovalDecision | null>(null);
   // The list's own gate (`GET /finance/approvals/unrouted`).
   const canDecideManually = useAuthStore((s) => s.checkPermission('finance.approve'));
+  // A cover line's owner may hold finance.request alone, so the page opens for
+  // them too; the step list (finance.approve) is only fetched for approvers.
+  // The cover routes take either grant, as this page's route does, so an
+  // approvals administrator without finance.request can still override one.
+  const canRequest = useAuthStore((s) => s.checkPermission('finance.request'));
+  const seesCovers = canRequest || canDecideManually;
 
   useEffect(() => {
+    if (!canDecideManually) {
+      setLoaded(true);
+      return;
+    }
     // fetchPendingApprovals never rejects — a failure lands in `error`.
     void fetchPendingApprovals().finally(() => setLoaded(true));
-  }, [fetchPendingApprovals]);
+  }, [fetchPendingApprovals, canDecideManually]);
 
   const open = (row: PendingApproval, action: ApprovalDecision['action']) =>
     setDecision({
@@ -376,7 +387,10 @@ const ApprovalsPage: React.FC = () => {
         </div>
       )}
 
-      {pendingApprovals.length === 0 ? (
+      {/* With no step list, the cover section is the whole page and says so when empty. */}
+      {seesCovers && <CoverApprovalsSection showEmpty={!canDecideManually} />}
+
+      {!canDecideManually ? null : pendingApprovals.length === 0 ? (
         // A failed load is reported above; "nothing waiting" would be a claim
         // this page cannot make without the list.
         !error && (

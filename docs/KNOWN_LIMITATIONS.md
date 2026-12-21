@@ -22,6 +22,35 @@ The historical import brings in past business meetings for voting eligibility
   duplicate. Raised by review on #5484; the owner accepted it rather than store
   every row's start with each meeting.
 
+## Owner Decisions of 2026-12-20 — Covering a Grant Overrun
+
+Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#covering-a-grant-overrun-2026-12-20).
+
+### Decided
+
+- **Purchase requests and check requests first.** Expense reports are out of
+  scope; an expense line charged to a grant gets the figure-free warning and
+  cannot name a cover account. Reports may follow separately.
+- **Someone else always approves the cover.** The picker offers only lines with
+  an owner, and not lines owned by a position the requester holds; the
+  requester cannot approve their own cover even if they later come to hold it.
+
+### Limitations
+
+- **The "is it short" check reveals one bit.** `shortfall-check` returns only
+  short or not short, so a requester who tries amounts can narrow down a grant
+  line's remaining balance. No figure is ever shown; accepted.
+- **Whole-award headroom is read without a lock.** Two documents on different
+  lines of one grant, approved at once, can each see the award's headroom and
+  together exceed it. It only warns (GF-7), as an overrun without a cover does.
+- **QuickBooks Online refuses a split with two offset accounts.** If a covered
+  payment's grant share and cover share are paid from different offset
+  accounts, the QuickBooks sync refuses it and points to the CSV export.
+- **Only the Approvals page tells the cover line's owner.** Nothing emails or
+  notifies the owner that a cover approval is waiting.
+- **Before the cover decision, the grant warning previews the full amount** against
+  the grant line, because the split is fixed only at final approval.
+
 ## Owner Decisions of 2026-12-16 — Grant Spending Goes Through Finance
 
 Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#grant-spending-2026-12-16).

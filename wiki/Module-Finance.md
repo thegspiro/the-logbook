@@ -289,6 +289,31 @@ lists show grant and line names only, no amounts.
   Grant accounts** (`finance.manage`), where **Record outside spending** also
   records grant spending made outside Finance.
 
+## Covering a grant overrun
+
+When a purchase request or check request charged to a grant is more than the
+grant line has left, the form says _"This request is more than this grant line
+has left. Add a second account to cover the difference."_ and offers a picker
+of department budget lines. The picker lists only lines that have an owner and
+that you do not own yourself.
+
+- **The owner approves first.** The line's owner sees the cover under
+  **Approvals**, with the request's title, number, requester and amount, and
+  can open the request itself before approving or denying it. Your request goes
+  on to its normal approvers only after that. A denial denies the request, and
+  the request's page shows the owner's reason. Someone allowed to override can
+  approve with a written reason.
+- **Change or drop the cover while the request is a draft.** Once submitted it
+  keeps the cover it was submitted with; cancelling the request closes a cover
+  still waiting on the owner.
+- **The split is fixed at final approval.** The grant line takes what it still
+  has left and the cover line takes the rest. Payment fills the grant portion
+  first.
+- **Cancel or void** returns both lines to where they were.
+- **Without the right access** you see _"This request is more than its grant
+  line has left."_ and no dollar figures.
+- **Expense reports** cannot name a cover account.
+
 ## Reimbursement requests
 
 <!-- video: 6-member-11-reimbursement.mp4 -->

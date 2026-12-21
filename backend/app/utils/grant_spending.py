@@ -98,3 +98,32 @@ def charge_warnings(
             f"${line_over:,.2f} over its ${_money(line_budgeted):,.2f} budget."
         )
     return warnings
+
+
+FIGURE_FREE_WARNING = "This request is more than its grant line has left."
+
+# Whoever holds one of these may see how much a grant has left. A member who
+# only raises requests learns that a line is short, not by how much: the
+# remaining balance is the grant's, not theirs to read off a warning.
+GRANT_FIGURE_PERMISSIONS = (
+    "fundraising.view",
+    "finance.view",
+    "finance.approve",
+    "finance.manage",
+)
+
+
+def viewer_sees_grant_figures(viewer: Any) -> bool:
+    # Imported here: the dependencies module imports services that import this
+    # one, so a top-level import would be circular.
+    from app.api.dependencies import user_has_permission
+
+    return any(user_has_permission(viewer, p) for p in GRANT_FIGURE_PERMISSIONS)
+
+
+def warnings_for_viewer(viewer: Any, warnings: list[str]) -> list[str]:
+    """``warnings`` as ``viewer`` may read them: dollar figures only for a
+    holder of a grant-figure permission, otherwise one figure-free line."""
+    if viewer_sees_grant_figures(viewer):
+        return list(warnings)
+    return [FIGURE_FREE_WARNING] if warnings else []

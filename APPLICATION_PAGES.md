@@ -1502,12 +1502,18 @@ switched on under Settings → Modules.
 | `/finance/my-dues`                         | My Dues                      | Authenticated                                                            |
 | `/finance/dues`                            | Dues                         | `finance.view`                                                           |
 | `/finance/reports`                         | Finance Reports              | `finance.view`                                                           |
-| `/finance/approvals`                       | Approvals                    | `finance.approve`                                                        |
+| `/finance/approvals`                       | Approvals                    | `finance.approve` or `finance.request`                                   |
 | `/finance/settings`                        | Finance Settings             | `finance.manage`                                                         |
 | `/finance/settings/approval-chains`        | Approval Chains              | `finance.configure_approvals`                                            |
 | `/finance/settings/quickbooks`             | QuickBooks Export            | `finance.manage`                                                         |
 | `/finance/settings/reimbursement-types`    | Reimbursement Types          | `finance.manage`                                                         |
 | `/finance/approvals/:token`                | Tokenized Approval Landing   | Token-based                                                              |
+
+> **Approvals** _(2026-12-20)_. `/finance/approvals` opens on `finance.approve`
+> or `finance.request`, so the owner of a budget line named to cover a grant overrun, who may hold
+> nothing more, can decide it there. The approval-step and unrouted lists on
+> the page still need `finance.approve`; a `finance.request` holder sees only
+> the cover approvals waiting on them.
 
 > **Next year's budget requests** _(2026-10-08)_. `/finance/budget-requests`
 > is a line owner's screen for proposing next year's amounts: it lists the
