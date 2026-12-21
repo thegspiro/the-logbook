@@ -17040,3 +17040,28 @@ announcing another purge (which would sign tab B out again).
 **The decision:** whether to build that cross-tab check, or to accept the
 current behaviour. A middle option is a notice in the report saying that drafts
 are no longer being saved and the page should be reloaded.
+
+## Video Captures — Reading the Clock When a Capture Loads (2026-12-21)
+
+Raised by the Codex review on thegspiro/the-logbook#5512.
+
+### Capture scripts compute their dates when they load, which Pitfall #40 forbids in tests
+
+The capture scripts under `video-production/` build their fixture dates when
+the script loads, and set or read the browser's clock later, inside the test.
+190 of them do this through `zoneDay()` in `video-production/lib/recorder.ts`.
+A run crossing midnight in the department's zone could therefore film one day's
+data under the next day's clock.
+
+That mismatch is fixed: `zoneDay()` now counts every date from one reading of
+the clock per run, so the dates computed at load and in the test always agree.
+The 8GO capture was also restructured to read the day only when the test starts.
+
+The scripts still read the clock once at load, which Pitfall #40's wording
+("no test module reads the clock at module level") forbids. That rule is written
+for and enforced on `backend/tests/`, and no test suite or CI job runs these
+scripts.
+
+**The decision:** whether video captures must meet the rule's letter too. Doing
+so means restructuring each capture's fixtures the way 8GO's were, one script at
+a time, with a re-render to check each.
