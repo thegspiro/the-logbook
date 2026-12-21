@@ -227,6 +227,50 @@ describe('ScreeningInvoicesPage', () => {
     });
   });
 
+  it('puts each refusal on its own field, and clears it once fixed', async () => {
+    mockList.mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderWithRouter(<ScreeningInvoicesPage />);
+
+    await user.click((await screen.findAllByRole('button', { name: 'Add invoice' }))[0] ?? document.body);
+    const form = screen.getByRole('form', { name: 'Invoice details' });
+    await user.type(within(form).getByLabelText(/Amount billed/), '12.345');
+    await user.click(within(form).getByRole('button', { name: 'Record invoice' }));
+
+    const clinic = within(form).getByLabelText(/Clinic/);
+    const amount = within(form).getByLabelText(/Amount billed/);
+    expect(clinic).toHaveAttribute('aria-invalid', 'true');
+    expect(clinic).toHaveAccessibleDescription(/Enter the clinic's name/);
+    expect(amount).toHaveAccessibleDescription(/Enter the amount billed/);
+
+    await user.type(clinic, 'Clinic');
+    expect(clinic).not.toHaveAttribute('aria-invalid');
+    expect(amount).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it("shows the server's refusal on the field it names", async () => {
+    mockList.mockResolvedValue([]);
+    mockCreate.mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        status: 422,
+        data: { detail: [{ loc: ['body', 'invoice_number'], msg: 'That number is already recorded' }] },
+      },
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ScreeningInvoicesPage />);
+
+    await user.click((await screen.findAllByRole('button', { name: 'Add invoice' }))[0] ?? document.body);
+    const form = screen.getByRole('form', { name: 'Invoice details' });
+    await user.type(within(form).getByLabelText(/Clinic/), 'Clinic');
+    await user.type(within(form).getByLabelText(/Amount billed/), '120');
+    await user.click(within(form).getByRole('button', { name: 'Record invoice' }));
+
+    expect(await within(form).findByLabelText(/Invoice number/)).toHaveAccessibleDescription(
+      /That number is already recorded/
+    );
+  });
+
   it('refuses an amount that is not money, without calling the server', async () => {
     mockList.mockResolvedValue([]);
     const user = userEvent.setup();

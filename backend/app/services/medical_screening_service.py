@@ -19,6 +19,7 @@ from app.models.medical_screening import (
     ScreeningBillingCadence,
     ScreeningCharge,
     ScreeningChargePayer,
+    ScreeningInvoice,
     ScreeningRecord,
     ScreeningRequirement,
     ScreeningStatus,
@@ -1218,15 +1219,41 @@ class MedicalScreeningService:
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        result = await self.db.execute(
-            select(ScreeningCharge)
-            .where(
-                ScreeningCharge.screening_record_id == record.id,
-                ScreeningCharge.organization_id == record.organization_id,
-            )
-            .with_for_update()
+        # Invoice before charge: the order the invoice side takes them in
+        # (ScreeningInvoiceService.set_charges and marking paid), so a save
+        # here and a payment there serialize instead of deadlocking. The
+        # invoice is found by a plain read, then share-locked before the
+        # charge is.
+        charge_filter = (
+            ScreeningCharge.screening_record_id == record.id,
+            ScreeningCharge.organization_id == record.organization_id,
         )
-        return result.scalar_one_or_none()
+        invoice_id = (
+            await self.db.execute(
+                select(ScreeningCharge.invoice_id).where(*charge_filter)
+            )
+        ).scalar_one_or_none()
+        if invoice_id is not None:
+            await self.db.execute(
+                select(ScreeningInvoice.id)
+                .where(ScreeningInvoice.id == invoice_id)
+                .with_for_update(read=True)
+            )
+        charge = (
+            await self.db.execute(
+                select(ScreeningCharge)
+                .where(*charge_filter)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if charge is not None and charge.invoice_id != invoice_id:
+            # Put on (or moved to) an invoice between the two reads. Taking
+            # that invoice's lock now would be the deadlocking order.
+            raise ValueError(
+                "This visit was just matched to a clinic invoice. Save it again."
+            )
+        return charge
 
     async def sync_charge(
         self, record: ScreeningRecord, *, reprice: bool = False

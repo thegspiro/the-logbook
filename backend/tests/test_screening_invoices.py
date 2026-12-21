@@ -6,6 +6,7 @@ cost, and nothing about the screening itself. Once an invoice is paid, the
 visits it covers are settled and the screening side cannot change them.
 """
 
+import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -658,3 +659,39 @@ class TestOlderInvoicesStayReachable:
         rows = await service.list_invoices(org, paid_year=2024)
 
         assert [r["id"] for r in rows] == [still_open["id"], ids["old"]]
+
+
+@pytest.mark.integration
+class TestLockOrder:
+    async def test_a_visit_save_locks_its_invoice_before_its_charge(
+        self, db_session, monkeypatch
+    ):
+        # The invoice side locks the invoice, then its charges; the screening
+        # side must take them in the same order, or a save and a payment at
+        # the same moment deadlock instead of one waiting for the other.
+        org = await _org(db_session)
+        record, visit = await _visit(db_session, org)
+        invoice = await _open_invoice(db_session, org)
+        await ScreeningInvoiceService(db_session).set_charges(
+            invoice["id"], org, [visit.id]
+        )
+        officer = await _member(db_session, org)
+        locks = []
+        execute = db_session.execute
+
+        async def _recording(statement, *args, **kwargs):
+            sql = str(statement.compile(dialect=db_session.bind.dialect))
+            if "FOR UPDATE" in sql or "FOR SHARE" in sql or "LOCK IN SHARE" in sql:
+                locks.append(re.search(r"FROM\s+(\w+)", sql).group(1))
+            return await execute(statement, *args, **kwargs)
+
+        monkeypatch.setattr(db_session, "execute", _recording)
+        await MedicalScreeningService(db_session).update_charge(
+            record.id,
+            org,
+            ScreeningChargeUpdate(cost_override=Decimal("99.00")),
+            officer,
+        )
+
+        assert "screening_invoices" in locks
+        assert locks.index("screening_invoices") < locks.index("screening_charges")

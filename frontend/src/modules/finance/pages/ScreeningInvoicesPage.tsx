@@ -17,8 +17,11 @@ import { FileText, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { EmptyState } from '@/components/ux/EmptyState';
+import { ErrorSummary } from '@/components/ux/ErrorSummary';
+import { FormField } from '@/components/ux/FormField';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { useConfirm } from '@/contexts/ConfirmContext';
+import { useFieldErrors, type FieldErrors, type FieldSpecs } from '@/hooks/useFieldErrors';
 import { useTimezone } from '@/hooks/useTimezone';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
@@ -62,119 +65,151 @@ function differenceText(invoice: ScreeningInvoice): string | null {
     : `Billed ${amount} less than the visits marked`;
 }
 
+type InvoiceField = 'vendorName' | 'invoiceNumber' | 'invoiceDate' | 'amount' | 'notes';
+
+// apiKeys: the backend reports a refused field by its snake_case name
+// (loc_by_alias=False on the finance request schemas).
+const INVOICE_FIELDS: FieldSpecs<InvoiceField> = {
+  vendorName: { id: 'invoice-vendor', label: 'Clinic', apiKeys: ['vendor_name'] },
+  invoiceNumber: { id: 'invoice-number', label: 'Invoice number', apiKeys: ['invoice_number'] },
+  invoiceDate: { id: 'invoice-date', label: 'Invoice date', apiKeys: ['invoice_date'] },
+  amount: { id: 'invoice-amount', label: 'Amount billed' },
+  notes: { id: 'invoice-notes', label: 'Notes' },
+};
+
+function draftProblems(draft: InvoiceDraft): FieldErrors<InvoiceField> {
+  const problems: FieldErrors<InvoiceField> = {};
+  if (!draft.vendorName.trim()) problems.vendorName = "Enter the clinic's name.";
+  if (!draft.invoiceDate) problems.invoiceDate = 'Enter the invoice date.';
+  if (!AMOUNT_PATTERN.test(draft.amount.trim())) problems.amount = 'Enter the amount billed, such as 450 or 450.00.';
+  return problems;
+}
+
 interface InvoiceFormProps {
   initial: InvoiceDraft;
   submitLabel: string;
   saving: boolean;
-  onSubmit: (draft: InvoiceDraft) => void;
+  /** Rejects with the server's refusal, which the form shows on its fields. */
+  onSubmit: (draft: InvoiceDraft) => Promise<void>;
   onCancel: () => void;
 }
 
 const InvoiceForm: React.FC<InvoiceFormProps> = ({ initial, submitLabel, saving, onSubmit, onCancel }) => {
   const [draft, setDraft] = useState<InvoiceDraft>(initial);
-  const [error, setError] = useState<string | null>(null);
-  const set = (key: keyof InvoiceDraft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setDraft((d) => ({ ...d, [key]: e.target.value }));
+  const [focusKey, setFocusKey] = useState(0);
+  const { errors, formError, setErrors, setError, setFromApiError, clear, summary } = useFieldErrors(INVOICE_FIELDS);
 
-  const submit = (e: React.FormEvent) => {
+  // An error stays on its field until the value there is fixed, then goes.
+  const set = (key: InvoiceField) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const next = { ...draft, [key]: e.target.value };
+    setDraft(next);
+    if (errors[key]) setError(key, draftProblems(next)[key] ?? null);
+  };
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.vendorName.trim()) {
-      setError("Enter the clinic's name.");
+    clear();
+    const problems = draftProblems(draft);
+    if (Object.keys(problems).length > 0) {
+      setErrors(problems);
+      setFocusKey((k) => k + 1);
       return;
     }
-    if (!draft.invoiceDate) {
-      setError('Enter the invoice date.');
-      return;
+    try {
+      await onSubmit(draft);
+    } catch (err: unknown) {
+      setFromApiError(err, 'Could not record the invoice. Try again.');
+      setFocusKey((k) => k + 1);
     }
-    if (!AMOUNT_PATTERN.test(draft.amount.trim())) {
-      setError('Enter the amount billed, such as 450 or 450.00.');
-      return;
-    }
-    setError(null);
-    onSubmit(draft);
   };
 
   return (
-    <form onSubmit={submit} className="card space-y-4 p-4" aria-label="Invoice details" noValidate>
-      {error && (
-        <p role="alert" className="alert-danger">
-          {error}
-        </p>
-      )}
+    <form onSubmit={(e) => void submit(e)} className="card space-y-4 p-4" aria-label="Invoice details" noValidate>
+      <ErrorSummary items={summary} formError={formError} focusKey={focusKey} title="Fix these before recording" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="invoice-vendor" className="form-label">
-            Clinic <span aria-hidden="true">*</span>
-          </label>
-          <input
-            id="invoice-vendor"
-            className="form-input"
-            value={draft.vendorName}
-            onChange={set('vendorName')}
-            maxLength={200}
-            required
-            aria-required="true"
-            disabled={saving}
-          />
-        </div>
-        <div>
-          <label htmlFor="invoice-number" className="form-label">
-            Invoice number
-          </label>
-          <input
-            id="invoice-number"
-            className="form-input"
-            value={draft.invoiceNumber}
-            onChange={set('invoiceNumber')}
-            maxLength={100}
-            disabled={saving}
-          />
-        </div>
-        <div>
-          <label htmlFor="invoice-date" className="form-label">
-            Invoice date <span aria-hidden="true">*</span>
-          </label>
-          <input
-            id="invoice-date"
-            type="date"
-            className="form-input"
-            value={draft.invoiceDate}
-            onChange={set('invoiceDate')}
-            required
-            aria-required="true"
-            disabled={saving}
-          />
-        </div>
-        <div>
-          <label htmlFor="invoice-amount" className="form-label">
-            Amount billed <span aria-hidden="true">*</span>
-          </label>
-          <input
-            id="invoice-amount"
-            inputMode="decimal"
-            className="form-input"
-            value={draft.amount}
-            onChange={set('amount')}
-            required
-            aria-required="true"
-            disabled={saving}
-          />
-        </div>
+        <FormField
+          id={INVOICE_FIELDS.vendorName.id}
+          label={INVOICE_FIELDS.vendorName.label}
+          required
+          error={errors.vendorName}
+          maxLength={200}
+          count={draft.vendorName.length}
+        >
+          {(control) => (
+            <input
+              {...control}
+              className="form-input"
+              value={draft.vendorName}
+              onChange={set('vendorName')}
+              disabled={saving}
+            />
+          )}
+        </FormField>
+        <FormField
+          id={INVOICE_FIELDS.invoiceNumber.id}
+          label={INVOICE_FIELDS.invoiceNumber.label}
+          error={errors.invoiceNumber}
+          maxLength={100}
+          count={draft.invoiceNumber.length}
+        >
+          {(control) => (
+            <input
+              {...control}
+              className="form-input"
+              value={draft.invoiceNumber}
+              onChange={set('invoiceNumber')}
+              disabled={saving}
+            />
+          )}
+        </FormField>
+        <FormField
+          id={INVOICE_FIELDS.invoiceDate.id}
+          label={INVOICE_FIELDS.invoiceDate.label}
+          required
+          error={errors.invoiceDate}
+        >
+          {(control) => (
+            <input
+              {...control}
+              type="date"
+              className="form-input"
+              value={draft.invoiceDate}
+              onChange={set('invoiceDate')}
+              disabled={saving}
+            />
+          )}
+        </FormField>
+        <FormField id={INVOICE_FIELDS.amount.id} label={INVOICE_FIELDS.amount.label} required error={errors.amount}>
+          {(control) => (
+            <input
+              {...control}
+              inputMode="decimal"
+              className="form-input"
+              value={draft.amount}
+              onChange={set('amount')}
+              disabled={saving}
+            />
+          )}
+        </FormField>
       </div>
-      <div>
-        <label htmlFor="invoice-notes" className="form-label">
-          Notes
-        </label>
-        <textarea
-          id="invoice-notes"
-          className="form-input"
-          rows={2}
-          value={draft.notes}
-          onChange={set('notes')}
-          maxLength={2000}
-          disabled={saving}
-        />
-      </div>
+      <FormField
+        id={INVOICE_FIELDS.notes.id}
+        label={INVOICE_FIELDS.notes.label}
+        error={errors.notes}
+        maxLength={2000}
+        count={draft.notes.length}
+      >
+        {(control) => (
+          <textarea
+            {...control}
+            className="form-input"
+            rows={2}
+            value={draft.notes}
+            onChange={set('notes')}
+            disabled={saving}
+          />
+        )}
+      </FormField>
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className="btn-secondary" onClick={onCancel} disabled={saving}>
           Cancel
@@ -536,12 +571,10 @@ const ScreeningInvoicesPage: React.FC = () => {
       toast.success('Invoice recorded. Tick the visits it covers.');
       setAdding(false);
       setSelected(created);
-      await load();
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not record the invoice'));
     } finally {
       setSaving(false);
     }
+    await load();
   };
 
   const header = (
@@ -589,7 +622,7 @@ const ScreeningInvoicesPage: React.FC = () => {
           initial={emptyDraft(getTodayLocalDate(tz))}
           submitLabel="Record invoice"
           saving={saving}
-          onSubmit={(draft) => void create(draft)}
+          onSubmit={create}
           onCancel={() => setAdding(false)}
         />
       )}
