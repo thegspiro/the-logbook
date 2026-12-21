@@ -3744,6 +3744,31 @@ class TestAudienceEditsMoveSeats:
 
         assert (await self._statuses(db_session, department))["outsider"] == "going"
 
+    async def test_taking_up_a_position_waits_on_a_draft_too(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # Publishing a draft does not recount the roster, so a seat that
+        # comes back while the meeting is a draft is settled then.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        await db_session.execute(
+            text("UPDATE events SET is_draft = 1 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+
+        await self._give_the_outsider_the_board_seat(db_session, department)
+
+        assert await self._statuses(db_session, department) == {
+            "outsider": "waitlisted",
+            "trustee": "going",
+        }
+
     async def test_taking_up_a_position_keeps_a_seat_that_fits(
         self, db_session, department
     ):

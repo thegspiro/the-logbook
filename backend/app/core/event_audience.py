@@ -562,13 +562,20 @@ def _position_changes(
     return gained, lost
 
 
-def _answers_reached(connection: Any, changed: set[tuple[str, str]]) -> list[Any]:
+def _answers_reached(
+    connection: Any, changed: set[tuple[str, str]], *, departing: bool
+) -> list[Any]:
     """Going answers, on open capped private meetings, of members gaining or
-    giving up a position those meetings are invited by."""
+    giving up a position those meetings are invited by.
+
+    A draft is left out only for a departure, whose freed seat is filled with
+    a notice about a meeting nobody can open yet. A returning seat is settled
+    on a draft too: publishing does not recount the roster.
+    """
     now = datetime.now(timezone.utc)
     rows: list[Any] = []
     for user_id, position_id in changed:
-        rows += connection.execute(
+        query = (
             select(EventRSVP.id, EventRSVP.event_id, Event.organization_id)
             .join(Event, Event.id == EventRSVP.event_id)
             .where(
@@ -578,7 +585,6 @@ def _answers_reached(connection: Any, changed: set[tuple[str, str]]) -> list[Any
                 # A volunteer with no guests takes no seat to give back.
                 or_(EventRSVP.is_volunteer.is_not(True), EventRSVP.guest_count > 0),
                 Event.is_restricted.is_(True),
-                Event.is_draft.is_not(True),
                 Event.is_cancelled.is_not(True),
                 Event.attendance_finalized_at.is_(None),
                 Event.max_attendees > 0,
@@ -589,7 +595,10 @@ def _answers_reached(connection: Any, changed: set[tuple[str, str]]) -> list[Any
                     EventAudienceEntry.position_id == position_id,
                 ),
             )
-        ).all()
+        )
+        if departing:
+            query = query.where(Event.is_draft.is_not(True))
+        rows += connection.execute(query).all()
     return rows
 
 
@@ -610,8 +619,8 @@ def _note_seats_before_position_change(
     if not gained and not lost:
         return
     connection = session.connection()
-    answers = _answers_reached(connection, gained)
-    leaving = _answers_reached(connection, lost)
+    answers = _answers_reached(connection, gained, departing=False)
+    leaving = _answers_reached(connection, lost, departing=True)
     if answers or leaving:
         session.info[_SEATS_BEFORE] = (
             answers,
