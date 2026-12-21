@@ -521,13 +521,14 @@ date. It compares that with the vehicle's requirement.
 For the full workflow, including how to request and approve an exception, see
 [Shifts & Scheduling → EVOC Certification and Driver Seats](./03-scheduling.md#evoc-certification-and-driver-seats).
 
-| What if …?                                             | What happens                                      |
-| ------------------------------------------------------ | ------------------------------------------------- |
-| The vehicle has no required level                      | Nobody is checked                                 |
-| The shift has no vehicle                               | Nobody is checked                                 |
-| The member has no operator record on that vehicle      | They have no level to compare, so they fall short |
-| The member's operator record is expired or uncertified | It does not count. Only current records are used  |
-| The certification expires before the shift date        | It does not count for that shift                  |
+| What if …?                                                             | What happens                                                                       |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| The vehicle has no required level                                      | Nobody is checked                                                                  |
+| The shift has no vehicle                                               | Nobody is checked                                                                  |
+| The member has no current operator record with a level, on any vehicle | They have no level to compare, so they fall short                                  |
+| The member's level is on another vehicle's operator record             | It counts: every current record is used, whichever vehicle it is on _(2026-12-21)_ |
+| The member's operator record is expired or uncertified                 | It does not count. Only current records are used                                   |
+| The certification expires before the shift date                        | It does not count for that shift                                                   |
 
 ---
 
