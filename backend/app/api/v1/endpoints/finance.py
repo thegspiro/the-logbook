@@ -10,7 +10,15 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,15 +33,18 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.security_middleware import check_rate_limit
 from app.core.utils import safe_error_detail
 from app.models.document import DocumentFolder
 from app.models.finance import (
     ApprovalEntityType,
+    CheckRequest,
     CheckRequestStatus,
     ExpenseLineItem,
     ExpenseReportStatus,
     FiscalYearStatus,
     FunctionalClass,
+    PurchaseRequest,
     PurchaseRequestStatus,
 )
 from app.models.user import User
@@ -214,6 +225,7 @@ from app.services.functional_expenses import FunctionalClassifier
 from app.services.grant_charges import (
     available_for,
     chargeable_grant_lines,
+    get_line_in_org,
     grant_accounts,
     grant_line_names,
     line_posting,
@@ -248,6 +260,8 @@ from app.utils.quickbooks_chart import MAX_CHART_FILE_BYTES, parse_chart_of_acco
 from app.utils.upload_limits import read_upload_limited
 
 router = APIRouter()
+
+_SHORTFALL_CHECKS_PER_DAY = 10
 
 
 # ============================================
@@ -2985,6 +2999,7 @@ async def list_chargeable_grant_lines(
 async def check_grant_line_shortfall(
     line_id: str,
     data: ShortfallCheckRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
         require_permission("finance.request", "finance.manage")
@@ -2998,13 +3013,65 @@ async def check_grant_line_shortfall(
     Answers with a flag and no figures: a requester holds no grant
     permission, and the line's remaining and the award's balance stay
     behind the grant screens. The line is found only through a grant in the
-    caller's department.
+    caller's department. A member without a grant-figure permission gets ten
+    checks per line in any 24 hours, then 429; every check is audit-logged.
     """
+    org_id = str(current_user.organization_id)
+    line = await get_line_in_org(db, org_id, line_id)
+    if line is None:
+        raise HTTPException(status_code=404, detail="Grant line not found")
+    # SEC: the stored id, never the path's spelling of it. MySQL's collation
+    # matches ids case-insensitively and ignores trailing spaces, so keying
+    # the allowance on what was typed would give every variant spelling of
+    # one line a fresh ten checks.
+    line_id = str(line.id)
     try:
-        available = await available_for(db, str(current_user.organization_id), line_id)
+        available = await available_for(db, org_id, line_id)
     except ValueError:
         raise HTTPException(status_code=404, detail="Grant line not found")
-    return ShortfallCheckResponse(short=data.amount > available)
+    # SEC (owner decision of 2026-12-21): a yes/no answer is still a
+    # comparison, so a member asking amount after amount could narrow down a
+    # line's balance. Ten checks per member per line a day is far more than a
+    # form needs; a viewer who already sees the grant's figures learns nothing
+    # by asking and is not counted. The limit is taken only after the line is
+    # found in the caller's department, so guessing ids spends no allowance.
+    if not viewer_sees_grant_figures(current_user):
+        try:
+            await check_rate_limit(
+                request,
+                max_requests=_SHORTFALL_CHECKS_PER_DAY,
+                window_seconds=86400,
+                lockout_seconds=0,
+                scope="grant_shortfall_check",
+                account=f"{org_id}:{current_user.id}:{line_id}",
+                across_addresses=True,
+            )
+        except HTTPException as exc:
+            if exc.status_code != 429:
+                raise
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Too many checks on this grant line today. Save the request "
+                    "and Finance will review the amount."
+                ),
+                headers=exc.headers,
+            )
+    short = data.amount > available
+    await log_audit_event(
+        db=db,
+        event_type="finance.grant_line_shortfall_checked",
+        event_category="finance",
+        severity="info",
+        event_data={
+            "grant_line_id": line_id,
+            "amount": f"{data.amount:.2f}",
+            "short": short,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    return ShortfallCheckResponse(short=short)
 
 
 @router.get("/cover-lines", response_model=list[CoverLineOptionResponse])
@@ -4206,39 +4273,74 @@ async def _with_approval_steps(
     return payload
 
 
-@router.get("/purchase-requests/{pr_id}", response_model=PurchaseRequestResponse)
-async def get_purchase_request(
-    pr_id: str,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(
-        require_permission("finance.request", "finance.view", "finance.manage")
-    ),
-):
-    """A purchase request, with its approval steps.
-
-    **Requires permission: finance.request, finance.view or finance.manage**
-
-    Another member's request is a 404 to a caller without the view or
-    manage grant, unless they are one of its approvers (``reviews_entity``):
-    the approval email sends a named approver here to decide on it. The
-    owner of the line named to cover a grant overrun counts as one, so they
-    can read what they are asked to fund.
-    """
-    service = FinanceService(db)
-    org_id = str(current_user.organization_id)
+async def _readable_purchase_request(
+    service: FinanceService, user: User, pr_id: str, org_id: str
+) -> Optional[PurchaseRequest]:
+    """The request if ``user`` may read it: an org-wide reader, its requester,
+    or one of its approvers (``reviews_entity``), the cover line's owner
+    included. The detail and its receipt are read by the same people."""
     pr = await service.get_purchase_request(
-        pr_id, org_id, restrict_to_user=_read_scope(current_user)
+        pr_id, org_id, restrict_to_user=_read_scope(user)
     )
-    if pr is None and _read_scope(current_user) is not None:
+    if pr is None and _read_scope(user) is not None:
         other = await service.get_purchase_request(pr_id, org_id)
         if other is not None and await service.reviews_entity(
-            current_user,
+            user,
             ApprovalEntityType.PURCHASE_REQUEST,
             other.id,
             org_id,
             submitted=other.status != PurchaseRequestStatus.DRAFT,
         ):
             pr = other
+    return pr
+
+
+async def _readable_check_request(
+    service: FinanceService, user: User, cr_id: str, org_id: str
+) -> Optional[CheckRequest]:
+    """The check request twin of ``_readable_purchase_request``."""
+    cr = await service.get_check_request(
+        cr_id, org_id, restrict_to_user=_read_scope(user)
+    )
+    if cr is None and _read_scope(user) is not None:
+        other = await service.get_check_request(cr_id, org_id)
+        if other is not None and await service.reviews_entity(
+            user,
+            ApprovalEntityType.CHECK_REQUEST,
+            other.id,
+            org_id,
+            submitted=other.status != CheckRequestStatus.DRAFT,
+        ):
+            cr = other
+    return cr
+
+
+@router.get("/purchase-requests/{pr_id}", response_model=PurchaseRequestResponse)
+async def get_purchase_request(
+    pr_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission(
+            "finance.request", "finance.view", "finance.manage", "finance.approve"
+        )
+    ),
+):
+    """A purchase request, with its approval steps.
+
+    **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
+
+    Another member's request is a 404 to a caller without the view or
+    manage grant, unless they are one of its approvers (``reviews_entity``):
+    the approval email sends a named approver here to decide on it. The
+    owner of the line named to cover a grant overrun counts as one, so they
+    can read what they are asked to fund. ``finance.approve`` opens the route
+    to an approver who raises no requests (an approvals administrator sent
+    here from a cover approval); which request they may read is still
+    ``reviews_entity``'s answer.
+    """
+    service = FinanceService(db)
+    org_id = str(current_user.organization_id)
+    pr = await _readable_purchase_request(service, current_user, pr_id, org_id)
     if not pr:
         raise HTTPException(status_code=404, detail="Purchase request not found")
     payload = await _with_approval_steps(
@@ -5104,34 +5206,27 @@ async def get_check_request(
     cr_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
-        require_permission("finance.request", "finance.view", "finance.manage")
+        require_permission(
+            "finance.request", "finance.view", "finance.manage", "finance.approve"
+        )
     ),
 ):
     """A check request, with its approval steps.
 
-    **Requires permission: finance.request, finance.view or finance.manage**
+    **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
     Another member's request is a 404 to a caller without the view or
     manage grant, unless they are one of its approvers (``reviews_entity``):
     the approval email sends a named approver here to decide on it. The
     owner of the line named to cover a grant overrun counts as one, so they
-    can read what they are asked to fund.
+    can read what they are asked to fund. ``finance.approve`` opens the route
+    to an approver who raises no requests (an approvals administrator sent
+    here from a cover approval); which request they may read is still
+    ``reviews_entity``'s answer.
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
-    cr = await service.get_check_request(
-        cr_id, org_id, restrict_to_user=_read_scope(current_user)
-    )
-    if cr is None and _read_scope(current_user) is not None:
-        other = await service.get_check_request(cr_id, org_id)
-        if other is not None and await service.reviews_entity(
-            current_user,
-            ApprovalEntityType.CHECK_REQUEST,
-            other.id,
-            org_id,
-            submitted=other.status != CheckRequestStatus.DRAFT,
-        ):
-            cr = other
+    cr = await _readable_check_request(service, current_user, cr_id, org_id)
     if not cr:
         raise HTTPException(status_code=404, detail="Check request not found")
     payload = await _with_approval_steps(
@@ -6392,18 +6487,20 @@ async def download_purchase_request_receipt(
     pr_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
-        require_permission("finance.request", "finance.view", "finance.manage")
+        require_permission(
+            "finance.request", "finance.view", "finance.manage", "finance.approve"
+        )
     ),
 ):
     """The receipt uploaded to a purchase request.
 
-    **Requires permission: finance.request, finance.view or finance.manage**
+    **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
     Readable by whoever may read the request itself.
     """
     org_id = str(current_user.organization_id)
-    pr = await FinanceService(db).get_purchase_request(
-        pr_id, org_id, restrict_to_user=_read_scope(current_user)
+    pr = await _readable_purchase_request(
+        FinanceService(db), current_user, pr_id, org_id
     )
     if not pr or not pr.receipt_document_id:
         raise HTTPException(status_code=404, detail="Receipt not found")
@@ -6482,19 +6579,19 @@ async def download_check_request_receipt(
     cr_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
-        require_permission("finance.request", "finance.view", "finance.manage")
+        require_permission(
+            "finance.request", "finance.view", "finance.manage", "finance.approve"
+        )
     ),
 ):
     """The receipt uploaded to a check request.
 
-    **Requires permission: finance.request, finance.view or finance.manage**
+    **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
     Readable by whoever may read the request itself.
     """
     org_id = str(current_user.organization_id)
-    cr = await FinanceService(db).get_check_request(
-        cr_id, org_id, restrict_to_user=_read_scope(current_user)
-    )
+    cr = await _readable_check_request(FinanceService(db), current_user, cr_id, org_id)
     if not cr or not cr.receipt_document_id:
         raise HTTPException(status_code=404, detail="Receipt not found")
     tz = await resolve_scheduling_timezone(db, org_id)

@@ -47,7 +47,7 @@
     {
       "id": "training",
       "section": "Training",
-      "say": "Training rows become completed training records in one step. Rows a training provider's sync already brought in are left out. Then come the subjects, as the file wrote them."
+      "say": "Training rows become completed training records in one step. Any row already brought in by a training provider's sync is skipped. Then come the subjects, as the file wrote them."
     },
     {
       "id": "suggest",

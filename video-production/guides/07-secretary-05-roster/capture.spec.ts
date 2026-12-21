@@ -514,9 +514,6 @@ async function mock(page: Page) {
   await page.route('**/api/v1/admin-hours/active**', (route) => json(route, null));
   await page.route('**/api/v1/admin-hours/active-sessions**', (route) => json(route, []));
   await page.route('**/api/v1/admin-hours/compliance/**', (route) => json(route, []));
-  // The profile asks for the member's event attendance requirements (#5474);
-  // this department sets none.
-  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.route('**/api/v1/admin-hours/pending-count**', (route) =>
     json(route, { count: [...myEntries, OTHERS_PENDING].filter((e) => e.status === 'pending').length })
   );
@@ -591,6 +588,9 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: [...TEST_USER.permissions, 'users.create', 'admin_hours.manage'] });
   await mock(page);
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty rather than showing a failed read.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.goto('/members/admin');
 
   const main = page.getByRole('main');
@@ -646,8 +646,6 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
 
     await shot('add', async () => {
       await tap(page, main.getByRole('button', { name: 'Add Member', exact: true }));
-      // The roster's Add Member opens the standalone form since 19319f0b; the
-      // admin hub's button still opens its ?tab=add tab.
       await page.waitForURL(/\/members\/add$/);
       const first = main.locator('#add-firstName');
       await first.waitFor();

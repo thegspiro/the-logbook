@@ -315,6 +315,9 @@ test('capture 05-officer-02-recording', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: TEST_USER.permissions });
   await mock(page);
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty rather than showing a failed read.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.goto(`/members/${JOHN.id}/training`);
 
   const main = page.getByRole('main');

@@ -237,7 +237,7 @@ export const getFinanceRoutes = () => {
         path="/finance/purchase-requests/:id"
         element={
           <ProtectedRoute
-            requiredAnyPermission={['finance.request', 'finance.view', 'finance.manage']}
+            requiredAnyPermission={['finance.request', 'finance.view', 'finance.manage', 'finance.approve']}
             requiredModule="finance"
             moduleLabel="Finance"
           >
@@ -325,7 +325,7 @@ export const getFinanceRoutes = () => {
         path="/finance/check-requests/:id"
         element={
           <ProtectedRoute
-            requiredAnyPermission={['finance.request', 'finance.view', 'finance.manage']}
+            requiredAnyPermission={['finance.request', 'finance.view', 'finance.manage', 'finance.approve']}
             requiredModule="finance"
             moduleLabel="Finance"
           >

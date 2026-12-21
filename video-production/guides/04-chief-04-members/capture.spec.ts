@@ -1070,6 +1070,9 @@ test('capture 04-chief-04-members', async ({ page }) => {
   // A chief of some years has long since waved off the new-member orientation card.
   await page.evaluate((id) => localStorage.setItem(`logbook.learning-prompt-dismissed.v1.${id}`, '1'), ME);
   await mock(page);
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty rather than showing a failed read.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.goto(`/members/${JORDAN.id}`);
 
   const main = page.getByRole('main');

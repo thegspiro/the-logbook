@@ -159,8 +159,9 @@ class TestUpdateBudgetItemSpent:
             amount_remaining=0,
         )
         db = MagicMock()
-        # Item lock happens first, then the (also locking) SUM read.
-        db.execute = AsyncMock(side_effect=[_one(item), _scalar(300)])
+        # The grant's row is locked first, then the item, then the (also
+        # locking) SUM read.
+        db.execute = AsyncMock(side_effect=[MagicMock(), _one(item), _scalar(300)])
         await GrantService(db)._update_budget_item_spent("b1", "org-1")
         assert item.amount_spent == 300
         assert item.amount_remaining == 600
@@ -168,9 +169,10 @@ class TestUpdateBudgetItemSpent:
     async def test_missing_or_out_of_org_item_is_noop(self):
         db = MagicMock()
         db.execute = AsyncMock(return_value=_one(None))
-        # Should not raise, and must not attempt the SUM query.
+        # Should not raise, and must not attempt the SUM query: the grant's
+        # row and the item are the only reads.
         await GrantService(db)._update_budget_item_spent("b1", "org-1")
-        db.execute.assert_awaited_once()
+        assert db.execute.await_count == 2
 
 
 class TestExpenditureBudgetItemLockOrdering:
@@ -207,9 +209,12 @@ class TestExpenditureBudgetItemLockOrdering:
 
         add_index = next(i for i, (kind, _) in enumerate(order) if kind == "add")
         lock_calls = [stmt for kind, stmt in order[:add_index] if kind == "execute"]
-        assert len(lock_calls) == 1
-        assert "FOR UPDATE" in lock_calls[0]
-        assert "grant_budget_items" in lock_calls[0].lower()
+        # The grant's row, then the item: the order every grant-money path
+        # takes (grant_charges.lock_grants_of_lines).
+        assert len(lock_calls) == 2
+        assert all("FOR UPDATE" in stmt for stmt in lock_calls)
+        assert lock_calls[0].lower().startswith("select grant_applications.id")
+        assert lock_calls[1].lower().startswith("select grant_budget_items.id")
 
     async def test_update_locks_old_and_new_budget_items_before_flush(self):
         expenditure = SimpleNamespace(
@@ -239,8 +244,45 @@ class TestExpenditureBudgetItemLockOrdering:
         flush_index = order.index("FLUSH")
         pre_flush = order[:flush_index]
         lock_stmts = [s for s in pre_flush if "FOR UPDATE" in s]
+        # The grant's row, then both items in one sorted lock.
         assert len(lock_stmts) == 2
-        assert all("grant_budget_items" in s.lower() for s in lock_stmts)
+        assert lock_stmts[0].lower().startswith("select grant_applications.id")
+        assert lock_stmts[1].lower().startswith("select grant_budget_items.id")
+
+    async def test_delete_locks_the_grant_and_item_before_the_delete(self):
+        # The DELETE locks the expenditure row; a covered approval on the same
+        # grant holds the grant's row and waits for that one. Taking the grant
+        # and the item first keeps every path in the one order.
+        expenditure = SimpleNamespace(
+            id="e1",
+            application_id="app-1",
+            budget_item_id="b1",
+            amount=50,
+            source=GrantExpenditureSource.MANUAL,
+        )
+        order = []
+
+        async def execute(stmt, *_a, **_kw):
+            order.append(str(stmt))
+            result = MagicMock()
+            result.scalar_one_or_none.return_value = expenditure
+            return result
+
+        db = MagicMock()
+        db.execute = execute
+        db.delete = AsyncMock(side_effect=lambda obj: order.append("DELETE"))
+        db.flush = AsyncMock(side_effect=lambda: order.append("FLUSH"))
+        svc = GrantService(db)
+        svc._update_budget_item_spent = AsyncMock()
+
+        assert await svc.delete_expenditure("e1", "org-1")
+
+        delete_index = order.index("DELETE")
+        lock_stmts = [s for s in order[:delete_index] if "FOR UPDATE" in s]
+        assert len(lock_stmts) == 2
+        assert lock_stmts[0].lower().startswith("select grant_applications.id")
+        assert lock_stmts[1].lower().startswith("select grant_budget_items.id")
+        svc._update_budget_item_spent.assert_awaited_once_with("b1", "org-1")
 
 
 class TestSubresourceOrgScoping:

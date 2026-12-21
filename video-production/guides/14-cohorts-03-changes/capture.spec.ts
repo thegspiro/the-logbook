@@ -226,6 +226,9 @@ test('capture 14-cohorts-03-changes', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: PERMISSIONS });
   await mockCohort(page);
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty rather than showing a failed read.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.goto(`/training/cohorts/${COHORT_ID}`);
   await settle(page);
 

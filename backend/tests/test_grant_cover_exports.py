@@ -20,6 +20,7 @@ from app.core.config import settings
 from app.models.finance import (
     Budget,
     BudgetCategory,
+    CheckRequest,
     CheckRequestStatus,
     ExpenseReportStatus,
     ExportMapping,
@@ -485,3 +486,358 @@ class TestReports:
         by_class = {c["functional_class"]: c["total"] for c in report["classes"]}
         assert by_class["fundraising"] == D("400.00")
         assert by_class["program"] == D("600.00")
+
+
+async def _paid_claim(db, env, money):
+    """A report claiming back the covered request in full, paid in March."""
+    pr = await money_pr._approved(db, env, money)
+    service = FinanceService(db)
+    report = await service.create_reimbursement_report(
+        pr.id, env["org_id"], env["member"].id, requester_scope=None
+    )
+    report.status = ExpenseReportStatus.APPROVED
+    await db.flush()
+    await service.mark_expense_paid(
+        report.id, env["org_id"], "check", acted_by=env["treasurer"].id
+    )
+    report.paid_at = PAID
+    await db.flush()
+    return pr, report
+
+
+@pytest.mark.integration
+class TestAClaimOnACoveredRequestInTheLedgers:
+    """The report names only the grant line; every ledger divides its claim
+    by the request's portions, as paying it did."""
+
+    async def test_budget_vs_actual_puts_the_cover_part_on_the_cover_line(
+        self, db_session, env, money, accounts
+    ):
+        await _paid_claim(db_session, env, money)
+
+        report = await FinanceReportService(db_session).budget_vs_actual(
+            env["org_id"], env["year"], date(2026, 3, 31)
+        )
+
+        by_id = {row["budget_id"]: row for row in report["rows"]}
+        assert by_id[env["owned"]]["spent"] == D("600.00")
+
+    async def test_the_cover_lines_transactions_list_the_claims_cover_part(
+        self, db_session, env, money, accounts
+    ):
+        _, report = await _paid_claim(db_session, env, money)
+
+        listed = await FinanceService(db_session).list_budget_transactions(
+            env["owned"], env["org_id"], 50, 0
+        )
+
+        assert [
+            (i["entity_id"], i["amount"], i["effect"]) for i in listed["items"]
+        ] == [(report.id, D("600"), "spent")]
+
+    async def test_functional_expenses_divide_the_claim(
+        self, db_session, env, money, accounts
+    ):
+        accounts["grant"].functional_class = FunctionalClass.FUNDRAISING
+        accounts["category"].functional_class = FunctionalClass.PROGRAM
+        await db_session.flush()
+        await _paid_claim(db_session, env, money)
+
+        report = await FinanceReportService(db_session).functional_expenses(
+            env["org_id"], date(2026, 3, 1), date(2026, 3, 31)
+        )
+
+        by_class = {c["functional_class"]: c["total"] for c in report["classes"]}
+        assert by_class["fundraising"] == D("400.00")
+        assert by_class["program"] == D("600.00")
+
+
+@pytest.mark.integration
+@pytest.mark.usefixtures("_qbo_accounts")
+class TestAClaimOnACoveredRequestInQuickBooksOnline:
+    async def test_the_claims_one_line_posts_as_the_two_parts(
+        self, db_session, env, money, accounts
+    ):
+        accounts["grant"].qb_offset_account_name = "Operating Checking"
+        _, report = await _paid_claim(db_session, env, money)
+        await _connect(db_session, env["org_id"])
+        intuit = FakeIntuit()
+
+        counts = await _run(db_session, env["org_id"], intuit)
+
+        assert counts["posted"] >= 1, counts
+        lines = _bodies(intuit)[report.report_number]["Line"]
+        assert [
+            (
+                line["AccountBasedExpenseLineDetail"]["AccountRef"]["value"],
+                Decimal(str(line["Amount"])),
+            )
+            for line in lines
+        ] == [("70", D("400")), ("71", D("600"))]
+
+
+@pytest.mark.integration
+class TestAClaimOnACoveredRequestInTheCsvExport:
+    async def test_a_reimbursement_check_posts_the_claim_as_its_two_parts(
+        self, db_session, env, money, accounts
+    ):
+        pr = await money_pr._approved(db_session, env, money)
+        service = FinanceService(db_session)
+        report = await service.create_reimbursement_report(
+            pr.id, env["org_id"], env["member"].id, requester_scope=None
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db_session.flush()
+        check = CheckRequest(
+            organization_id=env["org_id"],
+            fiscal_year_id=env["year"],
+            request_number="CK-CLAIM",
+            requested_by=env["member"].id,
+            payee_name="Member",
+            amount=D("1000"),
+            expense_report_id=report.id,
+            status=CheckRequestStatus.APPROVED,
+        )
+        db_session.add(check)
+        await db_session.flush()
+        await service.issue_check(
+            check.id, env["org_id"], "1001", acted_by=env["treasurer"].id
+        )
+        check.check_date = PAID
+        await db_session.flush()
+
+        rows = await _export(db_session, env["org_id"], env["treasurer"].id)
+
+        assert sorted(r[3:6] for r in _rows_for(rows, "CK-CLAIM") if r[4]) == [
+            ["Gear Expense", "600.00", ""],
+            ["Grant Equipment", "400.00", ""],
+        ]
+
+
+async def _export_limited(db, env, max_rows):
+    stream = await FinanceService(db).generate_export(
+        env["org_id"], env["treasurer"].id, *RANGE, max_rows=max_rows
+    )
+    return list(csv.reader(io.StringIO("".join([chunk async for chunk in stream]))))
+
+
+@pytest.mark.integration
+class TestTheImportLimitCountsEachPart:
+    """A split payment is two journal pairs: the header and four rows."""
+
+    async def test_a_split_request_one_row_over_the_limit_is_refused(
+        self, db_session, env, money, accounts
+    ):
+        await _paid_request(db_session, env, money, "1000")
+
+        with pytest.raises(ValueError, match="would produce 5"):
+            await _export_limited(db_session, env, 4)
+
+    async def test_a_split_request_at_the_limit_is_sent(
+        self, db_session, env, money, accounts
+    ):
+        await _paid_request(db_session, env, money, "1000")
+
+        assert len(await _export_limited(db_session, env, 5)) == 5
+
+    @pytest.mark.parametrize("make", [_issued_check, _paid_claim])
+    async def test_a_split_check_or_claim_counts_its_parts(
+        self, db_session, env, money, accounts, make
+    ):
+        await make(db_session, env, money)
+
+        with pytest.raises(ValueError, match="would produce 5"):
+            await _export_limited(db_session, env, 4)
+        assert len(await _export_limited(db_session, env, 5)) == 5
+
+
+@pytest.mark.integration
+class TestOnlyTheLinesAPaymentReachesNeedAccounts:
+    async def test_a_fully_covered_request_needs_no_grant_accounts(
+        self, db_session, env, money, accounts
+    ):
+        # The grant line has nothing left, so the cover pays it all.
+        line = await db_session.get(GrantBudgetItem, env["short_line"])
+        line.amount_remaining = D("0")
+        await db_session.flush()
+        pr = await _paid_request(db_session, env, money, "1000")
+        assert (pr.grant_portion, pr.cover_portion) == (D("0"), D("1000"))
+        accounts["grant"].qb_account_name = None
+        accounts["grant"].qb_offset_account_name = None
+        await db_session.flush()
+
+        entry = _rows_for(
+            await _export(db_session, env["org_id"], env["treasurer"].id),
+            pr.request_number,
+        )
+
+        assert [r[3:6] for r in entry] == [
+            ["Gear Expense", "1000.00", ""],
+            ["Operating Checking", "", "1000.00"],
+        ]
+
+    async def test_a_request_the_grant_paid_whole_needs_no_cover_accounts(
+        self, db_session, env, money, accounts
+    ):
+        # Within the grant's 400, so the cover portion is nothing; paid over
+        # the estimate, the excess still goes to the grant line.
+        pr = await money_pr._approved(db_session, env, money, "300")
+        assert pr.cover_portion == D("0")
+        pr = await money_pr._pay(db_session, env, pr, "350")
+        pr.paid_at = PAID
+        accounts["category"].qb_account_name = None
+        await db_session.delete(accounts["mapping"])
+        await db_session.flush()
+
+        entry = _rows_for(
+            await _export(db_session, env["org_id"], env["treasurer"].id),
+            pr.request_number,
+        )
+
+        assert [r[3:6] for r in entry] == [
+            ["Grant Equipment", "350.00", ""],
+            ["Grant Checking", "", "350.00"],
+        ]
+
+
+@pytest.mark.integration
+class TestACancelledPurchaseKeepsItsPaidClaimsSplit:
+    """A reimbursement check paid a claim on a covered purchase in March and
+    was voided in April; the report and then the purchase were cancelled.
+    March's reports still show the money as it was paid: its cover part on
+    the cover line, not all of it on the grant."""
+
+    async def _paid_voided_and_cancelled(self, db, env, money):
+        pr = await money_pr._approved(db, env, money)
+        service = FinanceService(db)
+        report = await service.create_reimbursement_report(
+            pr.id, env["org_id"], env["member"].id, requester_scope=None
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db.flush()
+        check = CheckRequest(
+            organization_id=env["org_id"],
+            fiscal_year_id=env["year"],
+            request_number="CK-VOIDED-CLAIM",
+            requested_by=env["member"].id,
+            payee_name="Member",
+            amount=D("1000"),
+            expense_report_id=report.id,
+            status=CheckRequestStatus.APPROVED,
+        )
+        db.add(check)
+        await db.flush()
+        await service.issue_check(
+            check.id, env["org_id"], "1001", acted_by=env["treasurer"].id
+        )
+        check.check_date = PAID
+        await db.flush()
+        await service.void_check(check.id, env["org_id"])
+        check.voided_at = PAID.replace(month=4)
+        await db.flush()
+        await service.cancel_expense_report(report.id, env["org_id"])
+        await service.cancel_purchase_request(pr.id, env["org_id"])
+        return pr
+
+    async def test_budget_vs_actual_keeps_the_cover_part_before_the_void(
+        self, db_session, env, money, accounts
+    ):
+        await self._paid_voided_and_cancelled(db_session, env, money)
+
+        report = await FinanceReportService(db_session).budget_vs_actual(
+            env["org_id"], env["year"], date(2026, 3, 31)
+        )
+
+        by_id = {row["budget_id"]: row for row in report["rows"]}
+        assert by_id[env["owned"]]["spent"] == D("600.00")
+
+    async def test_functional_expenses_keep_dividing_the_claim(
+        self, db_session, env, money, accounts
+    ):
+        accounts["grant"].functional_class = FunctionalClass.FUNDRAISING
+        accounts["category"].functional_class = FunctionalClass.PROGRAM
+        await db_session.flush()
+        await self._paid_voided_and_cancelled(db_session, env, money)
+
+        report = await FinanceReportService(db_session).functional_expenses(
+            env["org_id"], date(2026, 3, 1), date(2026, 3, 31)
+        )
+
+        by_class = {c["functional_class"]: c["total"] for c in report["classes"]}
+        assert by_class["fundraising"] == D("400.00")
+        assert by_class["program"] == D("600.00")
+
+
+@pytest.mark.integration
+class TestThePaymentsRegisterNamesAClaimsCoverLine:
+    """A claim on a covered purchase stores one line on the grant line; the
+    register names the budget line its cover part was paid from."""
+
+    async def _register_rows(self, db, env, number):
+        service = FinanceReportService(db)
+        register = await service.payments_register(
+            env["org_id"], date(2026, 3, 1), date(2026, 3, 31)
+        )
+        labels = await service._line_labels(env["org_id"])
+        return [r for r in register["rows"] if r["number"] == number], labels
+
+    async def test_a_paid_claim_names_its_cover_line(
+        self, db_session, env, money, accounts
+    ):
+        _, report = await _paid_claim(db_session, env, money)
+
+        rows, labels = await self._register_rows(db_session, env, report.report_number)
+
+        assert [r["budget_line"] for r in rows] == [labels[env["owned"]]]
+
+    async def test_a_claim_paid_by_check_names_its_cover_line(
+        self, db_session, env, money, accounts
+    ):
+        pr = await money_pr._approved(db_session, env, money)
+        service = FinanceService(db_session)
+        report = await service.create_reimbursement_report(
+            pr.id, env["org_id"], env["member"].id, requester_scope=None
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db_session.flush()
+        check = CheckRequest(
+            organization_id=env["org_id"],
+            fiscal_year_id=env["year"],
+            request_number="CK-REGISTER",
+            requested_by=env["member"].id,
+            payee_name="Member",
+            amount=D("1000"),
+            expense_report_id=report.id,
+            status=CheckRequestStatus.APPROVED,
+        )
+        db_session.add(check)
+        await db_session.flush()
+        await service.issue_check(
+            check.id, env["org_id"], "1001", acted_by=env["treasurer"].id
+        )
+        check.check_date = PAID
+        await db_session.flush()
+
+        rows, labels = await self._register_rows(db_session, env, report.report_number)
+
+        assert [r["budget_line"] for r in rows] == [labels[env["owned"]]]
+
+    async def test_a_claim_the_grant_paid_whole_names_no_cover_line(
+        self, db_session, env, money, accounts
+    ):
+        pr = await money_pr._approved(db_session, env, money, "300")
+        service = FinanceService(db_session)
+        report = await service.create_reimbursement_report(
+            pr.id, env["org_id"], env["member"].id, requester_scope=None
+        )
+        report.status = ExpenseReportStatus.APPROVED
+        await db_session.flush()
+        await service.mark_expense_paid(
+            report.id, env["org_id"], "check", acted_by=env["treasurer"].id
+        )
+        report.paid_at = PAID
+        await db_session.flush()
+
+        rows, _ = await self._register_rows(db_session, env, report.report_number)
+
+        assert [r["budget_line"] for r in rows] == [None]

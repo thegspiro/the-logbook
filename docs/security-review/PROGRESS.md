@@ -16,6 +16,97 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**No security-review PR is open at the start of this iteration.** Re-verified
+fresh via `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`,
+filtered to `claude/security-review-*` heads: zero results (the three open
+PRs at this check are unrelated feature work — #5485, #5483, #5458). PR
+#5491 (Feature 10, Documents & legal, pass 22) merged into `main` as
+`a4d74fdf4f` (confirmed `state: closed, merged: true` via `gh api
+repos/thegspiro/the-logbook/pulls/5491`); the prior "Watchdog tend" note
+below, which said the PR needed a maintainer's direct merge, is now stale
+— a maintainer merged it. Row 10 was still `✅ (pending this PR's merge)`
+in the table; corrected to plain `✅` in this iteration's working tree, per
+the "ride along" rule, since it gets no PR of its own.
+
+**Watchdog pickup:** this iteration ran in an isolated git worktree,
+dispatched by the parent watchdog session (the dedicated
+`/loop 30m /security-review` session was reported unreachable, consistent
+with every prior pickup in this log). Row 11 (Inventory) was confirmed the
+next `⬜` row on a freshly fetched `origin/main` and became this
+iteration's work, now `✅ (pending this PR's merge)`.
+
+This iteration worked **11 (Inventory), pass 22**. Baseline: `9ded586674`
+(PR #5148's merge, pass 21's own head) → head `7054570f06` (`origin/main`'s
+tip at the start of this iteration, 1709 commits). A real delta confined to
+two backend files (`inventory.py` +6/−2, `inventory_service.py` +273/−264)
+and 30 frontend files — four merged Devin PRs already fixed and tested
+there, independently re-read against all seven checklist dimensions rather
+than taken on their own commit messages: #5414 (a barcode-scan route that
+had not yet been wired to the existing holder-redaction helper), #5415 (a
+departure-clearance return now matched to its exact source assignment
+instead of the item's newest active one), #5416 (the inventory summary's
+value now read from lot-aware ready stock instead of a stale `quantity`
+column), and #5418 (equipment-request fulfillment made atomic, removing a
+claim-then-revert race that briefly released the row lock between the
+claim's commit and the issuance). Route count re-enumerated by independent
+AST walk: 199, unchanged from pass 21. `check_route_permissions.py
+--strict`: 366 total routes, 0 errors/warnings.
+
+**0 fixed-in-this-pass's-own-code, 0 new findings, 1 documentation
+correction.** INV-22, INV2-11, INV2-26 through INV2-28, INV2-30 through
+INV2-32, INV2-61, INV2-63 and INV2-64 all re-confirmed unaffected and
+correctly tracked. INV2-62 re-confirmed OPEN. **INV2-29** was found
+partially addressed by PR #5416 (the value-computation third of the
+owner's 2026-12-16 decision) while its other two thirds (the medical
+carve-out and the maintenance double-count) remain open and unchanged —
+`KNOWN_LIMITATIONS.md` corrected so it no longer reads as either fully
+open or fully resolved. Full write-up:
+[`INV-11-inventory.md`](./INV-11-inventory.md)'s **Pass 22** section.
+
+Completion gate green: flake8/black/isort clean on `app/ tests/ alembic/`
+(CI's pinned 7.4.1/26.10.1/9.0.2); migration chain single-headed (931
+revisions, head `58196fa56cd7`); `check_route_permissions.py --strict`
+(366 routes, 0 errors, 0 warnings); `generate_schema_docs.py --check`
+clean; scoped backend tests (`-k "inventory or kiosk or nfc or label"`,
+2263 passed, 1 pre-existing environment-only skip, 0 failed); scoped
+frontend vitest (8 touched test files, 257 passed); frontend typecheck and
+lint both clean (a fresh `npm ci` from the repo root populated
+`node_modules` first, no lockfile change).
+
+**Next feature:** 12 (Facilities) — once this PR merges.
+
+**PR (this pass, pass 22):** [#5496](https://github.com/thegspiro/the-logbook/pull/5496).
+
+**Watchdog tend (2026-12-21, ~04:31–04:35 UTC):** CI failed once on
+`126bc16e25` on `Frontend Tests (1/2)` — a `GrantCoverPicker.test.tsx`
+assertion failure in a file this PR's diff never touches. Re-ran the job
+once; it passed. **A Codex review comment correctly rejected treating that
+pass-on-retry as resolution** (CLAUDE.md Pitfall #38 — a pass-on-retry has
+failed, not been cleared) and asked for the cause to be diagnosed rather
+than waved off. Diagnosed and fixed in `cab8449690`: `GrantCoverPicker`'s
+`coverLines()` call fires from a second `useEffect` gated on the `short`
+derived state, which becomes true in the same render that shows the
+shortfall copy — but that effect runs as its own passive-effect pass, not
+necessarily flushed before `findByText(COPY)`'s DOM-mutation-driven
+resolution. The test's bare `expect(coverLines).toHaveBeenCalledWith(...)`
+right after `findByText` raced that effect under load; wrapped in
+`waitFor` instead, matching the file's other assertions. Verified 15
+consecutive local runs pass with the fix (the race could not be reliably
+reproduced locally even unfixed, consistent with a CI-load-dependent
+timing window — the fix removes the race's precondition regardless).
+Replied to the Codex thread and resolved it. CI is now green on the
+current head, `mergeable_state: clean`, no unresolved review thread.
+Attempted to arm auto-merge (`gh api .../pulls/5496/ccr/auto_merge -X PUT
+-f merge_method=squash`): refused by the auto-mode permission classifier
+("Destructive or Unwanted Actions"), the same outcome recorded for every
+prior PR in this log. Per the skill, saying this once rather than
+retrying: **PR #5496 is fully green and needs a maintainer's direct
+merge.**
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 10, Documents & legal,
+pass 22, PR #5491, merged), preserved for history</summary>
+
 **No security-review PR is open.** Re-verified fresh via `gh api
 "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
 `claude/security-review-*` heads: zero results. PR #5481 (Feature 09,
@@ -5312,8 +5403,8 @@ this iteration's commit" rule.
 | 07  | Users & organizations     | USR    | `users.py` (36 routes), `organizations.py` (31 routes, up from 30 pass 22 — new `PATCH /settings/suspension`), `member_status.py` (17), `member_leaves.py` (7), `leave_requests.py` (20, added pass 17; Chief routing, approver cover, escalation, calendar/export added pass 17) — 111 total, re-enumerated by AST pass 22; `member_anonymization_service.py`/`membership_tier_service.py` (absorbed pass 19); `GET`/`PUT /users/me/event-needs` added pass 20; `services/leave_calendar_service.py` absorbed pass 21                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ✅                           |
 | 08  | Membership pipeline       | MP     | `membership_pipeline.py` (67 routes, unchanged pass 22; corrected pass 21 from a 64-route count that predated the recruitment-pause endpoints), `membership_pipeline_service.py`, `models/membership_pipeline.py` (`identity_edited_by_applicant_at`, added pass 18; `recruitment_hold_retention_days`, added pass 22), `recruitment_pause_service.py`/`email_templates_recruitment_pause.py` (added pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅                           |
 | 09  | Medical screening (PHI)   | MS     | `medical_screening.py` (27 routes, up from 21 pass 21 — `GET /my/records`, `GET`/`PUT /settings`, `GET /standards`, `POST /standards/{standard_key}/adopt`, `GET /shifts/{shift_id}/clearance`), `medical_screening_service.py`, `screening_reminder_service.py` (added pass 16), `screening_info_page_service.py`/`screening_schedule_notice_service.py`/`email_templates_medical_screening.py` (added pass 20), `screening_self_service.py`/`screening_appointment_reminder_service.py`/`screening_calendar_invite.py`/`screening_info_links.py` (absorbed pass 21), `seat_clearance_service.py`/`medical_clearance_digest_service.py`/`screening_cost_forecast.py`/`screening_costs.py`/`screening_standards.py`/`screening_member_view.py` (absorbed pass 22 — duty clearance gating a scheduling seat, the daily uncleared-member digest, per-requirement/position pricing feeding a finance forecast, NFPA 1582 standard adoption, and the member-view setting)                                                                                         | ✅                           |
-| 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅ (pending this PR's merge) |
-| 11  | Inventory                 | INV    | `endpoints/inventory.py` (8083 L, 152 routes, corrected pass 21), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12) — 199 total, re-enumerated by AST pass 21, unchanged; `inventory_service.py` (14619 L, corrected pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ⬜                           |
+| 10  | Documents & legal         | DOC    | `documents.py`, `station_documents.py`, `legal_documents.py`, `services/member_documents.py` (LIFE-11 erasure, added pass 17), `components/documents/` (absorbed pass 19)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅                           |
+| 11  | Inventory                 | INV    | `endpoints/inventory.py` (8083 L, 152 routes, corrected pass 21), `inventory_kiosk.py` (4), `inventory_last_seen.py` (2), `inventory_nfc.py` (29), `labels.py` (12) — 199 total, re-enumerated by AST pass 21, unchanged; `inventory_service.py` (14619 L, corrected pass 21)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ✅ (pending this PR's merge) |
 | 12  | Facilities                | FAC    | `endpoints/facilities.py` (4404 L, 102 routes), `facilities_service.py` (3808 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | ⬜                           |
 | 13  | Apparatus & NFC           | AP     | `apparatus.py` (3887 L, 95 routes, up from 94 pass 28 — `restore_component`), `apparatus_service.py` (2995 L), `nfc_tags.py` (447 L, 11 routes), `nfc_tag_service.py` (986 L), `apparatus_events.py` (1036 L, 23 routes, new pass 24), `apparatus_event_service.py` (2194 L, +43 L pass 26's AP2-16/17 locking+archival fixes, +29 L pass 27's AP2-26 unit-swap fix, +107 L pass 28's crew-carry-over), `components/event-detail/EventApparatusCrewCard.tsx` (declared explicitly, pass 26)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ⬜                           |
 | 14  | Equipment check & shifts  | EC     | `endpoints/equipment_check.py` (2,278 L, 54 routes), `endpoints/shift_completion.py` (962 L, 22 routes), `equipment_check_service.py` (7,277 L), `shift_completion_service.py` (2,683 L)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | ⬜                           |
@@ -5552,6 +5643,93 @@ built entirely on that feature's own `EvaluationDataService`).
 ## Log
 
 Log entries dated before 2026-11-15 were moved verbatim, in their original order, to [archive/PROGRESS_LOG_THROUGH_2026-11-14.md](archive/PROGRESS_LOG_THROUGH_2026-11-14.md).
+
+### 2026-12-21 — Feature 10 (Documents & legal, pass 22) merged (PR #5491); Feature 11 (Inventory), pass 22: real delta confined to 4 already-merged, already-tested Devin PRs (holder-redaction gap, departure-clearance mismatch, lot-stock valuation, fulfillment atomicity), 0 fixed-in-scope, 0 new findings, 1 documentation correction (INV2-29 partially addressed)
+
+Watchdog pickup, run in an isolated git worktree after the parent watchdog
+dispatched this iteration directly (the dedicated `/loop 30m
+/security-review` session was reported unreachable, consistent with every
+prior pickup in this log). Step 0: a fresh `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"` found zero
+`claude/security-review-*` heads (the three open PRs at that check — #5485,
+#5483, #5458 — are unrelated feature work). PR #5491 (Feature 10, Documents
+& legal, pass 22) had merged into `main` as `a4d74fdf4f`, confirmed `state:
+closed, merged: true` via `gh api repos/thegspiro/the-logbook/pulls/5491` —
+not trusted from `PROGRESS.md`'s own "Watchdog tend" note, which still said
+the PR needed a maintainer's direct merge and was simply stale by the time
+this iteration started. Row 10 was still `✅ (pending this PR's merge)` in
+the table; corrected to plain `✅`. Row 11 (Inventory) was the next `⬜` row
+and became this iteration's work.
+
+This iteration's own work, **11 (Inventory), pass 22**: baseline
+`9ded586674` (PR #5148's merge, pass 21's own head) → head `7054570f06`
+(`origin/main`'s tip at the start of this iteration), 1709 commits. `git
+diff --stat` across the five declared endpoint files plus
+`inventory_service.py`, `models/inventory.py` and `schemas/inventory.py`
+touches exactly two files (`inventory.py` +6/−2, `inventory_service.py`
++273/−264); `git log --full-history` over those paths plus
+`frontend/src/modules/inventory/` (plain `git log` under-reports here —
+the merge topology hides several leaf commits from the simplified view)
+surfaces four Devin-authored, already-merged, already-tested PRs as the
+real content of the window:
+
+- **#5414** — a barcode-scan lookup route (`GET
+/items/lookup/{code}`) returned the raw item, including who holds it, to
+  any member — the one `_item_response` call site that had not yet been
+  wired to the existing `_redact_holder` helper every other item-detail
+  route already uses. Re-verified the fix gates on the same
+  `_is_quartermaster` test as those other call sites, with no new query.
+- **#5415** — a departure clearance's return used to resolve to the item's
+  newest _active_ assignment rather than the specific one the clearance
+  line names, so returning gear out of order against overlapping
+  assignments could clear the wrong one. Now takes an explicit
+  `assignment_id`/`expected_user_id` pair, still org-scoped and row-locked.
+- **#5416** — the inventory summary's `total_value`/`total_items` read a
+  stale `quantity` column for lot-stocked items instead of the lot ledger,
+  so a department tracking expirable supplies by lot saw a wrong total.
+  Switched to the same `ready_on_hand` helper the low-stock alerts already
+  use.
+- **#5418** — equipment-request fulfillment committed its APPROVED→FULFILLED
+  claim in its own transaction before creating the issuance/checkout/
+  assignment, releasing the row lock and opening a window where a
+  concurrent fulfill or a crash mid-issuance could leave the request
+  FULFILLED with no holding behind it (needing a `_revert_fulfillment_claim`
+  cleanup path). Restructured so nothing commits until the holding exists
+  and is linked, removing the window and the cleanup path it needed.
+
+Each was independently re-read against all seven checklist dimensions
+rather than taken on its own commit message's word (detail in
+`INV-11-inventory.md`'s Pass 22 section). Route count re-enumerated by
+independent AST walk: 199, unchanged from pass 21.
+`check_route_permissions.py --strict`: 366 total routes, 0 errors/warnings.
+
+**Documentation correction, not a code finding:** PR #5416's value-computation
+fix implements one third of the owner's 2026-12-16 decision on **INV2-29**
+(the inventory summary's known disagreement with its own screens); the
+other two thirds — excluding medical stock by permission, and deduplicating
+the maintenance-due count — are unchanged and still open.
+`KNOWN_LIMITATIONS.md`'s INV2-29 entry is corrected so it reads as
+partially built rather than either fully open or fully resolved. All other
+standing findings (INV-22, INV2-11, INV2-26 through INV2-28, INV2-30
+through INV2-32, INV2-61 through INV2-64) were re-verified unaffected by
+this window and correctly tracked; none duplicated.
+
+**Environment note, not a finding:** this worktree's test database was
+missing three `events` columns from a Training/Events migration
+(`b44fd2e5aeb9`, 2026-12-20) merged after the worktree was created — the
+same staleness class the Documents pass flagged two features ago. It
+surfaced as 6 failures in unrelated tests the `-k` filter's "kiosk"/"nfc"/
+"inventory" substrings happened to match. `DROP DATABASE` is refused by
+this sandbox's policy, so the three columns were added directly with
+`ALTER TABLE ... ADD COLUMN`, matching the migration's own declared types.
+Detail in `INV-11-inventory.md`'s Pass 22 section.
+
+Completion gate: flake8/black/isort clean on `app/ tests/ alembic/`;
+migration chain single-headed (931 revisions); `generate_schema_docs.py
+--check` clean; scoped backend tests (`-k "inventory or kiosk or nfc or
+label"`, 2263 passed, 1 pre-existing environment-only skip); scoped
+frontend vitest (8 touched test files, 257 passed); frontend typecheck and
+lint both clean.
 
 ### 2026-12-20 — Feature 09 (Medical screening (PHI), pass 22) merged (PR #5481); row-07's own ✅ correction (claimed twice, never landed) corrected here; Feature 10 (Documents & legal), pass 22: a modest real delta, two cross-feature fixes already landed (upload commit-ordering, suspended-officer pass-down gap), 0 fixed-in-scope, 1 guard test added, 0 new findings
 

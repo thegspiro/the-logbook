@@ -659,6 +659,8 @@ const PurchaseRequestDetailPage: React.FC = () => {
         approvalStepCount={pr.approvalSteps.length}
         awaitingSecondApproval={pr.awaitingSecondApproval}
         firstApprovedBy={pr.firstApprovedBy}
+        coverPending={pr.coverApproval?.status === 'pending'}
+        coverBudgetName={pr.coverBudgetName}
         requesterId={pr.requestedBy}
         onDecided={() => void fetchPurchaseRequest(pr.id)}
       />

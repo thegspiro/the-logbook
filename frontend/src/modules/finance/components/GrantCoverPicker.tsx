@@ -5,12 +5,16 @@
  * "short or not" (a requester holds no grant permission, so no figure), and a
  * line that turns out to cover the amount clears the choice so a stale cover
  * is never sent. A failed check shows nothing and keeps the choice: the
- * server re-checks on save.
+ * server re-checks on save. A check refused because the member has used the
+ * day's checks on this line (429, owner decision of 2026-12-21: repeated
+ * yes/no answers would reveal the line's balance) is a failed check too, and
+ * the server's message says so in one muted line.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
 import { FormField } from '@/components/ux/FormField';
 import { GRANT_SHORTFALL_DEBOUNCE_MS } from '@/constants/config';
+import { toAppError } from '@/utils/errorHandling';
 import type { CoverLineOption } from '../types';
 import { grantCoverService } from '../services/api';
 
@@ -47,6 +51,7 @@ export const GrantCoverPicker: React.FC<GrantCoverPickerProps> = ({
   const [result, setResult] = useState<{ lineId: string; short: boolean } | null>(null);
   const [lines, setLines] = useState<CoverLineOption[]>([]);
   const [linesFailed, setLinesFailed] = useState(false);
+  const [limitNote, setLimitNote] = useState<{ lineId: string; message: string } | null>(null);
 
   // The latest callback, read when a check lands, so a re-render that only
   // swaps the handler does not restart the check.
@@ -66,11 +71,15 @@ export const GrantCoverPicker: React.FC<GrantCoverPickerProps> = ({
         .isShort(grantLineId, amountValue)
         .then((short) => {
           if (!current) return;
+          setLimitNote(null);
           setResult({ lineId: grantLineId, short });
           if (!short) onChangeRef.current('');
         })
-        .catch(() => {
-          if (current) setResult(null);
+        .catch((err: unknown) => {
+          if (!current) return;
+          setResult(null);
+          const appError = toAppError(err);
+          setLimitNote(appError.status === 429 ? { lineId: grantLineId, message: appError.message } : null);
         });
     }, GRANT_SHORTFALL_DEBOUNCE_MS);
     return () => {
@@ -99,7 +108,12 @@ export const GrantCoverPicker: React.FC<GrantCoverPickerProps> = ({
     };
   }, [short, fiscalYearId]);
 
-  if (!short) return null;
+  if (!short) {
+    // The note belongs to the line it was refused on; another line has its own allowance.
+    return limitNote && limitNote.lineId === grantLineId ? (
+      <p className="text-theme-text-muted text-sm">{limitNote.message}</p>
+    ) : null;
+  }
 
   return (
     <div className="space-y-3">

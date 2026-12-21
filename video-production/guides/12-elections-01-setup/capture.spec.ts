@@ -237,11 +237,10 @@ const SETTLED = (() => {
   s.proxy_voting_enabled = true;
   s.max_proxies_per_person = 2;
   const types = s.eligibility.rules.types;
-  // A newly added attendance rule counts business meetings only (#5473).
   types.regular = {
     may_vote: true,
     wait: null,
-    attendance: [{ mode: 'count', meeting_types: ['business'], min_meetings: 3, of_last_meetings: 6 }],
+    attendance: [{ mode: 'count', min_meetings: 3, of_last_meetings: 6, meeting_types: ['business'] }],
   };
   types.probationary = { may_vote: true, wait: { months: 12, counted_from: 'joined' }, attendance: [] };
   types.honorary = { may_vote: false, wait: null, attendance: [] };
@@ -1000,7 +999,6 @@ test('capture 12-elections-01-setup', async ({ page }) => {
             max_runoff_rounds: 3,
             auto_open: false,
             tie_policy: 'co_winners',
-            rcv_last_place_tie: 'earlier_rounds',
             meeting_kind: 'annual',
             meeting_id: MEETING_ID,
             meeting_date: MEETING.meeting_date,
@@ -1010,6 +1008,7 @@ test('capture 12-elections-01-setup', async ({ page }) => {
             allow_write_ins: false,
             quorum_type: 'percentage',
             quorum_value: 51,
+            rcv_last_place_tie: 'earlier_rounds',
           },
         ]);
       await dialog.waitFor({ state: 'detached' });
