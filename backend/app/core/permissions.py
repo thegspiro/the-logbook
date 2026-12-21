@@ -3215,6 +3215,26 @@ DEFAULT_POSITIONS["youth_firesetter_interventionist"] = {
     + [YOUTH_FIRESETTER_MANAGE.name],
 }
 
+# Whoever runs the department's physicals (owner request, 2026-12-21): the
+# baseline, as its own copy (pitfall #23), plus medical screening. These are
+# health records, so no other seeded position holds them; a department widens
+# that itself. tests/test_physicals_coordinator_position.py holds the set, and
+# migration 5d1a7c93e0b4 gives existing departments the position.
+DEFAULT_POSITIONS["physicals_coordinator"] = {
+    "name": "Physicals Coordinator",
+    "slug": "physicals_coordinator",
+    "description": "Books physicals, records results and tracks medical clearance",
+    "is_system": True,
+    "priority": 55,
+    "kind": POSITION_KIND_OFFICE,
+    "permissions": list(DEFAULT_POSITIONS["member"]["permissions"])
+    + [
+        MEDICAL_SCREENING_VIEW.name,
+        MEDICAL_SCREENING_VIEW_DETAILS.name,
+        MEDICAL_SCREENING_MANAGE.name,
+    ],
+}
+
 
 def position_mirrors_rank(slug: str | None, is_system: bool | None) -> bool:
     """Whether a stored position is the system mirror of an operational rank.

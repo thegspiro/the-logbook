@@ -16,13 +16,14 @@
 > Episode 12 is the routine. A coordinator taking over a department that is already
 > running should watch 1 and 2, then skip to 6.
 
-> **What the app calls this person.** There is no built-in Physicals Coordinator
-> position, and no built-in position but the IT Manager can open Medical Screening. The app's
-> own messages say "your medical officer". Episode 2 creates the position.
+> **What the app calls this person.** **Physicals Coordinator** is a built-in
+> position (added 2026-12-21, migration `5d1a7c93e0b4`), and the only one besides the IT
+> Manager that can open Medical Screening. The app's own messages say "your medical
+> officer". Episode 2 gives somebody the position.
 
 > **Filming notes for every episode.**
 >
-> - Sign in as a member holding a custom **Physicals Coordinator** position with
+> - Sign in as a member holding the built-in **Physicals Coordinator** position, which has
 >   `medical_screening.view`, `medical_screening.view_details` and
 >   `medical_screening.manage`, unless the shot names somebody else. Medical Screening
 >   is an optional module, so the demo department needs it enabled.
@@ -97,15 +98,15 @@ the four tabs nor the members' Physicals page is in the menu.]**
 
 **[SCREEN: Role Management, the Chief position open, scrolled to the three medical screening permissions, unticked.]**
 
-> "When a department first sets up The Logbook, only one position can open Medical Screening. That's the IT manager, because that position can open everything. The chief can't. The safety officer can't. Your department has to choose who can, one position at a time."
+> "When a department first sets up The Logbook, only two positions can open Medical Screening. One is the IT manager, because that position can open everything. The other is yours, the physicals coordinator. The chief can't. The safety officer can't. If your department wants them to, it has to choose that."
 
 ### THREE PERMISSIONS (0:30 – 1:15)
 
-**[SCREEN: Create Custom Role. Role Name "Physicals Coordinator". Scroll to Compliance and tick medical_screening.view, medical_screening.view_details and medical_screening.manage in turn.]**
+**[SCREEN: Role Management, the Physicals Coordinator position open, scrolled to Compliance. Highlight medical_screening.view, medical_screening.view_details and medical_screening.manage in turn, all ticked.]**
 
-> "There isn't a physicals coordinator position built in, so ask your IT manager to create one in Role Management. There are three permissions to know."
+> "Nobody holds the position until it's given to them, so ask your IT manager to assign it to you. It comes with three permissions, and it helps to know what each one does."
 
-> "View shows who's due, the dates, and whether they passed. View details adds the provider, the result summary and the notes. Manage lets you add and change things, and it can read those details too. You need manage."
+> "View shows who's due, the dates, and whether they passed. View details adds the provider, the result summary and the notes. Manage lets you add and change things, and it can read those details too."
 
 **[CALLOUT: "View = status. Details = what the doctor wrote. Manage = your job."]**
 
@@ -129,10 +130,11 @@ the four tabs nor the members' Physicals page is in the menu.]**
 
 **[CALLOUT: "Every look is logged"]**
 
-**[PRODUCTION NOTE — 2026-12-21. Checked in `core/permissions.py`: no seeded position or
-rank holds a `medical_screening` permission; the IT Manager reaches it only through
-`*`. The person creating the position must hold these permissions themselves, or the
-save is refused, which is why this is the IT manager's job. The three permissions make
+**[PRODUCTION NOTE — 2026-12-21. Checked in `core/permissions.py`: only the seeded
+Physicals Coordinator holds the `medical_screening` permissions; the IT Manager reaches
+them through `*`, and no rank carries them. Whoever assigns the position must hold these
+permissions themselves, or the save is refused, which is why this is the IT manager's
+job. The three permissions make
 two-step sign-in mandatory, with a grace period of 14 days by default. "Download my
 data" is under My Account → Privacy and carries the provider, result and notes whatever
 the member-view setting says. Short 8CL shows the three member views in full, so

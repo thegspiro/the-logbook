@@ -40,10 +40,13 @@ Once it is on, the page is at **Administration → Members → Medical Screening
 | `medical_screening.view_details` | Also a record's clinical detail: provider, result summary, structured results and notes _(2026-11-04)_. `.manage` reads it too                                     |
 | `medical_screening.manage`       | Create, edit and delete requirements and records; the member/applicant picker on **Add Record**; the **Info Page** tab; each visit's **Visit cost** _(2026-12-18)_ |
 
-- **No built-in position carries either permission** except IT Manager, whose
-  `*` wildcard grants everything. Not the Chief, not the Safety Officer, not
-  the Membership Coordinator. A department decides who handles medical records
-  and grants it deliberately under **Administration → Organization Settings →
+- **Two built-in positions can open it**: the **Physicals Coordinator**
+  _(2026-12-21)_, which carries all three permissions and nobody holds until
+  the department assigns it, and the IT Manager, whose `*` wildcard grants
+  everything. Not the Chief, not the Safety Officer, not the Membership
+  Coordinator. Assigning the Physicals Coordinator needs all three permissions,
+  so at first only the IT Manager can. A department gives anyone else access
+  deliberately under **Administration → Organization Settings →
   Role Management** — see [Role System](Role-System).
 - **`view` is not a summary permission.** It opens every member's and
   applicant's records: which screening, when, and whether it passed. The

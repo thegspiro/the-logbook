@@ -133,6 +133,13 @@ access. To make a role status-only, such as a scheduler's, remove the
 clinical-detail permission from it in Role Management. Roles holding the
 clinical-detail permission must use MFA, as for the other two.
 
+**The Physicals Coordinator position** _(2026-12-21)_. This built-in position
+carries all three permissions, for whoever books the physicals and records the
+results. Nobody holds it until your department assigns it, and only someone who
+already has all three permissions can assign it, so the first time that is the
+IT Manager. Besides the IT Manager, no other built-in position can open Medical
+Screening, including the Chief.
+
 > **Important — this is protected health information.** Screening records are
 > private health information under HIPAA. Give these permissions only to roles
 > that truly need them, such as chief officers, the health and safety officer

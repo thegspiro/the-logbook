@@ -188,10 +188,12 @@ def _granted_later() -> set[str]:
 #: The four seeded committees (2026-10-29) likewise, by revision
 #: ``d8f1a4c27b93``, which inserts each with a copy of the baseline list.
 #: ``youth_firesetter_interventionist`` (2026-11-29) likewise, by revision
-#: ``7e4b1c9d2a63``.
+#: ``7e4b1c9d2a63``, and ``physicals_coordinator`` (2026-12-21) by revision
+#: ``5d1a7c93e0b4``.
 _REGISTERED_AFTER_THIS_MIGRATION = frozenset(
     {
         "youth_firesetter_interventionist",
+        "physicals_coordinator",
         "emt",
         "assistant_membership_coordinator",
         "compliance_officer",
