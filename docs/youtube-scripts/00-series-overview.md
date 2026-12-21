@@ -350,6 +350,7 @@ services.
 | 8hb | Why a Rig Shows Deficiency                                                             | Standalone    |
 | 8hc | Required EVOC Level on a Vehicle                                                       | Standalone    |
 | 8hd | Nesting Rooms Inside Rooms                                                             | Standalone    |
+| 8hf | Checking and Forcing an Update Yourself                                                | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

@@ -14155,3 +14155,88 @@ office's id, and nothing else; every room list read carries the facility and
 `limit=500`; nothing else is written and no GET is left unmocked. The
 stations, rooms and addresses are invented. Every narration line scored 1.00;
 the short runs 46 seconds with the end card.]**
+
+---
+
+## SHORT 8HF: Checking and Forcing an Update Yourself
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Checking and Forcing an Update
+Yourself", Mobile & PWA)
+**Audience:** Every member who uses the installed app on a phone
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **My Account** on a phone; the section strip scrolled to
+**App** and tapped.]**
+
+> "An installed app has no reload button. If yours looks out of date, open My
+> Account and tap App."
+
+**[0:07 — SCREEN: **App Version**: **Installed version**, the build id and
+"Released Dec 18, 2026, 6:42 PM" under it.]**
+
+> "Installed version is what this device is running, and when it was
+> released. Read it out when you report a problem."
+
+**[0:12 — SCREEN: **Check for updates** tapped; "You're on the latest
+version." appears.]**
+
+> "Tap Check for updates. If your server has a newer version, the app updates
+> and reloads onto it."
+
+**[0:19 — SCREEN: Under the button's description: "This device is running
+the version your server has."]**
+
+> "Here it says this device is running the version your server has."
+
+**[0:23 — SCREEN: **Force refresh** tapped; the **Force refresh this
+device?** dialog, with **Keep browsing** and **Force refresh**.]**
+
+> "Still looks wrong? Then use the Force refresh button. It asks first: Force
+> refresh this device?"
+
+**[0:30 — SCREEN: Hold on the dialog's text: "You stay signed in, and
+anything saved offline but not yet synced is kept."]**
+
+> "You stay signed in, offline work that has not synced is kept, and push
+> notifications keep working."
+
+**[0:36 — SCREEN: **Force refresh** confirmed with the server out of reach:
+"Cannot reach the server — nothing was cleared." and, under the section, "The
+server could not be reached, so nothing was cleared."]**
+
+> "It needs a connection, so it checks first. With the server out of reach, it
+> says nothing was cleared, and leaves the device alone."
+
+**Production:** new footage. Any member: the section is `AppVersionSection`
+under **My Account → App** (`/account?tab=app`). The build id and release
+date are the bundle's own (`__BUILD_ID__`, `__BUILD_TIME__`), shown as the
+first 12 characters and a short date and time. **Check for updates** and the
+reachability check behind **Force refresh** both fetch `/version.json`
+(`fetchServerBuildId`, `cache: 'no-store'`); `canReachServer` needs a
+parseable build id from it, not merely `navigator.onLine`, so a captive
+portal counts as unreachable. `forceAppRefresh` clears Cache Storage, the API
+cache and the stored department name and logo, pulls a fresh service worker
+and reloads; it does not unregister the service worker (which holds the push
+subscription), and it leaves the offline queues in IndexedDB and the session
+alone.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hf-force-refresh`). Nothing is
+actually cleared on camera: confirming **Force refresh** while the server is
+reachable reloads the page, so the short films the refusal. `/version.json`
+is mocked to answer with the running build for **Check for updates** and to
+fail (a dropped connection) for the force refresh. The dev server stamps a
+random build id and its own start time into the bundle, so the module that
+reads them is served with a made-up id (`1a2b3c4d5e6f…`) and a release three
+days before the filming day. A successful check also shows the toast
+"You're on the latest version." beside the inline line. The success-case
+guarantees are narrated from the dialog's text and from `forceAppRefresh`,
+which never unregisters the service worker, so push stays subscribed; they
+are not demonstrated. Asserted: Check for updates makes exactly one version
+request and shows the inline line; the confirmed force refresh makes exactly
+one, which fails, shows the toast and the red notice, and leaves the Force
+refresh button enabled; afterwards a Cache Storage entry planted before
+filming, the stored department name and the session flag are all still
+there and the page was never reloaded; nothing is written to the API and no
+GET is left unmocked. Every narration line scored 1.00; the short runs 49
+seconds with the end card.]**

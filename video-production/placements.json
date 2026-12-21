@@ -3730,6 +3730,12 @@
       "heading": "### Nesting Rooms Inside Rooms"
     }
   ],
+  "8hf-force-refresh": [
+    {
+      "file": "docs/training/10-mobile-pwa.md",
+      "heading": "### Checking and Forcing an Update Yourself"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
