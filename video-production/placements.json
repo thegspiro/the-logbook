@@ -3644,6 +3644,16 @@
       "heading": "## Attendance Requests (\"I was there\")"
     }
   ],
+  "8gw-photo-location": [
+    {
+      "file": "docs/training/17-privacy-data-rights.md",
+      "heading": "### Location in the Photos You Upload"
+    },
+    {
+      "file": "wiki/Security-Privacy.md",
+      "heading": "## Photo Location Metadata _(2026-11-26, every upload path 2026-12-02, WebP, GIF and HEIC 2026-12-09)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

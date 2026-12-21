@@ -13449,3 +13449,76 @@ shows **Attendance Requests** to every member, by design (the page lists only
 requests routed to the viewer). No GET is left unmocked. Narration runs about
 47 seconds, every line scoring 0.95 or better; the short runs 52 with the end
 card.]**
+
+## SHORT 8GW: Location in the Photos You Upload
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Location in the Photos You
+Upload", Privacy & Data Rights)
+**Audience:** Every member who uploads photos; officers who file them in
+Documents
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Documents & Files** on a phone; the **Station
+Information** folder opened, holding one PDF, **Station 1 Floor Plan**.]**
+
+> "Your phone records where a photo was taken, inside the photo file. Here is
+> what happens when you upload one to Documents."
+
+**[0:07 — SCREEN: **Upload Document**, **Choose File**, `IMG_0042.jpg`
+chosen; **Document Name** left blank; **Upload**.]**
+
+> "Tap Upload Document, then Choose File, and pick the photo. Leave the name
+> blank, and tap the Upload button."
+
+**[0:14 — SCREEN: The folder lists **IMG_0042.jpg**, 861.9 KB, JPEG image,
+above the floor plan.]**
+
+> "Before it is kept, the location, the time and the phone's make are taken
+> out. The picture is not re-compressed, and a sideways photo still shows
+> upright."
+
+**[0:23 — SCREEN: **Upload Document** again with `IMG_0043.HEIC`; the folder
+then lists it as **IMG_0043.jpg**, JPEG image.]**
+
+> "An iPhone's HEIC photo is turned into a JPEG, with nothing hidden in it. It
+> keeps its name, ending in JPG."
+
+**[0:33 — SCREEN: **Upload Document** with a damaged `IMG_0044.jpg`; the form
+shows "We couldn't read this photo. Save it again and retry. (Error code:
+LB-UPLD-002)". **Cancel**, **Discard changes**.]**
+
+> "A damaged photo is refused. Open it, save a new copy or take a screenshot,
+> and upload that. Here, just close the form."
+
+**[0:46 — SCREEN: The folder's three documents; the floor plan, a PDF.]**
+
+> "A PDF, a Word or an Excel file is kept as you upload it."
+
+**Production:** new footage. Needs **documents.manage** to upload. The photos
+are invented and built at capture time: a grainy gradient with EXIF naming an
+invented phone (`ExamplePhone Demo 1`), a time, a sideways orientation and a
+GPS position of 0° N, 0° E (open ocean, nobody's home). Nothing on screen
+shows the metadata itself; the narration and the caption say what goes.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gw-photo-location`). What the
+server keeps is computed by the backend's own code, not a copy of it:
+`photos.py` runs each invented file through
+`FileStorageService.photo_for_storage` with Documents' `DOCUMENT_FILE_RULES`
+(the call `prepare_upload` makes in `upload_document`) and names it with
+`_resolve_document_name`, as an unnamed upload is named. The capture asserts
+the JPEG comes back with no GPS, make, model or time and its orientation
+(6) alone, smaller than uploaded; the HEIC comes back as a JPEG named
+`IMG_0043.jpg` with no EXIF at all; and the damaged JPEG (cut off before its
+image data) is refused with a 400, "We couldn't read this photo. Save it again
+and retry." and code `LB-UPLD-002`, which the dialog shows with "(Error code:
+LB-UPLD-002)" after it. Each **Upload** is asserted to POST
+`/documents/upload` with exactly two parts, `file` (the very bytes chosen,
+under their own name) and `folder_id`, and no `name`; the three POSTs are the
+only writes, and no GET is left unmocked. The sizes and names on the cards
+are the backend's. The first upload shows the **Choose File** tap; the HEIC and
+damaged ones set the file straight on the same input. The planned "upright"
+claim is spoken, not shown: Documents has no photo preview (its preview opens
+HTML only). Closing the form after the refusal asks **Discard your changes?**
+first, because a file is still chosen. Narration runs about 41 seconds, every
+line scoring 1.00; the short runs 54 with the end card.]**
