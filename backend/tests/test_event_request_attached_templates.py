@@ -13,13 +13,15 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from app.api.v1.endpoints.event_requests import update_task_completion
 from app.models.event_request import (
     EventRequest,
     EventRequestEmailTemplate,
     EventRequestStatus,
     generate_status_token,
 )
-from app.models.user import Organization
+from app.models.user import Organization, User
+from app.schemas.event_request import TaskCompletionUpdate
 from app.services.email_service import EmailService
 from app.services.event_request_service import send_request_notification
 
@@ -202,3 +204,39 @@ async def test_a_template_can_carry_the_postponement_note(db_session):
 
     assert "<p>Storm warning</p>" in sent[0]["html_body"]
     assert sent[0]["text_body"] == "Storm warning"
+
+
+async def test_the_first_ticked_task_sends_the_work_started_template_once(db_session):
+    """Ticking a task starts work, so the requester hears it as from Start working."""
+    org = await _org(db_session)
+    await _template(db_session, org, "on_in_progress", "We're planning your visit")
+    request = await _request(db_session, org, EventRequestStatus.SUBMITTED)
+    officer = User(
+        organization_id=org.id,
+        username=f"officer-{uuid.uuid4().hex[:8]}",
+        email=f"{uuid.uuid4().hex[:8]}@example.test",
+        first_name="Renee",
+        last_name="Officer",
+        password_hash="unused",
+    )
+    db_session.add(officer)
+    await db_session.flush()
+
+    send = AsyncMock(return_value=(1, 0))
+    with patch.object(EmailService, "send_email", send):
+        for task_id, completed in (
+            ("plan_content", True),
+            ("prepare_equipment", True),
+            ("plan_content", False),
+        ):
+            await update_task_completion(
+                request.id,
+                TaskCompletionUpdate(task_id=task_id, completed=completed),
+                db=db_session,
+                current_user=officer,
+            )
+
+    assert request.status == EventRequestStatus.IN_PROGRESS
+    assert [call.kwargs["subject"] for call in send.await_args_list] == [
+        "We're planning your visit"
+    ]

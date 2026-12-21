@@ -110,11 +110,11 @@ position does not have it on day one, so it should not appear in this shot.]**
 
 **[SCREEN: The Handling page. Pick a Default Coordinator, then show Minimum Lead Time.]**
 
-> "Then Handling. Pick a Default Coordinator. Don't skip this one. Without it, a new request arrives with nobody's name on it, and nobody gets an email."
+> "Then Handling. Pick a Default Coordinator. Don't skip this one. Without it, a new request arrives with nobody's name on it. The requester gets their email, but nobody on your team does."
 
 > "Minimum Lead Time is how much warning you'd like. It starts at three weeks. A request with less notice still comes through. It's just marked as short notice, so you can decide."
 
-**[CALLOUT: "No default coordinator = no email to anybody"]**
+**[CALLOUT: "No default coordinator = no email to your team"]**
 
 ### MAKE THE FORM (1:10 – 1:40)
 
