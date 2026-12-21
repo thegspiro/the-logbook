@@ -133,6 +133,14 @@ describe('ApprovalsPage', () => {
     useFinanceStore.setState({ pendingApprovals: [], error: null, isLoading: false });
   });
 
+  it('shows a finance.approve-only approver the step lists and never asks for covers', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'New supply hose' })).toBeInTheDocument();
+    expect(mockPendingCovers).not.toHaveBeenCalled();
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
   it('lists each pending step with a link to its request', async () => {
     renderPage();
 

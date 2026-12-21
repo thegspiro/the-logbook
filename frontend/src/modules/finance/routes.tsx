@@ -186,11 +186,15 @@ export const getFinanceRoutes = () => {
         }
       />
 
-      {/* Approvals — finance.request opens the page for a cover line's owner; the step list inside still needs finance.approve */}
+      {/* Approvals — approvers see the step lists; finance.request alone opens it for a cover line's owner */}
       <Route
         path="/finance/approvals"
         element={
-          <ProtectedRoute requiredPermission="finance.request" requiredModule="finance" moduleLabel="Finance">
+          <ProtectedRoute
+            requiredAnyPermission={['finance.approve', 'finance.request']}
+            requiredModule="finance"
+            moduleLabel="Finance"
+          >
             <ApprovalsPage />
           </ProtectedRoute>
         }
