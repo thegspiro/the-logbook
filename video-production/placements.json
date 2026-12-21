@@ -3568,6 +3568,12 @@
       "heading": "## Shift Evaluations: credit and the frozen requirement list"
     }
   ],
+  "8gn-notification-rule-changes": [
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### Changing or deleting a rule _(2026-10-25)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

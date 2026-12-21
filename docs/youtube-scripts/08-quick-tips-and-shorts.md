@@ -12735,3 +12735,90 @@ shift's prefill (in production the same happens whenever the shift loads more
 than a second after the page), so the capture starts scrolled to the crew.
 Narration runs about 40 seconds, every take scoring 1.00; the short runs 49
 with the end card.]**
+
+---
+
+## SHORT 8GN: Changing or Deleting a Notification Rule
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Changing or deleting a rule"
+(2026-10-25), under "Notification Rules & Logs", Documents & Forms)
+**Audience:** Officers who manage notification rules
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone on **Notifications → Notification Rules**: the
+**Notification Rules**, **Active Rules** and **Sent This Month** cards, then
+the rules — "Drill reminder — 24 hours out" (Event Reminder, **Active**),
+"Gear request notices" (Equipment Request Update, **Disabled**), "Business
+meeting reminder" (Event Reminder, **Active**) and "Cert expiry alerts"
+(Training Expiry, **Active**), each with its pencil, bin and on/off
+switch.]**
+
+> "To change a notification rule, open Notification Rules. Each rule has a
+> pencil to edit it and a bin to delete it."
+
+**[0:07 — SCREEN: Tap the drill reminder's pencil. **Edit Notification Rule**
+opens with **Rule Name**, **Trigger Event** (Event Reminder) and
+**Description**. Add "and training night" to the description; tap **Save
+Changes**. The row shows the new description.]**
+
+> "The pencil opens Edit Notification Rule, with the same fields. Change the
+> description, and tap Save Changes."
+
+**[0:17 — SCREEN: Tap the gear rule's pencil and set **Trigger Event** to
+**Suggestion Submitted**. A warning appears: "Saving this changes the
+trigger. Equipment Request Update notifications go out again for the whole
+department, with their default settings. Suggestion Submitted notifications
+stop for the whole department, because this rule is switched off."]**
+
+> "Moving a rule to another trigger can switch a notification on or off for
+> the whole department. The window says which, before you save."
+
+**[0:25 — SCREEN: Tap **Cancel**, then the gear rule's bin. **Delete this
+rule?**: "Equipment Request Update notifications are switched off by this
+rule. With no rule left for that trigger, they go out again for the whole
+department with their default settings."]**
+
+> "Deleting can do the same. This rule is what keeps gear request notices
+> switched off, so the window says so."
+
+**[0:32 — SCREEN: Beneath it, "To change who receives it without that, edit
+the rule or switch it on or off instead." Tap **Keep it**; the rule stays.]**
+
+> "It suggests editing the rule or switching it instead. Tap Keep it to leave
+> it as it is."
+
+**[0:38 — SCREEN: Tap the business-meeting reminder's bin: "“Business meeting
+reminder” is removed. Whether Event Reminder notifications go out does not
+change." Tap **Delete rule**; the row is gone.]**
+
+> "When deleting changes nothing, the window says that. Tap Delete rule, and
+> the rule is gone."
+
+**Production:** new footage. The screen is `NotificationsPage`
+(`/notifications?tab=rules`); the pencil and bin show for
+`notifications.manage`. **Save Changes** sends `PATCH
+/notifications/rules/{id}` with the name, the trigger and the description
+(an emptied description as `null`), adding the category only when the
+trigger moved; the bin sends `DELETE /notifications/rules/{id}`. The two
+warnings are the page's `editEffect` and `effectOfRemoving`, which mirror
+`NotificationRuleResolver` (`services/notification_rules.py`): a trigger
+with no rule sends with its defaults, and one with rules sends while any of
+them is on. Creating a rule is not filmed; switching one off with its
+on/off switch is in SHORT 8FE.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gn-notification-rule-changes`). The
+handbook section sits in chapter 07, Documents & Forms, but the rules are
+notification rules, as the handbook says. The capture
+asserts the one edit: exactly `{name: "Drill reminder — 24 hours out",
+trigger: "event_reminder", description: "Reminds members the day before each
+drill and training night"}` to `PATCH /notifications/rules/rule-drill`, with
+no category because the trigger did not move. The trigger change to
+Suggestion Submitted is cancelled and asserted to send nothing, as is
+**Keep it**; the one delete is asserted to be `DELETE
+/notifications/rules/rule-meeting`, after which the row is gone. Each
+warning is asserted word for word. No GET is left unmocked. Rather than the
+handbook's "Delete rule, or Keep it" in one step, the short shows both: Keep
+it on the rule that matters, Delete rule on one that changes nothing.
+Narration runs about 39 seconds, every take scoring 1.00; the short runs 48
+with the end card.]**
