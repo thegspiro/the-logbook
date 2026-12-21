@@ -35,7 +35,7 @@ import contextvars
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from sqlalchemy import ColumnElement, and_, event, exists, func
+from sqlalchemy import ColumnElement, Select, and_, event, exists, func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import literal, or_, select
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
@@ -525,20 +525,23 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
 # meeting it is invited to, and an old Going answer of theirs counts as a seat
 # again (rsvp_holds_seat); one who gives a position up leaves those meetings
 # and frees their seat. Positions change on many paths, none of which knows
-# about meetings, so the flush notes the answers it reached, the way
+# about meetings, so the flush notes which positions changed hands, the way
 # app/models/member_position_term keeps the position history.
 #
-# The flush only notes them and takes no lock. It runs inside whatever the
-# caller has already locked (the administrator check's member rows and
+# The flush notes them and reads and locks nothing. It runs inside whatever
+# the caller has already locked (the administrator check's member rows and
 # continuity lock), and a meeting lock taken there inverts the order an RSVP
-# takes (meeting, then RSVP, then the member's profile), which deadlocks.
-# The seats are settled after the commit, in a transaction of their own that
-# locks each meeting first (EventService.settle_seats_after_position_changes):
-# a returning answer keeps its seat when it fits and otherwise waits behind
-# those confirmed since; a freed seat goes to the next in line.
-_SEATS_BEFORE = "event_audience_seats_before_position_change"
-SEATS_FREED = "event_audience_seats_freed_by_position_change"
-SEATS_RETURNING = "event_audience_seats_returning_by_position_change"
+# takes (meeting, then RSVP, then the member's profile), which deadlocks. A
+# plain read there would answer from the request's first snapshot, which can
+# predate an audience edit or a seat filled since. The meetings are found and
+# settled after the commit, in a transaction of its own that reads them
+# afresh and locks each one first
+# (EventService.settle_seats_after_position_changes): a returning answer keeps
+# its seat when it fits and otherwise waits behind those confirmed since; a
+# freed seat goes to the next in line.
+_POSITIONS_BEFORE = "event_audience_positions_before_flush"
+POSITIONS_GAINED = "event_audience_positions_gained"
+POSITIONS_LOST = "event_audience_positions_lost"
 
 
 def _position_changes(
@@ -566,85 +569,64 @@ def _position_changes(
     return gained, lost
 
 
-def _answers_reached(
-    connection: Any, changed: set[tuple[str, str]], *, departing: bool
-) -> list[Any]:
-    """Going answers, on open capped private meetings, of members gaining or
+def answers_reached(
+    user_id: str, position_id: str, *, departing: bool
+) -> Select[str, str, str]:
+    """Going answers, on open capped private meetings, of a member gaining or
     giving up a position those meetings are invited by.
 
     A draft is left out only for a departure, whose freed seat is filled with
     a notice about a meeting nobody can open yet. A returning seat is settled
     on a draft too: publishing does not recount the roster.
     """
-    now = datetime.now(timezone.utc)
-    rows: list[Any] = []
-    for user_id, position_id in changed:
-        query = (
-            select(EventRSVP.id, EventRSVP.event_id, Event.organization_id)
-            .join(Event, Event.id == EventRSVP.event_id)
-            .where(
-                EventRSVP.user_id == user_id,
-                EventRSVP.status == RSVPStatus.GOING,
-                EventRSVP.checked_in.is_not(True),
-                # A volunteer with no guests takes no seat to give back.
-                or_(EventRSVP.is_volunteer.is_not(True), EventRSVP.guest_count > 0),
-                Event.is_restricted.is_(True),
-                Event.is_cancelled.is_not(True),
-                Event.attendance_finalized_at.is_(None),
-                Event.max_attendees > 0,
-                Event.end_datetime > now,
-                exists().where(
-                    EventAudienceEntry.event_id == Event.id,
-                    EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
-                    EventAudienceEntry.position_id == position_id,
-                ),
-            )
+    query = (
+        select(EventRSVP.id, EventRSVP.event_id, Event.organization_id)
+        .join(Event, Event.id == EventRSVP.event_id)
+        .where(
+            EventRSVP.user_id == user_id,
+            EventRSVP.status == RSVPStatus.GOING,
+            EventRSVP.checked_in.is_not(True),
+            # A volunteer with no guests takes no seat to give back.
+            or_(EventRSVP.is_volunteer.is_not(True), EventRSVP.guest_count > 0),
+            Event.is_restricted.is_(True),
+            Event.is_cancelled.is_not(True),
+            Event.attendance_finalized_at.is_(None),
+            Event.max_attendees > 0,
+            Event.end_datetime > datetime.now(timezone.utc),
+            exists().where(
+                EventAudienceEntry.event_id == Event.id,
+                EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
+                EventAudienceEntry.position_id == position_id,
+            ),
         )
-        if departing:
-            query = query.where(Event.is_draft.is_not(True))
-        rows += connection.execute(query).all()
-    return rows
+        .execution_options(**{INCLUDE_RESTRICTED: True})
+    )
+    if departing:
+        query = query.where(Event.is_draft.is_not(True))
+    return query
 
 
 @event.listens_for(Session, "before_flush")
-def _note_seats_before_position_change(
+def _note_positions_before_flush(
     session: Session, flush_context: Any, instances: Any
 ) -> None:
     gained, lost = _position_changes(session)
-    if not gained and not lost:
-        return
-    connection = session.connection()
-    answers = _answers_reached(connection, gained, departing=False)
-    leaving = _answers_reached(connection, lost, departing=True)
-    if answers or leaving:
-        session.info[_SEATS_BEFORE] = (answers, leaving)
+    if gained or lost:
+        session.info[_POSITIONS_BEFORE] = (gained, lost)
 
 
 @event.listens_for(Session, "after_flush")
-def _note_seats_after_position_change(session: Session, flush_context: Any) -> None:
-    noted = session.info.pop(_SEATS_BEFORE, None)
+def _note_positions_flushed(session: Session, flush_context: Any) -> None:
+    noted = session.info.pop(_POSITIONS_BEFORE, None)
     if not noted:
         return
-    # Whether an answer held a seat is not read here: the flush's reads are
-    # plain, so they answer from the request's first snapshot and can miss a
-    # change another transaction committed since (a meeting invited by one
-    # position and then the other, a seat filled meanwhile). Settling counts
-    # under each meeting's lock, so every answer reached goes there; it moves
-    # someone only while the meeting is over its cap, and admits only into a
-    # seat that is free.
-    answers, leaving = noted
-    for _rsvp_id, event_id, organization_id in leaving:
-        session.info.setdefault(SEATS_FREED, set()).add(
-            (str(event_id), str(organization_id))
-        )
-    for rsvp_id, event_id, organization_id in answers:
-        session.info.setdefault(SEATS_RETURNING, set()).add(
-            (str(rsvp_id), str(event_id), str(organization_id))
-        )
+    gained, lost = noted
+    session.info.setdefault(POSITIONS_GAINED, set()).update(gained)
+    session.info.setdefault(POSITIONS_LOST, set()).update(lost)
 
 
 @event.listens_for(Session, "after_soft_rollback")
-def _forget_noted_seats(session: Session, previous_transaction: Any) -> None:
+def _forget_noted_positions(session: Session, previous_transaction: Any) -> None:
     # A rolled-back position change moved no seat.
-    for key in (SEATS_FREED, SEATS_RETURNING, _SEATS_BEFORE):
+    for key in (POSITIONS_GAINED, POSITIONS_LOST, _POSITIONS_BEFORE):
         session.info.pop(key, None)

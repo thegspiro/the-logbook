@@ -40,8 +40,9 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app.core.config import settings
 from app.core.event_audience import (
     INCLUDE_RESTRICTED,
-    SEATS_FREED,
-    SEATS_RETURNING,
+    POSITIONS_GAINED,
+    POSITIONS_LOST,
+    answers_reached,
     conflict_titles,
     limited_viewer_id,
     rsvp_holds_seat,
@@ -4499,6 +4500,9 @@ class EventService:
                         select(EventRSVP)
                         .where(EventRSVP.id.in_(sorted(now)))
                         .with_for_update()
+                        # The edit loaded these answers before it took the
+                        # lock; count the party sizes the lock reads.
+                        .execution_options(populate_existing=True)
                     )
                 )
                 .scalars()
@@ -4561,17 +4565,33 @@ class EventService:
         """After a commit that changed positions: settle the seats it moved
         at private meetings, and return how many members were admitted.
 
-        The flush hook in app/core/event_audience notes the answers a
-        position change reached, and takes no lock: it runs inside the
-        caller's own locks, and a meeting lock taken there would invert an
-        RSVP's order. Here each meeting is locked first, in a stable order,
-        and counted with current reads (pitfall #27). An answer that came
-        back with a position keeps its seat when it fits and otherwise waits
-        behind those confirmed since, as after an audience edit; a seat a
-        departure freed goes to the next in line.
+        The flush hook in app/core/event_audience notes which positions
+        changed hands, and reads and locks nothing: it runs inside the
+        caller's own locks, and its reads would answer from the request's
+        first snapshot. Here, after the commit, the meetings those positions
+        are invited to are found afresh, each is locked first in a stable
+        order, and its seats are counted with current reads (pitfall #27).
+        An answer that came back with a position keeps its seat when it fits
+        and otherwise waits behind those confirmed since, as after an
+        audience edit; a seat a departure freed goes to the next in line,
+        and admission recounts before it admits anyone.
         """
-        returning = self.db.info.pop(SEATS_RETURNING, None) or set()
-        freed = set(self.db.info.pop(SEATS_FREED, None) or set())
+        gained = sorted(self.db.info.pop(POSITIONS_GAINED, None) or set())
+        lost = sorted(self.db.info.pop(POSITIONS_LOST, None) or set())
+        returning: Set[Tuple[str, str, str]] = set()
+        freed: Set[Tuple[str, str]] = set()
+        for changes, departing in ((gained, False), (lost, True)):
+            for user_id, position_id in changes:
+                rows = await self.db.execute(
+                    answers_reached(user_id, position_id, departing=departing)
+                )
+                for rsvp_id, event_id, organization_id in rows.all():
+                    if departing:
+                        freed.add((str(event_id), str(organization_id)))
+                    else:
+                        returning.add(
+                            (str(rsvp_id), str(event_id), str(organization_id))
+                        )
         by_event: Dict[Tuple[str, str], Set[str]] = {}
         for rsvp_id, event_id, organization_id in returning:
             by_event.setdefault((event_id, organization_id), set()).add(rsvp_id)

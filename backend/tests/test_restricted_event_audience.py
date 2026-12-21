@@ -3933,3 +3933,86 @@ class TestAudienceEditsMoveSeats:
         statuses = await self._statuses(db_session, department)
         assert statuses["guest"] == "going"
         assert statuses["trustee"] == "waitlisted"
+
+    async def test_taking_up_a_position_finds_meetings_invited_since(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
+        from app.models.user import Position, User
+
+        # An edit inviting the position can commit after the grant's first
+        # read; the grant's flush would not see it, so the meetings are found
+        # when the seats are settled.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        outsider = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["outsider"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        clerk = await _insert_position(db_session, department.org_id, "Clerk")
+        outsider.positions.append(await db_session.get(Position, clerk))
+        await db_session.flush()
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.POSITION.value,
+                position_id=clerk,
+            )
+        )
+        await db_session.flush()
+
+        await EventService(db_session).settle_seats_after_position_changes()
+
+        assert await self._statuses(db_session, department) == {
+            "outsider": "waitlisted",
+            "trustee": "going",
+        }
+
+    async def test_an_audience_edit_counts_party_sizes_changed_since_loading(
+        self, db_session, department
+    ):
+        from app.models.event import EventRSVP, RSVPStatus
+
+        # The recused trustee answered first; the trustee's party grew to two
+        # after this request had loaded the answers.
+        await self._going(
+            db_session,
+            department,
+            2,
+            [("recused", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        loaded = (
+            await db_session.execute(
+                select(EventRSVP).where(EventRSVP.event_id == department.restricted_id)
+            )
+        ).scalars()
+        assert [r.guest_count or 0 for r in loaded] == [0, 0]
+        await db_session.execute(
+            text(
+                "UPDATE event_rsvps SET guest_count = 1 "
+                "WHERE event_id = :id AND user_id = :who"
+            ),
+            {"id": department.restricted_id, "who": department.people["trustee"]},
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(audience_removed_member_ids=[]),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "waitlisted",
+            "trustee": "going",
+        }
