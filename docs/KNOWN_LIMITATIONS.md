@@ -46,8 +46,11 @@ Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#covering-a-grant-overrun-20
 - **QuickBooks Online refuses a split with two offset accounts.** If a covered
   payment's grant share and cover share are paid from different offset
   accounts, the QuickBooks sync refuses it and points to the CSV export.
-- **Only the Approvals page tells the cover line's owner.** Nothing emails or
-  notifies the owner that a cover approval is waiting.
+- ~~**Only the Approvals page tells the cover line's owner.**~~ ✅ Resolved
+  (owner decision of 2026-12-21): submitting emails the holders of the cover
+  line's owner position (`FINANCE_DUTIES`, email only). A line whose owner
+  position nobody holds emails no one; the cover waits on **Approvals** for an
+  approvals administrator, as before.
 - **Before the cover decision, the grant warning previews the full amount** against
   the grant line, because the split is fixed only at final approval.
 

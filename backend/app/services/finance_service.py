@@ -110,6 +110,7 @@ from app.services.expense_mileage import (
 from app.services.expense_substantiation import describe_late, late_items
 from app.services.finance_approval_notifications import (
     APPROVED,
+    COVER_REQUESTED,
     DECIDED,
     DENIED,
     SECOND_APPROVAL,
@@ -5284,6 +5285,17 @@ class FinanceService:
             )
         )
         await self.db.flush()
+        # Only this submit creates the pending record, under the document's
+        # row lock, so a retried submit -- refused as no longer a draft --
+        # queues no second email (pitfall #36).
+        self.approval_notices.append(
+            ApprovalNotice(
+                kind=COVER_REQUESTED,
+                org_id=str(org_id),
+                entity_type=entity_type,
+                entity_id=str(entity.id),
+            )
+        )
 
     async def _cancel_pending_cover(
         self, entity_type: ApprovalEntityType, entity_id: str, org_id: str
