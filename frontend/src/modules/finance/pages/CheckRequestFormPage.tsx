@@ -31,6 +31,7 @@ import { fiscalYearOptionLabel } from '../utils/fiscalYearLabel';
 import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
+import { GrantCoverPicker } from '../components/GrantCoverPicker';
 import { GrantLineSelect } from '../components/GrantLineSelect';
 import { GRANT_LINE_REQUIRED, grantLineFieldId, grantLineMissing } from '../utils/grantLinePick';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
@@ -61,6 +62,7 @@ const checkRequestSchema = z.object({
   budgetId: z.string().optional(),
   fundCampaignId: z.string().optional(),
   grantBudgetItemId: z.string().optional(),
+  coverBudgetId: z.string().optional(),
   isAdvance: z.boolean().optional(),
 });
 
@@ -84,6 +86,7 @@ const SERVER_FIELDS: Record<keyof CheckRequestFormData | 'advanceHolderId', Serv
   budgetId: { label: 'Budget' },
   fundCampaignId: { label: 'Restricted fund' },
   grantBudgetItemId: { label: 'Grant line' },
+  coverBudgetId: { label: 'Covering budget line' },
   isAdvance: { label: 'Cash advance' },
   advanceHolderId: { label: 'Advance for' },
 };
@@ -120,6 +123,8 @@ const CheckRequestFormPage: React.FC = () => {
   // budget line or a fund, so choosing one clears both.
   const chooseGrantLine = (lineId: string) => {
     setValue('grantBudgetItemId', lineId, { shouldDirty: true });
+    // A cover only makes sense beside a grant line.
+    if (!lineId) setValue('coverBudgetId', '', { shouldDirty: true });
     if (lineId) {
       setGrantLineError(undefined);
       setValue('budgetId', '', { shouldDirty: true });
@@ -132,6 +137,8 @@ const CheckRequestFormPage: React.FC = () => {
   // and charged it under the new year while the box read "No budget linked".
   useEffect(() => {
     if (getValues('budgetId')) setValue('budgetId', '', { shouldDirty: true });
+    // The cover line is one year's budget line too.
+    if (getValues('coverBudgetId')) setValue('coverBudgetId', '', { shouldDirty: true });
   }, [fiscalYearId, getValues, setValue]);
 
   const isAdvance = watch('isAdvance') ?? false;
@@ -157,6 +164,7 @@ const CheckRequestFormPage: React.FC = () => {
       setValue('budgetId', '', { shouldDirty: true });
       setValue('fundCampaignId', '', { shouldDirty: true });
       setValue('grantBudgetItemId', '', { shouldDirty: true });
+      setValue('coverBudgetId', '', { shouldDirty: true });
       setPendingGrant('');
       setGrantLineError(undefined);
       if (!watch('payeeName')) setValue('payeeName', payeeFor(holderId), { shouldDirty: true });
@@ -206,6 +214,7 @@ const CheckRequestFormPage: React.FC = () => {
         if (data.budgetId) payload.budgetId = data.budgetId;
         if (data.fundCampaignId) payload.fundCampaignId = data.fundCampaignId;
         if (data.grantBudgetItemId) payload.grantBudgetItemId = data.grantBudgetItemId;
+        if (data.grantBudgetItemId && data.coverBudgetId) payload.coverBudgetId = data.coverBudgetId;
       }
       const created = await createCheckRequest(payload);
       toast.success('Check request created');
@@ -381,6 +390,17 @@ const CheckRequestFormPage: React.FC = () => {
               onRetry={grantLines.retry}
               error={errors.grantBudgetItemId?.message}
               lineError={grantLineError}
+            />
+          )}
+          {!isAdvance && chargesGrant && (
+            <GrantCoverPicker
+              id="coverBudgetId"
+              fiscalYearId={fiscalYearId ?? ''}
+              grantLineId={watch('grantBudgetItemId') ?? ''}
+              amount={String(watch('amount') ?? '')}
+              value={watch('coverBudgetId') ?? ''}
+              onChange={(budgetId) => setValue('coverBudgetId', budgetId, { shouldDirty: true })}
+              error={errors.coverBudgetId?.message}
             />
           )}
           {!isAdvance && !chargesGrant && (

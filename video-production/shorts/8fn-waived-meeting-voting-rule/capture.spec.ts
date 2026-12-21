@@ -153,6 +153,9 @@ async function mock(page: Page) {
     json(route, { configured: true, enabled_modules: ['elections'], module_settings: {} })
   );
   await page.route('**/api/v1/users/me/crew', (route) => json(route, { members: [] }));
+  // The profile asks for the member's event attendance requirements (#5474);
+  // this department sets none.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.route('**/api/v1/integrations/connected', (route) => json(route, []));
   await page.route('**/api/v1/finance/my-budgets/summary', (route) => json(route, { ownsAny: false }));
   await page.route('**/api/v1/training/waivers/requests/attention', (route) =>

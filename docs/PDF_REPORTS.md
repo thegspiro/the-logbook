@@ -58,6 +58,15 @@ broke production documents.
    record text, as the minutes endpoint does.
 8. **Keep ink inside the print-safe area.** See "Printing" below; a test
    enforces it for every document.
+9. **A section that runs onto another page names itself there.** On the
+   documents styled by `election_pdf_style.py`, `section()` prints the
+   section's heading marked "(continued)" at the top of each later page it
+   reaches. These pages are handed round loose, and a page that begins
+   part-way through a table does not otherwise say which table. The
+   evaluation record, the certified results and the pre-meeting package all
+   do this _(2026-12-18)_. A list set out under a section's band but not
+   handed to `section()`, as the pre-meeting package's voter lists and ballot
+   preview are, goes through `under_heading()` for the same result.
 
 ## Printing
 
@@ -340,7 +349,11 @@ frame. Laid out top to bottom:
    cell its column's room as `cell(..., fit_width=...)` when it can hold an
    email or a web address: ReportLab wraps only at spaces and otherwise cuts
    a long word where the column ends, and `fit_token` breaks it after an
-   `@`, `.`, `/`, `_` or `-` instead.
+   `@`, `.`, `/`, `_` or `-` instead. _(2026-12-19)_ A row taller than a page
+   (a member's long list of events that counted, on the Event Attendance
+   Requirements report) continues on the next page (`splitInRow=1`); before,
+   it failed the whole document with a `LayoutError`. Rows that fit are laid
+   out as before.
 6. **Footer on every page**: department and report, "Page X of Y",
    "Generated: <time and zone> by <member>", and a confidentiality notice. The
    document is laid out twice so the total is known.

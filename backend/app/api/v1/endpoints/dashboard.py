@@ -55,7 +55,12 @@ from app.models.training import (
     TrainingRecord,
     TrainingStatus,
 )
-from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.models.user import (
+    ACTIVE_ACCOUNT_STATUSES,
+    CURRENT_MEMBER_STATUSES,
+    Organization,
+    User,
+)
 from app.schemas.dashboard_pulse import (
     DashboardPulseLayout,
     DashboardPulseResponse,
@@ -1419,10 +1424,13 @@ async def get_dashboard_stats(
     """
     org_id = current_user.organization_id
 
-    # Total members in organization
+    # Total members: everyone still in the department, the same count the
+    # Members page shows (CURRENT_MEMBER_STATUSES leaves out dropped, retired
+    # and archived members).
     result = await db.execute(
         select(func.count(User.id)).where(
             User.organization_id == org_id,
+            User.status.in_(CURRENT_MEMBER_STATUSES),
             User.deleted_at.is_(None),
         )
     )
@@ -1487,9 +1495,13 @@ async def get_admin_summary(
     )
 
     # ── Member counts (core — always required) ──
+    # Total is everyone still in the department (see CURRENT_MEMBER_STATUSES),
+    # so "inactive" below is the current members who are not active today:
+    # on leave, inactive or suspended, never a dropped or retired one.
     result = await db.execute(
         select(func.count(User.id)).where(
             User.organization_id == org_id,
+            User.status.in_(CURRENT_MEMBER_STATUSES),
             User.deleted_at.is_(None),
         )
     )

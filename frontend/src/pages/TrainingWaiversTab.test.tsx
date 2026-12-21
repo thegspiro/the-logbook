@@ -78,7 +78,10 @@ describe('TrainingWaiversTab status rule', () => {
     listLeavesOfAbsence.mockReset();
     listLeavesOfAbsence.mockResolvedValue([]);
     getUsers.mockReset();
-    getUsers.mockResolvedValue([]);
+    // Each member named by their id, so a row is found by the label it shows.
+    getUsers.mockResolvedValue(
+      ['ended', 'current', 'permanent', 'upcoming', 'cancelled'].map((id) => ({ id, full_name: id, status: 'active' }))
+    );
   });
 
   const rowFor = (memberLabel: string) => {
@@ -96,6 +99,16 @@ describe('TrainingWaiversTab status rule', () => {
     expect(rowFor('upcoming').getByText('Future', { selector: '.rounded-full' })).toBeInTheDocument();
     // "Inactive", as the filter that finds it is named, not "Deactivated".
     expect(rowFor('cancelled').getByText('Inactive', { selector: '.rounded-full' })).toBeInTheDocument();
+  });
+
+  it('names a member the list no longer holds as a former member, not by their id', async () => {
+    // A caller without members.manage is sent current members only (owner
+    // decision, 2026-12-20), so a waiver can name somebody the list leaves out.
+    getUsers.mockResolvedValue([]);
+    renderWithRouter(<TrainingWaiversTab />);
+
+    expect((await screen.findAllByRole('link', { name: 'Former member' })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'ended' })).not.toBeInTheDocument();
   });
 
   it('filters by the same badge the row shows', async () => {

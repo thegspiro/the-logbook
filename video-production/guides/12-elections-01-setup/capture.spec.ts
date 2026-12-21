@@ -237,7 +237,11 @@ const SETTLED = (() => {
   s.proxy_voting_enabled = true;
   s.max_proxies_per_person = 2;
   const types = s.eligibility.rules.types;
-  types.regular = { may_vote: true, wait: null, attendance: [{ mode: 'count', min_meetings: 3, of_last_meetings: 6 }] };
+  types.regular = {
+    may_vote: true,
+    wait: null,
+    attendance: [{ mode: 'count', min_meetings: 3, of_last_meetings: 6, meeting_types: ['business'] }],
+  };
   types.probationary = { may_vote: true, wait: { months: 12, counted_from: 'joined' }, attendance: [] };
   types.honorary = { may_vote: false, wait: null, attendance: [] };
   s.eligibility.position_voter_types = { Captain: ['operational'] };
@@ -1004,6 +1008,7 @@ test('capture 12-elections-01-setup', async ({ page }) => {
             allow_write_ins: false,
             quorum_type: 'percentage',
             quorum_value: 51,
+            rcv_last_place_tie: 'earlier_rounds',
           },
         ]);
       await dialog.waitFor({ state: 'detached' });

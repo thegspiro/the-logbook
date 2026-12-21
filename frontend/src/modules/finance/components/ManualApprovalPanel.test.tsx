@@ -227,4 +227,19 @@ describe('ManualApprovalPanel', () => {
       expect(mockManualApprove).not.toHaveBeenCalled();
     });
   });
+
+  describe('while the cover line owner has not decided', () => {
+    it('offers no approval and says who it is waiting on', () => {
+      renderPanel({ coverPending: true, coverBudgetName: 'Station 2 Gear' });
+      expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+      expect(screen.queryByText(PROMPT)).not.toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'This request is waiting for the owner of Station 2 Gear to approve covering what its grant line cannot pay. It can be approved once they have.'
+        )
+      ).toBeInTheDocument();
+      // Denying needs no consent from the cover owner.
+      expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
+    });
+  });
 });

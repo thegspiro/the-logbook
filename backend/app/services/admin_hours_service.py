@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
 
 from app.core.audit import log_audit_event
+from app.core.event_audience import PRIVATE_MEETING_TITLE, hidden_from_viewer
 from app.models.admin_hours import (
     EVENT_TYPE_WITHOUT_ADMIN_HOURS_REASON,
     EVENT_TYPES_WITHOUT_ADMIN_HOURS,
@@ -26,6 +27,7 @@ from app.models.admin_hours import (
 from app.models.apparatus_event import EventApparatusPlan, EventApparatusSeat
 from app.models.event import Event
 from app.models.user import Organization, User
+from app.services.event_audience_service import hidden_event_ids
 from app.services.import_provenance import admin_hours_imported, label_for
 from app.services.separation_of_duties import assert_different_person
 from app.services.training_compliance import admin_hours_profile
@@ -804,6 +806,7 @@ class AdminHoursService:
                 Approver.last_name,
                 Approver.preferred_name,
                 Event.title,
+                hidden_from_viewer(AdminHoursEntry.source_event_id),
             )
             .join(
                 AdminHoursCategory,
@@ -845,6 +848,11 @@ class AdminHoursService:
             d = self._entry_to_dict(
                 entry, cat_name, cat_color, source_event_name=event_title
             )
+            if row[7]:
+                # A member taken out of a private meeting's audience keeps the
+                # hours, as the list of everyone's does, but not its title.
+                d["description"] = PRIVATE_MEETING_TITLE
+                d["source_event_name"] = PRIVATE_MEETING_TITLE
             if approver_first and approver_last:
                 d["approver_name"] = format_display_name(
                     approver_first, approver_last, approver_preferred
@@ -883,6 +891,7 @@ class AdminHoursService:
                 Approver.last_name,
                 Approver.preferred_name,
                 Event.title,
+                hidden_from_viewer(AdminHoursEntry.source_event_id),
             )
             .join(
                 AdminHoursCategory,
@@ -935,6 +944,11 @@ class AdminHoursService:
             d = self._entry_to_dict(
                 entry, cat_name, cat_color, source_event_name=event_title
             )
+            if row[10]:
+                # Hours from a restricted meeting the reader may not see
+                # still count; its title, copied into the entry, does not show.
+                d["description"] = PRIVATE_MEETING_TITLE
+                d["source_event_name"] = PRIVATE_MEETING_TITLE
             d["user_name"] = format_display_name(first_name, last_name, preferred_name)
             if approver_first and approver_last:
                 d["approver_name"] = format_display_name(
@@ -983,6 +997,10 @@ class AdminHoursService:
         entry: Optional[AdminHoursEntry] = result.scalar_one_or_none()
         if not entry:
             raise ValueError("Pending entry not found")
+        if await self.masks_description(entry):
+            # The officer was shown "Private meeting" in place of the title,
+            # so whatever comes back is not an edit of the real description.
+            description = None
 
         await self._apply_entry_edits(
             entry,
@@ -1552,6 +1570,7 @@ class AdminHoursService:
                 EntryUser.last_name,
                 Approver.first_name,
                 Approver.last_name,
+                hidden_from_viewer(AdminHoursEntry.source_event_id),
             )
             .join(
                 AdminHoursCategory,
@@ -1659,7 +1678,7 @@ class AdminHoursService:
                         entry.entry_method.value if entry.entry_method else "manual",
                         entry.status.value if entry.status else "",
                         approver_name,
-                        entry.description or "",
+                        PRIVATE_MEETING_TITLE if row[6] else entry.description or "",
                         label_for(admin_hours_imported(entry.entry_method)),
                     ]
                 )
@@ -1829,6 +1848,14 @@ class AdminHoursService:
             return AdminHoursEntryStatus.APPROVED
 
         return AdminHoursEntryStatus.PENDING
+
+    async def masks_description(self, entry: AdminHoursEntry) -> bool:
+        """Whether ``entry`` came from a restricted event the current viewer
+        may not see, so its description (the event's title) is shown to them
+        as "Private meeting"."""
+        if not entry.source_event_id:
+            return False
+        return bool(await hidden_event_ids(self.db, [entry.source_event_id]))
 
     @staticmethod
     def _entry_to_dict(

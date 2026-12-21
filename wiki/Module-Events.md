@@ -42,6 +42,10 @@ requests, templates, analytics, and the public outreach request pipeline.
   [Recruitment Events and Prospect Provenance](#recruitment-events-and-prospect-provenance)
 - **Booking prevention** — the server refuses an event that double-books a
   location
+- **Restricted events** _(2026-12-20, #5478)_ — an event can be limited to
+  an audience of positions and named members; everyone else cannot see it,
+  and it never reaches a public or outside reader. API only for now. See
+  [Restricted Events](#restricted-events)
 - **Event attachments** — the event page's **Attachments** card (on
   **Overview**; one line reading "None yet" with **Attach file** until the
   first file, _2026-11-27_) uploads
@@ -158,6 +162,105 @@ case the lead is capped at the actual gap, up to a shortened 15 minutes, so
 check-in can never open while the earlier meeting is still in progress (a
 back-to-back meeting yields 0). Editing the field by hand stops the automatic
 default.
+
+---
+
+## Restricted Events
+
+_(2026-12-20, #5478; owner decisions of 2026-12-19)_ An event with
+`is_restricted` is seen only by its audience. **The event form has no control
+for it yet**: it is set through `POST /events`, `POST /events/recurring` and
+`PATCH /events/{id}`. Events made on the form are
+unrestricted, and every event that existed before migration `b44fd2e5aeb9` is
+unrestricted and in person.
+
+**Who sees it** (`app/core/event_audience.py`, in this order):
+
+1. `events.manage` holders, and the event's organizer and alternate, always.
+2. Otherwise a member in `audience_removed_member_ids` never (a recusal).
+3. Otherwise a current holder of a position in `audience_position_ids`. Read
+   live from `user_positions`, so a new officer gains the meetings and the
+   outgoing one loses them.
+4. Otherwise a member in `audience_added_member_ids`.
+
+The three lists are capped at 200 entries each. On an edit, an omitted list is
+left alone and a list (empty included) replaces what is stored; adding a
+removed member lifts the removal and the reverse, so the latest choice wins. A
+member in both lists of one request is a 422. Every position and member must be
+in the caller's department ("Invalid position" / "Invalid member", naming no
+id). The detail, create and edit
+responses carry the three lists; list items carry `is_restricted` and
+`attendance_mode`.
+
+**Everyone else gets nothing.** The rule is one session-wide ORM filter
+(`with_loader_criteria`, viewer set in `get_current_user` and in MCP
+`bind_principal`), so the event is absent from lists, calendars, counts and
+joins, and a by-id read is a 404. The same filter hides its meeting record,
+minutes and every minutes child (motions, action items, revisions,
+signatures, closed-session notes, attachments, election results,
+suggestions, public copies), its attendance waiver requests, and its
+attachment folder under Event Attachments with every document in it. An MCP
+service key (no member behind it) never sees a restricted event; an OAuth
+connection sees what its member sees.
+
+**Never outside the department** (`public_event_clause`): the org iCal feed,
+the public portal's events list, room display tablets and badge taps at them,
+guest sign-in, Google/Outlook calendar sync (an event restricted after sync is
+deleted there), Slack/Discord/Teams announcements, the Salesforce event and
+training-record push, the anonymous public minutes page, and an applicant's
+meeting stage.
+
+**Mail and notices go to the audience only**
+(`EventAudienceService.keep_audience`, which mirrors the rule: organizer and
+alternate, position holders and added members, minus removed). That covers
+scheduled reminders, **Send reminders**, the notification panel, cancel /
+postpone / change notices, organizer duty prompts, waitlist promotion,
+attendance-request routing and decisions, seat-request notices, crew
+messages, training-approval mail, waiver escalations, the minutes-circulated
+and action-item emails and the scheduled action-item reminders and digest.
+`events.manage` holders see the event but are not its audience, so they are
+not mailed unless they are in it.
+
+**Counted but masked as "Private meeting".** A restricted event still holds
+its room and apparatus; conflict messages name it "Private meeting" to anyone
+without `events.manage`, its own organizer included. Admin-hours entries
+(list, CSV, review and edit), cohort classes, missed-class lists, event-count
+requirement detail and the per-member list on Meeting Attendance show
+"Private meeting" to a reader outside the audience. Attendance credit, voting
+attendance, the Secretary's attendance dashboard, evaluation snapshots and
+session-attendance requirements read every meeting, so figures do not change
+with who is reading.
+
+**Refused on a restricted event** (400):
+
+- A request to be excused: "This business meeting is restricted to an
+  audience and does not take requests to be excused." ("training session" for
+  training).
+- Planned staffing roles, or restricting an event with an open signup sheet:
+  "A restricted event cannot take volunteer signups: its signup sheet would be
+  on the schedule every member sees."
+- Seating a member outside the audience on an apparatus night: "That member is
+  not in this meeting's audience. Add them to it first." Seat calls (**Email
+  members**) leave restricted nights out.
+- Publishing its minutes: "Minutes of a restricted meeting cannot be published
+  yet: the library and public copies are read by members outside its
+  audience."
+- Deleting it (alone or in a series) while a meeting record, minutes,
+  attendance waiver request, cohort class or attachment folder is linked:
+  "This private meeting still has a meeting record, minutes, attendance waiver
+  requests or attached files. Deleting it would make them visible to the whole
+  department. Cancel the meeting instead, or remove those first."
+
+**Series.** A new series gives every occurrence the lists sent. A rolling
+extension and a duplicate copy the restriction and the positions only; named
+additions and removals belong to the date they were saved on.
+
+**Attendance mode.** `attendance_mode` is `in_person` (default), `virtual` or
+`hybrid`. A virtual event with a room is refused: "A virtual meeting does not
+book a room. Choose hybrid to use both." `virtual_meeting_url` must be
+`https://` with a host ("The virtual meeting link must be an https://
+address"), max 500 characters; an in-person event drops it. Both are API only
+for now.
 
 ---
 
@@ -1304,6 +1407,17 @@ override (`override_check_in_at`, `override_check_out_at`,
 start is credited from the start, but a manager's override is taken verbatim,
 so pre-filling the raw tap would turn an early tap into credited minutes.
 
+**Order check against the tap** _(2026-12-20)_. `override_rsvp_attendance`
+used to compare the times only when both overrides were present, so a
+check-out override at or before a tapped check-in was stored and credited as
+zero minutes, and clearing the check-in override beneath a stored check-out
+could reach the same state. When a request sets the check-out or clears the
+check-in and a check-out override would stand with no check-in override, the
+check-out is now compared with `_credited_tap_check_in_time` (the tap clamped
+forward to the scheduled start — the crediting rule, split out of
+`_credited_check_in_time`) and refused with 400 "Check-out must be after
+check-in" before anything is written.
+
 ---
 
 ## Attendance Requests ("I was there")
@@ -1671,7 +1785,9 @@ Administration → Community Outreach → Apparatus Events**
   (`sent_at` is kept to the microsecond, so two sends in one second still show
   the later one). Only current members are reached: one who has left is
   skipped even on a seat, and the board's `crew_recipients` counts the same
-  set, so the button and the dialog show who it reaches. Refused (400) on a
+  set, so the button and the dialog show who it reaches. The board's
+  `is_draft` hides the button on a draft night, as `is_cancelled` does on a
+  cancelled one. Refused (400) on a
   cancelled or draft night or with nobody seated; a blank message or one past
   2,000 characters is 422 (`CrewMessageRequest`). Audited as
   `apparatus_event_crew_messaged`.
@@ -1964,7 +2080,9 @@ event type is not on it.
   any other early check-in is still clamped to the scheduled start.
   On an event with a setup time the sheet reminds every volunteer
   (`_reminded_by_event` returns no one), since only its reminder gives the
-  arrival time. The field is not offered while creating a recurring series.
+  arrival time. The field is not offered while creating a recurring series;
+  `volunteer_setup_minutes` is in `ROLLING_OCCURRENCE_FIELDS` (#5437), so a
+  rolling series' later occurrences copy the latest occurrence's setup time.
 - **A calendar edit moves the request and its sheet** _(owner decision
   2026-12-17)_ — editing or postponing a calendar entry that a request was
   scheduled as now writes its start, end and setup time back to the request

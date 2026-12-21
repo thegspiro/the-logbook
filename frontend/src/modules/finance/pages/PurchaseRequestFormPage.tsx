@@ -21,6 +21,7 @@ import { useFundOptions } from '../hooks/useFundOptions';
 import { FundSelect } from '../components/FundSelect';
 import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
 import { GrantLineSelect } from '../components/GrantLineSelect';
+import { GrantCoverPicker } from '../components/GrantCoverPicker';
 import { GRANT_LINE_REQUIRED, grantLineFieldId, grantLineMissing } from '../utils/grantLinePick';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { Skeleton } from '@/components/ux/Skeleton';
@@ -63,6 +64,7 @@ const purchaseRequestSchema = z.object({
   budgetId: z.string().optional(),
   fundCampaignId: z.string().optional(),
   grantBudgetItemId: z.string().optional(),
+  coverBudgetId: z.string().optional(),
   fiscalYearId: z.string().min(1, 'Fiscal year is required'),
 });
 
@@ -88,6 +90,7 @@ const SERVER_FIELDS: Record<keyof PurchaseRequestFormData, ServerFieldSpec> = {
   budgetId: { label: 'Budget' },
   fundCampaignId: { label: 'Fund' },
   grantBudgetItemId: { label: 'Grant line' },
+  coverBudgetId: { label: 'Covering budget line' },
   fiscalYearId: { label: 'Fiscal Year' },
 };
 
@@ -159,6 +162,7 @@ const PurchaseRequestFormPage: React.FC = () => {
       budgetId: '',
       fundCampaignId: '',
       grantBudgetItemId: '',
+      coverBudgetId: '',
       fiscalYearId: '',
     },
   });
@@ -197,6 +201,8 @@ const PurchaseRequestFormPage: React.FC = () => {
   // budget line or a fund, so choosing one clears both.
   const chooseGrantLine = (lineId: string) => {
     setValue('grantBudgetItemId', lineId, { shouldDirty: true });
+    // A cover only makes sense beside a grant line.
+    if (!lineId) setValue('coverBudgetId', '', { shouldDirty: true });
     if (lineId) {
       setGrantLineError(undefined);
       setValue('budgetId', '', { shouldDirty: true });
@@ -219,6 +225,8 @@ const PurchaseRequestFormPage: React.FC = () => {
     loadedYear.current = null;
     if (isLoadedYear) return;
     if (getValues('budgetId')) setValue('budgetId', '', { shouldDirty: true });
+    // The cover line is one year's budget line too.
+    if (getValues('coverBudgetId')) setValue('coverBudgetId', '', { shouldDirty: true });
   }, [fiscalYearId, getValues, setValue]);
 
   // Load purchase request for edit mode
@@ -255,6 +263,7 @@ const PurchaseRequestFormPage: React.FC = () => {
         budgetId: pr.budgetId ?? '',
         fundCampaignId: pr.fundCampaignId ?? '',
         grantBudgetItemId: pr.grantBudgetItemId ?? '',
+        coverBudgetId: pr.coverBudgetId ?? '',
         fiscalYearId: pr.fiscalYearId,
       };
       // Only a load that moves the year needs the guard: one that leaves it
@@ -535,6 +544,19 @@ const PurchaseRequestFormPage: React.FC = () => {
               error={errors.grantBudgetItemId?.message}
               lineError={grantLineError}
             />
+            {chargesGrant && (
+              <div className="mt-4">
+                <GrantCoverPicker
+                  id="pr-coverBudgetId"
+                  fiscalYearId={fiscalYearId}
+                  grantLineId={formValues.grantBudgetItemId ?? ''}
+                  amount={String(formValues.estimatedAmount ?? '')}
+                  value={formValues.coverBudgetId ?? ''}
+                  onChange={(budgetId) => setValue('coverBudgetId', budgetId, { shouldDirty: true })}
+                  error={errors.coverBudgetId?.message}
+                />
+              </div>
+            )}
           </div>
 
           {!chargesGrant && (

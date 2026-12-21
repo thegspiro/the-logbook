@@ -91,18 +91,62 @@ You can:
   only when you can see at least one email address. Officers can also search
   by username. You can search by a member's preferred name or their legal
   first name.
-- **Filter** by status: **All Statuses**, **Active**, **Inactive**,
-  **On Leave** or **Retired**. Officers who manage members also get
-  **Archived**.
+- **Filter** by status: **All Statuses**, **Active**, **Inactive** or
+  **On Leave**. Officers who manage members also get **All Current**,
+  **Dropped**, **Retired** and **Archived**.
 - **Open a member's profile** by selecting their row, their card on a phone,
   or their name. The name is a real link, so you can open it in a new tab.
 
 **Which list opens first.** A member's directory opens on **Active**. Choose
-**All Statuses** to include inactive, on-leave and retired members. Former
-members who have been archived never appear in a member's directory.
+**All Statuses** to include inactive, on-leave and suspended members. The
+directory lists current members only: dropped, retired and archived members
+never appear in it.
 
-An officer who can manage members opens on **All Statuses**. That list
-includes archived members, because those are the records officers look after.
+An officer who can manage members opens on **All Current**: everyone still in
+the department, which leaves out dropped, retired and archived members. To see
+them, choose **Dropped**, **Retired**, **Archived** or **All Statuses**.
+
+**Former members are for membership managers.** Only someone with the
+manage membership permission sees dropped, retired and archived members, in
+the Members list, in member pickers, or on their profile. Anyone else who opens
+a former member's profile reads _"Unable to load member information. The
+member may not exist or you may not have access."_ The member can still open
+their own. Everyone else sees **Former member** where an old record (a waiver, a
+shift report, a grant assignee) names somebody who has left.
+
+The History module is the one exception. While History is turned on, a
+Historian's **Start from the member list** picker, **Current or former
+member**, lists former members too, marked **(former member)**. On a history
+person page, the **Linked account** name is a link to the member's profile
+only for someone who can manage members. Changing that member's own record,
+such as their service start and end dates, needs the manage membership
+permission; managing history does not include it.
+
+**Member counts.** **Total Members** counts current members only (active,
+probationary, on leave, inactive and suspended), the same number the
+dashboard's member total shows. Everyone sees **Total Members**, **Active**,
+**Inactive** and **On Leave**. There is no **Retired** tile any more. An
+officer who can manage members also sees **Former**: the dropped and retired
+members together. Archived members are not in it.
+
+**Your filters stay put for the day.** The status, class, membership-status and
+Time in seat filters, the sort order and the page size are kept when you leave
+the Members page and come back, until midnight in your department's time zone.
+The next day the list opens on its usual filters again. The search box is not
+kept, because it can hold a member's name. The choices are kept in this
+browser, for you alone: on a shared station computer, the next member to sign
+in gets their own choices, not yours.
+
+A link that opens the list on a status, such as the dashboard's Active members
+tile, opens on that status with no class, membership-status or Time in seat
+filter, so you see everyone the tile counted. Your sort order and page size
+still apply. The link does not replace what you had chosen until you change
+something on the page.
+
+> **Screenshot needed**: `01-114-roster-former-tile` — at 1280px, the Members
+> page as an officer who manages members: the tiles Total Members, Active,
+> Inactive, On Leave and Former, and the status filter open on **All Current**
+> with **Dropped**, **Retired** and **Archived** in the list.
 
 > **Good to know.** What the directory hides from a member is not sent to
 > their browser either. A member's directory carries only what it shows: no
@@ -345,8 +389,9 @@ Administration menu (`/members/admin/id-cards`, also the **Member ID cards**
 button on Members Administration) is the one page for all of them. It needs
 the **Manage ID cards** permission alone, so a card clerk who cannot edit the
 roster can still use it, and finds it in the menu _(2026-12-19: before this
-the menu entry was hidden from a clerk with no other members permission)_. When NFC ID cards are off, the page says so at the
-top and tells you where to turn them on.
+the menu entry was hidden from a clerk with no other members permission)_. The
+entry is shown only while NFC ID cards are switched on. When NFC ID cards are
+off, the page says so at the top and tells you where to turn them on.
 
 | Tab          | What it is for                                                                                                                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -443,17 +488,26 @@ member in without showing their card.
 
 **Left column:**
 
-| Section                       | What it shows                                                                                                    | Who sees it                                                  |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Training & Certifications** | A green, yellow or red compliance summary, requirements met, hours this year, certifications and recent training | The member, and officers who can manage training records     |
-| **Shift & Call History**      | Shift hours and calls by month and year, on-call hours, and hours with other departments                         | The member, and officers who can see scheduling reports      |
-| **Administrative Hours**      | The member's administrative hours                                                                                | The member, and officers who can manage administrative hours |
-| **Assigned Inventory**        | Equipment currently signed out to the member                                                                     | The member, and officers who can manage gear and equipment   |
+| Section                                          | What it shows                                                                                                     | Who sees it                                                        |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| **Training & Certifications**                    | A green, yellow or red compliance summary, requirements met, hours this year, certifications and recent training  | The member, and officers who can manage training records           |
+| **Shift & Call History**                         | Shift hours and calls by month and year, on-call hours, and hours with other departments                          | The member, and officers who can see scheduling reports            |
+| **Administrative Hours**                         | The member's administrative hours                                                                                 | The member, and officers who can manage administrative hours       |
+| **Event Attendance Requirements** _(2026-12-19)_ | Events attended toward each requirement, such as 3 community outreach events a year, with the events that counted | The member, and officers who can view or manage compliance records |
+| **Assigned Inventory**                           | Equipment currently signed out to the member                                                                      | The member, and officers who can manage gear and equipment         |
 
 _(2026-12-15)_ **Administrative Hours** marks a requirement met when the
 server grades it met. A met target that is not a whole quarter hour shows as
 the target with a full bar (for example "1.83 / 1.83 hrs"), where it used to
 read "1.58 / 1.83" beside **Complete**.
+
+**Event Attendance Requirements** appears only when the member's compliance
+profile sets one. Each reads, for example, "2 of 3 events", with a bar, the
+period's dates and **Complete**, **In progress**, **Not met** or **Not
+required**, and **Events that counted** lists the check-ins behind the count.
+If the count cannot be loaded, the card says so and offers **Try again**. See
+[Event Attendance Requirements](./08-admin-reports.md#event-attendance-requirements-2026-12-19)
+for how officers set them up and what counts.
 
 The **Training & Certifications** and **Shift & Call History** sections follow
 your department's module switches _(2026-11-27)_: with Training or Scheduling
@@ -2489,7 +2543,7 @@ you turn one on:
 
 | Switch                                               | When it is on                                                                                                                                                                      |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Suspended members may sign in**                    | They can sign in and see their own profile, training, schedule, events and documents. Their positions and rank give them nothing until the suspension ends                         |
+| **Suspended members may sign in**                    | They can sign in and see their own profile, training, schedule, events, documents and finance requests. Their positions and rank give them nothing until the suspension ends       |
 | **Suspended members may attend training and events** | They can RSVP, be added by an officer and check in. When it is off they can still answer **Not Going**, and an officer cannot add or check them in                                 |
 | **Suspended members may be scheduled for shifts**    | They can sign up for, be assigned to and trade shifts, check in to a shift and ask for time off, and pattern generation includes them. When it is off they can still leave a shift |
 
@@ -4155,7 +4209,11 @@ typed and tells you; correct it and save again to finish that draft.
 
 **Editing.** On the station's page, select **Edit**. As with every record,
 choose **Minor** or **Substantial**. Changing anything a reader sees,
-including the names over time, counts as substantial. Renaming a station from
+including the names over time, counts as substantial. _(2026-12-18)_
+**Source or donor** and **Research notes** do not: an edit of only those,
+saved as **Minor**, reaches a public station's page at once without waiting
+for clearance, as it does for photos, documents, apparatus and events.
+Renaming a station from
 the **Stations** list on **Titles and Clearance** is also recorded as a
 substantial edit, so a public station's new name waits for clearance. With
 the Facilities module on, the edit page has a **Facilities record** section:

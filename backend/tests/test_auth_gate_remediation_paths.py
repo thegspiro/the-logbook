@@ -74,6 +74,9 @@ async def _resolve(path: str, *, must_change_password: bool, mfa_required: bool)
         must_change_password=must_change_password,
         mfa_enabled=False,
         is_active=True,
+        positions=[],
+        rank=None,
+        roles=[],
     )
     db = _OrgSettingsDB({"security": {"mfa_required": mfa_required}})
     with patch.object(

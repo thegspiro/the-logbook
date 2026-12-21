@@ -157,6 +157,50 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Grant overrun cover (2026-12-20)
+
+Nothing blocks a restart, and existing requests are unchanged.
+
+- **Migration `58196fa56cd7`** adds nullable `cover_budget_id` (a foreign key to
+  `budgets`, `ON DELETE RESTRICT`), `grant_portion` and `cover_portion` to
+  `purchase_requests` and `check_requests`, a nullable `qb_export_parts` to
+  `check_requests`, and creates `grant_cover_approvals`. Every existing row
+  keeps NULL in the new columns, which reads as "no cover". Each step is
+  skipped when already applied or when `create_all` has not built the table.
+- **Downgrade** drops the columns and the table, discarding stored splits and
+  cover decisions; a document approved with a split would then read as charged
+  wholly to its grant line.
+
+### Restricted event audience and virtual events (2026-12-20)
+
+Nothing blocks a restart, and nothing an existing member could see is hidden
+by the upgrade.
+
+- **Migration `b44fd2e5aeb9`** adds `events.is_restricted` (default false),
+  `events.attendance_mode` (default `in_person`) and a nullable
+  `events.virtual_meeting_url`, and creates `event_audience_entries`, which
+  names the positions and the members added to or removed from a restricted
+  event. Every existing event reads as unrestricted and in person from the
+  server defaults, so there is no backfill. Each step is skipped when already
+  applied or when `create_all` has not built `events` yet.
+- **Downgrade** drops the table and the three columns. A restricted event then
+  shows to every member again, and every event's virtual link is lost. Before
+  rolling back past this revision, check which events are restricted and
+  whether their titles or details should be seen department-wide.
+
+### Screening visit charges (2026-12-18)
+
+Nothing blocks a restart.
+
+- **Migration `bb6823ce1398`** creates `screening_charges`, one row per
+  screening visit (unique on `screening_record_id`), holding the visit date,
+  the standard cost, an officer's override, the billing cadence and who paid
+  the clinic. The table starts empty. Visits recorded before the upgrade have
+  no charge row until their record is next saved; until then the cost
+  forecast prices them from the requirement, as before.
+- **Downgrade** drops the table, discarding every officer's cost override and
+  payer choice. The previous release reads neither, so it boots.
+
 ### RSVP dietary and accessibility answers are encrypted (2026-12-18)
 
 Migration `447f2eb8d66f` changes `event_rsvps.dietary_restrictions` and
@@ -172,7 +216,10 @@ columns.
   `scripts/reencrypt_to_aesgcm.py` cover the two columns.
 - **Anything reading the table directly sees ciphertext.** A report or query
   run against the database, outside the application, no longer gets the text.
-- The downgrade decrypts the answers and restores `VARCHAR(500)`.
+- The downgrade decrypts the answers and restores `VARCHAR(500)`. It needs
+  the same key: if any stored answer does not open with `ENCRYPTION_KEY` or
+  `ENCRYPTION_KEYS_LEGACY`, it stops before changing either column, so roll
+  the image back only with the key the upgrade ran under still configured.
 
 ### Volunteer setup time on outreach events (2026-12-17)
 
@@ -211,6 +258,29 @@ Nothing blocks a restart.
   billed per visit until a department changes it. Each step is guarded, so a
   re-run changes nothing. `alembic downgrade` drops the three columns and the
   prices entered since.
+
+### Event attendance requirements (2026-12-19)
+
+Nothing blocks a restart. Migration `9b25eda5923e` adds a nullable
+`event_count_requirements` JSON column to `compliance_profiles`, and
+`3c12c630ac5a` creates the empty `event_count_reminder_sends` table. Every
+existing profile reads NULL, which means no event attendance requirement and
+no reminder. Each step is skipped where `create_all` already built it. The
+downgrades drop the column and the table, and with them every requirement a
+department set and the record of which reminders were sent.
+
+- **No reminder goes out until a department ticks Email quarterly reminders**
+  on a requirement. A new daily task, `event_count_reminders` (09:20 in the
+  in-process scheduler), sends only in the first seven days of each quarter of
+  a requirement's year.
+- **External crontab.** The in-process scheduler runs the task with no setup.
+  An installation that triggers tasks itself instead calls
+  `POST /api/v1/scheduled/run-task?task=event_count_reminders` daily at 09:20.
+  That endpoint needs a signed-in System Owner (`system.run_tasks`): a bare
+  `curl` with no session cookie or bearer token is refused with 401 and runs
+  nothing, so a crontab line must send the credentials of a System Owner
+  session. The header of `backend/app/services/scheduled_tasks.py` does not
+  list this task yet.
 
 ### Reimbursement request deadlines (2026-12-19)
 

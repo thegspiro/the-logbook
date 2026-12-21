@@ -152,6 +152,9 @@ from that election's own endpoints (W50-78):
 ## Voter Eligibility
 
 <!-- video: 12-elections-03-voters.mp4 -->
+
+> **Video:** [Who Can Vote, Test Ballots and Opening the Election](https://www.youtube.com/watch?v=ggghOhk67AM)
+
 <!-- /video -->
 
 Voter eligibility for each ballot item is determined by the member's
@@ -231,7 +234,10 @@ Beyond standing, a member may also be restricted by:
   (`membership_tiers[].benefits`) can mark a tier as not voting-eligible
   (`voting_eligible`) or require a minimum meeting attendance percentage
   (`voting_requires_meeting_attendance`, `voting_min_attendance_pct`). Both
-  apply to plain positions as well as ballot items. See
+  apply to plain positions as well as ballot items. Since 2026-12-19 (#5473)
+  the percentage counts business meetings only
+  (`voter_rules.TIER_ATTENDANCE_MEETING_TYPES`); it counted every meeting
+  type, so unattended board, trustee and committee meetings lowered it. See
   [Voting Attendance Window](#voting-attendance-window)
 - **Attendance requirement** — Individual ballot items can require the voter
   to be checked in as present at the meeting (`require_attendance`). The roll
@@ -273,7 +279,10 @@ place.
   names), and, for an administrative or social member, also their class row.
   Both must pass (owner decision 2026-11-13).
 - **No data migration.** `rules_from_v1` converts stored version 1 defaults
-  plus the tier ladder when they are read, and is never written back.
+  plus the tier ladder when they are read, and is never written back. A
+  tier's percent rule comes out with `meeting_types: ["business"]`
+  _(2026-12-19, #5473)_, and `TierVotingRule` reports `meeting_types` so the
+  read-only tier table reads "50% of business meetings over 12 months".
   Elections created before the change keep version 1 and are judged as
   before until they close; the tier table on Election Settings shows only
   beside version 1 rules.
@@ -348,7 +357,9 @@ every election created before the column existed carries.
 - **Attendance, percent mode**: `min_pct` of the meetings in the last
   `period_months`. This is the same calculation as the tier rule.
 - **`meeting_types`**: limits which meeting types count. `null` counts every
-  meeting.
+  meeting. A rule added in either editor, or the election-wide rule switched
+  on from none, starts at `["business"]` (`NEW_RULE_MEETING_TYPES`,
+  2026-12-19); switching between count and percent keeps the chosen types.
 - **`waiting_periods`**: per member type, whether that type may vote. See
   [Waiting Periods by Member Type](#waiting-periods-by-member-type).
 
@@ -581,6 +592,22 @@ Enforced on create and update:
   items keep theirs. `BallotBuilder` shows "Decided by instant runoff…" in
   place of the override, and still shows a leftover one so it can be
   unticked;
+- nor may a ranked race inherit a bar instant runoff ignores _(2026-12-20,
+  #5482)_: when the election's `victory_condition` is anything but
+  `most_votes` or `majority` (`RANKED_COMPATIBLE_CONDITIONS`), a ranked
+  `candidate_selection` item, or a plain position counted by ranked choice,
+  is refused with "A ranked-choice race is decided by instant runoff, which
+  elects the candidate holding a majority of the ballots still counted, so
+  the election's victory condition must be Most votes or Majority. Choose one
+  of those, or give the ranked race another voting method." An election with
+  no races yet is judged by its own method. Checked on create, on an update
+  touching `voting_method`, `ballot_items`, `victory_condition` or
+  `positions` (against the stored half), and on **Election Settings →
+  Defaults** (`default_voting_method` / `default_victory_condition`, merged
+  pair). The create form's **Ranked Choice Voting** always pairs with
+  `majority`, so the case an officer meets is applying a ranked saved
+  template to a two-thirds, supermajority or threshold draft: the template is
+  refused and the ballot left as it was;
 - voter-type lists are de-duplicated and `'all'` cannot be combined with
   other types;
 - position names are unique case-insensitively;
@@ -741,6 +768,11 @@ rebuilding it item by item.
 - **Applying regenerates item ids.** The BallotBuilder's template picker has a
   "Your saved ballots" section; applying a template replaces the current
   ballot (two-step confirm) and mints fresh ballot-item ids.
+- **Applying also writes the template's voting method and write-in setting**
+  over the election, and keeps the election's victory condition. Since
+  2026-12-20 a ranked template on a draft whose condition is two-thirds,
+  supermajority or threshold is refused (see Ballot Definition Rules) rather
+  than leaving a bar the count ignores.
 - **Survives its author.** `created_by` is `SET NULL` — deleting the member
   who saved a template leaves the department's template intact.
 - Audit events `ballot_template_created` / `ballot_template_deleted`
@@ -772,6 +804,9 @@ is generated) — and optionally copies accepted candidates.
 ## Casting Votes
 
 <!-- video: 12-elections-04-voting.mp4 -->
+
+> **Video:** [The Voting Experience](https://www.youtube.com/watch?v=rRIihPM2NQA)
+
 <!-- /video -->
 
 ### In-App Ballot
@@ -848,6 +883,9 @@ it has rendered, so this no longer happens.
 ### Proxy Voting
 
 <!-- video: 12-elections-05-proxy-monitor.mp4 -->
+
+> **Video:** [Proxy Voting and Watching the Vote](https://www.youtube.com/watch?v=RT4-r2dU2-A)
+
 <!-- /video -->
 
 <!-- video: 12e-proxy-vertical.mp4 -->
@@ -1126,6 +1164,9 @@ ballots count. A disputed batch is voided with a reason.
 ## Closing, Results and Reporting
 
 <!-- video: 12-elections-06-results.mp4 -->
+
+> **Video:** [Closing, Results and Quorum](https://www.youtube.com/watch?v=_mSMqeXZKQU)
+
 <!-- /video -->
 
 ### Closing
@@ -1216,6 +1257,15 @@ Results Report** / **Send Report** (only after close).
   1 and in each later page's header, recorded in the export's audit row. The
   printable ballot carries none by owner decision: a per-download serial on a
   voting paper, tied to an audit row, is not wanted.
+  _(2026-12-18, #5463)_ A section of either PDF that runs onto another page
+  prints its heading there marked "(continued)", such as "Voter Eligibility
+  (continued)" or "Ballot Preview (continued)" (`section()` /
+  `under_heading()` in `app/utils/election_pdf_style.py`, as the evaluation
+  record already did). In the pre-meeting package a long voter list now
+  starts under its subheading on the page where it stands, rather than
+  jumping whole to the next page and leaving that page nearly empty; a long
+  agenda, description or candidate statement may break across pages instead
+  of failing the PDF.
 
 ### Live Turnout Dashboard
 

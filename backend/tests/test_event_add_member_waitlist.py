@@ -38,6 +38,7 @@ def _event(max_attendees=10):
         attendance_finalized_at=None,
         is_cancelled=False,
         max_attendees=max_attendees,
+        is_restricted=False,
         start_datetime=now + timedelta(days=2),
         end_datetime=now + timedelta(days=2, hours=2),
     )

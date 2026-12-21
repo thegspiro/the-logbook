@@ -90,7 +90,13 @@ export function financeNavItems(
       path: '/finance/reimbursement-requests',
       anyPermission: [...FINANCE_REQUEST_READ_PERMISSIONS],
     },
-    { label: 'Approvals', path: '/finance/approvals', anyPermission: ['finance.approve'] },
+    {
+      label: 'Approvals',
+      path: '/finance/approvals',
+      // A member who owns a budget line may be asked to cover a grant overrun
+      // from it, which is decided on this page with finance.request alone.
+      anyPermission: options.ownsBudgets ? ['finance.approve', 'finance.request'] : ['finance.approve'],
+    },
   ];
 }
 

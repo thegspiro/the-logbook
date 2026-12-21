@@ -46,7 +46,11 @@ organization as well as on the permissions below.
   **Source** column); a denial, cancel, void or unsettle undoes it. Recording,
   editing or deleting an expenditure by hand needs `finance.manage`, and is
   meant for money spent outside Finance. A budget line any Finance request is
-  charged to cannot be deleted (409).
+  charged to cannot be deleted (409). A purchase or check request that is more
+  than its line has left can name a department budget line to cover the
+  difference (see [Finance](Module-Finance#covering-a-grant-overrun)); the
+  grant line then reserves and records only what it had left at final
+  approval.
 - **Overspend warnings** — spending past the award, or past a budget line,
   is accepted but flagged: create/update expenditure responses carry
   `warnings`, the write is audited as `grant_overspend_recorded`, and the
@@ -120,7 +124,11 @@ organization as well as on the permissions below.
 A donation or donor marked anonymous is shown in full only to callers holding
 `fundraising.manage` (who need the identity for receipting). For a caller with
 only `fundraising.view`, an anonymous donation's donor name, email, requested
-public name and donor id are cleared, and an anonymous donor reads as "Anonymous donor" with contact
+public name, donor id and pledge id are cleared and it is reported with
+`isAnonymous: true`. _(2026-12-18, owner decision 2026-12-16)_ The same applies
+to every gift whose linked donor is anonymous, marked anonymous or not, so a
+query feeding `present_donation` must `selectinload(Donation.donor)` (an
+unloaded donor raises rather than leaking the name). An anonymous donor reads as "Anonymous donor" with contact
 details, company, notes and linked user cleared. A view-only donor search does
 not match anonymous donors. Amounts, dates, campaign and payment fields stay
 visible, since the totals are built from them. The logic lives in

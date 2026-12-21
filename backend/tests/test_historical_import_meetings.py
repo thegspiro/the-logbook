@@ -16,8 +16,9 @@ Dates are built from the day the test runs (pitfall #40): the attendance rule
 reads the real clock, so fixed dates would age out of its window.
 """
 
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict
+from zoneinfo import ZoneInfo
 
 import pytest
 from dateutil.relativedelta import relativedelta
@@ -34,7 +35,7 @@ from app.api.v1.endpoints.historical_import import (
 from app.models.event import Event, EventType
 from app.models.historical_import import ImportedRecordKind, ImportedSourceRecord
 from app.models.meeting import Meeting, MeetingAttendee, MeetingStatus, MeetingType
-from app.models.user import User
+from app.models.user import Organization, User
 from app.schemas.historical_import import MeetingPreview, MeetingSettingsUpdate
 from app.services import historical_import_engine as engine
 from app.services.historical_import_service import (
@@ -44,6 +45,7 @@ from app.services.historical_import_service import (
 )
 from app.services.membership_tier_service import MembershipTierService
 from app.utils.edit_window import as_utc
+from app.utils.org_timezone import today_in
 from tests.clock_support import reread_each_test
 from tests.test_historical_import import _add_org, _add_user, _world
 
@@ -319,6 +321,115 @@ class TestMeetingCommit:
 
         assert counts["meetings_created"] == 0
         assert len(await _meetings(db_session, org)) == 2
+
+    async def test_a_schedule_edit_does_not_recreate_a_deleted_meeting(
+        self, db_session
+    ):
+        evening = _meeting_day(TODAY, 2)
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,UniqueID",
+                *(f"{vid},{evening},2000,2100,1.0,{vid}" for vid in ("101", "102")),
+                f"103,{evening},2000,2100,1.0,103",
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        (first,) = await _meetings(db_session, org)
+        await db_session.delete(first)
+        await db_session.commit()
+
+        # The same rows still overlap a window begun a quarter hour later.
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"start": time(20, 15)},
+        )
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert [d["date"] for d in preview["dates"]] == [evening]
+        assert preview["can_commit"] is False
+        assert await _meetings(db_session, org) == []
+
+    @pytest.mark.parametrize(
+        ("first", "then"),
+        [
+            ({"mode": "schedule"}, {"mode": "column", "column": "BusinessMeeting"}),
+            ({"mode": "column", "column": "BusinessMeeting"}, {"mode": "schedule"}),
+        ],
+        ids=["schedule-then-column", "column-then-schedule"],
+    )
+    async def test_a_mode_switch_does_not_recreate_a_deleted_meeting(
+        self, db_session, first, then
+    ):
+        # Flagged rows begun before the 20:00 window, which they overlap: the
+        # two modes find the same members on the same evening.
+        evening = _meeting_day(TODAY, 2)
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                *(
+                    f"{vid},{evening},1930,2100,1.5,1,{vid}"
+                    for vid in ("101", "102", "103")
+                ),
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), first
+        )
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        (made,) = await _meetings(db_session, org)
+        await db_session.delete(made)
+        await db_session.commit()
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), then
+        )
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert [d["date"] for d in preview["dates"]] == [evening]
+        assert preview["can_commit"] is False
+        assert await _meetings(db_session, org) == []
+
+    async def test_an_extra_schedule_row_does_not_recreate_a_deleted_meeting(
+        self, db_session
+    ):
+        # Schedule mode also reads Dan's unflagged 19:00 row, so its earliest
+        # start is not the 19:30 the column-mode meeting was keyed on.
+        evening = _meeting_day(TODAY, 2)
+        csv = "\n".join(
+            [
+                "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID",
+                *(
+                    f"{vid},{evening},1930,2100,1.5,1,{vid}"
+                    for vid in ("101", "102", "103")
+                ),
+                f"104,{evening},1900,2100,2,0,104",
+            ]
+        )
+        service, org, admin, record, _, _ = await _meeting_world(db_session, csv)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"mode": "column", "column": "BusinessMeeting"},
+        )
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        (made,) = await _meetings(db_session, org)
+        await db_session.delete(made)
+        await db_session.commit()
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), {"mode": "schedule"}
+        )
+        preview = await service.meeting_preview(
+            await service.get(org, record.id), today=TODAY
+        )
+
+        assert [(d["date"], d["members"]) for d in preview["dates"]] == [(evening, 4)]
+        assert preview["can_commit"] is False
 
     async def test_nothing_qualifying_is_refused(self, db_session):
         service, org, admin, record, _, _ = await _meeting_world(db_session)
@@ -606,3 +717,319 @@ class TestSecondReviewFixes:
         assert event is not None
         length = as_utc(event.end_datetime) - as_utc(event.start_datetime)
         assert length == timedelta(hours=25)
+
+
+@pytest.mark.integration
+class TestDepartmentTimezone:
+    """A file read in another timezone still dates its meetings the way the
+    department does: the meeting record carries the department's wall clock,
+    as ``MeetingsService.create_from_event`` gives it."""
+
+    CSV_HEADER = "VID,Date,Start,End,Admin,BusinessMeeting,UniqueID"
+
+    async def _utc_file(self, db_session, rows=None):
+        # 00:30 to 02:00 UTC is 19:30 to 21:00 Eastern, the evening before.
+        rows = rows or [
+            f"{vid},{JAN},0030,0200,1.5,1,{vid}" for vid in ("101", "102", "103")
+        ]
+        service, org, admin, record, _, self.dan = await _meeting_world(
+            db_session, "\n".join([self.CSV_HEADER, *rows])
+        )
+        organization = await db_session.get(Organization, org)
+        assert organization is not None
+        organization.timezone = "America/New_York"
+        record.timezone = "UTC"
+        await db_session.commit()
+        return service, org, admin, record
+
+    async def test_the_meeting_reads_the_department_clock(self, db_session):
+        service, org, admin, record = await self._utc_file(db_session)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        # JAN can fall in summer or winter, so the Eastern clock is computed.
+        eastern = ZoneInfo("America/New_York")
+        starts = datetime.combine(JAN, time(0, 30), timezone.utc).astimezone(eastern)
+        ends = datetime.combine(JAN, time(2, 0), timezone.utc).astimezone(eastern)
+        (meeting,) = await _meetings(db_session, org)
+        assert meeting.meeting_date == JAN - timedelta(days=1) == starts.date()
+        assert (meeting.start_time, meeting.end_time) == (
+            starts.time(),
+            ends.time(),
+        )
+
+    async def test_a_meeting_on_the_department_date_is_left_alone(self, db_session):
+        service, org, admin, record = await self._utc_file(db_session)
+        db_session.add(
+            Meeting(
+                organization_id=org,
+                title="Business Meeting",
+                meeting_type=MeetingType.BUSINESS,
+                meeting_date=JAN - timedelta(days=1),
+                status=MeetingStatus.DRAFT,
+                created_by=admin,
+            )
+        )
+        await db_session.commit()
+
+        preview = await service.meeting_preview(record, today=TODAY)
+        assert preview["already_held_dates"] == [JAN - timedelta(days=1)]
+        with pytest.raises(HistoricalImportNotReady):
+            await service.commit_meetings(org, record.id, admin, today=TODAY)
+        assert len(await _meetings(db_session, org)) == 1
+
+    async def test_two_file_dates_on_one_department_date_are_one_meeting(
+        self, db_session
+    ):
+        # 23:45 UTC the day before and 00:15 UTC on JAN are the same Eastern
+        # evening. Two members logged each side: short apart, held together.
+        before = JAN - timedelta(days=1)
+        rows = [
+            f"101,{before},2345,0100,1.25,1,a",
+            f"102,{before},2345,0100,1.25,1,b",
+            f"103,{JAN},0015,0130,1.25,1,c",
+            f"104,{JAN},0015,0130,1.25,1,d",
+        ]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+
+        preview = await service.meeting_preview(record, today=TODAY)
+        assert preview["qualifying_dates"] == 1
+        assert [d["date"] for d in preview["dates"]] == [before]
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        eastern = ZoneInfo("America/New_York")
+        starts = datetime.combine(before, time(23, 45), timezone.utc)
+        ends = datetime.combine(JAN, time(1, 30), timezone.utc)
+        (meeting,) = await _meetings(db_session, org)
+        assert meeting.meeting_date == before
+        assert (meeting.start_time, meeting.end_time) == (
+            starts.astimezone(eastern).time(),
+            ends.astimezone(eastern).time(),
+        )
+        attendance = await _attendance(db_session, meeting.id)
+        assert sum(attendance.values()) == 4
+        event = await db_session.get(Event, meeting.event_id)
+        assert event is not None
+        assert (as_utc(event.start_datetime), as_utc(event.end_datetime)) == (
+            starts,
+            ends,
+        )
+
+    async def test_absences_are_read_on_the_department_date(self, db_session):
+        service, org, admin, record = await self._utc_file(db_session)
+        # Dan joined on JAN: after the meeting, which was the evening before.
+        await _set_hire(db_session, self.dan, JAN)
+        await db_session.commit()
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        assert self.dan not in await _attendance(db_session, meeting.id)
+
+    async def test_one_file_date_holding_two_evenings_splits_them(self, db_session):
+        # JAN's 00:15 UTC row is the Eastern evening before; its 23:45 UTC
+        # row is JAN's own. Neither evening had three members.
+        before = JAN - timedelta(days=1)
+        rows = [
+            f"101,{before},2345,0100,1.25,1,a",
+            f"102,{JAN},0015,0130,1.25,1,b",
+            f"103,{JAN},2345,0100,1.25,1,c",
+        ]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert preview["qualifying_dates"] == 0
+        assert sorted((d["date"], d["members"]) for d in preview["short_dates"]) == [
+            (before, 2),
+            (JAN, 1),
+        ]
+
+    async def test_an_untimed_row_joins_the_evening_its_file_date_names(
+        self, db_session
+    ):
+        # Two rows on JAN started at 00:30 UTC, the Eastern evening before;
+        # the third logged hours and the flag but no clock.
+        rows = [
+            f"101,{JAN},0030,0200,1.5,1,a",
+            f"102,{JAN},0030,0200,1.5,1,b",
+            f"103,{JAN},,,1.5,1,c",
+        ]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        (meeting,) = await _meetings(db_session, org)
+        assert meeting.meeting_date == JAN - timedelta(days=1)
+        assert sum((await _attendance(db_session, meeting.id)).values()) == 3
+
+    async def test_an_untimed_row_is_matched_by_the_date_the_file_wrote(
+        self, db_session
+    ):
+        # Under one file date: two rows at 00:30 UTC, the Eastern evening
+        # before, and two written "2500", 20:00 Eastern that evening. The row
+        # with no clock has two evenings to choose from, so the schedule's
+        # window on its date decides; a start rolled past 24:00 does not move
+        # its row's peers to the next file date.
+        rows = [
+            f"101,{JAN},0030,0130,1,1,a",
+            f"102,{JAN},0030,0130,1,1,b",
+            f"103,{JAN},2500,2600,1,1,c",
+            f"104,{JAN},2500,2600,1,1,d",
+            f"101,{JAN},,,1,1,e",
+        ]
+        service, _, _, record = await self._utc_file(db_session, rows)
+
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert [(d["date"], d["members"]) for d in preview["dates"]] == [(JAN, 3)]
+
+    async def test_the_look_back_allows_the_widest_timezone_gap(self, db_session):
+        # 23:30 in UTC-12 is 01:30 two dates later in UTC+14: a file date
+        # two days before the window opens is the window's first day.
+        first = TODAY - relativedelta(months=engine.MEETING_LOOKBACK_MONTHS)
+        written = first - timedelta(days=2)
+        rows = [
+            f"{vid},{written},2330,2359,0.5,1,{vid}" for vid in ("101", "102", "103")
+        ]
+        service, org, _, record = await self._utc_file(db_session, rows)
+        organization = await db_session.get(Organization, org)
+        assert organization is not None
+        organization.timezone = "Pacific/Kiritimati"
+        record.timezone = "Etc/GMT+12"
+        await db_session.commit()
+
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert [(d["date"], d["members"]) for d in preview["dates"]] == [(first, 3)]
+
+    async def test_today_is_the_department_date(self, db_session):
+        # 26 hours apart, so the two calendars never share a date.
+        service, org, _, record = await self._utc_file(db_session)
+        organization = await db_session.get(Organization, org)
+        assert organization is not None
+        organization.timezone = "Pacific/Kiritimati"
+        record.timezone = "Etc/GMT+12"
+        await db_session.commit()
+
+        today = await service._meeting_today(record, None)
+
+        assert today == today_in(ZoneInfo("Pacific/Kiritimati"))
+        assert await service._meeting_today(record, TODAY) == TODAY
+
+    async def test_a_schedule_meeting_does_not_hide_the_other_evening(self, db_session):
+        # One UTC date, two Eastern evenings: 00:30 UTC is the evening
+        # before, 20:00 UTC (the schedule's window) is that afternoon. The
+        # schedule makes the second; the flag column then finds the first
+        # too, and it is not the meeting the schedule made.
+        rows = [
+            f"101,{JAN},0030,0200,1.5,1,a",
+            f"102,{JAN},0030,0200,1.5,1,b",
+            f"103,{JAN},2000,2100,1,1,c",
+            f"104,{JAN},2000,2100,1,1,d",
+        ]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"mode": "schedule", "min_members": 2},
+        )
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        assert [m.meeting_date for m in await _meetings(db_session, org)] == [JAN]
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"mode": "column", "column": "BusinessMeeting"},
+        )
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert counts["meetings_created"] == 1
+        assert [m.meeting_date for m in await _meetings(db_session, org)] == [
+            JAN - timedelta(days=1),
+            JAN,
+        ]
+
+    async def test_a_long_shift_does_not_tie_two_evenings_together(self, db_session):
+        # Shifts from 00:30 to 21:00 UTC: column mode dates them by their
+        # start, the Eastern evening before; the schedule reads them at its
+        # 20:00 UTC window, that afternoon. Those are two meetings, and the
+        # first one made does not stand for the second.
+        rows = [f"{vid},{JAN},0030,2100,20.5,1,{vid}" for vid in ("101", "102", "103")]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"mode": "column", "column": "BusinessMeeting"},
+        )
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True), {"mode": "schedule"}
+        )
+        counts = await service.commit_meetings(org, record.id, admin, today=TODAY)
+
+        assert counts["meetings_created"] == 1
+        assert [m.meeting_date for m in await _meetings(db_session, org)] == [
+            JAN - timedelta(days=1),
+            JAN,
+        ]
+
+    async def test_a_window_across_midnight_keeps_its_rows_starts(self, db_session):
+        # A window from 23:30 Eastern on the evening before JAN, and rows
+        # begun inside it after Eastern midnight: column mode dates them JAN,
+        # the schedule dates the window the day before. One meeting.
+        eastern = ZoneInfo("America/New_York")
+        opens = datetime.combine(
+            JAN - timedelta(days=1), time(23, 30), eastern
+        ).astimezone(timezone.utc)
+        assert opens.date() == JAN
+        begun = opens + timedelta(minutes=35)
+        rows = [
+            f"{vid},{JAN},{begun:%H%M},{opens + timedelta(hours=1):%H%M},0.5,1,{vid}"
+            for vid in ("101", "102", "103")
+        ]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {"mode": "column", "column": "BusinessMeeting"},
+        )
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        assert [m.meeting_date for m in await _meetings(db_session, org)] == [JAN]
+
+        await service.update_meeting_settings(
+            await service.get(org, record.id, for_update=True),
+            {
+                "mode": "schedule",
+                "start": opens.time(),
+                "end": (opens + timedelta(hours=1)).time(),
+            },
+        )
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert preview["can_commit"] is False
+
+    async def test_a_new_department_timezone_does_not_make_the_meeting_twice(
+        self, db_session
+    ):
+        # 05:30 UTC is JAN in New York and the evening before in Honolulu.
+        rows = [f"{vid},{JAN},0530,0630,1,1,{vid}" for vid in ("101", "102", "103")]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+        await service.commit_meetings(org, record.id, admin, today=TODAY)
+        organization = await db_session.get(Organization, org)
+        assert organization is not None
+        organization.timezone = "Pacific/Honolulu"
+        await db_session.commit()
+
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert preview["can_commit"] is False
+        assert len(await _meetings(db_session, org)) == 1
+
+    async def test_the_look_back_is_read_on_the_department_date(self, db_session):
+        # On the file's first day in the window, 00:30 UTC is the Eastern
+        # evening before it, which is outside the 24 months.
+        first = TODAY - relativedelta(months=engine.MEETING_LOOKBACK_MONTHS)
+        rows = [f"{vid},{first},0030,0200,1.5,1,{vid}" for vid in ("101", "102", "103")]
+        service, org, admin, record = await self._utc_file(db_session, rows)
+
+        preview = await service.meeting_preview(record, today=TODAY)
+
+        assert (preview["qualifying_dates"], preview["short_dates"]) == (0, [])

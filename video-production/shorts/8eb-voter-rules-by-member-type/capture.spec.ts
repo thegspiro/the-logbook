@@ -170,7 +170,12 @@ const OPEN_RULES = {
 /** What Save voter rules must send: three rows changed, the rest as they were. */
 const SAVED_TYPES: Record<string, TypeRule> = {
   ...OPEN_RULES.types,
-  regular: { may_vote: true, wait: null, attendance: [{ mode: 'count', min_meetings: 6, of_last_meetings: 12 }] },
+  regular: {
+    may_vote: true,
+    wait: null,
+    // A new attendance rule starts on business meetings (#5473).
+    attendance: [{ mode: 'count', meeting_types: ['business'], min_meetings: 6, of_last_meetings: 12 }],
+  },
   probationary: { may_vote: true, wait: { months: 12, counted_from: 'joined' }, attendance: [] },
   honorary: { may_vote: false, wait: null, attendance: [] },
 };

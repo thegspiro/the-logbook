@@ -186,11 +186,15 @@ export const getFinanceRoutes = () => {
         }
       />
 
-      {/* Approvals — the gate the approve/deny endpoints themselves enforce */}
+      {/* Approvals — approvers see the step lists; finance.request alone opens it for a cover line's owner */}
       <Route
         path="/finance/approvals"
         element={
-          <ProtectedRoute requiredPermission="finance.approve" requiredModule="finance" moduleLabel="Finance">
+          <ProtectedRoute
+            requiredAnyPermission={['finance.approve', 'finance.request']}
+            requiredModule="finance"
+            moduleLabel="Finance"
+          >
             <ApprovalsPage />
           </ProtectedRoute>
         }
@@ -233,7 +237,7 @@ export const getFinanceRoutes = () => {
         path="/finance/purchase-requests/:id"
         element={
           <ProtectedRoute
-            requiredAnyPermission={['finance.request', 'finance.view', 'finance.manage']}
+            requiredAnyPermission={['finance.request', 'finance.view', 'finance.manage', 'finance.approve']}
             requiredModule="finance"
             moduleLabel="Finance"
           >
@@ -321,7 +325,7 @@ export const getFinanceRoutes = () => {
         path="/finance/check-requests/:id"
         element={
           <ProtectedRoute
-            requiredAnyPermission={['finance.request', 'finance.view', 'finance.manage']}
+            requiredAnyPermission={['finance.request', 'finance.view', 'finance.manage', 'finance.approve']}
             requiredModule="finance"
             moduleLabel="Finance"
           >

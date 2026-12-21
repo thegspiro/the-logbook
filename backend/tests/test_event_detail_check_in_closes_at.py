@@ -47,6 +47,8 @@ def make_event(**overrides) -> Event:
         "require_checkout": False,
         "allow_guest_check_in": False,
         "guest_check_in_creates_prospect": False,
+        "is_restricted": False,
+        "attendance_mode": "in_person",
         "created_at": START - timedelta(days=7),
         "updated_at": START - timedelta(days=7),
     }

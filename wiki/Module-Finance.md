@@ -66,7 +66,7 @@ may still deny (withdraw) it.
 | Expense reports          | `/finance/expenses`                     | `finance.request`, `finance.view` or `finance.manage` |
 | Check requests           | `/finance/check-requests`               | `finance.request`, `finance.view` or `finance.manage` |
 | Reimbursement requests   | `/finance/reimbursement-requests`       | `finance.request`, `finance.view` or `finance.manage` |
-| Approvals                | `/finance/approvals`                    | `finance.approve`                                     |
+| Approvals                | `/finance/approvals`                    | `finance.approve` or `finance.request` (cover owner)  |
 | Reports                  | `/finance/reports`                      | `finance.view`                                        |
 | My Dues                  | `/finance/my-dues`                      | any member (their own dues)                           |
 | Dues                     | `/finance/dues`                         | `finance.view` (writes need `finance.manage`)         |
@@ -289,6 +289,48 @@ lists show grant and line names only, no amounts.
   Grant accounts** (`finance.manage`), where **Record outside spending** also
   records grant spending made outside Finance.
 
+## Covering a grant overrun
+
+When a purchase request or check request charged to a grant is more than the
+grant line has left, the form says _"This request is more than this grant line
+has left. Add a second account to cover the difference."_ and offers a picker
+of department budget lines (**Cover the difference from**). The picker lists
+only lines of the request's year that you may charge, that have an owner, and
+that your own position does not own. The form learns only whether the line is
+short, never by how much; a member without a grant-figure permission gets ten
+checks per grant line a day, then _"Too many checks on this grant line today.
+Save the request and Finance will review the amount."_ Every check is
+audit-logged.
+
+- **The owner approves first.** The line's owner is emailed (_"Cover
+  requested: (title)"_, with a **Review and decide** link) and sees the cover
+  under **Approvals → Cover approvals**, with the request's title, number,
+  requester and amount, never the split, and can open the request itself
+  before approving or denying it. **Approvals** appears in the menu for any
+  member whose position owns a budget line, approver or not. Your request goes
+  on to its normal approvers only after that. A denial denies the request, and
+  the request's page shows the owner's reason. Someone allowed to override can
+  approve with a written reason.
+- **Change or drop the cover while the request is a draft.** Once submitted it
+  keeps the cover it was submitted with; cancelling the request closes a cover
+  still waiting on the owner.
+- **The split is fixed at final approval.** The grant line takes what it still
+  has left and the cover line takes the rest. Payment fills the grant portion
+  first.
+- **On the request's page**, **Covered by** names the line and where the
+  cover stands (_"Waiting on the line's owner"_, _"Approved by the line’s
+  owner"_, _"Refused by the line’s owner: (reason)"_). Viewers who may see grant
+  figures also see _"Grant $… · Cover line $…"_ once it is approved. While the
+  cover waits, the request cannot be approved by hand, only denied.
+- **Cancel or void** returns both lines to where they were.
+- **Exports and reports** post the two shares to their own lines' accounts: a
+  covered payment is two QuickBooks transactions (four rows toward the
+  1,000-row limit), and the payments register names both lines. A claim on a
+  covered purchase is divided the same way when it is paid.
+- **Without the right access** you see _"This request is more than its grant
+  line has left."_ and no dollar figures.
+- **Expense reports** cannot name a cover account.
+
 ## Reimbursement requests
 
 <!-- video: 6-member-11-reimbursement.mp4 -->
@@ -330,7 +372,9 @@ school tuition, say. Numbered `RR-2026-0001`.
   the request's page, attaches the proof under **Files** and selects **Send
   completion claim**. Finance managers are emailed; one other than the member
   and whoever sent the claim selects **Verify claim**, or **Send back** with a reason the member is
-  emailed, after which the member can fix it and claim again.
+  emailed, after which the member can fix it and claim again. A finance
+  manager may send the claim for a member while another finance manager can
+  check it.
 - **Payouts:** a type's **Payout plan** splits a request into stages, each a
   share of the total (adding up to 100%), paid **Once approved** or **Once
   completion is verified**, to the member, the vendor or either; with no plan
@@ -340,16 +384,24 @@ school tuition, say. Numbered `RR-2026-0001`.
   request). Each is approved and paid as usual, from the request's own budget
   hold; once every stage is paid and completion is verified the request is
   **Paid**, and a request with a
-  stage paid or being paid can no longer be cancelled.
+  stage paid or being paid can no longer be cancelled. Each stage reads **Ready
+  to pay**, **Waits for the verified completion claim**, **Waits for its fiscal
+  year to start** (planned against a draft year), **Being paid**, **Paid** or
+  **Not payable** (the request lapsed or was cancelled). The request's
+  **Budget line** says what is still held on it (the total less the stages
+  paid), or that it is planned for a year not yet started.
 - **Completion deadline:** a type can set days after the course end date to
-  send the completion claim. The member is emailed 14 days before the last
-  day; with no claim sent by then the request **Lapses**, its budget hold is
+  send the completion claim (none for a request with no end date). The member
+  is emailed 14 days before the last day; with no claim sent by then, the next
+  morning's daily check marks the request **Lapsed**, its budget hold is
   released and anything already paid stays paid. A finance manager can
   **Extend deadline** with a reason before a claim is sent.
 - **Not built yet:** stages on different budget years and service
   commitments.
 - A member withdraws a draft or cancels their own pending or approved request;
-  a finance manager can cancel anyone's. A file on a submitted request cannot
+  a finance manager can cancel anyone's. A suspended member who may sign in
+  can still open their own finance requests but change none _(2026-12-18)_;
+  see [Role System](Role-System). A file on a submitted request cannot
   be deleted from Documents.
 
 ## Restricted funds
@@ -407,11 +459,16 @@ or closes anything.
 
 1. **Begin year-end close** on the active year. It reads **Closing**: members
    can still file late requests against it, which draw on the budget only once
-   approved, and the last bills can still be paid and checks issued. **Reopen**
-   returns it to active.
+   approved, and the last bills can still be paid and checks issued. The
+   request forms list it as _"FY 2026 (Closing)"_. **Reopen** returns it to
+   active.
 2. **Lock** opens a dialog listing every **open item** — requests submitted,
-   pending, approved, ordered or received, and pending amendments — each linked.
-   The lock stays disabled until there are none, and needs reconciliation notes.
+   pending, approved, ordered or received, reimbursement requests awaiting a
+   decision, and pending amendments — each linked. The lock stays disabled
+   until there are none, and needs reconciliation notes. An **approved**
+   reimbursement request is not an open item, but once the year is locked it
+   cannot be paid, and one holding budget cannot be cancelled, so pay or
+   cancel it first.
 3. A locked year reads **Closed** and nothing in it changes.
 
 ## Dues

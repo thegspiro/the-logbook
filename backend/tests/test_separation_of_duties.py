@@ -131,11 +131,11 @@ class TestTheDocumentedCoverageMatchesTheCode:
         )
 
     def test_the_call_site_total_matches_the_documented_count(self):
-        # The table says "28 call sites across 10 modules" -- 9 app modules plus
+        # The table says "29 call sites across 10 modules" -- 9 app modules plus
         # the helper's own definition module, which the sweep above skips.
         total = sum(self._call_sites().values())
-        assert total == 28, (
-            f"assert_different_person now has {total} call sites, not the 28 "
+        assert total == 29, (
+            f"assert_different_person now has {total} call sites, not the 29 "
             "docs/COMPLIANCE.md claims; update the coverage table"
         )
 

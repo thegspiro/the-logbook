@@ -26,8 +26,12 @@ from sqlalchemy.sql import Select
 from starlette.types import Receive, Scope, Send
 
 from app.api.dependencies import require_permission, require_stepup
-from app.api.v1.endpoints.audit_logs import audit_rows_visible_to
+from app.api.v1.endpoints.audit_logs import (
+    audit_rows_visible_to,
+    sees_medical_audit_rows,
+)
 from app.core.audit import (
+    MEDICAL_AUDIT_EVENT_TYPES,
     audit_logger,
     get_audit_log_status,
     log_audit_event,
@@ -631,6 +635,7 @@ async def export_audit_logs(
 
     result = await db.execute(query.limit(limit))
     logs = result.scalars().all()
+    withhold_medical = not sees_medical_audit_rows(current_user)
 
     await log_audit_event(
         db=db,
@@ -656,17 +661,38 @@ async def export_audit_logs(
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "exported_by": current_user.username,
         "total_entries": len(logs),
+        "medical_entries_withheld": withhold_medical,
         # serialize_row is the one record format the retention archive and
         # off-host shipping also use. It carries every field the row hash
         # covers (organization_id, the normalized timestamp) plus
         # hash_version and signing_key_id, without which the offline
         # verification this export exists for cannot recompute a hash.
-        "entries": [_export_entry(log) for log in logs],
+        "entries": [_export_entry(log, withhold_medical) for log in logs],
     }
 
 
-def _export_entry(log: AuditLog) -> dict[str, Any]:
+# What a withheld medical row keeps: its place in the chain and nothing it
+# says. The export exists for offline verification, so dropping the row would
+# leave a hole the verifier cannot tell from tampering; with these fields the
+# links either side of it still check, and only this one row's own hash
+# cannot be recomputed by a reader who may not see it.
+_WITHHELD_ROW_FIELDS = (
+    "id",
+    "organization_id",
+    "chain_seq",
+    "previous_hash",
+    "current_hash",
+    "hash_version",
+    "signing_key_id",
+)
+
+
+def _export_entry(log: AuditLog, withhold_medical: bool) -> dict[str, Any]:
     entry = audit_logger.serialize_row(log)
+    if withhold_medical and log.event_type in MEDICAL_AUDIT_EVENT_TYPES:
+        withheld = {field: entry[field] for field in _WITHHELD_ROW_FIELDS}
+        withheld["withheld"] = True
+        return withheld
     entry["username"] = log.username
     # Neither field is in the row hash; the raw session id is a bearer
     # credential and leaves only as its fingerprint.
@@ -931,14 +957,16 @@ async def _start_export_file(
     # take the record of the export with it.
     await db.commit()
 
+    withhold_medical = not sees_medical_audit_rows(current_user)
     header = {
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "exported_by": current_user.username,
         "filters": filters,
         "chain_seq_through": sealed_through,
+        "medical_entries_withheld": withhold_medical,
     }
     return _ClaimedExportResponse(
-        _export_file_chunks(db, query, header, org_id, claim),
+        _export_file_chunks(db, query, header, org_id, claim, withhold_medical),
         org_id=org_id,
         claim=claim,
         media_type="application/json",
@@ -952,6 +980,7 @@ async def _export_file_chunks(
     header: dict[str, Any],
     org_id: str,
     claim: str,
+    withhold_medical: bool,
 ) -> AsyncIterator[str]:
     """The export file, one batch of rows at a time.
 
@@ -967,7 +996,9 @@ async def _export_file_chunks(
             logger.warning("Audit export for org {} stopped: claim lost", org_id)
             raise _ExportClaimLost(org_id)
         for log in batch:
-            yield ("," if total else "") + json.dumps(_export_entry(log), default=str)
+            yield ("," if total else "") + json.dumps(
+                _export_entry(log, withhold_medical), default=str
+            )
             total += 1
     yield f'], "total_entries": {total}}}'
 

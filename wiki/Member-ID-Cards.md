@@ -260,7 +260,14 @@ shown how early it was rather than having to compare timestamps by eye. See
 
 `/members/admin/id-cards`, linked as **Member ID cards** from Members Admin, is
 gated on `members.manage_id_cards` alone, so a card clerk who does not edit the
-roster can reach it. Four tabs:
+roster can reach it. It is also the **ID Cards** row under **Members** in the
+Administration menu, built while the NFC ID Cards integration is on. Since
+2026-12-19 a holder of the card grant alone sees that row: the Administration
+section (`canOpenAdministrationSection` in `adminNavigation.ts`) and the side
+navigation's Members group (`SideNavigation.tsx`) both admit
+`members.manage_id_cards` under that condition. Before, both opened only for
+administrative grants, `users.view`, `members.manage` or `members.check_in`,
+so the clerk the page was built for had no menu entry to it. Four tabs:
 
 - **Cards** — every card, searchable, with bulk **Suspend**, **Reactivate**,
   **Report lost** and **Revoke** (`POST /nfc-tags/bulk-status`, which applies

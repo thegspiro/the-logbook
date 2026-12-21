@@ -135,6 +135,9 @@ async function mockMembers(page: Page) {
   await page.route('**/api/v1/users/*/leaves-of-absence**', (route) => json(route, []));
   await page.route('**/api/v1/training/records**', (route) => json(route, []));
   await page.route('**/api/v1/users/*/qualifications**', (route) => json(route, []));
+  // The profile asks for the member's event attendance requirements (#5474);
+  // this department sets none.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
 }
 
 const seen = (l: Locator) => l.locator('visible=true').first();

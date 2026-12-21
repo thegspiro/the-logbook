@@ -122,6 +122,61 @@ def test_every_page_is_numbered_and_names_the_election():
         )
 
 
+def _pages(data, **kwargs) -> list[str]:
+    buf = render_pre_meeting_package_pdf(data, _meta(), **kwargs)
+    return [
+        " ".join(page.extract_text().split())
+        for page in PdfReader(BytesIO(buf.getvalue())).pages
+    ]
+
+
+def test_a_voter_list_names_its_section_on_each_page_it_runs_onto():
+    # The lists under Voter Eligibility run for pages, and each page is
+    # handed round loose: a page of names has to say what the names are.
+    data = _data()
+    data["roster"]["eligible"] = [
+        {"full_name": f"Member {n}", "membership_type": "active"} for n in range(150)
+    ]
+    data["roster"]["ineligible"] = [
+        {"full_name": f"Out {n}", "reason": "Dues unpaid"} for n in range(150)
+    ]
+    pages = _pages(data, include_ineligibility_detail=True)
+    start = next(n for n, page in enumerate(pages) if "Active members" in page)
+
+    assert len(pages) > start + 4
+    assert "Voter Eligibility (continued)" not in pages[start]
+    for page in pages[start + 1 :]:
+        assert "Voter Eligibility (continued)" in page
+
+
+def test_the_ballot_preview_names_itself_on_each_page_it_runs_onto():
+    data = _data()
+    data["ballot_items"] = [
+        {
+            "id": f"item{n}",
+            "title": f"Item {n}",
+            "position": f"Office {n}",
+            "description": "What this office does. " * 40,
+        }
+        for n in range(6)
+    ]
+    data["candidates"] = [
+        {"name": f"Cand {n}", "position": f"Office {n}", "statement": "Serve. " * 90}
+        for n in range(6)
+    ]
+    pages = _pages(data)
+    start = next(n for n, page in enumerate(pages) if "Ballot Preview (6" in page)
+    end = next(n for n, page in enumerate(pages) if "6. Item 5" in page)
+
+    assert end > start
+    for page in pages[start + 1 : end + 1]:
+        assert "Ballot Preview (continued)" in page
+
+
+def test_a_package_that_fits_its_pages_is_not_marked_continued():
+    assert "(continued)" not in _text(_reader())
+
+
 def test_two_thirds_prints_its_name_and_no_stale_percentage():
     # A two-thirds bar is an exact fraction. A percentage left over from an
     # earlier supermajority choice is not its bar and must not print as one.
@@ -144,3 +199,68 @@ def test_two_thirds_prints_its_name_and_no_stale_percentage():
 def test_a_supermajority_still_prints_its_percentage():
     data = _data(victory_condition="supermajority", victory_percentage=75)
     assert "Supermajority (75%)" in _text(_reader(data))
+
+
+def _long_roster(items: int = 0):
+    data = _data()
+    data["roster"]["eligible"] = [
+        {"full_name": f"Member {n}", "membership_type": "active"} for n in range(150)
+    ]
+    data["roster"]["items"] = [
+        {"title": f"Question {n}", "eligible_count": 150} for n in range(items)
+    ]
+    return data
+
+
+def test_a_voter_list_longer_than_a_page_starts_under_the_figures():
+    # The list was kept whole with its subheading, so one longer than a page
+    # was sent to the next page and left most of this one empty.
+    pages = _pages(_long_roster())
+    start = next(page for page in pages if "Active members" in page)
+
+    assert "Eligible Voters (150)" in start
+    assert "Member 0 " in start
+
+
+@pytest.mark.parametrize("items", range(0, 30, 2))
+def test_a_voter_list_subheading_is_never_left_at_the_foot_of_a_page(items):
+    # Wherever the list starts, its subheading has the first names under it.
+    pages = _pages(_long_roster(items))
+    start = next(page for page in pages if "Eligible Voters (150)" in page)
+
+    assert "Member 2 " in start
+
+
+@pytest.mark.parametrize("lines", range(40, 60, 3))
+def test_a_long_agenda_prints_to_its_last_line(lines):
+    # An agenda near a page long is one paragraph. Under a continued heading
+    # a page holds less, and a paragraph that cannot break fails the build.
+    data = _data()
+    data["meeting"]["agenda"] = "\n".join(f"agenda{n}" for n in range(lines))
+
+    assert f"agenda{lines - 1}" in _text(_reader(data))
+
+
+@pytest.mark.parametrize("lines", range(40, 60, 3))
+def test_a_long_item_description_prints_to_its_last_word(lines):
+    data = _data()
+    data["ballot_items"][0]["description"] = " ".join(["word"] * lines * 18) + " end"
+
+    assert "word end" in _text(_reader(data))
+
+
+@pytest.mark.parametrize("voters", range(0, 40, 2))
+def test_an_override_subheading_stays_with_a_long_first_row(voters):
+    # The room a list needs to start is measured, not assumed: one override
+    # with a long reason is taller than three short rows.
+    data = _data()
+    data["roster"]["eligible"] = [
+        {"full_name": f"Member {n}", "membership_type": "active"} for n in range(voters)
+    ]
+    data["roster"]["overrides"] = [
+        {"full_name": "Pat Quinn", "reason": "why " * 120, "overridden_by_name": "A"}
+    ]
+    pages = _pages(data, include_ineligibility_detail=True)
+    start = next(page for page in pages if "Eligibility Overrides (1)" in page)
+
+    assert "Pat Quinn why why" in start

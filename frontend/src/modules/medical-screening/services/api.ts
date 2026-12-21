@@ -13,6 +13,8 @@ import type {
   ScreeningRecord,
   ScreeningRecordCreate,
   ScreeningRecordUpdate,
+  ScreeningCharge,
+  ScreeningChargeUpdate,
   ComplianceRoster,
   ComplianceStanding,
   ComplianceSummary,
@@ -93,6 +95,17 @@ export const medicalScreeningService = {
 
   async deleteRecord(id: string): Promise<void> {
     await api.delete(`${BASE}/records/${id}`);
+  },
+
+  /** What the record's visit cost; null while the record records no visit. */
+  async getRecordCharge(id: string): Promise<ScreeningCharge | null> {
+    const { data } = await api.get<ScreeningCharge | null>(`${BASE}/records/${id}/charge`);
+    return data ?? null;
+  },
+
+  async updateRecordCharge(id: string, payload: ScreeningChargeUpdate): Promise<ScreeningCharge> {
+    const { data } = await api.put<ScreeningCharge>(`${BASE}/records/${id}/charge`, payload);
+    return data;
   },
 
   // --- Compliance ---

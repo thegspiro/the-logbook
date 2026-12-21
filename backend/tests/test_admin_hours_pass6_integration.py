@@ -275,6 +275,7 @@ class TestReviewIsAudited:
             clock_out_at=None,
             duration_minutes=60,
             description=None,
+            source_event_id=None,
             entry_method=AdminHoursEntryMethod.MANUAL,
             status=AdminHoursEntryStatus.REJECTED,
             approved_by="officer-1",

@@ -23,6 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.event_audience import INCLUDE_RESTRICTED, PRIVATE_MEETING_TITLE
 from app.core.utils import generate_uuid
 from app.models.admin_hours import AdminHoursCategory
 from app.models.apparatus import (
@@ -55,6 +56,10 @@ from app.schemas.apparatus_event import (
     ScheduleNightsRequest,
 )
 from app.services.admin_hours_service import AdminHoursService
+from app.services.event_audience_service import (
+    NOT_IN_AUDIENCE,
+    EventAudienceService,
+)
 from app.services.event_service import attendance_is_finalized
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.utils.member_names import format_display_name
@@ -456,7 +461,12 @@ class ApparatusEventService:
         for index, night in enumerate(nights):
             start, end = _utc(night.start_datetime), _utc(night.end_datetime)
             query = (
-                select(EventApparatusUnit.apparatus_id, Event.id, Event.title)
+                select(
+                    EventApparatusUnit.apparatus_id,
+                    Event.id,
+                    Event.title,
+                    Event.is_restricted,
+                )
                 .join(Event, Event.id == EventApparatusUnit.event_id)
                 .where(
                     EventApparatusUnit.organization_id == str(organization_id),
@@ -466,12 +476,19 @@ class ApparatusEventService:
                     Event.start_datetime < end,
                     Event.end_datetime > start,
                 )
+                # A restricted meeting the caller cannot see still holds its
+                # apparatus; only its name is held back, below.
+                .execution_options(**{INCLUDE_RESTRICTED: True})
             )
             if exclude_event_ids:
                 query = query.where(
                     Event.id.notin_([str(e) for e in exclude_event_ids])
                 )
-            for apparatus_id, event_id, title in (await self.db.execute(query)).all():
+            for apparatus_id, event_id, title, restricted in (
+                await self.db.execute(query)
+            ).all():
+                if restricted:
+                    title = PRIVATE_MEETING_TITLE
                 unit = apparatus[str(apparatus_id)]
                 conflicts.append(
                     ApparatusConflict(
@@ -1414,6 +1431,10 @@ class ApparatusEventService:
         ).scalar_one_or_none()
         if target is None:
             raise ValueError("Invalid member")
+        if event.is_restricted and not await EventAudienceService(
+            self.db
+        ).keep_audience(event, [target.id]):
+            raise ValueError(NOT_IN_AUDIENCE)
 
         warnings: List[Dict[str, Any]] = []
         if seat.seat_type == ApparatusEventSeatType.DRIVER.value:

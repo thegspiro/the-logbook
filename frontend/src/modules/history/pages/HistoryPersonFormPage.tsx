@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { userService } from '../../../services/userServices';
+import { isCurrentMember } from '../../../constants/enums';
 import { blankToNull } from '../../../utils/formValues';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
@@ -169,13 +170,20 @@ export const HistoryPersonFormPage: React.FC = () => {
 
   useEffect(() => {
     if (editing) return;
+    // includeFormer: a past member's record is the history module's main
+    // subject, and the member list leaves former members out unless asked.
     userService
-      .getUsers()
+      .getUsers({ includeFormer: true })
       .then((users) =>
         setMembers(
           users
             .filter((u) => u.last_name)
-            .map((u) => ({ id: u.id, name: `${u.last_name ?? ''}, ${u.first_name ?? ''}`.trim() }))
+            .map((u) => ({
+              id: u.id,
+              name:
+                `${u.last_name ?? ''}, ${u.first_name ?? ''}`.trim() +
+                (isCurrentMember(u.status) ? '' : ' (former member)'),
+            }))
             .sort((a, b) => a.name.localeCompare(b.name))
         )
       )

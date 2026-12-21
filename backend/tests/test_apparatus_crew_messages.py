@@ -347,6 +347,24 @@ class TestOverHttp:
         )
         assert count == 1
 
+    async def test_the_card_is_told_when_a_night_is_a_draft(self, bench):
+        """The server refuses to message a draft night's crew, so the board
+        says which nights are drafts and the card does not offer the button."""
+        client, act_as, ids, db = bench
+        await act_as("coordinator", "apparatus_events.manage", "events.view")
+        published = await client.get(f"/apparatus-events/events/{ids['monday']}")
+        await db.execute(
+            text("UPDATE events SET is_draft = 1 WHERE id = :e"), {"e": ids["monday"]}
+        )
+        await db.commit()
+
+        draft = await client.get(f"/apparatus-events/events/{ids['monday']}")
+
+        assert published.status_code == 200, published.text
+        assert published.json()["is_draft"] is False
+        assert draft.status_code == 200, draft.text
+        assert draft.json()["is_draft"] is True
+
     async def test_a_crew_member_cannot_message_or_see_the_record(self, bench):
         client, act_as, ids, _db = bench
         await act_as("santa", "apparatus_events.signup", "events.view")

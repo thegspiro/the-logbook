@@ -379,6 +379,9 @@ export async function mock(page: Page) {
     })
   );
   // Rowan's training: the EMT Basic completion that granted the EMT card.
+  // The profile asks for the member's event attendance requirements (#5474);
+  // this department sets none.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.route(`**/api/v1/training/compliance-summary/${MEMBER.id}**`, (route) =>
     json(route, {
       user_id: MEMBER.id,
@@ -392,6 +395,9 @@ export async function mock(page: Page) {
       active_certifications: 1,
     })
   );
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty rather than showing a failed read.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.route(`**/api/v1/training/module-config/members/${MEMBER.id}/requirements**`, (route) =>
     json(route, {
       user_id: MEMBER.id,

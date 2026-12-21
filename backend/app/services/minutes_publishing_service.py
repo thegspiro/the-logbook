@@ -23,6 +23,7 @@ from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.event_audience import public_minutes_clause
 from app.models.document import Document
 from app.models.minute import (
     MeetingMinutes,
@@ -32,6 +33,10 @@ from app.models.minute import (
 )
 from app.models.user import User
 from app.services.document_service import DocumentService
+from app.services.event_audience_service import (
+    MINUTES_PUBLISH_REFUSAL,
+    EventAudienceService,
+)
 from app.services.minutes_print_data import build_print_data
 from app.utils.minutes_public import narrow_for_public
 from app.utils.minutes_settings import (
@@ -70,6 +75,8 @@ class MinutesPublishingService:
         self, minutes: MeetingMinutes, organization_id: UUID | str, user: User
     ) -> PublishOutcome:
         """File the library copy and, where allowed, post the public copy."""
+        if await EventAudienceService(self.db).restricted_event_of_minutes(minutes):
+            raise ValueError(MINUTES_PUBLISH_REFUSAL)
         settings = await load_minutes_publishing_settings(self.db, str(organization_id))
         executive = is_executive(minutes)
         if not settings.library_allowed(executive):
@@ -247,6 +254,7 @@ class MinutesPublishingService:
                     .where(
                         MinutesPublicCopy.organization_id == str(organization_id),
                         MinutesPublicCopy.withdrawn_at.is_(None),
+                        public_minutes_clause(MinutesPublicCopy.minutes_id),
                     )
                     .order_by(
                         MinutesPublicCopy.meeting_date.desc(),
@@ -273,6 +281,7 @@ class MinutesPublishingService:
                 select(MinutesPublicCopy).where(
                     MinutesPublicCopy.id == str(copy_id),
                     MinutesPublicCopy.organization_id == str(organization_id),
+                    public_minutes_clause(MinutesPublicCopy.minutes_id),
                 )
             )
         ).scalar_one_or_none()

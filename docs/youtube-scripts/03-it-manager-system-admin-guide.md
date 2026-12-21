@@ -770,6 +770,13 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 > Administration header, with a trail back to Integrations; an opened import is
 > titled with its file name. Re-record if the top of the page is in frame.
 
+> **Production note:** (2026-12-20) The upload form and an import's settings
+> form no longer have a **Times in the file are in** picker. Both name the
+> department's time zone as text ("Times are read in the department's time
+> zone, …"), and a file in any other zone is refused. The narration never
+> mentions the zone. The 2026-12-18 recording predates the change, so check
+> the upload and settings shots and re-record any that show the picker.
+
 > **Production note:** (2026-12-18) Recorded as
 > `03-admin-16-historical-import`, which follows the app, not the narration
 > below:

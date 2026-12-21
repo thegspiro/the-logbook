@@ -25,7 +25,7 @@ import json
 import math
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from app.services import shift_history_import_engine as shift_engine
@@ -284,6 +284,9 @@ class RoutedItem:
     minutes: int
     source_id: str
     local_date: Optional[date]
+    # The date cell as written: ``local_date`` moves a day when the start was
+    # written past 24:00, this does not.
+    source_date: Optional[date] = None
     # Clock times as the shift review should read them, after clean-up.
     start_cell: str = ""
     end_cell: str = ""
@@ -359,6 +362,7 @@ class _RowWhen:
     clean_up: List[Tuple[str, str]]
     errors: List[str]
     end_next_day: bool = False
+    source_date: Optional[date] = None
 
 
 def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
@@ -366,6 +370,7 @@ def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
     errors: List[str] = []
     date_cell = _cell(row.raw, mapping.get("date"))
     local_date = parse_date_cell(date_cell) if date_cell else None
+    source_date = local_date
     if date_cell and local_date is None:
         errors.append(f"Date '{date_cell}' is not a date.")
 
@@ -376,6 +381,7 @@ def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
     start = shift_engine.parse_clock(start_cell)
     end = shift_engine.parse_clock(end_cell)
     clean_up: List[Tuple[str, str]] = []
+    start_moved = start_rolled and start is not None and local_date is not None
     if start_rolled and start is not None:
         # The entry is filed under the day it began, so a start past
         # midnight belongs to the next day; the end follows it.
@@ -397,7 +403,11 @@ def _row_when(row: RowInput, settings: Settings) -> _RowWhen:
         end,
         clean_up,
         errors,
-        end_next_day=end_rolled and end is not None,
+        # Relative to the row's date as returned: when the start rolled,
+        # that date already moved forward, and an end past 24:00 only
+        # follows it there (2500 to 2700 is 01:00 to 03:00 the same day).
+        end_next_day=end_rolled and end is not None and not start_moved,
+        source_date=source_date,
     )
 
 
@@ -459,6 +469,7 @@ def route_row(row: RowInput, settings: Settings) -> RowRouting:
                 f"{source_id}#{header}"[:100] if len(nonzero) > 1 else source_id
             ),
             local_date=local_date,
+            source_date=when.source_date,
             start_cell=start_cell,
             end_cell=end_cell,
             end_next_day=when.end_next_day,
@@ -1136,12 +1147,17 @@ def is_scheduled_date(day: date, settings: MeetingSettings) -> bool:
 
 
 def overlaps_window(
-    start_cell: str, end_cell: str, settings: MeetingSettings
+    start_cell: str,
+    end_cell: str,
+    settings: MeetingSettings,
+    end_next_day: bool = False,
 ) -> Optional[bool]:
     """Whether a row's times overlap the meeting window; None when unknown.
 
     An end at or before the start ran past midnight, so it belongs to the
-    next day. Touching the window at an edge is not attending it.
+    next day; so does one the file wrote past 24:00 (``end_next_day``),
+    whose normalized clock can read later than the start. Touching the
+    window at an edge is not attending it.
     """
     start = shift_engine.parse_clock(start_cell) if start_cell else None
     end = shift_engine.parse_clock(end_cell) if end_cell else None
@@ -1150,7 +1166,7 @@ def overlaps_window(
     base = date(2000, 1, 1)
     row_start = datetime.combine(base, start)
     row_end = datetime.combine(base, end)
-    if row_end <= row_start:
+    if end_next_day or row_end <= row_start:
         row_end += timedelta(days=1)
     window_start = datetime.combine(base, settings.start)
     window_end = datetime.combine(base, settings.end)
@@ -1165,7 +1181,9 @@ def is_meeting_row(
         return bool(settings.column) and is_flag_set(raw.get(settings.column))
     if item.local_date is None or not is_scheduled_date(item.local_date, settings):
         return False
-    overlap = overlaps_window(item.start_cell, item.end_cell, settings)
+    overlap = overlaps_window(
+        item.start_cell, item.end_cell, settings, item.end_next_day
+    )
     if overlap is not None:
         return overlap
     # A row without both clock times says nothing about the evening, unless
@@ -1208,26 +1226,33 @@ def flagged_meeting_item(
         minutes=0,
         source_id="",
         local_date=when.local_date,
+        source_date=when.source_date,
         start_cell=when.start_cell,
         end_cell=when.end_cell,
         end_next_day=when.end_next_day,
     )
 
 
-def meeting_source_id(day: date) -> str:
-    """The ledger key of the meeting record the import makes for a date."""
-    return f"{MEETING_SOURCE_PREFIX}{day.isoformat()}"
+def meeting_source_id(when: date) -> str:
+    """The ledger key of the meeting record the import makes.
+
+    Given a datetime, when its rows say it began, in UTC to the minute.
+    Given a date, the file's date of a meeting no row gave a start: its
+    times come from the schedule, which can be edited, and a key read from
+    them would make a deleted meeting again. Neither is the department date,
+    which moves with the department's timezone.
+    """
+    if isinstance(when, datetime):
+        return f"{MEETING_SOURCE_PREFIX}{when.astimezone(timezone.utc):%Y-%m-%dT%H:%MZ}"
+    return f"{MEETING_SOURCE_PREFIX}{when.isoformat()}"
 
 
 @dataclass
 class MeetingDay:
-    """The members who logged one meeting date."""
+    """The members at one meeting, on its department date."""
 
     day: date
     user_ids: Set[str] = field(default_factory=set)
-    # Each row's own times, kept together: an end is only read against the
-    # start written beside it, never against another member's.
-    clocks: List[Tuple[str, str, bool]] = field(default_factory=list)
 
     def qualifies(self, min_members: int) -> bool:
         return len(self.user_ids) >= min_members

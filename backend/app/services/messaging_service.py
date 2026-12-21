@@ -146,6 +146,30 @@ def _stored_audience(message: DepartmentMessage) -> tuple:
     )
 
 
+class AudienceError(ValueError):
+    """A message audience refused by ``_validate_targeting``.
+
+    Carries the request field at fault so the endpoint can answer with a field
+    error, and the edit form can save the rest of the edit while flagging the
+    audience, rather than refusing a title fix over recipients who are gone.
+    """
+
+    def __init__(self, message: str, field: str):
+        super().__init__(message)
+        self.field = field
+
+
+class AudienceRefusal(str):
+    """``update_message``'s error text for a refused audience, with its field."""
+
+    field: str
+
+    def __new__(cls, message: str, field: str) -> "AudienceRefusal":
+        refusal = super().__new__(cls, message)
+        refusal.field = field
+        return refusal
+
+
 class MessagingService:
     """Service for department internal messaging"""
 
@@ -359,7 +383,22 @@ class MessagingService:
                 "target_roles",
                 "target_statuses",
             }
-            if audience_fields.intersection(updates):
+            # Publishing a pending message now materializes its recipients, so
+            # its stored audience is checked even when the edit leaves it
+            # alone: a member deleted since it was scheduled could otherwise
+            # leave it published to nobody, reported as a success.
+            publishing = (
+                was_pending
+                and "scheduled_at" in updates
+                and updates["scheduled_at"] is None
+            )
+            # True when the request repeats the stored audience and the only
+            # change is dropping ids whose rows are gone. That is cleanup, not
+            # an author's audience edit, so it must not re-resolve recipients
+            # against today's roster: doing so revoked the inbox rows of
+            # members still selected but on leave, over a title fix.
+            cleanup_only = False
+            if audience_fields.intersection(updates) or publishing:
                 effective_target_type = updates.get("target_type", message.target_type)
                 effective_member_ids = updates.get(
                     "target_member_ids", message.target_member_ids
@@ -368,6 +407,19 @@ class MessagingService:
                 effective_statuses = updates.get(
                     "target_statuses", message.target_statuses
                 )
+                requested = self._audience_for_type(
+                    effective_target_type,
+                    effective_roles,
+                    effective_statuses,
+                    effective_member_ids,
+                )
+                requested_type = getattr(
+                    effective_target_type, "value", effective_target_type
+                )
+                cleanup_only = (
+                    requested_type,
+                    *(tuple(sorted(part or [])) for part in requested),
+                ) == _stored_audience(message)
                 effective_member_ids, effective_roles = (
                     await self._drop_vanished_stored_targets(
                         organization_id,
@@ -428,13 +480,20 @@ class MessagingService:
             # a published message re-resolved its audience against today's
             # roster: newcomers were added and emailed, departed members lost
             # an unread row (MSG2-10).
-            audience_changed = _stored_audience(message) != audience_before
+            audience_changed = (
+                _stored_audience(message) != audience_before and not cleanup_only
+            )
             published_by_update = was_pending and message.scheduled_at is None
             newly_targeted: Set[str] = set()
             if published_by_update:
                 await self.materialize_recipients(message)
             elif audience_changed and message.scheduled_at is None:
                 newly_targeted = await self.reconcile_recipients(message)
+            elif cleanup_only and message.scheduled_at is None:
+                # Only the dropped ids lose their rows; everyone still
+                # selected keeps theirs, whatever today's roster says.
+                dropped = set(audience_before[3]) - set(_stored_audience(message)[3])
+                await self._retire_recipients(message, dropped)
 
             # The endpoint uses these transient flags to enqueue the same
             # channel fan-out as a scheduler publication without persisting
@@ -447,6 +506,9 @@ class MessagingService:
             await self.db.commit()
             await self.db.refresh(message)
             return message, None
+        except AudienceError as e:
+            await self.db.rollback()
+            return None, AudienceRefusal(str(e), e.field)
         except Exception as e:
             await self.db.rollback()
             return None, safe_error_detail(e)
@@ -717,6 +779,33 @@ class MessagingService:
                 )
             )
         return len(users)
+
+    async def _retire_recipients(
+        self, message: DepartmentMessage, user_ids: Set[str]
+    ) -> None:
+        """Take the message away from ``user_ids``, keeping receipts as evidence.
+
+        The same rule ``reconcile_recipients`` applies to a member dropped from
+        the audience: a row with no read or acknowledgment is deleted, and one
+        with a receipt is revoked, so it stops counting as owed or granting
+        access without losing the record.
+        """
+        if not user_ids:
+            return
+        result = await self.db.execute(
+            select(DepartmentMessageRecipient).where(
+                DepartmentMessageRecipient.message_id == message.id,
+                DepartmentMessageRecipient.organization_id
+                == str(message.organization_id),
+                DepartmentMessageRecipient.user_id.in_(sorted(user_ids)),
+            )
+        )
+        now = datetime.now(timezone.utc)
+        for row in result.scalars().all():
+            if row.read_at is None and row.acknowledged_at is None:
+                await self.db.delete(row)
+            elif row.revoked_at is None:
+                row.revoked_at = now
 
     async def reconcile_recipients(self, message: DepartmentMessage) -> Set[str]:
         """Rebuild a live audience while retaining resolution for members kept.
@@ -1002,41 +1091,57 @@ class MessagingService:
             return
         if target == "members":
             if not target_member_ids:
-                raise ValueError("At least one target member is required")
+                raise AudienceError(
+                    "At least one target member is required", "target_member_ids"
+                )
             valid_members = await self._existing_member_ids(
                 organization_id, target_member_ids
             )
             if any(str(m) not in valid_members for m in target_member_ids):
-                raise ValueError(
-                    "One or more target members are not in your organization"
+                raise AudienceError(
+                    "One or more target members are not in your organization",
+                    "target_member_ids",
                 )
             return
         if target == "roles":
             if not target_roles:
-                raise ValueError("At least one target role is required")
+                raise AudienceError(
+                    "At least one target role is required", "target_roles"
+                )
             valid_roles = await self._existing_role_keys(organization_id)
             if any(str(r) not in valid_roles for r in target_roles):
-                raise ValueError(
-                    "One or more target roles are not in your organization"
+                raise AudienceError(
+                    "One or more target roles are not in your organization",
+                    "target_roles",
                 )
             return
         if target == "statuses":
             if not target_statuses:
-                raise ValueError("At least one target status is required")
+                raise AudienceError(
+                    "At least one target status is required", "target_statuses"
+                )
             valid_statuses = {status.value for status in UserStatus}
             if any(str(status) not in valid_statuses for status in target_statuses):
-                raise ValueError("One or more target statuses are invalid")
+                raise AudienceError(
+                    "One or more target statuses are invalid", "target_statuses"
+                )
             return
         raise ValueError("Invalid message target type")
 
     async def _existing_member_ids(
         self, organization_id: str, member_ids: List[str]
     ) -> Set[str]:
-        """Which of ``member_ids`` are member rows of this organization."""
+        """Which of ``member_ids`` are undeleted members of this organization.
+
+        A soft-deleted account is never delivered to (``_targeted_users``), so
+        counting it here let an audience of nobody but deleted accounts pass
+        the "at least one member" check and save a message no one receives.
+        """
         result = await self.db.execute(
             select(User.id).where(
                 User.organization_id == organization_id,
                 User.id.in_([str(m) for m in member_ids]),
+                User.deleted_at.is_(None),
             )
         )
         return {str(r) for r in result.scalars().all()}

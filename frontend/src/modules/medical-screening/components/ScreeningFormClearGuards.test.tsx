@@ -23,6 +23,8 @@ import userEvent from '@testing-library/user-event';
 vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listSubjects: () => Promise.resolve({ members: [{ id: 'u-1', name: 'Jake Thompson' }], prospects: [] }),
+    // A completed record shows its visit cost, which loads on its own.
+    getRecordCharge: () => Promise.resolve(null),
   },
 }));
 

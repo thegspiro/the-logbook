@@ -50,6 +50,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
 from app.core.config import settings
+from app.core.event_audience import public_event_clause
 from app.models.event import Event
 from app.models.integration import (
     CALENDAR_SYNC_FAILED,
@@ -124,6 +125,7 @@ _EVENT_COLUMNS = (
     Event.end_datetime,
     Event.is_draft,
     Event.is_cancelled,
+    Event.is_restricted,
 )
 
 
@@ -380,6 +382,9 @@ async def _load_desired(
             Event.start_datetime <= window_end,
             Event.is_cancelled.is_(False),
             Event.is_draft.isnot(True),
+            # Never sent to an outside calendar; one restricted after it was
+            # synced is deleted there, like a cancelled one.
+            public_event_clause(),
         )
     )
     events = [
@@ -597,6 +602,7 @@ async def reconcile_integration(
                 event is not None
                 and not event.is_cancelled
                 and not event.is_draft
+                and not event.is_restricted
                 and _aware(event.end_datetime) < window_start
             ):
                 await db.delete(mapping)

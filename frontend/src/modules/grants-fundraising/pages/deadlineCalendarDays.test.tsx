@@ -17,8 +17,8 @@ vi.mock('../../../stores/authStore', () => ({
   useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean }) => unknown) =>
     selector({ checkPermission: () => false }),
 }));
-vi.mock('@/services/memberDirectoryService', () => ({
-  memberDirectoryService: { getDirectory: () => Promise.resolve([]) },
+vi.mock('@/services/userServices', () => ({
+  userService: { getUsers: () => Promise.resolve([]) },
 }));
 
 const { listApplicationsPage, listOpportunities } = vi.hoisted(() => ({

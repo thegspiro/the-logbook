@@ -31,8 +31,8 @@ vi.mock('../services/api', () => ({
     createComplianceTask: (...args: unknown[]) => mockCreateComplianceTask(...args) as unknown,
   },
 }));
-vi.mock('@/services/memberDirectoryService', () => ({
-  memberDirectoryService: { getDirectory: (...args: unknown[]) => mockGetDirectory(...args) as unknown },
+vi.mock('@/services/userServices', () => ({
+  userService: { getUsers: (...args: unknown[]) => mockGetDirectory(...args) as unknown },
 }));
 
 import GrantDetailPage from './GrantDetailPage';

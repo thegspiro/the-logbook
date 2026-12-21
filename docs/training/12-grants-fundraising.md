@@ -400,6 +400,14 @@ this grant's budget lines in Finance (see
 3. **Undoing it undoes the grant too.** A denial, cancellation, voided check or
    reversed payment takes back whatever was reserved or recorded.
 
+**A request the line cannot fully pay.** A purchase request or check request
+that is more than a line has left can name a department budget line to cover
+the difference (see
+[Covering a Grant Overrun](./11-finance.md#covering-a-grant-overrun)). The
+grant line then reserves, and records as spent, only what it still had left at
+final approval; the department line carries the rest, so the grant is not
+taken over its budget.
+
 The **Source** column says where each expenditure came from: **Finance** with
 the request number, linked to the request, or **Recorded outside Finance**. A
 Finance row has no **Edit** or **Delete**; it changes only through its Finance
@@ -810,8 +818,9 @@ A new gift's name does not reach the website until someone approves it, so
 The Logbook now tells your fundraising managers when names are waiting. It
 counts names only on a campaign that is Active, marked for the public website
 and set to **Show the names you have approved**. Names on a Draft or Paused
-campaign are counted once you make it Active.
-Anonymous gifts are never counted.
+campaign are counted once you make it Active _(2026-12-18)_; you can still
+open **Public website** on a Draft or Paused campaign and approve or decline
+its names before then. Anonymous gifts are never counted.
 
 - **On the Campaigns page.** A note at the top says how many donor names are
   waiting and in how many campaigns, for example _"3 donor names are waiting
@@ -819,7 +828,8 @@ Anonymous gifts are never counted.
   it is approved: open **Public website** on a campaign marked below."_ Each
   of those campaigns has a badge beside its **Public website** button, such
   as **2 names to review**. The count updates as you approve or decline
-  names, and when you complete or cancel a campaign.
+  names, and when you pause, complete or cancel a campaign or make it
+  Active.
 - **By email.** Once a day, members with **Manage fundraising** get one email,
   _"3 donor names are waiting for review"_, listing each campaign and how many
   names wait on it, with an **Open Campaigns** button. The email never
@@ -901,11 +911,11 @@ gift is dated the day it was given.
 
 ### Edge Cases
 
-| Situation                 | What happens                                                                                                                                                                                 |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| An anonymous donor        | Members with view access only see **Anonymous donor** with no contact details, and searching by the donor's name does not find them. Officers who can manage fundraising see the full record |
-| Duplicate donors          | The Logbook does not spot duplicates, and they cannot be merged. Search before adding                                                                                                        |
-| The list cannot be loaded | _(2026-12-01)_ The page says _"The donors could not be loaded."_ with **Try again**, instead of "No donors yet"                                                                              |
+| Situation                 | What happens                                                                                                                                                                                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An anonymous donor        | Members with view access only see **Anonymous donor** with no contact details, and searching by the donor's name does not find them. _(2026-12-18)_ Every gift of theirs reads **Anonymous** too, whether or not the gift itself was marked anonymous. Officers who can manage fundraising see the full record |
+| Duplicate donors          | The Logbook does not spot duplicates, and they cannot be merged. Search before adding                                                                                                                                                                                                                          |
+| The list cannot be loaded | _(2026-12-01)_ The page says _"The donors could not be loaded."_ with **Try again**, instead of "No donors yet"                                                                                                                                                                                                |
 
 > **Check it yourself (GF2-28): the Zeffy payments list names the
 > payer.** **Grants & Fundraising → Zeffy → Payments** shows each payer's name
@@ -942,7 +952,10 @@ gift is dated the day it was given.
    - **Anonymous** — hides who gave from members with view access only. The
      Donations list and the dashboard's recent donations show **Anonymous**.
      Officers who can manage fundraising still see the donor, so receipts and
-     thank-you letters can go out
+     thank-you letters can go out. _(2026-12-18)_ A gift from a donor marked
+     anonymous is shown the same way to view-only members, even with this box
+     unticked: the donor and any pledge it pays are withheld, while the
+     amount, date and campaign still show
    - _(2026-12-09)_ **Name to show publicly (optional)** — how the donor asked
      to be named on the public website, such as "The Smith Family", when that
      differs from the donor's own name. The hint reads: "Leave it blank to

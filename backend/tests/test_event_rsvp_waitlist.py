@@ -63,6 +63,7 @@ def _event(**kw):
         # EV-6: default a published, not-yet-ended event so the draft/past guards
         # pass; tests that exercise those pass explicit values.
         is_draft=kw.get("is_draft", False),
+        is_restricted=False,
         end_datetime=kw.get("end_datetime", datetime.now(tz.utc) + timedelta(days=1)),
         requires_rsvp=kw.get("requires_rsvp", True),
         rsvp_deadline=kw.get("rsvp_deadline"),

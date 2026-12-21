@@ -1070,6 +1070,14 @@ the pickers is only the difference between the two times as typed: it is not
 the figure that will be credited, and it can show a negative number for a
 check-out before the check-in, which the save then refuses.
 
+_(2026-12-20)_ The check is made against the check-in that will actually be
+credited, not only against a check-in you typed. Clearing the **Check-in
+Time** box under a check-out you set earlier, so that the member's own tap
+(credited from the scheduled start) would apply again, is refused with
+"Check-out must be after check-in" when that check-out falls at or before it. Before, the save was
+accepted and the member was credited zero minutes. Set the check-out after
+the credited check-in, or keep a check-in time of your own.
+
 _(2026-12-19)_ For a member with no check-out, the **Check-out Time** box opens
 empty, with "No check-out recorded. Left empty, they are credited until the
 event ends." Leave it empty for someone still there, or to credit them to the
@@ -1701,6 +1709,99 @@ meetings) and reminders stay with officers who can manage events. On any
 other type of event, a training manager sees what any member sees; opening
 its edit page says _"Only an event manager can edit this event. A training
 manager can edit training events."_
+
+### Restricted events: who can see an event _(2026-12-20)_
+
+An event can be **restricted** to an audience, such as a board or officers'
+meeting. Everyone else in the department cannot see it at all.
+
+> **Not on the event form yet.** **Create Event** and **Edit Event** have no
+> control for this. Until they do, an event is restricted through the events
+> API (`is_restricted` and the audience lists). Every event made on the form
+> is seen by every member, as before. The rest of this section is what a
+> restricted event does once it exists.
+
+**Who sees a restricted event:**
+
+1. Officers who can manage events (**events.manage**) see every restricted
+   event.
+2. The event's organizer and alternate always see it.
+3. Otherwise, a member **removed** from this date never sees it, even if a
+   position would let them in (for example, a recusal).
+4. Otherwise, a member who holds one of the event's **positions** sees it.
+   This is read live: a newly elected officer sees the meetings straight away,
+   and the officer they replaced stops seeing them.
+5. Otherwise, a member **added** to this date by name sees it (for example,
+   someone giving a report at one meeting).
+
+Adding a member who was removed lifts the removal, and removing one who was
+added takes the addition back. The latest choice wins.
+
+**What everyone else gets.** Nothing. The event is not in their **Events**
+list, the calendar, the **Needs You** band or any count. A link to it gives
+the same answer as an event that does not exist. Its meeting record,
+minutes, motions, action items, attached files and attendance waiver requests
+are hidden from them the same way.
+
+**It never leaves the department.** A restricted event is left off the public
+calendar feed, the public website's event list, room display tablets (and an
+ID-card tap at one does not check anyone in to it), guest sign-in, Google and
+Outlook calendar sync, chat channel announcements (Slack, Discord, Teams) and
+the Salesforce push. An event restricted after it was synced to Google or
+Outlook is deleted there. An applicant's meeting stage never names a
+restricted meeting.
+
+**Reminders and notices go to the audience only.** Scheduled reminders,
+**Send reminders**, the **Notifications** panel, the cancel, postpone and
+change emails, organizer notices, waitlist places, the "minutes circulated"
+email and action-item emails all skip anyone outside the audience. Officers
+who manage events can see the event, but they are not emailed about it unless
+they are in its audience.
+
+**Where it still counts, under another name.** A restricted event still holds
+its room and its apparatus. Anyone who does not manage events sees it as
+**Private meeting** in a clash message, for example _"Location is already
+booked during this time. Conflicting event(s): "Private meeting""_. The
+organizer sees that too. Hours from a restricted meeting still count; an
+officer outside its audience sees **Private meeting** in place of the title
+in the admin-hours list, its export, and on a cohort's class list. A member
+who leaves the audience keeps the attendance credit they earned. Attendance
+figures on the Secretary's dashboard and on **Meeting Attendance** count
+restricted meetings for every reader.
+
+**What a restricted event refuses:**
+
+- **Asking to be excused:** _"This business meeting is restricted to an
+  audience and does not take requests to be excused."_ (A training event says
+  "training session".)
+- **Adding volunteer roles, or restricting an event whose signup sheet is
+  open:** _"A restricted event cannot take volunteer signups: its signup sheet
+  would be on the schedule every member sees."_
+- **Seating a member outside the audience on an apparatus night:** _"That
+  member is not in this meeting's audience. Add them to it first."_
+- **Publishing its minutes to the library or the public page:** _"Minutes of a
+  restricted meeting cannot be published yet: the library and public copies
+  are read by members outside its audience."_
+- **Deleting it while it has a meeting record, minutes, waiver requests or
+  attached files:** _"This private meeting still has a meeting record,
+  minutes, attendance waiver requests or attached files. Deleting it would
+  make them visible to the whole department. Cancel the meeting instead, or
+  remove those first."_
+
+A restricted apparatus night is never in the **Email members** open-seat email.
+
+**Series and copies.** Creating a series gives every occurrence the audience
+you set. Occurrences a series adds later, and a duplicate, copy the
+restriction and the positions, but not the members added or removed by name:
+those belong to the one date they were saved on.
+
+**Virtual and hybrid meetings.** An event can also be **in person** (the
+default), **virtual** or **hybrid**. A virtual meeting books no room:
+_"A virtual meeting does not book a room. Choose hybrid to use both."_ The
+meeting link must start with `https://`: _"The virtual meeting link must be
+an https:// address"_. An in-person event keeps no link. The link is part of
+the event, so only those who can see the event see it. Like the restriction,
+these are not on the event form yet.
 
 ---
 
@@ -2484,10 +2585,12 @@ The **Message crew** box says how many members it goes to. Type the message
 (up to 2,000 characters) and select **Send to crew**; it stays greyed out until
 there is text. A confirmation such as "Messaged 4 crew members." follows. If
 email is not set up, the notices still go and the confirmation says no email
-went out. A night switched back to a draft is refused with "This night is a
-draft. Publish it before messaging the crew.", because members cannot open a
-draft. A member who has left the department is skipped even if they still hold
-a seat, and is not counted. Sending again is allowed; check the "Crew last
+went out. **Message crew** is not offered on a night switched back to a
+draft, because members cannot open a draft; publish the night first. A member
+who has left the department is skipped even if they still hold a seat, and is
+not counted. On a [restricted](#restricted-events-who-can-see-an-event-2026-12-20) night,
+a seated member who is no longer in its audience is skipped and not counted
+too; their seat stays. Sending again is allowed; check the "Crew last
 messaged" line first.
 
 ![Message crew, with a note to the night's three crew members typed in, explains it goes to this night's crew by email and in the app](./images/04-170-apparatus-message-crew.png)
@@ -2503,7 +2606,9 @@ date, place, apparatus, which seats are open, and a link to take one. The link
 opens the night's page on **Staffing & outreach**, where the seats are
 _(2026-12-05; it used to open on Overview)_. Nights
 that are full, have started, or take no self sign-ups are left out, and you
-can add a note that goes at the top.
+can add a note that goes at the top. A
+[restricted](#restricted-events-who-can-see-an-event-2026-12-20) night is always left
+out, because the email goes to members outside its audience.
 
 Choose who gets it in three groups, and leave a group empty to include
 everyone in it:
@@ -3879,6 +3984,13 @@ request (added to training requests on 2026-11-23, see
 _"This department does not take requests to be excused from meetings."_
 rather than showing nothing _(2026-12-02)_.
 
+_(2026-12-19)_ **Copy decisions to** sends a notice in the app only. To email
+the decision to the same people, add their positions to the **CC positions**
+of the **Meeting Waiver Decided** email template in Communications; the
+settings screen names that template. Waiver notices, copies and reminders
+included, are labelled **Event** in the notifications list, as attendance
+requests are. Before, a copy read "Attendance Waiver Cc".
+
 **Asking.** On a business meeting's event page, a member sees **Request to be
 excused** while the deadline is open, and the same card shows the request
 afterwards: waiting, approved or not approved. A question from an officer is
@@ -4583,6 +4695,14 @@ wait on the **Volunteer staffing** card for you to open.
 
 ![Create Event from the Station Tour template shows two essential Tour Guide roles and one optional Greeter](./images/04-168-create-event-volunteer-signup.png)
 
+**On a phone, each role's picker has its own line** _(2026-12-20)_. Below
+640px the role list puts the role picker across the full width, with the
+number of people, **Essential** and the remove button on the line beneath.
+Before, all four shared one line and the picker was squeezed to about four
+letters ("Tour", "Gree"), so you could not tell which role a row was. This is
+the same role list on **Create Event**, on an event template and on the
+**Volunteer staffing** card.
+
 The card then lists every seat on the sheet, one row each, the way the shift
 crew board does _(2026-11-23)_: the member holding it, or **Open position**
 (**Optional position** for a role that is not essential) with **Sign myself
@@ -5030,7 +5150,11 @@ you a second one when the event's has reached you:
   event's last reminder went out, or everyone when the event sends none. On
   an event with a [volunteer setup time](#volunteer-setup-time-2026-12-17),
   the sheet reminds every volunteer, because only its reminder gives the
-  arrival time.
+  arrival time. _(2026-12-18)_ A volunteer who joins after the sheet's
+  reminder went out is reminded on the next check, once, unless they took the
+  seat less than an hour before the start, when the signup confirmation is
+  all they get. See **Start-of-Shift Reminders** in the
+  [Scheduling guide](./03-scheduling.md).
 - **Cancellations.** If the event is cancelled with notices on, its notice is
   the one you get. If only the sheet is cancelled, from **Scheduling**, the
   event still stands, and every volunteer gets **Volunteer Seat Cancelled**,
@@ -5062,7 +5186,9 @@ members staffing it should arrive to get ready.
   signup sheet starts at the arrival time." The field appears for event
   types that can have a volunteer signup sheet. It is not offered while you
   create a recurring series, which opens no sheets; set it on each
-  occurrence afterwards.
+  occurrence afterwards. _(2026-12-18)_ A series that keeps adding dates as
+  it goes copies the setup time of its latest occurrence onto each new one,
+  so set it on the last occurrence and later dates follow it.
 - **On a public request.** The **Schedule Event** form has the same
   **Volunteer Setup** choice next to the start and end.
 - **On a template.** An outreach template's **Volunteer Sign-Up** section has
@@ -5090,7 +5216,10 @@ members staffing it should arrive to get ready.
 - Volunteers on the sheet get the signup sheet's reminder, which gives the
   arrival time, even when the event's own reminder (which gives the public
   start) has already reached them. Without a setup time a volunteer the event
-  reminded is not reminded a second time.
+  reminded is not reminded a second time. _(2026-12-18)_ The sheet's reminder
+  reads, for example, "volunteers arrive at 17:30 to set up. The event starts
+  at 18:00." Before, it said the event started at the arrival time, which
+  contradicted the event's own reminder.
 - **Save as Template** on the event carries its setup time into the template.
 
 There is no separate cleanup time: the sheet ends when the event does.
@@ -5112,7 +5241,10 @@ Moving a request takes an event manager. A training manager, who can edit a
 Training event without being one, is refused when the change would move the
 date, time or volunteer setup time of an event that came from a request: "This
 event came from a public request, so its date, time and volunteer setup time
-are changed by an event manager." Their other edits to that event still save.
+are changed by an event manager." The refused save changes nothing, other
+edits on the form included, and **Postpone** is refused the same way. Save
+again with the date, time and setup time left as they were and the other edits
+go through.
 
 ### The Outreach Overview
 

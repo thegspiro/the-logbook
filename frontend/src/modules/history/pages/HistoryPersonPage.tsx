@@ -11,6 +11,7 @@ import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
 import { ClearanceSteps } from '../components/ClearanceSteps';
@@ -35,6 +36,11 @@ export const HistoryPersonPage: React.FC = () => {
   const { personId = '' } = useParams();
   const navigate = useNavigate();
   const { confirm } = useConfirm();
+  // The linked account's own record, its service dates included, belongs to
+  // those who manage the membership. history.manage does not imply it (owner
+  // decision, 2026-12-20), so only they get the link to it.
+  const { checkPermission } = useAuthStore();
+  const canManageMembers = checkPermission('members.manage');
   const [person, setPerson] = useState<HistoricalMemberView | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -242,7 +248,18 @@ export const HistoryPersonPage: React.FC = () => {
                 {full.linked_member_name && (
                   <div>
                     <dt className="text-theme-text-secondary">Linked account</dt>
-                    <dd className="text-theme-text-primary">{full.linked_member_name}</dd>
+                    <dd className="text-theme-text-primary">
+                      {canManageMembers && full.user_id ? (
+                        <Link
+                          to={`/members/${full.user_id}`}
+                          className="touch-target-phone link-underline inline-flex items-center font-medium"
+                        >
+                          {full.linked_member_name}
+                        </Link>
+                      ) : (
+                        full.linked_member_name
+                      )}
+                    </dd>
                   </div>
                 )}
                 {full.addresses && (
