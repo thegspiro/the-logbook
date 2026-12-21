@@ -30,6 +30,11 @@ beside the guide section it demonstrates. See docs-site/README.md.
 !youtube _mSMqeXZKQU Closing, Results and Quorum
 
 
+## Installing The Logbook
+
+!youtube ysX1e0CS2uo Manual Docker Setup
+
+
 ## Member Guide
 
 !youtube TQhQRMcWh4g Your Profile & Personal Settings

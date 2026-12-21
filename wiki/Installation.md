@@ -85,6 +85,9 @@ first. Full procedure: [Unraid Deployment](Deployment-Unraid).
 ## Docker Compose
 
 <!-- video: 01-install-02-manual-docker.mp4 -->
+
+> **Video:** [Manual Docker Setup](https://www.youtube.com/watch?v=ysX1e0CS2uo)
+
 <!-- /video -->
 
 ```bash
