@@ -31,6 +31,9 @@ vi.mock('../../../../modules/scheduling/services/historyImportApi', () => ({
   },
 }));
 
+// The department's zone, compared with the one the draft is read in.
+vi.mock('../../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
+
 vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
@@ -193,6 +196,51 @@ describe('ShiftHistoryImportReviewPage', () => {
     mockDecideAll.mockResolvedValue(draft());
   });
 
+  it('shows the time zone the file is read in without offering another', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /Columns & time zone/ }));
+
+    expect(screen.queryByLabelText('Times in the file are in')).not.toBeInTheDocument();
+    expect(screen.getByText(/Times are read in America\/New York, the department's time zone/)).toBeInTheDocument();
+  });
+
+  it('does not call a zone the department has since left its own', async () => {
+    mockGet.mockResolvedValue({ ...draft(), import: { ...draft().import, timezone: 'America/Chicago' } });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /Columns & time zone/ }));
+
+    const note = screen.getByText(/Times are read in America\/Chicago\./);
+    expect(note).not.toHaveTextContent("the department's time zone.");
+  });
+
+  it('offers to re-read a draft uploaded before the department changed its time zone', async () => {
+    const stale = { ...draft(), department_timezone: 'America/Chicago' };
+    mockGet.mockResolvedValue(stale);
+    mockSettings.mockResolvedValue({ ...stale, import: { ...stale.import, timezone: 'America/Chicago' } });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /Columns & time zone/ }));
+
+    expect(screen.getByText(/the department's time zone is now America\/Chicago/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Re-read in America/Chicago' }));
+    await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('imp-1', { timezone: 'America/Chicago' }));
+  });
+
+  it('leaves a historical import batch in its import time zone', async () => {
+    mockGet.mockResolvedValue({
+      ...draft(),
+      department_timezone: 'America/Chicago',
+      import: { ...draft().import, historical_import_id: 'hist-1' },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /Columns & time zone/ }));
+
+    expect(screen.queryByRole('button', { name: /Re-read in/ })).not.toBeInTheDocument();
+  });
+
   it('loads the draft named in the URL and lists what blocks it', async () => {
     renderPage();
     expect(await screen.findByText("No member matches 'Dana Former'.")).toBeInTheDocument();
@@ -210,6 +258,26 @@ describe('ShiftHistoryImportReviewPage', () => {
 
     expect(screen.getByRole('tab', { name: /Members/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Dana Former')).toBeInTheDocument();
+  });
+
+  it('sends a draft from before a time zone correction to the Columns tab', async () => {
+    const message = "This file was read in America/New_York, but the department's time zone is now America/Chicago.";
+    mockGet.mockResolvedValue({
+      ...draft({
+        can_commit: false,
+        blocking_issue_count: 1,
+        issues: [{ code: 'timezone_changed', message, blocking: true, row_ids: [] }],
+      }),
+      department_timezone: 'America/Chicago',
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText(message);
+    expect(screen.getByRole('button', { name: 'Commit import' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Resolve' }));
+
+    expect(screen.getByRole('tab', { name: /Columns & time zone/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Re-read in America/Chicago' })).toBeInTheDocument();
   });
 
   it('saves a decision to create a former member', async () => {

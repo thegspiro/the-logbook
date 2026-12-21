@@ -17,6 +17,9 @@ vi.mock('../../../../modules/scheduling/services/historyImportApi', () => ({
   },
 }));
 
+// The department's zone, which the page names and repeats with the upload.
+vi.mock('../../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
+
 vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
@@ -76,35 +79,25 @@ describe('ShiftHistoryImportPage', () => {
     expect(screen.queryByRole('button', { name: 'Discard draft 2018.csv' })).not.toBeInTheDocument();
   });
 
-  it('uploads with the chosen time zone and opens the review', async () => {
+  it("reads every file in the department's time zone and repeats it with the upload", async () => {
     mockUpload.mockResolvedValue({ ...draft, id: 'imp-new', row_count: 3, source_filename: 'h.csv' });
     const user = userEvent.setup();
     renderWithRouter(<ShiftHistoryImportPage />);
     await screen.findByText('2019-2021.csv');
 
+    expect(screen.queryByLabelText('Times in the file are in')).not.toBeInTheDocument();
+    expect(screen.getByText(/Times are read in the department's time zone, America\/New York/)).toBeInTheDocument();
+
     const upload = screen.getByRole('button', { name: 'Upload and review' });
     expect(upload).toBeDisabled();
-
     const file = new File(['member_name,unit\n'], 'h.csv', { type: 'text/csv' });
     dropFile(file);
-    await user.selectOptions(screen.getByLabelText('Times in the file are in'), 'America/Chicago');
     await user.click(upload);
 
-    await waitFor(() => expect(mockUpload).toHaveBeenCalledWith(file, 'America/Chicago'));
+    // Repeated so the server refuses it if the department's zone has moved
+    // since this session loaded it.
+    await waitFor(() => expect(mockUpload).toHaveBeenCalledWith(file, 'America/New_York'));
     expect(mockNavigate).toHaveBeenCalledWith('/scheduling/admin/history-import/imp-new');
-  });
-
-  it('defaults to the department time zone by sending none', async () => {
-    mockUpload.mockResolvedValue({ ...draft, id: 'imp-new' });
-    const user = userEvent.setup();
-    renderWithRouter(<ShiftHistoryImportPage />);
-    await screen.findByText('2019-2021.csv');
-
-    const file = new File(['x'], 'h.csv', { type: 'text/csv' });
-    dropFile(file);
-    await user.click(screen.getByRole('button', { name: 'Upload and review' }));
-
-    await waitFor(() => expect(mockUpload).toHaveBeenCalledWith(file, undefined));
   });
 
   it('discards a draft only after confirmation', async () => {
