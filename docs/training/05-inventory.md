@@ -1306,7 +1306,9 @@ When you issue a **pool** item, The Logbook checks the member's remaining
 allowance for that category. Only pool items in the category count.
 
 - The member's **highest-ranking position** decides which allowance applies. A
-  position-specific allowance wins over the all-members one.
+  position-specific allowance wins over the all-members one. If that position
+  has no allowance, the all-members one applies, or no limit if there is none.
+  An allowance on a lower position the member also holds is not used.
 - **Per Year** counts issuances since 1 January. **Per Career** and **One
   Time** count everything ever issued.
 - A category with **no** allowance is unlimited. The issue window says "No

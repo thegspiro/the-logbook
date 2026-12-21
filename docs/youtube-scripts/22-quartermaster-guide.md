@@ -44,10 +44,10 @@
 | 5       | Quartermaster: The New-Recruit Kit                     | 1:25   |
 | 6       | Quartermaster: Answer a Gear Request                   | 1:30   |
 | 7       | Quartermaster: When It's Not on the Shelf              | 1:20   |
-| 8       | Quartermaster: Set Fair Limits                         | 1:15   |
+| 8       | Quartermaster: Set Fair Limits                         | 1:20   |
 | 9       | Quartermaster: Loans That Come Back                    | 1:15   |
 | 10      | Quartermaster: Taking Gear Back                        | 1:20   |
-| 11      | Quartermaster: Damaged, Lost and Who Pays              | 1:40   |
+| 11      | Quartermaster: Damaged, Lost and Who Pays              | 2:00   |
 | 12      | Quartermaster: When a Member Leaves                    | 1:45   |
 | 13      | Quartermaster: Plan a Whole-Department Issue           | 1:40   |
 | 14      | Quartermaster: The Department Store, Where It Fits     | 1:25   |
@@ -354,7 +354,7 @@ fulfilled automatically when stock is received.]**
 
 ---
 
-## EPISODE 8: Quartermaster: Set Fair Limits (0:00 – 1:15)
+## EPISODE 8: Quartermaster: Set Fair Limits (0:00 – 1:20)
 
 ### HOOK (0:00 – 0:10)
 
@@ -370,17 +370,17 @@ fulfilled automatically when stock is received.]**
 
 > "So this one says three shirts, for every member, per year. The count starts over on January first."
 
-### WHO GETS A DIFFERENT NUMBER (0:30 – 0:50)
+### WHO GETS A DIFFERENT NUMBER (0:30 – 0:55)
 
 **[SCREEN: A second allowance: Uniform shirts, position Lieutenant, 5.]**
 
-> "Need a different number for some people? Add another one for their position. The one for the position wins over the one for everybody."
+> "Need a different number for some people? Add another one for their position. The one for the position wins over the one for everybody. If they hold two positions, only the higher one counts."
 
 > "And if you don't set an allowance, there's no limit at all. That's fine for most things. Start with the two or three that cost you money."
 
 **[CALLOUT: "No allowance means no limit"]**
 
-### WHEN THE ANSWER IS YES ANYWAY (0:50 – 1:15)
+### WHEN THE ANSWER IS YES ANYWAY (0:55 – 1:20)
 
 **[SCREEN: Pool Items → Issue. Choose a member already at the limit. The warning appears. Tick Override allowance, type a reason, and issue.]**
 
@@ -389,9 +389,11 @@ fulfilled automatically when stock is received.]**
 > "That's fair, and it's written down. When somebody asks why Sam got four, you have an answer."
 
 **[PRODUCTION NOTE — 2026-12-21. Allowances apply to counted (pool) items only, not to
-individually tracked gear. A maximum of zero means none. If a member holds more than one
-position with an allowance, the highest-ranking position decides. The category and the
-Applies To choice can't be changed on an existing allowance. The override is on the pool
+individually tracked gear. A maximum of zero means none. Only a
+member's highest-ranking position is looked at. If that position has no allowance, the
+one for all members applies, or no limit if there isn't one, even when a lower position
+they hold has an allowance. The category and the Applies To choice can't be changed on an
+existing allowance. The override is on the pool
 Issue window and on the Fulfill window for a gear request; Distribute Items and gear
 kits have none.]**
 
@@ -479,7 +481,7 @@ way are kept out of issuable stock.]**
 
 ---
 
-## EPISODE 11: Quartermaster: Damaged, Lost and Who Pays (0:00 – 1:40)
+## EPISODE 11: Quartermaster: Damaged, Lost and Who Pays (0:00 – 2:00)
 
 ### HOOK (0:00 – 0:15)
 
@@ -505,11 +507,15 @@ way are kept out of issuable stock.]**
 
 **[CALLOUT: "A charge is a note, not a bill"]**
 
-### LOST (1:05 – 1:40)
+### LOST (1:05 – 2:00)
 
 **[SCREEN: The lost flashlight's item page. Unassign → Unassign and record return. Then edit the item, status Lost.]**
 
 > "Lost gear never comes back, so there's no return to receive. If it has its own serial number, open the item and unassign it. Then edit it, and set the status to Lost."
+
+**[SCREEN: Temporary Loans → Check In on a lost loaner radio, with "Lost, not returned" in the notes.]**
+
+> "Was it a loan? Then there's no Unassign. Check it in from Temporary Loans first, and write in the notes that it's lost. That closes the loan and stops the reminders. Then set the status to Lost, right away, because checking it in can put it back on the shelf."
 
 > "Now it's off their record, and nobody goes looking for it on the shelf. If it has to be written off, that's a separate step, and it's in the inventory manager's series."
 
@@ -518,7 +524,9 @@ way are kept out of issuable stock.]**
 **[PRODUCTION NOTE — 2026-12-21. A row reaches Charges only when a pool item's return
 notice is received as poor, damaged or out of service with Charge review chosen. There is
 no way to start a charge for an individually tracked item, or for a loss with nothing
-returned; handle those outside the application. The other follow-up choices are
+returned; handle those outside the application. The
+application has no "lost" outcome for a loan, so the check-in still asks for a condition;
+the note is what records the loss. The other follow-up choices are
 Maintenance and, for tracked items, Write-off review. Reversing an applied charge is
 decided but not built, so re-check this shot before filming.]**
 
