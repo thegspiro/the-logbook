@@ -610,6 +610,9 @@ through the same single reload, rather than showing an error page.
 
 ### Checking and Forcing an Update Yourself
 
+<!-- video: 8hf-force-refresh-vertical.mp4 -->
+<!-- /video -->
+
 An installed app has no address bar and no reload button. When a device is
 stuck on an old version, **My Account → App** is the place to go. It shows:
 
