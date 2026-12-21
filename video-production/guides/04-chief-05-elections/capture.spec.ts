@@ -979,6 +979,7 @@ test('capture 04-chief-05-elections', async ({ page }) => {
         anonymous_voting: true,
         allow_write_ins: false,
         quorum_type: 'none',
+        rcv_last_place_tie: 'earlier_rounds',
       });
       await dialog.waitFor({ state: 'detached' });
       const created = listed(TITLE);
