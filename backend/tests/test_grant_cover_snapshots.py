@@ -10,6 +10,7 @@ Real, independently committing sessions, because the savepoint-based
 ``db_session`` never commits and so cannot show cross-transaction visibility.
 """
 
+import asyncio
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -29,14 +30,18 @@ from app.models.finance import (
     PurchaseRequest,
     PurchaseRequestStatus,
 )
+from app.models.grant import FinanceEntityType, GrantBudgetItem
 from app.models.user import Organization, User, UserStatus
+from app.services import grant_charges
 from app.services.finance_service import FinanceService, ManualApprovalConflictError
 from tests.audit_cleanup import discard_committed_audit_rows
+from tests.test_grant_finance_charges import _grant
 
 pytestmark = pytest.mark.integration
 
 D = Decimal
 SLUG_PREFIX = "cover-snapshot-"
+_PR_ENTITY = FinanceEntityType.PURCHASE_REQUEST
 
 
 async def _committed(build) -> dict:
@@ -196,4 +201,117 @@ class TestManualApprovalSeesACoverPendingSinceItsSnapshot:
         finally:
             await approver.rollback()
             await approver.close()
+            await _remove(ids["org_id"])
+
+
+async def _two_line_grant(db, org_id: str) -> dict:
+    # An award of 1,000 over two lines of 600: the award, not either line,
+    # is what runs out first.
+    _, (first, second) = await _grant(db, org_id, budgets=("600", "600"))
+    return {"first": first.id, "second": second.id}
+
+
+@pytest.mark.usefixtures("_committed_orgs")
+class TestTheSplitReadsTheAwardAsCommitted:
+    async def test_a_reservation_on_another_line_since_the_snapshot_counts(self):
+        ids = await _committed(_two_line_grant)
+        approver = database_manager.session_factory()
+        try:
+            await approver.execute(
+                select(GrantBudgetItem.id).where(GrantBudgetItem.id == ids["first"])
+            )
+
+            other = database_manager.session_factory()
+            try:
+                await grant_charges.adjust_reserved(
+                    other, ids["org_id"], ids["second"], D("500")
+                )
+                await other.commit()
+            finally:
+                await other.close()
+
+            # 600 on the line, but only 500 of the award is left.
+            assert await grant_charges.available_for(
+                approver, ids["org_id"], ids["first"], for_update=True
+            ) == D("500")
+        finally:
+            await approver.rollback()
+            await approver.close()
+            await _remove(ids["org_id"])
+
+    async def test_a_reservation_in_flight_on_another_line_is_waited_for(self):
+        ids = await _committed(_two_line_grant)
+        other = database_manager.session_factory()
+        approver = database_manager.session_factory()
+        try:
+            await grant_charges.adjust_reserved(
+                other, ids["org_id"], ids["second"], D("500")
+            )
+            split = asyncio.create_task(
+                grant_charges.available_for(
+                    approver, ids["org_id"], ids["first"], for_update=True
+                )
+            )
+            await asyncio.sleep(0.5)
+            # The grant's row is held by the other document's reservation.
+            assert not split.done()
+            await other.commit()
+            assert await asyncio.wait_for(split, timeout=10) == D("500")
+        finally:
+            await other.rollback()
+            await other.close()
+            await approver.rollback()
+            await approver.close()
+            await _remove(ids["org_id"])
+
+    async def test_a_split_beside_a_payment_on_the_same_line_does_not_deadlock(self):
+        ids = await _committed(_two_line_grant)
+
+        async def split() -> None:
+            session = database_manager.session_factory()
+            try:
+                await grant_charges.lock_lines(session, ids["org_id"], [ids["first"]])
+                await grant_charges.available_for(
+                    session, ids["org_id"], ids["first"], for_update=True
+                )
+                await grant_charges.adjust_reserved(
+                    session, ids["org_id"], ids["first"], D("100")
+                )
+                await session.commit()
+            finally:
+                await session.close()
+
+        async def pay() -> None:
+            session = database_manager.session_factory()
+            try:
+                await grant_charges.record_finance_spend(
+                    session,
+                    ids["org_id"],
+                    line_id=ids["first"],
+                    entity_type=_PR_ENTITY,
+                    entity_id=str(uuid.uuid4()),
+                    amount=D("100"),
+                    description="Gloves",
+                    expenditure_date=datetime(2026, 3, 1).date(),
+                    vendor="Acme",
+                    invoice_number=None,
+                    payment_method="check",
+                    paid_by=None,
+                )
+                await session.commit()
+            finally:
+                await session.close()
+
+        try:
+            await asyncio.gather(*(job() for job in (split, pay, split, pay)))
+            reader = database_manager.session_factory()
+            try:
+                line = await reader.get(GrantBudgetItem, ids["first"])
+                assert (line.amount_committed, line.amount_spent) == (
+                    D("200"),
+                    D("200"),
+                )
+            finally:
+                await reader.close()
+        finally:
             await _remove(ids["org_id"])

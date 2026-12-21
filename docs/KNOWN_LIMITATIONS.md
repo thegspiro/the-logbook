@@ -40,9 +40,6 @@ Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#covering-a-grant-overrun-20
 - **The "is it short" check reveals one bit.** `shortfall-check` returns only
   short or not short, so a requester who tries amounts can narrow down a grant
   line's remaining balance. No figure is ever shown; accepted.
-- **Whole-award headroom is read without a lock.** Two documents on different
-  lines of one grant, approved at once, can each see the award's headroom and
-  together exceed it. It only warns (GF-7), as an overrun without a cover does.
 - **QuickBooks Online refuses a split with two offset accounts.** If a covered
   payment's grant share and cover share are paid from different offset
   accounts, the QuickBooks sync refuses it and points to the CSV export.

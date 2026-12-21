@@ -6634,9 +6634,12 @@ class FinanceService:
     ) -> None:
         """Fix and hold a covered request's split at final approval.
 
-        Lock order is budget rows, then grant lines, the order every Finance
-        path keeps: the cover row is locked before the grant line is, and the
-        cover line is encumbered before the grant line is reserved, so a
+        Lock order is budget rows, then the grant's row, then its lines, the
+        order every Finance path keeps (``lock_grants_of_lines``): holding the
+        grant's row serializes the award's headroom the split is made
+        against, across every line of the grant. The cover row is locked
+        before the grant is, and the cover line is encumbered before the
+        grant line is reserved, so a
         cover line without room (``BudgetLimitExceededError``, fail-closed)
         refuses the approval with nothing reserved on the grant. A check
         request (``encumber_cover=False``) holds nothing on a department

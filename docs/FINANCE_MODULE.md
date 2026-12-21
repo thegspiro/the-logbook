@@ -1072,9 +1072,13 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   `coverBudgetName` and `coverApproval` (status, and the reason on a denial),
   which are not figures and are not redacted, so the requester sees what the
   request waits on.
-- **The split at final approval.** With the grant line locked, `grant_portion =
-min(amount, available)` and `cover_portion = amount - grant_portion`, stored
-  on the document. The grant line reserves the first and the cover line
+- **The split at final approval.** With the cover line, the grant's row and the
+  grant line locked, in that order, `grant_portion = min(amount, available)` and
+  `cover_portion = amount - grant_portion`, stored on the document. The award's
+  spent and reserved total is read by locking reads under the grant's row, and
+  every line lock is taken under that row (`grant_charges.lock_grants_of_lines`),
+  so two documents on different lines of one grant, approved at once, see each
+  other's reservations and cannot together pass the award. The grant line reserves the first and the cover line
   encumbers the second. A cover line with too little budget refuses the
   approval with the existing over-budget error and nothing is reserved on the
   grant line. A department line is never pushed over. If `cover_portion` is 0
