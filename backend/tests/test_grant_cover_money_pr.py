@@ -610,3 +610,32 @@ class TestSubmittingAClaimChecksWhereItsMoneyGoes:
         resp = await self._submit(db_session, env, report)
 
         assert resp.status_code == 400, resp.text
+
+    async def test_a_claim_moved_off_the_grant_line_is_not_held_by_the_cover(
+        self, db_session, env, money
+    ):
+        # Every line moved to another open budget: payment charges only that
+        # budget, so the purchase's closed cover is not one of its targets.
+        _, report = await self._draft_claim(db_session, env, money)
+        items = (
+            (
+                await db_session.execute(
+                    select(ExpenseLineItem).where(
+                        ExpenseLineItem.expense_report_id == report.id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for item in items:
+            item.grant_budget_item_id = None
+            item.budget_id = env["ownerless"]
+        cover = await db_session.get(Budget, env["owned"])
+        category = await db_session.get(BudgetCategory, cover.category_id)
+        category.is_active = False
+        await db_session.flush()
+
+        resp = await self._submit(db_session, env, report)
+
+        assert resp.status_code == 200, resp.text

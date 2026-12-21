@@ -8012,6 +8012,7 @@ class FinanceService:
         cover_ids: list[str] = []
         grant_line_ids: list[str] = []
         claimed_total = Decimal(0)
+        claims_the_grant_line = False
         for item in er.line_items:
             on_covered_line = (
                 covered is not None
@@ -8020,10 +8021,13 @@ class FinanceService:
             if item.budget_id:
                 budget_ids.append(item.budget_id)
             if on_covered_line:
+                claims_the_grant_line = True
                 claimed_total += Decimal(str(item.amount))
             elif item.grant_budget_item_id:
                 grant_line_ids.append(item.grant_budget_item_id)
-        if covered is not None:
+        # A claim whose lines were all moved off the purchase's grant line is
+        # paid from those other lines alone, so the split charges nothing.
+        if covered is not None and claims_the_grant_line:
             # SEC (owner decision of 2026-12-21): the targets follow the split
             # fixed at approval, not the amount typed on the claim. Were they
             # the amount's (``report_line_parts``), lowering the claim until a
