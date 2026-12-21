@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GU",
+  "title": "I Was There — Asking to Be Marked Present",
+  "callout": "Event page → I was there",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Your phone died at last night's drill, so you never checked in. Open the drill's page.",
+      "caption": "No check-in? Open the event."
+    },
+    {
+      "id": "prompt",
+      "say": "Once check-in has closed, a member with no check-in sees this card, for thirty days after the event. Tap the I was there button.",
+      "caption": "I was there"
+    },
+    {
+      "id": "reason",
+      "say": "Ask to be marked present opens. Say why there is no check-in. That part is required.",
+      "caption": "Why is there no check-in?"
+    },
+    {
+      "id": "times",
+      "say": "Your arrival and departure times are optional. This member stayed for the whole drill.",
+      "caption": "Arrived 6:30 PM, left 8:30 PM"
+    },
+    {
+      "id": "send",
+      "say": "Tap the Send request button. It goes to the event's organizer and alternate, in the app and by email.",
+      "caption": "Send request"
+    },
+    {
+      "id": "waiting",
+      "say": "The page shows it is waiting. Until it is decided, you can withdraw it and send a corrected one.",
+      "caption": "Waiting · Withdraw request"
+    },
+    {
+      "id": "decided",
+      "say": "Once the organizer approves, the page says who confirmed it. Your hours are credited when attendance is finalized.",
+      "caption": "Your attendance was confirmed"
+    }
+  ]
+}

@@ -3634,6 +3634,16 @@
       "heading": "## Accessibility"
     }
   ],
+  "8gu-i-was-there": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### \"I was there\" — asking to be marked present"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Attendance Requests (\"I was there\")"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

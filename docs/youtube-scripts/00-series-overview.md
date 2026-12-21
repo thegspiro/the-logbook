@@ -340,6 +340,7 @@ services.
 | 8gr | Require Events, Then See Who Came                                                      | Standalone    |
 | 8gs | Messages in the Corner of the Screen                                                   | Standalone    |
 | 8gt | Rules Every Voter Must Meet                                                            | Standalone    |
+| 8gu | I Was There — Asking to Be Marked Present                                              | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

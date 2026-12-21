@@ -13361,3 +13361,91 @@ narration says "twelve business meetings" for the rule while the refusal reads
 "meetings": the backend's sentence does not name the meeting type. No GET is
 left unmocked. Narration runs about 37 seconds, every take scoring 1.00; the
 short runs 50 with the end card.]**
+
+## SHORT 8GU: I Was There — Asking to Be Marked Present
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "'I was there' — asking to be
+marked present", Events & Meetings)
+**Audience:** Members who were at an event but have no check-in for it
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A member's phone, the **Hose Testing Drill** event page
+(Training, last night 6:30–8:30 PM, **Counts toward attendance**, the
+member's RSVP **Going**, no check-in).]**
+
+> "Your phone died at last night's drill, so you never checked in. Open the
+> drill's page."
+
+**[0:05 — SCREEN: Below the date, time and location, the card "Were you at
+this event but never checked in? Ask the organizer to mark you present." with
+the **I was there** button; tap it.]**
+
+> "Once check-in has closed, a member with no check-in sees this card, for
+> thirty days after the event. Tap the I was there button."
+
+**[0:13 — SCREEN: The **Ask to be marked present** dialog; under **Why is there
+no check-in?** the member types "My phone died on the way in, so I could not
+scan the code. I ran the hose tester with Engine 2."]**
+
+> "Ask to be marked present opens. Say why there is no check-in. That part is
+> required."
+
+**[0:18 — SCREEN: **When did you arrive?** set to yesterday, 6:30 PM; **When
+did you leave?** to yesterday, 8:30 PM.]**
+
+> "Your arrival and departure times are optional. This member stayed for the
+> whole drill."
+
+**[0:23 — SCREEN: Tap **Send request**; the toast reads "Request sent to the
+event organizer".]**
+
+> "Tap the Send request button. It goes to the event's organizer and alternate,
+> in the app and by email."
+
+**[0:31 — SCREEN: In place of the card: "You asked to be marked present on …
+The event organizer has been notified and will confirm or decline it." with
+**Withdraw request**.]**
+
+> "The page shows it is waiting. Until it is decided, you can withdraw it and
+> send a corrected one."
+
+**[0:37 — SCREEN: The same page later: "Your attendance was confirmed by Lt.
+Robin Hale." and "Note: Saw you on the hose tester all night."]**
+
+> "Once the organizer approves, the page says who confirmed it. Your hours are
+> credited when attendance is finalized."
+
+**Production:** new footage. The card and dialog are
+`EventAttendancePetitionPrompt`, shown by `EventDetailPage` once the event's
+check-in window has closed (`check_in_closes_at`) on an event that is neither a
+draft nor cancelled; whether the member may ask is the server's answer
+(`GET /events/{id}/attendance-petitions/mine`, `can_request`, decided by
+`_ineligibility` in `backend/app/services/event_attendance_petition_service.py`:
+check-in closed, within `PETITION_WINDOW_DAYS = 30` of the event's end, not
+already present). **Send request** posts `POST /events/{id}/attendance-petitions`
+with `reason` (required, up to 1,000 characters, `AttendancePetitionCreate`)
+and the optional `requested_check_in_at` / `requested_check_out_at`. The
+request goes to the organizer and alternate in the app and by email (**Event
+officer duties**), falling back to the event type's position, the Secretary,
+then event managers; approving writes the same override **Edit Times** writes,
+credited when attendance is finalized. Not shown: the organizer's
+**Attendance Requests** card and its **Confirm attendance** dialog, a decline
+with its reason, and withdrawing.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gu-i-was-there`). The member
+holds only **events.view**; the drill is a Training event with its check-in
+window closed at the scheduled end, and the training-waiver card answers 404
+so it renders nothing. The capture asserts the only write is one
+`POST /events/{id}/attendance-petitions` carrying exactly the typed `reason`
+and `requested_check_in_at` / `requested_check_out_at` as the UTC instants for
+6:30 and 8:30 PM yesterday in the department's zone (America/Chicago). The
+planned line naming the times ("six thirty to eight thirty") was heard as
+digits and replaced by "This member stayed for the whole drill". The approval
+happens off camera: the mock flips the request to approved with a note, the
+clock moves to midday and the page reloads, so the last screen is what the
+member sees afterwards rather than the organizer's side. The events header
+shows **Attendance Requests** to every member, by design (the page lists only
+requests routed to the viewer). No GET is left unmocked. Narration runs about
+47 seconds, every line scoring 0.95 or better; the short runs 52 with the end
+card.]**
