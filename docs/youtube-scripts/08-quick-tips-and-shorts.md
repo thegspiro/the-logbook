@@ -14158,6 +14158,103 @@ the short runs 46 seconds with the end card.]**
 
 ---
 
+## SHORT 8HE: Crew Seats
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Crew Seats", Apparatus &
+Facilities)
+**Audience:** Officers and apparatus officers who set up who rides each unit
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Engine 2**'s page on a phone; the **Edit** button
+tapped; **Edit Engine 2** opens.]**
+
+> "Who rides the engine, and in what order? Open Engine two and tap the Edit
+> button."
+
+**[0:05 — SCREEN: Under **Staffing & Specifications**, **Crew Positions /
+Seats**: seat 1 **Officer — Captain**, seat 2 **nozzle (legacy position)**,
+seat 3 **Firefighter — Captain, Engineer, Firefighter**, the **Add Seat**
+button above them.]**
+
+> "Crew Positions and Seats lists them in the order the crew rides, from the
+> built-in positions and your department's own."
+
+**[0:12 — SCREEN: Hold on the seats; each closed picker shows its position
+and the ranks after it.]**
+
+> "Each option names the ranks that can fill it."
+
+**[0:15 — SCREEN: Seat 2's **nozzle (legacy position)**; Driver/Operator
+chosen in its picker, and the legacy entry is gone.]**
+
+> "Seat two still holds an old typed-in name, marked legacy position. Choose
+> Driver Operator to replace it."
+
+**[0:22 — SCREEN: **Add Seat** tapped twice: seat 4 set to Firefighter
+again, seat 5 to the department's **Rescue Tech — Firefighter**. The help
+line below: "List seats in riding order. Each option shows the ranks that can
+fill it. Repeat a position for each seat of that kind. New shifts on this
+apparatus start with these seats."]**
+
+> "Add Seat adds another. A position can repeat, so add a second firefighter,
+> then a rescue tech."
+
+**[0:28 — SCREEN: **Save Changes** tapped; "Apparatus updated" over the
+apparatus list.]**
+
+> "Tap the Save Changes button."
+
+**[0:34 — SCREEN: Scheduling's **Create Shift**: a start date, **Apparatus**
+set to Engine 2 — Pumper, and under it "Positions on Engine 2:" with five
+chips; **Create Shift** tapped.]**
+
+> "New shifts on this apparatus start with these seats. Make one with the
+> Create Shift button."
+
+**[0:41 — SCREEN: The shift's day on the board: **Day Duty Crew**, **5 of 5
+seats open**: Officer, Driver/Operator, Firefighter, Firefighter, Rescue
+Tech.]**
+
+> "On the shift's day, it has the same five seats, in the same order."
+
+**Production:** new footage. The edit form needs **apparatus.edit**; Create
+Shift needs **scheduling.manage**. The list is `ApparatusFormPage.tsx`: each
+seat is a select of the nine built-in crew positions (`CREW_POSITION_CODES`:
+Officer, Driver/Operator, Firefighter, EMT, Captain, Lieutenant, Probationary,
+Volunteer, Other) followed by the department's own positions from Scheduling's
+**Position Names** (`customPositions`), each option followed by " — " and the
+ranks whose `eligible_positions` include it. A stored value no option covers
+is offered as "<value> (legacy position)" until another is chosen. The PATCH
+sends `crewPositions` with empty seats dropped; the schema trims and
+lower-cases each (`normalize_crew_positions`). A new shift takes the
+apparatus's seats: Create Shift sends them from `GET
+/scheduling/apparatus-options` as `positions`, and
+`SchedulingService.create_shift` fills them itself for a shift sent with the
+apparatus and no seats.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8he-crew-seats`). On a phone
+the closed pickers cut the rank list short ("Firefighter — Captain, E",
+"Driver/Operator — Capt"); only seat 1's "Officer — Captain" fits, and the
+open option list is drawn by the phone, not the page, so it is not shown. The
+legacy value is "nozzle", short enough that "(legacy position)" fits. The
+Create Shift dialog's "Positions on Engine 2:" chips print each seat's stored
+value, capitalized ("Driver", "Rescue"), not its label, so the short shows
+the labels on the board instead. After Create Shift the board moves to the
+shift's week, and the shift's day is tapped to show its seats. The narration
+puts the help line's last sentence on the Create Shift beat. Asserted: Save
+Changes sends exactly one `PATCH /apparatus/app-engine2` with `unitNumber`,
+`apparatusTypeId`, `statusId` and `crewPositions` `["officer", "driver",
+"firefighter", "firefighter", "rescue"]`; Create Shift sends exactly one
+`POST /scheduling/shifts` with `shift_date`, `apparatus_id`, `min_staffing`
+3 and `positions` those five seats as `{position, required: true,
+allow_administrative_members: false}`; the board lists the five seats in
+order; no GET is left unmocked. The vehicle, ranks and department are
+invented. Every narration line scored 1.00 but the Add Seat line, 0.97 ("seat
+adds another"); the short runs 50 seconds with the end card.]**
+
+---
+
 ## SHORT 8HF: Checking and Forcing an Update Yourself
 
 **Length:** 49 seconds
