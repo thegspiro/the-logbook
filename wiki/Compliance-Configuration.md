@@ -246,6 +246,9 @@ department.
 <!-- video: 8gd-profile-by-position-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8gr-event-attendance-requirements-vertical.mp4 -->
+<!-- /video -->
+
 1. Active profiles are tried from the **highest Priority down**; the first that
    matches is used, and the rest are ignored. Two profiles at the same Priority
    are tried **oldest first**, then by id (owner decision 2026-11-21), so

@@ -13087,6 +13087,8 @@ not opened. The handbook's note that the **Where evaluations happen** box is
 gone is not filmed. No GET is left unmocked. Narration runs about 45 seconds,
 every take scoring 1.00; the short runs 49 with the end card.]**
 
+---
+
 ## SHORT 8GR: Require Events, Then See Who Came
 
 **Length:** 54 seconds
@@ -13185,6 +13187,86 @@ blank frame of about 0.2 s shows while the page loads. Narration runs about 43
 seconds (scores 0.94 to 1.00); the short runs 54 with the end card, a little
 over the 50 aimed for, because opening the menu and generating the report take
 about ten seconds on screen.]**
+
+---
+
+## SHORT 8GS: Messages in the Corner of the Screen
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Messages in the corner of the
+screen" (2026-12-19), under "Getting Started")
+**Audience:** Every member
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone on **My Account → Account**, at **Contact
+Information**. "217-555-0147 cell" is typed into **Mobile**.]**
+
+> "After you save, send or delete something, a short message tells you how it
+> went. Here, the word cell is typed after a mobile number."
+
+**[0:09 — SCREEN: Tap **Save Profile**. A red notice slides in across the top,
+under the header: "Mobile: Enter a phone number using digits, spaces, dashes
+or parentheses, with an optional leading + and extension (for example
+703-555-0101 ext 4). (Error code: LB-API-400)", with an **X** beside it.]**
+
+> "Now save the profile. On a phone, the message appears across the top,
+> under the header."
+
+**[0:14 — SCREEN: Hold on the red notice, well past four seconds.]**
+
+> "A red message means something went wrong. It says what to fix, and it
+> stays until you close it, however long you take to read it."
+
+**[0:21 — SCREEN: Tap the **X**. The notice closes.]**
+
+> "To close it, tap the X beside it. A screen reader calls it Close this
+> notice."
+
+**[0:27 — SCREEN: " cell" is deleted from **Mobile**, and **Save Profile**
+tapped again. A green tick: "Profile saved".]**
+
+> "Take out the word cell after the number, and save the profile again."
+
+**[0:33 — SCREEN: The green notice goes by itself; **Mobile** reads
+217-555-0147.]**
+
+> "A green tick means it worked. It goes away by itself after about four
+> seconds."
+
+**[0:41 — SCREEN: Hold on the saved number.]**
+
+> "Missing one loses nothing. On a computer, messages show at the top right,
+> and signing out clears them all."
+
+**Production:** new footage. The notices are react-hot-toast's, mounted once
+by `<Toaster position="top-right">` in `App.tsx` and drawn by
+`components/AppToast.tsx`: every notice lasts 4 seconds except an error, whose
+duration is `Infinity`, and only an error carries the **Close this notice**
+button. On a screen under 768px wide, `.app-toaster` in `styles/index.css`
+pins the toaster under the mobile header with a 1rem gutter each side, and
+`.app-toast` caps a notice's height so a long one scrolls with its button
+pinned at the top. `authStore` removes every open notice at sign-out and when
+a different member signs in. The refusal is the backend's own:
+`_validated_phone_changes` in `endpoints/users.py` answers a mobile number
+that `validate_member_phone` refuses with a 400 "Mobile: …", and the error
+handler in `main.py` adds the fallback code LB-API-400, which the toast
+appends.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gs-corner-messages`). The
+member, Morgan Ellis, has no phone, mobile or address on file. The refusal's
+wording and the verdicts on both numbers come from
+`app/utils/phone_numbers.py`, run at capture time. The capture asserts that
+each **Save Profile** sends `PATCH /users/{id}/profile` with the whole form
+(blanks as `null`, `address_country` "USA") and the mobile as typed, first
+"217-555-0147 cell", then "217-555-0147", and that nothing else is written;
+that the red notice sits 16px from each edge and below the 64px header, is
+still open 5.5 seconds later, and closes on its **X**; and that the green
+notice has no **X** and is gone within seven seconds. Not filmed: a long
+notice scrolling, the keyboard **Tab** order into notices inside a pop-up,
+and signing out, which the last line only states. On a phone only an error
+this long spans the top: the short "Profile saved" sits at the right end of
+the same strip. No GET is left unmocked. Narration runs about 47 seconds,
+every take scoring 1.00; the short runs 52 with the end card.]**
 
 ---
 
