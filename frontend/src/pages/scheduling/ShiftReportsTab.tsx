@@ -557,8 +557,13 @@ export const ShiftReportsTab: React.FC = () => {
     };
   }, [linkedShiftId, viewMode, loadLinkedShift]);
 
+  // A Refresh answered after another shift was picked would put the report
+  // back on this one, so it lands only while this shift is still the report's.
+  const reportShiftId = useRef(form.shift_id);
+  reportShiftId.current = form.shift_id;
   const refreshCrew = (shiftId: string) => {
-    if (shiftLoadedFor.current !== shiftId && shiftId === linkedShiftId) void loadLinkedShift(shiftId);
+    if (shiftLoadedFor.current !== shiftId && shiftId === linkedShiftId)
+      void loadLinkedShift(shiftId, () => reportShiftId.current !== shiftId);
     else void loadCrewForShift(shiftId);
   };
 

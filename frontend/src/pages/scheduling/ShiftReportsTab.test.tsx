@@ -722,6 +722,42 @@ describe('ShiftReportsTab — a report opened from a shift link', () => {
     );
   });
 
+  // A Refresh still loading one shift answered after another shift was
+  // picked, and put the report back on the first shift.
+  it('keeps the shift picked since a Refresh was sent when it answers late', async () => {
+    mockGetShift.mockRejectedValueOnce(new Error('offline'));
+    mockGetShiftCrewStatus.mockReset();
+    mockGetShiftCrewStatus.mockResolvedValue([]);
+    mockGetRecentShifts.mockResolvedValue({
+      shifts: [{ id: 'sh2', shift_date: '2026-10-04', apparatus_name: 'Engine 7', attendee_count: 3, call_count: 0 }],
+      total: 1,
+    });
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    const { rerender } = renderWithRouter(<ShiftReportsTab />);
+    await waitFor(() => expect(mockGetShift).toHaveBeenCalledTimes(1));
+
+    let answer: (value: typeof shift) => void = () => undefined;
+    mockGetShift.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Refresh' }));
+    searchParams = new URLSearchParams('view=create');
+    rerender(<ShiftReportsTab />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Change shift' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Engine 7/ }));
+    await waitFor(() => expect(mockGetShiftCrewStatus).toHaveBeenLastCalledWith('sh2'));
+
+    await act(async () => {
+      answer(shift);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(mockGetShiftCrewStatus).toHaveBeenLastCalledWith('sh2');
+    expect(screen.getByLabelText('Shift Date')).toHaveValue('2026-10-04');
+  });
+
   // Before the shift loads its date and hours are placeholders and are left
   // out of the draft, but hours the officer typed are theirs, not a
   // placeholder, and were dropped on every save.
