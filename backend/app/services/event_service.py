@@ -1579,7 +1579,7 @@ class EventService:
         cap_sent = "max_attendees" in update_data
         old_cap = event.max_attendees if cap_sent else None
         seats_before = (
-            await self._seat_holders([event])
+            await self.seat_holders([event])
             if audience or "is_restricted" in update_data
             else None
         )
@@ -1592,9 +1592,7 @@ class EventService:
         self._forget_sent_reminders_if_moved(event, old_start)
         capacity_opened = cap_sent and self._capacity_opened(old_cap, event)
         if seats_before is not None:
-            freed = await self._settle_seats_after_audience_change(
-                [event], seats_before
-            )
+            freed = await self.settle_seats_after_audience_change([event], seats_before)
             capacity_opened = capacity_opened or bool(freed)
 
         training_follow_up = await self._follow_training_changes(
@@ -2239,7 +2237,7 @@ class EventService:
         updated_count = 0
 
         seats_before = (
-            await self._seat_holders(list(future_events))
+            await self.seat_holders(list(future_events))
             if audience or "is_restricted" in update_data
             else None
         )
@@ -2313,7 +2311,7 @@ class EventService:
             list(future_events), audience, organization_id, updated_by
         )
         if seats_before is not None:
-            for freed_id in await self._settle_seats_after_audience_change(
+            for freed_id in await self.settle_seats_after_audience_change(
                 list(future_events), seats_before
             ):
                 if freed_id not in capacity_opened:
@@ -4426,7 +4424,7 @@ class EventService:
             )
         return items
 
-    async def _seat_holders(self, events: Sequence[Event]) -> Dict[str, Set[str]]:
+    async def seat_holders(self, events: Sequence[Event]) -> Dict[str, Set[str]]:
         """The ids of the Going RSVPs holding a seat on each of ``events``.
 
         Read with every event included: the editor was allowed to change
@@ -4451,7 +4449,7 @@ class EventService:
             holders.setdefault(str(event_id), set()).add(str(rsvp_id))
         return holders
 
-    async def _settle_seats_after_audience_change(
+    async def settle_seats_after_audience_change(
         self, events: Sequence[Event], before: Dict[str, Set[str]]
     ) -> List[str]:
         """Reconcile seats with an audience edit; return the ids of events on
@@ -4464,7 +4462,7 @@ class EventService:
         fits, and otherwise wait behind the members confirmed meanwhile,
         latest answer first, rather than overbook the meeting.
         """
-        after = await self._seat_holders(events)
+        after = await self.seat_holders(events)
         freed: List[str] = []
         for event in events:
             # A closed roster is the record of who came; an audience edit
@@ -4501,6 +4499,10 @@ class EventService:
                 if occupied <= event.max_attendees:
                     break
                 rsvp.status = RSVPStatus.WAITLISTED
+                # The queue is ordered by responded_at: a member joining it
+                # now waits behind those already in line, as when an officer
+                # moves someone to the waitlist.
+                rsvp.responded_at = datetime.now(dt_timezone.utc)
                 occupied -= rsvp_seats(rsvp)
                 demoted = True
             # Demoting latest first can leave room a smaller party behind

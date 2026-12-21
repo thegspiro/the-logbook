@@ -3349,3 +3349,76 @@ class TestAudienceEditsMoveSeats:
             "recused": "waitlisted",
             "outsider": "going",
         }
+
+    async def test_a_member_sent_to_the_waitlist_queues_behind_those_waiting(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # Original answers, oldest first: the recused trustee's party of
+        # three, the outsider, the guest (already waiting), the trustee.
+        await self._going(
+            db_session,
+            department,
+            4,
+            [
+                ("recused", RSVPStatus.GOING),
+                ("outsider", RSVPStatus.GOING),
+                ("guest", RSVPStatus.WAITLISTED),
+                ("trustee", RSVPStatus.GOING),
+            ],
+        )
+        await db_session.execute(
+            text(
+                "UPDATE event_rsvps SET guest_count = 2 "
+                "WHERE event_id = :e AND user_id = :u"
+            ),
+            {"e": department.restricted_id, "u": department.people["recused"]},
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                max_attendees=2,
+                audience_removed_member_ids=[],
+                audience_added_member_ids=[
+                    uuid.UUID(department.people["guest"]),
+                    uuid.UUID(department.people["outsider"]),
+                ],
+            ),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "waitlisted",
+            "outsider": "waitlisted",
+            "guest": "going",
+            "trustee": "going",
+        }
+
+    async def test_handing_over_the_meeting_settles_seats(self, db_session, department):
+        from app.models.event import RSVPStatus
+        from app.models.user import User
+        from app.services.event_organizer_service import EventOrganizerService
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("recused", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        actor = await db_session.get(User, department.people["organizer"])
+
+        await EventOrganizerService(db_session).transfer(
+            department.restricted_id,
+            actor,
+            department.people["recused"],
+            None,
+            "this",
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "waitlisted",
+            "trustee": "going",
+        }
