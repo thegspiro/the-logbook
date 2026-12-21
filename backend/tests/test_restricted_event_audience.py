@@ -3470,3 +3470,56 @@ class TestAudienceEditsMoveSeats:
         await self._hand_over_as_the_organizer(db_session, department)
 
         assert (await self._statuses(db_session, department))["trustee"] == "waitlisted"
+
+    async def _give_the_outsider_the_board_seat(self, db_session, department):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.user import Position, User
+
+        outsider = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["outsider"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        outsider.positions.append(await db_session.get(Position, department.board))
+        await db_session.flush()
+
+    async def test_taking_up_a_position_waits_when_the_seat_was_taken(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+
+        await self._give_the_outsider_the_board_seat(db_session, department)
+
+        assert await self._statuses(db_session, department) == {
+            "outsider": "waitlisted",
+            "trustee": "going",
+        }
+
+    async def test_taking_up_a_position_keeps_a_seat_that_fits(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            2,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+
+        await self._give_the_outsider_the_board_seat(db_session, department)
+
+        assert await self._statuses(db_session, department) == {
+            "outsider": "going",
+            "trustee": "going",
+        }

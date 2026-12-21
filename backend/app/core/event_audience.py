@@ -32,17 +32,24 @@ so a restricted event never leaves the department.
 from __future__ import annotations
 
 import contextvars
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from sqlalchemy import ColumnElement, and_, event, exists, func
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import literal, or_
+from sqlalchemy import case, literal, or_, select, update
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
 from app.models.analytics import AnalyticsEvent
 from app.models.attendance_waiver import AttendanceWaiverRequest
 from app.models.document import Document, DocumentFolder
-from app.models.event import AudienceEntryKind, Event, EventAudienceEntry, EventRSVP
+from app.models.event import (
+    AudienceEntryKind,
+    Event,
+    EventAudienceEntry,
+    EventRSVP,
+    RSVPStatus,
+)
 from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
 from app.models.minute import (
     ActionItem,
@@ -57,7 +64,7 @@ from app.models.minute import (
     Motion,
 )
 from app.models.training import CourseCohortClass
-from app.models.user import user_positions
+from app.models.user import Position, User, user_positions
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 EVENT_MANAGER_PERMISSION = "events.manage"
@@ -498,3 +505,119 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
             include_aliases=True,
         ),
     )
+
+
+# A member who takes up a position becomes the audience of every private
+# meeting it is invited to, and an old Going answer of theirs counts as a seat
+# again (rsvp_holds_seat). Positions are assigned on many paths, none of which
+# knows about meetings, so this is done at the flush, the way
+# app/models/member_position_term keeps the position history. The answer keeps
+# its seat when it fits; otherwise it waits behind those confirmed since, as
+# EventService.settle_seats_after_audience_change does for an audience edit.
+_SEATS_BEFORE = "event_audience_seats_before_position_change"
+
+
+def _gained_positions(session: Session) -> set[tuple[str, str]]:
+    gained: set[tuple[str, str]] = set()
+    for obj in list(session.new) + list(session.dirty):
+        if isinstance(obj, User):
+            for position in sa_inspect(obj).attrs.positions.history.added:
+                if position is not None and position.id is not None:
+                    gained.add((str(obj.id), str(position.id)))
+        elif isinstance(obj, Position):
+            for member in sa_inspect(obj).attrs.users.history.added:
+                if member is not None and member.id is not None:
+                    gained.add((str(member.id), str(obj.id)))
+    return gained
+
+
+def _answers_reached(connection: Any, gained: set[tuple[str, str]]) -> list[Any]:
+    """Going answers, on open capped private meetings, of members gaining a
+    position those meetings are invited by."""
+    now = datetime.now(timezone.utc)
+    rows: list[Any] = []
+    for user_id, position_id in gained:
+        rows += connection.execute(
+            select(EventRSVP.id, EventRSVP.event_id, Event.organization_id)
+            .join(Event, Event.id == EventRSVP.event_id)
+            .where(
+                EventRSVP.user_id == user_id,
+                EventRSVP.status == RSVPStatus.GOING,
+                EventRSVP.checked_in.is_not(True),
+                Event.is_restricted.is_(True),
+                Event.is_cancelled.is_not(True),
+                Event.attendance_finalized_at.is_(None),
+                Event.max_attendees > 0,
+                Event.end_datetime > now,
+                exists().where(
+                    EventAudienceEntry.event_id == Event.id,
+                    EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
+                    EventAudienceEntry.position_id == position_id,
+                ),
+            )
+        ).all()
+    return rows
+
+
+def _holding(connection: Any, rsvp_ids: list[str]) -> set[str]:
+    return {
+        str(rsvp_id)
+        for rsvp_id in connection.execute(
+            select(EventRSVP.id).where(EventRSVP.id.in_(rsvp_ids), rsvp_holds_seat())
+        ).scalars()
+    }
+
+
+@event.listens_for(Session, "before_flush")
+def _note_seats_before_position_change(
+    session: Session, flush_context: Any, instances: Any
+) -> None:
+    gained = _gained_positions(session)
+    if not gained:
+        return
+    connection = session.connection()
+    answers = _answers_reached(connection, gained)
+    if answers:
+        session.info[_SEATS_BEFORE] = (
+            answers,
+            _holding(connection, [str(r.id) for r in answers]),
+        )
+
+
+@event.listens_for(Session, "after_flush")
+def _settle_seats_after_position_change(session: Session, flush_context: Any) -> None:
+    noted = session.info.pop(_SEATS_BEFORE, None)
+    if not noted:
+        return
+    answers, held_before = noted
+    connection = session.connection()
+    returning = _holding(connection, [str(r.id) for r in answers]) - held_before
+    # Seats as rsvp_seats_sql in event_service counts them: a volunteer
+    # takes none of their own (that module imports this one).
+    seats = EventRSVP.guest_count + case((EventRSVP.is_volunteer.is_(True), 0), else_=1)
+    for rsvp_id, event_id, organization_id in answers:
+        if str(rsvp_id) not in returning:
+            continue
+        cap = connection.execute(
+            select(Event.max_attendees)
+            .where(Event.id == event_id, Event.organization_id == organization_id)
+            .with_for_update()
+        ).scalar_one()
+        occupied = connection.execute(
+            select(func.coalesce(func.sum(seats), 0))
+            .where(
+                EventRSVP.event_id == event_id,
+                EventRSVP.status == RSVPStatus.GOING,
+                rsvp_holds_seat(),
+            )
+            .with_for_update()
+        ).scalar_one()
+        if cap and occupied > cap:
+            connection.execute(
+                update(EventRSVP)
+                .where(EventRSVP.id == rsvp_id)
+                .values(
+                    status=RSVPStatus.WAITLISTED,
+                    responded_at=datetime.now(timezone.utc),
+                )
+            )
