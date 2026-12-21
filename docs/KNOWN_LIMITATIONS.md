@@ -17015,3 +17015,28 @@ caught path, at the cost of a second Redis call; or to accept this, since it
 only appears once the form is already at its limit.
 
 ✅ **Owner decision 2026-12-16: a honeypot-caught submission reads the day's counter without spending it, so at the limit it is refused like a person's.** Recorded, not yet built.
+
+## Shift Reports — Cross-Tab Sign-In After a Sign-Out (2026-12-21)
+
+Raised by the Devin review on thegspiro/the-logbook#5512.
+
+### A report left open in one tab stops saving its draft after a sign-out and sign-in in another
+
+Shift-report drafts are kept on the device. On a shared station computer, a
+draft written after a sign-out could be read by the next person, so a sign-out
+in any tab blocks draft saves in every open tab. A tab lifts its own block only
+when a member signs in **in that tab**.
+
+So if a report is open in tab A and the same member signs out and back in in
+tab B, tab A stays blocked. Notes typed in tab A afterwards are not saved as a
+draft, and are lost if the report is closed without submitting. Submitting
+still works. This fails closed: no draft outlives a sign-out.
+
+Lifting the block safely is an account-boundary change in the auth store. When
+another tab signs in, tab A would re-check who is signed in. It would unblock
+only for the same member, and end its own session for a different one, without
+announcing another purge (which would sign tab B out again).
+
+**The decision:** whether to build that cross-tab check, or to accept the
+current behaviour. A middle option is a notice in the report saying that drafts
+are no longer being saved and the page should be reloaded.
