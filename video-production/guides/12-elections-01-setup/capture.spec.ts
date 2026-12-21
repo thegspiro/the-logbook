@@ -995,6 +995,7 @@ test('capture 12-elections-01-setup', async ({ page }) => {
             max_runoff_rounds: 3,
             auto_open: false,
             tie_policy: 'co_winners',
+            rcv_last_place_tie: 'earlier_rounds',
             meeting_kind: 'annual',
             meeting_id: MEETING_ID,
             meeting_date: MEETING.meeting_date,

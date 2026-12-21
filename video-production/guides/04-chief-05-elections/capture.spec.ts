@@ -973,6 +973,7 @@ test('capture 04-chief-05-elections', async ({ page }) => {
         max_runoff_rounds: 3,
         auto_open: false,
         tie_policy: 'co_winners',
+        rcv_last_place_tie: 'earlier_rounds',
         meeting_kind: 'annual',
         voting_method: 'simple_majority',
         victory_condition: 'majority',
