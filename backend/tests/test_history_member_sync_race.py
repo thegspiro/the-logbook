@@ -11,10 +11,11 @@ commits, so it cannot show one transaction what another has saved. Everything
 created is removed explicitly.
 """
 
+import asyncio
 from datetime import date, timedelta
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 
 from app.core.database import database_manager
 from app.models.history import (
@@ -173,3 +174,49 @@ async def test_a_photo_tag_saved_first_keeps_the_record(dropped):
         db.add(HistoryMediaTag(media_id=photo.id, member_id=dropped["person"]))
 
     assert await _undo_after(dropped, edit) is not None
+
+
+async def test_a_link_being_edited_does_not_make_the_undo_wait(dropped):
+    """An editor replaces a link by deleting it and adding it again, and the
+    insert needs the person's row. An undo that held that row and waited for
+    the link would deadlock with it."""
+    setup = database_manager.session_factory()
+    try:
+        photo = HistoryMedia(
+            organization_id=dropped["org"],
+            kind=MediaKind.PHOTO,
+            title="Muster",
+            original_filename="muster.jpg",
+        )
+        setup.add(photo)
+        await setup.flush()
+        setup.add(HistoryMediaTag(media_id=photo.id, member_id=dropped["person"]))
+        await setup.commit()
+    finally:
+        await setup.close()
+
+    editor = database_manager.session_factory()
+    undo = database_manager.session_factory()
+    try:
+        await editor.execute(
+            delete(HistoryMediaTag).where(
+                HistoryMediaTag.member_id == dropped["person"]
+            )
+        )
+        member = await undo.scalar(select(User).where(User.id == dropped["member"]))
+        await asyncio.wait_for(
+            HistoryMemberSync(undo).drop_undone(member, dropped["historian"]), 5
+        )
+        await undo.commit()
+    finally:
+        await editor.rollback()
+        await editor.close()
+        await undo.close()
+    reader = database_manager.session_factory()
+    try:
+        person = await HistoryService(reader).get_person(
+            dropped["org"], dropped["person"]
+        )
+    finally:
+        await reader.close()
+    assert person is not None

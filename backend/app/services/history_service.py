@@ -1264,23 +1264,26 @@ class HistoryService:
         does not raise the person's own revision, and deleting the person
         silently takes the tags with it.
 
-        Locking reads, because both callers delete on the answer: with the
-        person's row locked, a tag saved just before is seen and one being
-        saved now has to wait.
+        Both callers delete on the answer with the person's row locked, so a
+        "no" has to come from a locking read: it sees a tag saved just before,
+        and one being saved now has to wait. A link the plain read already
+        finds needs no lock, and asking for one could deadlock: an editor
+        replacing that link holds it while waiting for the person's row.
         """
-        for model in (
-            HistoryMediaTag,
-            HistoryDocumentTag,
-            HistoryEventMember,
-            HistoryArticleMember,
-        ):
-            if await self.db.scalar(
-                select(model.member_id)
-                .where(model.member_id == person.id)
-                .limit(1)
-                .with_for_update()
+        for locking in (False, True):
+            for model in (
+                HistoryMediaTag,
+                HistoryDocumentTag,
+                HistoryEventMember,
+                HistoryArticleMember,
             ):
-                return True
+                query = (
+                    select(model.member_id).where(model.member_id == person.id).limit(1)
+                )
+                if locking:
+                    query = query.with_for_update()
+                if await self.db.scalar(query):
+                    return True
         return False
 
     async def delete_person(self, person: HistoricalMember) -> None:
