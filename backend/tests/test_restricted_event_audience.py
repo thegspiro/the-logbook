@@ -2923,6 +2923,33 @@ class TestApplicantsStayOffPrivateMeetings:
             )
         assert APPLICANT_LINKS_REFUSAL.startswith("Prospective members are linked")
 
+    async def test_the_applicant_links_are_read_under_lock(
+        self, db_session, department
+    ):
+        drill = (
+            await db_session.execute(
+                select(Event).where(
+                    Event.organization_id == department.org_id,
+                    Event.title == OPEN_DRILL,
+                )
+            )
+        ).scalar_one()
+
+        async with _statements(db_session) as sent:
+            await EventService(db_session).update_event(
+                drill.id,
+                department.org_id,
+                EventUpdate(is_restricted=True),
+                department.people["manager"],
+                defer_commit=True,
+            )
+
+        assert any(
+            "from prospect_event_links" in s
+            and ("lock in share mode" in s or "for share" in s)
+            for s in sent
+        )
+
     async def test_a_guest_signing_in_to_a_private_meeting_opens_no_applicant(
         self, db_session, department
     ):
@@ -4086,3 +4113,67 @@ class TestAudienceEditsMoveSeats:
             )
 
         assert (await self._statuses(db_session, department))["guest"] == "going"
+
+    async def test_a_departure_settles_a_meeting_whose_invitation_went_since(
+        self, db_session, department
+    ):
+        from sqlalchemy import delete
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
+        from app.models.user import User
+
+        # The outsider holds the seat through the clerk position and gives it
+        # up; an edit then drops the clerk invitation before the seats are
+        # settled. The meeting the change reached is still settled.
+        clerk = await _insert_position(db_session, department.org_id, "Clerk")
+        await _hold(db_session, department.people["outsider"], clerk)
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.POSITION.value,
+                position_id=clerk,
+            )
+        )
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+        outsider = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["outsider"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        outsider.positions = [p for p in outsider.positions if str(p.id) != clerk]
+        await db_session.flush()
+        await db_session.execute(
+            delete(EventAudienceEntry).where(EventAudienceEntry.position_id == clerk)
+        )
+
+        await EventService(db_session).settle_seats_after_position_changes()
+
+        assert (await self._statuses(db_session, department))["guest"] == "going"
+
+    async def test_promotion_reads_the_audience_under_lock(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(db_session, department, 1, [("guest", RSVPStatus.WAITLISTED)])
+
+        async with _statements(db_session) as sent:
+            await EventService(db_session).promote_from_waitlist(
+                department.restricted_id, department.org_id, include_restricted=True
+            )
+
+        # The audience list itself, not only the seat count's checks.
+        assert any(
+            s.startswith("select event_audience_entries.kind")
+            and ("lock in share mode" in s or "for share" in s)
+            for s in sent
+        )

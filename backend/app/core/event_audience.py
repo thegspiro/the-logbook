@@ -539,20 +539,22 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
 # about meetings, so the flush notes which positions changed hands, the way
 # app/models/member_position_term keeps the position history.
 #
-# The flush notes them and reads and locks nothing. It runs inside whatever
-# the caller has already locked (the administrator check's member rows and
-# continuity lock), and a meeting lock taken there inverts the order an RSVP
-# takes (meeting, then RSVP, then the member's profile), which deadlocks. A
-# plain read there would answer from the request's first snapshot, which can
-# predate an audience edit or a seat filled since. The meetings are found and
-# settled after the commit, in a transaction of its own that reads them
-# afresh and locks each one first
+# The flush notes them, with the meetings they reach as the request sees
+# them, and locks nothing. It runs inside whatever the caller has already
+# locked (the administrator check's member rows and continuity lock), and a
+# meeting lock taken there inverts the order an RSVP takes (meeting, then
+# RSVP, then the member's profile), which deadlocks. Its plain reads answer
+# from the request's first snapshot, so they are only candidates: the meetings
+# are found again and settled after the commit, in a transaction of its own
+# that locks each one first
 # (EventService.settle_seats_after_position_changes): a returning answer keeps
 # its seat when it fits and otherwise waits behind those confirmed since; a
 # freed seat goes to the next in line.
 _POSITIONS_BEFORE = "event_audience_positions_before_flush"
 POSITIONS_GAINED = "event_audience_positions_gained"
 POSITIONS_LOST = "event_audience_positions_lost"
+SEATS_RETURNING_BEFORE = "event_audience_seats_returning_before_change"
+SEATS_FREED_BEFORE = "event_audience_seats_freed_before_change"
 
 
 def _position_changes(
@@ -647,8 +649,24 @@ def _note_positions_before_flush(
     session: Session, flush_context: Any, instances: Any
 ) -> None:
     gained, lost = _position_changes(session)
-    if gained or lost:
-        session.info[_POSITIONS_BEFORE] = (gained, lost)
+    if not gained and not lost:
+        return
+    # Plain reads, which lock nothing: the meetings the change reaches as the
+    # request sees them before it. Settling unions them with a fresh read
+    # after the commit and recounts each under its lock, so a stale answer
+    # here costs a read there, never a wrong seat.
+    connection = session.connection()
+    returning: set[tuple[str, str, str]] = set()
+    freed: set[tuple[str, str]] = set()
+    for changes, departing in ((gained, False), (lost, True)):
+        for user_id, position_id in changes:
+            query = answers_reached(user_id, position_id, departing=departing)
+            for rsvp_id, event_id, organization_id in connection.execute(query):
+                if departing:
+                    freed.add((str(event_id), str(organization_id)))
+                else:
+                    returning.add((str(rsvp_id), str(event_id), str(organization_id)))
+    session.info[_POSITIONS_BEFORE] = (gained, lost, returning, freed)
 
 
 @event.listens_for(Session, "after_flush")
@@ -656,13 +674,21 @@ def _note_positions_flushed(session: Session, flush_context: Any) -> None:
     noted = session.info.pop(_POSITIONS_BEFORE, None)
     if not noted:
         return
-    gained, lost = noted
+    gained, lost, returning, freed = noted
     session.info.setdefault(POSITIONS_GAINED, set()).update(gained)
     session.info.setdefault(POSITIONS_LOST, set()).update(lost)
+    session.info.setdefault(SEATS_RETURNING_BEFORE, set()).update(returning)
+    session.info.setdefault(SEATS_FREED_BEFORE, set()).update(freed)
 
 
 @event.listens_for(Session, "after_soft_rollback")
 def _forget_noted_positions(session: Session, previous_transaction: Any) -> None:
     # A rolled-back position change moved no seat.
-    for key in (POSITIONS_GAINED, POSITIONS_LOST, _POSITIONS_BEFORE):
+    for key in (
+        POSITIONS_GAINED,
+        POSITIONS_LOST,
+        SEATS_RETURNING_BEFORE,
+        SEATS_FREED_BEFORE,
+        _POSITIONS_BEFORE,
+    ):
         session.info.pop(key, None)

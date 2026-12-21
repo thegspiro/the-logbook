@@ -238,6 +238,10 @@ class EventAudienceService:
                 select(ProspectEventLink.id)
                 .where(ProspectEventLink.event_id.in_(ids))
                 .limit(1)
+                # A locking read under the event lock guest check-in also
+                # takes: a plain one answers from the request's first
+                # snapshot and can miss a link committed since (pitfall #27).
+                .with_for_update(read=True)
             )
         ).first()
         if linked is not None:

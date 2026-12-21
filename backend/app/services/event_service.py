@@ -42,6 +42,8 @@ from app.core.event_audience import (
     INCLUDE_RESTRICTED,
     POSITIONS_GAINED,
     POSITIONS_LOST,
+    SEATS_FREED_BEFORE,
+    SEATS_RETURNING_BEFORE,
     answers_reached,
     conflict_titles,
     limited_viewer_id,
@@ -4578,8 +4580,16 @@ class EventService:
         """
         gained = sorted(self.db.info.pop(POSITIONS_GAINED, None) or set())
         lost = sorted(self.db.info.pop(POSITIONS_LOST, None) or set())
-        returning: Set[Tuple[str, str, str]] = set()
-        freed: Set[Tuple[str, str]] = set()
+        # What the flush saw before the change, unioned with what is found
+        # now: an audience edit committed in between can drop the only link
+        # to a meeting the change affected. Every candidate is recounted
+        # under its meeting's lock, so one that needs nothing costs a read.
+        returning: Set[Tuple[str, str, str]] = set(
+            self.db.info.pop(SEATS_RETURNING_BEFORE, None) or set()
+        )
+        freed: Set[Tuple[str, str]] = set(
+            self.db.info.pop(SEATS_FREED_BEFORE, None) or set()
+        )
         gained_by: Dict[str, Set[str]] = {}
         for user_id, position_id in gained:
             gained_by.setdefault(user_id, set()).add(position_id)
@@ -4825,7 +4835,10 @@ class EventService:
             head_of_queue = head_of_queue.where(
                 1 + EventRSVP.guest_count <= event.max_attendees
             )
-        audience = await EventAudienceService(self.db).member_ids(event)
+        # Read under the event lock with locking reads: a plain read answers
+        # from the transaction's first snapshot, which can predate the member
+        # leaving the audience, and the promotion mail names the meeting.
+        audience = await EventAudienceService(self.db).member_ids(event, locking=True)
         if audience is not None:
             # A member who has left a restricted meeting's audience keeps
             # their place in the queue but is never handed the seat, or told
