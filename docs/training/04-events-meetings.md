@@ -4411,8 +4411,13 @@ scheduling and communication.
      `{{organization_name}}` and `{{outreach_type}}`. Type them with double
      curly braces and no spaces.
    - The event's date and time are printed in your department's time zone.
-   - A template can also have a trigger (for example "7 days before event")
-     to send itself.
+   - A template can also have a trigger (for example "Request scheduled" or
+     "7 days before event") to send itself. It replaces the built-in email for
+     that stage, and only goes out while that stage's automatic email is on. If
+     two templates share a stage, the newest is sent.
+   - On a declined request, `{{decline_reason}}` adds the reason. On a
+     postponed one, `{{message}}` adds the note. The built-in email shows these
+     by itself; your own template shows them only if you add them.
 
 ### Managing Requests
 

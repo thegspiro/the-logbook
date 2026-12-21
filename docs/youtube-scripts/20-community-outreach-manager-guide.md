@@ -32,7 +32,7 @@
 | ------- | ----------------------------------------------------------- | ------ |
 | 1       | Community Outreach: Your Home Base                          | 1:30   |
 | 2       | Community Outreach: Open the Door to Requests               | 1:40   |
-| 3       | Community Outreach: What the Requester Hears                | 1:35   |
+| 3       | Community Outreach: What the Requester Hears                | 1:45   |
 | 4       | Community Outreach: Answer a Request                        | 1:35   |
 | 5       | Community Outreach: Put It on the Calendar                  | 1:35   |
 | 6       | Community Outreach: Find Your Volunteers                    | 1:30   |
@@ -132,7 +132,7 @@ form but cannot open, edit or publish it in Forms on day one.]**
 
 ---
 
-## EPISODE 3: Community Outreach: What the Requester Hears (0:00 – 1:35)
+## EPISODE 3: Community Outreach: What the Requester Hears (0:00 – 1:45)
 
 ### HOOK (0:00 – 0:15)
 
@@ -148,7 +148,7 @@ form but cannot open, edit or publish it in Forms on day one.]**
 
 > "One thing to know. The scheduled email gives the date. It doesn't say where to park, or which door to use. That part's up to you."
 
-### YOUR OWN WORDS (0:50 – 1:20)
+### YOUR OWN WORDS (0:50 – 1:30)
 
 **[SCREEN: Email Templates. Add one named "What to expect on your station tour", set to Manual send only.]**
 
@@ -162,17 +162,19 @@ form but cannot open, edit or publish it in Forms on day one.]**
 
 > "Or pick the days before event reminder, and your message goes out by itself. Three days ahead, here's the parking, here's the door, please bring the permission slips."
 
+> "The same goes for the other stages. Pick Request scheduled, for example, and yours is sent instead of the built-in one."
+
 **[CALLOUT: "Write directions once, send them every time"]**
 
-### THE STATUS LINK (1:20 – 1:35)
+### THE STATUS LINK (1:30 – 1:45)
 
 **[SCREEN: A request's Email status link button, the dialog, then the public status page on a phone.]**
 
 > "There's also a status page. On any request, choose Email status link, and the requester can check where things stand, or cancel, without calling you. It never goes out by itself. You decide who gets it."
 
-**[PRODUCTION NOTE — 2026-12-21. Only show Manual send only and the days-before-event
-trigger on a department template. The other triggers can be chosen on screen, but the
-automatic emails sent when a request changes status still use the built-in message.]**
+**[PRODUCTION NOTE — 2026-12-21. A template attached to a stage replaces the built-in
+email for that stage while the stage is switched on. Before this date only the
+days-before-event templates were ever sent.]**
 
 ---
 
