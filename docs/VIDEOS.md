@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-382 videos, 10 with a link.
+383 videos, 10 with a link.
 
 ## Generated so far
 
@@ -289,6 +289,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8gm-shift-evaluation-vertical.mp4`: Filling In a Shift Evaluation
 - [ ] `8gn-notification-rule-changes-vertical.mp4`: Changing or Deleting a Notification Rule
 - [ ] `8go-applicant-reminders-vertical.mp4`: Follow-up Form Reminders and the Coordinator Notice
+- [ ] `8gq-evaluations-header-vertical.mp4`: The Performance Evaluations Header
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1198,6 +1199,9 @@ YouTube link; an empty one is still to upload.
 - `8go-applicant-reminders-vertical.mp4`: Follow-up Form Reminders and the Coordinator Notice
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Reminders _(2026-10-29)_
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › The coordinator notice _(2026-10-29)_
+- `8gq-evaluations-header-vertical.mp4`: The Performance Evaluations Header
+  - Placed in [02-training.md](../docs/training/02-training.md) › The page header _(2026-11-04)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Where it lives
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month

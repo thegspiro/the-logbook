@@ -8161,6 +8161,9 @@ member rated Meets on every item read as failing.
 
 ### The page header _(2026-11-04)_
 
+<!-- video: 8gq-evaluations-header-vertical.mp4 -->
+<!-- /video -->
+
 The section strip shows counts: evaluations waiting on you and, for a conductor
 or manager, overdue ones. **New review period** and **New template** sit in the
 header (for `evaluations.manage` and `evaluations.configure`); on a phone each
