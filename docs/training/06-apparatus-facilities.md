@@ -275,6 +275,9 @@ filling the form from the vehicle you looked at before.
 
 ### Why a Rig Shows Deficiency
 
+<!-- video: 8hb-rig-deficiency-vertical.mp4 -->
+<!-- /video -->
+
 A **Deficiency** badge appears beside the status when an equipment check on
 the vehicle finds a problem. It shows on the list row and on the vehicle's
 page.
