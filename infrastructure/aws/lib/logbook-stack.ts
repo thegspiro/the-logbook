@@ -586,6 +586,11 @@ export class LogbookStack extends Stack {
       value: encryptionKey.secretArn,
       description: 'Copy this secret somewhere outside AWS: losing it loses every encrypted file.',
     });
+    new CfnOutput(this, 'DatabaseInstanceIdentifier', {
+      value: database.instanceIdentifier,
+      description: 'For the snapshot taken before an upgrade.',
+    });
+    new CfnOutput(this, 'LogGroupName', { value: logGroup.logGroupName });
     new CfnOutput(this, 'AlarmTopicArn', { value: alarmTopic.topicArn });
   }
 }
