@@ -330,12 +330,13 @@ class TestAReportClaimingASplitPurchase:
         report = await FinanceService(db_session).create_reimbursement_report(
             pr.id, env["org_id"], env["member"].id, requester_scope=env["member"].id
         )
-        body = ExpenseReportResponse.model_validate(report).model_dump_json()
+        response = ExpenseReportResponse.model_validate(report)
+        body = response.model_dump_json()
         assert env["owned"] not in body
-        assert "600" not in body
-        assert "400" not in body
         assert "portion" not in body.lower()
         assert "cover" not in body.lower()
+        # The claim reads as the one amount the member claimed, not its parts.
+        assert [item.amount for item in response.line_items] == [D("1000")]
 
     async def test_raising_the_claimed_amount_never_charges_the_cover_more(
         self, db_session, env, money
