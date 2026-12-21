@@ -942,7 +942,9 @@ const ItemTable: React.FC<ItemTableProps> = ({
                         <td data-label="Cost" className="hidden">
                           {cost || '--'}
                         </td>
-                        <td className="px-3 py-3">
+                        {/* Labelled, though blank, so card mode keeps it: the pin has
+                            no other way in on a phone, tablet or narrow laptop. */}
+                        <td data-label="" className="px-3 py-3">
                           <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
