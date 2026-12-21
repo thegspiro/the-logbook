@@ -954,6 +954,9 @@ location. If events are booked in that room, the delete fails.
 
 ### Nesting Rooms Inside Rooms
 
+<!-- video: 8hd-rooms-inside-rooms-vertical.mp4 -->
+<!-- /video -->
+
 A room can sit inside another room in the same facility. For example, the
 quartermaster's storage inside the volunteer office, or a closet inside the
 training room.
