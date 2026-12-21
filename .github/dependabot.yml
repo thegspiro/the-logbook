@@ -23,6 +23,13 @@ updates:
       - dependency-name: "python-dateutil"
         update-types: ["version-update:semver-major"]
     groups:
+      # opentelemetry-sdk pins -api and -semantic-conventions to its own
+      # release, so the three install only together. semantic-conventions'
+      # 0.67bN versions are not read as minor or patch and fell outside the
+      # group below, leaving each side's PR failing pip (#5509, #5520). This
+      # group comes first, so it takes all three wherever the update type.
+      opentelemetry:
+        patterns: ["opentelemetry-*"]
       python-minor-patch:
         update-types: ["minor", "patch"]
 
