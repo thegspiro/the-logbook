@@ -51,7 +51,8 @@ describe('GrantCoverPicker', () => {
     renderPicker();
     expect(await screen.findByText(COPY)).toBeInTheDocument();
     expect(isShort).toHaveBeenCalledWith('l-scba', 500);
-    expect(coverLines).toHaveBeenCalledWith('fy-1');
+    // The lines are asked for by an effect after the copy renders, so wait for it.
+    await waitFor(() => expect(coverLines).toHaveBeenCalledWith('fy-1'));
     expect(await screen.findByRole('option', { name: 'Supplies (Operations)' })).toBeInTheDocument();
   });
 
