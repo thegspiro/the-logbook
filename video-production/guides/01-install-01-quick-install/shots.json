@@ -31,7 +31,7 @@
     {
       "id": "hardware",
       "section": "What you need",
-      "say": "Plan for at least four gigabytes of memory. The malware scanner runs on every install and needs one and a half to three gigabytes by itself. Two processor cores and twenty gigabytes of disk are the minimum. For production, four cores and eight gigabytes are better."
+      "say": "You need at least four gigabytes of memory. The malware scanner runs on every install and needs one and a half to three gigabytes by itself. The minimum is two processor cores and twenty gigabytes of disk space. For production, four cores and eight gigabytes are better."
     },
     {
       "id": "pi",

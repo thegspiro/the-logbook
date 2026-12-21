@@ -174,7 +174,13 @@ class GuestCheckInService:
 
         prospect_created = False
         prospect: Optional[ProspectiveMember] = None
-        if event.guest_check_in_creates_prospect and normalized_email:
+        # A private meeting opens no applicant record: the record would name
+        # it for every applicant reviewer.
+        if (
+            event.guest_check_in_creates_prospect
+            and not event.is_restricted
+            and normalized_email
+        ):
             prospect, prospect_created = await self._link_prospect(
                 event=event,
                 organization_id=organization_id,
@@ -722,7 +728,11 @@ class GuestCheckInService:
         last name to file it under. ``failed`` is True only when the pipeline
         raised, so the caller knows its session needs a rollback.
         """
-        if not event.guest_check_in_creates_prospect or not attendee.email:
+        if (
+            not event.guest_check_in_creates_prospect
+            or event.is_restricted
+            or not attendee.email
+        ):
             return None, False
 
         first_name, _, last_name = (attendee.name or "").strip().rpartition(" ")

@@ -250,6 +250,9 @@ async function mockProfile(page: Page) {
     json(route, { member_id: ME, current: null, history: [] })
   );
   await page.route('**/api/v1/users/*/leaves-of-absence**', (route) => json(route, []));
+  // The profile asks for the member's event attendance requirements (#5474);
+  // this department sets none.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.route('**/api/v1/training/compliance-summary/**', (route) =>
     json(route, {
       compliance_status: 'green',

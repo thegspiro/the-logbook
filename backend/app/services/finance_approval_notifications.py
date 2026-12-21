@@ -1,13 +1,16 @@
 """Email notices for purchase requests, expense reports and check requests.
 
 Owner decision 2026-11-01 ("email approvers and requesters"): two notices,
-both **email only**:
+both **email only**. The grant overrun cover adds a third on the same terms
+(owner decision of 2026-12-21):
 
 =====================  ============================================  ==================
 Notice                 Recipients                                    Email kind
 =====================  ============================================  ==================
 A step reaches you     the active members the step names             ``FINANCE_DUTIES``
                        (``user_matches_step``), not the requester
+A line is asked to     the active members holding the cover line's   ``FINANCE_DUTIES``
+cover an overrun       owner position, not the requester
 Decision made          the requester, unless they decided it         ``FINANCE_REQUESTS``
                        themselves (a withdrawal)
 =====================  ============================================  ==================
@@ -51,12 +54,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.api.dependencies import user_has_permission
 from app.core.config import settings
 from app.models.finance import (
     ApprovalChain,
     ApprovalEntityType,
     ApprovalStepRecord,
     ApprovalStepStatus,
+    Budget,
+    BudgetCategory,
+    CoverApprovalStatus,
+    GrantCoverApproval,
 )
 from app.models.user import Organization, User
 from app.services.email_policy import (
@@ -73,7 +81,9 @@ from app.services.email_theme import (
     facts,
 )
 from app.services.finance_approver_matching import (
+    FINANCE_APPROVE,
     ApproverDirectory,
+    ensure_positions_loaded,
     user_matches_step,
 )
 
@@ -81,6 +91,9 @@ STEP_REACHED = "step_reached"
 DECIDED = "decided"
 # A request held for its second approval (finance_second_approval).
 SECOND_APPROVAL = "second_approval"
+# A request names a cover line for its grant overrun; its owner decides.
+COVER_REQUESTED = "cover_requested"
+COVER_APPROVALS_PATH = "/finance/approvals"
 APPROVED = "approved"
 DENIED = "denied"
 
@@ -261,6 +274,98 @@ async def _notify_step_reached(db: AsyncSession, notice: ApprovalNotice) -> int:
     )
 
 
+async def _notify_cover_requested(db: AsyncSession, notice: ApprovalNotice) -> int:
+    """Tell the cover line's owner that a request asks to use their line.
+
+    Never the grant/cover split: the request's amount less the cover's share
+    is what the grant has left, which the owner may not hold the grant to see
+    (``cover_approval_subjects``). The link is the approvals queue, where the
+    owner decides, rather than the request, which the owner may not read.
+    """
+    from app.services.finance_budget_ownership import effective_owner_column
+    from app.services.finance_budget_request_notifications import position_holders
+    from app.services.finance_service import FinanceService
+
+    found = (
+        await db.execute(
+            select(GrantCoverApproval, Budget, effective_owner_column())
+            .join(Budget, Budget.id == GrantCoverApproval.cover_budget_id)
+            .join(BudgetCategory, BudgetCategory.id == Budget.category_id)
+            .where(
+                GrantCoverApproval.organization_id == notice.org_id,
+                GrantCoverApproval.entity_type == notice.entity_type,
+                GrantCoverApproval.entity_id == notice.entity_id,
+                Budget.organization_id == notice.org_id,
+            )
+        )
+    ).first()
+    # Decided, or the request withdrawn, between the commit and now.
+    if found is None:
+        return 0
+    approval, budget, owner_position_id = found
+    if approval.status != CoverApprovalStatus.PENDING:
+        return 0
+    subject, requester_id = await _subject_row(db, notice)
+    if subject is None:
+        return 0
+    holders = await position_holders(db, notice.org_id, owner_position_id)
+    named = []
+    for user in holders:
+        if str(user.id) == str(requester_id or ""):
+            continue
+        # SEC (owner decision of 2026-12-21): only an owner who can open the
+        # cover queue the email links to -- its route takes finance.request
+        # or finance.approve -- is told what the request is.
+        await ensure_positions_loaded(db, user)
+        if user_has_permission(user, "finance.request") or user_has_permission(
+            user, FINANCE_APPROVE
+        ):
+            named.append(user)
+    org = await db.get(Organization, notice.org_id)
+    recipients = who_receive(named, EmailKind.FINANCE_DUTIES, org)
+    if not recipients:
+        return 0
+    labels = await FinanceService(db).budget_line_labels(
+        notice.org_id, budget.fiscal_year_id, [budget.id]
+    )
+    line = labels.get(str(budget.id), "")
+    noun = _NOUNS[notice.entity_type]
+    link = f"{settings.FRONTEND_URL.rstrip('/')}{COVER_APPROVALS_PATH}"
+    title = str(subject["title"] or "")
+    body = (
+        f"<p>A {noun} names your budget line to cover whatever its grant "
+        "line cannot pay. It waits for your decision before it goes on for "
+        "approval.</p>"
+        + notice_facts(subject)
+        + facts([[fact("Your budget line", html.escape(line))]])
+        + action(html.escape(link), "Review and decide")
+    )
+    text = (
+        f"A {noun} names your budget line to cover whatever its grant line "
+        "cannot pay. It waits for your decision before it goes on for "
+        "approval.\n\n"
+        f"Request: {title}\nAmount: {money_text(subject['amount'])}\n"
+        + (
+            f"Requested by: {subject['requester_name']}\n"
+            if subject.get("requester_name")
+            else ""
+        )
+        + f"Your budget line: {line}\n\nReview and decide: {link}\n"
+    )
+    return await send_notice(
+        org,
+        recipients,
+        db=db,
+        subject=f"Cover requested: {title}",
+        title="Cover requested",
+        body_html=body,
+        text_body=text,
+        chip="Cover requested",
+        accent=ACCENT_AMBER,
+        template_type="finance_cover_requested",
+    )
+
+
 async def _notify_decided(db: AsyncSession, notice: ApprovalNotice) -> int:
     subject, requester_id = await _subject_row(db, notice)
     if subject is None or not requester_id:
@@ -336,6 +441,8 @@ async def send_approval_notices(
                 sent += await _notify_step_reached(db, notice)
             elif notice.kind == DECIDED:
                 sent += await _notify_decided(db, notice)
+            elif notice.kind == COVER_REQUESTED:
+                sent += await _notify_cover_requested(db, notice)
             elif notice.kind == SECOND_APPROVAL:
                 from app.services.finance_second_approval import (
                     notify_held_request,

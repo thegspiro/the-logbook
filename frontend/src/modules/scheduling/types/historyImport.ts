@@ -276,6 +276,11 @@ export interface HistoryImportDetail {
   unit_mappings: Record<string, unknown>;
   position_mappings: Record<string, unknown>;
   existing_shift_decisions: Record<string, unknown>;
+  /**
+   * The department's time zone now, from the server. It differs from
+   * `import.timezone` only for a draft uploaded before the zone was corrected.
+   */
+  department_timezone?: string | null;
   /** Null once committed: re-analysing would match the shifts it created. */
   analysis?: HistoryImportAnalysis | null;
 }

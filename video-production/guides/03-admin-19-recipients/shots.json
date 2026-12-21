@@ -48,7 +48,7 @@
     },
     {
       "id": "sensitive",
-      "say": "Evaluation, medical and leave messages are counted, but never name anyone."
+      "say": "Evaluation, medical, leave and waiver messages are counted, but never name anyone."
     },
     {
       "id": "outro",

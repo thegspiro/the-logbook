@@ -128,6 +128,7 @@ from app.services.documents_service import DocumentsService
 from app.services.event_attendance_petition_service import (
     EventAttendancePetitionService,
 )
+from app.services.event_audience_service import EventAudienceService
 from app.services.event_leave import as_leave_event, events_member_is_on_leave_for
 from app.services.event_organizer_service import (
     EVENT_MANAGER_PERMISSION,
@@ -1925,8 +1926,13 @@ async def get_event(
     waitlist_count = len(waitlisted)
     # Seats, not members: the cap counts 1 + guest_count per going RSVP, so the
     # capacity bar has to as well or it reports room the RSVP path will refuse.
+    # Only the audience holds seats on a restricted meeting (rsvp_holds_seat).
+    audience = await EventAudienceService(db).member_ids(event)
     occupied_seats = sum(
-        rsvp_seats(r) for r in (event.rsvps or []) if r.status == RSVPStatus.GOING
+        rsvp_seats(r)
+        for r in (event.rsvps or [])
+        if r.status == RSVPStatus.GOING
+        and (audience is None or str(r.user_id) in audience)
     )
     user_waitlist_position = next(
         (
@@ -2111,6 +2117,7 @@ async def update_event(
     _refuse_training_details_from_training_manager(access, event_data)
     service = EventService(db)
     service.may_move_requests = access != ACCESS_TRAINING_MANAGER
+    service.may_change_audience = access != ACCESS_TRAINING_MANAGER
 
     try:
         changed_significant = set(CHANGES_MEMBERS_ARE_TOLD_OF) & set(
@@ -2269,6 +2276,7 @@ async def update_future_events(
     _refuse_training_details_from_training_manager(access, event_data)
     service = EventService(db)
     service.may_move_requests = access != ACCESS_TRAINING_MANAGER
+    service.may_change_audience = access != ACCESS_TRAINING_MANAGER
 
     try:
         updated_count = await service.update_future_events(
@@ -2572,6 +2580,7 @@ async def postpone_event(
     )
     service = EventService(db)
     service.may_move_requests = access != ACCESS_TRAINING_MANAGER
+    service.may_change_audience = access != ACCESS_TRAINING_MANAGER
     try:
         event = await service.postpone_event(
             event_id=event_id,

@@ -10,6 +10,9 @@ The historical import brings in past business meetings for voting eligibility
 - **A file is read only in the department's time zone.** An upload, or a
   settings change on a saved import, that names another zone is refused with
   a message naming the zone to export in. The forms show the zone as text.
+  _(2026-12-21)_ The scheduling module's Shift History Import follows the same
+  rule: its upload and review screens name the department's zone, and an
+  upload or settings change naming any other is refused.
 - **Accepted: changing the department's own time zone after a commit can
   import part of a meeting twice.** Meetings are dated on the department's
   calendar. A meeting whose rows sit close to midnight can fall on two dates
@@ -56,8 +59,11 @@ Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#covering-a-grant-overrun-20
 - **QuickBooks Online refuses a split with two offset accounts.** If a covered
   payment's grant share and cover share are paid from different offset
   accounts, the QuickBooks sync refuses it and points to the CSV export.
-- **Only the Approvals page tells the cover line's owner.** Nothing emails or
-  notifies the owner that a cover approval is waiting.
+- ~~**Only the Approvals page tells the cover line's owner.**~~ ✅ Resolved
+  (owner decision of 2026-12-21): submitting emails the holders of the cover
+  line's owner position (`FINANCE_DUTIES`, email only). A line whose owner
+  position nobody holds emails no one; the cover waits on **Approvals** for an
+  approvals administrator, as before.
 - **Before the cover decision, the grant warning previews the full amount** against
   the grant line, because the split is fixed only at final approval.
 
@@ -1073,6 +1079,58 @@ would be looking at a partial schedule with nothing to say so.
   scripted.
 - **Or narrow the promise.** The tile opens the relevant tab at today's date,
   its accessible name drops "filtered", and the script says so.
+
+## Found by the December 20 – 21 Documentation Pass (2026-12-21)
+
+Found while checking the docs against the code for #5478 to #5503. None was
+fixed in this pass, which changed documentation and video text only. The
+guides describe each as it is. Each was read from the code, not run.
+
+**Needs a fix or a decision:**
+
+- **Restricted events have no screen** (#5478). The backend hides a
+  restricted event from everyone outside its audience, but Create Event and
+  Edit Event have no control for the restriction, the audience, the attendance
+  mode or the virtual meeting link, and the calendar shows no marker although
+  `EventListItem.is_restricted` is sent for one. Until a screen exists they
+  are set through the API. **Decision needed:** build the controls, or hold
+  the feature back from the guides' audience.
+- **Restricted meetings still count toward voting attendance** (#5478). The
+  PR's notes record the owner's wish to leave them out, but
+  `membership_tier_service._load_attendance` still counts them. **Fix needed.**
+- **Minutes of a restricted meeting cannot be published** at all
+  (`MINUTES_PUBLISH_REFUSAL`, `backend/app/services/event_audience_service.py`),
+  and restricting an event after it was announced does not take back chat
+  posts or emails already sent (only calendar sync deletes). **Owner check:**
+  confirm both are intended for now.
+- **A Historical Data Import uploaded before a time-zone correction cannot be
+  re-read** (#5484, #5498). Its settings form no longer sends a zone
+  (`HistoricalImportDetailPage.tsx`), and the shift batches it sends are exempt
+  from Shift History Import's stale-zone block (`_stale_zone_message` in
+  `shift_history_import_service.py` skips drafts with `historical_import_id`),
+  so they commit in the old zone with no warning. The guides tell the user to
+  upload the file again. **Decision needed:** block or warn on such batches
+  as standalone drafts are.
+- **The compliance settings route admits `settings.manage` alone**
+  (`frontend/src/modules/training/routes.tsx`), but `GET /compliance/config`
+  needs `training.manage` or `compliance.manage`
+  (`backend/app/api/v1/endpoints/compliance_config.py`), so such a user opens
+  a page that cannot load. **Fix needed:** align the route or the endpoint.
+- **Screening charge copy is out of step with the code** (#5443).
+  `ScreeningChargeSection.tsx` tells the officer "Finance sees the member, the
+  date and the cost, never the result", but no finance screen lists charges
+  per member; only the forecast totals read them. `ScreeningRequirementForm.tsx`
+  still says "Nothing is charged from them yet", though every held visit is now
+  priced. **Decision needed:** whether a finance list of charges is planned;
+  otherwise correct both strings.
+- **The cover picker hides itself once a line's checks are used up** (#5494).
+  After ten shortfall checks on a line in a day, `GrantCoverPicker.tsx` hides
+  the cover box, so that member can only save without a cover for 24 hours.
+  Follows the design; **owner check** that this is acceptable.
+
+**Not verified:** whether the **Approvals** menu item (`useOwnsBudgets`)
+appears for a member who owns a budget line only through its category's
+owner. The route and the "Cover requested" email still reach them.
 
 ## Found by the December 18 – 20 Documentation Pass (2026-12-20)
 

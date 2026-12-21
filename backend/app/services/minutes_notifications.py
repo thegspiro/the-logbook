@@ -40,13 +40,12 @@ from app.utils.org_timezone import stored_calendar_day
 async def _within_audience(
     db: AsyncSession, minutes: MeetingMinutes, members: Sequence[User]
 ) -> List[User]:
-    """``members`` less anyone outside the audience of the restricted event
+    """``members`` less anyone outside the audience of any restricted event
     *minutes* belong to, directly or through their meeting record."""
     audience = EventAudienceService(db)
-    restricted = await audience.restricted_event_of_minutes(minutes)
-    if restricted is None:
-        return list(members)
-    keep = set(await audience.keep_audience(restricted, (m.id for m in members)))
+    keep = {str(m.id) for m in members}
+    for restricted in await audience.restricted_events_of_minutes(minutes):
+        keep &= set(await audience.keep_audience(restricted, keep))
     return [m for m in members if str(m.id) in keep]
 
 
