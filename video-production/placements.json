@@ -3614,6 +3614,16 @@
       "heading": "### Election-Wide Voter Rules"
     }
   ],
+  "8gr-event-attendance-requirements": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Event Attendance Requirements _(2026-12-19)_"
+    },
+    {
+      "file": "wiki/Compliance-Configuration.md",
+      "heading": "### How a member's profile is chosen"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

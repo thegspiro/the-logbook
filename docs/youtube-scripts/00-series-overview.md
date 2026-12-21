@@ -337,6 +337,7 @@ services.
 | 8go | Follow-up Form Reminders and the Coordinator Notice                                    | Standalone    |
 | 8gp | Your Department's History Archive                                                      | Standalone    |
 | 8gq | The Performance Evaluations Header                                                     | Standalone    |
+| 8gr | Require Events, Then See Who Came                                                      | Standalone    |
 | 8gt | Rules Every Voter Must Meet                                                            | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |

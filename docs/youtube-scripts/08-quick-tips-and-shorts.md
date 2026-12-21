@@ -13087,6 +13087,107 @@ not opened. The handbook's note that the **Where evaluations happen** box is
 gone is not filmed. No GET is left unmocked. Narration runs about 45 seconds,
 every take scoring 1.00; the short runs 49 with the end card.]**
 
+## SHORT 8GR: Require Events, Then See Who Came
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Event Attendance Requirements"
+(2026-12-19), Administration and Reports)
+**Audience:** Compliance officers and the officers who set a department's
+compliance profiles
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone on compliance settings, the **Profiles** tab: the
+**Active Firefighters** card (Types: active, probationary; Required: Annual
+Training Hours, SCBA Fit Test), no event attendance yet.]**
+
+> "Want every firefighter at three outreach events a year? Set it on their
+> compliance profile."
+
+**[0:05 — SCREEN: Tap the gear (**Edit**) on the card. **Edit Profile** opens
+with the profile's name; down to **Required Event Attendance**, tap **Add event
+attendance requirement**. A requirement appears: **Name**, **Events** 1,
+**Period** Per year.]**
+
+> "On the Profiles tab, tap the gear to edit the profile. Then tap Add event
+> attendance requirement."
+
+**[0:12 — SCREEN: Type "Community outreach" for **Name** and 3 for
+**Events**. **Period** stays **Per year**, **Periods start on** January 1.]**
+
+> "Name it Community outreach and set Events to three. Leave it per year, from
+> January first."
+
+**[0:18 — SCREEN: **Events that count**, its note "A member's validated
+check-in at an event of any type or category ticked here counts. Cancelled
+events never do."; tick **Public Education**.]**
+
+> "Under Events that count, tick Public Education. A check-in counts. An RSVP
+> alone does not."
+
+**[0:25 — SCREEN: Tap **Update Profile**. "Profile updated"; the card now
+shows **Required Event Attendance:** with the green "Community outreach: 3
+events / year".]**
+
+> "Tap Update Profile. The card lists Community outreach, three events a
+> year."
+
+**[0:30 — SCREEN: **More** opens the menu; tap **Reports**.]**
+
+> "To see who meets it, open Reports from the menu."
+
+**[0:38 — SCREEN: The **Event Attendance Requirements** card (Date Range);
+tap **Generate Report**.]**
+
+> "On Event Attendance Requirements, tap Generate Report."
+
+**[0:43 — SCREEN: The report, Jan 1 – Dec 31 of this year: **1**
+Requirements, **4** Members, **2** Met, **0** Not Met. Sam Okafor's row,
+**Attended** 2 of 2, **Met**, two events that counted; then Jordan Reyes, 2 of
+3, **In progress**.]**
+
+> "Each row shows attended against target, and the status. Check-ins from
+> earlier in the year count at once."
+
+**Production:** new footage. The form is `EventCountRequirementsEditor` on
+`ComplianceRequirementsConfigPage` (`/training/compliance-config`, for
+`settings.manage` or `compliance.manage`); a new requirement starts at 1 event,
+Per year, January 1, **Scale by the time left in the period**, no reminders
+(`newEventCountRequirement`). **Update Profile** sends `PUT
+/compliance/config/profiles/{id}` with the whole profile and its
+`event_count_requirements`. The report is `_generate_event_requirements` in
+`reports_service.py`, listed for `compliance.view` or `compliance.manage`; its
+standings are `EventCountRequirementService.standings`, which stores nothing
+and counts the check-ins already made, so a requirement saved in December
+counts the year's earlier events. Only a checked-in RSVP or an officer's
+recorded check-in counts, at an event not cancelled and not a draft.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed
+(`8gr-event-attendance-requirements`). The officer holds `compliance.manage`,
+`compliance.view` and `reports.view`. The capture asserts that **Update
+Profile** sends exactly the profile's fields with `event_count_requirements:
+[{name: "Community outreach", event_types: ["public_education"],
+custom_categories: [], required_count: 3, period: "year",
+period_start_month: 1, period_start_day: 1, proration: "time_left",
+proration_percent: null, quarterly_reminders: false}]`, and that **Generate
+Report** sends `{report_type: "event_requirements", start_date:
+"<year>-01-01", end_date: "<year>-12-31"}` (the page's This Year preset);
+those are the only writes, and no GET is left unmocked. Sam Okafor joined in
+July and owes 2, as `prorated_target` gives with about half the year left. The
+gear has no visible label, so the line says "tap the gear"; its accessible
+name is **Edit**. Quarterly reminders, proration choices, the member's own
+profile card and the requirement filter (shown only with two or more
+requirements) are not filmed. Planned with a tap on **Compliance** among the
+report categories, a closing line that the training compliance percentage does
+not change, and separate beats for **Edit** and **Add event attendance
+requirement**; the first two were cut and the last two merged for length.
+Reports is opened from **More**, where it sits under **Administration**; a
+blank frame of about 0.2 s shows while the page loads. Narration runs about 43
+seconds (scores 0.94 to 1.00); the short runs 54 with the end card, a little
+over the 50 aimed for, because opening the menu and generating the report take
+about ten seconds on screen.]**
+
+---
+
 ## SHORT 8GT: Rules Every Voter Must Meet
 
 **Length:** 50 seconds
