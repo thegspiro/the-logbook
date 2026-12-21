@@ -358,6 +358,8 @@ To add a category:
    - **NFPA Tracking Enabled** (see [NFPA 1851/1852 Compliance Tracking](#nfpa-18511852-compliance-tracking))
    - **Allow self-checkout at the kiosk** and **Kiosk loan period (days)**
      (see [Self-service kiosk](#self-service-kiosk))
+   - **Low Stock Threshold**: flags the category when its total quantity drops
+     to this number or lower (see [Low Stock Alerts](#low-stock-alerts))
 4. Save.
 
 Every category appears in every category picker and filter, however many your
@@ -1347,8 +1349,10 @@ Needs the **Manage gear, uniforms and equipment** permission.
 2. Set the **Reorder Point**: the stock level at which you want a warning.
 3. Save.
 
-When the stock drops to or below the reorder point, the item appears in
-**Waiting for action** and in the daily low-stock email.
+When the stock drops to or below the reorder point, the item goes in the daily
+low-stock email and is counted on **Pool Items**. **Waiting for action** follows
+a different number, the category's **Low Stock Threshold** (see
+[Low Stock Alerts](#low-stock-alerts)).
 
 ### Creating a Reorder Request
 
@@ -1412,10 +1416,13 @@ they can be issued at once.
 Pool items with a reorder point warn you when stock is low.
 
 **On the administration page.** **Waiting for action** on **Inventory
-Administration** lists each low-stock category with what is on hand and its
-reorder level. The **Reorder Requests** card shows how many there are. The same
-list also flags maintenance that is due or overdue, overdue loans and overdue
-deliveries.
+Administration** lists each category whose items together are at or below the
+category's own **Low Stock Threshold**, with what is on hand and that threshold
+(shown as "par"). It does not read an item's reorder point, so one size can run
+out while its category still looks well stocked: set the reorder point on the
+item to hear about that. The **Reorder Requests** card shows how many there
+are. The same list also flags maintenance that is due or overdue, overdue loans
+and overdue deliveries.
 
 **On Pool Items.** The **Low Stock Alerts** card counts the pool items at or
 below their own reorder point, and **Low stock only** lists just those
