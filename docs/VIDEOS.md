@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-389 videos, 10 with a link.
+390 videos, 10 with a link.
 
 ## Generated so far
 
@@ -295,6 +295,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8gs-corner-messages-vertical.mp4`: Messages in the Corner of the Screen
 - [ ] `8gt-voter-rules-vertical.mp4`: Rules Every Voter Must Meet
 - [ ] `8gu-i-was-there-vertical.mp4`: I Was There — Asking to Be Marked Present
+- [ ] `8gv-past-shifts-lock-vertical.mp4`: Why a Past Shift Is Locked
 - [ ] `8gw-photo-location-vertical.mp4`: Location in the Photos You Upload
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
@@ -1223,6 +1224,9 @@ YouTube link; an empty one is still to upload.
 - `8gu-i-was-there-vertical.mp4`: I Was There — Asking to Be Marked Present
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Attendance Requests ("I was there")
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › "I was there" — asking to be marked present
+- `8gv-past-shifts-lock-vertical.mp4`: Why a Past Shift Is Locked
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › The shift detail panel
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Past shifts lock
 - `8gw-photo-location-vertical.mp4`: Location in the Photos You Upload
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Photo Location Metadata _(2026-11-26, every upload path 2026-12-02, WebP, GIF and HEIC 2026-12-09)_
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Location in the Photos You Upload

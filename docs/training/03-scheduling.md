@@ -217,6 +217,9 @@ although it had been saved.
 
 ### Past shifts lock
 
+<!-- video: 8gv-past-shifts-lock-vertical.mp4 -->
+<!-- /video -->
+
 After a shift is over, its roster locks. You can't confirm, decline or
 withdraw, and officers don't see **Remove** beside each name.
 
