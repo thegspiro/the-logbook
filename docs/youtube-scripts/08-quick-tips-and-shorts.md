@@ -13086,3 +13086,95 @@ only write. **New template** and the **Email Templates** link are pointed to,
 not opened. The handbook's note that the **Where evaluations happen** box is
 gone is not filmed. No GET is left unmocked. Narration runs about 45 seconds,
 every take scoring 1.00; the short runs 49 with the end card.]**
+
+## SHORT 8GT: Rules Every Voter Must Meet
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Rules Every Voter Must Meet"
+(2026-10-29), Elections)
+**Audience:** Election secretaries and officers who hold elections.manage and
+run an election created before 2026-11-13, and the members who vote in it
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, on a draft election created before 2026-11-13, the
+2027 Officer Election, opened at its **Eligibility** section. The panel is
+headed **Rules every voter must meet**: "Copied from the department's defaults
+in Election Settings when this election was created. They can be changed until
+voting opens. A voter override still lets a member vote who fails them."]**
+
+> "An older election has one set of rules every voter must meet, on top of each
+> membership tier's own voting rules."
+
+**[0:07 — SCREEN: Under **Meeting attendance**, **Requirement** changes from
+**No attendance requirement** to **Attended a number of recent meetings**:
+**Meetings attended** 6, **Out of the last** 12 meetings, and under **Meetings
+that count** only **Business meeting** ticked.]**
+
+> "Under Meeting attendance, choose Attended a number of recent meetings. It
+> starts at six of the last twelve business meetings."
+
+**[0:14 — SCREEN: **Waiting period before a member may vote**, one row per
+member type (**Junior members** already at **Never eligible to vote**).
+**Probationary members** changes from **No waiting period** to **Wait a number
+of months**, which starts at **12** months.]**
+
+> "Each member type also has a waiting period. Set probationary members to Wait
+> a number of months. It starts at twelve."
+
+**[0:22 — SCREEN: **Why these rules differ from the defaults**: "Bylaws
+Article IV: six of the last twelve business meetings to vote." is typed in;
+tap **Save voter rules**; the toast reads **Voter rules saved**.]**
+
+> "The rules now differ from the defaults, so write down why. Then tap Save
+> voter rules."
+
+**[0:34 — SCREEN: The night of the meeting, voting open, a regular member
+signed in. The election's page: **Open**, voting closes at 9:00 PM.]**
+
+> "Once voting opens, a member who falls short is not sent a ballot, and the
+> election page tells them why."
+
+**[0:40 — SCREEN: In place of the ballot, the yellow note: "Attended 4 of the
+last 12 meetings; 6 required to vote".]**
+
+> "This member attended four of the last twelve meetings, and six are required
+> to vote."
+
+**Production:** new footage. The election page is `ElectionDetailPage`
+(`/elections/{id}/eligibility`, shown to **elections.manage**); an election
+whose stored `eligibility_rules` carry no `version` is headed **Rules every
+voter must meet** in `ElectionEligibilityRulesPanel` and edited in
+`EligibilityRulesEditor`. Switching the requirement on starts at
+`ATTENDANCE_RULE_STARTERS` (6 of 12) with `NEW_RULE_MEETING_TYPES`
+(**Business meeting**); a timed wait starts at 12 months. **Save voter rules**
+sends `PATCH /elections/{id}` with `eligibility_rules` and
+`eligibility_override_reason`; `update_election`
+(`backend/app/api/v1/endpoints/elections.py`) asks for the reason through
+`_settle_override_reason` while the rules differ from the kind's defaults, and
+refuses the rules once voting opens. A member who fails them is skipped by the
+ballot send (off the roll frozen at open), and `check_voter_eligibility`
+(`backend/app/services/election_service.py`) runs the tier's own rules and
+then `_election_rules_reason` for a version 1 election; the in-app ballot
+(`GET /elections/{id}/ballot`, `ElectionBallot`) shows the refusal written by
+`attendance_check` (`backend/app/services/voter_rules.py`). **Kind of vote**,
+**Discard changes**, the percentage requirement and the waiting-period refusal
+("Probationary members may vote 12 months after becoming probationary;
+eligible from …") are not shown.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gt-voter-rules`). The election
+is stored with junior members never eligible and no attendance rule; the
+department's defaults are version 2 rules, so the saved election differs from
+them and the reason is filled in. The capture asserts the only write is one
+`PATCH /elections/{id}` carrying exactly `eligibility_rules` `{attendance:
+{mode: count, meeting_types: [business], min_meetings: 6, of_last_meetings:
+12}, waiting_periods: {junior: never, probationary: 12 months}}` and the typed
+reason. The roster beneath the panel lists five invented members and, after
+the save, Jordan Pike as ineligible with the attendance reason; it is not
+pointed to. The cut to the meeting night and to the member's phone happens off
+camera: the election is then open and the member's ballot reads every item as
+refused with "Attended 4 of the last 12 meetings; 6 required to vote", the
+wording `attendance_check` gives when no meeting in the window was waived. The
+narration says "twelve business meetings" for the rule while the refusal reads
+"meetings": the backend's sentence does not name the meeting type. No GET is
+left unmocked. Narration runs about 37 seconds, every take scoring 1.00; the
+short runs 50 with the end card.]**

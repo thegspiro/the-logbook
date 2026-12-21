@@ -3604,6 +3604,16 @@
       "heading": "## Where it lives"
     }
   ],
+  "8gt-voter-rules": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Rules Every Voter Must Meet _(2026-10-29)_"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Election-Wide Voter Rules"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
