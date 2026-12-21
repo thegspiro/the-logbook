@@ -34,6 +34,7 @@ from app.schemas.medical_screening import (
     ScreeningChargeUpdate,
     ScreeningRecordCreate,
     ScreeningRecordUpdate,
+    ScreeningRequirementUpdate,
 )
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.screening_invoice_service import ScreeningInvoiceService
@@ -695,3 +696,66 @@ class TestLockOrder:
 
         assert "screening_invoices" in locks
         assert locks.index("screening_invoices") < locks.index("screening_charges")
+
+
+@pytest.mark.integration
+class TestSettlingReadsTheLockedVisits:
+    async def test_marking_paid_totals_the_visits_it_locked(
+        self, db_session, monkeypatch
+    ):
+        # The settlement must come from the locking read: a plain aggregate
+        # afterwards answers from the transaction's older snapshot under
+        # REPEATABLE READ, which taking the lock does not refresh.
+        org = await _org(db_session)
+        _, first = await _visit(db_session, org)
+        _, second = await _visit(db_session, org, cost=Decimal("80.00"))
+        service = ScreeningInvoiceService(db_session)
+        invoice = await _open_invoice(db_session, org)
+        await service.set_charges(invoice["id"], org, [first.id, second.id])
+
+        async def _snapshot_read(organization_id, invoice_ids):
+            # What a stale snapshot could say: an older count and total.
+            return {
+                str(i): {
+                    "visit_count": 1,
+                    "matched_total": Decimal("150.00"),
+                    "unpriced_visits": 0,
+                }
+                for i in invoice_ids
+            }
+
+        monkeypatch.setattr(service, "_totals", _snapshot_read)
+        await service.update_invoice(
+            invoice["id"],
+            org,
+            ScreeningInvoiceUpdate(status="paid", paid_on=_today()),
+        )
+
+        stored = await db_session.get(ScreeningInvoice, invoice["id"])
+        assert (stored.settled_visit_count, stored.settled_total) == (
+            2,
+            Decimal("230.00"),
+        )
+
+
+@pytest.mark.integration
+class TestAPriceChangeAfterAVisitsDay:
+    async def test_the_visit_keeps_the_price_of_its_day(self, db_session):
+        org = await _org(db_session)
+        record, charge = await _visit(db_session, org)
+        record_id, requirement_id = record.id, str(record.requirement_id)
+        await db_session.execute(
+            delete(ScreeningCharge).where(ScreeningCharge.id == charge.id)
+        )
+        db_session.expire_all()
+        service = MedicalScreeningService(db_session)
+
+        await service.update_requirement(
+            requirement_id,
+            org,
+            ScreeningRequirementUpdate(standard_cost=Decimal("175.00")),
+        )
+
+        visit = await service.get_charge(record_id, org)
+        assert visit is not None
+        assert visit.standard_cost == Decimal("150.00")

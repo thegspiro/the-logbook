@@ -360,10 +360,7 @@ class ScreeningInvoiceService:
             if paid_on is None:
                 raise ValueError("Enter the day the invoice was paid.")
             if invoice.status != ScreeningInvoiceStatus.PAID:
-                await self._lock_visits(invoice)
-                settled = (await self._totals(organization_id, [invoice.id])).get(
-                    str(invoice.id), {}
-                )
+                settled = await self._lock_visits(invoice)
                 invoice.settled_visit_count = settled.get("visit_count", 0)
                 invoice.settled_total = _money(settled.get("matched_total", ZERO))
                 invoice.settled_unpriced = settled.get("unpriced_visits", 0)
@@ -388,22 +385,37 @@ class ScreeningInvoiceService:
         await self.db.refresh(invoice)
         return await self._detail(invoice)
 
-    async def _lock_visits(self, invoice: ScreeningInvoice) -> None:
+    async def _lock_visits(self, invoice: ScreeningInvoice) -> Dict[str, Any]:
         """Lock the invoice's visits before it is marked paid.
 
         Invoice first, then its visits: the order :meth:`set_charges` takes
         them in. A screening officer changing one of these visits at the same
         moment either finishes first, so the payment covers the visit as
         changed, or waits and then finds the invoice paid.
+
+        Returns the visits' totals from this locking read itself. A plain
+        SELECT afterwards would answer from the transaction's snapshot,
+        taken before the lock (the request's sign-in read opens it), and
+        could freeze costs or visits a save committed in between.
         """
-        await self.db.execute(
-            select(ScreeningCharge.id)
-            .where(
-                ScreeningCharge.organization_id == invoice.organization_id,
-                ScreeningCharge.invoice_id == invoice.id,
-            )
-            .with_for_update()
-        )
+        costs = [
+            override if override is not None else standard
+            for override, standard in (
+                await self.db.execute(
+                    select(ScreeningCharge.cost_override, ScreeningCharge.standard_cost)
+                    .where(
+                        ScreeningCharge.organization_id == invoice.organization_id,
+                        ScreeningCharge.invoice_id == invoice.id,
+                    )
+                    .with_for_update()
+                )
+            ).all()
+        ]
+        return {
+            "visit_count": len(costs),
+            "matched_total": sum((c for c in costs if c is not None), ZERO),
+            "unpriced_visits": sum(1 for c in costs if c is None),
+        }
 
     async def delete_invoice(self, invoice_id: str, organization_id: str) -> None:
         """Delete an open invoice; its visits go back to being unbilled.

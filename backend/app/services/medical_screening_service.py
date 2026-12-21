@@ -752,6 +752,12 @@ class MedicalScreeningService:
         if not requirement:
             return None
         updates = data.model_dump(exclude_unset=True)
+        if updates.keys() & {"standard_cost", "position_costs", "billing_cadence"}:
+            # A visit whose day has come but that no one has listed yet has
+            # no charge, and would be priced when it gets one. Charge those
+            # now, at the terms in force on their day, before the new terms
+            # replace them.
+            await self.charge_held_visits(organization_id)
         if "position_costs" in updates:
             # Replaced whole, through the same check a create gets.
             updates["position_costs"] = await self._settle_position_costs(
