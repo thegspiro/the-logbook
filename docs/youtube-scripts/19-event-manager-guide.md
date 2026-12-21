@@ -418,7 +418,7 @@ check in before it opens. NFC tags and ID cards are in Script 3 and Shorts 8AJ a
 
 **[SCREEN: Attendance tab → Print Roster. A clipboard with the printed list.]**
 
-> "And if the internet goes down, print the roster before you start. Mark it by hand, have anybody who isn't on it sign the bottom, and check them all in afterward. Nobody loses credit because the wifi quit."
+> "And print the roster before you start, in case the internet goes down. If it does, mark people off by hand, have anybody who isn't on it sign the bottom, and check them all in afterward. Nobody loses credit because the wifi quit."
 
 **[PRODUCTION NOTE — 2026-12-21. Do not press **Add All Eligible as Going** on camera.
 It changes the answer of members who already replied, and the owner has decided it
