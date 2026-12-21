@@ -508,46 +508,59 @@ export const ShiftReportsTab: React.FC = () => {
     [userId]
   );
 
-  // Pre-fill form when navigated with a linked shift ID
-  useEffect(() => {
-    if (!linkedShiftId || viewMode !== 'create') return;
-    let cancelled = false;
-    const prefill = async () => {
+  // The linked shift's details, then its crew. Run when the report opens and
+  // by the crew section's Refresh and Retry while the details are missing:
+  // a report cannot be sent until they are in, and the crew alone does not
+  // bring them.
+  const loadLinkedShift = useCallback(
+    async (shiftId: string, isCancelled: () => boolean = () => false) => {
       try {
-        const shift = await schedulingService.getShift(linkedShiftId);
-        if (cancelled) return;
+        const shift = await schedulingService.getShift(shiftId);
+        if (isCancelled()) return;
         const shiftDate = shift.shift_date ?? getTodayLocalDate(tz);
         setLinkedShiftLabel(`${shiftReportLabel(shift)}${shiftDate}`);
         setShiftApparatusType(shift.apparatus_type ?? null);
         const hours = shiftHoursForOneMember(shift);
-        if (shiftLoadedFor.current === linkedShiftId) {
-          await loadCrewForShift(linkedShiftId);
+        if (shiftLoadedFor.current === shiftId) {
+          await loadCrewForShift(shiftId);
           return;
         }
-        const hoursTyped = hoursTypedFor.current === linkedShiftId;
+        const hoursTyped = hoursTypedFor.current === shiftId;
         setForm((prev) => ({
           ...prev,
-          shift_id: linkedShiftId,
+          shift_id: shiftId,
           shift_date: shiftDate,
           hours_on_shift: hours,
           calls_responded: shift.call_count || prev.calls_responded,
-          ...draftShiftValues(draftRestoredFor(linkedShiftId)),
+          ...draftShiftValues(draftRestoredFor(shiftId)),
           ...(hoursTyped ? { hours_on_shift: prev.hours_on_shift } : {}),
         }));
         // Marked here, with the shift's own date and hours in the form, not
-        // by the crew load: the crew section's Refresh loads only the crew.
-        shiftLoadedFor.current = linkedShiftId;
-        setDraftableShiftId(linkedShiftId);
-        await loadCrewForShift(linkedShiftId);
+        // by the crew load.
+        shiftLoadedFor.current = shiftId;
+        setDraftableShiftId(shiftId);
+        await loadCrewForShift(shiftId);
       } catch {
         // Shift may not exist — continue with defaults
       }
-    };
-    void prefill();
+    },
+    [tz, loadCrewForShift]
+  );
+
+  // Pre-fill form when navigated with a linked shift ID
+  useEffect(() => {
+    if (!linkedShiftId || viewMode !== 'create') return;
+    let cancelled = false;
+    void loadLinkedShift(linkedShiftId, () => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [linkedShiftId, viewMode, tz, loadCrewForShift]);
+  }, [linkedShiftId, viewMode, loadLinkedShift]);
+
+  const refreshCrew = (shiftId: string) => {
+    if (shiftLoadedFor.current !== shiftId && shiftId === linkedShiftId) void loadLinkedShift(shiftId);
+    else void loadCrewForShift(shiftId);
+  };
 
   // Only the newest load writes the list: a role reviewer arriving on the
   // queue starts on their own reports, and that first answer landing last
@@ -2211,7 +2224,7 @@ export const ShiftReportsTab: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        if (form.shift_id) void loadCrewForShift(form.shift_id);
+                        if (form.shift_id) refreshCrew(form.shift_id);
                       }}
                       className="text-sm font-medium text-violet-600 hover:underline dark:text-violet-400"
                     >
@@ -2224,7 +2237,7 @@ export const ShiftReportsTab: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        if (form.shift_id) void loadCrewForShift(form.shift_id);
+                        if (form.shift_id) refreshCrew(form.shift_id);
                       }}
                       className="text-sm font-medium text-violet-600 hover:underline dark:text-violet-400"
                     >

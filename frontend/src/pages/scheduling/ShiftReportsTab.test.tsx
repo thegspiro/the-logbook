@@ -698,8 +698,28 @@ describe('ShiftReportsTab — a report opened from a shift link', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Written by me' }));
     await userEvent.click(await screen.findByRole('button', { name: /New report/ }));
 
-    await waitFor(() => expect(mockGetShift).toHaveBeenCalledTimes(2));
+    // Refresh now asks for the shift as well; the return asks again.
+    await waitFor(() => expect(mockGetShift).toHaveBeenCalledTimes(3));
     await waitFor(() => expect(screen.getByLabelText('Shift Date')).toHaveValue('2026-10-03'));
+  });
+
+  // Refresh loaded only the crew, so a report whose shift failed to load
+  // could not be sent until it was reopened.
+  it("loads the shift's details too when the crew is refreshed, so the report can be sent", async () => {
+    mockGetShift.mockRejectedValueOnce(new Error('offline'));
+    mockBatchCreate.mockReset();
+    mockBatchCreate.mockResolvedValue({ created: 1, skipped: 0, report_ids: ['r1'] });
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    renderWithRouter(<ShiftReportsTab />);
+
+    await waitFor(() => expect(mockGetShift).toHaveBeenCalledTimes(1));
+    await userEvent.click(await screen.findByRole('button', { name: 'Refresh' }));
+    await screen.findByLabelText('Calls for Sam Ortiz');
+    await userEvent.click(screen.getByRole('button', { name: /Submit Report/ }));
+
+    expect(mockBatchCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ shift_id: 'sh1', shift_date: '2026-10-03', hours_on_shift: 12 })
+    );
   });
 
   // Before the shift loads its date and hours are placeholders and are left
