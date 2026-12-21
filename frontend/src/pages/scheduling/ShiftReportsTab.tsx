@@ -206,6 +206,16 @@ export const ShiftReportsTab: React.FC = () => {
   const restoredDraft = useRef<{ shiftId: string; draft: ShiftReportDraft | null } | null>(null);
   const draftRestoredFor = (shiftId: string) =>
     restoredDraft.current?.shiftId === shiftId ? restoredDraft.current.draft : null;
+  // The draft above is what the report opened with. Once a shift's values and
+  // crew are in the form, a later load of the same shift (leaving for another
+  // view and coming back through New report) keeps what is there now: laying
+  // the opening draft back over it undid every edit made since.
+  const shiftLoadedFor = useRef<string | null>(null);
+  // Also the shift a report may be submitted for. A restored draft names its
+  // crew and hours before the crew arrives, but the evaluations and call
+  // corrections sent are read from the loaded crew, so submitting earlier
+  // left them out and then deleted the draft that held them.
+  const crewLoadedFor = useRef<string | null>(null);
   const [shiftApparatusType, setShiftApparatusType] = useState<string | null>(null);
   const [form, setForm] = useState<Partial<ShiftCompletionReportCreate>>({
     shift_id: linkedShiftId,
@@ -425,6 +435,11 @@ export const ShiftReportsTab: React.FC = () => {
       rosterFor.current = shiftId;
       // Both callers put the shift's date and hours in the form first.
       setDraftableShiftId(shiftId);
+      // A second load of the same shift (a retry, or a return from another
+      // view) keeps the crew choices made since the report opened.
+      const reloading = shiftLoadedFor.current === shiftId;
+      shiftLoadedFor.current = shiftId;
+      crewLoadedFor.current = null;
       setEvaluationRoster(null);
       try {
         // The author is left off their own crew list: a report about yourself
@@ -435,23 +450,35 @@ export const ShiftReportsTab: React.FC = () => {
         // this one's, and the server would skip every member of it.
         if (rosterFor.current !== shiftId) return;
         setCrewMembers(crew);
-        // The draft's crew choices, for crew still on the shift; with none
-        // saved, every member without a report yet is selected. A draft
-        // saved before the author was left off the list can still name them.
-        const draft = draftRestoredFor(shiftId);
         const onShift = new Set(crew.map((m) => m.user_id));
         const forCrew = <T,>(saved: Record<string, T> | undefined): Record<string, T> =>
           Object.fromEntries(Object.entries(saved ?? {}).filter(([id]) => onShift.has(id)));
         const eligible = crew.filter((m) => !m.has_existing_report);
-        setSelectedCrewIds(
-          draft && draft.crewSelections.length > 0
-            ? new Set(draft.crewSelections.filter((id) => id !== userId && onShift.has(id)))
-            : new Set(eligible.map((m) => m.user_id))
-        );
-        setTraineeEvals(forCrew(draft?.traineeEvals) as Record<string, CrewMemberEvaluation>);
-        setCrewRemarks(forCrew(draft?.crewRemarks));
-        setMemberCalls(forCrew(draft?.memberCalls));
-        setExpandedTraineeId(null);
+        crewLoadedFor.current = shiftId;
+        if (reloading) {
+          setSelectedCrewIds((prev) =>
+            prev.size > 0
+              ? new Set(Array.from(prev).filter((id) => onShift.has(id)))
+              : new Set(eligible.map((m) => m.user_id))
+          );
+          setTraineeEvals((prev) => forCrew(prev));
+          setCrewRemarks((prev) => forCrew(prev));
+          setMemberCalls((prev) => forCrew(prev));
+        } else {
+          // The draft's crew choices, for crew still on the shift; with none
+          // saved, every member without a report yet is selected. A draft
+          // saved before the author was left off the list can still name them.
+          const draft = draftRestoredFor(shiftId);
+          setSelectedCrewIds(
+            draft && draft.crewSelections.length > 0
+              ? new Set(draft.crewSelections.filter((id) => id !== userId && onShift.has(id)))
+              : new Set(eligible.map((m) => m.user_id))
+          );
+          setTraineeEvals(forCrew(draft?.traineeEvals) as Record<string, CrewMemberEvaluation>);
+          setCrewRemarks(forCrew(draft?.crewRemarks));
+          setMemberCalls(forCrew(draft?.memberCalls));
+          setExpandedTraineeId(null);
+        }
       } catch {
         if (rosterFor.current !== shiftId) return;
         setCrewLoadError(true);
@@ -483,6 +510,10 @@ export const ShiftReportsTab: React.FC = () => {
         setLinkedShiftLabel(`${shiftReportLabel(shift)}${shiftDate}`);
         setShiftApparatusType(shift.apparatus_type ?? null);
         const hours = shiftHoursForOneMember(shift);
+        if (shiftLoadedFor.current === linkedShiftId) {
+          await loadCrewForShift(linkedShiftId);
+          return;
+        }
         setForm((prev) => ({
           ...prev,
           shift_id: linkedShiftId,
@@ -733,6 +764,8 @@ export const ShiftReportsTab: React.FC = () => {
     if (currentDraft.current) saveDraft({ ...currentDraft.current, savedAt: Date.now() });
     restoredDraft.current = null;
     setRestoredFor(null);
+    shiftLoadedFor.current = null;
+    crewLoadedFor.current = null;
     resetNewForm();
     setCrewMembers([]);
     setSelectedCrewIds(new Set());
@@ -784,6 +817,10 @@ export const ShiftReportsTab: React.FC = () => {
     }
     if (!form.hours_on_shift || form.hours_on_shift <= 0) {
       toast.error('Enter the hours on shift');
+      return;
+    }
+    if (crewLoadedFor.current !== form.shift_id) {
+      toast.error("The shift's crew has not loaded yet. Your draft is kept; send it once the crew list appears.");
       return;
     }
 
@@ -878,6 +915,8 @@ export const ShiftReportsTab: React.FC = () => {
         toast.success(result.skipped > 0 ? `${msg} (${result.skipped} skipped — already reported)` : msg);
         if (form.shift_id) deleteDraft(form.shift_id);
       }
+      shiftLoadedFor.current = null;
+      crewLoadedFor.current = null;
       resetNewForm();
       setCrewMembers([]);
       setSelectedCrewIds(new Set());

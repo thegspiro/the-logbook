@@ -621,6 +621,67 @@ describe('ShiftReportsTab — a report opened from a shift link', () => {
     expect(screen.getByLabelText('Shift Date')).toHaveValue('2026-10-03');
     expect(screen.getByLabelText(/Hours on Shift/)).toHaveValue(12);
   });
+
+  // A restored draft names its crew and hours, so it passed the submit
+  // checks before the crew had loaded; the payload's call corrections and
+  // evaluations come from the loaded crew, so they were left out, and the
+  // draft holding them was deleted.
+  it("refuses to submit a restored draft before the shift's crew has loaded", async () => {
+    localStorage.setItem(
+      'shift-report-draft-sh1',
+      JSON.stringify({
+        shiftId: 'sh1',
+        shiftLabel: '',
+        formData: { shift_id: 'sh1', shift_date: '2026-10-03', hours_on_shift: 12 },
+        crewSelections: ['u2'],
+        traineeEvals: {},
+        crewRemarks: {},
+        memberCalls: { u2: '7' },
+        savedAt: Date.now(),
+      })
+    );
+    mockGetShiftCrewStatus.mockReset();
+    mockGetShiftCrewStatus.mockRejectedValue(new Error('offline'));
+    mockBatchCreate.mockReset();
+    mockBatchCreate.mockResolvedValue({ created: 1, skipped: 0, report_ids: ['r1'] });
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    renderWithRouter(<ShiftReportsTab />);
+
+    await waitFor(() => expect(mockGetShiftCrewStatus).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Submit Report/ }));
+
+    expect(mockBatchCreate).not.toHaveBeenCalled();
+    const kept = JSON.parse(localStorage.getItem('shift-report-draft-sh1') ?? '{}') as {
+      memberCalls?: Record<string, string>;
+    };
+    expect(kept.memberCalls).toEqual({ u2: '7' });
+  });
+
+  // Leaving for Written by me and coming back through New report loads the
+  // crew again. That load put back the draft as it was when the report
+  // opened, over the corrections made since, and the autosave kept it.
+  it('keeps crew corrections made since the report opened when it comes back from another view', async () => {
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    renderWithRouter(<ShiftReportsTab />);
+
+    const calls = await screen.findByLabelText('Calls for Sam Ortiz');
+    await userEvent.clear(calls);
+    await userEvent.type(calls, '8');
+    await userEvent.clear(screen.getByLabelText(/Hours on Shift/));
+    await userEvent.type(screen.getByLabelText(/Hours on Shift/), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Written by me' }));
+    await userEvent.click(await screen.findByRole('button', { name: /New report/ }));
+
+    await waitFor(() => expect(mockGetShiftCrewStatus).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByLabelText('Calls for Sam Ortiz')).toHaveValue(8);
+    expect(screen.getByLabelText(/Hours on Shift/)).toHaveValue(10);
+  });
 });
 
 describe('ShiftReportsTab — skills observed on a trainee', () => {
