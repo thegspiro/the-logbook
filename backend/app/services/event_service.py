@@ -4515,8 +4515,9 @@ class EventService:
     @staticmethod
     def _may_admit(event: Event) -> bool:
         """An event members can still be confirmed for: not a draft, whose
-        notices would name an event they cannot see, and not yet ended."""
-        if event.is_draft:
+        notices would name an event they cannot see, not cancelled, and not
+        yet ended."""
+        if event.is_draft or event.is_cancelled:
             return False
         ends = EventService._as_utc(event.end_datetime)
         return ends is not None and ends > datetime.now(dt_timezone.utc)
@@ -4553,7 +4554,12 @@ class EventService:
         waiting = await self._waitlist_size(event_id, organization_id)
         admitted = 0
         for _ in range(waiting):
-            if not await self.promote_from_waitlist(event_id, organization_id):
+            # The change that opened the seats was already authorized, and it
+            # can have taken the caller out of a private meeting's audience
+            # (a handover, an audience edit): promote without their view.
+            if not await self.promote_from_waitlist(
+                event_id, organization_id, include_restricted=True
+            ):
                 break
             admitted += 1
         return admitted
@@ -4579,9 +4585,13 @@ class EventService:
         organization_id: UUID | str,
         *,
         passing_over: Collection[str] = (),
+        include_restricted: bool = False,
     ) -> Optional[EventRSVP]:
         """
         Promote the earliest waitlisted RSVP for an event to 'going'.
+
+        ``include_restricted`` is for an internal caller acting on a change
+        it already authorized; the officer's Promote keeps their view.
 
         Uses SELECT ... FOR UPDATE to prevent two concurrent promotions
         from both succeeding when only one capacity slot is available.
@@ -4594,10 +4604,16 @@ class EventService:
             .where(Event.id == str(event_id))
             .where(Event.organization_id == str(organization_id))
             .with_for_update()
-            .execution_options(populate_existing=True)
+            .execution_options(
+                populate_existing=True,
+                **({INCLUDE_RESTRICTED: True} if include_restricted else {}),
+            )
         )
         event = event_result.scalar_one_or_none()
         if not event:
+            return None
+        # Nobody is confirmed for a meeting that will not take place.
+        if event.is_cancelled:
             return None
         # No cap means no seat to wait for, so everyone waiting is admissible.
         # Returning here instead left members waitlisted for good on an event

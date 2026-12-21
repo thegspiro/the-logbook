@@ -3422,3 +3422,51 @@ class TestAudienceEditsMoveSeats:
             "recused": "waitlisted",
             "trustee": "going",
         }
+
+    async def _hand_over_as_the_organizer(self, db_session, department):
+        from app.models.user import User
+        from app.services.event_organizer_service import EventOrganizerService
+
+        actor = await db_session.get(User, department.people["organizer"])
+        with as_viewer(_caller(department.org_id, department.people["organizer"])):
+            await EventOrganizerService(db_session).transfer(
+                department.restricted_id,
+                actor,
+                department.people["guest"],
+                None,
+                "this",
+            )
+
+    async def test_a_handover_that_frees_a_seat_admits_the_next_in_line(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("organizer", RSVPStatus.GOING), ("trustee", RSVPStatus.WAITLISTED)],
+        )
+
+        await self._hand_over_as_the_organizer(db_session, department)
+
+        assert (await self._statuses(db_session, department))["trustee"] == "going"
+
+    async def test_a_cancelled_meeting_confirms_nobody(self, db_session, department):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("organizer", RSVPStatus.GOING), ("trustee", RSVPStatus.WAITLISTED)],
+        )
+        await db_session.execute(
+            text("UPDATE events SET is_cancelled = 1 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+
+        await self._hand_over_as_the_organizer(db_session, department)
+
+        assert (await self._statuses(db_session, department))["trustee"] == "waitlisted"
