@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-380 videos, 10 with a link.
+381 videos, 10 with a link.
 
 ## Generated so far
 
@@ -287,6 +287,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8gk-follow-up-answers-vertical.mp4`: Reading an Applicant's Follow-up Answers
 - [ ] `8gl-shift-history-import-vertical.mp4`: Importing Years of Past Shifts
 - [ ] `8gm-shift-evaluation-vertical.mp4`: Filling In a Shift Evaluation
+- [ ] `8gn-notification-rule-changes-vertical.mp4`: Changing or Deleting a Notification Rule
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1191,6 +1192,8 @@ YouTube link; an empty one is still to upload.
 - `8gm-shift-evaluation-vertical.mp4`: Filling In a Shift Evaluation
   - Placed in [02-training.md](../docs/training/02-training.md) › Shift Evaluations _(2026-10-31 / 11-01)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Shift Evaluations: credit and the frozen requirement list
+- `8gn-notification-rule-changes-vertical.mp4`: Changing or Deleting a Notification Rule
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Changing or deleting a rule _(2026-10-25)_
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month
