@@ -109,6 +109,9 @@ Select the **pin** at the right of a row to pin that item. It moves to a
 
 ### Grouping the list
 
+<!-- video: 8ha-group-the-list-vertical.mp4 -->
+<!-- /video -->
+
 **Group by**, beside the filters, sorts the list into groups by **Category**,
 **Item type**, **Color**, **Size**, **Condition**, **Style**, **Location** or
 **Vendor**. Each group has a heading you can collapse.

@@ -735,6 +735,9 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
 
 ### Saved Ballot Templates
 
+<!-- video: 8gz-ballot-templates-vertical.mp4 -->
+<!-- /video -->
+
 A secretary who runs the same officer slate every year saves the ballot as a
 **named, reusable template** and applies it to next year's election instead of
 rebuilding it item by item.

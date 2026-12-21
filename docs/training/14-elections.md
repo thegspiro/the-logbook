@@ -439,6 +439,9 @@ is its own race: the preview lists it after the items, as the ballot does.
 
 ## Saved Ballot Templates
 
+<!-- video: 8gz-ballot-templates-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage elections.
 
 If your department runs the same officer slate every year, save this year's
