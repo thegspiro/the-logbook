@@ -154,6 +154,26 @@ needs a maintainer's direct merge;** not re-notifying the user this tend
 either, since the blocker remains unchanged and was already surfaced at
 ~17:42.
 
+**Watchdog tend (2026-12-21, ~21:42 UTC):** Unchanged since the ~19:42 tend
+above, re-verified fresh rather than trusted: head still `44f9b368`
+(the ~19:42 note's own prior commit — a docs-only push, so the reviewed
+code is unchanged since `4b6668c3bf`), `mergeable: true`,
+`mergeable_state: clean`, `auto_merge: null`, zero unresolved review
+threads (`gh api .../pulls/5500/ccr/review_threads` → `[]`), all check
+runs on the head `success` or `skipped` (`CI Success` itself `success`),
+only one open `claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5500 alone — the rotation has not forked), zero PR review
+comments, zero new issue-comment activity since the ~19:47 bot pass. Did
+not re-attempt auto-merge this tend: it was already denied by the
+auto-mode permission classifier across five prior checks above, for the
+same unchanged PR state, and retrying an identical call against unchanged
+state is the "retry in a loop" the skill says not to do. No conflicts, no
+CI failure, no new review activity — nothing for this iteration to fix.
+**Still needs a maintainer's direct merge;** not re-notifying the user
+this tend either, since the blocker remains unchanged and was already
+surfaced at ~17:42.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 11, Inventory,
 pass 22, PR #5496, merged), preserved for history</summary>
