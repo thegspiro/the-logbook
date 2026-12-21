@@ -78,8 +78,20 @@ const DETAILS_FORM = 'c2a9e4f1-6b3d-4a8c-9e7f-5d1b3c2a0e6f';
 const GEAR_FORM = 'a7d3f9b2-5e1c-4b6a-8f4d-2c9e7a1b3d5f';
 /** An invented link token; the decoy origin means the link opens nothing. */
 const TOKEN = 'Xq7vN2pLr9KfT4wZbH3mYc8sDe6Ja1Uo';
-const NOW = zoned(zoneDay(0), 10, 0);
-const at = (daysAgo: number, hour = 10, minute = 0) => zoned(zoneDay(-daysAgo), hour, minute).toISOString();
+/** The department's day being filmed, read once when the test starts so the
+ * browser's clock, the mocked rows and notices.py all name the same day even
+ * when a run crosses midnight in ZONE. */
+let filmDay: Date | null = null;
+const today = (): Date => {
+  if (!filmDay) throw new Error('8go: the capture day is read before the test starts');
+  return filmDay;
+};
+const daysFrom = (day: Date, offset: number): Date => {
+  const d = new Date(day);
+  d.setUTCDate(d.getUTCDate() + offset);
+  return d;
+};
+const at = (daysAgo: number, hour = 10, minute = 0) => zoned(daysFrom(today(), -daysAgo), hour, minute).toISOString();
 const REMINDER_TYPE = 'application_follow_up_reminder';
 const NOTICE_TYPE = 'application_follow_up_submitted';
 
@@ -140,7 +152,7 @@ const pipeline = {
 };
 
 /** Submitted the details form sixteen days ago, which moved her onto Gear Sizing. */
-const SUBMITTED = at(16, 19, 40);
+const submitted = () => at(16, 19, 40);
 
 const listItem = () => ({
   id: ROSA,
@@ -157,7 +169,7 @@ const listItem = () => ({
   desired_membership_type: 'probationary',
   created_at: at(30),
   updated_at: at(0, 9, 4),
-  stage_entered_at: SUBMITTED,
+  stage_entered_at: submitted(),
   days_in_stage: 16,
   days_in_pipeline: 30,
   days_since_activity: 0,
@@ -186,13 +198,13 @@ const detail = () => ({
     step_id: s.id,
     step: s,
     status: s.sort_order < CURRENT.sort_order ? 'completed' : s.id === CURRENT.id ? 'in_progress' : 'pending',
-    completed_at: s.sort_order < CURRENT.sort_order ? (s.id === 'step-details' ? SUBMITTED : at(28)) : null,
+    completed_at: s.sort_order < CURRENT.sort_order ? (s.id === 'step-details' ? submitted() : at(28)) : null,
     completed_by: null,
     notes: null,
     action_result: null,
     // A stage's progress row is made as the applicant enters it; the drawer
     // reads "Entered" from the current one.
-    created_at: s.id === CURRENT.id ? SUBMITTED : at(30),
+    created_at: s.id === CURRENT.id ? submitted() : at(30),
     updated_at: at(0, 9, 4),
   })),
 });
@@ -236,7 +248,7 @@ function backend(): Backend {
     origin: SHOWN_ORIGIN,
     org_name: PROFILE.name,
     zone: ZONE,
-    today: dayKey(zoneDay(0)),
+    today: dayKey(today()),
     token: TOKEN,
     ids: {
       pipeline: PIPELINE,
@@ -325,7 +337,7 @@ async function mock(page: Page, data: Backend) {
       first_sent_at: at(23, 14, 12),
       last_sent_at: at(23, 14, 12),
       draft_saved_at: null,
-      submitted_at: SUBMITTED,
+      submitted_at: submitted(),
       submission_id: '0d4f7a2c-9b1e-4c3a-8e6d-7f2b5a1c9e3d',
       reminder_count: 0,
       last_reminder_at: null,
@@ -463,6 +475,7 @@ test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });
 
 test('capture 8go-applicant-reminders', async ({ page }) => {
   test.setTimeout(300_000);
+  filmDay = zoneDay(0);
   page.setDefaultTimeout(15_000);
   if (process.env.VIDEO_DEBUG) {
     page.on('request', (r) => {
@@ -539,7 +552,7 @@ test('capture 8go-applicant-reminders', async ({ page }) => {
   expect(notice0.text_body).not.toMatch(/555|Mobile|mobile/);
 
   await prepare(page);
-  await page.clock.setFixedTime(NOW);
+  await page.clock.setFixedTime(zoned(today(), 10, 0));
   await signIn(page, { permissions: PERMISSIONS });
   const { reminderRow, noticeRow, reminder, notice } = await mock(page, data);
   expect(reminderRow.always_sent).toBe(false);
