@@ -1071,7 +1071,8 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   line's owner position (resolved at the moment they act, so an owner change
   while pending is honoured) approves or denies it from **Approvals**, never the
   requester, even one who has since come to hold that position. A user who may
-  override approvals (`approvals.admin` and `finance.approve`) can act with a
+  override approvals (`finance.configure_approvals` and `finance.approve`,
+  `may_override`) sees every pending cover and can act with a
   reason; a missing reason is a 400 whose `detail` is
   `{"error_type": "cover_reason_required", "message": …}`, so the page asks
   for a reason only then and shows any other 400 (a closed year, a grant line
@@ -1080,7 +1081,19 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   `manual_approve` refuses while a cover approval is pending. The Approvals
   route now opens on `finance.approve` **or** `finance.request`, because a
   line's owner may hold only the request permission; the page shows each user
-  only the rows they may act on, and an empty state when there are none. Each
+  only the rows they may act on, and an empty state when there are none. The
+  **Approvals** menu item is offered to a `finance.request`-only member only
+  when their position owns a budget line (`useOwnsBudgets`); a
+  `finance.request`-only viewer gets the **Cover approvals** section alone, and
+  the step list is fetched only for `finance.approve`. Approving re-runs
+  submit's checks (year open, charges still open, no overdue advance for an
+  advance, the reimbursement stage a check pays); a refusal leaves the cover
+  pending. Purchase and check request detail routes also take
+  `finance.approve`, so an approvals administrator sent from a cover can open
+  the request. While a cover is pending the request is left out of
+  `GET /finance/approvals/unrouted`, and `ManualApprovalPanel` shows _"This
+  request is waiting for the owner of (line) to approve covering what its
+  grant line cannot pay. It can be approved once they have."_ with Deny only. Each
   pending cover shows the request's title, number, requester and its own
   amount (never the split, which would tell the owner what the grant has
   left), and the owner counts as one of the document's approvers
@@ -2098,7 +2111,7 @@ rather than refusing the first.
 Pages:
 
 - **ApprovalChainsSettingsPage** — `/finance/settings/approval-chains` — create and delete chains; edit a chain's name, description and active flag; add, edit, delete and reorder (move up/down) its steps. Protected: `finance.configure_approvals`. As built, the step form offers what the backend reads: step type, approver type and value (positions, permissions and members from their lists when the viewer can load them), auto-approve threshold, and self-approval for Email approvers only. It does not offer `notification_emails`, `email_template_id` or `required`, because nothing reads them yet (CLAUDE.md pitfall #19); a notification step is marked SENT without sending email. Only a step's named approver can act on it (see **Who may act on a step**), and a step's approver is checked when it is saved; a refused value shows the API's "Approver value …" message. The page also loads `GET /finance/approval-chains/approver-coverage` (and re-loads it after every chain or step change): a step nobody can act on carries a warning chip — "No position chosen" (or member / permission / email), "That position / member / permission no longer exists", "No active member can act on this step", "Not a valid email address" — with "N requests waiting" when any are, its chain's header says how many of its steps need an approver, and a page banner counts them all. The step form's help text says only the named approver (or, with None, any `finance.approve` holder) can act, that an approvals admin can override with a reason, and that the Email type also sends a link. A step or chain that any request has been routed through cannot be deleted: its `approval_step_records` (each request's record of who approved or denied the step) cascade with it, so `delete_chain_step` / `delete_approval_chain` refuse with a 400 telling the admin to edit the step or turn the chain off (clear **Active**) instead; the page's confirmations say so and the refusal is shown as a toast. Chain update/delete and step add/update/delete are audited as `finance.approval_chain_updated` / `_deleted` and `finance.approval_chain_step_added` / `_updated` / `_deleted`
-- **ApprovalsPage** — `/finance/approvals` — "Requests waiting on you.": the requests waiting on an approval step the viewer is the named approver of, with a **Waiting on** column (`assigneeLabel`) and Approve (optional notes) / Deny (reason required) for that step. Protected: `finance.approve`. Linked from the dashboard's Pending Approvals KPI and an Approvals quick link, both shown only to `finance.approve` holders. An approvals admin also sees the steps assigned to others (`requiresOverride`), badged "Not assigned to you" with secondary-styled "Approve as admin" / "Deny as admin" actions whose dialog requires an override reason (up to 2000 characters, recorded in the audit log); the header tells them so. Empty state: "Nothing is waiting on you." The page reads `canAct` / `requiresOverride` and does not re-derive the matching rule
+- **ApprovalsPage** — `/finance/approvals` — "Requests waiting on you.": the requests waiting on an approval step the viewer is the named approver of, with a **Waiting on** column (`assigneeLabel`) and Approve (optional notes) / Deny (reason required) for that step. Protected: `finance.approve` or `finance.request` (since 2026-12-20, for a cover line's owner; the step lists load only for `finance.approve`, and above them `CoverApprovalsSection` lists the covers waiting on the viewer, see [Covering a grant overrun](#covering-a-grant-overrun-2026-12-20)). Linked from the dashboard's Pending Approvals KPI and an Approvals quick link, both shown only to `finance.approve` holders. An approvals admin also sees the steps assigned to others (`requiresOverride`), badged "Not assigned to you" with secondary-styled "Approve as admin" / "Deny as admin" actions whose dialog requires an override reason (up to 2000 characters, recorded in the audit log); the header tells them so. Empty state: "Nothing is waiting on you." The page reads `canAct` / `requiresOverride` and does not re-derive the matching rule
 
 Components:
 

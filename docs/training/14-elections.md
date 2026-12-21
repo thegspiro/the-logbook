@@ -393,6 +393,20 @@ ticked, so you can untick it. Before, the ballot printed the rule (say 67%)
 and the count ignored it. Approve / Deny items are never ranked and keep
 their own rule.
 
+**Nor can it inherit one** _(2026-12-20)_. A ranked race that sets no rule
+takes the election's, and instant runoff ignores that too. So an election
+whose winning rule is two-thirds, a supermajority or a threshold cannot hold
+a ranked race: saving one is refused with "A ranked-choice race is decided by
+instant runoff, which elects the candidate holding a majority of the ballots
+still counted, so the election's victory condition must be Most votes or
+Majority. Choose one of those, or give the ranked race another voting
+method." This most often comes up when a ranked ballot template is applied to
+such a draft (see [Applying one](#applying-one)). Choosing **Ranked Choice
+Voting** under **How is the Winner Determined?** always sets **Majority**, so
+an election set up that way is never refused. Approve / Deny items on the
+ballot keep their own rule. The same check applies to **Election Settings →
+Defaults**.
+
 Changing an Approve / Deny item that has its own rule to **Candidate
 Selection** on a ranked-choice ballot asks first: **Remove this item's
 victory condition?** "A ranked candidate race is decided by instant runoff,
@@ -503,13 +517,22 @@ After applying the template:
 
 ![The same draft's Overview after the template: the details card now reading Voting Method — Ranked choice](./images/19-45-voting-method-after.png)
 
-The risk is in what does _not_ change. This draft was created as
-**Supermajority Required (2/3)** (since 2026-12-15, **Supermajority Required
-(set percentage)**). Applying the template overwrote the method
-but left the winning rule alone. So a bylaw amendment that must carry
-two-thirds is now decided by ranked choice, with its 67% rule still recorded
-underneath. **Positions** still shows the draft's old value, and write-ins
-went off because the officer template had them off.
+The risk is in what does _not_ change. Applying the template overwrites the
+method but leaves the winning rule alone. **Positions** still shows the
+draft's old value, and write-ins went off because the officer template had
+them off.
+
+_(2026-12-20)_ A ranked template can no longer land on a draft whose winning
+rule is two-thirds, a supermajority percentage or a threshold. Instant runoff
+ignores such a bar, so the draft's bylaw amendment would have been decided by
+ranked choice with its 67% rule still recorded underneath and never applied.
+Applying the template is now refused with: "A ranked-choice race is decided
+by instant runoff, which elects the candidate holding a majority of the
+ballots still counted, so the election's victory condition must be Most votes
+or Majority. Choose one of those, or give the ranked race another voting
+method." The ballot is left as it was. Applying a ranked template to a draft
+set to **Most Votes Wins** or **Majority Required** still goes through, and
+the warning above still applies.
 
 **Treat a saved ballot as a starting point for a new election**, not a change
 to one you have already set up.
@@ -777,7 +800,7 @@ Each attendance rule is **Attended a number of recent meetings** or
 **Attended a percentage of meetings**, with the same settings as in
 [Meeting attendance](#meeting-attendance) below, and can be limited to
 certain meeting types. A rule added with **Add attendance rule** starts with
-**Business meeting** ticked _(2026-12-19)_, so board, trustee and committee
+**Business meeting** ticked _(2026-12-20)_, so board, trustee and committee
 meetings most members are never invited to do not lower their figure. Tick
 more types to count them too, or untick all of them to count every meeting.
 
@@ -794,7 +817,7 @@ more types to count them too, or untick all of them to count every meeting.
   has no waiting period or attendance to meet.
 - **Counted from** starts at **Joining the department** when you add a waiting
   period.
-- **The election's own Eligibility section** _(2026-12-19)_ lists the same rows,
+- **The election's own Eligibility section** _(2026-12-20)_ lists the same rows,
   in the same order and with your tiers' names, as Election Settings. Before
   that it listed only the types the election's rules already named, so a tier
   added later had no row there and the "Not set yet" note never appeared.
@@ -829,7 +852,7 @@ this election.
   voting settings appear as that tier's row. A department that never opens
   the screen keeps the voters it had.
 - **A tier's old attendance percentage counts business meetings only**
-  _(2026-12-19)_. The row made from it has **Business meeting** ticked, so
+  _(2026-12-20)_. The row made from it has **Business meeting** ticked, so
   board, trustee and committee meetings no longer lower a member's
   percentage. Before, it counted every meeting, and a member who attended the
   one business meeting held could read 33% and be refused a ballot.
@@ -851,7 +874,7 @@ To change them, edit them under **Rules every voter must meet** and select
 **Save voter rules**, as above.
 
 **A membership tier's own attendance rule counts business meetings only**
-_(2026-12-19)_. On these elections a tier that requires a meeting attendance
+_(2026-12-20)_. On these elections a tier that requires a meeting attendance
 percentage to vote judges it over business meetings, and a member who falls
 short is told "Your business meeting attendance is …". Before, every meeting recorded in the Meetings module
 counted, board and committee meetings included.
@@ -868,7 +891,7 @@ Choose a **Requirement**:
 
 - **Meetings that count:** tick the meeting types to count. With none ticked,
   every meeting counts. Choosing a requirement other than **No attendance
-  requirement** starts with **Business meeting** ticked _(2026-12-19)_;
+  requirement** starts with **Business meeting** ticked _(2026-12-20)_;
   switching between the two kinds of requirement keeps the types you chose.
 - Only meetings since the member's current period of membership began count.
   Waived meetings and meetings during a leave of absence are left out.
@@ -1035,6 +1058,14 @@ The package contains:
 > **Important — keep the full version to leadership.** The reasons show
 > individual members' tiers and attendance shortfalls. The member version
 > exists so those details are not sent to everyone.
+
+_(2026-12-18)_ **Long lists run on.** A long voter list now starts on the
+page under the voter figures instead of jumping whole to the next page and
+leaving a near-empty page behind. Each later page it reaches begins with
+**Voter Eligibility (continued)**; a long ballot preview carries **Ballot
+Preview (continued)**. A very long agenda, description or candidate
+statement breaks across pages. Before, text longer than a page could stop the
+package from being made.
 
 ### Sending it
 
@@ -2181,6 +2212,12 @@ loose can be traced to the copy it came from. The printable blank ballot has
 no number on purpose: a serial on a voting paper, tied to who printed it, is
 not something a ballot should carry.
 
+_(2026-12-18)_ A section that runs onto another page names itself at the top
+of that page, marked **(continued)**, for example **Results — Fire Chief (continued)**
+or **Paper-Ballot Batches (continued)**, so a loose page still says which table it is part of. The
+pre-meeting package does the same, including for its **Ballot Preview** and
+**Voter Eligibility** lists.
+
 File the signed copy with the meeting minutes. Together with the forensics
 report, it is your full defence if the result is disputed.
 
@@ -2633,7 +2670,9 @@ differently.
   winners**, a tied Approve or Deny item once marked both answers winners and
   read **Motion passed**. See [Tie Handling](#tie-handling).
 - **A ranked-choice race cannot carry its own winning rule** _(2026-12-16)_,
-  and a paper stack for an approval or multi-seat race decided by a share of
+  nor inherit a two-thirds, supermajority or threshold rule from the
+  election _(2026-12-20)_: applying a ranked template to such a draft is
+  refused instead of leaving a bar the count ignores. And a paper stack for an approval or multi-seat race decided by a share of
   ballots needs **Physical ballots in this stack**.
 - **A membership vote follows its pipeline stage's rule** _(2026-12-16)_. The
   item added from an applicant's package now carries the **Victory Condition**

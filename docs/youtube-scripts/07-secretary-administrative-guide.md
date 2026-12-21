@@ -336,13 +336,18 @@ beside the title, then open the **Attendance** tab and show a row's menu.]**
 
 **[SCREEN: Show the Members Admin Hub with the roster overview]**
 
-**[SCREEN: The Members page (headed "Members" since #5424). Open the "Filter by status"
-dropdown: All Statuses, Active, Inactive, On Leave, Retired, Archived]**
+**[SCREEN: The Members page (headed "Members" since #5424), opened as an officer
+who manages members: it opens on All Current, and the tiles read Total Members,
+Active, Inactive, On Leave and Former. Open the "Filter by status" dropdown: All
+Current, All Statuses, Active, Inactive, On Leave, Dropped, Retired, Archived]**
 
-> "The roster itself is the **Members** page, with status indicators. Filter
-> by status — Active, Inactive, On Leave, Retired, and, for officers,
-> Archived — and search by name, membership number or email. For email, type
-> the complete address; part of one no longer matches."
+> "The roster itself is the **Members** page, with status indicators. It
+> opens on **All Current** — everyone still in the department — and **Total
+> Members** counts only them. Dropped, retired and archived members are under
+> their own filters, and the **Former** tile counts the dropped and retired.
+> Only officers who manage members see those. Search by name, membership
+> number or email. For email, type the complete address; part of one no
+> longer matches. Your filters stay as you left them until midnight."
 
 > "The hub itself is three area cards — **Roster**, **Add & Import** and
 > **Settings** — with a strip of pages under whichever is open."
@@ -352,6 +357,12 @@ type — Active, Probationary, Retired, Honorary" and searched "by position".
 The filter is by status, and search covers name, membership number and (for
 officers) email. Wrong before this window; found, not caused, by it. The Admin
 Hub's **Member Management** tab is roles, not the roster. Re-record this cue.]**
+
+**[PRODUCTION NOTE — 2026-12-21. Since #5492 the officer's roster opens on
+**All Current**, the status filter adds **All Current** and **Dropped**, and the
+**Retired** tile is replaced by **Former** (officers only). The take that lists
+"All Statuses, Active, Inactive, On Leave, Retired, Archived" is out of date.
+Re-record this cue.]**
 
 ### ADDING A NEW MEMBER (10:00 – 10:30)
 

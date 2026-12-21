@@ -3362,8 +3362,9 @@ the same rules, so their figures agree:
 
 **Who can do this:** officers who hold "Manage compliance records", or who can
 change the department's settings and also hold "Manage training records". The
-settings permission alone saves profiles but cannot open the page to reach
-them.
+settings permission alone opens the page, but the page cannot load its
+settings without one of the other two, so it shows an error instead of the
+profiles.
 
 A compliance profile can be limited to the members who hold a particular
 position, not only to membership types. Use it when two groups share a class
