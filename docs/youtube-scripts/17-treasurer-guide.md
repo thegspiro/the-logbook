@@ -32,7 +32,7 @@
 
 | Episode | Title                                              | Length |
 | ------- | -------------------------------------------------- | ------ |
-| 1       | Treasurer: Your Job in Finance                     | 1:50   |
+| 1       | Treasurer: Your Job in Finance                     | 1:55   |
 | 2       | Treasurer: Set Up the Fiscal Year                  | 2:00   |
 | 3       | Treasurer: Plan and Adopt Next Year's Budget       | 2:05   |
 | 4       | Treasurer: Decide Who Approves What                | 1:55   |
@@ -41,15 +41,15 @@
 | 7       | Treasurer: Pay Members Back                        | 2:15   |
 | 8       | Treasurer: Change the Budget Mid-Year              | 1:40   |
 | 9       | Treasurer: Collect Dues Without the Spreadsheet    | 2:10   |
-| 10      | Treasurer: Grants and Restricted Money             | 1:45   |
+| 10      | Treasurer: Grants and Restricted Money             | 1:40   |
 | 11      | Treasurer: The Reports Your Board Will Ask For     | 1:40   |
-| 12      | Treasurer: Send It All to QuickBooks               | 1:35   |
-| 13      | Treasurer: Close the Year                          | 1:40   |
-| 14      | Treasurer: Your Weekly, Monthly and Yearly Routine | 1:30   |
+| 12      | Treasurer: Send It All to QuickBooks               | 1:50   |
+| 13      | Treasurer: Close the Year                          | 1:45   |
+| 14      | Treasurer: Your Weekly, Monthly and Yearly Routine | 1:35   |
 
 ---
 
-## EPISODE 1: Treasurer: Your Job in Finance (0:00 – 1:50)
+## EPISODE 1: Treasurer: Your Job in Finance (0:00 – 1:55)
 
 ### HOOK (0:00 – 0:20)
 
@@ -57,11 +57,11 @@
 
 > "You're the treasurer. Maybe you ran for it, maybe you missed the meeting where they voted. Either way, the department's money is now your job. Here's where all of it lives in The Logbook, and which parts are yours."
 
-### THE DASHBOARD (0:20 – 1:00)
+### THE DASHBOARD (0:20 – 1:05)
 
 **[SCREEN: Finance → Dashboard. Highlight the four tiles, left to right.]**
 
-> "Open Finance and you land on the dashboard. Four numbers run across the top: what's budgeted, what's been spent, how many approvals are pending, and how dues collection is going. They all describe the fiscal year that's active right now."
+> "Open Finance and you land on the dashboard. Four numbers run across the top: what's budgeted, what's been spent, how many approvals are pending, and how dues collection is going. The two budget numbers are for the fiscal year that's active right now. Approvals and dues count everything on the books, older years included."
 
 **[SCREEN: Scroll to Budget Health. Highlight one bar's three parts.]**
 
@@ -69,13 +69,13 @@
 
 **[CALLOUT: "Encumbered = approved, not paid yet"]**
 
-### FINDING THE REST (1:00 – 1:20)
+### FINDING THE REST (1:05 – 1:25)
 
 **[SCREEN: The Finance menu open. Then the dashboard's Quick Links.]**
 
 > "The Finance menu holds the everyday work: purchase requests, expense reports, check requests, reimbursements and approvals. The setup screens and the paperwork are down here, in Quick Links on the dashboard. That's budgets, dues, reports, approval chains, settings and the QuickBooks export."
 
-### NOBODY PAYS THEMSELVES (1:20 – 1:50)
+### NOBODY PAYS THEMSELVES (1:25 – 1:55)
 
 **[SCREEN: The Treasurer's own expense report, open, with no approve button. Then the same report seen by another officer, with one.]**
 
@@ -256,7 +256,7 @@ Person" in Script 4 covers the second approver from the chief's side.]**
 
 > "Sooner or later someone will ask, where's my request? Look at Waiting on. It names who has it."
 
-> "Here's the part to know. A step that belongs to a position, or to a member, doesn't send that person an email. It waits on their Approvals page. So if something's been sitting, a quick text to the captain usually fixes it. A step that goes to an email address is different. That person gets a link that works for seven days, and you can send a fresh one with Re-send link."
+> "When a request reaches somebody's step, The Logbook emails them once, unless they've turned those emails off. It also sits on their Approvals page. But email gets buried, so if something's been waiting, a quick text to the captain usually fixes it. A step set to an email address works differently. That person gets a link that's good for seven days, and you can send a fresh one with Re-send link."
 
 **[CALLOUT: "Stuck? Look at Waiting on, then text them"]**
 
@@ -454,7 +454,7 @@ department has connected it.]**
 
 ---
 
-## EPISODE 10: Treasurer: Grants and Restricted Money (0:00 – 1:45)
+## EPISODE 10: Treasurer: Grants and Restricted Money (0:00 – 1:40)
 
 ### SOMEBODY ELSE'S RULES (0:00 – 0:20)
 
@@ -482,7 +482,7 @@ department has connected it.]**
 
 > "If the department's going to make up the rest, choose a line under Cover the difference from. Whoever owns that line has to agree before the request moves on."
 
-### RESTRICTED DONATIONS (1:20 – 1:45)
+### RESTRICTED DONATIONS (1:20 – 1:40)
 
 **[SCREEN: A campaign with Restricted fund ticked. Then Reports → Restricted funds.]**
 
@@ -533,7 +533,7 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 ---
 
-## EPISODE 12: Treasurer: Send It All to QuickBooks (0:00 – 1:35)
+## EPISODE 12: Treasurer: Send It All to QuickBooks (0:00 – 1:50)
 
 ### WHY (0:00 – 0:15)
 
@@ -541,7 +541,7 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 > "If your accountant lives in QuickBooks, you don't have to type everything twice. Set this up once, and after that it's a few minutes a month."
 
-### MATCH YOUR ACCOUNTS (0:15 – 0:55)
+### MATCH YOUR ACCOUNTS (0:15 – 1:10)
 
 **[SCREEN: Upload chart of accounts. Then the Budget categories table, a row marked No account. Add mapping: QuickBooks account, Paid from account.]**
 
@@ -549,19 +549,21 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 > "Then go down the budget categories. Each one needs two answers: which QuickBooks account it goes to, and which account it's paid from. When a row says Ready, it's done. A subcategory uses its parent's answer unless you give it one of its own."
 
-**[SCREEN: Dues defaults: Default income account and Default deposited to.]**
+**[SCREEN: Dues defaults: Default income account and Default deposited to. Then the Cash advances section, and Grant accounts.]**
 
 > "Do the same for dues. Until those accounts are filled in, dues payments aren't exported."
 
+> "If you give out cash advances, or pay for things from a grant, fill in Cash advances and Grant accounts too. Don't skip this one. If a payment in the file is missing an account, the whole export is refused until you fix it."
+
 **[CALLOUT: "Not sure which account? Ask your accountant once."]**
 
-### RUN THE EXPORT (0:55 – 1:20)
+### RUN THE EXPORT (1:10 – 1:35)
 
 **[SCREEN: Run an export. Last month is already filled in. Download QuickBooks file.]**
 
 > "Now run it. Last month is already filled in. Choose Download QuickBooks file. Every payment goes out one time. If you run it again tomorrow, yesterday's payments won't be in it. And if you voided a check that was already sent, the next file carries the entry that reverses it."
 
-### IMPORT AND CHECK (1:20 – 1:35)
+### IMPORT AND CHECK (1:35 – 1:50)
 
 **[SCREEN: The export history row. Tap Mark as imported.]**
 
@@ -579,7 +581,7 @@ whole export today and is due to be renamed, so do not film it.]**
 
 ---
 
-## EPISODE 13: Treasurer: Close the Year (0:00 – 1:40)
+## EPISODE 13: Treasurer: Close the Year (0:00 – 1:45)
 
 ### NOT ON THE LAST NIGHT (0:00 – 0:15)
 
@@ -603,19 +605,19 @@ whole export today and is due to be renamed, so do not film it.]**
 
 **[CALLOUT: "Pay or cancel approved reimbursements before you lock"]**
 
-### RECONCILE, THEN LOCK (1:10 – 1:40)
+### RECONCILE, THEN LOCK (1:10 – 1:45)
 
 **[SCREEN: Payments register for the whole year. Back to the Lock dialog. Type the Reconciliation notes. Lock the year.]**
 
 > "Check the payments register against your last bank statement. Run your last QuickBooks export. Print your final reports. Then write down what you checked in the reconciliation notes, and choose Lock the year."
 
-> "Locking is permanent. You can reopen a year while it's closing. You can't reopen one that's locked. That's the point. Those are the numbers now, for you, for the auditor, and for whoever has this job after you."
+> "Locking is permanent. You can reopen a year while it's closing, as long as the next one hasn't started. You can't reopen one that's locked. That's the point. Those are the numbers now, for you, for the auditor, and for whoever has this job after you."
 
 **[CALLOUT: "Closing can be undone. Locked can't."]**
 
 ---
 
-## EPISODE 14: Treasurer: Your Weekly, Monthly and Yearly Routine (0:00 – 1:30)
+## EPISODE 14: Treasurer: Your Weekly, Monthly and Yearly Routine (0:00 – 1:35)
 
 ### EVERY WEEK (0:00 – 0:20)
 
@@ -637,7 +639,7 @@ whole export today and is due to be renamed, so do not film it.]**
 
 **[CALLOUT: "Monthly: reconcile, chase, export, report"]**
 
-### EVERY YEAR (0:50 – 1:10)
+### EVERY YEAR (0:50 – 1:15)
 
 **[SCREEN: Finance Settings, the current year and next year's draft side by side in the list.]**
 
@@ -645,7 +647,7 @@ whole export today and is due to be renamed, so do not film it.]**
 
 **[CALLOUT: "Yearly: plan, adopt, start, close"]**
 
-### HANDING IT OVER (1:10 – 1:30)
+### HANDING IT OVER (1:15 – 1:35)
 
 **[SCREEN: The Amendment log, then the Payments register, then the dashboard.]**
 
@@ -656,8 +658,9 @@ whole export today and is due to be renamed, so do not film it.]**
 **[SCREEN: End card: TheLogbook.us/help]**
 
 **[PRODUCTION NOTE — 2026-12-21. The weekly, monthly and four-month timings are
-advice for a volunteer department, not something the application enforces or reminds
-anybody about.]**
+advice for a volunteer department, not something the application enforces. It does
+email finance managers when a year has ended and needs its close begun, and when an
+adopted year can be started.]**
 
 ---
 
