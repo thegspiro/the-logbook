@@ -323,7 +323,9 @@ class EventAudienceService:
             if found.first() is not None:
                 raise ValueError(ORPHANING_REFUSAL)
 
-    async def member_ids(self, event: Event) -> Optional[set[str]]:
+    async def member_ids(
+        self, event: Event, *, locking: bool = False
+    ) -> Optional[set[str]]:
         """The members a restricted ``event`` is for, or None when it is not
         restricted.
 
@@ -334,18 +336,21 @@ class EventAudienceService:
         ``audience_clause``: the organizer and alternate always, holders of
         the event's positions and added members unless removed. Event
         managers see the event but are not its audience.
+
+        ``locking`` reads the lists as they stand now rather than as the
+        transaction's first snapshot saw them (pitfall #27), for a decision
+        taken under the event's row lock.
         """
         if not event.is_restricted:
             return None
-        rows = (
-            await self.db.execute(
-                select(
-                    EventAudienceEntry.kind,
-                    EventAudienceEntry.position_id,
-                    EventAudienceEntry.user_id,
-                ).where(EventAudienceEntry.event_id == str(event.id))
-            )
-        ).all()
+        entries_query = select(
+            EventAudienceEntry.kind,
+            EventAudienceEntry.position_id,
+            EventAudienceEntry.user_id,
+        ).where(EventAudienceEntry.event_id == str(event.id))
+        if locking:
+            entries_query = entries_query.with_for_update(read=True)
+        rows = (await self.db.execute(entries_query)).all()
         position_ids = {
             str(r.position_id)
             for r in rows
@@ -363,13 +368,16 @@ class EventAudienceService:
         }
         holders: set[str] = set()
         if position_ids:
+            holders_query = select(user_positions.c.user_id).where(
+                user_positions.c.position_id.in_(position_ids)
+            )
             holders = {
                 str(uid)
                 for uid in (
                     await self.db.execute(
-                        select(user_positions.c.user_id).where(
-                            user_positions.c.position_id.in_(position_ids)
-                        )
+                        holders_query.with_for_update(read=True)
+                        if locking
+                        else holders_query
                     )
                 ).scalars()
             }

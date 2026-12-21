@@ -2677,6 +2677,63 @@ class TestSeriesEditsReachEveryDate:
                     department.people["outsider"],
                 )
 
+    async def test_the_private_dates_are_read_under_lock(self, db_session, department):
+        from sqlalchemy import event as sa_event
+
+        # A date made private after the editor's first read is still public
+        # in the transaction's snapshot, so the check reads each date's
+        # audience with a locking read, as it stands now (pitfall #27).
+        service = EventService(db_session)
+        events, error = await service.create_recurring_event(
+            {
+                "title": "Weekly drill",
+                "event_type": "business_meeting",
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=2),
+                "recurrence_pattern": "weekly",
+                "recurrence_end_date": department.start + timedelta(days=14),
+            },
+            department.org_id,
+            department.people["manager"],
+        )
+        assert error is None
+        await db_session.execute(
+            text("UPDATE events SET is_restricted = 1 WHERE id = :id"),
+            {"id": str(events[1].id)},
+        )
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=str(events[1].id),
+                kind=AudienceEntryKind.MEMBER_ADDED.value,
+                user_id=department.people["outsider"],
+            )
+        )
+        await db_session.flush()
+        sent: list[str] = []
+
+        def record(conn, cursor, statement, *_):
+            sent.append(" ".join(statement.split()).lower())
+
+        conn = (await db_session.connection()).sync_connection
+        sa_event.listen(conn, "before_cursor_execute", record)
+        try:
+            with as_viewer(_caller(department.org_id, department.people["outsider"])):
+                await service.update_future_events(
+                    events[0].id,
+                    department.org_id,
+                    EventUpdate(description="Bring gloves"),
+                    department.people["outsider"],
+                )
+        finally:
+            sa_event.remove(conn, "before_cursor_execute", record)
+
+        assert any(
+            "from event_audience_entries" in s
+            and ("lock in share mode" in s or "for share" in s)
+            for s in sent
+        )
+
 
 class TestCohortChangesReachThePrivateEvent:
     def _board_class(self, department):
@@ -3474,7 +3531,7 @@ class TestAudienceEditsMoveSeats:
             "trustee": "going",
         }
 
-    async def _hand_over_as_the_organizer(self, db_session, department):
+    async def _hand_over_as_the_organizer(self, db_session, department, to="guest"):
         from app.models.user import User
         from app.services.event_organizer_service import EventOrganizerService
 
@@ -3483,7 +3540,7 @@ class TestAudienceEditsMoveSeats:
             await EventOrganizerService(db_session).transfer(
                 department.restricted_id,
                 actor,
-                department.people["guest"],
+                department.people[to],
                 None,
                 "this",
             )
@@ -3503,6 +3560,32 @@ class TestAudienceEditsMoveSeats:
         await self._hand_over_as_the_organizer(db_session, department)
 
         assert (await self._statuses(db_session, department))["trustee"] == "going"
+
+    async def test_a_handover_counts_the_new_organizers_seat(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # The outgoing organizer can no longer open the meeting once it is
+        # handed over, but the seat count is a fact about the room, not
+        # about who is asking: the new organizer, invited only by the role,
+        # still takes one of the two seats.
+        await self._going(
+            db_session,
+            department,
+            2,
+            [
+                ("organizer", RSVPStatus.GOING),
+                ("outsider", RSVPStatus.GOING),
+                ("trustee", RSVPStatus.WAITLISTED),
+                ("guest", RSVPStatus.WAITLISTED),
+            ],
+        )
+
+        await self._hand_over_as_the_organizer(db_session, department, to="outsider")
+
+        statuses = await self._statuses(db_session, department)
+        assert (statuses["trustee"], statuses["guest"]) == ("going", "waitlisted")
 
     async def test_a_cancelled_meeting_confirms_nobody(self, db_session, department):
         from app.models.event import RSVPStatus

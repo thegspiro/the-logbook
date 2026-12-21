@@ -41,6 +41,7 @@ from app.core.config import settings
 from app.core.event_audience import (
     INCLUDE_RESTRICTED,
     conflict_titles,
+    limited_viewer_id,
     rsvp_holds_seat,
 )
 from app.models.admin_hours import EVENT_TYPES_WITHOUT_ADMIN_HOURS, AdminHoursCategory
@@ -105,7 +106,6 @@ from app.services.email_policy import (
 from app.services.event_audience_service import (
     AUDIENCE_REQUEST_FIELDS,
     EventAudienceService,
-    hidden_event_ids,
     link_for_mode,
     pop_audience,
     refuse_planned_signups,
@@ -2071,11 +2071,20 @@ class EventService:
             .execution_options(populate_existing=True, **{INCLUDE_RESTRICTED: True})
         )
         future_events = result.scalars().all()
-        if await hidden_event_ids(self.db, (e.id for e in future_events)):
-            raise PermissionError(
-                "This series includes dates you cannot see, so it can only be "
-                "edited by an event manager."
-            )
+        viewer_id = limited_viewer_id()
+        if viewer_id is not None:
+            audience = EventAudienceService(self.db)
+            for occurrence in future_events:
+                # Decided on the dates as they stand under the lock: a date
+                # made private since this transaction's first read is still
+                # public in its snapshot, and a plain read would let the edit
+                # reach it.
+                members = await audience.member_ids(occurrence, locking=True)
+                if members is not None and viewer_id not in members:
+                    raise PermissionError(
+                        "This series includes dates you cannot see, so it can "
+                        "only be edited by an event manager."
+                    )
         if only_event_type is not None and any(
             e.event_type != only_event_type for e in future_events
         ):
