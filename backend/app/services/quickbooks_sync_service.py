@@ -105,10 +105,10 @@ from app.services.finance_service import (
     QB_EXPORT_IN_PROGRESS_WINDOW,
     FinanceService,
     _needs_qb_name,
-    _paid_amount,
     _qb_amount,
     _resolve_category_accounts,
     charge_parts,
+    paid_amount,
 )
 from app.services.grant_charges import line_label
 from app.utils.constant_time import text_equals
@@ -691,7 +691,7 @@ async def _load_payment(
             vendor,
             _local_day(pr.paid_at, tz),
             pr.request_number,
-            charge_parts(pr, _paid_amount(pr)),
+            charge_parts(pr, paid_amount(pr)),
         )
 
     if posting.payment_type == PAYMENT_CHECK:

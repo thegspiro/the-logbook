@@ -695,7 +695,7 @@ def grant_line_key(line_id: str) -> str:
     return f"grant:{line_id}"
 
 
-def _paid_amount(pr: PurchaseRequest) -> Decimal:
+def paid_amount(pr: PurchaseRequest) -> Decimal:
     """What a paid request cost: the actual amount, even when it is 0.00, else
     the estimate (the SQL ``coalesce`` the reports use)."""
     return Decimal(
@@ -8860,19 +8860,14 @@ class FinanceService:
 
         # A split check charges its cover line here, approval having held
         # nothing on it, and before anything else moves: a cover line without
-        # room (fail-closed) refuses the issue with nothing changed. Budget
-        # rows are locked before the grant line, the charged line first, as
-        # mark_pr_paid takes them.
+        # room (fail-closed) refuses the issue with nothing changed. The cover
+        # row is locked before the grant line, as mark_pr_paid takes them; a
+        # covered check carries no budget_id of its own (one charge target),
+        # so no second department row is in play.
         amount = Decimal(str(cr.amount))
         grant_paid = amount
         grant_reserved = self._grant_reserved(cr)
         if cr.cover_portion is not None and cr.cover_budget_id:
-            if cr.budget_id:
-                await self.db.execute(
-                    select(Budget.id)
-                    .where(Budget.id == cr.budget_id, Budget.organization_id == org_id)
-                    .with_for_update()
-                )
             grant_paid, cover_paid = self._split_payment(
                 amount, grant_reserved, Decimal(str(cr.cover_portion))
             )
@@ -10850,7 +10845,7 @@ class FinanceService:
                         # charged to, under the one Journal No, so the entry
                         # still balances and sums to what was paid.
                         for budget_id, grant_line_id, part in charge_parts(
-                            pr, _paid_amount(pr)
+                            pr, paid_amount(pr)
                         ):
                             account, paid_from = line_accounts(budget_id, grant_line_id)
                             lines += journal_lines(
