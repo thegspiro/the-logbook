@@ -5,11 +5,11 @@
 # ============================================
 # Web Framework
 # ============================================
-fastapi==0.167.0
+fastapi==0.168.3
 # starlette pinned explicitly (normally transitive): the 1.x line carries
 # the security fixes pip-audit flagged; fastapi>=0.141 accepts it.
-starlette==1.10.0
-uvicorn[standard]==0.56.0
+starlette==1.11.1
+uvicorn[standard]==0.58.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
 slowapi==0.1.10
@@ -32,8 +32,8 @@ mcp==2.3.0
 # opentelemetry-sdk pins opentelemetry-api and opentelemetry-semantic-
 # conventions to its own exact version (its own install_requires), so all
 # three must move in lockstep or pip's resolver rejects the set outright.
-opentelemetry-api==1.46.1
-opentelemetry-sdk==1.46.1
+opentelemetry-api==1.46.2
+opentelemetry-sdk==1.46.2
 opentelemetry-semantic-conventions==0.67b1
 
 # ============================================
@@ -49,7 +49,7 @@ cryptography==50.0.2  # Required by PyMySQL for secure connections; includes CVE
 # ============================================
 # Redis & Caching
 # ============================================
-redis==8.2.0
+redis==8.2.1
 hiredis==3.5.0
 
 # ============================================
@@ -57,14 +57,14 @@ hiredis==3.5.0
 # ============================================
 PyJWT[crypto]==2.15.1
 bcrypt==5.1.0
-python-multipart==0.0.34
+python-multipart==0.0.37
 pyotp==2.12.5
 # Passkeys (WebAuthn) as a second factor
-webauthn==3.0.1
-qrcode==8.2
+webauthn==3.1.0
+qrcode==8.3.1
 
 # OAuth & SSO
-authlib==1.9.11
+authlib==1.9.12
 
 # ============================================
 # Encryption & Security
@@ -79,7 +79,7 @@ jinja2==3.1.6
 # ============================================
 # SMS
 # ============================================
-twilio==9.14.0
+twilio==9.14.1
 
 # ============================================
 # Web Push (PWA notifications)
@@ -91,9 +91,9 @@ pywebpush==2.5.0
 # ============================================
 # File Storage
 # ============================================
-boto3==1.44.23  # AWS S3
+boto3==1.45.4  # AWS S3
 azure-storage-blob==12.31.1
-google-cloud-storage==3.18.1
+google-cloud-storage==3.18.2
 python-magic==0.4.27
 
 # ============================================
@@ -102,13 +102,13 @@ python-magic==0.4.27
 python-docx==1.2.0
 openpyxl==3.1.5
 reportlab==5.1.3
-pypdf==7.3.1  # 6.14.2 is vulnerable: CVE-2026-71852, CVE-2026-71870; 6.21.0 is vulnerable: CVE-2026-113786; 6.21.1 is vulnerable: CVE-2026-115572, CVE-2026-115580, CVE-2026-115585; 6.21.2 is vulnerable: CVE-2026-119206, CVE-2026-119207, CVE-2026-119208, CVE-2026-119209; 6.21.3 is vulnerable: CVE-2026-119203, CVE-2026-119204, CVE-2026-119205
+pypdf==7.4.1  # 6.14.2 is vulnerable: CVE-2026-71852, CVE-2026-71870; 6.21.0 is vulnerable: CVE-2026-113786; 6.21.1 is vulnerable: CVE-2026-115572, CVE-2026-115580, CVE-2026-115585; 6.21.2 is vulnerable: CVE-2026-119206, CVE-2026-119207, CVE-2026-119208, CVE-2026-119209; 6.21.3 is vulnerable: CVE-2026-119203, CVE-2026-119204, CVE-2026-119205
 pypdfium2==5.15.2  # PDFium bindings: draws a History document's first page for its preview
 Pillow==13.0.0
 pillow-heif==1.9.0  # HEIC photos to JPEG on every member upload path, decoded in a child process. Bundles libheif 1.23.7 + libde265; wheels include x265 and are GPLv2 as a whole (owner decision 2026-12-02)
 defusedxml==0.7.1  # Safe XML parsing (blocks XXE / entity-expansion attacks)
 nh3==0.3.8  # Allowlist HTML sanitizer for rich-text minutes sections (app/utils/rich_text.py)
-markdown-it-py==4.3.0  # Markdown for history biographies (app/utils/markdown_render.py)
+markdown-it-py==4.4.0  # Markdown for history biographies (app/utils/markdown_render.py)
 
 # ============================================
 # API & Networking
@@ -131,7 +131,7 @@ tzdata>=2026.6  # Timezone data for zoneinfo (Python 3.9+ built-in)
 # ============================================
 # Payments
 # ============================================
-stripe==17.1.0
+stripe==17.2.0
 
 # ============================================
 # Monitoring & Logging
@@ -155,7 +155,7 @@ celery==5.7.0
 # Microsoft & Google Integrations
 # ============================================
 msal==1.40.0
-google-auth==2.63.5
+google-auth==2.63.7
 google-api-python-client==2.204.1
 
 # ============================================
@@ -167,8 +167,8 @@ pytest-cov==7.1.0
 pytest-randomly==5.1.0
 pytest-timeout==2.4.0
 pytest-xdist==3.9.0  # CI runs the no-database suite with -n auto
-hypothesis==6.173.0  # schemathesis 4.x requires >=6.130.12
-schemathesis==4.35.3
+hypothesis==6.177.1  # schemathesis 4.x requires >=6.130.12
+schemathesis==4.36.3
 # Pinned because these two move together. 4.24.3 called
 # CanonicalSchema.is_satisfiable(), which jsonschema-rs 0.50 removed, and an
 # unbounded transitive upgrade made every generated API contract case fail
@@ -184,8 +184,8 @@ schemathesis==4.35.3
 # the same way). Read that range off the schemathesis release being pinned
 # before changing this line; the dependency bot does not read this comment and
 # has now proposed an out-of-range bump twice.
-jsonschema-rs==0.65.0
-faker==40.69.0
+jsonschema-rs==0.66.1
+faker==40.83.0
 # Stands in for a department's S3 bucket in tests; never imported by app/.
 moto[s3]==5.2.7
 
@@ -193,7 +193,7 @@ moto[s3]==5.2.7
 black==26.12.0
 flake8==7.5.0
 flake8-pytest-style==2.2.0
-mypy==2.4.1
+mypy==2.5.0
 # Type stubs for runtime dependencies that ship none. Each follows its
 # library's version line: move it when the library moves. httplib2 has no pin
 # above because it arrives through google-api-python-client.
