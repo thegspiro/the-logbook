@@ -10,6 +10,9 @@ The historical import brings in past business meetings for voting eligibility
 - **A file is read only in the department's time zone.** An upload, or a
   settings change on a saved import, that names another zone is refused with
   a message naming the zone to export in. The forms show the zone as text.
+  _(2026-12-21)_ The scheduling module's Shift History Import follows the same
+  rule: its upload and review screens name the department's zone, and an
+  upload or settings change naming any other is refused.
 - **Accepted: changing the department's own time zone after a commit can
   import part of a meeting twice.** Meetings are dated on the department's
   calendar. A meeting whose rows sit close to midnight can fall on two dates

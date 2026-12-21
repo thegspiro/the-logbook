@@ -189,6 +189,29 @@ class TestDrafts:
         assert detail["analysis"]["can_commit"]
         assert detail["analysis"]["counts"]["new_shifts"] == 1
 
+    async def test_a_file_in_another_timezone_is_refused(self, db_session, world):
+        # Owner decision, 2026-12-20: files are read only in the department's
+        # time zone, as the historical import reads them.
+        service = ShiftHistoryImportService(db_session)
+        text_ = _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,,,")
+        with pytest.raises(ValueError, match="department's time zone"):
+            await service.create_draft(
+                world.org_id, world.admin, "history.csv", text_, "America/Chicago"
+            )
+        draft = await service.create_draft(
+            world.org_id, world.admin, "history.csv", text_, "America/New_York"
+        )
+        assert draft.timezone == "America/New_York"
+
+    async def test_a_draft_cannot_move_to_another_timezone(self, db_session, world):
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,,,")
+        )
+        with pytest.raises(ValueError, match="department's time zone"):
+            await service.update_settings(draft, timezone_name="America/Chicago")
+        await service.update_settings(draft, timezone_name="America/New_York")
+        assert draft.timezone == "America/New_York"
+
     async def test_another_organization_cannot_reach_the_draft(self, db_session, world):
         service, draft = await _draft(
             db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,,,")
@@ -783,16 +806,28 @@ class TestEndpoints:
             )
         assert caught.value.status_code == 400
 
+    async def test_another_timezone_is_a_400(self, db_session, world):
+        admin = await db_session.get(User, world.admin)
+        with pytest.raises(HTTPException) as caught:
+            await endpoint.upload_import(
+                file=self._upload(_csv("Alice Ng,101,A106E,2025-03-01,0700,0700,,,")),
+                timezone="America/Chicago",
+                db=db_session,
+                current_user=admin,
+            )
+        assert caught.value.status_code == 400
+        assert "America/New_York" in caught.value.detail
+
     async def test_upload_review_and_commit(self, db_session, world):
         admin = await db_session.get(User, world.admin)
         summary = await endpoint.upload_import(
             file=self._upload(_csv("Dana Former,77,A106E,2019-06-01,0700,0700,,,")),
-            timezone="America/Chicago",
+            timezone="America/New_York",
             db=db_session,
             current_user=admin,
         )
         import_id = uuid.UUID(summary["id"])
-        assert summary["timezone"] == "America/Chicago"
+        assert summary["timezone"] == "America/New_York"
 
         with pytest.raises(HTTPException) as not_ready:
             await endpoint.commit_import(

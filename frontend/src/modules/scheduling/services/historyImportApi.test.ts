@@ -1,6 +1,6 @@
 /**
  * The shift history import service speaks the backend's routes and shapes:
- * a multipart upload with an optional time zone, a list that tolerates a
+ * a multipart upload carrying the time zone its form showed, a list that tolerates a
  * malformed body, and the review calls under the import's own path.
  */
 
@@ -41,19 +41,15 @@ describe('historyImportService', () => {
     expect(mockGet).toHaveBeenCalledWith('/scheduling/history-import');
   });
 
-  it('uploads the file as multipart, with the time zone only when one was chosen', async () => {
+  it('uploads the file as multipart with the zone its form showed', async () => {
     const file = new File(['a,b\n'], 'history.csv', { type: 'text/csv' });
 
-    await historyImportService.upload(file, 'America/Chicago');
+    await historyImportService.upload(file, 'America/New_York');
     const [url, form, config] = mockPost.mock.calls[0] as [string, FormData, { headers: Record<string, string> }];
     expect(url).toBe('/scheduling/history-import');
     expect(form.get('file')).toBe(file);
-    expect(form.get('timezone')).toBe('America/Chicago');
+    expect(form.get('timezone')).toBe('America/New_York');
     expect(config.headers['Content-Type']).toBe('multipart/form-data');
-
-    await historyImportService.upload(file);
-    const [, withoutZone] = mockPost.mock.calls[1] as [string, FormData];
-    expect(withoutZone.has('timezone')).toBe(false);
   });
 
   it('downloads the template as a blob', async () => {

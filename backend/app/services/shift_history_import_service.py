@@ -199,11 +199,7 @@ class ShiftHistoryImportService:
         timezone_name: Optional[str],
     ) -> ShiftHistoryImport:
         headers, rows = read_csv(text)
-        if timezone_name:
-            tz_name = _validate_timezone(timezone_name)
-        else:
-            org = await self._organization(organization_id)
-            tz_name = scheduling_timezone(org).key
+        tz_name = await self._file_timezone(organization_id, timezone_name)
         draft = ShiftHistoryImport(
             id=generate_uuid(),
             organization_id=str(organization_id),
@@ -298,7 +294,9 @@ class ShiftHistoryImportService:
         column_mapping: Optional[Mapping[str, Optional[str]]] = None,
     ) -> None:
         if timezone_name is not None:
-            draft.timezone = _validate_timezone(timezone_name)
+            draft.timezone = await self._file_timezone(
+                draft.organization_id, timezone_name
+            )
         if column_mapping is not None:
             draft.column_mapping = await self.validated_column_mapping(
                 draft.organization_id, draft.headers or [], column_mapping
@@ -596,6 +594,24 @@ class ShiftHistoryImportService:
     # ------------------------------------------------------------------
     # Analysis
     # ------------------------------------------------------------------
+
+    async def _file_timezone(
+        self, organization_id: str, timezone_name: Optional[str]
+    ) -> str:
+        """The zone a file is read in: always the department's.
+
+        Owner decision, 2026-12-20, the same rule the historical import
+        follows: a shift read in another zone lands hours off on the schedule.
+        Naming the department's own zone is accepted, so a form can repeat
+        the zone it showed and be refused if the department's has since moved.
+        """
+        department = scheduling_timezone(await self._organization(organization_id))
+        if timezone_name and _validate_timezone(timezone_name) != department.key:
+            raise ValueError(
+                f"Files are read in the department's time zone, {department.key}. "
+                "Export the file in that time zone and upload it again."
+            )
+        return department.key
 
     async def _organization(self, organization_id: str) -> Optional[Organization]:
         result = await self.db.execute(

@@ -6189,4 +6189,8 @@ former-member record".
 
 ![Shift History Import: the upload form with its time zone picker above the list of imports, one draft waiting for review](./images/03-120-history-import-list.png)
 
+_(2026-12-21)_ The upload form no longer offers a time zone. Every file is read
+in the department's time zone, which the form names; export the file in that
+zone. The picker in the screenshot above is gone.
+
 ![A draft import's Members tab with Show settled ticked: three names from the file marked No match, each with a Choose… picker, above the names matched automatically to members on file](./images/03-121-history-import-members.png)

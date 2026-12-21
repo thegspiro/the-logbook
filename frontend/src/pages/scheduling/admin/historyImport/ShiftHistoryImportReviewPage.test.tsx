@@ -31,6 +31,9 @@ vi.mock('../../../../modules/scheduling/services/historyImportApi', () => ({
   },
 }));
 
+// The department's zone, compared with the one the draft is read in.
+vi.mock('../../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
+
 vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
@@ -191,6 +194,25 @@ describe('ShiftHistoryImportReviewPage', () => {
     mockMappings.mockResolvedValue(draft());
     mockRow.mockResolvedValue(draft());
     mockDecideAll.mockResolvedValue(draft());
+  });
+
+  it('shows the time zone the file is read in without offering another', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /Columns & time zone/ }));
+
+    expect(screen.queryByLabelText('Times in the file are in')).not.toBeInTheDocument();
+    expect(screen.getByText(/Times are read in America\/New York, the department's time zone/)).toBeInTheDocument();
+  });
+
+  it('does not call a zone the department has since left its own', async () => {
+    mockGet.mockResolvedValue({ ...draft(), import: { ...draft().import, timezone: 'America/Chicago' } });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /Columns & time zone/ }));
+
+    const note = screen.getByText(/Times are read in America\/Chicago\./);
+    expect(note).not.toHaveTextContent("the department's time zone.");
   });
 
   it('loads the draft named in the URL and lists what blocks it', async () => {
