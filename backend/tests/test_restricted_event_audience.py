@@ -3151,3 +3151,109 @@ class TestResponsesCarryTheAudience:
         )
 
         assert audience_fields(event)["audience_position_ids"] == [department.board]
+
+
+class TestAudienceEditsMoveSeats:
+    async def _going(self, db_session, department, cap, answers):
+        from app.models.event import EventRSVP
+
+        await db_session.execute(
+            text("UPDATE events SET max_attendees = :cap WHERE id = :id"),
+            {"cap": cap, "id": department.restricted_id},
+        )
+        earlier = datetime.now(timezone.utc) - timedelta(hours=2)
+        for minutes, (who, status) in enumerate(answers):
+            db_session.add(
+                EventRSVP(
+                    organization_id=department.org_id,
+                    event_id=department.restricted_id,
+                    user_id=department.people[who],
+                    status=status,
+                    responded_at=earlier + timedelta(minutes=minutes),
+                )
+            )
+        await db_session.flush()
+
+    async def _statuses(self, db_session, department):
+        from app.models.event import EventRSVP
+
+        rows = (
+            await db_session.execute(
+                select(EventRSVP.user_id, EventRSVP.status)
+                .where(EventRSVP.event_id == department.restricted_id)
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+        names = {v: k for k, v in department.people.items()}
+        return {names[str(u)]: getattr(s, "value", s) for u, s in rows}
+
+    async def test_a_member_brought_back_waits_when_the_seat_was_taken(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # The recused trustee answered first, then lost the seat to the
+        # trustee when they were taken out of the meeting.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("recused", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(audience_removed_member_ids=[]),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "waitlisted",
+            "trustee": "going",
+        }
+
+    async def test_taking_a_member_out_admits_the_next_in_line(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("trustee", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                audience_removed_member_ids=[
+                    uuid.UUID(department.people["recused"]),
+                    uuid.UUID(department.people["trustee"]),
+                ]
+            ),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "trustee": "going",
+            "guest": "going",
+        }
+
+    async def test_someone_outside_the_audience_cannot_say_they_are_coming(
+        self, db_session, department
+    ):
+        from app.schemas.event import RSVPCreate
+        from app.services.event_service import OUTSIDE_AUDIENCE_RSVP
+
+        rsvp, error = await EventService(db_session).create_or_update_rsvp(
+            department.restricted_id,
+            department.people["manager"],
+            RSVPCreate(status="going"),
+            department.org_id,
+        )
+
+        assert rsvp is None
+        assert error == OUTSIDE_AUDIENCE_RSVP

@@ -256,6 +256,10 @@ MAX_WAITLIST_PROMOTIONS_PER_RELEASE = 50
 CANCELLED_SHEET_REASON = "The outreach event this covered was cancelled."
 DELETED_SHEET_REASON = "The outreach event this covered was deleted."
 
+OUTSIDE_AUDIENCE_RSVP = (
+    "Only the members this private meeting is for can say they are coming. "
+    "Add yourself to its audience first."
+)
 AUDIENCE_CHANGE_REFUSAL = (
     "Only an events manager can change who a private meeting is for."
 )
@@ -1574,6 +1578,11 @@ class EventService:
         old_end = event.end_datetime
         cap_sent = "max_attendees" in update_data
         old_cap = event.max_attendees if cap_sent else None
+        seats_before = (
+            await self._seat_holders([event])
+            if audience or "is_restricted" in update_data
+            else None
+        )
         for field, value in update_data.items():
             setattr(event, field, value)
         self._settle_meeting_link(event, update_data)
@@ -1582,6 +1591,11 @@ class EventService:
         )
         self._forget_sent_reminders_if_moved(event, old_start)
         capacity_opened = cap_sent and self._capacity_opened(old_cap, event)
+        if seats_before is not None:
+            freed = await self._settle_seats_after_audience_change(
+                [event], seats_before
+            )
+            capacity_opened = capacity_opened or bool(freed)
 
         training_follow_up = await self._follow_training_changes(
             event, was_training, old_title, organization_id
@@ -2224,6 +2238,11 @@ class EventService:
         now = datetime.now(dt_timezone.utc)
         updated_count = 0
 
+        seats_before = (
+            await self._seat_holders(list(future_events))
+            if audience or "is_restricted" in update_data
+            else None
+        )
         training_follow_ups = []
         capacity_opened: List[str] = []
         previous_titles: Dict[str, str] = {}
@@ -2293,6 +2312,12 @@ class EventService:
         await EventAudienceService(self.db).replace(
             list(future_events), audience, organization_id, updated_by
         )
+        if seats_before is not None:
+            for freed_id in await self._settle_seats_after_audience_change(
+                list(future_events), seats_before
+            ):
+                if freed_id not in capacity_opened:
+                    capacity_opened.append(freed_id)
 
         waiver_notices = await self._reconfirm_waiver_requests_if_moved(
             previous_starts, list(future_events), organization_id, actor_id=updated_by
@@ -3888,6 +3913,13 @@ class EventService:
                 and not await may_attend_events(self.db, member)
             ):
                 return None, SUSPENDED_FROM_EVENTS
+            # Only the audience holds seats on a private meeting
+            # (rsvp_holds_seat). An events manager sees the meeting without
+            # being in it, and a Going answer from them would read as a seat
+            # nobody counts.
+            audience = await EventAudienceService(self.db).member_ids(event)
+            if audience is not None and str(user_id) not in audience:
+                return None, OUTSIDE_AUDIENCE_RSVP
 
         rsvp_data = self._without_unasked_needs(event, rsvp_data)
 
@@ -4394,6 +4426,79 @@ class EventService:
             )
         return items
 
+    async def _seat_holders(self, events: Sequence[Event]) -> Dict[str, Set[str]]:
+        """The ids of the Going RSVPs holding a seat on each of ``events``.
+
+        Read with every event included: the editor was allowed to change
+        these events before the save, whatever audience it leaves them with.
+        """
+        rows = (
+            await self.db.execute(
+                select(EventRSVP.event_id, EventRSVP.id)
+                .where(EventRSVP.event_id.in_([str(e.id) for e in events]))
+                .where(EventRSVP.status == RSVPStatus.GOING)
+                .where(rsvp_holds_seat())
+                .execution_options(**{INCLUDE_RESTRICTED: True})
+            )
+        ).all()
+        holders: Dict[str, Set[str]] = {}
+        for event_id, rsvp_id in rows:
+            holders.setdefault(str(event_id), set()).add(str(rsvp_id))
+        return holders
+
+    async def _settle_seats_after_audience_change(
+        self, events: Sequence[Event], before: Dict[str, Set[str]]
+    ) -> List[str]:
+        """Reconcile seats with an audience edit; return the ids of events on
+        which the edit freed seats, for the waitlist to be admitted.
+
+        Only the audience holds seats (rsvp_holds_seat), so an edit moves
+        seats without touching an RSVP. A member taken out gives theirs up,
+        and the next in line should get it. A member brought back finds
+        their old Going answer counting again: they keep the seat when it
+        fits, and otherwise wait behind the members confirmed meanwhile,
+        latest answer first, rather than overbook the meeting.
+        """
+        after = await self._seat_holders(events)
+        freed: List[str] = []
+        for event in events:
+            key = str(event.id)
+            was, now = before.get(key, set()), after.get(key, set())
+            if was - now and self._may_admit(event):
+                freed.append(key)
+            returning = now - was
+            if not returning or not event.max_attendees:
+                continue
+            holders = (
+                (
+                    await self.db.execute(
+                        select(EventRSVP).where(EventRSVP.id.in_(sorted(now)))
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            occupied = sum(rsvp_seats(r) for r in holders)
+            for rsvp in sorted(
+                (r for r in holders if str(r.id) in returning),
+                key=lambda r: (r.responded_at, str(r.id)),
+                reverse=True,
+            ):
+                if occupied <= event.max_attendees:
+                    break
+                rsvp.status = RSVPStatus.WAITLISTED
+                occupied -= rsvp_seats(rsvp)
+        return freed
+
+    @staticmethod
+    def _may_admit(event: Event) -> bool:
+        """An event members can still be confirmed for: not a draft, whose
+        notices would name an event they cannot see, and not yet ended."""
+        if event.is_draft:
+            return False
+        ends = EventService._as_utc(event.end_datetime)
+        return ends is not None and ends > datetime.now(dt_timezone.utc)
+
     @staticmethod
     def _capacity_opened(old_cap: Optional[int], event: Event) -> bool:
         """Whether a save's capacity change should admit the event's waitlist.
@@ -4407,10 +4512,7 @@ class EventService:
         new_cap = event.max_attendees
         if new_cap and new_cap <= old_cap:
             return False
-        if event.is_draft:
-            return False
-        ends = EventService._as_utc(event.end_datetime)
-        return ends is not None and ends > datetime.now(dt_timezone.utc)
+        return EventService._may_admit(event)
 
     async def admit_from_waitlist(
         self, event_id: UUID | str, organization_id: UUID | str
