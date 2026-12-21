@@ -134,7 +134,6 @@ Pass each with `-c name=value`.
 | `hostedZoneName`        | none                | That zone's name, such as `example-fire.org`                            |
 | `ingressCidrs`          | (required)          | Addresses allowed to reach the site; your own until onboarding is done  |
 | `certificateArn`        | none                | An existing ACM certificate to use instead of requesting one            |
-| `publicSiteDomainName`  | none                | The public website's address, sent to its own listener (see below)      |
 | `alarmEmail`            | none                | Where alarm notifications go                                            |
 | `stackName`             | `TheLogbook`        | The CloudFormation stack's name                                         |
 | `instanceType`          | `t4g.large`         | EC2 type; a Graviton (`…g`) type runs the arm64 images, any other amd64 |
@@ -149,15 +148,6 @@ Pass each with `-c name=value`.
 | `backendTasks`          | `1`                 | Backend tasks                                                           |
 | `frontendTasks`         | `1`                 | Frontend tasks                                                          |
 | `imageRepository`       | `ghcr.io/thegspiro` | Where the release images are pulled from                                |
-
-**The public website.** A department that publishes its community website
-(see [the public website guide](../PUBLIC_WEBSITE.md)) gives it its own
-hostname with `-c publicSiteDomainName=www.example-fire.org`. The load
-balancer then sends that hostname to the frontend's separate website
-listener, a requested certificate covers it, and with a hosted zone its DNS
-record is created too. An existing certificate passed as `certificateArn`
-must already cover both names. It must differ from `domainName`: the website
-and the members' application never share an origin.
 
 Use the same values on every later deploy: a value left out falls back to its
 default, which can resize or replace a resource. Keeping them in a
@@ -225,6 +215,12 @@ records. Delete those by hand, deliberately, when you are sure.
 ## Limitations
 
 - One Region. Nothing is replicated to another.
+- The department's public website (see
+  [the public website guide](../PUBLIC_WEBSITE.md)) is not routed on AWS yet.
+  Every hostname reaches the members' application. Serving the website needs
+  its own load balancer rule, its own allowlist of visitors (separate from
+  `ingressCidrs`), and a backend change so that its hostname is accepted for
+  web requests but never offered for links in member email.
 - ClamAV is pulled from Docker Hub (`clamav/clamav-debian`), as the Docker
   installations do. A pull refused by Docker Hub's rate limit delays that task
   until a retry succeeds.

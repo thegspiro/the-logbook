@@ -40,26 +40,6 @@ describe('readConfig', () => {
     expect(config.hostedZoneName).toBe('example.org');
   });
 
-  it('keeps the public website on its own hostname, inside the hosted zone', () => {
-    expect(() => readConfig(context({ ...minimal, publicSiteDomainName: 'logbook.example.org' }))).toThrow(
-      /must differ/
-    );
-    expect(() =>
-      readConfig(
-        context({
-          ...minimal,
-          hostedZoneId: 'Z0123456789ABC',
-          hostedZoneName: 'example.org',
-          publicSiteDomainName: 'www.other.org',
-        })
-      )
-    ).toThrow(/not inside the hosted zone/);
-    expect(readConfig(context({ ...minimal, publicSiteDomainName: 'www.example.org' })).publicSiteDomainName).toBe(
-      'www.example.org'
-    );
-    expect(readConfig(context(minimal)).publicSiteDomainName).toBeUndefined();
-  });
-
   it('requires the addresses allowed in, so a new install is not open before onboarding', () => {
     const { ingressCidrs: _omitted, ...withoutIngress } = minimal;
     expect(() => readConfig(context(withoutIngress))).toThrow(/"ingressCidrs" is required.*onboarding/);

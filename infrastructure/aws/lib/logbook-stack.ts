@@ -38,7 +38,6 @@ const DB_USER = 'logbook';
 const BACKEND_PORT = 3001;
 const FRONTEND_PORT = 80;
 const CLAMAV_PORT = 3310;
-const PUBLIC_SITE_PORT = 8080;
 // Service Connect on EC2 needs a task-level memory limit, which covers the
 // injected proxy as well as the containers (AWS asks for at least 64 MiB
 // more than the application). ClamAV holds two copies of its signatures
@@ -399,12 +398,6 @@ export class LogbookStack extends Stack {
         MICROSOFT_CALENDAR_REDIRECT_URI: `${origin}/api/v1/integrations/outlook/oauth/callback`,
         SALESFORCE_OAUTH_REDIRECT_URI: `${origin}/api/v1/integrations/salesforce/oauth/callback`,
         ALLOWED_ORIGINS: origin,
-        // The Host allowlist is otherwise derived from ALLOWED_ORIGINS, which
-        // must not name the public website (it shares no origin with the app).
-        TRUSTED_HOSTS: [
-          config.domainName,
-          ...(config.publicSiteDomainName !== undefined ? [config.publicSiteDomainName] : []),
-        ].join(','),
         // Requests arrive from the frontend's nginx through the Service
         // Connect proxy: loopback, the Docker bridge, or the VPC.
         TRUSTED_PROXY_IPS: ['127.0.0.1', '172.16.0.0/12', vpc.vpcCidrBlock].join(','),
@@ -479,13 +472,7 @@ export class LogbookStack extends Stack {
     frontendTask.addContainer('frontend', {
       image: image('the-logbook-frontend'),
       memoryReservationMiB: 256,
-      portMappings: [
-        { containerPort: FRONTEND_PORT, name: 'frontend' },
-        // The department's public website, a separate nginx listener.
-        ...(config.publicSiteDomainName !== undefined
-          ? [{ containerPort: PUBLIC_SITE_PORT, name: 'public-site' }]
-          : []),
-      ],
+      portMappings: [{ containerPort: FRONTEND_PORT, name: 'frontend' }],
       logging: logging('frontend'),
       healthCheck: {
         command: ['CMD-SHELL', 'wget --quiet --tries=1 --spider http://127.0.0.1/ || exit 1'],
@@ -523,8 +510,6 @@ export class LogbookStack extends Stack {
         ? acm.Certificate.fromCertificateArn(this, 'Certificate', config.certificateArn)
         : new acm.Certificate(this, 'Certificate', {
             domainName: config.domainName,
-            subjectAlternativeNames:
-              config.publicSiteDomainName !== undefined ? [config.publicSiteDomainName] : undefined,
             // Without a hosted zone the deploy waits until the validation
             // record ACM asks for is added to the domain's DNS by hand.
             validation: acm.CertificateValidation.fromDns(zone),
@@ -558,36 +543,12 @@ export class LogbookStack extends Stack {
       deregistrationDelay: Duration.seconds(30),
     });
 
-    if (config.publicSiteDomainName !== undefined) {
-      https.addTargets('PublicSite', {
-        priority: 10,
-        conditions: [elbv2.ListenerCondition.hostHeaders([config.publicSiteDomainName])],
-        port: PUBLIC_SITE_PORT,
-        protocol: elbv2.ApplicationProtocol.HTTP,
-        targets: [frontendService.loadBalancerTarget({ containerName: 'frontend', containerPort: PUBLIC_SITE_PORT })],
-        // The probe carries the target's private IP as its Host, which the
-        // backend's Host allowlist answers with 400, and every path is 404
-        // until the department publishes its website. Either answer means
-        // nginx reached a running backend; nginx itself answers 502 to 504
-        // when it cannot. The listener has no path of its own to probe.
-        healthCheck: { path: '/', healthyHttpCodes: '200,400,404', interval: Duration.seconds(30) },
-        deregistrationDelay: Duration.seconds(30),
-      });
-    }
-
     if (zone !== undefined) {
       new route53.ARecord(this, 'AliasRecord', {
         zone,
         recordName: config.domainName,
         target: route53.RecordTarget.fromAlias(new route53Targets.LoadBalancerTarget(loadBalancer)),
       });
-      if (config.publicSiteDomainName !== undefined) {
-        new route53.ARecord(this, 'PublicSiteAliasRecord', {
-          zone,
-          recordName: config.publicSiteDomainName,
-          target: route53.RecordTarget.fromAlias(new route53Targets.LoadBalancerTarget(loadBalancer)),
-        });
-      }
     }
 
     // ------------------------------------------------------------------

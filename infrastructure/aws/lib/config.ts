@@ -14,12 +14,6 @@ export interface LogbookConfig {
   /** An existing ACM certificate to use instead of requesting one. */
   readonly certificateArn?: string | undefined;
   /**
-   * The address of the department's public website, e.g. `www.example-fire.org`.
-   * When given, the load balancer sends that hostname to the frontend's
-   * separate public-website listener, and a requested certificate covers it.
-   */
-  readonly publicSiteDomainName?: string | undefined;
-  /**
    * The IPv4 ranges allowed to reach the load balancer. Required: until the
    * setup wizard has created the first System Owner, whoever reaches it first
    * owns the installation, so a first deploy names the operator's own
@@ -151,27 +145,6 @@ export function readConfig(source: ContextSource): LogbookConfig {
   if (hostedZoneName !== undefined && domainName !== hostedZoneName && !domainName.endsWith(`.${hostedZoneName}`)) {
     throw new Error(`Context "domainName" (${domainName}) is not inside the hosted zone ${hostedZoneName}.`);
   }
-  const publicSiteDomainName = matching(
-    source,
-    'publicSiteDomainName',
-    DOMAIN,
-    'a lowercase domain name such as www.example.org'
-  );
-  if (publicSiteDomainName === domainName) {
-    // The website and the members' application must stay separate origins:
-    // the website shares no cookie with the application.
-    throw new Error('Context "publicSiteDomainName" must differ from "domainName".');
-  }
-  if (
-    publicSiteDomainName !== undefined &&
-    hostedZoneName !== undefined &&
-    publicSiteDomainName !== hostedZoneName &&
-    !publicSiteDomainName.endsWith(`.${hostedZoneName}`)
-  ) {
-    throw new Error(
-      `Context "publicSiteDomainName" (${publicSiteDomainName}) is not inside the hosted zone ${hostedZoneName}.`
-    );
-  }
   const minInstances = integer(source, 'minInstances', DEFAULTS.minInstances, 1, 20);
   // A rolling deployment starts the new task before stopping the old one, and
   // every service at its usual size already fills most of one instance, so an
@@ -184,7 +157,6 @@ export function readConfig(source: ContextSource): LogbookConfig {
     domainName,
     hostedZoneId,
     hostedZoneName,
-    publicSiteDomainName,
     ingressCidrs: cidrs(source, 'ingressCidrs'),
     certificateArn: matching(source, 'certificateArn', ACM_ARN, 'an ACM certificate ARN'),
     imageTag,
