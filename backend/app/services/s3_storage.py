@@ -24,6 +24,13 @@ allowlist is enforced when settings are saved and again whenever a client is
 built (``check_config`` and ``S3Backend``), so an endpoint stored before the
 allowlist existed stops being used rather than being grandfathered in.
 
+**The server's own AWS credentials can stand in for the keys** (owner
+decision 2026-12-21, for AWS deployments). A department that leaves both key
+fields blank, on a bucket the operator listed in ``S3_ROLE_BUCKETS``, is
+served with botocore's default credential chain, which on ECS is the task's
+IAM role. Never with a custom endpoint: those credentials are signed only for
+Amazon S3's own endpoints.
+
 **The endpoint is then checked before any request** (``check_endpoint``).
 Private addresses and plain HTTP need the operator's
 ``S3_ALLOW_PRIVATE_ENDPOINT``; cloud-metadata hosts are refused regardless.
@@ -113,10 +120,16 @@ class S3Config(RemoteConfig):
     """What one department's settings say about its bucket."""
 
     bucket: str
-    access_key_id: str
-    secret_access_key: str
+    #: Both None when the server's own AWS credentials are used instead
+    #: (``S3_ROLE_BUCKETS``); never one without the other.
+    access_key_id: Optional[str]
+    secret_access_key: Optional[str]
     region: Optional[str] = None
     endpoint_url: Optional[str] = None
+
+    @property
+    def uses_server_credentials(self) -> bool:
+        return self.access_key_id is None and self.secret_access_key is None
 
     @property
     def container(self) -> str:
@@ -140,8 +153,11 @@ class S3Config(RemoteConfig):
                 self.bucket,
                 self.region or "",
                 self.endpoint_url or "",
-                self.access_key_id,
-                self.secret_access_key,
+                self.access_key_id or "",
+                self.secret_access_key or "",
+                # Moving between keys and the server's credentials changes
+                # who writes the files, so it must not match an old test.
+                "server-credentials" if self.uses_server_credentials else "keys",
             ],
             separators=(",", ":"),
         )
@@ -154,7 +170,10 @@ def config_from_settings(
     file_storage: Optional[Mapping[str, Any]],
 ) -> Optional[S3Config]:
     """The S3 configuration in a department's (decrypted) ``file_storage``
-    settings, or None when the bucket or either key is missing. The platform
+    settings, or None when the bucket or either key is missing. Both keys may
+    be missing together when the bucket is one the operator listed in
+    ``S3_ROLE_BUCKETS`` and no custom endpoint is set: the server's own AWS
+    credentials are used then. The platform
     choice itself is not judged here: a file already in the bucket is read
     with these credentials whatever the department now picks for new files.
     """
@@ -168,15 +187,41 @@ def config_from_settings(
     bucket = text("s3_bucket_name")
     key_id = text("s3_access_key_id")
     secret = text("s3_secret_access_key")
-    if not bucket or not key_id or not secret:
+    endpoint = text("s3_endpoint_url")
+    if not bucket:
+        return None
+    if not key_id and not secret:
+        if endpoint or bucket not in settings.get_s3_role_buckets():
+            return None
+    elif not key_id or not secret:
         return None
     return S3Config(
         bucket=bucket,
         access_key_id=key_id,
         secret_access_key=secret,
         region=text("s3_region"),
-        endpoint_url=text("s3_endpoint_url"),
+        endpoint_url=endpoint,
     )
+
+
+SERVER_CREDENTIALS_NOT_ALLOWED = (
+    "This bucket cannot be used without an access key. Leaving both key "
+    "fields blank uses this installation's own AWS credentials, which only "
+    "works for a bucket whoever runs the installation listed in the "
+    "S3_ROLE_BUCKETS server setting, and only with Amazon S3 (no custom "
+    "endpoint)."
+)
+
+
+def assert_server_credentials_allowed(config: S3Config) -> None:
+    """Raise ValueError when *config* would use the server's own AWS
+    credentials for a bucket or endpoint the operator has not allowed. Checked
+    again whenever a client is built, so removing a bucket from
+    S3_ROLE_BUCKETS stops it being used at once."""
+    if not config.uses_server_credentials:
+        return
+    if config.endpoint_url or config.bucket not in settings.get_s3_role_buckets():
+        raise ValueError(SERVER_CREDENTIALS_NOT_ALLOWED)
 
 
 def check_config(config: S3Config) -> None:
@@ -188,6 +233,7 @@ def check_config(config: S3Config) -> None:
             "The bucket name is not a valid S3 bucket name (3–63 lowercase "
             "letters, digits, dots or hyphens)."
         )
+    assert_server_credentials_allowed(config)
     if config.endpoint_url:
         assert_endpoint_allowed(config.endpoint_url)
         check_endpoint(config.endpoint_url)
@@ -287,7 +333,11 @@ class S3Backend:
         # path reached here.
         if config.endpoint_url:
             assert_endpoint_allowed(config.endpoint_url)
+        assert_server_credentials_allowed(config)
         self.config = config
+        # With both keys None, boto3 falls back to its default credential
+        # chain (on ECS, the task role from the container credentials
+        # endpoint), which assert_server_credentials_allowed has just allowed.
         self._client = client or boto3.client(
             "s3",
             endpoint_url=config.endpoint_url,
@@ -476,7 +526,11 @@ class S3Platform(RemotePlatform):
         "Check the bucket name, region, endpoint and that the keys may put, "
         "get and delete objects in it."
     )
-    incomplete_hint = "Save the bucket name, access key ID and secret access key first."
+    incomplete_hint = (
+        "Save the bucket name, access key ID and secret access key first. "
+        "Both keys may be left blank only for a bucket listed in the "
+        "S3_ROLE_BUCKETS server setting."
+    )
 
     def parse_ref(self, ref: Any) -> Optional[RemoteRef]:
         location = parse_ref(ref)

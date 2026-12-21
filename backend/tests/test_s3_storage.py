@@ -199,6 +199,95 @@ class TestConfig:
             s3_storage.check_config(_config(s3_bucket_name="Not_A_Bucket"))
 
 
+class TestServerCredentials:
+    """Blank keys use the server's own AWS credentials (on ECS, the task
+    role), only for a bucket the operator listed and only with Amazon S3."""
+
+    @staticmethod
+    def _blank_keys(**overrides):
+        return _file_storage_settings(
+            s3_access_key_id="", s3_secret_access_key="", **overrides
+        )
+
+    def test_blank_keys_name_no_bucket_when_nothing_is_listed(self, monkeypatch):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", "")
+        assert s3_storage.config_from_settings(self._blank_keys()) is None
+
+    def test_blank_keys_name_no_bucket_the_operator_did_not_list(self, monkeypatch):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", "another-bucket")
+        assert s3_storage.config_from_settings(self._blank_keys()) is None
+
+    def test_blank_keys_use_server_credentials_for_a_listed_bucket(self, monkeypatch):
+        monkeypatch.setattr(
+            s3_storage.settings, "S3_ROLE_BUCKETS", f" other , {BUCKET} "
+        )
+        config = s3_storage.config_from_settings(self._blank_keys())
+        assert config is not None
+        assert config.uses_server_credentials
+        assert config.access_key_id is None
+        assert config.secret_access_key is None
+
+    def test_never_with_a_custom_endpoint(self, monkeypatch):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", BUCKET)
+        monkeypatch.setattr(
+            s3_storage.settings, "S3_ALLOWED_ENDPOINTS", "https://s3.example.com"
+        )
+        assert (
+            s3_storage.config_from_settings(
+                self._blank_keys(s3_endpoint_url="https://s3.example.com")
+            )
+            is None
+        )
+        config = S3Config(
+            bucket=BUCKET,
+            access_key_id=None,
+            secret_access_key=None,
+            endpoint_url="https://s3.example.com",
+        )
+        with pytest.raises(ValueError, match="S3_ROLE_BUCKETS"):
+            S3Backend(config)
+
+    @pytest.mark.parametrize(
+        "keys",
+        [
+            {"s3_access_key_id": "AKIATESTKEY", "s3_secret_access_key": ""},
+            {"s3_access_key_id": "", "s3_secret_access_key": "test-secret"},
+        ],
+    )
+    def test_one_key_alone_is_still_incomplete(self, monkeypatch, keys):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", BUCKET)
+        assert s3_storage.config_from_settings(_file_storage_settings(**keys)) is None
+
+    def test_unlisting_a_bucket_stops_it_being_used(self, monkeypatch):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", BUCKET)
+        config = s3_storage.config_from_settings(self._blank_keys())
+        assert config is not None
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", "")
+        with pytest.raises(ValueError, match="S3_ROLE_BUCKETS"):
+            s3_storage.check_config(config)
+        with pytest.raises(ValueError, match="S3_ROLE_BUCKETS"):
+            S3Backend(config)
+
+    def test_switching_to_server_credentials_needs_a_new_test(self, monkeypatch):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", BUCKET)
+        config = s3_storage.config_from_settings(self._blank_keys())
+        assert config is not None
+        assert config.fingerprint() != _config().fingerprint()
+
+    def test_round_trip_with_the_server_credentials(self, bucket, monkeypatch):
+        # The bucket fixture puts credentials in the environment, which is
+        # where boto3's default chain finds them; on ECS it finds the task
+        # role the same way.
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", BUCKET)
+        config = s3_storage.config_from_settings(self._blank_keys())
+        assert config is not None
+        backend = S3Backend(config)
+        location = S3Location(BUCKET, f"{ORG}/documents/rec/role.pdf")
+        backend.put(location, PDF)
+        assert backend.read_bytes(location) == PDF
+        assert backend.delete(location) is True
+
+
 class TestEndpointCheck:
     def test_plain_http_needs_the_operator(self, monkeypatch):
         monkeypatch.setattr(s3_storage.settings, "S3_ALLOW_PRIVATE_ENDPOINT", False)
