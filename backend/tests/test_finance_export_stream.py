@@ -68,6 +68,17 @@ _NO_ADVANCES = {
 }
 
 
+# The lookups the export makes before it streams, all empty here: the
+# reimbursement checks in the period and their voids, the reports claiming
+# back a purchase, and the covered purchases, checks and voids whose split
+# into a grant part and a cover part adds rows to the import limit.
+_BEFORE_STREAM_LOOKUPS = 6
+
+
+def _before_stream():
+    return [_Result([]) for _ in range(_BEFORE_STREAM_LOOKUPS)]
+
+
 def _db(counts, results, tz="America/New_York"):
     """``counts`` answer the export's count queries in order: purchases,
     checks, expense lines, voids. Dues are off (``_service`` stubs them), so
@@ -75,11 +86,8 @@ def _db(counts, results, tz="America/New_York"):
     settling reports, new advances) answer zero."""
     db = Mock()
     db.scalar = AsyncMock(side_effect=list(counts) + [0, 0, 0])
-    # The two empty results are the reimbursement checks in the period and
-    # their voids, which the export loads before it starts streaming.
     db.execute = AsyncMock(
-        side_effect=[_Result([]), _Result([]), _OrgResult(tz)]
-        + [_Result(r) for r in results]
+        side_effect=_before_stream() + [_OrgResult(tz)] + [_Result(r) for r in results]
     )
     db.commit = AsyncMock()
     db.rollback = AsyncMock()
@@ -175,10 +183,10 @@ async def test_stream_is_batched_stable_safe_and_logged_successfully():
     assert rows[1][2] == 'one, "quoted"'
     log = service.log
     assert (log.status, log.record_count, log.error_message) == ("successful", 3, None)
-    # The two reimbursement lookups, the timezone lookup, then one batch per
+    # The lookups before the stream, the timezone lookup, then one batch per
     # purchase and one for the check: each type stops at its own count rather
     # than asking for an empty batch.
-    assert db.execute.await_count == 6
+    assert db.execute.await_count == _BEFORE_STREAM_LOOKUPS + 4
     # Stamped only after the whole file, with what it carried.
     service._stamp_exported.assert_awaited_once()
     kwargs = service._stamp_exported.await_args.kwargs
@@ -227,11 +235,9 @@ async def test_row_limit_is_checked_before_log_or_stream_creation():
 async def test_generator_failure_marks_log_failed_and_cleans_up():
     now = datetime(2026, 1, 1, tzinfo=timezone.utc)
     db = _db([1, 0, 0, 0], [])
-    # The database goes once the stream has started, after the reimbursement
-    # lookups the export makes before it.
-    db.execute.side_effect = [
-        _Result([]),
-        _Result([]),
+    # The database goes once the stream has started, after the lookups the
+    # export makes before it.
+    db.execute.side_effect = _before_stream() + [
         RuntimeError("database disappeared"),
     ]
     service = _service(db)
