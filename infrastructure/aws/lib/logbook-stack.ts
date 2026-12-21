@@ -399,6 +399,12 @@ export class LogbookStack extends Stack {
         MICROSOFT_CALENDAR_REDIRECT_URI: `${origin}/api/v1/integrations/outlook/oauth/callback`,
         SALESFORCE_OAUTH_REDIRECT_URI: `${origin}/api/v1/integrations/salesforce/oauth/callback`,
         ALLOWED_ORIGINS: origin,
+        // The Host allowlist is otherwise derived from ALLOWED_ORIGINS, which
+        // must not name the public website (it shares no origin with the app).
+        TRUSTED_HOSTS: [
+          config.domainName,
+          ...(config.publicSiteDomainName !== undefined ? [config.publicSiteDomainName] : []),
+        ].join(','),
         // Requests arrive from the frontend's nginx through the Service
         // Connect proxy: loopback, the Docker bridge, or the VPC.
         TRUSTED_PROXY_IPS: ['127.0.0.1', '172.16.0.0/12', vpc.vpcCidrBlock].join(','),
@@ -559,8 +565,12 @@ export class LogbookStack extends Stack {
         port: PUBLIC_SITE_PORT,
         protocol: elbv2.ApplicationProtocol.HTTP,
         targets: [frontendService.loadBalancerTarget({ containerName: 'frontend', containerPort: PUBLIC_SITE_PORT })],
-        // Every path answers 404 until the department publishes its website.
-        healthCheck: { path: '/', healthyHttpCodes: '200,404', interval: Duration.seconds(30) },
+        // The probe carries the target's private IP as its Host, which the
+        // backend's Host allowlist answers with 400, and every path is 404
+        // until the department publishes its website. Either answer means
+        // nginx reached a running backend; nginx itself answers 502 to 504
+        // when it cannot. The listener has no path of its own to probe.
+        healthCheck: { path: '/', healthyHttpCodes: '200,400,404', interval: Duration.seconds(30) },
         deregistrationDelay: Duration.seconds(30),
       });
     }

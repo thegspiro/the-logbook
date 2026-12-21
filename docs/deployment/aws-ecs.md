@@ -139,7 +139,7 @@ Pass each with `-c name=value`.
 | `stackName`             | `TheLogbook`        | The CloudFormation stack's name                                         |
 | `instanceType`          | `t4g.large`         | EC2 type; a Graviton (`…g`) type runs the arm64 images, any other amd64 |
 | `minInstances`          | `1`                 | Fewest EC2 instances                                                    |
-| `maxInstances`          | `3`                 | Most EC2 instances, room for rolling deployments                        |
+| `maxInstances`          | `3`                 | Most EC2 instances, at least 2 so an upgrade has room to roll           |
 | `natGateways`           | `1`                 | `2` keeps outbound access if one Availability Zone fails                |
 | `dbInstanceType`        | `t4g.medium`        | RDS class without the `db.` prefix                                      |
 | `dbMultiAz`             | `false`             | `true` adds a standby database and a second Redis node with failover    |

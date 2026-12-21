@@ -94,6 +94,10 @@ describe('LogbookStack', () => {
     expect(services[id('FrontendService')]?.DependsOn ?? []).toContain(id('BackendService'));
   });
 
+  it('accepts only the members hostname when there is no public website', () => {
+    expect(envOf(container(template, 'BackendTask', 'backend'))['TRUSTED_HOSTS']).toBe('logbook.example.org');
+  });
+
   it('names the HTTPS OAuth callbacks, since nginx forwards plain HTTP', () => {
     const env = envOf(container(template, 'BackendTask', 'backend'));
     expect(env).toMatchObject({
@@ -328,13 +332,16 @@ describe('LogbookStack options', () => {
     });
     template.hasResourceProperties('AWS::ElasticLoadBalancingV2::TargetGroup', {
       Port: 8080,
-      Matcher: { HttpCode: '200,404' },
+      Matcher: { HttpCode: '200,400,404' },
     });
     template.hasResourceProperties('AWS::CertificateManager::Certificate', {
       DomainName: 'logbook.example.org',
       SubjectAlternativeNames: ['www.example.org'],
     });
     template.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'www.example.org.', Type: 'A' });
+    const env = envOf(container(template, 'BackendTask', 'backend'));
+    expect(env['TRUSTED_HOSTS']).toBe('logbook.example.org,www.example.org');
+    expect(env['ALLOWED_ORIGINS']).toBe('https://logbook.example.org');
     const ports = (container(template, 'FrontendTask', 'frontend')['PortMappings'] as Json[]).map(
       (m) => m['ContainerPort']
     );

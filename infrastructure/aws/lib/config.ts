@@ -173,7 +173,10 @@ export function readConfig(source: ContextSource): LogbookConfig {
     );
   }
   const minInstances = integer(source, 'minInstances', DEFAULTS.minInstances, 1, 20);
-  const maxInstances = integer(source, 'maxInstances', DEFAULTS.maxInstances, 1, 20);
+  // A rolling deployment starts the new task before stopping the old one, and
+  // every service at its usual size already fills most of one instance, so an
+  // upgrade needs room to add a second.
+  const maxInstances = integer(source, 'maxInstances', DEFAULTS.maxInstances, 2, 20);
   if (maxInstances < minInstances) {
     throw new Error('Context "maxInstances" must be at least "minInstances".');
   }

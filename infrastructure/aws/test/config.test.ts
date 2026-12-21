@@ -71,6 +71,12 @@ describe('readConfig', () => {
     }
   });
 
+  it('leaves room for a rolling deployment', () => {
+    expect(() => readConfig(context({ ...minimal, minInstances: '1', maxInstances: '1' }))).toThrow(
+      /"maxInstances" must be a whole number from 2/
+    );
+  });
+
   it('parses numbers and flags given on the command line as strings', () => {
     const config = readConfig(
       context({ ...minimal, maxInstances: '4', dbMultiAz: 'true', dbBackupRetentionDays: '35' })
