@@ -842,6 +842,9 @@ this election.
 
 ### Rules Every Voter Must Meet _(2026-10-29)_
 
+<!-- video: 8gt-voter-rules-vertical.mp4 -->
+<!-- /video -->
+
 This is how an election created **before 2026-11-13** shows its rules. Its
 **Eligibility** section reads **Rules every voter must meet**, the rules
 apply on top of each membership tier's own voting rules, and it keeps working
