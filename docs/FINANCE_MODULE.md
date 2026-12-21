@@ -1061,7 +1061,13 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   owner position the requester does not hold: someone else always approves the
   cover. Checked when the draft is saved and again at submit.
 - **The owner's approval.** Submitting creates the cover approval first,
-  pending, and holds the chain's own steps until it is approved. A holder of the
+  pending, and holds the chain's own steps until it is approved. It also emails
+  the active members holding the line's owner position who can open the cover
+  queue (`finance.request` or `finance.approve`), never the requester
+  (`finance_cover_requested`, kind `FINANCE_DUTIES`, email only, sent after the
+  commit and skipped if the cover was decided by then): the request's title,
+  amount and requester and the line's name, with a link to **Approvals**, never
+  the split (owner decision of 2026-12-21). A holder of the
   line's owner position (resolved at the moment they act, so an owner change
   while pending is honoured) approves or denies it from **Approvals**, never the
   requester, even one who has since come to hold that position. A user who may
