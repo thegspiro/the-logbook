@@ -154,7 +154,9 @@ describe('AppToast', () => {
 
     const error = await screen.findByText('Could not save the event');
     expect(error).toHaveAttribute('role', 'alert');
-    expect(error).toHaveAttribute('aria-live', 'assertive');
+    // The alert role is assertive already; repeating it as aria-live can make
+    // VoiceOver on iOS read the message twice.
+    expect(error).not.toHaveAttribute('aria-live');
     const success = await screen.findByText('Saved');
     expect(success).toHaveAttribute('role', 'status');
     expect(success).toHaveAttribute('aria-live', 'polite');

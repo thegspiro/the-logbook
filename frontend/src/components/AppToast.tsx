@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { cloneElement, isValidElement } from 'react';
 import { ToastBar, toast as toastApi, type Toast } from 'react-hot-toast';
 import { X } from 'lucide-react';
 
@@ -25,6 +25,16 @@ const rememberWhereFocusCameFrom = (from: EventTarget | null) => {
  * politely like any other notice.
  */
 const ERROR_ANNOUNCEMENT: Toast['ariaProps'] = { role: 'alert', 'aria-live': 'assertive' };
+
+/**
+ * The library's type requires an `aria-live` beside the role, but the alert
+ * role is assertive already, and stating both can make VoiceOver on iOS read
+ * an error twice. The attribute is taken back off the rendered message.
+ */
+const withoutRepeatedLiveRegion = (message: React.ReactNode): React.ReactNode =>
+  isValidElement<React.HTMLAttributes<HTMLElement>>(message)
+    ? cloneElement(message, { 'aria-live': undefined })
+    : message;
 const ROUTINE_ANNOUNCEMENT: Toast['ariaProps'] = { role: 'status', 'aria-live': 'polite' };
 
 /**
@@ -68,7 +78,7 @@ export const AppToast: React.FC<{ toast: Toast }> = ({ toast }) => {
       {({ icon, message }) => (
         <>
           {icon}
-          {message}
+          {toast.type === 'error' ? withoutRepeatedLiveRegion(message) : message}
           {toast.type === 'error' && (
             <button
               type="button"

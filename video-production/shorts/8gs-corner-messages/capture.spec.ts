@@ -252,7 +252,7 @@ test('capture 8gs-corner-messages', async ({ page }) => {
       await expect.poll(() => state.bodies.length).toBe(1);
       expect(state.bodies[0]).toEqual(body(TYPED));
       await expect(errorNotice).toBeVisible();
-      await expect(errorNotice.locator('[aria-live]')).toHaveText(refusal);
+      await expect(errorNotice.getByRole('alert')).toHaveText(refusal);
       // Measured once its entrance (a scale from 0.6) has finished.
       await page.waitForTimeout(700);
       const at = await placement(errorNotice);
