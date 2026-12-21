@@ -343,6 +343,7 @@ services.
 | 8gu | I Was There — Asking to Be Marked Present                                              | Standalone    |
 | 8gv | Why a Past Shift Is Locked                                                             | Standalone    |
 | 8gw | Location in the Photos You Upload                                                      | Standalone    |
+| 8gx | Putting Your Own Items First                                                           | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

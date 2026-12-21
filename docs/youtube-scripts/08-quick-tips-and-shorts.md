@@ -13597,3 +13597,67 @@ claim is spoken, not shown: Documents has no photo preview (its preview opens
 HTML only). Closing the form after the refusal asks **Discard your changes?**
 first, because a file is still chosen. Narration runs about 41 seconds, every
 line scoring 1.00; the short runs 54 with the end card.]**
+
+## SHORT 8GX: Putting Your Own Items First
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Putting your own items first",
+Inventory)
+**Audience:** Quartermasters and officers who manage inventory
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Inventory** on a phone; the **Available** cards going by
+in name order: Air Cylinder, Ceiling Hook, Exam Gloves, Foam Eductor.]**
+
+> "The items list is in alphabetical order, so the gear you handle every day
+> sits between things you touch once a year."
+
+**[0:09 — SCREEN: The **Radio Battery** card; the pin at its right, above
+**Edit** and **Retire**, tapped. A **Pinned (1)** section appears above
+**Available**.]**
+
+> "Tap the pin at the right of a row. The item moves to a Pinned section,
+> above Available and Unavailable."
+
+**[0:18 — SCREEN: The pins on **Exam Gloves, Large (Box)** and **Air Cylinder,
+45 Minute** tapped; **Pinned (3)**.]**
+
+> "Pin the other two everyday items the same way. Each one joins the end of
+> the list."
+
+**[0:24 — SCREEN: The **Order** row on the Air Cylinder card; its up arrow
+tapped twice, until it leads the Pinned section and its up arrow is
+disabled.]**
+
+> "To change the order on a phone, use the up and down arrows beside each
+> pinned item. Dragging does not work on a phone."
+
+**[0:35 — SCREEN: Down the pinned cards, each pin now drawn crossed out (it
+unpins).]**
+
+> "Pins are yours alone. Another quartermaster's pins never change your list.
+> You can pin up to twenty-five items."
+
+**Production:** new footage. Needs **inventory.manage** for the items list
+(the pin endpoints themselves need only **inventory.view**). Pins are kept per
+member (`inventory_item_pins`, unique on member and item); a new pin takes the
+next position (`pin_item` in `inventory_service.py`), and the cap is
+`MAX_PINS = 25`. On a phone the grip is hidden and HTML5 drag never fires on
+touch, so the arrows are the only way to reorder there.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gx-pin-your-items`). Planned
+filming first found the pin missing from every phone and tablet: its cell had
+no `data-label`, and the reflowed list hides unlabelled cells, so the button
+showed only where the list is a table (a container of 78rem, about a
+1600px-wide window). Fixed before filming in ba75407d21. On the phone card the
+pin sits at the card's right, above **Edit** and **Retire**, beside the
+chevron to the item. Each pin is asserted to be one POST
+`/inventory/items/{id}/pin` with no body; each arrow tap is one PUT
+`/inventory/items/pins/order` with `ordered_item_ids` listing all three pinned
+ids in the new order (the backend rejects a partial list); those five are the
+only writes, and no GET is left unmocked. The mock lists pinned items first by
+position and the rest by name, as `list_items` does for the caller. The items
+and the supply room are invented. The 25-item cap and "yours alone" are
+spoken, not shown. Narration runs about 41 seconds; four lines scored 1.00 and
+the pin line 0.95 (the voice said "pinned section" and the check heard "pin
+section"); the short runs 46 with the end card.]**

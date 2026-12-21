@@ -3664,6 +3664,16 @@
       "heading": "### The shift detail panel"
     }
   ],
+  "8gx-pin-your-items": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Putting your own items first"
+    },
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "## The Items List"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
