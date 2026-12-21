@@ -3864,6 +3864,14 @@ class TestAudienceEditsMoveSeats:
             s.endswith("for update") and ("lock in share mode" in s or "for share" in s)
             for s in found
         )
+        # Whether the answer held a seat, before and after the flush, is read
+        # the same way, or a stale "held" on both sides hides the return.
+        compared = [s for s in sent if s.startswith("select event_rsvps.id from")]
+        assert len(compared) == 2
+        assert all(
+            s.endswith("lock in share mode") or s.endswith("for share")
+            for s in compared
+        )
 
     async def test_taking_up_a_position_keeps_a_seat_that_fits(
         self, db_session, department

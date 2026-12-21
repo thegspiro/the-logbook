@@ -616,13 +616,25 @@ def _answers_reached(
     return rows
 
 
-def _holding(connection: Any, rsvp_ids: list[str]) -> set[str]:
-    return {
-        str(rsvp_id)
-        for rsvp_id in connection.execute(
-            select(EventRSVP.id).where(EventRSVP.id.in_(rsvp_ids), rsvp_holds_seat())
-        ).scalars()
-    }
+def _holding(connection: Any, rsvp_ids: list[str], *, locking: bool) -> set[str]:
+    """Those of ``rsvp_ids`` that hold a seat. ``locking`` reads the audience
+    as it stands now, for a returning seat; a snapshot that predates a
+    meeting being made private would show the seat held on both sides of
+    the flush and hide the return."""
+    if not rsvp_ids:
+        return set()
+    query = select(EventRSVP.id).where(
+        EventRSVP.id.in_(rsvp_ids), rsvp_holds_seat(locking=locking)
+    )
+    if locking:
+        query = query.with_for_update(read=True)
+    return {str(rsvp_id) for rsvp_id in connection.execute(query).scalars()}
+
+
+def _seats_held(connection: Any, answers: list[Any], leaving: list[Any]) -> set[str]:
+    return _holding(connection, [str(r.id) for r in answers], locking=True) | _holding(
+        connection, [str(r.id) for r in leaving], locking=False
+    )
 
 
 async def lock_meetings_for_new_positions(
@@ -687,7 +699,7 @@ def _note_seats_before_position_change(
         session.info[_SEATS_BEFORE] = (
             answers,
             leaving,
-            _holding(connection, [str(r.id) for r in answers + leaving]),
+            _seats_held(connection, answers, leaving),
         )
 
 
@@ -698,7 +710,7 @@ def _settle_seats_after_position_change(session: Session, flush_context: Any) ->
         return
     answers, leaving, held_before = noted
     connection = session.connection()
-    held_now = _holding(connection, [str(r.id) for r in answers + leaving])
+    held_now = _seats_held(connection, answers, leaving)
     for rsvp_id, event_id, organization_id in leaving:
         if str(rsvp_id) in held_before and str(rsvp_id) not in held_now:
             session.info.setdefault(SEATS_FREED, set()).add(
