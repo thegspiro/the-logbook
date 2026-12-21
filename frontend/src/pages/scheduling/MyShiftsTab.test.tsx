@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { MyShiftsTab } from './MyShiftsTab';
+import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
 
 // Mock API services
 const mockGetMyAssignments = vi.fn();
@@ -641,6 +642,61 @@ describe('MyShiftsTab', () => {
       expect(within(screen.getByRole('group', { name: 'Hours credited, 2025' })).getByText('—')).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'October 2025' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^October:/ })).not.toBeInTheDocument();
+    });
+  });
+
+  // A shift earlier today stays in Upcoming until midnight, but past its end
+  // plus the grace period the server refuses confirm and decline on it. The
+  // row must not offer them, and Confirm All must not include it.
+  describe('a shift whose roster has locked', () => {
+    const shift = (id: string, date: string, startUtc: string, endUtc: string) => ({
+      id,
+      organization_id: '1',
+      shift_date: date,
+      start_time: `${date}T${startUtc}Z`,
+      end_time: `${date}T${endUtc}Z`,
+      attendee_count: 4,
+      call_count: 0,
+      is_finalized: false,
+    });
+    const assigned = (id: string, s: ReturnType<typeof shift>) => ({
+      id,
+      user_id: 'user-1',
+      shift_id: s.id,
+      position: 'firefighter',
+      assignment_status: 'assigned',
+      status: 'assigned',
+      shift: s,
+    });
+
+    beforeEach(() => {
+      // 11 PM in New York on 10 March: this morning's 7-to-9 shift ended
+      // fourteen hours ago, well past a 60-minute grace.
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-11T03:00:00Z') });
+      useSchedulingStore.setState({
+        settingsLoaded: true,
+        lateSignupGraceMinutes: 60,
+        signupClosesMinutesBefore: 0,
+        openEndedCushionHours: 12,
+      });
+      mockGetMyAssignments.mockResolvedValue([
+        assigned('a-morning', shift('s-morning', '2026-03-10', '11:00:00', '13:00:00')),
+        assigned('a-later', shift('s-later', '2026-03-12', '11:00:00', '23:00:00')),
+      ]);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      useSchedulingStore.setState({ settingsLoaded: false });
+    });
+
+    it('offers confirm and decline only on the shift still open', async () => {
+      renderWithRouter(<MyShiftsTab onViewShift={mockOnViewShift} />);
+
+      const confirms = await screen.findAllByRole('button', { name: /^Confirm shift on / });
+      expect(confirms).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: /^Decline shift on / })).toHaveLength(1);
+      expect(confirms[0]).toHaveAccessibleName(/12/);
     });
   });
 

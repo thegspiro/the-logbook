@@ -35,7 +35,8 @@ import { useSchedulingStore } from '../../modules/scheduling/store/schedulingSto
 import { SeatName } from '../../modules/scheduling/components/SeatName';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import OutreachTag from '../../modules/scheduling/components/OutreachTag';
-import { outreachTitle } from '../../modules/scheduling/utils/shiftBoard';
+import { outreachTitle, rosterLocked } from '../../modules/scheduling/utils/shiftBoard';
+import { useSignupWindow } from '../../modules/scheduling/hooks/useSignupWindow';
 import { CalendarSubscribeCard } from './CalendarSubscribeCard';
 import { MyHoursSummary } from './MyHoursSummary';
 import { PastShiftsHistory } from './PastShiftsHistory';
@@ -70,6 +71,18 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
   useEffect(() => {
     void loadSettings();
   }, [loadSettings]);
+  const signupWindow = useSignupWindow();
+  const settingsLoaded = useSchedulingStore((s) => s.settingsLoaded);
+  const canManageSchedules = useAuthStore((s) => s.checkPermission('scheduling.manage'));
+  // Upcoming keeps a shift until midnight, but its roster locks at the shift's
+  // end plus the grace period, and the server then refuses confirm and decline
+  // for anyone but a scheduling admin. The same rule Shift Details applies
+  // (`isRosterLocked` there), so a shift worked this morning stops offering
+  // buttons that only earn an error. Unknown settings mean unlocked.
+  const isLocked = (a: Assignment): boolean =>
+    !!a.shift &&
+    (a.shift.is_finalized ||
+      (settingsLoaded && rosterLocked(a.shift, signupWindow, { canAssign: false, canManage: canManageSchedules })));
   const [searchParams] = useSearchParams();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -403,7 +416,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
   });
 
   // Bulk selection helpers — must be after 'upcoming' is defined
-  const pendingAssigned = upcoming.filter((a) => a.status === AssignmentStatus.ASSIGNED);
+  const pendingAssigned = upcoming.filter((a) => a.status === AssignmentStatus.ASSIGNED && !isLocked(a));
   const allPendingSelected = pendingAssigned.length > 0 && pendingAssigned.every((a) => selectedIds.has(a.id));
 
   const toggleSelectAll = () => {
@@ -626,15 +639,17 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                     the truck. */}
                       <div className="split-row gap-3 sm:items-center">
                         <div className="split-row-main flex items-center gap-3 sm:gap-4">
-                          {assignment.status === AssignmentStatus.ASSIGNED && pendingAssigned.length > 1 && (
-                            <input
-                              type="checkbox"
-                              checked={selectedIds.has(assignment.id)}
-                              onChange={() => toggleSelection(assignment.id)}
-                              className="border-theme-input-border h-4 w-4 shrink-0 rounded text-violet-600 focus:ring-violet-500"
-                              aria-label={`Select shift for ${shiftDay ?? 'unknown date'}`}
-                            />
-                          )}
+                          {assignment.status === AssignmentStatus.ASSIGNED &&
+                            !isLocked(assignment) &&
+                            pendingAssigned.length > 1 && (
+                              <input
+                                type="checkbox"
+                                checked={selectedIds.has(assignment.id)}
+                                onChange={() => toggleSelection(assignment.id)}
+                                className="border-theme-input-border h-4 w-4 shrink-0 rounded text-violet-600 focus:ring-violet-500"
+                                aria-label={`Select shift for ${shiftDay ?? 'unknown date'}`}
+                              />
+                            )}
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 sm:h-12 sm:w-12">
                             <Clock className="h-5 w-5 text-violet-500 sm:h-6 sm:w-6" />
                           </div>
@@ -712,38 +727,40 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                           >
                             {assignment.status}
                           </span>
-                          {assignment.status === AssignmentStatus.ASSIGNED && confirmingDecline !== assignment.id && (
-                            <>
-                              <button
-                                onClick={() => {
-                                  void handleConfirm(assignment.id);
-                                }}
-                                disabled={confirmingId === assignment.id}
-                                className="mobile-touch-target flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-green-700 transition-colors hover:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-500/20"
-                                title="Confirm you are working this shift"
-                                aria-label={`Confirm shift on ${when}`}
-                              >
-                                {confirmingId === assignment.id ? (
-                                  <Loader2 className="h-5 w-5 animate-spin" />
-                                ) : (
-                                  <Check className="h-5 w-5" />
-                                )}
-                                {/* Same verb as the bulk bar and the status badge —
+                          {assignment.status === AssignmentStatus.ASSIGNED &&
+                            !isLocked(assignment) &&
+                            confirmingDecline !== assignment.id && (
+                              <>
+                                <button
+                                  onClick={() => {
+                                    void handleConfirm(assignment.id);
+                                  }}
+                                  disabled={confirmingId === assignment.id}
+                                  className="mobile-touch-target flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-green-700 transition-colors hover:bg-green-500/10 dark:text-green-400 dark:hover:bg-green-500/20"
+                                  title="Confirm you are working this shift"
+                                  aria-label={`Confirm shift on ${when}`}
+                                >
+                                  {confirmingId === assignment.id ? (
+                                    <Loader2 className="h-5 w-5 animate-spin" />
+                                  ) : (
+                                    <Check className="h-5 w-5" />
+                                  )}
+                                  {/* Same verb as the bulk bar and the status badge —
                                 a third phrasing for one action is the drift
                                 this module already has too much of. */}
-                                <span>Confirm</span>
-                              </button>
-                              <button
-                                onClick={() => setConfirmingDecline(assignment.id)}
-                                className="mobile-touch-target flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20"
-                                title="Give this shift up so it can be re-filled"
-                                aria-label={`Decline shift on ${when}`}
-                              >
-                                <XCircle className="h-5 w-5" />
-                                <span>Decline</span>
-                              </button>
-                            </>
-                          )}
+                                  <span>Confirm</span>
+                                </button>
+                                <button
+                                  onClick={() => setConfirmingDecline(assignment.id)}
+                                  className="mobile-touch-target flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20"
+                                  title="Give this shift up so it can be re-filled"
+                                  aria-label={`Decline shift on ${when}`}
+                                >
+                                  <XCircle className="h-5 w-5" />
+                                  <span>Decline</span>
+                                </button>
+                              </>
+                            )}
                           {confirmingDecline === assignment.id && (
                             <div className="flex items-center gap-1.5">
                               <span className="text-xs text-red-500 dark:text-red-400">Decline?</span>

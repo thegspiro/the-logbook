@@ -1356,6 +1356,22 @@ describe('ShiftDetailPanel delete and withdraw', () => {
 
       await waitFor(() => expect(mockWithdraw).toHaveBeenCalledWith('shift-1'));
     });
+
+    it('stays offered through the night on an overnight shift dated yesterday', async () => {
+      // Two in the morning on a shift that began at seven last evening: its
+      // date is yesterday's, but the crew is still out and the server accepts
+      // a withdrawal until the end plus the grace period.
+      vi.setSystemTime(new Date('2026-06-15T02:00:00Z'));
+      const overnight = {
+        ...shift,
+        shift_date: '2026-06-14',
+        start_time: '2026-06-14T19:00:00Z',
+        end_time: '2026-06-15T07:00:00Z',
+      };
+      renderWithRouter(<ShiftDetailPanel shift={overnight as never} onClose={vi.fn()} />);
+
+      expect(await screen.findByRole('button', { name: /Withdraw from this shift/ })).toBeInTheDocument();
+    });
   });
 });
 
