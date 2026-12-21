@@ -108,7 +108,7 @@ Finance is optional: a department that has not enabled it sees none of this.]**
 
 **[SCREEN: The new year in the list with its Draft badge.]**
 
-> "It starts as a draft. A draft is safe to build in, because nobody can spend against it yet."
+> "It starts as a draft. That's your planning stage, when you can still set and change the numbers."
 
 ### CREATE THE CATEGORIES (0:45 – 1:25)
 
@@ -134,7 +134,9 @@ Finance is optional: a department that has not enabled it sees none of this.]**
 
 **[CALLOUT: "No room on the line? The request is refused."]**
 
-**[PRODUCTION NOTE — 2026-12-21. Set the amounts while the year is a draft. Once
+**[PRODUCTION NOTE — 2026-12-21. Set the amounts while the year is a draft. A draft is
+not a spending lock: a member can pick a draft year on a request, so do not say that
+nobody can spend against it. Once
 the budget has gone to the board, or the year is active, an amount changes only by
 an amendment and a new line starts at zero (Episode 8). A category that has been
 used is turned off rather than deleted.]**
