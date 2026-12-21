@@ -944,12 +944,15 @@ The notice appears on **Inventory Administration → Return Requests**, and as a
 
 1. Open the notice and receive it.
 2. Choose the condition you see.
-3. For a pool return, type the count. The quantity box starts empty and says
+3. For a tracked item, scan or type its barcode, asset tag or serial number.
+   **Receive** stays off until you do, and a number that does not match the item
+   is refused.
+4. For a pool return, type the count. The quantity box starts empty and says
    "Count what came back. It must match the _n_ the member reported."
-4. If the gear is poor, damaged or out of service, choose a **Safety
+5. If the gear is poor, damaged or out of service, choose a **Safety
    follow-up**:
    - **Maintenance**
-   - **Charge review**
+   - **Charge review** (pool items only)
    - **Write-off review** (tracked items only)
    - **Automatic** lets The Logbook pick. For an out-of-service pool return it
      picks Maintenance.
@@ -985,8 +988,12 @@ item and would end every other member's issuance.
 
 ### Charges
 
-**Inventory Administration → Charges** recovers the cost of lost or damaged
-gear. **Apply Charge** needs an amount greater than $0. The screen calls a
+**Inventory Administration → Charges** recovers the cost of damaged gear. A row
+appears here only when a pool item's return notice is received as poor, damaged
+or out of service with **Charge review** chosen as the safety follow-up. There is
+no way to start a charge for a tracked item, or for a loss with nothing returned.
+
+**Apply Charge** needs an amount greater than $0. The screen calls a
 charge final, but today an applied charge can still be set back by the API
 (INV2-63). The owner decided on 2026-12-16 that someone with **Manage gear,
 uniforms and equipment** may reverse an applied charge with a reason, recorded
