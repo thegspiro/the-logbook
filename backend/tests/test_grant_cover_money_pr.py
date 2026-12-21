@@ -38,7 +38,7 @@ from app.services import grant_charges
 from app.services.finance_service import BudgetLimitExceededError, FinanceService
 from app.services.restricted_funds import KIND_EXPENSE
 from tests import test_grant_overrun_cover_charging as cover_charging
-from tests.test_finance_budget_owners import _position, _user
+from tests.test_finance_budget_owners import _client, _position, _user
 
 D = Decimal
 PR = ApprovalEntityType.PURCHASE_REQUEST
@@ -523,3 +523,57 @@ class TestWarningsBeforePayingAClaim:
             KIND_EXPENSE, report, env["org_id"]
         ) == {env["short_line"]: D("0")}
         assert await service.grant_warnings(KIND_EXPENSE, report, env["org_id"]) == []
+
+
+@pytest.mark.integration
+class TestSubmittingAClaimChecksWhereItsMoneyGoes:
+    """Submitting a claim on a covered purchase checks the lines its payment
+    will charge (``report_line_parts``), not only the grant line the report's
+    one line names."""
+
+    async def _draft_claim(self, db, env, money, grant_left=None):
+        if grant_left is not None:
+            line = await db.get(GrantBudgetItem, env["short_line"])
+            line.amount_remaining = D(grant_left)
+            await db.flush()
+        pr = await _approved(db, env, money)
+        report = await FinanceService(db).create_reimbursement_report(
+            pr.id, env["org_id"], env["member"].id, requester_scope=env["member"].id
+        )
+        return pr, report
+
+    async def _submit(self, db, env, report):
+        async with _client(db, env["member"]) as client:
+            return await client.post(f"/finance/expense-reports/{report.id}/submit")
+
+    async def test_a_claim_the_cover_pays_whole_is_not_held_by_a_closed_grant(
+        self, db_session, env, money
+    ):
+        pr, report = await self._draft_claim(db_session, env, money, grant_left="0")
+        assert (pr.grant_portion, pr.cover_portion) == (D("0"), D("1000"))
+        line = await db_session.get(GrantBudgetItem, env["short_line"])
+        application = await db_session.get(GrantApplication, line.application_id)
+        application.application_status = ApplicationStatus.CLOSED
+        await db_session.flush()
+
+        resp = await self._submit(db_session, env, report)
+
+        assert resp.status_code == 200, resp.text
+
+    async def test_a_claim_whose_cover_line_is_closed_is_refused(
+        self, db_session, env, money
+    ):
+        _, report = await self._draft_claim(db_session, env, money)
+        cover = await db_session.get(Budget, env["owned"])
+        category = await db_session.get(BudgetCategory, cover.category_id)
+        category.is_active = False
+        await db_session.flush()
+
+        resp = await self._submit(db_session, env, report)
+
+        assert resp.status_code == 400, resp.text
+        detail = resp.json()["detail"]
+        # The claimant is told why without the split or the cover's account.
+        assert category.name not in detail
+        assert "600" not in detail
+        assert "no new charges" in detail

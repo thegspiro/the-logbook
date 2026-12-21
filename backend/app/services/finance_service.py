@@ -7911,12 +7911,7 @@ class FinanceService:
             raise ValueError("Only draft reports can be submitted")
         if er.total_amount <= 0:
             raise ValueError("Expense report must have line items")
-        await self._assert_budget_open_for_new_charges(
-            org_id, [item.budget_id for item in er.line_items]
-        )
-        await self._assert_grant_lines_open_for_new_charges(
-            org_id, [item.grant_budget_item_id for item in er.line_items]
-        )
+        await self._assert_report_targets_open(er, org_id)
         # A mileage line's trip log stands in for its receipt (owner decision
         # 2026-11-01; app/services/expense_mileage.py).
         missing = [
@@ -7986,6 +7981,56 @@ class FinanceService:
         await self.db.flush()
         await self.db.refresh(er, ["updated_at"])
         return er
+
+    async def _assert_report_targets_open(self, er: ExpenseReport, org_id: str) -> None:
+        """Refuse to submit a report charging a line that takes no new charges.
+
+        Checked against what paying the report will charge
+        (``report_line_parts``), not the lines as stored: a claim on a
+        covered purchase names only the grant line, and settling divides it
+        between that line and the cover. So the grant line is checked only
+        when it takes a part, and the cover line when it does -- a claim the
+        cover pays whole is not held up by a closed grant, and one whose
+        cover has closed is refused.
+
+        The cover's refusal names neither the cover's category nor any
+        figure: the claimant does not read the cover account or the split
+        off the report (``redact_grant_figures``).
+        """
+        claimed: Optional[PurchaseRequest] = None
+        if er.purchase_request_id:
+            # Already locked by ``_lock_claimed_purchase``.
+            claimed = await lock_purchase(self.db, org_id, er.purchase_request_id)
+        covered = (
+            claimed
+            if claimed is not None
+            and claimed.cover_portion is not None
+            and claimed.cover_budget_id
+            else None
+        )
+        budget_ids: list[str] = []
+        cover_ids: list[str] = []
+        grant_line_ids: list[str] = []
+        for item, budget_id, grant_line_id, _ in report_line_parts(
+            er.line_items, covered
+        ):
+            split = (
+                covered is not None
+                and item.grant_budget_item_id == covered.grant_budget_item_id
+            )
+            if budget_id:
+                (cover_ids if split else budget_ids).append(budget_id)
+            if grant_line_id:
+                grant_line_ids.append(grant_line_id)
+        await self._assert_budget_open_for_new_charges(org_id, budget_ids)
+        try:
+            await self._assert_budget_open_for_new_charges(org_id, cover_ids)
+        except ValueError:
+            raise ValueError(
+                "The budget line covering this purchase takes no new charges, "
+                "so the claim cannot be submitted. Ask the finance office."
+            ) from None
+        await self._assert_grant_lines_open_for_new_charges(org_id, grant_line_ids)
 
     async def _apply_advance(self, er: ExpenseReport, org_id: str) -> Decimal:
         """How much of this report its cash advance covers: the report's
