@@ -53,6 +53,23 @@ Historian position, adding each only where absent.
   Markdown biography, the restricted research fields, memorial and
   line-of-duty flags, and death date / circumstances / resting place each with
   its own visibility. The record keeps its own copy of the person's identity.
+- **A member who leaves gets one automatically** _(2026-12-21, owner
+  decision)_, while the module is on (`history_member_sync.py`). Changing a
+  member to dropped or retired starts a **draft** linked to their account, with
+  their name, preferred name, membership number, every recorded stint of
+  service to the day, and the title matching their rank if the list has one.
+  Why or how they left is not copied. Where a linked record already exists its
+  open service period is closed instead; service the Historian has already
+  written down is left alone. The list and the person's page mark an automatic
+  record ("Added when they left") until somebody edits or publishes it
+  (`departure_revision_number`).
+- **A member who returns** is brought back on the membership side, with
+  `members.manage` (Reactivate, a status change, or Undo drop); the account was
+  never removed. A return adds a new, ongoing service period to the linked
+  record. **Undo drop** deletes the record the drop started if nobody has
+  touched or tagged it, and otherwise reopens its last period.
+- These updates are **substantial** edits, so a public record keeps its last
+  cleared version until the change is cleared.
 - **Service periods**: several per person, each with partial start and end
   dates (day, month or year, plus "approximate"), an ongoing flag for
   "1998–present", notes, and the titles held.

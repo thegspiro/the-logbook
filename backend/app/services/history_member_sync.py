@@ -1,0 +1,342 @@
+"""Keep the archive in step when members leave the department and return.
+
+A member who leaves gets a past-member record, linked to their account, without
+anyone having to remember to start one (owner decision, 2026-12-21). It is a
+draft: the Historian decides what is published. It carries the name, badge
+number, rank and dates of service, and nothing about why they left.
+
+The account is untouched. Whoever manages the membership brings the person back
+through Reactivate, a status change or Undo drop, and the record follows: a
+return adds a new period of service, and an undone drop puts the record back as
+it was.
+
+Every method runs inside the caller's status-change transaction and does not
+commit. The caller holds the
+member row's lock, which is what stops two status changes from each starting a
+record (pitfall #27).
+"""
+
+from datetime import date
+from typing import Any, Optional
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.history import (
+    DatePrecision,
+    HistoricalMember,
+    HistoricalMemberRelation,
+    HistoricalMemberServicePeriod,
+    HistoryRevision,
+    PublicationLevel,
+)
+from app.models.operational_rank import OperationalRank
+from app.models.user import MemberServicePeriod, User
+from app.services.history_service import (
+    RECORD_MEMBER,
+    HistoryService,
+    normalize_partial_date,
+    title_dates,
+    title_key,
+)
+from app.services.organization_service import OrganizationService
+
+HISTORY_MODULE = "history"
+
+NOTE_LEFT = "Left the department"
+NOTE_RETURNED = "Returned to the department"
+NOTE_DROP_UNDONE = "Drop undone"
+
+
+def _period_values(period: HistoricalMemberServicePeriod) -> dict[str, Any]:
+    """A stored period as ``replace_periods`` takes it, losing nothing."""
+    return {
+        "start_date": period.start_date,
+        "start_precision": period.start_precision,
+        "start_circa": period.start_circa,
+        "end_date": period.end_date,
+        "end_precision": period.end_precision,
+        "end_circa": period.end_circa,
+        "is_ongoing": period.is_ongoing,
+        "notes": period.notes,
+        "titles": [{"title_id": t.title_id, **title_dates(t)} for t in period.titles],
+    }
+
+
+def _stint_values(start: Optional[date], end: Optional[date]) -> dict[str, Any]:
+    return {
+        "start_date": start,
+        "start_precision": DatePrecision.DAY,
+        "end_date": end,
+        "end_precision": DatePrecision.DAY,
+        "is_ongoing": end is None,
+        "titles": [],
+    }
+
+
+def _open_period(
+    periods: list[dict[str, Any]], stint_start: Optional[date]
+) -> Optional[dict[str, Any]]:
+    """The period still running, or failing that the last one, where its end
+    was never filled in and it began in the same year as the stint."""
+    ongoing = [period for period in periods if period["is_ongoing"]]
+    if ongoing:
+        return ongoing[-1]
+    if not periods:
+        return None
+    last = periods[-1]
+    start: Optional[date] = last["start_date"]
+    began_together = (
+        start is None or stint_start is None or start.year == stint_start.year
+    )
+    return last if last["end_date"] is None and began_together else None
+
+
+def _covers(period: dict[str, Any], day: date) -> bool:
+    """Whether a closed period already accounts for service on ``day``.
+
+    A year-only or month-only end is stored as its first day, so the day is
+    brought down to the same precision before comparing.
+    """
+    start: Optional[date] = period["start_date"]
+    end: Optional[date] = period["end_date"]
+    if end is None:
+        return False
+    settled_end = normalize_partial_date(day, period["end_precision"])
+    settled_start = normalize_partial_date(day, period["start_precision"])
+    if settled_end is None or settled_start is None:
+        return False
+    return (start is None or start <= settled_start) and end >= settled_end
+
+
+class HistoryMemberSync:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+        self.history = HistoryService(db)
+
+    # ------------------------------------------------------------------
+    # The three moments
+    # ------------------------------------------------------------------
+
+    async def member_left(self, member: User, actor_id: str) -> Optional[str]:
+        """Close the member's record, or start one. Returns a new record's id.
+
+        Called once the service stint is closed: that is where the dates come
+        from.
+
+        A record is only started while the History module is on. One that
+        already exists is kept right either way, so turning the module off for
+        a month does not leave somebody "serving" for good.
+        """
+        await self.db.flush()
+        stints = await self._stints(member)
+        person = await self._linked_person(member)
+        if person is not None:
+            if stints:
+                start, end = stints[-1]
+                await self._close(person, start, end, actor_id)
+            return None
+        if not (member.last_name or "").strip():
+            return None
+        organization_id = str(member.organization_id)
+        enabled = await OrganizationService(self.db).get_enabled_modules(
+            organization_id
+        )
+        if HISTORY_MODULE not in enabled.enabled_modules:
+            return None
+
+        person = await self.history.create_from_member(
+            organization_id, str(member.id), actor_id
+        )
+        periods = [_stint_values(start, end) for start, end in stints]
+        title_id = await self._rank_title_id(member)
+        if periods and title_id:
+            periods[-1]["titles"] = [{"title_id": title_id}]
+        if periods:
+            person = await self.history.replace_periods(
+                person,
+                periods,
+                edit_kind="minor",
+                edit_note=NOTE_LEFT,
+                actor_id=actor_id,
+            )
+        person.departure_revision_number = person.revision_number
+        await self.db.flush()
+        return str(person.id)
+
+    async def member_returned(
+        self, member: User, rejoin_date: date, actor_id: str
+    ) -> None:
+        """Add the new period of service to the member's record, if any."""
+        person = await self._linked_person(member)
+        if person is None:
+            return
+        periods = [_period_values(p) for p in person.service_periods]
+        if any(p["is_ongoing"] for p in periods):
+            return
+        periods.append(_stint_values(rejoin_date, None))
+        await self._save(person, periods, NOTE_RETURNED, actor_id)
+
+    async def drop_undone(self, member: User, actor_id: str) -> None:
+        """Take back what ``member_left`` did.
+
+        Called before the service stint is reopened, while it still holds the
+        date the drop wrote.
+
+        A record the drop started is deleted, unless somebody has worked on it
+        since: then it stays, showing the member as still serving.
+        """
+        person = await self._linked_person(member)
+        if person is None:
+            return
+        if await self._is_untouched(person):
+            await self.history.delete_person(person)
+            return
+        stints = await self._stints(member)
+        if not stints:
+            return
+        dropped_on = stints[-1][1]
+        periods = [_period_values(p) for p in person.service_periods]
+        for period in reversed(periods):
+            # Only the end the drop wrote, to the day. A date the Historian
+            # corrected since is theirs.
+            if (
+                period["end_date"] == dropped_on
+                and period["end_precision"] == DatePrecision.DAY
+            ):
+                period.update(end_date=None, end_circa=False, is_ongoing=True)
+                await self._save(person, periods, NOTE_DROP_UNDONE, actor_id)
+                return
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+
+    async def _linked_person(self, member: User) -> Optional[HistoricalMember]:
+        """The record linked to this account; the oldest, should there be two."""
+        person_id = await self.db.scalar(
+            select(HistoricalMember.id)
+            .where(
+                HistoricalMember.organization_id == str(member.organization_id),
+                HistoricalMember.user_id == str(member.id),
+            )
+            .order_by(HistoricalMember.created_at, HistoricalMember.id)
+            .limit(1)
+            .with_for_update()
+        )
+        if person_id is None:
+            return None
+        return await self.history.get_person(str(member.organization_id), person_id)
+
+    async def _stints(self, member: User) -> list[tuple[Optional[date], date]]:
+        """The member's closed stints, oldest first. The stints' own notes and
+        how each one ended are personnel matters and are not copied."""
+        rows = await self.db.scalars(
+            select(MemberServicePeriod)
+            .where(
+                MemberServicePeriod.organization_id == str(member.organization_id),
+                MemberServicePeriod.user_id == str(member.id),
+                MemberServicePeriod.end_date.is_not(None),
+            )
+            .with_for_update()
+        )
+        stints = [
+            (row.start_date or member.hire_date, row.end_date)
+            for row in rows.all()
+            if row.end_date is not None
+        ]
+        return sorted(stints, key=lambda stint: stint[1])
+
+    async def _close(
+        self,
+        person: HistoricalMember,
+        start: Optional[date],
+        end: date,
+        actor_id: str,
+    ) -> None:
+        periods = [_period_values(p) for p in person.service_periods]
+        current = _open_period(periods, start)
+        if current is not None:
+            current.update(
+                end_date=end,
+                end_precision=DatePrecision.DAY,
+                end_circa=False,
+                is_ongoing=False,
+            )
+        elif any(_covers(period, end) for period in periods):
+            # The Historian has already written this service down.
+            return
+        else:
+            periods.append(_stint_values(start, end))
+        await self._save(person, periods, NOTE_LEFT, actor_id)
+
+    async def _save(
+        self,
+        person: HistoricalMember,
+        periods: list[dict[str, Any]],
+        note: str,
+        actor_id: str,
+    ) -> None:
+        # Substantial: a record the public already sees keeps its last cleared
+        # version until the Historian has this one cleared, so a status change
+        # never publishes anything.
+        await self.history.replace_periods(
+            person,
+            periods,
+            edit_kind="substantial",
+            edit_note=note,
+            actor_id=actor_id,
+        )
+
+    async def _rank_title_id(self, member: User) -> Optional[str]:
+        """The department's title for the member's rank, if it lists one."""
+        if not member.rank:
+            return None
+        organization_id = str(member.organization_id)
+        name = await self.db.scalar(
+            select(OperationalRank.display_name).where(
+                OperationalRank.organization_id == organization_id,
+                OperationalRank.rank_code == member.rank,
+            )
+        )
+        if not name:
+            return None
+        await self.history.ensure_titles_seeded(organization_id)
+        title = await self.history._title_by_key(organization_id, title_key(name)[:150])
+        if title is None or title.is_retired:
+            return None
+        return str(title.id)
+
+    async def _is_untouched(self, person: HistoricalMember) -> bool:
+        """Whether the record is still just what the departure started."""
+        if (
+            person.departure_revision_number is None
+            or person.publication_level != PublicationLevel.DRAFT
+            or person.revision_number != person.departure_revision_number
+        ):
+            return False
+        # Sending a record for clearance writes to its change history without
+        # raising the revision number.
+        entries = await self.db.scalar(
+            select(func.count())
+            .select_from(HistoryRevision)
+            .where(
+                HistoryRevision.organization_id == person.organization_id,
+                HistoryRevision.record_type == RECORD_MEMBER,
+                HistoryRevision.record_id == person.id,
+            )
+        )
+        if int(entries or 0) > person.departure_revision_number:
+            return False
+        relation = await self.db.scalar(
+            select(HistoricalMemberRelation.id)
+            .where(
+                HistoricalMemberRelation.organization_id == person.organization_id,
+                or_(
+                    HistoricalMemberRelation.member_id == person.id,
+                    HistoricalMemberRelation.related_member_id == person.id,
+                ),
+            )
+            .limit(1)
+        )
+        return relation is None and not await self.history.is_tagged(person)

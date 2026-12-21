@@ -372,6 +372,12 @@ class HistoricalMember(Base):
     import_revision_number: Mapped[Optional[int]] = mapped_column(
         Integer, nullable=True
     )
+    # Set when the record was started because the member left, to the revision
+    # it had then. While it still has that revision nobody has worked on it, so
+    # undoing the drop may take it back.
+    departure_revision_number: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
 
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

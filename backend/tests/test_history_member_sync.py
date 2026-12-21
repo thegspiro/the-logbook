@@ -1,0 +1,363 @@
+"""A member who leaves gets a past-member record, and a return updates it.
+
+Driven through the endpoints an officer's screens call, against the database:
+the status change, Undo drop, archive and Reactivate. Pinned beside the
+records themselves: nothing is published, nothing says why somebody left, what
+the Historian wrote is not overwritten, and only an untouched record is taken
+back when a drop is undone.
+"""
+
+import json
+from datetime import date, timedelta
+from uuid import UUID
+
+import pytest
+from fastapi import BackgroundTasks
+from sqlalchemy import func, select, text
+
+from app.api.v1.endpoints.member_status import (
+    ArchiveMemberRequest,
+    MemberStatusChangeRequest,
+    ReactivateMemberRequest,
+    UndoDropRequest,
+    archive_member,
+    change_member_status,
+    reactivate_member,
+    undo_member_drop,
+)
+from app.core.permissions import DEFAULT_POSITIONS
+from app.models.history import (
+    DatePrecision,
+    HistoricalMember,
+    HistoryMedia,
+    HistoryMediaTag,
+    HistoryRevision,
+    MediaKind,
+    PublicationLevel,
+)
+from app.models.operational_rank import OperationalRank
+from app.models.user import User, UserStatus
+from app.services.history_service import HistoryService
+from tests.test_history_module import _org, _position, _user
+
+pytestmark = pytest.mark.integration
+
+HIRED = date(2015, 4, 1)
+
+
+async def _modules(db, org_id: str, *, history: bool) -> None:
+    await db.execute(
+        text("UPDATE organizations SET settings = :s WHERE id = :id"),
+        {
+            "s": json.dumps(
+                {"modules": {"history": history, "_user_configured": True}}
+            ),
+            "id": org_id,
+        },
+    )
+
+
+@pytest.fixture
+async def dept(db_session):
+    """A department with History on, its administrator, the Membership
+    Coordinator (the seeded role's own permissions) and one firefighter."""
+    org_id = await _org(db_session)
+    await _modules(db_session, org_id, history=True)
+    admin = await _position(db_session, org_id, "Admin", ["*"], slug="it_manager")
+    await _user(db_session, org_id, "Ada", admin)
+    coordinator = await _position(
+        db_session,
+        org_id,
+        "Membership Coordinator",
+        DEFAULT_POSITIONS["membership_coordinator"]["permissions"],
+        slug="membership_coordinator",
+    )
+    officer = await _user(db_session, org_id, "Mia", coordinator)
+    db_session.add(
+        OperationalRank(
+            organization_id=org_id, rank_code="firefighter", display_name="Firefighter"
+        )
+    )
+    member = await _user(db_session, org_id, "Sam")
+    member.hire_date = HIRED
+    member.rank = officer.rank = "firefighter"
+    member.membership_number = "117"
+    await db_session.flush()
+    return org_id, officer, member
+
+
+async def _change(db, officer, member, status: str, **extra):
+    return await change_member_status(
+        user_id=UUID(member.id),
+        request=MemberStatusChangeRequest(
+            new_status=status, send_property_return_email=False, **extra
+        ),
+        background_tasks=BackgroundTasks(),
+        db=db,
+        current_user=officer,
+        _stepup=officer,
+    )
+
+
+async def _undo(db, officer, member):
+    return await undo_member_drop(
+        user_id=UUID(member.id), request=UndoDropRequest(), db=db, current_user=officer
+    )
+
+
+async def _records(db, org_id: str) -> list[HistoricalMember]:
+    ids = await db.scalars(
+        select(HistoricalMember.id).where(HistoricalMember.organization_id == org_id)
+    )
+    service = HistoryService(db)
+    return [await service.get_person(org_id, person_id) for person_id in ids.all()]
+
+
+def _spans(person: HistoricalMember) -> list[tuple]:
+    return [(p.start_date, p.end_date, p.is_ongoing) for p in person.service_periods]
+
+
+class TestLeaving:
+    @pytest.mark.parametrize(
+        "status", ["dropped_voluntary", "dropped_involuntary", "retired"]
+    )
+    async def test_leaving_starts_a_linked_draft(self, db_session, dept, status):
+        org_id, officer, member = dept
+        left = date.today() - timedelta(days=3)
+        await _change(
+            db_session,
+            officer,
+            member,
+            status,
+            separation_date=left,
+            reason="Missed too many drills",
+        )
+
+        (person,) = await _records(db_session, org_id)
+        assert person.user_id == member.id
+        assert (person.first_name, person.last_name) == ("Sam", "Tester")
+        assert person.badge_number == "117"
+        assert person.publication_level == PublicationLevel.DRAFT
+        assert _spans(person) == [(HIRED, left, False)]
+        (period,) = person.service_periods
+        assert period.end_precision == DatePrecision.DAY
+        assert [t.title.name for t in period.titles] == ["Firefighter"]
+        assert HistoryService.added_on_departure(person)
+
+    async def test_the_record_does_not_say_why_they_left(self, db_session, dept):
+        org_id, officer, member = dept
+        await _change(
+            db_session,
+            officer,
+            member,
+            "dropped_involuntary",
+            reason="Missed too many drills",
+        )
+        (person,) = await _records(db_session, org_id)
+        revisions = await db_session.scalars(
+            select(HistoryRevision).where(HistoryRevision.record_id == person.id)
+        )
+        written = json.dumps([[r.note, r.snapshot] for r in revisions.all()])
+        assert "drills" not in written
+        assert "involuntary" not in written
+
+    async def test_nothing_is_started_with_the_module_off(self, db_session, dept):
+        org_id, officer, member = dept
+        await _modules(db_session, org_id, history=False)
+        await _change(db_session, officer, member, "retired")
+        assert await _records(db_session, org_id) == []
+
+    @pytest.mark.parametrize("status", ["leave", "suspended", "inactive"])
+    async def test_a_member_who_has_not_left_gets_none(self, db_session, dept, status):
+        org_id, officer, member = dept
+        await _change(db_session, officer, member, status)
+        assert await _records(db_session, org_id) == []
+
+    async def test_an_existing_record_is_closed_not_duplicated(self, db_session, dept):
+        org_id, officer, member = dept
+        service = HistoryService(db_session)
+        person = await service.create_from_member(org_id, member.id, officer.id)
+        await service.replace_periods(
+            person,
+            [
+                {
+                    "start_date": date(2015, 1, 1),
+                    "start_precision": DatePrecision.YEAR,
+                    "is_ongoing": True,
+                    "notes": "Joined with his brother",
+                }
+            ],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        await _change(db_session, officer, member, "retired")
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(date(2015, 1, 1), date.today(), False)]
+        assert person.service_periods[0].notes == "Joined with his brother"
+        assert not HistoryService.added_on_departure(person)
+
+    async def test_service_already_written_down_is_left_alone(self, db_session, dept):
+        org_id, officer, member = dept
+        service = HistoryService(db_session)
+        person = await service.create_from_member(org_id, member.id, officer.id)
+        this_year = date(date.today().year, 1, 1)
+        await service.replace_periods(
+            person,
+            [{"start_date": date(2014, 1, 1), "end_date": this_year}],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        await _change(db_session, officer, member, "retired")
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(date(2014, 1, 1), this_year, False)]
+
+    async def test_a_published_record_waits_for_clearance(self, db_session, dept):
+        """Leaving must not change what the public reads by itself."""
+        org_id, officer, member = dept
+        service = HistoryService(db_session)
+        person = await service.create_from_member(org_id, member.id, officer.id)
+        person.publication_level = PublicationLevel.PUBLIC
+        person.public_snapshot = service._public_snapshot(person)
+        person.public_revision_number = person.revision_number
+        await db_session.flush()
+        before = person.public_snapshot
+        await _change(db_session, officer, member, "retired")
+        (person,) = await _records(db_session, org_id)
+        assert person.public_snapshot == before
+        assert service.public_changes_pending(person)
+
+    async def test_a_retired_title_on_the_record_does_not_block_leaving(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        service = HistoryService(db_session)
+        title = await service.create_title(org_id, "Lamplighter", officer.id)
+        person = await service.create_from_member(org_id, member.id, officer.id)
+        await service.replace_periods(
+            person,
+            [{"start_date": HIRED, "is_ongoing": True, "title_ids": [title.id]}],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        title.is_retired = True
+        await db_session.flush()
+        await _change(db_session, officer, member, "retired")
+        (person,) = await _records(db_session, org_id)
+        assert [t.title.name for t in person.service_periods[0].titles] == [
+            "Lamplighter"
+        ]
+
+
+class TestComingBack:
+    async def test_the_membership_coordinator_reactivates_an_archived_member(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        left = date.today() - timedelta(days=60)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
+        # The departure clearance the drop opened, closed by the quartermaster.
+        await archive_member(
+            user_id=UUID(member.id),
+            request=ArchiveMemberRequest(),
+            db=db_session,
+            current_user=officer,
+            _stepup=officer,
+        )
+        assert len(await _records(db_session, org_id)) == 1
+
+        back = date.today() - timedelta(days=1)
+        await reactivate_member(
+            user_id=UUID(member.id),
+            request=ReactivateMemberRequest(rejoin_date=back),
+            db=db_session,
+            current_user=officer,
+        )
+
+        status = await db_session.scalar(
+            select(User.status).where(User.id == member.id)
+        )
+        assert status == UserStatus.ACTIVE
+        (person,) = await _records(db_session, org_id)
+        assert person.user_id == member.id
+        assert _spans(person) == [(HIRED, left, False), (back, None, True)]
+
+    async def test_a_retired_member_returns_and_leaves_again(self, db_session, dept):
+        org_id, officer, member = dept
+        first = date.today() - timedelta(days=90)
+        back = date.today() - timedelta(days=30)
+        await _change(db_session, officer, member, "retired", separation_date=first)
+        await _change(db_session, officer, member, "active", rejoin_date=back)
+        await _change(db_session, officer, member, "retired")
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [
+            (HIRED, first, False),
+            (back, date.today(), False),
+        ]
+        assert [t.title.name for t in person.service_periods[0].titles] == [
+            "Firefighter"
+        ]
+
+    async def test_a_return_with_no_record_starts_none(self, db_session, dept):
+        org_id, officer, member = dept
+        await _modules(db_session, org_id, history=False)
+        left = date.today() - timedelta(days=30)
+        await _change(db_session, officer, member, "retired", separation_date=left)
+        await _modules(db_session, org_id, history=True)
+        await _change(db_session, officer, member, "active")
+        assert await _records(db_session, org_id) == []
+
+
+class TestUndoingADrop:
+    async def test_an_untouched_record_is_taken_back(self, db_session, dept):
+        org_id, officer, member = dept
+        await _change(db_session, officer, member, "dropped_voluntary")
+        await _undo(db_session, officer, member)
+        assert await _records(db_session, org_id) == []
+        left_behind = await db_session.scalar(
+            select(func.count())
+            .select_from(HistoryRevision)
+            .where(HistoryRevision.organization_id == org_id)
+        )
+        assert left_behind == 0
+
+    async def test_a_record_somebody_edited_is_kept_as_still_serving(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        await _change(db_session, officer, member, "dropped_voluntary")
+        (person,) = await _records(db_session, org_id)
+        await HistoryService(db_session).update_person(
+            person,
+            {"biography": "Drove the first aerial."},
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        await _undo(db_session, officer, member)
+        (person,) = await _records(db_session, org_id)
+        assert person.biography == "Drove the first aerial."
+        assert _spans(person) == [(HIRED, None, True)]
+
+    async def test_a_record_tagged_in_a_photo_is_kept(self, db_session, dept):
+        org_id, officer, member = dept
+        await _change(db_session, officer, member, "dropped_voluntary")
+        (person,) = await _records(db_session, org_id)
+        media = HistoryMedia(
+            organization_id=org_id,
+            kind=MediaKind.PHOTO,
+            title="Parade",
+            original_filename="parade.jpg",
+        )
+        db_session.add(media)
+        await db_session.flush()
+        db_session.add(HistoryMediaTag(media_id=media.id, member_id=person.id))
+        await db_session.flush()
+        await _undo(db_session, officer, member)
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, None, True)]

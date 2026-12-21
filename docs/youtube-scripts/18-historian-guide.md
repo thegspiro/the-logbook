@@ -192,7 +192,8 @@ Nickname) and the membership number (as Badge number), and nothing else: no serv
 dates, birth date or photo. Since 2026-12-21 only those who manage the membership see
 former members elsewhere in the app; the historian's list is the exception, and the
 linked account on the person's page is plain text rather than a link for a Historian
-without that permission. Born, and Died in Episode 6, open on "Exact day", so choose
+without that permission. A member who leaves while History is on gets a draft record by
+itself, service dates included, so this route is for people who left earlier. Born, and Died in Episode 6, open on "Exact day", so choose
 "Year only" first. The biography accepts Markdown; the hint is on screen, and the
 narration leaves it out.]**
 
@@ -681,9 +682,9 @@ halves.]**
 
 ### EVERY YEAR (0:40 – 1:05)
 
-**[SCREEN: Add person → Start from the member list, a name marked "(former member)". Then Add an event for this year's installation dinner.]**
+**[SCREEN: Past Members with Publication set to Draft; two names marked "Added when they left". Open one. Then Add an event for this year's installation dinner.]**
 
-> "Once a year, catch up with the present. When a member leaves, The Logbook doesn't start a history record for them. You do. So ask your membership officer who left this year, and start a record for each one while people still remember the stories."
+> "Once a year, catch up with the present. When a member leaves, The Logbook starts a draft for them, marked Added when they left. It has their name and their dates. It doesn't have their story. So open each one, and write it while people still remember."
 
 > "Do the same for this year's big days, and for any truck that's leaving. It doesn't feel like history yet. It will."
 
@@ -701,7 +702,10 @@ halves.]**
 
 **[PRODUCTION NOTE — 2026-12-21. The weekly, monthly and yearly timings are advice, not
 something the application enforces or reminds anyone about. The overview's Drafts card
-lists up to eight people; drafts of photos, documents, events, apparatus, stations and
+lists up to eight people. The automatic draft for a member who leaves needs the History
+module on at the time; members who left earlier are added by hand (Episode 3). If the
+membership officer brings someone back, their record gains a new period of service by
+itself. Drafts of photos, documents, events, apparatus, stations and
 articles are found with each list's own Publication filter.]**
 
 ---

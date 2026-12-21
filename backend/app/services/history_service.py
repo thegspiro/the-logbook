@@ -36,8 +36,12 @@ from app.models.history import (
     HistoricalMemberPeriodTitle,
     HistoricalMemberRelation,
     HistoricalMemberServicePeriod,
+    HistoryArticleMember,
     HistoryClearanceRequest,
+    HistoryDocumentTag,
+    HistoryEventMember,
     HistoryImportTitleMapping,
+    HistoryMediaTag,
     HistoryRecordRedirect,
     HistoryRevision,
     HistoryTitle,
@@ -830,6 +834,7 @@ class HistoryService:
             "is_memorial": person.is_memorial,
             "is_line_of_duty_death": person.is_line_of_duty_death,
             "publication_level": person.publication_level,
+            "added_on_departure": self.added_on_departure(person),
         }
 
     def member_view(
@@ -896,11 +901,21 @@ class HistoryService:
                 "can_edit": viewer.can_manage,
                 "can_publish": viewer.can_publish,
                 "import_id": person.import_id,
+                "added_on_departure": self.added_on_departure(person),
                 "created_at": person.created_at,
                 "updated_at": person.updated_at,
             }
         )
         return view
+
+    @staticmethod
+    def added_on_departure(person: HistoricalMember) -> bool:
+        """Started when the member left, and not worked on or published since."""
+        return (
+            person.departure_revision_number is not None
+            and person.revision_number == person.departure_revision_number
+            and person.publication_level == PublicationLevel.DRAFT
+        )
 
     @staticmethod
     def public_changes_pending(person: HistoricalMember) -> bool:
@@ -1226,6 +1241,22 @@ class HistoryService:
             person.public_revision_number = person.revision_number
             await self.db.flush()
         return person
+
+    async def is_tagged(self, person: HistoricalMember) -> bool:
+        """Whether a photo, paper, event or article names this person. Tagging
+        does not raise the person's own revision, and deleting the person
+        silently takes the tags with it."""
+        for model in (
+            HistoryMediaTag,
+            HistoryDocumentTag,
+            HistoryEventMember,
+            HistoryArticleMember,
+        ):
+            if await self.db.scalar(
+                select(model.member_id).where(model.member_id == person.id).limit(1)
+            ):
+                return True
+        return False
 
     async def delete_person(self, person: HistoricalMember) -> None:
         if person.publication_level != PublicationLevel.DRAFT:

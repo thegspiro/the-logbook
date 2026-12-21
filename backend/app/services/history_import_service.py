@@ -1085,6 +1085,8 @@ class HistoryImportService:
         )
         if relation:
             return "Linked to family"
+        if await self.history.is_tagged(person):
+            return "Linked to a photo, document, event or article"
         return None
 
     # ------------------------------------------------------------------
