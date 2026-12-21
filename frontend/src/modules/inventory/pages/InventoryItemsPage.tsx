@@ -961,7 +961,7 @@ const ItemTable: React.FC<ItemTableProps> = ({
                             </button>
                             <Link
                               to={`/inventory/items/${item.id}`}
-                              className="text-theme-text-muted hover:text-theme-text-primary"
+                              className="btn-icon-sm text-theme-text-muted hover:text-theme-text-primary"
                               aria-label={`View ${item.name}`}
                             >
                               <ChevronRight className="h-4 w-4" />
