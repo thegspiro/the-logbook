@@ -83,7 +83,8 @@ vi.mock('../stores/authStore', () => ({
 // The built-in shift types read the department's default minimum staffing;
 // the real accessor keys its cache on the auth store, mocked above as a hook.
 vi.mock('../modules/scheduling/services/shiftSettingsApi', () => ({
-  getCachedShiftSettings: () => ({ defaultMinStaffing: 4 }),
+  getCachedShiftSettings: () => ({ defaultMinStaffing: 4, customPositions: [] }),
+  ensureShiftSettingsLoaded: () => Promise.resolve(),
 }));
 
 // Mock timezone hook
@@ -545,6 +546,34 @@ describe('SchedulingPage', () => {
 
       await waitFor(() => expect(schedulingService.createShift).toHaveBeenCalled());
       await waitFor(() => expect(window.location.search).toContain('date=2031-03-04'));
+    });
+
+    // The chips under the apparatus picker preview the seats a new shift will
+    // start with, so they name each seat the way the board does, not by the
+    // stored token: "driver" is Driver/Operator and "ems" is EMT.
+    it("names the chosen apparatus's seats by their labels", async () => {
+      const user = userEvent.setup();
+      useSchedulingStore.setState({
+        shiftApparatus: [
+          {
+            id: 'a1',
+            unit_number: 'Engine 1',
+            name: 'Engine 1',
+            apparatus_type: 'engine',
+            source: 'apparatus',
+            positions: [{ position: 'driver' }, { position: 'ems' }],
+          },
+        ] as never,
+      });
+      renderWithRouter(<SchedulingPage />);
+
+      await user.click(await screen.findByRole('button', { name: /Create Shift/ }));
+      const dialog = await screen.findByRole('dialog', { name: 'Create Shift' });
+      await user.selectOptions(within(dialog).getByLabelText(/Apparatus/), 'a1');
+
+      expect(within(dialog).getByText('Positions on Engine 1:')).toBeInTheDocument();
+      expect(within(dialog).getByText('Driver/Operator')).toBeInTheDocument();
+      expect(within(dialog).getByText('EMT')).toBeInTheDocument();
     });
 
     it('refuses an empty Create Shift on each field, with the reason announced, and focuses the first', async () => {

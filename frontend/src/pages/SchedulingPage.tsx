@@ -1054,17 +1054,14 @@ const SchedulingPage: React.FC = () => {
                                     Positions on {selected.unit_number}:
                                   </p>
                                   <div className="flex flex-wrap gap-1.5">
-                                    {selected.positions.map((slot, i) => {
-                                      const name = slot.position;
-                                      return (
-                                        <span
-                                          key={i}
-                                          className="rounded-sm bg-violet-500/10 px-2 py-0.5 text-xs text-violet-700 capitalize dark:text-violet-300"
-                                        >
-                                          {name}
-                                        </span>
-                                      );
-                                    })}
+                                    {selected.positions.map((slot, i) => (
+                                      <span
+                                        key={i}
+                                        className="rounded-sm bg-violet-500/10 px-2 py-0.5 text-xs text-violet-700 dark:text-violet-300"
+                                      >
+                                        {positionLabel(slot.position)}
+                                      </span>
+                                    ))}
                                   </div>
                                 </div>
                               );

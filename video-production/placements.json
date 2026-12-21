@@ -3730,6 +3730,16 @@
       "heading": "### Nesting Rooms Inside Rooms"
     }
   ],
+  "8he-crew-seats": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Crew Seats"
+    },
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "## Editing and archiving a unit"
+    }
+  ],
   "8hf-force-refresh": [
     {
       "file": "docs/training/10-mobile-pwa.md",
@@ -3740,6 +3750,16 @@
     {
       "file": "docs/training/10-mobile-pwa.md",
       "heading": "### Quick Add"
+    }
+  ],
+  "8hh-retake-unlock": [
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "## Retakes"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Knowledge Tests"
     }
   ],
   "16-training-07-knowledge-tests": [
