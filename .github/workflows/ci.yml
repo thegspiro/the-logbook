@@ -1607,7 +1607,7 @@ jobs:
         working-directory: infrastructure/aws
         env:
           CDK_DISABLE_CLI_TELEMETRY: "true"
-        run: npm run synth -- -c domainName=logbook.example.org -c imageTag=1.0.0
+        run: npm run synth -- -c domainName=logbook.example.org -c imageTag=1.0.0 -c ingressCidrs=0.0.0.0/0
 
   ci-success:
     name: CI Success

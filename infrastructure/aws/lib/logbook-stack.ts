@@ -91,8 +91,11 @@ export class LogbookStack extends Stack {
       description: 'The Logbook load balancer',
       allowAllOutbound: false,
     });
-    albSecurityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(443), 'HTTPS');
-    albSecurityGroup.addIngressRule(ec2.Peer.anyIpv4(), ec2.Port.tcp(80), 'HTTP, redirected to HTTPS');
+    for (const cidr of config.ingressCidrs) {
+      const peer = cidr === '0.0.0.0/0' ? ec2.Peer.anyIpv4() : ec2.Peer.ipv4(cidr);
+      albSecurityGroup.addIngressRule(peer, ec2.Port.tcp(443), 'HTTPS');
+      albSecurityGroup.addIngressRule(peer, ec2.Port.tcp(80), 'HTTP, redirected to HTTPS');
+    }
 
     const instanceSecurityGroup = new ec2.SecurityGroup(this, 'InstanceSecurityGroup', {
       vpc,

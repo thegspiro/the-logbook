@@ -10,7 +10,8 @@ type Json = Record<string, unknown>;
 function synth(values: Record<string, unknown> = {}): Template {
   const app = new App();
   const config = readConfig({
-    tryGetContext: (key: string) => ({ domainName: 'logbook.example.org', imageTag: '1.0.0-rc.2', ...values })[key],
+    tryGetContext: (key: string) =>
+      ({ domainName: 'logbook.example.org', imageTag: '1.0.0-rc.2', ingressCidrs: '0.0.0.0/0', ...values })[key],
   });
   const stack = new LogbookStack(app, 'Test', {
     config,
@@ -338,6 +339,16 @@ describe('LogbookStack options', () => {
       (m) => m['ContainerPort']
     );
     expect(ports).toEqual([80, 8080]);
+  });
+
+  it('admits only the given addresses while the install is being set up', () => {
+    const template = synth({ ingressCidrs: '203.0.113.7/32' });
+    const groups = Object.values(template.findResources('AWS::EC2::SecurityGroup')) as {
+      Properties: { GroupDescription: string; SecurityGroupIngress?: { CidrIp?: string; FromPort?: number }[] };
+    }[];
+    const lb = groups.find((g) => g.Properties.GroupDescription === 'The Logbook load balancer');
+    const rules = (lb?.Properties.SecurityGroupIngress ?? []).map((r) => `${r.CidrIp}:${r.FromPort}`).sort();
+    expect(rules).toEqual(['203.0.113.7/32:443', '203.0.113.7/32:80']);
   });
 
   it('subscribes the alarm email when one is given', () => {

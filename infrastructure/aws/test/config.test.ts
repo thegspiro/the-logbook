@@ -6,12 +6,12 @@ const context = (values: Record<string, unknown>) => ({
   tryGetContext: (key: string) => values[key],
 });
 
-const minimal = { domainName: 'logbook.example.org', imageTag: '1.0.0-rc.2' };
+const minimal = { domainName: 'logbook.example.org', imageTag: '1.0.0-rc.2', ingressCidrs: '0.0.0.0/0' };
 
 describe('readConfig', () => {
   it('fills every default from the two required values', () => {
     const config = readConfig(context(minimal));
-    expect(config).toMatchObject({ ...minimal, ...DEFAULTS });
+    expect(config).toMatchObject({ ...minimal, ...DEFAULTS, ingressCidrs: ['0.0.0.0/0'] });
     expect(config.hostedZoneId).toBeUndefined();
     expect(config.certificateArn).toBeUndefined();
     expect(config.alarmEmail).toBeUndefined();
@@ -58,6 +58,17 @@ describe('readConfig', () => {
       'www.example.org'
     );
     expect(readConfig(context(minimal)).publicSiteDomainName).toBeUndefined();
+  });
+
+  it('requires the addresses allowed in, so a new install is not open before onboarding', () => {
+    const { ingressCidrs: _omitted, ...withoutIngress } = minimal;
+    expect(() => readConfig(context(withoutIngress))).toThrow(/"ingressCidrs" is required.*onboarding/);
+    expect(readConfig(context({ ...minimal, ingressCidrs: ' 203.0.113.7/32, 198.51.100.0/24 ' })).ingressCidrs).toEqual(
+      ['203.0.113.7/32', '198.51.100.0/24']
+    );
+    for (const bad of ['203.0.113.7', '203.0.113.300/32', '203.0.113.7/33', '::/0', 'anywhere']) {
+      expect(() => readConfig(context({ ...minimal, ingressCidrs: bad })), bad).toThrow(/not an IPv4 CIDR/);
+    }
   });
 
   it('parses numbers and flags given on the command line as strings', () => {

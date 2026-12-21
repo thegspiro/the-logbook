@@ -67,10 +67,17 @@ npx cdk bootstrap
 npm run deploy -- \
   -c domainName=logbook.example-fire.org \
   -c imageTag=1.0.0-rc.2 \
+  -c ingressCidrs=203.0.113.7/32 \
   -c hostedZoneId=Z0123456789ABCDEFGHIJ \
   -c hostedZoneName=example-fire.org \
   -c alarmEmail=it@example-fire.org
 ```
+
+**`ingressCidrs` is your own address on the first deploy**, not the whole
+internet. Until onboarding has created the first System Owner, whoever reaches
+the setup wizard first can claim the installation, so the load balancer admits
+only the ranges named here (comma-separated IPv4 CIDRs). Find your address
+with any "what is my IP" page and add `/32`.
 
 **Without a Route 53 zone**, leave out `hostedZoneId` and `hostedZoneName`.
 The deploy then pauses at the certificate: open **Certificate Manager** in the
@@ -86,7 +93,9 @@ needs a few minutes to download its signatures; uploads are refused until it
 answers.
 
 When it finishes, open the `Url` output and complete onboarding as on any
-installation.
+installation. **Then open the site to members** by deploying again with every
+other value unchanged and `-c ingressCidrs=0.0.0.0/0` (or the department's
+own ranges, if members only ever connect from known networks).
 
 ### Do these straight after
 
@@ -123,6 +132,7 @@ Pass each with `-c name=value`.
 | `imageTag`              | (required)          | The release to run, such as `1.0.0-rc.2`                                |
 | `hostedZoneId`          | none                | Route 53 zone for the domain, given with `hostedZoneName`               |
 | `hostedZoneName`        | none                | That zone's name, such as `example-fire.org`                            |
+| `ingressCidrs`          | (required)          | Addresses allowed to reach the site; your own until onboarding is done  |
 | `certificateArn`        | none                | An existing ACM certificate to use instead of requesting one            |
 | `publicSiteDomainName`  | none                | The public website's address, sent to its own listener (see below)      |
 | `alarmEmail`            | none                | Where alarm notifications go                                            |

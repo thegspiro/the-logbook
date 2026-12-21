@@ -19,6 +19,13 @@ export interface LogbookConfig {
    * separate public-website listener, and a requested certificate covers it.
    */
   readonly publicSiteDomainName?: string | undefined;
+  /**
+   * The IPv4 ranges allowed to reach the load balancer. Required: until the
+   * setup wizard has created the first System Owner, whoever reaches it first
+   * owns the installation, so a first deploy names the operator's own
+   * address, and `0.0.0.0/0` is given once onboarding is finished.
+   */
+  readonly ingressCidrs: readonly string[];
   /** The release image tag, e.g. `1.0.0-rc.2`. Never `latest`: an upgrade is a deliberate change of this value. */
   readonly imageTag: string;
   readonly imageRepository: string;
@@ -68,6 +75,28 @@ const INSTANCE_TYPE = /^[a-z][a-z0-9-]*\.[a-z0-9]+$/;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ACM_ARN = /^arn:aws[a-z-]*:acm:[a-z0-9-]+:\d{12}:certificate\/[0-9a-f-]+$/;
 const ZONE_ID = /^Z[A-Z0-9]+$/;
+const IPV4_CIDR = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/;
+
+function cidrs(source: ContextSource, key: string): string[] {
+  const value = text(source, key);
+  if (value === undefined) {
+    throw new Error(
+      `Context "${key}" is required: the addresses allowed to reach the site. ` +
+        'Until onboarding has created the first System Owner, anyone who reaches the setup wizard can claim the ' +
+        `installation, so deploy first with your own address (-c ${key}=203.0.113.7/32), finish onboarding, then ` +
+        `deploy again with -c ${key}=0.0.0.0/0.`
+    );
+  }
+  const list = value.split(',').map((part) => part.trim());
+  for (const cidr of list) {
+    const match = IPV4_CIDR.exec(cidr);
+    const octetsOk = match?.slice(1, 5).every((octet) => Number(octet) <= 255) ?? false;
+    if (match === null || !octetsOk || Number(match[5]) > 32) {
+      throw new Error(`Context "${key}" has "${cidr}", which is not an IPv4 CIDR such as 203.0.113.7/32.`);
+    }
+  }
+  return [...new Set(list)];
+}
 
 function text(source: ContextSource, key: string): string | undefined {
   const value = source.tryGetContext(key);
@@ -153,6 +182,7 @@ export function readConfig(source: ContextSource): LogbookConfig {
     hostedZoneId,
     hostedZoneName,
     publicSiteDomainName,
+    ingressCidrs: cidrs(source, 'ingressCidrs'),
     certificateArn: matching(source, 'certificateArn', ACM_ARN, 'an ACM certificate ARN'),
     imageTag,
     imageRepository: text(source, 'imageRepository') ?? DEFAULTS.imageRepository,
