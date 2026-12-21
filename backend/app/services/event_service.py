@@ -4488,9 +4488,12 @@ class EventService:
                 .all()
             )
             occupied = sum(rsvp_seats(r) for r in holders)
-            # Someone already checked in is at the meeting and stays Going.
+            # Someone already checked in is at the meeting and stays Going,
+            # and a volunteer with no guests takes no seat to give back.
             movable = [
-                r for r in holders if str(r.id) in returning and not r.checked_in
+                r
+                for r in holders
+                if str(r.id) in returning and not r.checked_in and rsvp_seats(r)
             ]
             demoted = False
             for rsvp in sorted(

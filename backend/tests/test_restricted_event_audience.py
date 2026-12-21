@@ -3162,7 +3162,7 @@ class TestAudienceEditsMoveSeats:
             {"cap": cap, "id": department.restricted_id},
         )
         earlier = datetime.now(timezone.utc) - timedelta(hours=2)
-        for minutes, (who, status) in enumerate(answers):
+        for minutes, (who, status, *extra) in enumerate(answers):
             db_session.add(
                 EventRSVP(
                     organization_id=department.org_id,
@@ -3170,6 +3170,7 @@ class TestAudienceEditsMoveSeats:
                     user_id=department.people[who],
                     status=status,
                     responded_at=earlier + timedelta(minutes=minutes),
+                    **(extra[0] if extra else {}),
                 )
             )
         await db_session.flush()
@@ -3212,6 +3213,57 @@ class TestAudienceEditsMoveSeats:
             "recused": "waitlisted",
             "trustee": "going",
         }
+
+    async def test_a_volunteer_brought_back_keeps_their_answer(
+        self, db_session, department
+    ):
+        from app.models.event import EventRSVP, RSVPStatus
+
+        # A volunteer takes no seat, so making room never means sending
+        # one to the waiting list: the queue would confirm them again, but
+        # with their answer restamped and a notice saying so.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [
+                ("guest", RSVPStatus.WAITLISTED, {"guest_count": 2}),
+                ("trustee", RSVPStatus.GOING),
+                ("outsider", RSVPStatus.GOING),
+                ("recused", RSVPStatus.GOING, {"is_volunteer": True}),
+            ],
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                audience_added_member_ids=[
+                    uuid.UUID(department.people["guest"]),
+                    uuid.UUID(department.people["outsider"]),
+                ],
+                audience_removed_member_ids=[],
+            ),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "guest": "waitlisted",
+            "trustee": "going",
+            "outsider": "waitlisted",
+            "recused": "going",
+        }
+        answered = (
+            await db_session.execute(
+                select(EventRSVP.responded_at).where(
+                    EventRSVP.event_id == department.restricted_id,
+                    EventRSVP.user_id == department.people["recused"],
+                )
+            )
+        ).scalar_one()
+        assert answered.replace(tzinfo=None) < datetime.now(timezone.utc).replace(
+            tzinfo=None
+        ) - timedelta(hours=1)
 
     async def test_taking_a_member_out_admits_the_next_in_line(
         self, db_session, department
@@ -3504,6 +3556,28 @@ class TestAudienceEditsMoveSeats:
             "outsider": "waitlisted",
             "trustee": "going",
         }
+
+    async def test_taking_up_a_position_leaves_a_volunteer_going(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # The meeting is already over its cap; a volunteer joining the
+        # audience takes no seat, so sending them to wait frees nothing.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [
+                ("trustee", RSVPStatus.GOING),
+                ("guest", RSVPStatus.GOING),
+                ("outsider", RSVPStatus.GOING, {"is_volunteer": True}),
+            ],
+        )
+
+        await self._give_the_outsider_the_board_seat(db_session, department)
+
+        assert (await self._statuses(db_session, department))["outsider"] == "going"
 
     async def test_taking_up_a_position_keeps_a_seat_that_fits(
         self, db_session, department

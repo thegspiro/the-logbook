@@ -544,6 +544,8 @@ def _answers_reached(connection: Any, gained: set[tuple[str, str]]) -> list[Any]
                 EventRSVP.user_id == user_id,
                 EventRSVP.status == RSVPStatus.GOING,
                 EventRSVP.checked_in.is_not(True),
+                # A volunteer with no guests takes no seat to give back.
+                or_(EventRSVP.is_volunteer.is_not(True), EventRSVP.guest_count > 0),
                 Event.is_restricted.is_(True),
                 Event.is_cancelled.is_not(True),
                 Event.attendance_finalized_at.is_(None),
