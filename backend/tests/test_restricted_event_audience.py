@@ -3450,6 +3450,23 @@ class TestAudienceEditsMoveSeats:
         assert rsvp is None
         assert error == OUTSIDE_AUDIENCE_RSVP
 
+    async def test_who_may_answer_is_read_under_lock(self, db_session, department):
+        from app.schemas.event import RSVPCreate
+
+        async with _statements(db_session) as sent:
+            await EventService(db_session).create_or_update_rsvp(
+                department.restricted_id,
+                department.people["manager"],
+                RSVPCreate(status="going"),
+                department.org_id,
+            )
+
+        assert any(
+            s.startswith("select event_audience_entries.kind")
+            and ("lock in share mode" in s or "for share" in s)
+            for s in sent
+        )
+
     async def test_a_closed_roster_is_left_as_it_is(self, db_session, department):
         from app.models.event import RSVPStatus
 

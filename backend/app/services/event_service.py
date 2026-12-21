@@ -3934,8 +3934,11 @@ class EventService:
             # Only the audience holds seats on a private meeting
             # (rsvp_holds_seat). An events manager sees the meeting without
             # being in it, and a Going answer from them would read as a seat
-            # nobody counts.
-            audience = await EventAudienceService(self.db).member_ids(event)
+            # nobody counts. Read with locking reads under the event lock,
+            # the way the seat count reads it, so the two agree.
+            audience = await EventAudienceService(self.db).member_ids(
+                event, locking=True
+            )
             if audience is not None and str(user_id) not in audience:
                 return None, OUTSIDE_AUDIENCE_RSVP
 
