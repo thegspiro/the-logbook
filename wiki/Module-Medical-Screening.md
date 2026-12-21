@@ -34,11 +34,11 @@ Once it is on, the page is at **Administration → Members → Medical Screening
 
 ## Who can see what
 
-| Permission                       | Grants                                                                                                                                        |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `medical_screening.view`         | The page; the requirements; every member's and applicant's records and their status, dates and outcome; the compliance roster; expiring lists |
-| `medical_screening.view_details` | Also a record's clinical detail: provider, result summary, structured results and notes _(2026-11-04)_. `.manage` reads it too                |
-| `medical_screening.manage`       | Create, edit and delete requirements and records; the member/applicant picker on **Add Record**; the **Info Page** tab                        |
+| Permission                       | Grants                                                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `medical_screening.view`         | The page; the requirements; every member's and applicant's records and their status, dates and outcome; the compliance roster; expiring lists                      |
+| `medical_screening.view_details` | Also a record's clinical detail: provider, result summary, structured results and notes _(2026-11-04)_. `.manage` reads it too                                     |
+| `medical_screening.manage`       | Create, edit and delete requirements and records; the member/applicant picker on **Add Record**; the **Info Page** tab; each visit's **Visit cost** _(2026-12-18)_ |
 
 - **No built-in position carries either permission** except IT Manager, whose
   `*` wildcard grants everything. Not the Chief, not the Safety Officer, not
@@ -98,16 +98,16 @@ Once it is on, the page is at **Administration → Members → Medical Screening
 
 ## HIPAA-relevant behaviour
 
-| Safeguard                  | What the module does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Encryption at rest**     | Provider name, result summary, structured results and notes are AES-256-GCM encrypted, and so are each record's status _(2026-11-05)_, screening type and link to its requirement _(2026-11-10)_, since which screening a member had and how it went are PHI on their own. Dates and the link to the member are not. See [Security-Encryption](Security-Encryption#what-is-encrypted)                                                                                                                                                      |
-| **Reads are audited**      | Opening the records list, a single record, the compliance roster, one person's compliance or the expiring list writes an audit event naming who looked and whose records came back (one event per request, not per row), committed before the response is sent. The member's own dashboard counts are not audited. _(2026-12-14)_ Nor is a member's own duty determination; a member reading their own full record (`medical_screening.my_records_viewed`) and a shift's clearance badges (`medical_screening.shift_clearance_viewed`) are |
-| **Writes are audited**     | Creating, updating and deleting requirements and records are audit events; deletes are logged at warning severity                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| **No caching**             | `/medical-screening/` is excluded from the browser's API cache, and the service worker never caches `/api/` responses                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Department isolation**   | A record cannot be filed against a member, applicant or requirement from another department (refused with "Invalid member", "Invalid prospect" or "Invalid screening requirement"); a compliance lookup for an id outside the department is a 404                                                                                                                                                                                                                                                                                          |
-| **Right of access**        | A member's own data export (`GET /api/v1/users/me/data-export`) includes their screening records                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| **Anonymisation**          | Anonymising a member or an applicant scrubs the medical content (results, notes, provider) from their screening records                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| **Assistant (MCP) access** | Off unless the department turns on **Share medical screening status** and the key holder has `medical_screening.view`; even then it returns compliant-or-not and lapse dates, never a result, provider, note or status. See [Integration-Claude-MCP](Integration-Claude-MCP)                                                                                                                                                                                                                                                               |
+| Safeguard                  | What the module does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Encryption at rest**     | Provider name, result summary, structured results and notes are AES-256-GCM encrypted, and so are each record's status _(2026-11-05)_, screening type and link to its requirement _(2026-11-10)_, since which screening a member had and how it went are PHI on their own. Dates and the link to the member are not. See [Security-Encryption](Security-Encryption#what-is-encrypted)                                                                                                                                                                                                                                                                                  |
+| **Reads are audited**      | Opening the records list, a single record, the compliance roster, one person's compliance or the expiring list writes an audit event naming who looked and whose records came back (one event per request, not per row), committed before the response is sent. The member's own dashboard counts are not audited. _(2026-12-14)_ Nor is a member's own duty determination; a member reading their own full record (`medical_screening.my_records_viewed`) and a shift's clearance badges (`medical_screening.shift_clearance_viewed`) are. _(2026-12-18)_ So is a visit's cost (`medical_screening.charge_viewed`), since it says a named member had a visit on a day |
+| **Writes are audited**     | Creating, updating and deleting requirements and records are audit events; deletes are logged at warning severity. _(2026-12-18)_ Setting a visit's cost or payer is too (`medical_screening.charge_updated`)                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **No caching**             | `/medical-screening/` is excluded from the browser's API cache, and the service worker never caches `/api/` responses                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Department isolation**   | A record cannot be filed against a member, applicant or requirement from another department (refused with "Invalid member", "Invalid prospect" or "Invalid screening requirement"); a compliance lookup for an id outside the department is a 404                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Right of access**        | A member's own data export (`GET /api/v1/users/me/data-export`) includes their screening records                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Anonymisation**          | Anonymising a member or an applicant scrubs the medical content (results, notes, provider) from their screening records                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Assistant (MCP) access** | Off unless the department turns on **Share medical screening status** and the key holder has `medical_screening.view`; even then it returns compliant-or-not and lapse dates, never a result, provider, note or status. See [Integration-Claude-MCP](Integration-Claude-MCP)                                                                                                                                                                                                                                                                                                                                                                                           |
 
 The department-wide picture — access control, audit chain, BAAs — is on
 [Security-HIPAA](Security-HIPAA) and [Security-Audit-Logging](Security-Audit-Logging).
@@ -148,8 +148,11 @@ could not be checked." with **Check again**, instead of showing no banner.
 **Deleting a requirement keeps its records.** They are unlinked from it and stay
 in each person's history.
 
-**Prices feed the Finance forecast only.** The form says _"Finance uses these
-prices to forecast screening costs. Nothing is charged from them yet."_
+**Prices feed the Finance forecast and each visit's recorded cost.** The form
+says _"Finance uses these prices to forecast screening costs. Nothing is
+charged from them yet."_ Nothing is billed from The Logbook, but since
+2026-12-18 a visit that takes place copies its price onto its own **Visit
+cost** (see [2](#2-record-a-screening)).
 **Finance → Reports → Screening costs** prices booked screenings and every
 current member's due screenings and renewals, by the month the clinic bills
 them (see [Finance](Module-Finance#reports)). Prices sit on the requirement,
@@ -263,6 +266,30 @@ Statuses: Scheduled, Completed, Passed, Failed, Pending Review, Waived, Expired.
   record the applicant advances (see
   [Prospective Members](Module-Prospective-Members#stage-types)). An applicant
   on hold, rejected or withdrawn is never moved this way.
+
+**What each visit cost** _(2026-12-18)_. Once a saved record says a visit
+took place — any status but Scheduled or Waived, with a **Completed Date** of
+today or earlier — editing it shows a **Visit cost** box. It reads "Priced at
+$150.00 when the visit was recorded." (or "Nothing priced this visit when it
+was recorded."), then "Finance sees the member, the date and the cost, never
+the result."
+
+- **This visit's cost** (optional, "Leave blank to use the price.") sets a
+  different figure for this one visit. **Who paid the clinic** is **The
+  department paid the clinic** (default) or **The member paid, to be
+  reimbursed**. **Save cost** saves both, apart from the record; a record
+  saved with an unsaved cost stays open with "Record saved. The visit cost
+  below is not saved yet: save it, or undo the change to it."
+- The price is taken from the linked requirement when the visit is first
+  recorded (the member's highest position price, else the cost per visit),
+  and a later price change does not alter it. Relinking the record to
+  another requirement takes that one's price.
+- Setting the record back to Scheduled or Waived removes the cost, the
+  officer's figure with it. A member's own **mark done** records a cost too.
+- Opening the box is audited as a medical read; saving it is audited too.
+  Finance's **Screening costs** report counts a held visit at this cost, and
+  puts a costed visit with no requirement in a **Not linked to a
+  requirement** row. No finance screen names the member yet.
 
 ### 3. Check compliance
 
@@ -596,6 +623,18 @@ this page**, and its forms downloadable by the same token.
   `GET /finance/reports/screening-costs` (`finance.view`); the category is
   `organizations.settings.finance.screening_cost_budget_category_id`
   (`GET`/`PUT /finance/settings/screening-costs`).
+- **Visit charges** _(2026-12-18)_: `screening_charges`, one per visit
+  (unique `screening_record_id`), migration `bb6823ce1398`: `visit_date`,
+  `standard_cost` and `billing_cadence` as recorded, `cost_override`,
+  `paid_by` (`department` / `member`), `override_set_by` / `_at`. No type,
+  status, result or requirement. `MedicalScreeningService.sync_charge` runs
+  after every record save and a member's own mark-done, under a lock on the
+  record; `visit_held_on` decides whether a charge exists and is the forecast's
+  rule too. `GET`/`PUT /medical-screening/records/{id}/charge`
+  (`medical_screening.manage`, both audited); the `PUT` is a 400 until the
+  record records a visit. The forecast prices a held visit from its charge
+  and gives costed unlinked visits a **Not linked to a requirement** row per
+  cadence (`UNLINKED_NAME`).
 - **Models:** `app/models/medical_screening.py` — `screening_requirements`,
   `screening_records` (exactly one of `user_id` / `prospect_id` on create;
   `requirement_id` is an encrypted reference with no foreign key, cleared in

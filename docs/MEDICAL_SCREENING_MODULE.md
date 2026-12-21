@@ -44,6 +44,7 @@ frontend/src/modules/medical-screening/
 │   ├── ComplianceDashboard.tsx      # Compliance overview dashboard
 │   ├── PhysicalsInfoContent.tsx     # The Physicals page body, shared by the members' and the applicant's page
 │   ├── ScreeningInfoPageForm.tsx    # The Info Page tab's editor
+│   ├── ScreeningChargeSection.tsx   # A recorded visit's cost and payer, saved apart from the record
 │   ├── ScreeningRecordForm.tsx      # Create/edit screening records
 │   └── ScreeningRequirementForm.tsx # Create/edit requirements
 └── pages/
@@ -95,9 +96,10 @@ frontend/src/modules/medical-screening/
 
 ### Screening costs _(2026-12-17)_
 
-Owner decisions of 2026-12-16 and 2026-12-17: finance learns only that a
+Owner decisions of 2026-12-16 and 2026-12-17: finance learns that a
 screening will happen and what it costs. Prices belong to the requirement and
-are never written to a member's record.
+are never written to a member's record; a visit that has taken place carries
+its cost in a separate charge row (see [Visit charges](#visit-charges-2026-12-18)).
 
 - **Columns** above, migration `7ae174f4c2a9` (three guarded `add_column`s;
   existing rows come out unpriced and billed per visit; downgrade drops them).
@@ -129,12 +131,71 @@ are never written to a member's record.
   (quarterly). Bills before the year or before this month are dropped; bills
   after the year ends are listed as `after_year_end` and left out of the
   totals. Unpriced visits are counted, not priced. The budget figure is the
-  chosen category's budget for the year.
+  chosen category's budget for the year. _(2026-12-18)_ A visit already held
+  costs what its charge says (below), the officer's figure included, billed
+  on the cadence the charge recorded; one with no charge yet is priced from
+  its requirement as before. A held visit linked to no requirement but with
+  a charged cost is a row of its own, **Not linked to a requirement**
+  (`UNLINKED_NAME`, `requirement_id` `""`), one per billing cadence, so the
+  rows still add up to the year's total. Before, such a visit was counted as
+  unpriced.
 - **Category setting**: `Organization.settings["finance"]["screening_cost_budget_category_id"]`,
   `GET /finance/settings/screening-costs` (`finance.view` or
   `finance.manage`) and `PUT` (`finance.manage`, audited). The category must be
   the caller's and active, with no inactive ancestor: "Choose one of the
   department's active budget categories."
+
+### Visit charges _(2026-12-18)_
+
+Owner decisions of 2026-12-16 to 2026-12-18: once a visit has taken place,
+finance learns that it happened, on what day, and what it cost, never what
+kind of screening it was or how it came out.
+
+`screening_charges` (migration `bb6823ce1398`; a new, empty table, guarded for
+`create_all`; downgrade drops it with every override and payer):
+
+| Column                | Type            | Description                                                                                       |
+| --------------------- | --------------- | ------------------------------------------------------------------------------------------------- |
+| `screening_record_id` | `String(36)`    | FK to `screening_records`, `CASCADE`. Unique (`uq_screening_charge_record`): one charge per visit |
+| `visit_date`          | `Date`          | The record's `completed_date`                                                                     |
+| `standard_cost`       | `Numeric(10,2)` | The price when the visit was recorded (`visit_cost`); null when nothing priced it                 |
+| `billing_cadence`     | enum            | The requirement's cadence when recorded; `per_visit` with no requirement                          |
+| `cost_override`       | `Numeric(10,2)` | The officer's figure for this visit; wins when set. `cost` is the override, else the price        |
+| `paid_by`             | enum            | `department` (default) or `member` (to be reimbursed)                                             |
+| `override_set_by/_at` | FK / `DateTime` | Who last changed the override, and when (`users.id`, `SET NULL`)                                  |
+
+No type, status, result or requirement is stored: the record's link to its
+requirement is ciphertext (MS-18), and a plaintext copy here would undo it.
+
+- **When a charge exists** (`visit_held_on`, mirrored by `recordsAVisit` in
+  `utils/screeningCost.ts`): any status but `scheduled` or `waived`, with a
+  `completed_date` on or before the department's today. The forecast uses
+  the same rule. `sync_charge` runs after every record create and update and
+  after a member's own **mark done** (`screening_self_service.py`); it locks
+  the record before reading the charge so two saves of one visit cannot
+  insert two. A record that stops recording a visit loses its charge.
+  Relinking to another requirement reprices it; otherwise the price stays as
+  first recorded. Records saved before this revision have no charge until
+  next saved.
+- **`GET /records/{id}/charge`** (`medical_screening.manage`): the charge, or
+  null. Audited as a PHI read (`medical_screening.charge_viewed`, with the
+  record's subject ids), since it says a named member had a visit on a day.
+- **`PUT /records/{id}/charge`** (`medical_screening.manage`):
+  `{cost_override, paid_by}`, both optional; an omitted field is left alone
+  and `cost_override: null` returns the visit to its price. 0 to
+  99,999,999.99, two decimals. 404 for a record outside the organization;
+  400 "A cost can be set once the visit has taken place. Save the record with
+  the date it was done, and set the cost on or after that day." for one that
+  records no visit yet. Audited (`medical_screening.charge_updated`, with the
+  override and payer).
+- **Frontend**: `ScreeningChargeSection` (**Visit cost**) in
+  `ScreeningRecordForm`, shown on a saved record that records a visit. It
+  saves on its own; a record saved with an unsaved cost keeps the dialog open
+  ("Record saved. The visit cost below is not saved yet: save it, or undo the
+  change to it."), and the discard guard counts an unsaved cost.
+- **No finance screen lists charges yet.** The section's note says "Finance
+  sees the member, the date and the cost, never the result"; today finance
+  reads charges only through the forecast's totals.
 
 ### `screening_records` Table
 
@@ -237,14 +298,16 @@ are never written to a member's record.
 
 ### Records
 
-| Method   | Path                                     | Permission                 | Description                                                                  |
-| -------- | ---------------------------------------- | -------------------------- | ---------------------------------------------------------------------------- |
-| `GET`    | `/api/v1/medical-screening/records`      | `medical_screening.view`   | List records (filter: `user_id`, `prospect_id`, `screening_type`, `status`)  |
-| `GET`    | `/api/v1/medical-screening/records/{id}` | `medical_screening.view`   | Get single record                                                            |
-| `POST`   | `/api/v1/medical-screening/records`      | `medical_screening.manage` | Create record — exactly one of `user_id` / `prospect_id` (422 otherwise)     |
-| `GET`    | `/api/v1/medical-screening/subjects`     | `medical_screening.manage` | Members and open prospects a record can be filed against (Add Record picker) |
-| `PUT`    | `/api/v1/medical-screening/records/{id}` | `medical_screening.manage` | Update record (sets `reviewed_by`, `reviewed_at`)                            |
-| `DELETE` | `/api/v1/medical-screening/records/{id}` | `medical_screening.manage` | Delete record                                                                |
+| Method   | Path                                            | Permission                 | Description                                                                                                                        |
+| -------- | ----------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/v1/medical-screening/records`             | `medical_screening.view`   | List records (filter: `user_id`, `prospect_id`, `screening_type`, `status`)                                                        |
+| `GET`    | `/api/v1/medical-screening/records/{id}`        | `medical_screening.view`   | Get single record                                                                                                                  |
+| `POST`   | `/api/v1/medical-screening/records`             | `medical_screening.manage` | Create record — exactly one of `user_id` / `prospect_id` (422 otherwise)                                                           |
+| `GET`    | `/api/v1/medical-screening/subjects`            | `medical_screening.manage` | Members and open prospects a record can be filed against (Add Record picker)                                                       |
+| `PUT`    | `/api/v1/medical-screening/records/{id}`        | `medical_screening.manage` | Update record (sets `reviewed_by`, `reviewed_at`)                                                                                  |
+| `DELETE` | `/api/v1/medical-screening/records/{id}`        | `medical_screening.manage` | Delete record                                                                                                                      |
+| `GET`    | `/api/v1/medical-screening/records/{id}/charge` | `medical_screening.manage` | _(2026-12-18)_ The visit's charge, or null. Audited (`medical_screening.charge_viewed`)                                            |
+| `PUT`    | `/api/v1/medical-screening/records/{id}/charge` | `medical_screening.manage` | _(2026-12-18)_ Set `cost_override` / `paid_by`. 400 until the record records a visit. Audited (`medical_screening.charge_updated`) |
 
 ### Compliance
 
@@ -379,6 +442,9 @@ Create/edit form with:
 - Provider name
 - Result summary and structured data
 - Notes field
+- _(2026-12-18)_ **Visit cost** (`ScreeningChargeSection`), on a saved record
+  that records a visit: **This visit's cost**, **Who paid the clinic**, **Save
+  cost**. See [Visit charges](#visit-charges-2026-12-18)
 
 ---
 

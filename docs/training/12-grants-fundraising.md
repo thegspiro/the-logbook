@@ -400,6 +400,14 @@ this grant's budget lines in Finance (see
 3. **Undoing it undoes the grant too.** A denial, cancellation, voided check or
    reversed payment takes back whatever was reserved or recorded.
 
+**A request the line cannot fully pay.** A purchase request or check request
+that is more than a line has left can name a department budget line to cover
+the difference (see
+[Covering a Grant Overrun](./11-finance.md#covering-a-grant-overrun)). The
+grant line then reserves, and records as spent, only what it still had left at
+final approval; the department line carries the rest, so the grant is not
+taken over its budget.
+
 The **Source** column says where each expenditure came from: **Finance** with
 the request number, linked to the request, or **Recorded outside Finance**. A
 Finance row has no **Edit** or **Delete**; it changes only through its Finance
