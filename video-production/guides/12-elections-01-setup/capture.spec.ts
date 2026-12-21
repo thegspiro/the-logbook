@@ -237,7 +237,12 @@ const SETTLED = (() => {
   s.proxy_voting_enabled = true;
   s.max_proxies_per_person = 2;
   const types = s.eligibility.rules.types;
-  types.regular = { may_vote: true, wait: null, attendance: [{ mode: 'count', min_meetings: 3, of_last_meetings: 6 }] };
+  // A newly added attendance rule counts business meetings only (#5473).
+  types.regular = {
+    may_vote: true,
+    wait: null,
+    attendance: [{ mode: 'count', meeting_types: ['business'], min_meetings: 3, of_last_meetings: 6 }],
+  };
   types.probationary = { may_vote: true, wait: { months: 12, counted_from: 'joined' }, attendance: [] };
   types.honorary = { may_vote: false, wait: null, attendance: [] };
   s.eligibility.position_voter_types = { Captain: ['operational'] };
