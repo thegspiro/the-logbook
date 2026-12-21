@@ -39,7 +39,7 @@ const cr: CoverApproval = { ...pr, id: 'ca-2', entityType: 'check_request', enti
 
 const reasonNeeded = Object.assign(new Error('x'), {
   response: {
-    status: 403,
+    status: 400,
     data: { detail: 'An approvals administrator may decide this for the owner by giving a reason.' },
   },
 });

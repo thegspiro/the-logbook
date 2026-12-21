@@ -1020,6 +1020,10 @@ def pick_approval_chain(
     return best_chain
 
 
+class CoverReasonRequiredError(ValueError):
+    """An override of a cover approval needs a reason (→ 400, not 403)."""
+
+
 class FinanceService:
     """Core finance business logic"""
 
@@ -5426,7 +5430,10 @@ class FinanceService:
                 "Only the owner of the cover line can decide this."
             )
         if cleaned is None:
-            raise ApproverMismatchError(
+            # A missing input rather than a refusal: the endpoint answers 400
+            # so a client can ask for the reason and retry, where a 403 means
+            # the caller may not act on this cover at all.
+            raise CoverReasonRequiredError(
                 "An approvals administrator may decide this for the owner by "
                 "giving a reason."
             )

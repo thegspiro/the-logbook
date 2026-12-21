@@ -11,16 +11,16 @@ import toast from 'react-hot-toast';
 import { Link } from 'react-router';
 import { CheckCircle, XCircle } from 'lucide-react';
 import { grantCoverService } from '../services/api';
-import { getErrorDetail, getErrorMessage } from '@/utils/errorHandling';
+import { getErrorMessage, toAppError } from '@/utils/errorHandling';
 import { PromptDialog } from '@/components/ux/PromptDialog';
 import type { CoverApproval } from '../types';
 import { APPROVAL_ENTITY_LABELS, approvalEntityPath } from './approvalEntities';
 
 type Pending = { approval: CoverApproval; action: 'approve' | 'deny' };
 
-// The server's refusal of an approvals administrator who gave no reason
-// (FinanceService._authorize_cover_actor); it is the only signal there is.
-const needsReason = (err: unknown): boolean => (getErrorDetail(err) ?? '').includes('by giving a reason');
+// An approvals administrator who gave no reason is answered 400 (a missing
+// input); 403 means the caller may not decide this cover at all.
+const needsReason = (err: unknown): boolean => toAppError(err).status === 400;
 
 export const CoverApprovalsSection: React.FC = () => {
   const [rows, setRows] = useState<CoverApproval[]>([]);

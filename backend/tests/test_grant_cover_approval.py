@@ -19,6 +19,7 @@ from app.models.finance import (
 )
 from app.services.finance_approver_matching import ApproverMismatchError
 from app.services.finance_service import (
+    CoverReasonRequiredError,
     FinanceService,
     ManualApprovalConflictError,
 )
@@ -246,7 +247,7 @@ class TestApproveCover:
         approval = await _approval(db_session, row)
         service = FinanceService(db_session)
         for blank in (None, "", "   "):
-            with pytest.raises(ApproverMismatchError):
+            with pytest.raises(CoverReasonRequiredError):
                 await service.approve_cover(
                     approval.id, env["org_id"], people["admin"], blank
                 )
