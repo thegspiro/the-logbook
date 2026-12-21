@@ -3652,6 +3652,57 @@ class TestAudienceEditsMoveSeats:
         outsider.positions.append(await db_session.get(Position, department.board))
         await db_session.flush()
 
+    async def _take_the_trustees_board_seat(self, db_session, department):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.user import User
+
+        trustee = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["trustee"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        trustee.positions = [
+            p for p in trustee.positions if str(p.id) != department.board
+        ]
+        await db_session.flush()
+
+    async def test_giving_up_a_position_admits_the_next_in_line(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("trustee", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+
+        await self._take_the_trustees_board_seat(db_session, department)
+        admitted = await EventService(db_session).admit_where_positions_freed_seats()
+
+        assert admitted == 1
+        assert (await self._statuses(db_session, department))["guest"] == "going"
+
+    async def test_giving_up_a_position_frees_nothing_without_a_seat(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("guest", RSVPStatus.GOING), ("trustee", RSVPStatus.WAITLISTED)],
+        )
+
+        await self._take_the_trustees_board_seat(db_session, department)
+
+        assert await EventService(db_session).admit_where_positions_freed_seats() == 0
+
     async def test_taking_up_a_position_waits_when_the_seat_was_taken(
         self, db_session, department
     ):

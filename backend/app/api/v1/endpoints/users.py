@@ -1599,6 +1599,9 @@ async def assign_user_roles(
     note_position_actor(db, current_user.id)
     user.roles = roles
     await db.commit()
+    # A member who gave up a position left its private meetings: the next
+    # in line gets the seat they held.
+    await EventService(db).admit_where_positions_freed_seats()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s
@@ -1829,6 +1832,9 @@ async def remove_role_from_user(
     note_position_actor(db, current_user.id)
     user.roles.remove(role_to_remove)
     await db.commit()
+    # A member who gave up a position left its private meetings: the next
+    # in line gets the seat they held.
+    await EventService(db).admit_where_positions_freed_seats()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s

@@ -528,29 +528,46 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
 # app/models/member_position_term keeps the position history. The answer keeps
 # its seat when it fits; otherwise it waits behind those confirmed since, as
 # EventService.settle_seats_after_audience_change does for an audience edit.
+#
+# A member who gives a position up leaves those meetings and frees their seat.
+# Admitting the next in line sends mail and commits, which a flush cannot do,
+# so the meetings are noted on the session for the caller to admit after its
+# commit (EventService.admit_where_positions_freed_seats).
 _SEATS_BEFORE = "event_audience_seats_before_position_change"
+SEATS_FREED = "event_audience_seats_freed_by_position_change"
 
 
-def _gained_positions(session: Session) -> set[tuple[str, str]]:
+def _position_changes(
+    session: Session,
+) -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:
     gained: set[tuple[str, str]] = set()
+    lost: set[tuple[str, str]] = set()
     for obj in list(session.new) + list(session.dirty):
         if isinstance(obj, User):
-            for position in sa_inspect(obj).attrs.positions.history.added:
-                if position is not None and position.id is not None:
-                    gained.add((str(obj.id), str(position.id)))
+            history = sa_inspect(obj).attrs.positions.history
+            pairs = [(obj, p, True) for p in history.added]
+            pairs += [(obj, p, False) for p in history.deleted]
         elif isinstance(obj, Position):
-            for member in sa_inspect(obj).attrs.users.history.added:
-                if member is not None and member.id is not None:
-                    gained.add((str(member.id), str(obj.id)))
-    return gained
+            history = sa_inspect(obj).attrs.users.history
+            pairs = [(m, obj, True) for m in history.added]
+            pairs += [(m, obj, False) for m in history.deleted]
+        else:
+            continue
+        for member, position, added in pairs:
+            if member is None or position is None:
+                continue
+            if member.id is None or position.id is None:
+                continue
+            (gained if added else lost).add((str(member.id), str(position.id)))
+    return gained, lost
 
 
-def _answers_reached(connection: Any, gained: set[tuple[str, str]]) -> list[Any]:
-    """Going answers, on open capped private meetings, of members gaining a
-    position those meetings are invited by."""
+def _answers_reached(connection: Any, changed: set[tuple[str, str]]) -> list[Any]:
+    """Going answers, on open capped private meetings, of members gaining or
+    giving up a position those meetings are invited by."""
     now = datetime.now(timezone.utc)
     rows: list[Any] = []
-    for user_id, position_id in gained:
+    for user_id, position_id in changed:
         rows += connection.execute(
             select(EventRSVP.id, EventRSVP.event_id, Event.organization_id)
             .join(Event, Event.id == EventRSVP.event_id)
@@ -561,6 +578,7 @@ def _answers_reached(connection: Any, gained: set[tuple[str, str]]) -> list[Any]
                 # A volunteer with no guests takes no seat to give back.
                 or_(EventRSVP.is_volunteer.is_not(True), EventRSVP.guest_count > 0),
                 Event.is_restricted.is_(True),
+                Event.is_draft.is_not(True),
                 Event.is_cancelled.is_not(True),
                 Event.attendance_finalized_at.is_(None),
                 Event.max_attendees > 0,
@@ -588,15 +606,17 @@ def _holding(connection: Any, rsvp_ids: list[str]) -> set[str]:
 def _note_seats_before_position_change(
     session: Session, flush_context: Any, instances: Any
 ) -> None:
-    gained = _gained_positions(session)
-    if not gained:
+    gained, lost = _position_changes(session)
+    if not gained and not lost:
         return
     connection = session.connection()
     answers = _answers_reached(connection, gained)
-    if answers:
+    leaving = _answers_reached(connection, lost)
+    if answers or leaving:
         session.info[_SEATS_BEFORE] = (
             answers,
-            _holding(connection, [str(r.id) for r in answers]),
+            leaving,
+            _holding(connection, [str(r.id) for r in answers + leaving]),
         )
 
 
@@ -605,9 +625,15 @@ def _settle_seats_after_position_change(session: Session, flush_context: Any) ->
     noted = session.info.pop(_SEATS_BEFORE, None)
     if not noted:
         return
-    answers, held_before = noted
+    answers, leaving, held_before = noted
     connection = session.connection()
-    returning = _holding(connection, [str(r.id) for r in answers]) - held_before
+    held_now = _holding(connection, [str(r.id) for r in answers + leaving])
+    for rsvp_id, event_id, organization_id in leaving:
+        if str(rsvp_id) in held_before and str(rsvp_id) not in held_now:
+            session.info.setdefault(SEATS_FREED, set()).add(
+                (str(event_id), str(organization_id))
+            )
+    returning = held_now - held_before
     # Seats as rsvp_seats_sql in event_service counts them: a volunteer
     # takes none of their own (that module imports this one).
     seats = EventRSVP.guest_count + case((EventRSVP.is_volunteer.is_(True), 0), else_=1)
@@ -637,3 +663,10 @@ def _settle_seats_after_position_change(session: Session, flush_context: Any) ->
                     responded_at=datetime.now(timezone.utc),
                 )
             )
+
+
+@event.listens_for(Session, "after_soft_rollback")
+def _forget_freed_seats(session: Session, previous_transaction: Any) -> None:
+    # A rolled-back removal freed nothing.
+    session.info.pop(SEATS_FREED, None)
+    session.info.pop(_SEATS_BEFORE, None)

@@ -40,6 +40,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app.core.config import settings
 from app.core.event_audience import (
     INCLUDE_RESTRICTED,
+    SEATS_FREED,
     conflict_titles,
     limited_viewer_id,
     rsvp_holds_seat,
@@ -4554,6 +4555,20 @@ class EventService:
         if new_cap and new_cap <= old_cap:
             return False
         return EventService._may_admit(event)
+
+    async def admit_where_positions_freed_seats(self) -> int:
+        """After a commit that took positions away: admit the next in line
+        at each private meeting where a seat was freed by it.
+
+        The flush hook in app/core/event_audience notes those meetings on the
+        session, because admission sends mail and commits, which a flush
+        cannot. Returns how many members were admitted.
+        """
+        freed = self.db.info.pop(SEATS_FREED, None) or set()
+        admitted = 0
+        for event_id, organization_id in sorted(freed):
+            admitted += await self.admit_from_waitlist(event_id, organization_id)
+        return admitted
 
     async def admit_from_waitlist(
         self, event_id: UUID | str, organization_id: UUID | str
