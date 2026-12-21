@@ -35,9 +35,9 @@ import contextvars
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from sqlalchemy import ColumnElement, and_, event, exists, func
+from sqlalchemy import ColumnElement, and_, case, event, exists, func
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import case, literal, or_, select, update
+from sqlalchemy import literal, or_, select, update
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
 from app.models.analytics import AnalyticsEvent

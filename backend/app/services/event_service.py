@@ -2080,13 +2080,13 @@ class EventService:
         future_events = result.scalars().all()
         viewer_id = limited_viewer_id()
         if viewer_id is not None:
-            audience = EventAudienceService(self.db)
+            audience_service = EventAudienceService(self.db)
             for occurrence in future_events:
                 # Decided on the dates as they stand under the lock: a date
                 # made private since this transaction's first read is still
                 # public in its snapshot, and a plain read would let the edit
                 # reach it.
-                members = await audience.member_ids(occurrence, locking=True)
+                members = await audience_service.member_ids(occurrence, locking=True)
                 if members is not None and viewer_id not in members:
                     raise PermissionError(
                         "This series includes dates you cannot see, so it can "
