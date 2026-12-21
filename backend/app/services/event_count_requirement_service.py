@@ -37,6 +37,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.event_audience import INCLUDE_RESTRICTED, PRIVATE_MEETING_TITLE
 from app.models.compliance_config import ComplianceConfig, ComplianceProfile
 from app.models.event import Event, EventRSVP
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
@@ -184,8 +185,14 @@ class EventCountRequirementService:
                     ),
                 )
                 .order_by(Event.start_datetime, Event.id)
+                # Attendance counts whoever is reading: a member who leaves a
+                # restricted meeting's audience keeps the credit they earned,
+                # and an officer outside it sees the same total the member
+                # does. Only the meeting's name is held back, below.
+                .execution_options(**{INCLUDE_RESTRICTED: True})
             )
         ).all()
+        hidden = await self._hidden_event_ids({str(r[1]) for r in rows})
         out: Dict[str, List[CountedEvent]] = {}
         seen: set[Tuple[str, str]] = set()
         for user_id, event_id, title, starts, kind, category in rows:
@@ -199,13 +206,30 @@ class EventCountRequirementService:
             out.setdefault(str(user_id), []).append(
                 CountedEvent(
                     event_id=str(event_id),
-                    title=title,
+                    title=(PRIVATE_MEETING_TITLE if str(event_id) in hidden else title),
                     start_datetime=starts,
                     event_type=str(getattr(kind, "value", kind)),
                     custom_category=category,
                 )
             )
         return out
+
+    async def _hidden_event_ids(self, event_ids: set[str]) -> set[str]:
+        """Those of ``event_ids`` the current viewer cannot see. The query
+        runs under the visibility rule, so it returns only the visible ones.
+        """
+        if not event_ids:
+            return set()
+        visible = set(
+            (
+                await self.db.execute(
+                    select(Event.id).where(Event.id.in_(sorted(event_ids)))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return event_ids - {str(v) for v in visible}
 
     async def _member(self, organization_id: str, user_id: str) -> Optional[User]:
         return (

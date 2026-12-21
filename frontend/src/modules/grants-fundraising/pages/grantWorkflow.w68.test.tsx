@@ -65,8 +65,8 @@ vi.mock('react-hot-toast', () => {
 vi.mock('../store/grantsStore', () => ({
   useGrantsStore: () => storeState.current,
 }));
-vi.mock('@/services/memberDirectoryService', () => ({
-  memberDirectoryService: { getDirectory: (...args: unknown[]) => getDirectory(...args) as unknown },
+vi.mock('@/services/userServices', () => ({
+  userService: { getUsers: (...args: unknown[]) => getDirectory(...args) as unknown },
 }));
 // The application form's assignee picker reads the user list; the detail page
 // names assignees through the member directory.

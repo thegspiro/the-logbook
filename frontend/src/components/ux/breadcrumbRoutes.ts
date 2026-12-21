@@ -145,7 +145,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   // ── Sections within a module ───────────────────────────────────────────
   // An ancestor only because the public tokenized approval page sits beneath
   // it; gated like the in-app Approvals route.
-  '/finance/approvals': { permissions: ['finance.approve'] },
+  '/finance/approvals': { permissions: ['finance.approve', 'finance.request'] },
   // An ancestor of the Treasurer's review; the owner's screen needs only a
   // session, like My Budgets.
   '/finance/budget-requests': {},

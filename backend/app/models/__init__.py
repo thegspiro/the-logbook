@@ -143,10 +143,13 @@ from app.models.evaluation import (
     EvaluationTemplateVersion,
 )
 from app.models.event import (
+    AttendanceMode,
     AttendancePetitionStatus,
+    AudienceEntryKind,
     CheckInWindowType,
     Event,
     EventAttendancePetition,
+    EventAudienceEntry,
     EventExternalAttendee,
     EventRSVP,
     EventType,
@@ -441,6 +444,8 @@ from app.models.medical_screening import (
     MedicalClearanceDigestSend,
     ScreeningAppointmentReminderSend,
     ScreeningBillingCadence,
+    ScreeningCharge,
+    ScreeningChargePayer,
     ScreeningInfoPage,
     ScreeningRecord,
     ScreeningReminderSend,
@@ -862,6 +867,9 @@ __all__ = [
     "EvaluationTemplateVersion",
     # Event models
     "Event",
+    "EventAudienceEntry",
+    "AttendanceMode",
+    "AudienceEntryKind",
     "EventRSVP",
     "EventExternalAttendee",
     "EventAttendancePetition",
@@ -1118,6 +1126,8 @@ __all__ = [
     # Medical screening models
     "ScreeningRequirement",
     "ScreeningRecord",
+    "ScreeningCharge",
+    "ScreeningChargePayer",
     "ScreeningReminderSend",
     "ScreeningAppointmentReminderSend",
     "MedicalClearanceDigestSend",

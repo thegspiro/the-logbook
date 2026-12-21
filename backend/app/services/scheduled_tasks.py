@@ -1796,6 +1796,7 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
     from app.models.meeting import ActionItemStatus, MeetingActionItem
     from app.models.minute import ActionItem as MinutesActionItem
     from app.models.minute import MeetingMinutes, MinutesActionItemStatus, MinutesStatus
+    from app.services.event_audience_service import AudienceCheck
     from app.services.meeting_action_item_reminder_service import (
         OwedReminder,
         send_meeting_action_item_emails,
@@ -1824,8 +1825,13 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
             MeetingActionItem.due_date <= three_days,
         )
     )
+    # No viewer here, so an assignee who has left a restricted meeting's
+    # audience is skipped by hand; that also keeps the item out of the email.
+    audience = AudienceCheck(db)
     for item in meeting_items.scalars().all():
-        if item.assigned_to:
+        if item.assigned_to and await audience.meeting(
+            item.meeting_id, item.assigned_to
+        ):
             today = todays.get(str(item.organization_id), fallback_today)
             days_until = (item.due_date - today).days if item.due_date else None
             if days_until is not None and days_until in (3, 1, 0, -1):
@@ -1898,7 +1904,12 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
         )
     )
     for minutes_item in minutes_items.scalars().all():
-        if minutes_item.assignee_id and minutes_item.due_date is not None:
+        if (
+            minutes_item.assignee_id
+            and minutes_item.due_date is not None
+            and minutes_item.minutes is not None
+            and await audience.minutes(minutes_item.minutes, minutes_item.assignee_id)
+        ):
             due_d = (
                 minutes_item.due_date.date()
                 if hasattr(minutes_item.due_date, "date")
@@ -2185,6 +2196,18 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                             .where(User.status.in_(attending_statuses))
                         )
                         recipients = list(users_result.scalars().all())
+
+                # A restricted meeting reminds its audience alone (owner
+                # decision 2026-12-19). This task runs with no viewer, so the
+                # session-wide visibility rule does not narrow the lists above.
+                from app.services.event_audience_service import EventAudienceService
+
+                keep = set(
+                    await EventAudienceService(db).keep_audience(
+                        event, (u.id for u in recipients)
+                    )
+                )
+                recipients = [u for u in recipients if str(u.id) in keep]
 
                 if not recipients:
                     # Mark all due intervals as sent to avoid re-processing
@@ -8060,6 +8083,11 @@ ROLLING_OCCURRENCE_FIELDS = (
     # How early the series asks its volunteers to arrive, so an occurrence
     # generated later opens its signup sheet at the same arrival time.
     "volunteer_setup_minutes",
+    # A restricted series stays restricted on the dates it grows into; its
+    # positions follow in run_rolling_recurrence_extend.
+    "is_restricted",
+    "attendance_mode",
+    "virtual_meeting_url",
 )
 
 
@@ -8084,6 +8112,7 @@ async def run_rolling_recurrence_extend(db: AsyncSession) -> Dict[str, Any]:
     from dateutil.relativedelta import relativedelta
 
     from app.models.event import Event, EventType, RecurrencePattern
+    from app.services.event_audience_service import EventAudienceService
     from app.services.event_service import (
         EventService,
         rsvp_deadline_at,
@@ -8302,6 +8331,14 @@ async def run_rolling_recurrence_extend(db: AsyncSession) -> Dict[str, Any]:
                 )
                 db.add(child)
                 children.append(child)
+
+            # The latest occurrence's positions, not its named members: a
+            # member added or removed by name belongs to that one date.
+            if getattr(latest, "is_restricted", False):
+                await db.flush()
+                await EventAudienceService(db).copy_positions(
+                    latest.id, children, parent.organization_id
+                )
 
             # Idempotent across runs: only occurrences after the latest are
             # generated, these sessions commit with their events below, and

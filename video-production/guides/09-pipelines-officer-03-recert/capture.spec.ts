@@ -358,6 +358,9 @@ test('capture 09-pipelines-officer-03-recert', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: PERMISSIONS });
   await mockOfficer(page);
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty rather than showing a failed read.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.goto(`/training/programs/${PROGRAM_ID}`);
   await settle(page);
 

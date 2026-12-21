@@ -38,10 +38,16 @@ export interface CreatedMember extends UserWithRoles {
 
 export const userService = {
   /**
-   * Get all users/members in the organization
+   * Get all users/members in the organization.
+   *
+   * Former members (dropped, retired, archived) come back only for a caller
+   * with members.manage, or with history.manage passing `includeFormer`.
    */
-  async getUsers(): Promise<User[]> {
-    const response = await api.get<User[]>('/users');
+  async getUsers(options: { includeFormer?: boolean } = {}): Promise<User[]> {
+    const response = await api.get<User[]>(
+      '/users',
+      options.includeFormer ? { params: { include_former: true } } : undefined
+    );
     return asArray(response.data);
   },
 

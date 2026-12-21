@@ -211,7 +211,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
         </div>
         {board.can_manage && !board.is_cancelled && (
           <div className="flex flex-wrap gap-2">
-            {crewCount > 0 && (
+            {crewCount > 0 && !board.is_draft && (
               <button type="button" className="btn-secondary btn-sm" onClick={() => setMessaging(true)}>
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
                 Message crew

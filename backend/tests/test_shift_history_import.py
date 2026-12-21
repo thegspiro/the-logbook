@@ -189,6 +189,29 @@ class TestDrafts:
         assert detail["analysis"]["can_commit"]
         assert detail["analysis"]["counts"]["new_shifts"] == 1
 
+    async def test_a_file_in_another_timezone_is_refused(self, db_session, world):
+        # Owner decision, 2026-12-20: files are read only in the department's
+        # time zone, as the historical import reads them.
+        service = ShiftHistoryImportService(db_session)
+        text_ = _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,,,")
+        with pytest.raises(ValueError, match="department's time zone"):
+            await service.create_draft(
+                world.org_id, world.admin, "history.csv", text_, "America/Chicago"
+            )
+        draft = await service.create_draft(
+            world.org_id, world.admin, "history.csv", text_, "America/New_York"
+        )
+        assert draft.timezone == "America/New_York"
+
+    async def test_a_draft_cannot_move_to_another_timezone(self, db_session, world):
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,,,")
+        )
+        with pytest.raises(ValueError, match="department's time zone"):
+            await service.update_settings(draft, timezone_name="America/Chicago")
+        await service.update_settings(draft, timezone_name="America/New_York")
+        assert draft.timezone == "America/New_York"
+
     async def test_another_organization_cannot_reach_the_draft(self, db_session, world):
         service, draft = await _draft(
             db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,,,")
@@ -335,6 +358,143 @@ class TestDrafts:
         )
         analysis, _ = await service.analyze(draft)
         assert analysis.can_commit
+
+
+class TestDepartmentZoneChange:
+    """A draft uploaded before the department's time zone was corrected.
+
+    The draft keeps the zone it was read in. Committing it would write every
+    time in the old zone, so commit refuses until it is re-read in the
+    department's current one.
+    """
+
+    @staticmethod
+    async def _move_department(db_session, world, zone: str) -> None:
+        await db_session.execute(
+            text("UPDATE organizations SET timezone = :tz WHERE id = :id"),
+            {"tz": zone, "id": world.org_id},
+        )
+        db_session.expire_all()
+
+    async def test_detail_reports_the_departments_current_zone(self, db_session, world):
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,4,,")
+        )
+        import_id = draft.id
+        await self._move_department(db_session, world, "America/Chicago")
+        draft = await service.get_draft(world.org_id, import_id)
+        detail = await service.detail(draft)
+        assert detail["import"]["timezone"] == "America/New_York"
+        assert detail["department_timezone"] == "America/Chicago"
+
+    async def test_a_draft_in_the_old_zone_is_not_committed(self, db_session, world):
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,4,,")
+        )
+        import_id = draft.id
+        await self._move_department(db_session, world, "America/Chicago")
+        with pytest.raises(ImportNotReady, match="America/Chicago"):
+            await service.commit(world.org_id, import_id, world.admin)
+        shifts = await db_session.scalar(
+            select(func.count(Shift.id)).where(Shift.organization_id == world.org_id)
+        )
+        assert shifts == 0
+
+        draft = await service.get_draft(world.org_id, import_id)
+        await service.update_settings(draft, timezone_name="America/Chicago")
+        committed = await service.commit(world.org_id, import_id, world.admin)
+        assert committed.timezone == "America/Chicago"
+        shift = await db_session.scalar(
+            select(Shift).where(Shift.organization_id == world.org_id)
+        )
+        assert shift is not None
+        # 07:00 in Chicago in March (CST, UTC-6) is 13:00 UTC.
+        start = shift.start_time
+        start = start if start.tzinfo else start.replace(tzinfo=timezone.utc)
+        assert start == datetime(2025, 3, 1, 13, 0, tzinfo=timezone.utc)
+
+    async def test_the_analysis_blocks_a_draft_in_the_old_zone(self, db_session, world):
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,4,,")
+        )
+        import_id = draft.id
+        await self._move_department(db_session, world, "America/Chicago")
+        draft = await service.get_draft(world.org_id, import_id)
+        analysis = (await service.detail(draft))["analysis"]
+        assert analysis["can_commit"] is False
+        stale = [i for i in analysis["issues"] if i["code"] == "timezone_changed"]
+        assert len(stale) == 1
+        assert stale[0]["blocking"] is True
+        assert "America/Chicago" in stale[0]["message"]
+
+        await service.update_settings(draft, timezone_name="America/Chicago")
+        analysis = (await service.detail(draft))["analysis"]
+        assert analysis["can_commit"] is True
+        assert not [i for i in analysis["issues"] if i["code"] == "timezone_changed"]
+
+    async def test_an_approval_does_not_follow_the_row_to_another_shift(
+        self, db_session, world
+    ):
+        """The answer to a probable match is keyed by the row; re-reading the
+        file in another zone can pair that row with a different shift, which
+        the officer never saw."""
+
+        def scheduled(hour: int) -> Shift:
+            return Shift(
+                id=_uid(),
+                organization_id=world.org_id,
+                shift_date=date(2025, 3, 1),
+                start_time=datetime(2025, 3, 1, hour, 30, tzinfo=timezone.utc),
+                end_time=datetime(2025, 3, 2, hour, 30, tzinfo=timezone.utc),
+                apparatus_id=world.a106e,
+                is_finalized=True,
+            )
+
+        # 07:00 reads as 12:00 UTC in New York and 15:00 UTC in Los Angeles.
+        new_york_shift, los_angeles_shift = scheduled(12), scheduled(15)
+        db_session.add_all([new_york_shift, los_angeles_shift])
+        await db_session.flush()
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,2,,")
+        )
+        import_id = draft.id
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_shift_id == new_york_shift.id
+        await service.update_mappings(
+            draft, existing_shifts={analysis.shifts[0].key: "accept"}
+        )
+
+        await self._move_department(db_session, world, "America/Los_Angeles")
+        draft = await service.get_draft(world.org_id, import_id)
+        await service.update_settings(draft, timezone_name="America/Los_Angeles")
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_shift_id == los_angeles_shift.id
+        assert analysis.shifts[0].existing_status == "pending"
+        assert not analysis.can_commit
+
+    async def test_resending_the_same_zone_keeps_the_approvals(self, db_session, world):
+        db_session.add(
+            Shift(
+                id=_uid(),
+                organization_id=world.org_id,
+                shift_date=date(2025, 3, 1),
+                start_time=datetime(2025, 3, 1, 12, 30, tzinfo=timezone.utc),
+                end_time=datetime(2025, 3, 2, 12, 30, tzinfo=timezone.utc),
+                apparatus_id=world.a106e,
+                is_finalized=True,
+            )
+        )
+        await db_session.flush()
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,2,,")
+        )
+        analysis, _ = await service.analyze(draft)
+        await service.update_mappings(
+            draft, existing_shifts={analysis.shifts[0].key: "accept"}
+        )
+        await service.update_settings(draft, timezone_name="America/New_York")
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_status == "accepted"
 
 
 class TestCommit:
@@ -783,16 +943,28 @@ class TestEndpoints:
             )
         assert caught.value.status_code == 400
 
+    async def test_another_timezone_is_a_400(self, db_session, world):
+        admin = await db_session.get(User, world.admin)
+        with pytest.raises(HTTPException) as caught:
+            await endpoint.upload_import(
+                file=self._upload(_csv("Alice Ng,101,A106E,2025-03-01,0700,0700,,,")),
+                timezone="America/Chicago",
+                db=db_session,
+                current_user=admin,
+            )
+        assert caught.value.status_code == 400
+        assert "America/New_York" in caught.value.detail
+
     async def test_upload_review_and_commit(self, db_session, world):
         admin = await db_session.get(User, world.admin)
         summary = await endpoint.upload_import(
             file=self._upload(_csv("Dana Former,77,A106E,2019-06-01,0700,0700,,,")),
-            timezone="America/Chicago",
+            timezone="America/New_York",
             db=db_session,
             current_user=admin,
         )
         import_id = uuid.UUID(summary["id"])
-        assert summary["timezone"] == "America/Chicago"
+        assert summary["timezone"] == "America/New_York"
 
         with pytest.raises(HTTPException) as not_ready:
             await endpoint.commit_import(

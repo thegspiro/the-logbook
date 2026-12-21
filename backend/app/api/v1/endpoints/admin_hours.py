@@ -21,6 +21,7 @@ from app.api.dependencies import (
 )
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.event_audience import PRIVATE_MEETING_TITLE
 from app.core.seed_admin_hours import seed_admin_hours_data
 from app.core.utils import safe_error_detail
 from app.models.user import User
@@ -645,7 +646,11 @@ async def edit_entry(
             "clock_in_at": entry.clock_in_at,
             "clock_out_at": entry.clock_out_at,
             "duration_minutes": entry.duration_minutes,
-            "description": entry.description,
+            "description": (
+                PRIVATE_MEETING_TITLE
+                if await service.masks_description(entry)
+                else entry.description
+            ),
             "entry_method": entry.entry_method.value,
             "status": entry.status.value,
             "approved_by": entry.approved_by,
@@ -834,7 +839,11 @@ async def review_entry(
             "clock_in_at": entry.clock_in_at,
             "clock_out_at": entry.clock_out_at,
             "duration_minutes": entry.duration_minutes,
-            "description": entry.description,
+            "description": (
+                PRIVATE_MEETING_TITLE
+                if await service.masks_description(entry)
+                else entry.description
+            ),
             "entry_method": entry.entry_method.value,
             "status": entry.status.value,
             "approved_by": entry.approved_by,

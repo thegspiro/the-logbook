@@ -57,12 +57,17 @@ vi.mock('../hooks/useGrantLineOptions', () => ({
 vi.mock('../hooks/useLateLineWarning', () => ({ useLateLineWarning: () => () => null }));
 vi.mock('../hooks/useMileageRate', () => ({ useMileageRate: () => ({ rate: null, loaded: true }) }));
 
-const { updatePurchaseRequest, addLineItem, updateLineItem } = vi.hoisted(() => ({
+const { updatePurchaseRequest, addLineItem, updateLineItem, isShort } = vi.hoisted(() => ({
+  isShort: vi.fn(),
   updatePurchaseRequest: vi.fn(),
   addLineItem: vi.fn(),
   updateLineItem: vi.fn(),
 }));
 vi.mock('../services/api', () => ({
+  grantCoverService: {
+    isShort: (...args: unknown[]) => isShort(...args) as unknown,
+    coverLines: () => Promise.resolve([{ id: 'b-cover', name: 'Supplies', categoryName: 'Operations' }]),
+  },
   advanceService: { list: () => Promise.resolve([]), holders: () => Promise.resolve([]) },
   financeSettingsService: { get: () => Promise.reject(new Error('not needed')) },
   approvalChainService: { routePreview: () => Promise.reject(new Error('not needed')) },
@@ -111,6 +116,8 @@ const chooseGrantLine = async (user: UserEvent) => {
 
 beforeEach(() => {
   sessionStorage.clear();
+  isShort.mockReset();
+  isShort.mockResolvedValue(false);
   updatePurchaseRequest.mockReset();
   updatePurchaseRequest.mockResolvedValue({ id: 'pr-1' });
   addLineItem.mockReset();
@@ -154,6 +161,41 @@ describe('the purchase request form', () => {
     expect(payload.grantBudgetItemId).toBe('l-scba');
     expect(payload).not.toHaveProperty('budgetId');
     expect(payload).not.toHaveProperty('fundCampaignId');
+  });
+
+  it('sends the cover line chosen for a short grant line, and omits it otherwise', async () => {
+    isShort.mockResolvedValue(true);
+    const user = userEvent.setup();
+    renderAt('/finance/purchase-requests/new', '/finance/purchase-requests/new', <PurchaseRequestFormPage />);
+
+    await user.type(screen.getByPlaceholderText('Brief title for the purchase'), 'SCBA packs');
+    const amount = screen.getByPlaceholderText('0.00');
+    await user.clear(amount);
+    await user.type(amount, '400');
+    await chooseGrantLine(user);
+    await screen.findByRole('option', { name: 'Supplies (Operations)' });
+    await user.selectOptions(screen.getByLabelText('Cover the difference from'), 'b-cover');
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
+
+    await waitFor(() => expect(createPurchaseRequest).toHaveBeenCalled());
+    expect(createPurchaseRequest.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ grantBudgetItemId: 'l-scba', coverBudgetId: 'b-cover' })
+    );
+  });
+
+  it('omits the cover line when the grant line is not short', async () => {
+    const user = userEvent.setup();
+    renderAt('/finance/purchase-requests/new', '/finance/purchase-requests/new', <PurchaseRequestFormPage />);
+
+    await user.type(screen.getByPlaceholderText('Brief title for the purchase'), 'SCBA packs');
+    const amount = screen.getByPlaceholderText('0.00');
+    await user.clear(amount);
+    await user.type(amount, '400');
+    await chooseGrantLine(user);
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
+
+    await waitFor(() => expect(createPurchaseRequest).toHaveBeenCalled());
+    expect(createPurchaseRequest.mock.calls[0]?.[0]).not.toHaveProperty('coverBudgetId');
   });
 
   it('sends no grant line when none is chosen', async () => {
@@ -288,6 +330,45 @@ describe('editing a purchase request charged to a grant', () => {
     );
   });
 
+  const withSavedCover = () => {
+    isShort.mockResolvedValue(true);
+    storeState = {
+      ...storeState,
+      selectedPurchaseRequest: {
+        ...(storeState.selectedPurchaseRequest as Record<string, unknown>),
+        coverBudgetId: 'b-cover',
+      },
+    };
+  };
+
+  it('keeps the saved cover line while the grant line is still short', async () => {
+    withSavedCover();
+    const user = userEvent.setup();
+    renderEdit();
+    await waitFor(() => expect(screen.getByLabelText('Cover the difference from')).toHaveValue('b-cover'));
+
+    await user.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(updatePurchaseRequest).toHaveBeenCalled());
+    expect(updatePurchaseRequest.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({ grantBudgetItemId: 'l-scba', coverBudgetId: 'b-cover' })
+    );
+  });
+
+  it('sends a null cover line when the charge moves off the grant line', async () => {
+    withSavedCover();
+    const user = userEvent.setup();
+    renderEdit();
+    await waitFor(() => expect(screen.getByLabelText('Cover the difference from')).toHaveValue('b-cover'));
+
+    await user.selectOptions(screen.getByLabelText('Paid from grant'), '');
+    await user.selectOptions(screen.getByLabelText('Budget'), 'b-1');
+    await user.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(updatePurchaseRequest).toHaveBeenCalled());
+    expect(updatePurchaseRequest.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({ grantBudgetItemId: null, coverBudgetId: null })
+    );
+  });
+
   it('sends the grant line with the budget line and fund cleared', async () => {
     const user = userEvent.setup();
     renderEdit();
@@ -308,6 +389,25 @@ describe('the check request form', () => {
   beforeEach(() => {
     createCheckRequest = vi.fn().mockResolvedValue({ id: 'cr-new' });
     storeState = { createCheckRequest };
+  });
+
+  it('sends the cover line chosen for a short grant line', async () => {
+    isShort.mockResolvedValue(true);
+    const user = userEvent.setup();
+    renderAt('/finance/check-requests/new', '/finance/check-requests/new', <CheckRequestFormPage />);
+
+    await user.type(screen.getByLabelText(/Payee Name/), 'Valley Fuel');
+    await user.type(screen.getByLabelText(/^Amount/), '200');
+    await user.selectOptions(screen.getByLabelText(/Fiscal Year/), 'fy-1');
+    await chooseGrantLine(user);
+    await screen.findByRole('option', { name: 'Supplies (Operations)' });
+    await user.selectOptions(screen.getByLabelText('Cover the difference from'), 'b-cover');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() => expect(createCheckRequest).toHaveBeenCalled());
+    expect(createCheckRequest.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({ grantBudgetItemId: 'l-scba', coverBudgetId: 'b-cover' })
+    );
   });
 
   it('hides and clears the budget line and fund once a grant line is chosen, and charges the grant', async () => {

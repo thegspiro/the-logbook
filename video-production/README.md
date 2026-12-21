@@ -189,6 +189,42 @@ capture raises its own Playwright timeout (`test.setTimeout`) above the two
 minutes the config allows a short. The pilot is Chapter 3 of the Member Guide;
 its narration follows the app where the script has drifted, as the shorts do.
 
+A guide opens on a title card (the shield, the series, the chapter and the
+title) and closes on an end card that keeps its right half empty for YouTube's
+end screen, and is held for its last 5 seconds: add two "next video" elements
+and Subscribe there in YouTube Studio, over those 5 seconds. A short's 9:16 end card stays centred, since Shorts have no end screen.
+
+## Thumbnails and playlist covers
+
+YouTube shows a thumbnail beside every guide and a cover on every playlist.
+Both are 1280×720 PNGs rendered from [`youtube-cards.json`](./youtube-cards.json):
+
+```sh
+node video-production/lib/cards.cjs                         # every thumbnail and cover
+node video-production/lib/cards.cjs 07-secretary-09-weekly  # one guide's thumbnail
+```
+
+They land in `build/cards/thumbnails/<id>.png` and
+`build/cards/playlists/<nn>-<name>.png` (the series number padded to two digits, the playlist name lower-cased with dashes). `make-short.sh` renders a guide's
+thumbnail as its last step, so a fresh render always has one.
+
+- **One playlist per series.** A guide's series is the number its id starts
+  with (`07-…` and `6-member-…` are series 7 and 6), not the `series` text in
+  its `shots.json`, which is spelt more than one way within a series. Each
+  series needs an entry under `playlists`: the playlist's name, the short `tag`
+  printed on its thumbnails, and a one-line description for its cover. The
+  cover counts the guides in the series.
+- **A thumbnail's title** is the guide's `title` unless `thumbnails` gives a
+  shorter one. Two to four words read at phone size; longer titles are set
+  smaller to fit three lines.
+- **A thumbnail's picture** is the still of the guide's first shot from its
+  last render (`build/<id>/stills/`), or of the shot named by `shot` under
+  `thumbnails`. A guide not rendered on this machine gets the dashboard
+  screenshot instead, with a warning.
+
+Upload the thumbnail under the video's **Details → Thumbnail**, and the cover
+under the playlist's edit page.
+
 Type-check every capture spec and helper with the frontend's own compiler:
 
 ```bash

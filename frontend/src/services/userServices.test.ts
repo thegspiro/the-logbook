@@ -40,8 +40,16 @@ describe('userService', () => {
 
       const result = await userService.getUsers();
 
-      expect(mockGet).toHaveBeenCalledWith('/users');
+      expect(mockGet).toHaveBeenCalledWith('/users', undefined);
       expect(result).toEqual(users);
+    });
+
+    it('asks for former members only when told to', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+
+      await userService.getUsers({ includeFormer: true });
+
+      expect(mockGet).toHaveBeenCalledWith('/users', { params: { include_former: true } });
     });
 
     it('should propagate API errors', async () => {

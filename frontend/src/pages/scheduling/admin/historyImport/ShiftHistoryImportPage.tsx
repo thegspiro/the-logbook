@@ -22,7 +22,7 @@ import type { HistoryImportSummary } from '../../../../modules/scheduling/types/
 import { HistoryImportStatus } from '../../../../modules/scheduling/types/historyImport';
 import { formatDateTime } from '../../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../../utils/errorHandling';
-import { timezoneOptions, zoneLabel } from './historyImportTimezones';
+import { zoneLabel } from './historyImportTimezones';
 
 const MAX_UPLOAD_MB = 10;
 
@@ -34,7 +34,6 @@ const ShiftHistoryImportPage: React.FC = () => {
   const [imports, setImports] = useState<HistoryImportSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [file, setFile] = useState<File | null>(null);
-  const [fileTimezone, setFileTimezone] = useState('');
   const [uploading, setUploading] = useState(false);
 
   const load = useCallback(async () => {
@@ -55,7 +54,7 @@ const ShiftHistoryImportPage: React.FC = () => {
     if (!file) return;
     setUploading(true);
     try {
-      const created = await historyImportService.upload(file, fileTimezone || undefined);
+      const created = await historyImportService.upload(file, tz);
       toast.success(`Read ${created.row_count} rows from ${created.source_filename}`);
       void navigate(`/scheduling/admin/history-import/${created.id}`);
     } catch (err: unknown) {
@@ -133,23 +132,13 @@ const ShiftHistoryImportPage: React.FC = () => {
             />
 
             <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end">
+              {/* Owner decision, 2026-12-20: files are read only in the
+                  department's time zone, so there is no zone to choose. */}
               <div className="sm:w-80">
-                <label htmlFor="history-upload-timezone" className="form-label">
-                  Times in the file are in
-                </label>
-                <select
-                  id="history-upload-timezone"
-                  className="form-input"
-                  value={fileTimezone}
-                  onChange={(e) => setFileTimezone(e.target.value)}
-                >
-                  <option value="">The department's time zone</option>
-                  {timezoneOptions(tz).map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                <p className="form-label">Times in the file</p>
+                <p className="text-theme-text-secondary text-sm">
+                  Times are read in the department's time zone, {zoneLabel(tz)}. Export the file in that time zone.
+                </p>
               </div>
               <button
                 type="button"

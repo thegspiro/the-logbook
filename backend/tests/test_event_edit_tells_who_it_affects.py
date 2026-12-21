@@ -41,6 +41,7 @@ def _event(**changed):
         "location": None,
         "location_id": STATION_1,
         "is_draft": False,
+        "is_restricted": False,
         "rsvps": [
             SimpleNamespace(user_id="going", status=RSVPStatus.GOING),
             SimpleNamespace(user_id="maybe", status=RSVPStatus.MAYBE),
@@ -65,7 +66,9 @@ async def _edit(update: EventUpdate, after):
     service.get_event = AsyncMock(return_value=(_event(), None))
     service.update_event = AsyncMock(return_value=after)
     service.email_event_change = AsyncMock(return_value=1)
-    service.current_member_ids = AsyncMock(side_effect=lambda ids, _org: list(ids))
+    service.current_member_ids = AsyncMock(
+        side_effect=lambda ids, _org, **_audience: list(ids)
+    )
     notifications = MagicMock()
     notifications.log_notification = AsyncMock(return_value=(object(), None))
     with (

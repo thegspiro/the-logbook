@@ -9,9 +9,11 @@ const mockApprove = vi.fn();
 const mockDeny = vi.fn();
 const mockGetUnrouted = vi.fn();
 const mockResendEmail = vi.fn();
+const mockPendingCovers = vi.fn();
 
 vi.mock('../services/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/api')>()),
+  grantCoverService: { pendingCovers: (...args: unknown[]) => mockPendingCovers(...args) as unknown },
   approvalService: {
     getPending: (...args: unknown[]) => mockGetPending(...args) as unknown,
     approve: (...args: unknown[]) => mockApprove(...args) as unknown,
@@ -121,12 +123,32 @@ describe('ApprovalsPage', () => {
     mockGetUnrouted.mockReset();
     mockGetUnrouted.mockResolvedValue([]);
     mockResendEmail.mockReset();
+    mockPendingCovers.mockReset();
+    mockPendingCovers.mockResolvedValue([]);
     mockCheckPermission.mockReset();
     mockCheckPermission.mockImplementation((p: string) => p === 'finance.approve');
     mockGetPending.mockResolvedValue([hosePurchase, mileageClaim]);
     mockApprove.mockResolvedValue({ id: 'sr-1', status: 'approved' });
     mockDeny.mockResolvedValue({ id: 'sr-1', status: 'denied' });
     useFinanceStore.setState({ pendingApprovals: [], error: null, isLoading: false });
+  });
+
+  it('shows a finance.approve-only approver the step lists and the covers they may override', async () => {
+    // The cover routes open to finance.approve as well, so an approvals
+    // administrator without finance.request can still override a cover.
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'New supply hose' })).toBeInTheDocument();
+    await waitFor(() => expect(mockPendingCovers).toHaveBeenCalled());
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  it('tells a cover line owner with only finance.request that nothing is waiting', async () => {
+    mockCheckPermission.mockImplementation((p: string) => p === 'finance.request');
+    renderPage();
+
+    expect(await screen.findByText('Nothing is waiting on you.')).toBeInTheDocument();
+    expect(mockGetPending).not.toHaveBeenCalled();
   });
 
   it('lists each pending step with a link to its request', async () => {
@@ -401,8 +423,21 @@ describe('ApprovalsPage requests decided on their own page', () => {
     mockCheckPermission.mockImplementation(() => false);
     renderPage();
 
-    await screen.findByText('Nothing is waiting on you.');
+    await waitFor(() => expect(screen.queryByText('Nothing is waiting on you.')).not.toBeInTheDocument());
     expect(screen.queryByRole('region', { name: 'Waiting for a decision on their own page' })).not.toBeInTheDocument();
+    expect(mockGetUnrouted).not.toHaveBeenCalled();
+    expect(mockGetPending).not.toHaveBeenCalled();
+  });
+
+  it('shows a cover line owner with only finance.request their cover approvals, and no step list', async () => {
+    mockCheckPermission.mockImplementation((p: string) => p === 'finance.request');
+    mockPendingCovers.mockResolvedValue([
+      { id: 'ca-1', status: 'pending', entityType: 'purchase_request', entityId: 'pr-1', coverBudgetId: 'b-1' },
+    ]);
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Cover approvals' })).toBeInTheDocument();
+    expect(mockGetPending).not.toHaveBeenCalled();
     expect(mockGetUnrouted).not.toHaveBeenCalled();
   });
 

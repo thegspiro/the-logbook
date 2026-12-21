@@ -35,6 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings as app_settings
+from app.core.event_audience import public_minutes_clause
 from app.core.permissions import pick_duty_holders
 from app.models.email_template import EmailTemplateType
 from app.models.minute import (
@@ -51,6 +52,7 @@ from app.services.email_policy import (
     recipients_for,
 )
 from app.services.email_service import EmailService
+from app.services.event_audience_service import AudienceCheck
 from app.utils.minutes_settings import (
     LAST_DIGEST_KEY,
     MINUTES_SETTINGS_KEY,
@@ -176,9 +178,12 @@ class MinutesReminderService:
         )
 
         by_assignee: Dict[str, List[_Reminder]] = defaultdict(list)
+        audience = AudienceCheck(self.db)
         for item in items:
             due = due_day(item)
             if due is None:
+                continue
+            if not await audience.minutes(item.minutes, item.assignee_id):
                 continue
             last = item.last_reminded_at
             last_day = None
@@ -316,6 +321,10 @@ class MinutesReminderService:
                         MeetingMinutes.status == MinutesStatus.APPROVED.value,
                         ActionItem.status.in_(OPEN_STATUSES),
                         ActionItem.carried_forward_at.is_(None),
+                        # One body goes to every minutes manager, and a
+                        # manager need not be in a restricted meeting's
+                        # audience, so its items stay out of the digest.
+                        public_minutes_clause(ActionItem.minutes_id),
                     )
                 )
             )

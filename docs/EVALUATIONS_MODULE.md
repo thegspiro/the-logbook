@@ -307,7 +307,7 @@ that code (pitfall #29).
 | `events.attended_count`            | department events checked in to                                                     |
 | `events.attended_by_type`          | department events checked in to, one line per event type                            |
 | `events.requirements`              | event attendance requirement periods overlapping the review, count against target   |
-| `events.requirements_met_pct`      | share of those periods met, leaving out one still open and not yet met              |
+| `events.requirements_met_pct`      | share of those periods met, leaving out one still open and unmet or not owed        |
 | `shifts.hours`                     | hours on shifts worked                                                              |
 | `shifts.count`                     | shifts worked                                                                       |
 | `shifts.external_hours`            | hours worked for other agencies that the department counted, with how many shifts   |
@@ -399,8 +399,9 @@ grade.
 _(2026-12-18)_ A stored level equal to the calculated one is still no
 override, but `_result` now reports it as `confirmed: true` (`GradeResult`).
 The finished record shows "Confirmed by the evaluator." under that grade, and
-the PDF prints "(confirmed by the evaluator)" beside the section grade, in the
-grade table and beside the overall. A grade nobody picked reports `false` and
+the PDF prints "Confirmed by the evaluator." on its own line under the section
+grade (`_grade_lines` → `evaluation_pdf`), and "(confirmed by the evaluator)"
+beside the grade in the summary table (`_standing`) and beside the overall. A grade nobody picked reports `false` and
 prints as before.
 
 **In the builder** _(2026-11-14)_:

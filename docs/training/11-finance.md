@@ -20,6 +20,7 @@ software.
 8. [Expense Reports](#expense-reports)
 9. [Check Requests](#check-requests)
 10. [Paying From a Grant](#paying-from-a-grant)
+    - [Covering a Grant Overrun](#covering-a-grant-overrun)
 11. [Reimbursement Requests](#reimbursement-requests)
 12. [Cash Advances](#cash-advances)
 13. [Dues & Assessments](#dues--assessments)
@@ -68,6 +69,16 @@ draft; once submitted, only the finance office can cancel it. A department that
 does not want members raising requests removes that permission from the
 **Member** position.
 
+**A suspended member** _(2026-12-18)_ whose department lets suspended members
+sign in can still open their own purchase requests, expense reports, check
+requests, cash advances and reimbursement requests, with their files, and their
+own dues. They see no **New**, **Edit**, **Submit**, **Cancel** or **Claim**
+button, and anything they try to change is refused with _"Your membership is
+suspended. You can view your own records, but not make changes."_ They see
+nothing else in Finance — not the department's funds, approval chains or
+budget lines — and cannot act as an approver. See [Membership — What a
+Suspension Blocks](./01-membership.md#what-a-suspension-blocks-2026-12-16).
+
 ### Permissions
 
 The Role Management screen describes the finance permissions like this. This
@@ -104,7 +115,7 @@ The **Finance** menu shows what you can use:
 | **Expense Reports**        | Everyone. Anyone but a finance manager sees **My Expense Reports**          |
 | **Check Requests**         | Everyone. Members who only raise requests see **My Check Requests**         |
 | **Reimbursement Requests** | Everyone. Members who only raise requests see **My Reimbursement Requests** |
-| **Approvals**              | Approvers                                                                   |
+| **Approvals**              | Approvers, and budget-line owners asked to cover a grant overrun            |
 
 **Budgets**, **Settings** (fiscal years and budget categories), **Approval
 Chains**, **Reports**, **Dues** and **QuickBooks Export** open from the
@@ -230,13 +241,15 @@ When the year ends, the Treasurer closes it in two steps. Once the end date has 
 
 **1. Begin year-end close.** Select **Begin year-end close** on the active year and confirm. The year's badge reads **Closing**. From now on:
 
-- Members can still raise, edit and submit purchase requests, expense reports, check requests and reimbursement requests against it, for the last purchases that arrive while the books close. A request draws on the budget only once it is approved, and every submitted request must be decided, and paid or cancelled, before the year can be locked.
+- Members can still raise, edit and submit purchase requests, expense reports, check requests and reimbursement requests against it, for the last purchases that arrive while the books close. A request draws on the budget only once it is approved, and every submitted request must be decided, and paid or cancelled, before the year can be locked. On the request forms the year is listed as _"FY 2026 (Closing)"_, so members can tell it from the new year. The year's row reads _"Late requests are still taken; everything must be decided and paid or cancelled before it is locked."_
 - What was already submitted can still be approved, and what was approved can still be paid, issued, voided or cancelled.
 - Budget amendments are still allowed.
 
 If you began the close by mistake, **Reopen** makes it the active year again (as long as no other year has been started).
 
 **2. Lock it.** Once everything is settled, select **Lock**. The dialog lists anything still open — submitted requests awaiting a decision (reimbursement requests included), approved purchases or reports not yet paid, approved checks not yet issued — each linked so you can finish it. The lock stays disabled until the list is empty. Below it, the year's **cash advances still outstanding** are listed apart, with what each member still owes and whether it is overdue. They do **not** stop the lock: a member can still account for an advance, or hand back the cash, after the year is locked. Use the list to see what may have to go on a member's W-2. Then enter your **reconciliation notes** (for example, _"Reconciled to the June 30 bank statement; reviewed by the audit committee"_) and select **Lock the year**.
+
+> **Hint:** An **approved** reimbursement request is not on the open-items list and does not stop the lock — it is a promise to pay later, not a payment in flight. But once the year is locked, its payout stages cannot be paid from that year, and a request holding money on its line cannot be cancelled either. Before you lock, open **Finance > Reimbursement Requests** and pay or cancel each approved request in the closing year.
 
 A locked year's badge reads **Closed**, and its row shows _"Locked {date} · {notes}"_ with who locked it kept on record. A locked year cannot be reopened, nothing in it can be paid or changed, and its budget amounts are final. A line's notes, station and owner can still be edited. A draft year cannot be locked.
 
@@ -1014,6 +1027,65 @@ act on it by giving an override reason."_ ) with **Approve as approvals admin**
 and **Deny as approvals admin**. For anyone else it shows no buttons. A
 notification step is never offered. The page reloads the request afterwards.
 
+### Cover approvals (budget-line owners)
+
+When a purchase request or check request is more than its grant line has left,
+the requester can name one of the department's budget lines to pay the
+difference (see [Covering a Grant Overrun](#covering-a-grant-overrun)). The
+owner of that line decides first, on **Finance > Approvals**, under **Cover
+approvals**: _"These requests are more than their grant line has left and name
+a budget line you own to cover the difference. Approving sends the request on
+to its normal approval; denying denies the request."_
+
+**Required Permission:** you hold the position that owns the line (the line's
+own owner, or its category's when the line has none), and you can raise
+requests or approve them. You do not need to be an approver: the **Approvals**
+menu item appears for any member whose position owns a budget line. A member
+who only raises requests sees just this section, and _"Nothing is waiting on
+you."_ when no cover is.
+
+You are emailed when a request names your line: _"Cover requested: (request
+title)"_, with the request's title, amount and requester, your budget line's
+name and a **Review and decide** link to **Approvals**. The requester is never
+emailed this, even if they also hold the owner position.
+
+Each card shows the request's title (a link to the request), its type and
+number, **Requested by** and its amount, with **Approve** and **Deny**.
+
+- **Approve** sends the request on to its approval chain, as if it had just
+  been submitted (_"Covered. The request goes on to approval."_). The same
+  checks as a submit run again, so a fiscal year that has since closed or a
+  grant line that can no longer be charged refuses the approval and the cover
+  stays waiting.
+- **Deny** opens **Deny the cover** and needs a **Reason** (_"The request is
+  denied, and the requester sees your reason."_). The whole request is denied,
+  not just the cover.
+- **Not your own request.** You cannot decide a cover on a request you raised.
+  A requester also cannot pick a line their own position owns, so someone else
+  always decides.
+- **The owner is checked when you act.** If the line changes owner while the
+  cover waits, the new owner decides it.
+- **Approvals administrators** (approvals administrator plus approver) see
+  every waiting cover. Approving or denying one for the owner opens **Approve
+  as an approvals administrator** or **Deny the cover** and needs a **Reason**
+  (_"You are deciding for the line’s owner. Your reason is recorded."_).
+- **You see the amount, not the split.** The card and the email show the
+  request's full amount, never how much the grant line will pay, because that
+  would tell you what the grant has left. You can open the request's page; its
+  grant figures stay hidden unless you hold a permission that shows them.
+
+While a cover waits, the request is **Pending Approval** with no approval steps
+yet, and it is not listed under _Waiting for a decision on their own page_.
+If an approver opens it, the panel reads _"This request is waiting for the
+owner of (line) to approve covering what its grant line cannot pay. It can be
+approved once they have."_ and offers only **Deny**.
+
+> **Screenshot needed**: `11-43-cover-approvals` — at 1280px, as a budget-line
+> owner who holds only the permission to raise requests, **Finance > Approvals**
+> showing the **Cover approvals** heading and its text, and one card with the
+> request title link, _Purchase request · PR-…_, _Requested by …_, the amount,
+> and **Approve** and **Deny**.
+
 ### When No Approval Chain Applies
 
 A request submitted when no chain matches — or when the matching chain has no
@@ -1572,6 +1644,100 @@ approved and paid."_ with what is over, such as _"Budget line “Turnout gear”
 would be $250.00 over its $5,000.00 budget."_ After a payment, the same kind of
 warning appears as a notice.
 
+**Members who cannot see grant figures** see one line instead: _"This request
+is more than its grant line has left."_, with no dollar amounts. That is anyone
+who holds none of `fundraising.view`, `finance.view`, `finance.approve` or
+`finance.manage`, which includes a member who only raises requests. The grant's
+balance is not theirs to read off a warning.
+
+### Covering a Grant Overrun
+
+A purchase request or check request charged to a grant line can name a
+department budget line to pay whatever the grant line cannot. The grant still
+pays all it has left; the second line pays only the rest. The overrun is then
+paid from money the department has, with the line's owner agreeing to it,
+instead of leaving the grant over its budget.
+
+**Required Permission:** anyone who can raise a request. The line you name
+must be one you may charge, must have an owner, and must not be owned by a
+position you hold.
+
+1. On a purchase request or check request, choose **Paid from grant** and its
+   **Grant budget line**, and enter the amount.
+2. If the amount is more than the line has left, the form shows _"This request
+   is more than this grant line has left. Add a second account to cover the
+   difference."_ and a **Cover the difference from** box.
+3. Choose a budget line, or leave it on **Choose a budget line** to send the
+   request without a cover. Naming a cover is optional: a request over its
+   grant is still never refused.
+4. Save and submit as usual.
+
+- **Yes or no, never a figure.** The form only learns whether the line is
+  short, not by how much. If you change the amount so the line covers it, the
+  box goes away and the cover you chose is cleared.
+- **The list names lines, not amounts.** It shows the lines of the request's
+  fiscal year you may charge, as _Line (Category)_. Lines with no owner, and
+  lines your own position owns, are left out, because someone else has to
+  agree. Changing the fiscal year clears the choice.
+- **Ten checks a day.** A member who cannot see grant figures may check one
+  grant line ten times in 24 hours. After that the form shows, in small text,
+  _"Too many checks on this grant line today. Save the request and Finance will
+  review the amount."_ and no cover box; save the request without a cover.
+  Members who can see grant figures are not limited. Every check is written to
+  the audit log.
+- **Not on expense reports or cash advances.** An expense line charged to a
+  grant gets the warning but cannot name a cover. A cash advance has no grant
+  box at all.
+- **Change it only while it is a draft.** You can change or drop the cover on a
+  draft. Once submitted, the request keeps the cover it was sent with: Finance
+  has no way to send a request back to draft, and a refused cover denies the
+  request.
+
+**What happens after you submit.**
+
+| When                                    | What happens                                                                                                                                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Submitted                               | The line's owner is emailed and decides first, on **Approvals** (see [Cover approvals](#cover-approvals-budget-line-owners)). The request is **Pending Approval**; its approval chain has not started |
+| The owner approves                      | The request goes to its normal approval chain                                                                                                                                                         |
+| The owner denies                        | The request is denied, with the owner's reason on its page                                                                                                                                            |
+| Fully approved                          | The split is fixed: the grant line reserves what it still has left, and the cover line is committed for the rest. If the cover line has too little left, the approval is refused as over budget       |
+| Paid (marked paid, or the check issued) | The payment fills the grant's share first, then the cover's. A payment above the approved amount goes to the grant line, with the usual over-grant warning                                            |
+| Cancelled, voided or denied             | Both lines go back to where they were. Cancelling while the owner has not decided closes the cover                                                                                                    |
+
+If the grant line turns out to cover the whole amount by final approval, the
+cover line is not charged at all.
+
+**On the request's page.** Purchase and check requests with a cover show
+**Covered by** and the line's name, with where the cover stands: _"Waiting on
+the line's owner"_, _"Approved by the line’s owner"_, _"Refused by the line’s
+owner: (reason)"_ or _"Closed when the request was cancelled"_. Once fully
+approved, members who can see grant figures also see the split, such as
+_"Grant $1,200.00 · Cover line $300.00"_; others see the line's name only.
+
+**Claiming a covered purchase.** An expense report claiming a covered purchase
+request carries the grant line only; you never see or edit the split. Paying
+it divides the money between the two lines the same way the purchase was
+divided. Submitting it checks the lines the approved split charges, so a claim
+the cover line pays in full is not held up by a grant that has since closed.
+
+**In the books.** The QuickBooks export writes a covered payment as two
+transactions, one on each line's accounts. The budget-vs-actual report and the
+cover line's transaction list count the cover's share against the cover line,
+and the payments register names both lines. On the grant itself, only the
+grant's share is recorded as spending.
+
+> **Screenshot needed**: `11-42-grant-cover-picker` — at 1280px, as a member
+> who only raises requests, a New Purchase Request charged to a grant line with
+> an amount above what the line has left: the warning _"This request is more
+> than this grant line has left. Add a second account to cover the
+> difference."_ and the **Cover the difference from** box open on its list of
+> budget lines.
+
+> **Screenshot needed**: `11-44-covered-request-detail` — at 1280px, as the
+> Treasurer, a fully approved covered purchase request's page showing **Paid
+> from grant**, **Covered by** with the line name, _"Approved by the line’s
+> owner"_, and the _"Grant $… · Cover line $…"_ split.
+
 ---
 
 ## Reimbursement Requests
@@ -1581,17 +1747,27 @@ spend the money, to be paid back later — EMT school tuition, a certification
 course. The finance office sets up the kinds of reimbursement members may ask
 for, each with its own rules, documents and approval route.
 
+A request goes through four steps: the member files it, approvers decide it,
+the member sends a **completion claim** once the course is done, and the
+finance office pays it out in the stages its type sets.
+
 **Approving a request sets its money aside, but does not pay it yet.** In an
 active or closing year, approval holds the request's total on its budget line,
 the way an approved purchase request does; a line without enough left refuses
 the approval. In a **draft** year — next year's budget, still being planned —
 approval holds nothing yet: the request is listed as a planned cost on that
 year's **Budgets** page (_"$1,200 planned"_ under the line's Encumbered
-figure) and is held on its line when the year starts. A year cannot be
+figure, and a note above the table with the year's total planned) and is held
+on its line when the year starts. A year cannot be
 started while one of its lines is too small for the requests approved against
 it; the message names the line and the requests, so raise the line or cancel a
-request first. Cancelling an approved request gives its hold back. Paying the
-member is not built yet.
+request first. Cancelling an approved request gives its hold back.
+
+The request's page says where its money stands under **Budget line**:
+_"$1,200.00 is held on this line."_, or _"Planned for FY 2027: held on this
+line when that year starts."_. As each payout stage is paid, its share leaves
+the hold and becomes spending, so the amount held goes down. The line's
+activity lists the request as **Reimbursement request**.
 
 ### Request Numbers
 
@@ -1705,23 +1881,51 @@ Once your request is approved and the course is over, open the request. Its
 1. Answer each question. One marked with **\*** must be answered.
 2. For a question that says _"Attach proof for this under Files."_, go to
    **Files**, choose that question under **What it is** and **Attach a
-   file**. Until every such file is attached, **Send completion claim** is
-   disabled and the section lists _"Attach proof for (question)."_. Proof can
-   be removed and attached again until the claim is sent.
+   file**. Until every such file is attached and every required question is
+   answered, **Send completion claim** is disabled and the section lists what
+   is left under _"Before you can send the claim:"_ (_"Attach proof for
+   (question)."_, _"Answer (question)."_). Proof can be removed and attached
+   again until the claim is sent.
 3. Select **Send completion claim**.
 
 The finance office is emailed to check it. While it waits, the section says
-_"waiting for the finance office to verify it"_ and shows your answers. If it
-is sent back, you are emailed the reason, the section shows _"Your last claim
-was sent back:"_ with it, and your answers are filled in again to fix and
-send.
+_"waiting for the finance office to verify it"_ and shows your answers. Once
+it is verified you are emailed _"Completion claim verified"_ and the section
+reads **Verified** with the date. If it is sent back, you are emailed
+_"Completion claim sent back"_ with the reason, the section shows _"Your last
+claim was sent back:"_ with it, and your answers are filled in again to fix
+and send.
+
+A finance manager can also send the claim for a member, for example from a
+certificate the member handed in. That works only while another finance
+manager can check it, because nobody verifies a claim they sent.
+
+> **Screenshot needed**: `11-40-reimbursement-completion-claim` — at 1280px,
+> as the member, an approved reimbursement request's **Completion** section:
+> _"Send the completion claim by …, or the approval lapses."_, a yes-or-no
+> question answered and a date question marked _"Attach proof for this under
+> Files."_, and the _"Before you can send the claim:"_ box listing the missing
+> proof above the disabled **Send completion claim** button.
 
 ### Getting Paid (members and finance managers)
 
 An approved request's page has a **Payouts** section listing each stage of
 the type's payout plan, its amount, when it is paid, who it pays and where it
-stands: **Ready to pay**, **Waits for the verified completion claim**,
-**Being paid** (with a link to the report or check), or **Paid**.
+stands:
+
+| Shows                                       | Means                                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Ready to pay**                            | It can be paid now                                                                                                        |
+| **Waits for the verified completion claim** | The stage is paid once completion is verified, and that has not happened yet                                              |
+| **Waits for its fiscal year to start**      | The request is planned against next year's budget; nothing is held to pay it from until that year starts                  |
+| **Being paid**                              | An expense report or check request for it is under way, with its number                                                   |
+| **Paid**                                    | Paid, with the date                                                                                                       |
+| **Not payable**                             | The request is no longer approved (it lapsed, or was cancelled before anything was paid); a stage already paid reads Paid |
+
+The report's or check's number is a link for anyone who may open that
+record: the member and finance managers for an expense report, finance
+readers for a check request, and that record's own approvers. Others see only
+that the stage is being paid.
 
 - **Paid to you:** select **Claim this payment** on a stage that is ready. An
   expense report opens with one line for the stage's amount on the request's
@@ -1738,24 +1942,42 @@ the request. Once any stage is paid or being paid, the
 request can no longer be cancelled. Every stage is paid from the request's own
 budget year for now.
 
+> **Pay or cancel approved requests before you lock their year.** An approved
+> reimbursement request does not stop the lock, but once its year is locked
+> none of its stages can be paid, and one holding money on its line can no
+> longer be cancelled, so the hold stays there. See [Closing and Locking a Fiscal
+> Year](#closing-and-locking-a-fiscal-year).
+
+> **Screenshot needed**: `11-41-reimbursement-payouts` — at 1280px, as the
+> member, an approved request's **Payouts** section with a two-stage plan:
+> _Enrollment_, 50%, **Once approved**, to the vendor, showing **Being paid**
+> with its check request number, and _Certification_, 50%, **Once completion
+> is verified**, to the member, its completion claim verified, showing **Ready
+> to pay** with the **Claim this payment** button.
+
 ### The Completion Deadline
 
 If the request type sets a **Completion deadline**, an approved request's
 **Completion** section says _"Send the completion claim by …, or the approval
 lapses."_ The date is the course end date plus the type's days, fixed when the
-request is approved. You are emailed _"Completion claim due soon"_ 14 days
-before it.
+request is approved. A request with no **Ends** date has no deadline. You are
+emailed _"Completion claim due soon"_ 14 days before it.
 
 Sending the claim by that day meets the deadline, even if the claim is sent
 back for a fix afterwards. If no claim is sent by then, the next morning the
 request shows **Lapsed**: what was set aside for it on the budget is released,
 anything already paid stays paid, and you are emailed _"Reimbursement approval
-lapsed"_. A lapsed request cannot be claimed or paid; file a new one.
+lapsed"_. A lapsed request cannot be claimed or paid; file a new one. The
+check runs once a day, in the morning. A request with a payment under way, or
+in a locked year, is left alone and checked again the next day. Once the date
+has passed, **Send completion claim** is no longer offered, even before the
+request shows **Lapsed**.
 
 **Finance managers** can select **Extend deadline** on the request before a
 claim is sent, choose a **New last day** and give a **Reason**. The new day
-must be later than the current one and after today. You cannot extend the
-deadline on your own request.
+must be later than the current one and after today. The member is emailed
+again 14 days before the new day, and the section shows _"Extended"_ with the
+date and the reason. You cannot extend the deadline on your own request.
 
 ### Verifying a Completion Claim (finance managers)
 
@@ -2270,7 +2492,10 @@ and at what price.
   screening is booked for them.
 - Each visit is priced from its requirement: the highest price among the
   member's positions that the requirement prices, otherwise its **Cost per
-  visit**.
+  visit**. A visit that has already happened is counted at the charge recorded
+  on it in Medical Screening, and billed on the terms recorded with that
+  charge, so a later price change does not rewrite it (see
+  [Prices and Billing](./13-medical-screening.md#prices-and-billing)).
 - Visits are placed in the month the clinic bills them: **Per visit** that
   month, **Monthly** the month after, **Quarterly** the month after the
   calendar quarter ends. A bill falling after the year ends is listed, marked
@@ -2284,7 +2509,10 @@ and at what price.
   visit under Medical Screening."_
 - Two tables follow: by month (**Billed in**, **Booked**, **Due**, **Total**,
   with **Total for the year**) and by requirement (**Requirement**,
-  **Billing**, **Visits**, **Amount**). **Download CSV** downloads it.
+  **Billing**, **Visits**, **Amount**). Charged visits linked to no
+  requirement are listed as **Not linked to a requirement**, one row for each
+  way they are billed, so the rows still add up to the total. **Download CSV**
+  downloads it.
 
 **Choosing the budget category.** On **Finance > Settings**, the **Medical
 screening costs** card sets the **Budget category** the report compares with
@@ -2496,7 +2724,9 @@ Active, Reporting or Closed grant is listed with its **Grant**, **Posts to**,
   **Paid from**, the bank or credit card account, spelled as in QuickBooks.
   An export with a payment from a line missing either account is refused; the
   message ends _"Set grant line accounts under Grant accounts in Finance's
-  QuickBooks settings"_.
+  QuickBooks settings"_. A payment split with a cover line needs accounts only
+  on the lines it actually posts to: one the cover line paid in full does not
+  need the grant line's accounts.
 - **Class** sets the line's functional class. A grant payment carries no
   budget line, so without a class on the line (or on the payment) the
   **Functional expenses** report lists it as unclassified.
@@ -2528,7 +2758,7 @@ from the **Class** column, on the grant's **Budget** tab.
 
 An expense report is one entry with a debit and credit pair for each of its lines, each charged to that line's budget.
 
-An export is **refused** — with a message naming what to fix, and no file — when any transaction in the period has no budget line or grant line, when a grant line it uses is missing an account, when a category it uses is not **Ready**, or when the file would reach **1,000 rows**, QuickBooks Online's import limit. Each transaction is two rows, so that is about 499 transactions; export a shorter period, then the rest.
+An export is **refused** — with a message naming what to fix, and no file — when any transaction in the period has no budget line or grant line, when a grant line it uses is missing an account, when a category it uses is not **Ready**, or when the file would reach **1,000 rows**, QuickBooks Online's import limit. Each transaction is two rows, so that is about 499 transactions; a payment split between a grant line and a cover line (see [Covering a Grant Overrun](#covering-a-grant-overrun)) is two transactions, four rows. Export a shorter period, then the rest.
 
 ### Running an Export
 

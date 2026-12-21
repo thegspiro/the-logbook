@@ -3,7 +3,7 @@ import { Plus, Trash2, ChevronUp, ChevronDown, UserCheck, Globe } from 'lucide-r
 import type { PipelineTaskConfig } from '../../types/event';
 import type { PipelineSectionProps } from './types';
 import { useRanks } from '../../hooks/useRanks';
-import { displayNameOf } from '../../utils/memberName';
+import { FORMER_MEMBER_LABEL, displayNameOf } from '../../utils/memberName';
 import { isActiveAccount } from '../../constants/enums';
 import FeedbackFormSetting from './FeedbackFormSetting';
 
@@ -28,6 +28,11 @@ const PipelineSection: React.FC<PipelineSectionProps> = ({
   // Only a current member can be made the default coordinator. One who has
   // since left stays listed while still saved, so the select shows who it is.
   const coordinatorOptions = members.filter((m) => isActiveAccount(m.status) || m.id === pipeline.default_assignee_id);
+  // A saved coordinator the list does not hold: a former member this viewer
+  // is not sent (owner decision, 2026-12-20). Without an option of its own the
+  // select would show "No default" while one is saved, and choosing it would
+  // change nothing, so the saved one is shown under a neutral label.
+  const savedUnlisted = !!pipeline.default_assignee_id && !members.some((m) => m.id === pipeline.default_assignee_id);
 
   return (
     <div className="space-y-6">
@@ -53,6 +58,7 @@ const PipelineSection: React.FC<PipelineSectionProps> = ({
           className="form-input max-w-md"
         >
           <option value="">No default (manually assign)</option>
+          {savedUnlisted && <option value={pipeline.default_assignee_id ?? ''}>{FORMER_MEMBER_LABEL}</option>}
           {coordinatorOptions.map((m) => (
             <option key={m.id} value={m.id}>
               {displayNameOf(m)}

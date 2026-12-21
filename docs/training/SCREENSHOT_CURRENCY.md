@@ -31,6 +31,70 @@ Not everything pictured is a row of the demo database:
 The rows without an id (the Learning Center lesson images) and every Replace
 row are still open.
 
+## Queued by the December 20 – 21 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-20--21-2026).
+Nothing was captured by this pass. Every Create row has a
+`> **Screenshot needed**` placeholder in its guide; ids were allocated per
+guide above the highest in use and none collide. Restricted events (#5478)
+have no screen yet, so no capture is queued for them.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 01 | Members roster as a membership manager: the **Former** tile and the current-only status filter (#5492) | Create `01-114-roster-former-tile` |
+| 03 | Shift History Import **Columns & time zone** on a draft uploaded before a zone correction: the warning and **Re-read in** _zone_ (#5498) | Create `03-651-history-import-stale-zone` |
+| 11 | New purchase request over its grant line: the shortfall warning and **Cover the difference from** (#5494) | Create `11-42-grant-cover-picker` |
+| 11 | **Approvals → Cover approvals** as a budget-line owner who only raises requests (#5494, #5497) | Create `11-43-cover-approvals` |
+| 11 | A covered request's detail page: **Covered by** and the grant / cover split (#5494) | Create `11-44-covered-request-detail` |
+| 13 | Edit record dialog with the **Visit cost** box: **This visit's cost**, **Who paid the clinic**, **Save cost** (#5443) | Create `13-52-record-visit-cost` |
+| 16 | Historical Data Import upload form naming the department's zone, with no picker (#5484) | Create `16-40-historical-import-upload-zone` |
+| 03 | `03-120-history-import-list`: the upload form no longer has a zone picker (#5498) | Replace `03-120-history-import-list` |
+| wiki | `wiki/images/history-import-upload.png` shows the picker set to "The department's time zone" (#5498) | Replace `history-import-upload.png` |
+| wiki | `wiki/images/history-import-columns.png` shows the "Times in the file are in" picker (#5498) | Replace `history-import-columns.png` |
+| 14 | A ranked template applied to a supermajority draft, now refused (#5482); reshoot on a Majority draft or show the refusal | Replace `19-26-ballot-template-settings-after`, `19-45-voting-method-after` |
+| 01 | The roster's tiles changed: no Retired tile, **Former** for managers (#5492) | Check `01-01-member-directory` |
+| 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Check `11-21-approvals-admin-view` |
+| 11 | The by-requirement table may show **Not linked to a requirement** (#5443) | Check `11-38-screening-costs-report` |
+| 13 | Requirement cost section text unchanged; the requirement form's "Nothing is charged from them yet" is now stale copy (#5443) | Check `13-51-requirement-cost-section` |
+
+## Queued by the December 18 – 20 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-18--20-2026).
+Nothing was captured by this pass. Every Create row with an id has a
+`> **Screenshot needed**` placeholder in its guide; ids were allocated per
+guide above the highest in use and none collide. Red error notices now stay
+until closed (#5467, #5470), so any shot that catches one shows its close
+button.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 00 | A red error notice with its X beside a green one at 1280px, and a long notice scrolled at 390px (#5467, #5470) | Create `00-37-error-notice-close` |
+| 02 | An evaluation section whose grade the evaluator confirmed: "Confirmed by the evaluator." (#5441) | Create `02-256-evaluation-grade-confirmed` |
+| 07 | Notification Rules at 390px, controls wrapped under each rule's name (d3ae2c72, 834e9649) | Create `07-59-notification-rules-phone` |
+| 08 | Compliance profile form, **Required Event Attendance** section, and the profile card's tag (#5474) | Create `08-207-event-attendance-requirement-editor` |
+| 08 | A member's profile card for an event attendance requirement, **Events that counted** open (#5474, #5477) | Create `08-208-member-event-attendance-card` |
+| 08 | **Event Attendance Requirements** report: summary cards, period rows, Requirement filter (#5475) | Create `08-209-event-attendance-requirements-report` |
+| 08 | In-app recipients report with subjects hidden for a sensitive category (#5447) | Create `08-210-inapp-recipients-subjects-hidden` |
+| 11 | Reimbursement request **Completion** section: deadline line, proof hint, blocked list, disabled **Send completion claim** (#5464, #5471) | Create `11-40-reimbursement-completion-claim` |
+| 11 | Two-stage **Payouts** section: one **Being paid** with its check number, one **Ready to pay** with **Claim this payment** (#5465, #5469) | Create `11-41-reimbursement-payouts` |
+| 04 | Volunteer role list at 390px, the role picker on its own line (c5902de4) | Create, optional (no placeholder; allocate an id above the highest 04 id when taken) |
+| 11 | `11-36-reimbursement-type-dialog`: captured 2026-12-18 before the dialog gained **Completion questions**, **Completion deadline (days)** and **Payout plan** (#5464, #5465, #5471) | Replace `11-36-reimbursement-type-dialog` |
+| 08 | `08-183-email-recipients-by-message`: the sensitive-row sentence now ends "…leave and waiver messages" (#5447) | Replace `08-183-email-recipients-by-message` |
+| 11 | Draft request may now show a **Budget line** (#5460) | Check `11-37-reimbursement-request-blocked` |
+| 11 | A Closing year's row text changed (#5459) | Check `11-02-fiscal-year-settings` |
+| 11 | The Fiscal Year list may read "FY 2026 (Closing)" (#5444) | Check `11-08-create-purchase-request`, `11-12-create-check-request` |
+| 08 | Profile form now has a Required Event Attendance section; cards may show its tag (#5474) | Check `08-124-profile-priority-tie-warning`, `08-70-compliance-profiles` |
+| 08 | Reports grid gains **Event Attendance Requirements** under Compliance, for compliance-record holders (#5475) | Check `08-06-reports` |
+| 01 | Member profile gains the event attendance card where a requirement applies (#5474) | Check `01-02-member-profile` |
+| 01 | Portal-off note now says the built-in website does not use the portal (ec17a0a1) | Check `01-78-history-public-website` if the note is in frame |
+| 02 | **No certification on file** warning, shown for real data only since 23f9886b | Check `02-149-requirement-card-certification-states` |
+| 02 | Confirmed-grade line; signed PDFs now split long sections with "(continued)" headings (#5441, #5451) | Check `02-224-evaluation-section-grade` and any multi-page signed-PDF image in 02 |
+| 03 | The shift pattern list now sits under **Shift Templates**; alt text was fixed (100e8097) | Check `03-129-template-reactivate` |
+| 14 | Attendance line may now read "business meetings" (#5473) | Check `14-40-my-election-eligibility` |
+| 14 | The capture now closes the error notice before the shot (manifest fix) | Check `14-24-ballot-send-skipped` on re-capture |
+| 15 | The "Skipped…" notice is an error, so it now carries an X (#5467) | Check `15-09-bulk-action-result` |
+| 18 | A cancelled order shows no amount due and no **Mark paid** (56800000) | Check `19-06-store-admin-orders` |
+
 ## Queued by the December 17 – 18 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-17--18-2026).
@@ -2450,7 +2514,7 @@ down carry their own dispositions.
 | `03-115-requests-nothing-pending`, `03-116-shift-reports-none-yet`         | **CURRENT** 2026-10-17              | New, as a second ordinary member (`auth: "second-member"`): nothing pending in Requests, no shift reports                                                                                                                                                                                                                                                                                                                                                    |
 | `03-117-reporting-summary`, `03-118-report-card-phone`                     | **CURRENT** 2026-10-17              | New: Your reporting summary with the per-month chart; a report card at 390px                                                                                                                                                                                                                                                                                                                                                                                 |
 | `03-119-pattern-generate-nothing-new`                                      | **CURRENT** 2026-10-17              | New: a pattern re-run over the seeded platoon window, creating nothing                                                                                                                                                                                                                                                                                                                                                                                       |
-| `03-120-history-import-list`, `03-121-history-import-members`              | **CURRENT** 2026-10-17              | New: the import list with one draft, and the draft's Members tab                                                                                                                                                                                                                                                                                                                                                                                             |
+| `03-120-history-import-list`, `03-121-history-import-members`              | **REPLACE** 2026-12-21               | `03-120` only: the upload form no longer has a time zone picker; it names the department's zone. `03-121` is unchanged. Was: the import list with one draft, and the draft's Members tab                                                                                                                                                                                                                                                                                                                                                                                             |
 | My Checklists on a phone (03 placeholder), `03-126-my-checklists-phone`    | **CURRENT** 2026-10-23 (re-shot)    | Was NOT POSSIBLE, left open; see the October 15 – 16 queue below. Re-shot after overdue moved to the server's end-of-shift rule, as the demo member (`auth: "member"`, so no two-factor grace banner): the member's unfiled checks on Mon Oct 19 (ended 23:00 UTC) and the overnight Wed Oct 21 shift (ended 11:00 UTC the next morning) carry `isOverdue`; the ⋯ menu holds only Apparatus inventory, since Manage templates needs `inventory.check_manage` |
 | Scheduling setup guide card (03 placeholder)                               | **NOT POSSIBLE** in the seeded demo | Renders only while a department has no templates                                                                                                                                                                                                                                                                                                                                                                                                             |
 
@@ -2983,7 +3047,7 @@ Compliance box.
 | 03-scheduling.md                    | Pre-Shift Work                                     | Vehicle check-in page with check-in closed: **Doing pre-shift work?**, the 48-hour shift list, **Start pre-shift work**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 03-scheduling.md                    | Pre-Shift Work                                     | **Pre-shift work in progress** card, then the **Pre-shift time awaiting review** queue on Shift Close-Out (as an officer who did not do the work)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 03-scheduling.md                    | Pre-Shift Work                                     | Shift Settings with **Allow pre-shift work**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| 03-scheduling.md                    | Importing Shift History                            | `/scheduling/admin/history-import`: upload with time-zone picker, drafts and committed imports — **CURRENT** 2026-10-17 as `03-120-history-import-list`: one draft; the demo commits no import, so no committed row is listed                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 03-scheduling.md                    | Importing Shift History                            | `/scheduling/admin/history-import`: upload naming the department's time zone (picker removed 2026-12-21), drafts and committed imports — **REPLACE** 2026-12-21 `03-120-history-import-list` still shows the picker: one draft; the demo commits no import, so no committed row is listed                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 03-scheduling.md                    | Importing Shift History                            | A draft's **Members**, **Units** and **Shifts** tabs (confidence column, **Split apart**, a **Remembered** badge) and the Commit confirmation that says it cannot be undone — Members tab **CURRENT** 2026-10-17 as `03-121-history-import-members` (matched and No match names; the demo file has no Split apart or Remembered case). Units tab **CURRENT** 2026-11-21 as `03-140-history-import-units` (POV and Other EMS on **Catch-all: Other**, Medic 7 open on **Add as an outside agency's unit**; the "hidden from members" and "retired" labels sit inside the closed dropdowns, which a capture cannot open). Shifts tab and the Commit confirmation are still open |
 | 07-documents-forms.md               | Asking questions first                             | Suggestion Box dialog, **Questions** section: a dropdown question whose option routes to another box, and a follow-up with **Show only after this question**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | 07-documents-forms.md               | Asking questions first                             | Member submit form with an intake question and a follow-up; reviewer panel showing intake answers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |

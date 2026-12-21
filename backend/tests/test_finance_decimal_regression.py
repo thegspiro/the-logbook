@@ -113,6 +113,9 @@ async def test_csv_export_preserves_two_decimal_money_strings() -> None:
         request_number="PR-1",
         budget_id="b",
         grant_budget_item_id=None,
+        cover_budget_id=None,
+        grant_portion=None,
+        cover_portion=None,
         vendor="Vendor",
         title="Exact decimal",
         actual_amount=Decimal("0.30"),
@@ -131,8 +134,10 @@ async def test_csv_export_preserves_two_decimal_money_strings() -> None:
     db.scalar.side_effect = [1, 0, 0, 0, 0, 0, 0]
     org = MagicMock()
     org.scalar_one_or_none.return_value = SimpleNamespace(timezone="UTC")
-    # The reimbursement checks in the period and their voids come first.
-    db.execute.side_effect = [empty, empty, org, purchases]
+    # The reimbursement checks in the period, their voids and the reports
+    # claiming a purchase back come first, then the covered payments whose
+    # parts the row limit counts.
+    db.execute.side_effect = [empty] * 6 + [org, purchases]
 
     service = FinanceService(db)
     # Account resolution has its own database-backed tests.

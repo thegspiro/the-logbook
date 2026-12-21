@@ -29,7 +29,7 @@ import {
 } from '../../../modules/integrations/types/historicalImport';
 import { formatCalendarDate, formatDateTime, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { timezoneOptions, zoneLabel } from '../../scheduling/admin/historyImport/historyImportTimezones';
+import { zoneLabel } from '../../scheduling/admin/historyImport/historyImportTimezones';
 import AdminHoursSection from './AdminHoursSection';
 import DrillsSection from './DrillsSection';
 import MeetingsSection from './MeetingsSection';
@@ -67,11 +67,10 @@ const SettingsForm: React.FC<{
   busy: boolean;
   onSave: (payload: HistoricalImportSettingsUpdate) => void;
 }> = ({ detail, busy, onSave }) => {
-  const viewerZone = useTimezone();
+  const departmentZone = useTimezone();
   const [mapping, setMapping] = useState<Record<string, string>>(detail.column_mapping);
   const [roles, setRoles] = useState<Record<string, string>>({});
   const [sourceSystem, setSourceSystem] = useState(detail.import.source_system);
-  const [zone, setZone] = useState(detail.import.timezone);
 
   const initialRoles = useMemo(
     () => Object.fromEntries(detail.headers.map((h) => [h, columnRole(detail, h)])),
@@ -81,7 +80,6 @@ const SettingsForm: React.FC<{
     setMapping(detail.column_mapping);
     setRoles(initialRoles);
     setSourceSystem(detail.import.source_system);
-    setZone(detail.import.timezone);
   }, [detail, initialRoles]);
 
   const locked = detail.settings_locked;
@@ -90,8 +88,7 @@ const SettingsForm: React.FC<{
   const dirty =
     JSON.stringify(mapping) !== JSON.stringify(detail.column_mapping) ||
     JSON.stringify(roles) !== JSON.stringify(initialRoles) ||
-    sourceSystem !== detail.import.source_system ||
-    zone !== detail.import.timezone;
+    sourceSystem !== detail.import.source_system;
 
   const save = () => {
     const column_mapping: Record<string, string | null> = {};
@@ -110,7 +107,6 @@ const SettingsForm: React.FC<{
       hour_columns,
       call_columns,
       ...(sourceSystem.trim() !== detail.import.source_system ? { source_system: sourceSystem.trim() } : {}),
-      ...(zone !== detail.import.timezone ? { timezone: zone } : {}),
     });
   };
 
@@ -152,22 +148,14 @@ const SettingsForm: React.FC<{
               onChange={(e) => setSourceSystem(e.target.value)}
             />
           </div>
+          {/* Not a choice: the server reads every file in the department's
+              zone and refuses any other. */}
           <div>
-            <label htmlFor="historical-settings-zone" className="form-label">
-              Times in the file are in
-            </label>
-            <select
-              id="historical-settings-zone"
-              className="form-input"
-              value={zone}
-              onChange={(e) => setZone(e.target.value)}
-            >
-              {timezoneOptions(detail.import.timezone, viewerZone).map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <p className="form-label">Times in the file</p>
+            <p className="text-theme-text-secondary text-sm">
+              Times are read in {zoneLabel(detail.import.timezone)}
+              {detail.import.timezone === departmentZone ? ", the department's time zone." : '.'}
+            </p>
           </div>
         </div>
 
@@ -265,7 +253,6 @@ const SettingsForm: React.FC<{
             setMapping(detail.column_mapping);
             setRoles(initialRoles);
             setSourceSystem(detail.import.source_system);
-            setZone(detail.import.timezone);
           }}
         >
           Reset

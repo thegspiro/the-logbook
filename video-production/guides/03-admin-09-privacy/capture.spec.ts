@@ -621,6 +621,9 @@ async function mockPrivacy(page: Page) {
     (route) => json(route, { built_in: [], department: [] })
   );
   await page.route('**/api/v1/admin-hours/compliance/**', (route) => json(route, []));
+  // The profile asks for the member's event attendance requirements (#5474);
+  // this department sets none.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.route(`**/api/v1/training/compliance-summary/${JESSE.id}**`, (route) =>
     json(route, {
       user_id: JESSE.id,
@@ -744,6 +747,9 @@ test('capture 03-admin-09-privacy', async ({ page }) => {
   await mockPrivacy(page);
 
   // Off camera: draw the logo on the app origin and plant the session.
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty rather than showing a failed read.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.goto('/privacy');
   state.logo = await drawLogo(page);
   await page.evaluate(() => localStorage.setItem('has_session', '1'));

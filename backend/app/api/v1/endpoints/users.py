@@ -35,6 +35,7 @@ from app.api.dependencies import (
     access_token_from,
     ensure_stepup,
     get_current_user,
+    get_request_enabled_modules,
     request_access_token,
     require_permission,
     require_stepup,
@@ -57,7 +58,14 @@ from app.models.member_position_term import note_position_actor, sync_position_t
 from app.models.passkey import UserPasskey
 from app.models.pending_file_deletion import PendingDeletionReason
 from app.models.training import TrainingRecord as TrainingRecordModel
-from app.models.user import Organization, Role, User, UserStatus, user_roles
+from app.models.user import (
+    CURRENT_MEMBER_STATUSES,
+    Organization,
+    Role,
+    User,
+    UserStatus,
+    user_roles,
+)
 from app.schemas.auth import PasskeyResponse
 from app.schemas.role import UserRoleAssignment, UserRoleResponse
 from app.schemas.user import (
@@ -193,9 +201,23 @@ async def list_users(
         # settled members.view as the roster-read permission for reports.
         require_permission("users.view", "members.view", "members.manage")
     ),
+    include_former: bool = Query(
+        False,
+        description=(
+            "Also list dropped, retired and archived members. Honoured for "
+            "history.manage while the History module is on, whose person "
+            "records link to members who have left; members.manage always "
+            "receives them."
+        ),
+    ),
+    enabled_modules: frozenset[str] | None = Depends(get_request_enabled_modules),
 ):
     """
     List all members in the organization
+
+    Former members (dropped, retired, archived) are listed only for a caller
+    with `members.manage`, or with `history.manage` asking `include_former`
+    while the History module is enabled.
 
     Contact information (email, phone, mobile) will be included only if:
     1. The organization has enabled contact info visibility in settings
@@ -219,14 +241,29 @@ async def list_users(
     # maintain these records, and the choice governs what the *roster* shows
     # the general membership. The organisation ceiling still applies here as
     # it always has for this list.
-    is_manager = _has_permission(
-        "members.manage", _collect_user_permissions(current_user)
+    #
+    # Only members-managers are sent former members (dropped, retired,
+    # archived): owner decision 2026-12-20. Everybody else's pickers and name
+    # lookups get the current membership, and an old record naming somebody
+    # who has left reads "Former member" for them.
+    # The history module is the exception: a historian links a person record
+    # to the member account of somebody long gone, so history.manage may ask
+    # for former members too. Their contact details are still governed by the
+    # member's own choice, as for any non-manager. The exception lasts only
+    # while the department runs the History module: switching it off blocks
+    # /history, and must not leave this list open to the grant it served.
+    permissions = _collect_user_permissions(current_user)
+    is_manager = _has_permission("members.manage", permissions)
+    history_on = enabled_modules is not None and "history" in enabled_modules
+    sees_former = is_manager or (
+        include_former and history_on and _has_permission("history.manage", permissions)
     )
     users = await user_service.get_users_for_organization(
         organization_id=current_user.organization_id,
         include_contact_info=include_contact_info,
         contact_settings=contact_settings,
         honor_member_choice=not is_manager,
+        current_only=not sees_former,
     )
 
     return users
@@ -1144,12 +1181,18 @@ async def list_users_with_roles(
     )
     visibility = await _load_contact_visibility(db, current_user, is_admin)
 
-    result = await db.execute(
+    query = (
         select(User)
         .where(User.organization_id == str(current_user.organization_id))
         .where(User.deleted_at.is_(None))
-        .options(selectinload(User.roles))
-        .order_by(User.last_name, User.first_name)
+    )
+    # Former members go to members-managers only, as on `GET /users`.
+    if not is_admin:
+        query = query.where(User.status.in_(CURRENT_MEMBER_STATUSES))
+    result = await db.execute(
+        query.options(selectinload(User.roles)).order_by(
+            User.last_name, User.first_name
+        )
     )
     users = result.scalars().all()
     with_passkeys: set[str] = set()
@@ -1556,6 +1599,9 @@ async def assign_user_roles(
     note_position_actor(db, current_user.id)
     user.roles = roles
     await db.commit()
+    # Positions move seats at private meetings; settled now, after the
+    # commit, under each meeting's own lock.
+    await EventService(db).settle_seats_after_position_changes()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s
@@ -1669,6 +1715,9 @@ async def add_role_to_user(
     note_position_actor(db, current_user.id)
     user.roles.append(role)
     await db.commit()
+    # Positions move seats at private meetings; settled now, after the
+    # commit, under each meeting's own lock.
+    await EventService(db).settle_seats_after_position_changes()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s
@@ -1786,6 +1835,9 @@ async def remove_role_from_user(
     note_position_actor(db, current_user.id)
     user.roles.remove(role_to_remove)
     await db.commit()
+    # Positions move seats at private meetings; settled now, after the
+    # commit, under each meeting's own lock.
+    await EventService(db).settle_seats_after_position_changes()
 
     # Re-query with eager loading to avoid MissingGreenlet on serialization.
     # The org filter is redundant — the user was resolved in-org above and 404s
@@ -1885,13 +1937,19 @@ async def get_user_with_roles(
         .options(selectinload(User.roles))
     )
     user = result.scalar_one_or_none()
+    is_admin = _has_permission("members.manage", user_permissions)
 
-    if not user:
+    # A former member's profile (dropped, retired, archived) is for those who
+    # manage the membership, and for the member themselves (owner decision,
+    # 2026-12-20). Anyone else gets the same 404 as for no such member, so
+    # the answer does not confirm the person was ever here.
+    if not user or (
+        not is_self and not is_admin and user.status not in CURRENT_MEMBER_STATUSES
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
 
-    is_admin = _has_permission("members.manage", user_permissions)
     # Leadership reading someone else's record is the access worth being able
     # to reconstruct later: it is the only path that discloses another member's
     # date of birth and their family's names and phone numbers. Recorded on the

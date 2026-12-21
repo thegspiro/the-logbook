@@ -79,7 +79,11 @@ described below, so a page merged to `main` appears on the Wiki tab a minute
 or two later with nothing to run by hand.
 
 - **Only `main` is published.** A pull request does not publish, and a manual
-  run from another branch is refused.
+  run started from another branch is skipped: its job does not run.
+- **A run publishes the tip of `main` as it is when the job starts**, not the
+  commit that started it. Publishes queue rather than overlap, so re-running an
+  old run cannot put older pages back. A change to the workflow file itself
+  also starts a publish.
 - **To publish again without a change**, open Actions → Wiki Publish → Run
   workflow, on `main`.
 - **Each wiki commit names the commit on `main` it came from**, so a page on
@@ -419,10 +423,10 @@ When main documentation files are updated:
 ```bash
 # Copy updated files to wiki directory
 cp ../SECURITY.md Security-Overview.md
-
-# Deploy to GitHub
-./setup-wiki.sh
 ```
+
+Commit and merge the copy; the merge to `main` publishes it. (By hand, on a
+fork: `./setup-wiki.sh`.)
 
 > **Troubleshooting is not in that list.** `Troubleshooting.md` is generated
 > from `docs/TROUBLESHOOTING.md` by `setup-wiki.sh` itself, so it is always
@@ -438,8 +442,8 @@ cp ../SECURITY.md Security-Overview.md
 
 Recommended schedule:
 
-- Update wiki after major releases
-- Sync documentation monthly
+- Publishing needs no schedule: each merge to `main` that touches `wiki/`
+  (or the two generated sources) publishes it
 - Review and update troubleshooting quarterly
 
 ---
@@ -453,7 +457,7 @@ Recommended schedule:
 - [ ] Update `_Sidebar.md` with new page link
 - [ ] Link from relevant existing pages
 - [ ] Test all links after deployment
-- [ ] Run `./setup-wiki.sh` to deploy
+- [ ] Merge to `main` — the Wiki Publish workflow deploys it (or run `./setup-wiki.sh` by hand on a fork)
 
 ---
 
@@ -547,4 +551,4 @@ Wiki-specific tips:
 
 ---
 
-**Ready to deploy?** Run `./setup-wiki.sh` and your wiki will be live in seconds! 🚀
+**Ready to deploy?** Merge to `main` and the Wiki Publish workflow puts it live in a minute or two; on a fork, run `./setup-wiki.sh`. 🚀

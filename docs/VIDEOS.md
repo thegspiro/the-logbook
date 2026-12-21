@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-378 videos, 1 with a link.
+378 videos, 10 with a link.
 
 ## Generated so far
 
@@ -98,7 +98,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `6-member-04-training.mp4`: Training & Certifications
 - [ ] `6-member-05-scheduling.mp4`: Scheduling, Shifts & Your Gear
 - [ ] `6-member-06-documents.mp4`: Documents, Directory & Elections
-- [ ] `6-member-07-profile.mp4`: Your Profile & Personal Settings
+- [x] `6-member-07-profile.mp4`: Your Profile & Personal Settings ([TQhQRMcWh4g](https://youtu.be/TQhQRMcWh4g))
 - [ ] `6-member-08-your-scope.mp4`: Your Dashboard and Your Data
 - [ ] `6-member-09-hours-board.mp4`: The Hours Board
 - [ ] `6-member-10-knowledge-tests.mp4`: Online Knowledge Tests
@@ -109,10 +109,10 @@ YouTube link; an empty one is still to upload.
 - [ ] `07-secretary-03-suggestions.mp4`: Suggestion Boxes
 - [ ] `07-secretary-04-events.mp4`: Events and Attendance
 - [ ] `07-secretary-05-roster.mp4`: Member Roster Administration
-- [ ] `07-secretary-06-documents.mp4`: Document Management
-- [ ] `07-secretary-07-elections.mp4`: Elections, Messages and the Public Portal
-- [ ] `07-secretary-08-email-templates.mp4`: Email Templates
-- [ ] `07-secretary-09-weekly.mp4`: The Secretary's Weekly Workflow
+- [x] `07-secretary-06-documents.mp4`: Document Management ([J98XsWrbYhY](https://youtu.be/J98XsWrbYhY))
+- [x] `07-secretary-07-elections.mp4`: Elections, Messages and the Public Portal ([1P4TIulu64Q](https://youtu.be/1P4TIulu64Q))
+- [x] `07-secretary-08-email-templates.mp4`: Email Templates ([i8m9ubMJ-qA](https://youtu.be/i8m9ubMJ-qA))
+- [x] `07-secretary-09-weekly.mp4`: The Secretary's Weekly Workflow ([X3-RAT0PYCM](https://youtu.be/X3-RAT0PYCM))
 - [ ] `07-secretary-10-prompts-clear.mp4`: When a Prompt Clears Itself
 - [ ] `8a-rsvp-vertical.mp4`: RSVP in 30 Seconds
 - [ ] `8aa-email-footer-vertical.mp4`: Change Your Email Footer Once, Not Thirty-Five Times
@@ -315,10 +315,10 @@ YouTube link; an empty one is still to upload.
 - [ ] `11-build-04-rules.mp4`: Recertification, Prerequisites, and Reminders
 - [ ] `12-elections-01-setup.mp4`: Election Settings and a New Election
 - [ ] `12-elections-02-ballot.mp4`: Building the Ballot and Adding Candidates
-- [ ] `12-elections-03-voters.mp4`: Who Can Vote, Test Ballots and Opening the Election
-- [ ] `12-elections-04-voting.mp4`: The Voting Experience
-- [ ] `12-elections-05-proxy-monitor.mp4`: Proxy Voting and Watching the Vote
-- [ ] `12-elections-06-results.mp4`: Closing, Results and Quorum
+- [x] `12-elections-03-voters.mp4`: Who Can Vote, Test Ballots and Opening the Election ([ggghOhk67AM](https://youtu.be/ggghOhk67AM))
+- [x] `12-elections-04-voting.mp4`: The Voting Experience ([rRIihPM2NQA](https://youtu.be/rRIihPM2NQA))
+- [x] `12-elections-05-proxy-monitor.mp4`: Proxy Voting and Watching the Vote ([RT4-r2dU2-A](https://youtu.be/RT4-r2dU2-A))
+- [x] `12-elections-06-results.mp4`: Closing, Results and Quorum ([_mSMqeXZKQU](https://youtu.be/_mSMqeXZKQU))
 - [ ] `12-elections-07-runoffs.mp4`: Runoffs
 - [ ] `12-elections-08-auditing.mp4`: Auditing: Integrity, Forensics and Disputes
 - [ ] `12-elections-09-nominations.mp4`: Nominations: Let the Membership Build the Ballot
@@ -629,6 +629,7 @@ YouTube link; an empty one is still to upload.
 - `6-member-07-profile.mp4`: Your Profile & Personal Settings
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices
+  - YouTube: [TQhQRMcWh4g](https://youtu.be/TQhQRMcWh4g)
 - `6-member-08-your-scope.mp4`: Your Dashboard and Your Data
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › What's on the dashboard
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data
@@ -662,14 +663,18 @@ YouTube link; an empty one is still to upload.
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Documents, Forms & Communications
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Sensitive fields _(2026-10-26)_
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Embedding a form on your website _(2026-10-25)_
+  - YouTube: [J98XsWrbYhY](https://youtu.be/J98XsWrbYhY)
 - `07-secretary-07-elections.mp4`: Elections, Messages and the Public Portal
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Public Portal Configuration
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Department Messages
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Elections Overview
+  - YouTube: [1P4TIulu64Q](https://youtu.be/1P4TIulu64Q)
 - `07-secretary-08-email-templates.mp4`: Email Templates
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Email Templates
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Email Templates (2026-08-07)
+  - YouTube: [i8m9ubMJ-qA](https://youtu.be/i8m9ubMJ-qA)
 - `07-secretary-09-weekly.mp4`: The Secretary's Weekly Workflow
+  - YouTube: [X3-RAT0PYCM](https://youtu.be/X3-RAT0PYCM)
 - `07-secretary-10-prompts-clear.mp4`: When a Prompt Clears Itself
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The notifications inbox
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Member emails and notification stacks _(2026-09-28)_
@@ -1277,15 +1282,19 @@ YouTube link; an empty one is still to upload.
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Voter Eligibility
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Voter Eligibility & Overrides
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Opening an Election
+  - YouTube: [ggghOhk67AM](https://youtu.be/ggghOhk67AM)
 - `12-elections-04-voting.mp4`: The Voting Experience
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Casting Votes
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Casting Votes
+  - YouTube: [rRIihPM2NQA](https://youtu.be/rRIihPM2NQA)
 - `12-elections-05-proxy-monitor.mp4`: Proxy Voting and Watching the Vote
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Proxy Voting
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Proxy Voting
+  - YouTube: [RT4-r2dU2-A](https://youtu.be/RT4-r2dU2-A)
 - `12-elections-06-results.mp4`: Closing, Results and Quorum
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Closing, Results and Reporting
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Monitoring & Results
+  - YouTube: [_mSMqeXZKQU](https://youtu.be/_mSMqeXZKQU)
 - `12-elections-07-runoffs.mp4`: Runoffs
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Runoffs
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Runoff Elections

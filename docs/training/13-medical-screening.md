@@ -42,6 +42,7 @@ seat to a member who is not.
 4. [Screening Records](#screening-records)
 5. [Recording a Screening](#recording-a-screening)
    - [The Email a Member Gets When You Schedule a Screening](#the-email-a-member-gets-when-you-schedule-a-screening)
+   - [What Each Visit Cost](#what-each-visit-cost)
 6. [The Physicals Page](#the-physicals-page)
    - [What Members See of Their Own Screenings](#what-members-see-of-their-own-screenings-2026-12-14)
 7. [Compliance Dashboard](#compliance-dashboard)
@@ -414,8 +415,13 @@ costs. Nothing is charged from them yet."_
   FF'; price a position the department has."_ Renaming a position keeps its
   price; if a position is removed, its row says it _"is no longer a position"_
   and must be removed or retyped before the requirement can be saved.
-- Prices belong to the requirement, never to a member's record, so Finance
-  learns only that screenings will happen and what they cost.
+- Prices belong to the requirement, never to a member's record. When a
+  visit takes place, its price is copied onto that visit's **Visit cost**, so
+  a later price change does not rewrite what a past visit cost. See
+  [What Each Visit Cost](#what-each-visit-cost).
+- The note still says _"Nothing is charged from them yet."_ It means nothing
+  is billed or paid from The Logbook. Each visit that has taken place now has
+  a recorded cost taken from these prices.
 
 A priced requirement shows a line on the **Requirements** tab, such as
 _"Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."_
@@ -648,8 +654,12 @@ When the record has an **Appointment time**, the date reads, for example,
   **Scheduled**.
 - **Who gets it:** current members with an email address. A member who turns
   off **Training and certification reminders** in **My Account →
-  Notifications** gets no confirmation, as for the screening reminders.
-  Applicants are emailed too; see
+  Notifications**, or the master **Email Notifications** switch, gets no
+  confirmation, as for the screening reminders — unless your department has
+  made **Training and certification reminders** required. Since 2026-12-19
+  that choice's list on **My Account → Notifications** names this
+  confirmation and the appointment reminders, so a member turning it off is
+  told it stops them. Applicants are emailed too; see
   [The email an applicant gets](#the-email-an-applicant-gets-2026-12-05).
 - **Email only.** No text message and no bell notice. It is never copied to
   anyone, and it is not kept in the department's message history, because it
@@ -780,6 +790,64 @@ confirmation. Until 2026-12-05 only members were emailed.
 | The expiration date is already past when you save  | The record saves. It does not count toward compliance                                                               |
 | The completed date is after the expiration date    | The record saves. Nothing checks this, so look for a typing mistake                                                 |
 | A row reads **Not linked to a member or prospect** | It belongs to nobody and counts for nobody. Re-enter it for the right person, then delete it                        |
+
+### What Each Visit Cost
+
+**Who can do this:** roles that can manage member medical screenings.
+
+Once a record says a visit took place, The Logbook records what that visit
+cost. Finance uses the figure in its
+[Screening Costs](./11-finance.md#screening-costs) report. A visit counts as
+taken place when its status is anything but **Scheduled** or **Waived**, and
+its **Completed Date** is today or earlier. A failed physical is still a
+visit the clinic billed.
+
+Open such a record with the pencil button. Below the record's fields, a
+**Visit cost** box shows:
+
+| Part                    | What it means                                                                                                                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The first line          | _"Priced at $150.00 when the visit was recorded."_, or _"Nothing priced this visit when it was recorded."_ when the linked requirement had no price, or no requirement was linked. Then: _"Finance sees the member, the date and the cost, never the result."_ |
+| **This visit's cost**   | Optional. A different figure for this one visit, such as a clinic invoice that differs from the price. _"Leave blank to use the price."_                                                                                                                       |
+| **Who paid the clinic** | **The department paid the clinic** (the default) or **The member paid, to be reimbursed**. The department bears the cost either way                                                                                                                            |
+| **Save cost**           | Saves these two fields. It reads _"Cost saved: $175.00."_ when done                                                                                                                                                                                            |
+
+> **Screenshot needed**: `13-52-record-visit-cost` — at 1280px, the Edit
+> Screening Record dialog for a Passed physical, scrolled to the **Visit
+> cost** box: "Priced at $150.00 when the visit was recorded.", **This
+> visit's cost** set to 175.00, **Who paid the clinic** on **The member paid,
+> to be reimbursed**, and "Cost saved: $175.00." beside **Save cost**.
+
+Things to know:
+
+- **The cost saves on its own.** **Save cost** saves it; the record's **Save
+  Changes** does not. Pressing Enter in **This visit's cost** saves the cost,
+  not the record.
+- **Saving the record with an unsaved cost keeps the dialog open.** The
+  record is saved, and the dialog says _"Record saved. The visit cost below
+  is not saved yet: save it, or undo the change to it."_ Closing the dialog
+  with an unsaved cost asks whether to discard it.
+- **The price is taken once.** It comes from the linked requirement when the
+  visit is first recorded: a member's highest position price, else the cost
+  per visit. A prospect is priced at the cost per visit. Changing the
+  requirement's prices later does not change it. Linking the record to a
+  different requirement takes that requirement's price instead.
+- **The box appears only once the visit has taken place.** A **Completed
+  Date** later than today shows no box until that day. A new record shows it
+  after you save and open it again.
+- **Setting a record back to Scheduled or Waived removes its cost**, your own
+  figure included. If it later records a visit again, it is priced afresh.
+- **A member who marks their own physical done** on the Physicals page gets a
+  visit cost too, at the price. They never see it.
+- A record saved before visit costs existed reads _"Not recorded yet. Saving
+  takes the price from the linked requirement."_ **Save cost** records it.
+- Opening the box is recorded in the audit log as a read of medical
+  information (`medical_screening.charge_viewed`), as reading a record is.
+  Saving it is logged too, with the figure and who paid
+  (`medical_screening.charge_updated`).
+- Finance never sees the screening type, status or result. Today its only
+  view of visit costs is the **Screening costs** report, which adds them into
+  totals and names no one.
 
 ---
 
@@ -1596,6 +1664,8 @@ everyone expiring in September.
 | The scheduling email has no office or address          | Nothing is filled in under **Where physicals take place** on the **Info Page** tab. Fill it in; later emails include it                                                                                                                                                                                                                        |
 | The Physicals page shows no Forms section              | The **Medical Screening** folder in Documents is empty or missing, or the member's role cannot open Documents. See [Adding the forms](#adding-the-forms)                                                                                                                                                                                       |
 | Physicals is not in a member's menu                    | The Medical Screening module is off. It needs no permission beyond signing in                                                                                                                                                                                                                                                                  |
+| A record has no **Visit cost** box                     | Its status is **Scheduled** or **Waived**, it has no **Completed Date**, or that date is after today. Save the record with the date it was done; the box appears on or after that day. See [What Each Visit Cost](#what-each-visit-cost)                                                                                                       |
+| A visit's cost went back to the price, or disappeared  | The record was set back to **Scheduled** or **Waived**, which removes its cost and your figure with it, or it was linked to another requirement, which takes that requirement's price. Set the figure again                                                                                                                                    |
 
 ---
 

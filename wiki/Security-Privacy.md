@@ -467,10 +467,17 @@ enabled has the same deletion run daily by the `membership_auto_purge` task —
 see `docs/KNOWN_LIMITATIONS.md` ("Prospective Members — Purge Scope and
 Auto-Purge") for its rules.
 
-**Former members in the directory.** A member without `members.manage` is
-served the directory from `GET /users/directory`, which leaves archived
-(departed) members out. Coordinators keep the whole roster from `GET /users`,
-so archived members still appear in member pickers that read it.
+**Former members in the directory and pickers** _(2026-12-20)_. Dropped,
+retired and archived members have left the department, and only holders of
+`members.manage` are sent them. A member without that permission is served
+the directory from `GET /users/directory`, which lists current members only
+(`CURRENT_MEMBER_STATUSES`: active, probationary, inactive, on leave and
+suspended). `GET /users`, which feeds most member pickers, also leaves former
+members out for everyone without `members.manage`, coordinators included; an
+old record naming somebody who has left reads "Former member" to them. The
+one exception is History: while the module is on, a `history.manage` holder
+can ask for former members so a person record can be linked to their account.
+Their contact details still follow the member's own choice.
 
 ---
 

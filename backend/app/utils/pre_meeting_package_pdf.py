@@ -34,6 +34,7 @@ from reportlab.platypus import (
     KeepTogether,
     Paragraph,
     Spacer,
+    Table,
 )
 
 from app.utils.election_pdf_style import (
@@ -42,7 +43,9 @@ from app.utils.election_pdf_style import (
     MUTED,
     SIDE_MARGIN,
     VERTICAL_MARGIN,
+    RoomToStart,
     base_styles,
+    continued_band,
     esc,
     heading_band,
     key_value_table,
@@ -51,6 +54,7 @@ from app.utils.election_pdf_style import (
     page_footer,
     ruled_table,
     section,
+    under_heading,
 )
 from app.utils.pdf_fonts import BODY_FONT, BOLD_FONT
 from app.utils.pdf_running_header import HeadedDocTemplate, RunningHeader
@@ -283,7 +287,10 @@ def _layout(
     ]
     if election.get("description"):
         story += [
-            padded([Paragraph(esc(election.get("description")), styles["body"])]),
+            padded(
+                [Paragraph(esc(election.get("description")), styles["body"])],
+                split_rows=True,
+            ),
             Spacer(1, 14),
         ]
 
@@ -305,7 +312,7 @@ def _layout(
             agenda_html = esc(meeting["agenda"]).replace("\n", "<br/>")
             meeting_body += [
                 _subhead("Agenda", styles),
-                padded([Paragraph(agenda_html, styles["body"])]),
+                padded([Paragraph(agenda_html, styles["body"])], split_rows=True),
             ]
         story.append(section("Meeting", meeting_body, styles))
 
@@ -383,6 +390,11 @@ def _layout(
     # the first so it never sits alone at the foot of a page, without
     # dragging the whole preview — which can run for pages — along with it.
     preview: List[Any] = []
+    preview_continued = continued_band("Ballot Preview", styles)
+
+    def kept(parts: List[Any]) -> KeepTogether:
+        return KeepTogether([under_heading(part, preview_continued) for part in parts])
+
     if not ballot_items:
         # Positional election without structured ballot items — group by position
         positions: List[str] = election.get("positions") or []
@@ -392,7 +404,7 @@ def _layout(
                     c for c in candidates if c.get("position") == position
                 ]
                 preview.append(
-                    KeepTogether(
+                    kept(
                         [
                             _subhead(esc(position), styles),
                             _candidate_list(pos_candidates, styles),
@@ -401,7 +413,7 @@ def _layout(
                 )
         elif candidates:
             preview.append(
-                KeepTogether(
+                kept(
                     [
                         _subhead("Candidates", styles),
                         _candidate_list(candidates, styles),
@@ -442,7 +454,7 @@ def _layout(
                     item_victory += f" ({item['victory_percentage']}%)"
                 detail_bits.append(f"Passes by: {esc(item_victory)}")
             lines.append(Paragraph(" &middot; ".join(detail_bits), styles["note"]))
-            item_parts.append(padded(lines))
+            item_parts.append(padded(lines, split_rows=True))
             item_candidates = _candidates_for_item(item, candidates)
             if item_candidates:
                 item_parts.append(_candidate_list(item_candidates, styles))
@@ -456,7 +468,7 @@ def _layout(
                         ]
                     )
                 )
-            preview.append(KeepTogether(item_parts))
+            preview.append(kept(item_parts))
     story.append(
         KeepTogether(
             [
@@ -490,6 +502,10 @@ def _layout(
             styles,
         )
     )
+
+    # The lists below stand under the Voter Eligibility band and run for
+    # pages, so they are not kept whole with it.
+    lists_from = len(story)
 
     # ---- Per-item eligibility ----
     # The counts above are election-level ("receives a ballot"); an
@@ -619,6 +635,19 @@ def _layout(
                 )
             story.append(ruled_table(rows, [0.3, 0.42, 0.28], []))
 
+    eligibility_continued = continued_band("Voter Eligibility", styles)
+    lists = story[lists_from:]
+    del story[lists_from:]
+    for part, following in zip(lists, [*lists[1:], None]):
+        headed = under_heading(part, eligibility_continued)
+        if isinstance(part, Paragraph) and isinstance(following, Table):
+            # A subheading kept with its whole list sends a list longer than
+            # a page to the next one and leaves this page empty under it. It
+            # is kept with the list's first rows instead.
+            headed.keepWithNext = 0
+            story.append(RoomToStart(part, following))
+        story.append(headed)
+
     # ---- Footer ----
     story += [
         Spacer(1, 16),
@@ -669,4 +698,4 @@ def _candidate_list(
         if c.get("statement"):
             line += f" — {esc(c['statement'])}"
         lines.append(Paragraph(line, styles["body"]))
-    return padded(lines)
+    return padded(lines, split_rows=True)

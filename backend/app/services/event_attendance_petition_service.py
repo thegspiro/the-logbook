@@ -46,6 +46,7 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.services.event_audience_service import EventAudienceService
 from app.services.event_organizer_service import (
     EVENT_MANAGER_PERMISSION,
     EventOrganizerService,
@@ -874,6 +875,12 @@ class EventAttendancePetitionService:
             "petition_id",
             str(petition.id),
         )
+        if event.is_restricted and not await EventAudienceService(
+            self.db
+        ).keep_audience(event, [petition.user_id]):
+            # A member who has left a restricted meeting's audience since
+            # asking is not told about it again; the decision still stands.
+            return
         try:
             org = await self._organization(event.organization_id)
             names = await self.display_names(

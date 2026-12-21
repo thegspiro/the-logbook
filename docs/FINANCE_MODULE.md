@@ -1024,6 +1024,135 @@ lifecycle change.
   grant application cannot be deleted at all, so there is no application-level
   guard.
 
+## Covering a grant overrun _(2026-12-20)_
+
+A purchase request or check request charged to a grant line can name a
+department budget line to cover what the grant line cannot pay. The cover
+line's owner approves it first; at final approval the grant line takes what it
+still has left and the cover line takes the rest. Expense reports are not part of
+this (owner decision, 2026-12-20): an expense line charged to a grant gets the
+figure-free warning but cannot name a cover account.
+
+- **The requester's check.** With a grant line and an amount entered, the form
+  asks `POST /finance/grant-lines/{line_id}/shortfall-check` and gets `{"short":
+bool}` back, never a figure. When short it shows: _"This request is more than
+  this grant line has left. Add a second account to cover the difference."_ with
+  a picker of department budget lines (`GET /finance/cover-lines`). The cover is
+  optional, as an over-grant request without one still warns and never blocks
+  (GF-7).
+- **The check is rate-limited and audited** _(owner decision, 2026-12-21)_.
+  A yes/no answer asked often enough narrows down the line's balance, so a
+  member gets 10 checks per grant line in any 24 hours, counted per
+  organization, member and line (`check_rate_limit`, scope
+  `grant_shortfall_check`, across addresses). The 11th gets 429 with _"Too many
+  checks on this grant line today. Save the request and Finance will review the
+  amount."_ A member holding a grant-figure permission (`fundraising.view`,
+  `finance.view`, `finance.approve`, `finance.manage`) is not counted. Every
+  answered check writes a `finance.grant_line_shortfall_checked` audit event
+  with the line id, the amount and the result, by ids only. The picker treats a
+  429 like a failed check: no warning, any chosen cover kept, and the server's
+  message in one muted line; the server still re-checks the amount on save.
+- **What "short" means.** Available is the lesser of the line's remaining
+  (which already nets other documents' reservations) and the award less the
+  grant's spent and reserved total, never below 0; an award of none leaves the
+  line alone to decide.
+- **Who may be named.** A budget line in the department that the requester may
+  charge, that has an effective owner (its own or its category's), and whose
+  owner position the requester does not hold: someone else always approves the
+  cover. Checked when the draft is saved and again at submit.
+- **The owner's approval.** Submitting creates the cover approval first,
+  pending, and holds the chain's own steps until it is approved. It also emails
+  the active members holding the line's owner position who can open the cover
+  queue (`finance.request` or `finance.approve`), never the requester
+  (`finance_cover_requested`, kind `FINANCE_DUTIES`, email only, sent after the
+  commit and skipped if the cover was decided by then): the request's title,
+  amount and requester and the line's name, with a link to **Approvals**, never
+  the split (owner decision of 2026-12-21). A holder of the
+  line's owner position (resolved at the moment they act, so an owner change
+  while pending is honoured) approves or denies it from **Approvals**, never the
+  requester, even one who has since come to hold that position. A user who may
+  override approvals (`finance.configure_approvals` and `finance.approve`,
+  `may_override`) sees every pending cover and can act with a
+  reason; a missing reason is a 400 whose `detail` is
+  `{"error_type": "cover_reason_required", "message": …}`, so the page asks
+  for a reason only then and shows any other 400 (a closed year, a grant line
+  no longer chargeable) as it stands. The cover routes take `finance.request`
+  or `finance.approve`. **A denial denies the document.**
+  `manual_approve` refuses while a cover approval is pending. The Approvals
+  route now opens on `finance.approve` **or** `finance.request`, because a
+  line's owner may hold only the request permission; the page shows each user
+  only the rows they may act on, and an empty state when there are none. The
+  **Approvals** menu item is offered to a `finance.request`-only member only
+  when their position owns a budget line (`useOwnsBudgets`); a
+  `finance.request`-only viewer gets the **Cover approvals** section alone, and
+  the step list is fetched only for `finance.approve`. Approving re-runs
+  submit's checks (year open, charges still open, no overdue advance for an
+  advance, the reimbursement stage a check pays); a refusal leaves the cover
+  pending. Purchase and check request detail routes also take
+  `finance.approve`, so an approvals administrator sent from a cover can open
+  the request. While a cover is pending the request is left out of
+  `GET /finance/approvals/unrouted`, and `ManualApprovalPanel` shows _"This
+  request is waiting for the owner of (line) to approve covering what its
+  grant line cannot pay. It can be approved once they have."_ with Deny only. Each
+  pending cover shows the request's title, number, requester and its own
+  amount (never the split, which would tell the owner what the grant has
+  left), and the owner counts as one of the document's approvers
+  (`reviews_entity`), so they can open its detail page with the grant figures
+  still withheld.
+- **On the detail page.** Purchase and check request details carry
+  `coverBudgetName` and `coverApproval` (status, and the reason on a denial),
+  which are not figures and are not redacted, so the requester sees what the
+  request waits on.
+- **The split at final approval.** With the cover line, the grant's row and the
+  grant line locked, in that order, `grant_portion = min(amount, available)` and
+  `cover_portion = amount - grant_portion`, stored on the document. The award's
+  spent and reserved total is read by locking reads under the grant's row, and
+  every line lock is taken under that row (`grant_charges.lock_grants_of_lines`),
+  so two documents on different lines of one grant, approved at once, see each
+  other's reservations and cannot together pass the award. The grant line reserves the first and the cover line
+  encumbers the second. A cover line with too little budget refuses the
+  approval with the existing over-budget error and nothing is reserved on the
+  grant line. A department line is never pushed over. If `cover_portion` is 0
+  the cover line is untouched.
+- **Payment order.** The paid amount goes to the grant line first, up to
+  `grant_portion`, then to the cover line up to `cover_portion`; any excess goes
+  to the grant line, which warns (GF-7). Paid less than the grant portion, the
+  cover line's encumbrance is fully released and nothing is spent on it.
+- **Cancel, void, deny.** Each reverses exactly what was done, from the stored
+  portions; both return to their pre-approval values. A cancelled purchase
+  request keeps its stored portions: a claim on it that a reimbursement check
+  paid and a void took back is still divided by them in the reports for the
+  time the check stood. Cancelling a document
+  whose cover is still pending marks the cover approval `cancelled`. The cover
+  account is changed or dropped while the document is a draft; Finance has no
+  send-back-to-draft, and a denial is final, so a submitted document keeps the
+  cover it was submitted with.
+- **Exports, QuickBooks and reports.** A split document is two lines: the grant
+  line's accounts for `grant_portion` and the cover line's for the rest. A
+  covered check stores the account pairs it was exported with
+  (`check_requests.qb_export_parts`) so a void reverses those. The
+  budget-vs-actual report and the budget transaction list count the cover part
+  against the cover line. A reimbursement report claiming a split purchase
+  settles against the stored portions and does not repeat the cover account:
+  its one copied line names the grant line, so the claimant never reads the
+  split and cannot edit a cover share. Paying it divides the report's lines on
+  that grant line by the payment rule — the grant up to `grant_portion`, then
+  the cover up to `cover_portion`, any excess to the grant — in line id order
+  (`ClaimSplitter` in `finance_service.py`), and the CSV export, QuickBooks
+  Online, functional expenses, budget-vs-actual and the cover line's
+  transaction list divide it the same way; the payments register lists the cover
+  line among its budget lines when the cover paid a part. Submitting it checks the lines the
+  approved split charges, whatever amount the claim carries: the cover line,
+  category included, when its approved share is above zero, and the grant line
+  when its share is or the claim runs past the approved total. A claim the
+  cover pays whole is not held by a closed grant. The refusal names neither the
+  cover's category nor any figure, and because it follows the approved split,
+  lowering the claim's amount cannot reveal the grant's share.
+- **Figure-free warning.** A viewer holding none of `fundraising.view`,
+  `finance.view`, `finance.approve` or `finance.manage` reads _"This request is
+  more than its grant line has left."_ and no split; everyone else keeps the
+  full warnings.
+
 ## Reimbursement requests _(2026-12-16)_
 
 Approval asked for **before** a member spends, to be paid back later (EMT
@@ -1037,8 +1166,9 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   per org, `is_active`, optional `budget_category_id` and
   `approval_chain_id`, `cost_lines`, `preferred_vendors`, `documents`,
   `gates`), `ReimbursementRequest` (numbered `RR-YYYY-NNNN` per fiscal year;
-  statuses `draft`, `pending_approval`, `approved`, `denied`, `cancelled`;
-  `gate_warnings` frozen at submit) and `ReimbursementRequestDocument` (a file
+  statuses `draft`, `pending_approval`, `approved`, `denied`, `cancelled`,
+  and since the payout and expiry changes `paid` and `expired` (shown
+  **Lapsed**); `gate_warnings` frozen at submit) and `ReimbursementRequestDocument` (a file
   in Documents, with the label of the type's document it answers).
 - **Gates** (`app/services/reimbursement_request_gates.py`, the one
   definition read by the form, the detail page and submit):
@@ -1049,7 +1179,8 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   the fiscal year that are `pending_approval` or `approved`, with a locking
   read (CLAUDE.md pitfall #27).
 - **Submit** (`ReimbursementRequestService.submit_request`) re-checks the
-  type is active, the year accepts new requests, the total is above zero,
+  type is active, the year is not locked (`require_year_accepts`; a closing
+  year takes late requests), the total is above zero,
   every cost line is one the type lists, required cost lines have amounts,
   required documents are attached (a document marked `non_preferred_only` only
   when the vendor is not preferred), then the gates; the first `block` gate's
@@ -1088,8 +1219,11 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   - The migration's downgrade releases every approved request's hold before
     dropping the columns, leaving other holds on the line alone.
   - The line's activity lists a held request as `reimbursement_request`,
-    encumbered. An approved request does not yet hold the year's lock back:
-    nothing pays it until the payout change.
+    encumbered. An approved request does not hold the year's lock back (only
+    `pending_approval` is an open item), yet once the year is locked its
+    stages cannot be paid (`require_year_accepts` in the payout endpoints)
+    and a held one cannot be cancelled, so the hold stays. See "Not built
+    yet" under Payouts.
 - **Completion claim** (`app/services/reimbursement_request_completion.py`,
   migration `243018e18e8f`; owner decisions 2026-12-16). A type's
   `completion_questions` are `[{label, kind: yes_no | number | date,
@@ -1977,7 +2111,7 @@ rather than refusing the first.
 Pages:
 
 - **ApprovalChainsSettingsPage** — `/finance/settings/approval-chains` — create and delete chains; edit a chain's name, description and active flag; add, edit, delete and reorder (move up/down) its steps. Protected: `finance.configure_approvals`. As built, the step form offers what the backend reads: step type, approver type and value (positions, permissions and members from their lists when the viewer can load them), auto-approve threshold, and self-approval for Email approvers only. It does not offer `notification_emails`, `email_template_id` or `required`, because nothing reads them yet (CLAUDE.md pitfall #19); a notification step is marked SENT without sending email. Only a step's named approver can act on it (see **Who may act on a step**), and a step's approver is checked when it is saved; a refused value shows the API's "Approver value …" message. The page also loads `GET /finance/approval-chains/approver-coverage` (and re-loads it after every chain or step change): a step nobody can act on carries a warning chip — "No position chosen" (or member / permission / email), "That position / member / permission no longer exists", "No active member can act on this step", "Not a valid email address" — with "N requests waiting" when any are, its chain's header says how many of its steps need an approver, and a page banner counts them all. The step form's help text says only the named approver (or, with None, any `finance.approve` holder) can act, that an approvals admin can override with a reason, and that the Email type also sends a link. A step or chain that any request has been routed through cannot be deleted: its `approval_step_records` (each request's record of who approved or denied the step) cascade with it, so `delete_chain_step` / `delete_approval_chain` refuse with a 400 telling the admin to edit the step or turn the chain off (clear **Active**) instead; the page's confirmations say so and the refusal is shown as a toast. Chain update/delete and step add/update/delete are audited as `finance.approval_chain_updated` / `_deleted` and `finance.approval_chain_step_added` / `_updated` / `_deleted`
-- **ApprovalsPage** — `/finance/approvals` — "Requests waiting on you.": the requests waiting on an approval step the viewer is the named approver of, with a **Waiting on** column (`assigneeLabel`) and Approve (optional notes) / Deny (reason required) for that step. Protected: `finance.approve`. Linked from the dashboard's Pending Approvals KPI and an Approvals quick link, both shown only to `finance.approve` holders. An approvals admin also sees the steps assigned to others (`requiresOverride`), badged "Not assigned to you" with secondary-styled "Approve as admin" / "Deny as admin" actions whose dialog requires an override reason (up to 2000 characters, recorded in the audit log); the header tells them so. Empty state: "Nothing is waiting on you." The page reads `canAct` / `requiresOverride` and does not re-derive the matching rule
+- **ApprovalsPage** — `/finance/approvals` — "Requests waiting on you.": the requests waiting on an approval step the viewer is the named approver of, with a **Waiting on** column (`assigneeLabel`) and Approve (optional notes) / Deny (reason required) for that step. Protected: `finance.approve` or `finance.request` (since 2026-12-20, for a cover line's owner; the step lists load only for `finance.approve`, and above them `CoverApprovalsSection` lists the covers waiting on the viewer, see [Covering a grant overrun](#covering-a-grant-overrun-2026-12-20)). Linked from the dashboard's Pending Approvals KPI and an Approvals quick link, both shown only to `finance.approve` holders. An approvals admin also sees the steps assigned to others (`requiresOverride`), badged "Not assigned to you" with secondary-styled "Approve as admin" / "Deny as admin" actions whose dialog requires an override reason (up to 2000 characters, recorded in the audit log); the header tells them so. Empty state: "Nothing is waiting on you." The page reads `canAct` / `requiresOverride` and does not re-derive the matching rule
 
 Components:
 

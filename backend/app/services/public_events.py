@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.core.event_audience import public_event_clause
 from app.models.event import Event, EventType
 from app.models.event_request import EventRequest
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
@@ -95,6 +96,7 @@ async def upcoming_public_events(
             Event.start_datetime >= datetime.now(timezone.utc),
             Event.is_cancelled.is_(False),
             or_(Event.is_draft.is_(False), Event.is_draft.is_(None)),
+            public_event_clause(),
         )
         .order_by(Event.start_datetime.asc(), Event.id.asc())
         .offset(offset)

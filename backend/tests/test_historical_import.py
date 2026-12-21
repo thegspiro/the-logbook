@@ -162,6 +162,37 @@ async def _commit_all_batches(db: AsyncSession, org: str, admin: str, record_id:
 
 
 class TestUpload:
+    async def test_a_file_in_another_timezone_is_refused(self, db_session):
+        # Read in another zone, the file's dates are not the department's:
+        # every step that groups by date would split or merge its evenings.
+        org, admin = await _world(db_session)
+        service = HistoricalImportService(db_session)
+
+        with pytest.raises(ValueError, match="department's time zone"):
+            await service.create(
+                org, admin, "hours.csv", CSV, "FCVFD Hours DB", "America/Chicago"
+            )
+        record = await service.create(
+            org, admin, "hours.csv", CSV, "FCVFD Hours DB", "America/New_York"
+        )
+
+        assert record.timezone == "America/New_York"
+
+    async def test_a_saved_import_cannot_move_to_another_timezone(self, db_session):
+        org, admin = await _world(db_session)
+        record = await _upload(db_session, org, admin)
+        service = HistoricalImportService(db_session)
+
+        with pytest.raises(ValueError, match="department's time zone"):
+            await service.update_settings(
+                await service.get(org, record.id), timezone_name="America/Chicago"
+            )
+        await service.update_settings(
+            await service.get(org, record.id), timezone_name="America/New_York"
+        )
+
+        assert (await service.get(org, record.id)).timezone == "America/New_York"
+
     async def test_upload_reads_the_export_and_writes_nothing_else(self, db_session):
         org, admin = await _world(db_session)
         record = await _upload(db_session, org, admin)
@@ -203,6 +234,18 @@ class TestUpload:
 
 
 class TestShiftBatches:
+    async def test_the_shift_section_counts_the_shift_rows_committed(self, db_session):
+        # Five of the file's rows are shift or on-call time (9001 to 9005); its
+        # training, admin and zero-hour rows are not sent to shift review.
+        org, admin = await _world(db_session)
+        record = await _upload(db_session, org, admin)
+        await _commit_all_batches(db_session, org, admin, record.id)
+        service = HistoricalImportService(db_session)
+
+        detail = await service.detail(await service.get(org, record.id))
+
+        assert detail["rows_imported"] == 5
+
     async def test_settings_are_locked_while_a_batch_is_in_review(self, db_session):
         org, admin = await _world(db_session)
         record = await _upload(db_session, org, admin)
@@ -215,7 +258,7 @@ class TestShiftBatches:
             )
         assert await service.discard_open_batches(org, record.id) == 1
         await service.update_settings(
-            await service.get(org, record.id), timezone_name="America/Chicago"
+            await service.get(org, record.id), source_system="Hours DB"
         )
 
     async def test_a_committed_batch_writes_what_was_asked(self, db_session):
@@ -789,6 +832,22 @@ async def _training_world(db_session):
 
 
 class TestTraining:
+    async def test_training_records_are_not_counted_as_shift_rows(self, db_session):
+        # The count is shown only in the Shifts and on-call time section. A
+        # file with no shift rows has imported none, whatever its training
+        # step wrote.
+        org, admin, _, _, record = await _training_world(db_session)
+        service = HistoricalImportService(db_session)
+        await service.update_training_settings(
+            await service.get(org, record.id), {"unmatched_provider_action": "import"}
+        )
+        counts = await service.commit_training(org, record.id, admin)
+        assert counts["records_created"] > 0
+
+        detail = await service.detail(await service.get(org, record.id))
+
+        assert detail["rows_imported"] == 0
+
     async def test_a_bad_date_blocks_commit_without_counting_as_pending(
         self, db_session
     ):

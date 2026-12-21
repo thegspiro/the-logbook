@@ -103,6 +103,8 @@ import type {
   FundOption,
   GrantAccountsGrant,
   GrantAccountsLine,
+  CoverApproval,
+  CoverLineOption,
   GrantChargeOption,
   GrantLinePostingPayload,
   ExportRunPayload,
@@ -578,6 +580,42 @@ export const grantLinesService = {
   async list(): Promise<GrantChargeOption[]> {
     const response = await api.get<GrantChargeOption[]>('/finance/grant-lines');
     return asArray(response.data);
+  },
+};
+
+/** A short grant line and the department budget lines that may cover the difference. */
+export const grantCoverService = {
+  /** Whether the amount is more than the line has left; a bare flag, no figures. */
+  async isShort(lineId: string, amount: number): Promise<boolean> {
+    const response = await api.post<{ short: boolean }>(`/finance/grant-lines/${lineId}/shortfall-check`, {
+      amount: amount.toFixed(2),
+    });
+    return response.data.short;
+  },
+
+  /** The lines the requester may name, by name only, for one fiscal year. */
+  async coverLines(fiscalYearId: string): Promise<CoverLineOption[]> {
+    const response = await api.get<CoverLineOption[]>('/finance/cover-lines', {
+      params: { fiscal_year_id: fiscalYearId },
+    });
+    return asArray(response.data);
+  },
+
+  /** The cover approvals waiting on the caller (the line's owner, or an approvals administrator). */
+  async pendingCovers(): Promise<CoverApproval[]> {
+    const response = await api.get<CoverApproval[]>('/finance/cover-approvals/pending');
+    return asArray(response.data);
+  },
+
+  /** `reason` only when acting for the line's owner as an approvals administrator. */
+  async approveCover(id: string, reason?: string): Promise<CoverApproval> {
+    const response = await api.post<CoverApproval>(`/finance/cover-approvals/${id}/approve`, reason ? { reason } : {});
+    return response.data;
+  },
+
+  async denyCover(id: string, reason: string): Promise<CoverApproval> {
+    const response = await api.post<CoverApproval>(`/finance/cover-approvals/${id}/deny`, { reason });
+    return response.data;
   },
 };
 

@@ -2,6 +2,71 @@
 
 Resolved entries are moved verbatim to [KNOWN_LIMITATIONS_RESOLVED.md](KNOWN_LIMITATIONS_RESOLVED.md); the decisions still waiting on the owner are listed in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
 
+## Historical Import — Business Meetings and the Department's Time Zone (Owner Decisions, 2026-12-20)
+
+The historical import brings in past business meetings for voting eligibility
+(PR #5484). Two owner decisions on time zones:
+
+- **A file is read only in the department's time zone.** An upload, or a
+  settings change on a saved import, that names another zone is refused with
+  a message naming the zone to export in. The forms show the zone as text.
+  _(2026-12-21)_ The scheduling module's Shift History Import follows the same
+  rule: its upload and review screens name the department's zone, and an
+  upload or settings change naming any other is refused.
+- **Accepted: changing the department's own time zone after a commit can
+  import part of a meeting twice.** Meetings are dated on the department's
+  calendar. A meeting whose rows sit close to midnight can fall on two dates
+  under a new zone. The import records each meeting under one key, its
+  earliest row start. After the change, the rows that moved to the other date
+  form a group that does not hold that start, so it matches nothing already
+  imported, and a later commit creates a second meeting for attendance
+  already counted. A department that
+  changes its zone should check imported meetings near midnight and delete any
+  duplicate. Raised by review on #5484; the owner accepted it rather than store
+  every row's start with each meeting.
+
+## Owner Decisions of 2026-12-20 — Covering a Grant Overrun
+
+Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#covering-a-grant-overrun-2026-12-20).
+
+### Decided
+
+- **Purchase requests and check requests first.** Expense reports are out of
+  scope; an expense line charged to a grant gets the figure-free warning and
+  cannot name a cover account. Reports may follow separately.
+- **Someone else always approves the cover.** The picker offers only lines with
+  an owner, and not lines owned by a position the requester holds; the
+  requester cannot approve their own cover even if they later come to hold it.
+
+### Limitations
+
+- **The "is it short" check reveals one bit, and is rate-limited for it.**
+  `shortfall-check` returns only short or not short, but a requester who tries
+  amount after amount could narrow down a grant line's remaining balance (a
+  security review on #5494). Owner decision of 2026-12-21: keep the check,
+  limit each member to 10 checks per grant line in any 24 hours (HTTP 429 with
+  _"Too many checks on this grant line today. Save the request and Finance will
+  review the amount."_ after that), and audit-log every answered check
+  (`finance.grant_line_shortfall_checked`: user, line id, amount, result).
+  Holders of `fundraising.view`, `finance.view`, `finance.approve` or
+  `finance.manage` already see the figures and are not counted. Ten checks
+  still narrow the balance to within about a thousandth of the first guess's
+  range, so the limit slows a probe and the audit log makes one visible; it
+  does not make the balance unknowable. A refused (429) check is not logged,
+  since the request rolls back. On a Redis outage the limiter falls back to the
+  per-process in-memory one, so a member hitting several workers gets the
+  allowance on each until Redis returns.
+- **QuickBooks Online refuses a split with two offset accounts.** If a covered
+  payment's grant share and cover share are paid from different offset
+  accounts, the QuickBooks sync refuses it and points to the CSV export.
+- ~~**Only the Approvals page tells the cover line's owner.**~~ ✅ Resolved
+  (owner decision of 2026-12-21): submitting emails the holders of the cover
+  line's owner position (`FINANCE_DUTIES`, email only). A line whose owner
+  position nobody holds emails no one; the cover waits on **Approvals** for an
+  approvals administrator, as before.
+- **Before the cover decision, the grant warning previews the full amount** against
+  the grant line, because the split is fixed only at final approval.
+
 ## Owner Decisions of 2026-12-16 — Grant Spending Goes Through Finance
 
 Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#grant-spending-2026-12-16).
@@ -157,11 +222,17 @@ chose:
 
 What it leaves open:
 
-- **An audit export still carries the override entry.** The two export
-  routes (`audit.export`, behind step-up) hand over the sealed chain so it
-  can be verified offline, and a chain with rows taken out no longer
-  verifies. Whoever holds `audit.export` therefore receives these entries
-  whether or not they hold `medical_screening.view`.
+- **An audit export withholds the override entry's contents, not its
+  place** _(owner decision, 2026-12-18)_. Both export routes
+  (`audit.export`, behind step-up) still hand over the sealed chain for
+  offline verification, so for a reader without `medical_screening.view`
+  the row stays in the file with only its chain fields (`id`, `chain_seq`,
+  `previous_hash`, `current_hash`, `hash_version`, `signing_key_id`,
+  `organization_id`) and `"withheld": true`, and the file's header says
+  `"medical_entries_withheld": true`. The links on either side of it still
+  check; that one row's own hash cannot be recomputed by such a reader,
+  which is the cost of not showing it to them. The file still reveals that
+  a withheld event happened, and at which position in the chain.
 - **A refusal tells a manager something.** It never names medical
   screening — it says the member "does not currently meet a requirement the
   department set" for the seat — but anyone who can see which seats are
@@ -1009,6 +1080,101 @@ would be looking at a partial schedule with nothing to say so.
 - **Or narrow the promise.** The tile opens the relevant tab at today's date,
   its accessible name drops "filtered", and the script says so.
 
+## Found by the December 20 – 21 Documentation Pass (2026-12-21)
+
+Found while checking the docs against the code for #5478 to #5503. None was
+fixed in this pass, which changed documentation and video text only. The
+guides describe each as it is. Each was read from the code, not run.
+
+**Needs a fix or a decision:**
+
+- **Restricted events have no screen** (#5478). The backend hides a
+  restricted event from everyone outside its audience, but Create Event and
+  Edit Event have no control for the restriction, the audience, the attendance
+  mode or the virtual meeting link, and the calendar shows no marker although
+  `EventListItem.is_restricted` is sent for one. Until a screen exists they
+  are set through the API. **Decision needed:** build the controls, or hold
+  the feature back from the guides' audience.
+- **Restricted meetings still count toward voting attendance** (#5478). The
+  PR's notes record the owner's wish to leave them out, but
+  `membership_tier_service._load_attendance` still counts them. **Fix needed.**
+- **Minutes of a restricted meeting cannot be published** at all
+  (`MINUTES_PUBLISH_REFUSAL`, `backend/app/services/event_audience_service.py`),
+  and restricting an event after it was announced does not take back chat
+  posts or emails already sent (only calendar sync deletes). **Owner check:**
+  confirm both are intended for now.
+- **A Historical Data Import uploaded before a time-zone correction cannot be
+  re-read** (#5484, #5498). Its settings form no longer sends a zone
+  (`HistoricalImportDetailPage.tsx`), and the shift batches it sends are exempt
+  from Shift History Import's stale-zone block (`_stale_zone_message` in
+  `shift_history_import_service.py` skips drafts with `historical_import_id`),
+  so they commit in the old zone with no warning. The guides tell the user to
+  upload the file again. **Decision needed:** block or warn on such batches
+  as standalone drafts are.
+- **The compliance settings route admits `settings.manage` alone**
+  (`frontend/src/modules/training/routes.tsx`), but `GET /compliance/config`
+  needs `training.manage` or `compliance.manage`
+  (`backend/app/api/v1/endpoints/compliance_config.py`), so such a user opens
+  a page that cannot load. **Fix needed:** align the route or the endpoint.
+- **Screening charge copy is out of step with the code** (#5443).
+  `ScreeningChargeSection.tsx` tells the officer "Finance sees the member, the
+  date and the cost, never the result", but no finance screen lists charges
+  per member; only the forecast totals read them. `ScreeningRequirementForm.tsx`
+  still says "Nothing is charged from them yet", though every held visit is now
+  priced. **Decision needed:** whether a finance list of charges is planned;
+  otherwise correct both strings.
+- **The cover picker hides itself once a line's checks are used up** (#5494).
+  After ten shortfall checks on a line in a day, `GrantCoverPicker.tsx` hides
+  the cover box, so that member can only save without a cover for 24 hours.
+  Follows the design; **owner check** that this is acceptable.
+
+**Not verified:** whether the **Approvals** menu item (`useOwnsBudgets`)
+appears for a member who owns a budget line only through its category's
+owner. The route and the "Cover requested" email still reach them.
+
+## Found by the December 18 – 20 Documentation Pass (2026-12-20)
+
+Found while checking the docs against the code for #5436 to #5477. None was
+fixed in this pass, which changed documentation and video capture fixtures
+only. The guides describe each as it is.
+
+**Needs a fix or a decision:**
+
+- **An approved reimbursement request is stranded when its year is locked**
+  (found 2026-12-20, read from the code, not run). Locking checks only
+  requests still **Pending approval** (`finance_service.py` `list_open_items`,
+  the `reimbursement_request` row), so a year locks with an approved request
+  still holding budget. After the lock no stage can be paid
+  (`require_year_accepts`), the request cannot be cancelled because releasing
+  its hold rewrites a final figure (`reimbursement_request_service.py`
+  `cancel`), and the daily expiry check skips locked years. The hold stays on
+  the final year and the member cannot be paid. The guides tell the Treasurer
+  to pay or cancel first. **Decision needed:** should an approved request with
+  a hold or an unpaid stage block the lock, or be listed as a non-blocking
+  open item the way cash advances are?
+- **No screen calls the event attendance roster** (#5474). The PR announced
+  an officer roster screen, but nothing in the frontend calls
+  `GET /compliance/event-requirements` or `GET /compliance/event-requirements/{id}/roster`
+  (`backend/app/api/v1/endpoints/compliance_config.py`). Officers read the
+  figures through the **Event Attendance Requirements** report (#5475) and
+  each member's profile card. **Decision needed:** build the roster screen,
+  or accept the report in its place and retire the two endpoints.
+- **Engineers see every colleague's event attendance** (#5477). The card is
+  shown to holders of View or Manage compliance records, and the default
+  `engineer` rank holds `compliance.view`
+  (`backend/app/core/permissions.py`). **Owner check:** confirm that is
+  intended, or narrow the card's audience.
+
+**Small follow-ups in code comments** (no behaviour is wrong):
+
+- The crontab example at the top of `backend/app/services/scheduled_tasks.py`
+  has no `event_count_reminders` line (daily, `20 9 * * *`). A site that runs
+  tasks from its own crontab rather than the built-in scheduler would send no
+  quarterly reminders; `docs/UPGRADING.md` gives the line.
+- `frontend/src/hooks/useOverrideAttendance.ts` says the API checks a
+  check-out override's order only against a check-in override. Since
+  dabf39a7 it also checks against a tapped check-in.
+
 ## Found by the December 17 – 18 Documentation Pass (2026-12-18)
 
 Found while checking the docs against the code for #5347 to #5411. None was
@@ -1037,10 +1203,10 @@ each as it is.
   `/members/import` redirects to a hub tab that refuses them.
 - **A fleet NFC tag writer without `apparatus.view`** reaches Check-In QR
   Codes (#5425) but gets no vehicle cards to write a tag from.
-- **Reimbursement requests stop at approval** (#5398). Approval holds no
-  budget and pays nothing; budget holds, next-year obligations, completion,
-  payout, expiry, service commitments and the training-requirement link are
-  deferred to later changes. The guides say so.
+- **Reimbursement requests: what is still not built** (#5398). Budget holds
+  (#5460), completion claims (#5464), payouts (#5465, #5469) and expiry
+  (#5471) are built. Service commitments, the training-requirement link and
+  stages paid from different budget years are not.
 - **A screening visit's price cannot be overridden yet** (#5405). The owner
   decided the screening officer may override one visit's cost, with the
   charge in a later change; nothing is charged from the prices yet.
@@ -9071,6 +9237,47 @@ counts as non-compliant (and for `applies_to_roles`, which requirements apply
 to whom) for any organization already holding a non-default value, which is
 a product decision, not a same-day patch.
 
+## MS-19 — A Shift-Date Move Names an Uncleared Crew Member to a Caller Without Medical or Scheduling Access (2026-12-20)
+
+The owner's 2026-12-14 ruling (commit `0a53959d69`) closed a clearance leak on
+the seat-_assignment_ path: under `block`, a caller who holds neither
+`scheduling.manage` nor `medical_screening.view` is refused every gated seat
+for another member before clearance is even read, so seating a member and
+removing them cannot be used to learn their status
+(`SchedulingService._check_seat_clearance_refusal`'s `clearance_withheld_from`
+parameter).
+
+That ruling did not reach the sibling check on the _date-move_ path.
+`SchedulingService._reclear_crew_for_date_change`
+(`backend/app/services/scheduling_service.py:2991-3029`), called from
+`update_shift`, refuses a shift's date move that would leave a gated seat's
+occupant uncleared on the new date — and names the member, by full name and
+seat, unconditionally. A member can be named a shift's on-duty officer
+(`shift.shift_officer_id`) without holding `scheduling.manage` or
+`medical_screening.view` — a deliberate "per-shift authority" grant
+(`_is_shift_officer`) — and that officer can edit their own shift's date
+(`PUT /scheduling/shifts/{id}`, authorized via `_authorize_shift_management`'s
+`scheduling.manage` **or** shift-officer check). If the move would un-clear a
+crew member, the refusal names them, e.g. `"Test Member (Firefighter)"` — the
+exact scenario `backend/tests/test_seat_medical_clearance.py::TestMovingTheShift::test_past_the_members_expiry_is_refused`
+already asserts. Because the edit is rolled back on this refusal, an officer
+can probe several candidate dates at no cost, learning not just that a member
+is currently uncleared but which future date restores it.
+
+Not fixed: the existing test directly asserts today's behavior (naming the
+member), so changing it would edit a passing, apparently-deliberate test and
+the code it checks in the same commit with no stated reason (CLAUDE.md
+Pitfall #37). Whether a per-shift officer — a narrower trust level than the
+org-wide `scheduling.assign`/`scheduling.manage` grants the 2026-12-14 ruling
+considered — should see this is the same disclosure-boundary question the
+owner already decided once, just not for this path. If the owner extends that
+ruling here, the mechanical fix mirrors `_check_seat_clearance_refusal`: give
+`_reclear_crew_for_date_change` the same `clearance_withheld_from`-shaped
+check, refusing the move generically (no name) for a caller holding neither
+permission, with a red-first `TestMovingTheShift` case for a shift officer
+without either. Found in `docs/security-review/MS-09-medical-screening.md`
+(feature 09, pass 22, MS-19).
+
 ## FAC-13 — Every Facility Folder Requires the Sensitive-Family Permission Set, Silencing Three Established-Baseline Categories for Their Intended Audience (2026-09-03)
 
 ✅ **Resolved 2026-10-11 (owner decision: a new "any facilities access" tier,
@@ -12364,7 +12571,11 @@ members too.
 **The decision:** which definition of "total" is authoritative, and whether the
 roster gets a Dropped tile or filter.
 
-✅ **Owner decision 2026-12-15: the member total is everyone not archived, on both the roster and the dashboard,** and the roster gets a Dropped tile and filter. Recorded, not yet built.
+~~Owner decision 2026-12-15: the member total is everyone not archived, on both the roster and the dashboard, and the roster gets a Dropped tile and filter.~~ Replaced by the decision below.
+
+✅ **Owner decision 2026-12-20: the member total counts current members only — active, probationary, on leave, inactive and suspended — on both the roster and the dashboard.** Dropped, retired (a life member who has died) and archived members have left the department. The roster opens on current members; a member with `members.manage` finds the others under the Dropped, Retired, Archived and All Statuses filters and in a Former tile (dropped plus retired). Nobody else is offered them: the member directory (`GET /users/directory`) lists current members only. Built: `CURRENT_MEMBER_STATUSES` in `app/models/user.py`, mirrored by `isCurrentMember()` in `constants/enums.ts`.
+
+The same holds wherever the app lists or opens members: `GET /users` and `GET /users/with-roles` send former members only to `members.manage`, and a former member's profile (`GET /users/{id}/with-roles`) answers 404 to anyone else but the member themselves. An old record that names somebody who has left (a waiver, a shift report, a grant assignee) reads "Former member" for those callers. The one exception is the history module: `history.manage` may ask `GET /users?include_former=true` while the History module is on, so a historian can link a person record to a former member's account. Opening or correcting that member's own record, their service dates included, still needs `members.manage`, which `history.manage` does not imply (owner decision, 2026-12-20).
 
 ## Finance — Decisions From App Review B20 Pass 6 (2026-11-26)
 
@@ -13636,6 +13847,19 @@ open reorders reduce the shortfall.
 **The decision:** which windows and populations the summary should report.
 
 ✅ **Owner decision 2026-12-16: match the screens: the Maintenance page's 90-day window with no double count, and value from lots or quantity as each item is stocked, medical stock by permission.** Recorded, not yet built.
+
+**Partially built (security review INV-11 pass 22, 2026-12-21):** PR #5416
+changed `get_inventory_summary`'s `total_items`/`total_value` to read
+`ready_on_hand`'s lot-aware stock instead of the raw `quantity` column —
+the "value from lots or quantity as each item is stocked" third of the
+decision above. The other two thirds are still open and unchanged by that
+PR: `total_items`/`total_value` still include medical stock regardless of
+`inventory.view_medical` (`get_inventory_summary`'s one caller,
+`inventory.py:3198`, passes no `exclude_item_types`), and
+`maintenance_due_count` still adds `maintenance_due_count +
+items_in_maintenance` with no deduplication
+(`inventory_service.py:6148`). Neither is a regression — both read the
+same way before PR #5416 landed.
 
 ### INV2-30 — The maintenance lists show medical items to `inventory.view`
 
@@ -16145,7 +16369,7 @@ day-cut start.
 **The decision:** which start both screens use. The scheduling review (B19)
 can then make them share one definition.
 
-✅ **Owner decision 2026-12-16: both use whole calendar months, like the training grader; Shift Compliance and `test_rolling_bounds` change.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: both use whole calendar months, like the training grader; Shift Compliance and `test_rolling_bounds` change.** Built: #5456 (2026-12-18) removed `_compute_period_bounds` and `test_rolling_bounds`; the Shift Compliance report grades over the training grader's `completion_window`.
 
 ### TR2-34 (MED) — Reversing an approval commits partway through
 

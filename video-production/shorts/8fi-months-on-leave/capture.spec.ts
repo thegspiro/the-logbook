@@ -197,6 +197,16 @@ async function mock(page: Page) {
     json(route, { configured: true, enabled_modules: ['training'], module_settings: {} })
   );
   await page.route('**/api/v1/users/me/crew', (route) => json(route, { members: [] }));
+  // Compliance settings read the event types for event attendance
+  // requirements (#5474), which this short does not show.
+  await page.route('**/api/v1/events/visible-event-types', (route) =>
+    json(route, {
+      visible_event_types: [],
+      custom_event_categories: [],
+      visible_custom_categories: [],
+      membership_types: [],
+    })
+  );
   await page.route('**/api/v1/integrations/connected', (route) => json(route, []));
   await page.route('**/api/v1/finance/my-budgets/summary', (route) => json(route, { ownsAny: false }));
   await page.route('**/api/v1/training/waivers/requests/attention', (route) =>
