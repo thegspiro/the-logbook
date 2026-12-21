@@ -12822,3 +12822,100 @@ handbook's "Delete rule, or Keep it" in one step, the short shows both: Keep
 it on the rule that matters, Delete rule on one that changes nothing.
 Narration runs about 39 seconds, every take scoring 1.00; the short runs 48
 with the end card.]**
+
+---
+
+## SHORT 8GO: Follow-up Form Reminders and the Coordinator Notice
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Reminders" and "The
+coordinator notice" (2026-10-29), Prospective Members)
+**Audience:** Membership coordinators, and the administrators who manage the
+department's email templates
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone showing Rosa Delgado's email, "Reminder: Gear
+Sizing", from the department to rosa.delgado@example.com. Scroll to "A
+Reminder About Your Form".]**
+
+> "Follow-up form not back yet? Seven days after the last contact, the
+> applicant is reminded, up to three times."
+
+**[0:08 — SCREEN: "The answers you have saved so far are still there." and
+the **Open the Form** button.]**
+
+> "It carries the same link, and says the answers they saved are still
+> there."
+
+**[0:12 — SCREEN: The recruitment pipeline. Tap Rosa Delgado; in her drawer,
+**Follow-up Forms** shows Gear Sizing, "Stage: Gear Sizing", **Draft saved**,
+**Last sent**, **Reminders** "2 of 3, last" today at 9:04 AM, and **Draft
+saved**.]**
+
+> "Open the applicant, and Reminders counts them. A saved draft or a resend
+> moves the next one back."
+
+**[0:19 — SCREEN: The same row, centred on **Resend**.]**
+
+> "They go out after nine in the morning, department time, and stop once the
+> form is in or the applicant moves on."
+
+**[0:26 — SCREEN: The coordinator's email, "Mateo Alvarez submitted Applicant
+Details Confirmation", to jamie.carver@example.com: "Follow-up Form
+Submitted", Mateo Alvarez submitted Applicant Details Confirmation for the
+Confirm Your Details stage.]**
+
+> "When the form comes in, the membership coordinators are emailed the
+> applicant, the form and the stage."
+
+**[0:32 — SCREEN: "The applicant changed their contact details. Check them on
+the applicant's page." and **View Applicant**.]**
+
+> "It says when contact details changed, and links to the Interview page. It
+> never carries an answer."
+
+**[0:42 — SCREEN: Email Templates, **Prospective Members**: Application
+Follow-up Form Reminder (selected) with Application Follow-up Form Submitted
+below it. In the editor, switch the reminder off and confirm **Switch off**;
+it reads "Off — not sent".]**
+
+> "Both are templates under Prospective Members. Switch the reminder off, and
+> no applicant is reminded."
+
+**Production:** new footage. The reminders are
+`FollowUpFormService.send_due_reminders` / `_remind_one`
+(`follow_up_form_service.py`), run hourly by the `prospect_follow_up_reminders`
+scheduled task: `REMINDER_INTERVAL_DAYS` 7, `MAX_REMINDERS` 3, sent only in
+`REMINDER_HOURS` 09:00–20:00 in the department's time zone, counted in its
+calendar days from the latest of the link email, a resend, a reminder and a
+saved draft, and only while the applicant is still on the stage and the
+application is active or on hold (not frozen by a recruitment pause). Each
+reminder is the **Application Follow-up Form Reminder** template with the same
+`form_url`. The notice is `_notify_coordinators_of_submission`, sent after the
+submission is committed to the holders of the Membership Coordinator and
+Assistant Membership Coordinator positions (else everyone with
+`prospective_members.manage`), less anyone who turned **Membership and store
+administration** emails off unless the department requires them; it carries
+`applicant_url`, the applicant's Interview page, and never an answer.
+Interviewers get no reminder here; their own email is **Interview Requested**
+(handbook, Interviews). SHORT 8GK covers reading the answers.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8go-applicant-reminders`). Nothing
+on screen is scheduled by hand: `notices.py` asks the backend's own
+`reminder_due` about a run of moments (not seven days after the link, because
+the draft moved it back; not six days after the draft; not before 09:00 or
+after 20:00; never a fourth) and runs the real `_remind_one` with a stand-in
+session to send the first reminder seven days ago and the second today, both
+at 09:04, refusing a second send the same day; the drawer's row is the
+backend's `describe` of the result. It then runs
+`_notify_coordinators_of_submission` over four members: the Membership
+Coordinator and one assistant are emailed, an assistant who turned Membership
+and store administration off and a chief who holds neither position are not.
+The capture asserts all of this before filming. The emails are laid over the
+app as they render; every link is on the `.invalid` decoy origin. The one
+write is asserted: exactly `{is_active: false}` PUT to the reminder template,
+once; no other write is sent and no GET is left unmocked. The case managers'
+own notice of a submission (**Applicant Needs Your Attention**, sent to case
+managers who did not already get the coordinators' notice) is not filmed.
+Narration runs about 41 seconds, every take scoring 1.00; the short
+runs 53 with the end card.]**
