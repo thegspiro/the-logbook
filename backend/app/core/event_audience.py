@@ -168,7 +168,7 @@ def linked_event_visible(event_id: Any, user_id: str) -> ColumnElement[bool]:
     )
 
 
-def rsvp_holds_seat() -> ColumnElement[bool]:
+def rsvp_holds_seat(*, locking: bool = False) -> ColumnElement[bool]:
     """An RSVP whose member is in its event's audience, so its seats count
     against the cap.
 
@@ -178,6 +178,11 @@ def rsvp_holds_seat() -> ColumnElement[bool]:
     the record of their answer, but holding a seat it cannot use kept the
     next member of the audience on the waitlist for it. Every seat count
     goes through this, so admission, promotion and the capacity shown agree.
+
+    ``locking`` makes each check a locking read, for a count that decides
+    admission. A locking clause on the outer count does not reach a nested
+    subquery, which would otherwise answer from the transaction's first
+    snapshot and miss an audience change committed since (pitfall #27).
     """
     # Spelled out rather than built from audience_clause: that clause nests
     # its EXISTS checks inside the event's, and SQLAlchemy correlates a
@@ -193,39 +198,34 @@ def rsvp_holds_seat() -> ColumnElement[bool]:
     member = EventRSVP.user_id
     entries = EventAudienceEntry
     linked = Event.__table__.alias()
-    open_or_hosted = (
-        exists()
-        .where(
-            linked.c.id == EventRSVP.event_id,
-            or_(
-                linked.c.is_restricted.is_(False),
-                linked.c.organizer_id == member,
-                linked.c.alternate_organizer_id == member,
-            ),
-        )
-        .correlate(EventRSVP)
+
+    def any_row(*criteria: Any) -> Any:
+        check = select(literal(1)).where(*criteria).correlate(EventRSVP)
+        if locking:
+            check = check.with_for_update(read=True)
+        return check.exists()
+
+    open_or_hosted = any_row(
+        linked.c.id == EventRSVP.event_id,
+        or_(
+            linked.c.is_restricted.is_(False),
+            linked.c.organizer_id == member,
+            linked.c.alternate_organizer_id == member,
+        ),
     )
 
     def listed(kind: AudienceEntryKind) -> Any:
-        return (
-            exists()
-            .where(
-                entries.event_id == EventRSVP.event_id,
-                entries.kind == kind.value,
-                entries.user_id == member,
-            )
-            .correlate(EventRSVP)
+        return any_row(
+            entries.event_id == EventRSVP.event_id,
+            entries.kind == kind.value,
+            entries.user_id == member,
         )
 
-    by_position = (
-        exists()
-        .where(
-            entries.event_id == EventRSVP.event_id,
-            entries.kind == AudienceEntryKind.POSITION.value,
-            entries.position_id == user_positions.c.position_id,
-            user_positions.c.user_id == member,
-        )
-        .correlate(EventRSVP)
+    by_position = any_row(
+        entries.event_id == EventRSVP.event_id,
+        entries.kind == AudienceEntryKind.POSITION.value,
+        entries.position_id == user_positions.c.position_id,
+        user_positions.c.user_id == member,
     )
     return or_(
         open_or_hosted,
@@ -621,6 +621,18 @@ def _note_seats_before_position_change(
     connection = session.connection()
     answers = _answers_reached(connection, gained, departing=False)
     leaving = _answers_reached(connection, lost, departing=True)
+    # The meetings are locked before this flush writes user_positions. A
+    # seat count locks the meeting and then reads user_positions under a
+    # shared lock; taking them in the other order here would let the two
+    # wait on each other.
+    for event_id, organization_id in sorted(
+        {(str(r.event_id), str(r.organization_id)) for r in answers + leaving}
+    ):
+        connection.execute(
+            select(Event.id)
+            .where(Event.id == event_id, Event.organization_id == organization_id)
+            .with_for_update()
+        )
     if answers or leaving:
         session.info[_SEATS_BEFORE] = (
             answers,
@@ -659,7 +671,7 @@ def _settle_seats_after_position_change(session: Session, flush_context: Any) ->
             .where(
                 EventRSVP.event_id == event_id,
                 EventRSVP.status == RSVPStatus.GOING,
-                rsvp_holds_seat(),
+                rsvp_holds_seat(locking=True),
             )
             .with_for_update()
         ).scalar_one()

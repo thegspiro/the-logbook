@@ -4072,7 +4072,7 @@ class EventService:
                         .where(EventRSVP.event_id == str(event_id))
                         .where(EventRSVP.status == RSVPStatus.GOING)
                         .where(EventRSVP.id != existing_rsvp.id)
-                        .where(rsvp_holds_seat())
+                        .where(rsvp_holds_seat(locking=True))
                         .with_for_update()
                     )
                 room = max(0, event.max_attendees - (others or 0))
@@ -4153,7 +4153,7 @@ class EventService:
                 select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
                 .where(EventRSVP.event_id == str(event_id))
                 .where(EventRSVP.status == RSVPStatus.GOING)
-                .where(rsvp_holds_seat())
+                .where(rsvp_holds_seat(locking=True))
             )
             if existing_rsvp:
                 capacity_query = capacity_query.where(EventRSVP.id != existing_rsvp.id)
@@ -4451,7 +4451,7 @@ class EventService:
                 select(EventRSVP.event_id, EventRSVP.id)
                 .where(EventRSVP.event_id.in_([str(e.id) for e in events]))
                 .where(EventRSVP.status == RSVPStatus.GOING)
-                .where(rsvp_holds_seat())
+                .where(rsvp_holds_seat(locking=True))
                 # A locking read: the event row lock serializes this edit
                 # with RSVPs, but a plain read answers from the transaction's
                 # first snapshot and can miss a seat taken since (pitfall
@@ -4737,7 +4737,7 @@ class EventService:
                 select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
                 .where(EventRSVP.event_id == str(event_id))
                 .where(EventRSVP.status == RSVPStatus.GOING)
-                .where(rsvp_holds_seat())
+                .where(rsvp_holds_seat(locking=True))
                 .with_for_update()
             )
             occupied_seats = occupied_result.scalar() or 0

@@ -3093,6 +3093,31 @@ class TestOnlyTheAudienceHoldsSeats:
         assert error is None
         assert rsvp.status == RSVPStatus.GOING
 
+    async def test_the_seat_count_reads_the_audience_under_lock(
+        self, db_session, department
+    ):
+        from app.schemas.event import RSVPCreate
+
+        # The count's own lock does not reach its nested audience checks: a
+        # member put back in the audience since this transaction's first read
+        # would be left out of the count, and a second member let in.
+        await self._full_with_an_outsider(db_session, department)
+        async with _statements(db_session) as sent:
+            await EventService(db_session).create_or_update_rsvp(
+                department.restricted_id,
+                department.people["trustee"],
+                RSVPCreate(status="going"),
+                department.org_id,
+            )
+
+        counts = [s for s in sent if s.startswith("select coalesce(sum(")]
+        assert counts
+        assert all(
+            "from event_audience_entries" in s
+            and s.count("lock in share mode") + s.count("for share") >= 3
+            for s in counts
+        )
+
     async def test_each_answer_is_checked_against_its_own_member(
         self, db_session, department
     ):
