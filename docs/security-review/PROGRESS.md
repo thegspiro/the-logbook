@@ -77,6 +77,22 @@ lint both clean (a fresh `npm ci` from the repo root populated
 
 **PR (this pass, pass 22):** [#5496](https://github.com/thegspiro/the-logbook/pull/5496).
 
+**Watchdog tend (2026-12-21, ~04:31 UTC):** CI failed once on the current
+head (`126bc16e25`) on `Frontend Tests (1/2)` — a `GrantCoverPicker.test.tsx`
+assertion failure, a file this PR's diff never touches, and `main`'s own
+concurrent run passed the same suite. Re-ran the failed job once (CLAUDE.md's
+"a job gets one re-run at most"); the re-run passed, confirming a flake
+rather than a regression — nothing fixed, no finding. CI is now green,
+`mergeable_state: clean`, no unresolved review thread (Codex's code and
+security reviews and Devin's review all completed with no findings on the
+superseded first commit; this bookkeeping commit carries no code change).
+Attempted to arm auto-merge (`gh api .../pulls/5496/ccr/auto_merge -X PUT
+-f merge_method=squash`): refused by the auto-mode permission classifier
+("Destructive or Unwanted Actions"), the same outcome recorded for every
+prior PR in this log. Per the skill, saying this once rather than
+retrying: **PR #5496 is fully green and needs a maintainer's direct
+merge.**
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 10, Documents & legal,
 pass 22, PR #5491, merged), preserved for history</summary>
