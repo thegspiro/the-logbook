@@ -6,6 +6,25 @@
 import type { AttendancePetitionStatus, EventRequestSource, EventType, RSVPStatus } from '../constants/enums';
 export type { AttendancePetitionStatus, EventType, RSVPStatus };
 
+/** How members attend: a virtual meeting books no room (owner decision, 2026-12-19). */
+export type AttendanceMode = 'in_person' | 'virtual' | 'hybrid';
+
+/**
+ * Who a restricted event is for. Positions are live: whoever holds one sees
+ * the event. Added and removed members belong to the date they are saved on.
+ * An edit that sends a list replaces what is stored; one that omits it
+ * leaves it alone.
+ */
+export interface EventAudienceFields {
+  is_restricted?: boolean | undefined;
+  attendance_mode?: AttendanceMode | undefined;
+  /** An https:// address; null clears it on an edit. */
+  virtual_meeting_url?: string | null | undefined;
+  audience_position_ids?: string[] | undefined;
+  audience_added_member_ids?: string[] | undefined;
+  audience_removed_member_ids?: string[] | undefined;
+}
+
 export interface Event {
   id: string;
   organization_id: string;
@@ -61,6 +80,14 @@ export interface Event {
   recurrence_parent_id?: string;
   template_id?: string;
   is_draft?: boolean;
+  /** Seen only by its audience, its organizers and event managers. */
+  is_restricted?: boolean;
+  attendance_mode?: AttendanceMode;
+  /** Only ever sent to someone who sees the whole event. */
+  virtual_meeting_url?: string | null;
+  audience_position_ids?: string[];
+  audience_added_member_ids?: string[];
+  audience_removed_member_ids?: string[];
   is_cancelled: boolean;
   cancellation_reason?: string;
   cancelled_at?: string;
@@ -314,6 +341,9 @@ export interface EventListItem {
   source?: string | null;
   source_label?: string | null;
   is_draft?: boolean;
+  /** So the calendar can mark a meeting only its audience sees. */
+  is_restricted?: boolean;
+  attendance_mode?: AttendanceMode;
   is_cancelled: boolean;
   /** The start before the first postponement; absent for an event never postponed. */
   postponed_from_start?: string | null;
@@ -454,7 +484,7 @@ export interface EndEventResult extends TrainingCreditReport {
   actual_end_time: string;
 }
 
-export interface EventCreate {
+export interface EventCreate extends EventAudienceFields {
   title: string;
   /**
    * The volunteer signup sheet to open with a new outreach event. Create
@@ -512,7 +542,7 @@ export interface EventCreate {
   training_details?: EventTrainingDetails | undefined;
 }
 
-export interface EventUpdate {
+export interface EventUpdate extends EventAudienceFields {
   title?: string | undefined;
   /** Minutes before the start that volunteers arrive; null clears it. */
   volunteer_setup_minutes?: number | null | undefined;
@@ -932,7 +962,7 @@ export interface EventTemplateCreate {
   staffing_roles?: StaffingRoleNeed[] | null | undefined;
 }
 
-export interface RecurringEventCreate {
+export interface RecurringEventCreate extends EventAudienceFields {
   title: string;
   description?: string | null | undefined;
   organizer_id?: string | undefined;
