@@ -184,17 +184,23 @@ def rsvp_holds_seat() -> ColumnElement[bool]:
     # subquery only to the SELECT directly around it. The RSVP's user_id
     # would then be read from a fresh, uncorrelated event_rsvps in each
     # check, matching any RSVP holder instead of this one.
+    #
+    # The event is read as a plain table, not an ORM alias: a seat count is a
+    # fact about the room, whoever is asking, and the session's audience rule
+    # filters every ORM Event alias by the viewer. Under a viewer outside the
+    # audience (an organizer who just handed the meeting over) the check
+    # would find no event, and the host's seat would go uncounted.
     member = EventRSVP.user_id
     entries = EventAudienceEntry
-    linked = aliased(Event)
+    linked = Event.__table__.alias()
     open_or_hosted = (
         exists()
         .where(
-            linked.id == EventRSVP.event_id,
+            linked.c.id == EventRSVP.event_id,
             or_(
-                linked.is_restricted.is_(False),
-                linked.organizer_id == member,
-                linked.alternate_organizer_id == member,
+                linked.c.is_restricted.is_(False),
+                linked.c.organizer_id == member,
+                linked.c.alternate_organizer_id == member,
             ),
         )
         .correlate(EventRSVP)
@@ -348,6 +354,14 @@ def viewer_is_limited() -> bool:
     """Whether a viewer is set who may not see every event."""
     viewer = _viewer.get()
     return viewer is not None and not viewer.sees_all
+
+
+def limited_viewer_id() -> Optional[str]:
+    """The current viewer's member id, when they may not see every event."""
+    viewer = _viewer.get()
+    if viewer is None or viewer.sees_all:
+        return None
+    return str(viewer.user_id)
 
 
 def hidden_from_viewer(event_id: Any) -> ColumnElement[bool]:
