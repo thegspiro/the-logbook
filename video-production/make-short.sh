@@ -87,6 +87,14 @@ if grep -Eqs '^[[:space:]]*(from app[. ]|import app[. ])' "$SHORT_DIR"/*.py; the
     BACKEND_PY=${VIDEO_BACKEND_PYTHON:-python3}
     "$BACKEND_PY" -c 'import fastapi, pydantic, sqlalchemy' >/dev/null 2>&1 ||
         die "$SHORT runs backend code and needs a Python with backend/requirements.txt installed: set VIDEO_BACKEND_PYTHON to one (now: $BACKEND_PY)"
+    # The upload checks identify a file with python-magic, which wraps the
+    # native libmagic library that pip does not install. Without it the
+    # backend refuses every upload as unverifiable, so a capture that runs
+    # them would fail only after narration had been made.
+    if grep -qs 'file_storage_service' "$SHORT_DIR"/*.py; then
+        "$BACKEND_PY" -c 'import magic; magic.from_buffer(b"%PDF-1.4", mime=True)' >/dev/null 2>&1 ||
+            die "$SHORT checks uploads with the backend's file-type detection, which needs the native libmagic library (Debian/Ubuntu: apt-get install libmagic1; macOS: brew install libmagic)"
+    fi
 fi
 
 # --- Python environment (narration and the transcription check) -----------

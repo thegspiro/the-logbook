@@ -51,7 +51,10 @@ chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
   `make-short.sh` in). `make-short.sh` checks it before anything is rendered
   and stops with an error that says so. `8bz-dark-mode-email` and
   `8gs-corner-messages` also run backend code, but only a standard-library
-  file each, so any Python 3 does.
+  file each, so any Python 3 does. `8gw-photo-location` also runs the backend's upload checks, which need
+  the native libmagic library beside the `python-magic` package (Debian and
+  Ubuntu: `apt-get install libmagic1`; macOS: `brew install libmagic`);
+  `make-short.sh` checks for it too.
 
 Python packages are installed into `build/.venv` on first run, from
 [`requirements.txt`](./requirements.txt). They are not backend dependencies.
