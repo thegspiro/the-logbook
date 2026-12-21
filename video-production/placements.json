@@ -3736,6 +3736,12 @@
       "heading": "### Checking and Forcing an Update Yourself"
     }
   ],
+  "8hg-quick-add": [
+    {
+      "file": "docs/training/10-mobile-pwa.md",
+      "heading": "### Quick Add"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

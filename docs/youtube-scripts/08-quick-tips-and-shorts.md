@@ -14240,3 +14240,83 @@ filming, the stored department name and the session flag are all still
 there and the page was never reloaded; nothing is written to the API and no
 GET is left unmocked. Every narration line scored 1.00; the short runs 49
 seconds with the end card.]**
+
+---
+
+## SHORT 8HG: Quick Add
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Quick Add", Mobile & PWA)
+**Audience:** Every member who uses the app on a phone; officers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: The dashboard on a phone, as an ordinary member; the round
+**Add** button in the middle of the bottom bar is tapped and the **Quick add**
+sheet opens over the page. The bottom bar hides behind it.]**
+
+> "Want to log something from your phone? Tap the round Add button in the
+> middle of the bottom bar."
+
+**[0:05 — SCREEN: **Log something**: **Log training hours**, **Start a rig
+check**, **Add an action item**. **Check in**: **Clock in**, **Check into a
+shift**. Each row has a one-line description under it.]**
+
+> "Quick Add lists what members log most. Log training hours, start a rig
+> check, add an action item, clock in, or check into a shift."
+
+**[0:14 — SCREEN: Hold on the sheet: rows and a close button, no fields.]**
+
+> "It has no forms of its own. Each row opens the screen that already handles
+> it."
+
+**[0:19 — SCREEN: **Log training hours** tapped; the sheet closes and the
+existing **Submit External Training** page opens, with the bottom bar back.]**
+
+> "Tap Log training hours, and you are on the usual Submit External Training
+> page."
+
+**[0:24 — SCREEN: An officer's phone. **Quick add** again, now with **Log a
+shift report** under Log something, **Scan a member ID** under Check in, and
+a **Department** section: **Request equipment**, **Create an event**, **Add a
+member**. The sheet scrolls down to them.]**
+
+> "An officer sees more rows, like Log a shift report, Scan a member ID,
+> Create an event, and Add a member."
+
+**[0:35 — SCREEN: Hold on the Department rows.]**
+
+> "The rows follow your department's modules and your permissions. A row
+> appears only if you can open the page behind it."
+
+**Production:** new footage. The sheet is `QuickAddSheet`
+(`frontend/src/components/layout/QuickAddSheet.tsx`, dialog title "Quick
+add"), opened by the **Add** tab in `BottomNavigation.tsx`; its rows are
+`QUICK_ADD_ACTIONS` in `quickAddActions.ts`, in three sections — **Log
+something**, **Check in**, **Department** — and in this order. Gates: **Log
+training hours** and **Log a shift report** need Training on (the second
+also `training.manage`); **Start a rig check** and **Request equipment** need
+Inventory on (the second also `inventory.manage`); **Add an action item**
+needs Meeting Minutes on; **Check into a shift** needs Scheduling on; **Clock
+in** has no gate; **Scan a member ID** needs `users.view` or
+`members.manage`; **Create an event** needs `events.manage`; **Add a member**
+needs `users.create`. Each gate matches the route it opens
+(`navGateIntegrity.test.ts`), and the Add tab is hidden when no row is
+available. Phone only: the bottom bar is `md:hidden`.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hg-quick-add`). The member holds
+exactly the seeded baseline **Member** position's grants
+(`DEFAULT_POSITIONS["member"]`), which carry `members.view` but not
+`users.view`, so **Scan a member ID** is an officer row here; the officer
+holds those grants plus the five officer gates and sees all ten rows. The
+department has Training, Inventory, Meeting Minutes and Scheduling on. The
+officer is reached by signing in again off camera, so the cut goes from the
+Submit External Training page straight to the officer's dashboard. The
+narration leaves out **Request equipment**: it opens the inventory admin's
+**Gear Requests** page ("Review member requests for equipment"), a review
+queue rather than a way to ask for gear, which a member does from **My
+Equipment**. Asserted: both sheets' sections, rows and order equal the
+registry's for those grants; the member's sheet has no Department section
+and no input of any kind; opening the sheet, choosing a row and landing on
+`/training/submit` write nothing to the API; the sheet closes and the bottom
+bar returns on arrival; no GET is left unmocked. Every narration line scored
+1.00; the short runs 46 seconds with the end card.]**

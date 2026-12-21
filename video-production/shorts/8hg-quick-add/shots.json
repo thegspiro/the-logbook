@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HG",
+  "title": "Quick Add",
+  "callout": "Bottom bar → Add",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want to log something from your phone? Tap the round Add button in the middle of the bottom bar.",
+      "caption": "Bottom bar → Add"
+    },
+    {
+      "id": "member",
+      "say": "Quick Add lists what members log most. Log training hours, start a rig check, add an action item, clock in, or check into a shift.",
+      "caption": "What members log most"
+    },
+    {
+      "id": "noforms",
+      "say": "It has no forms of its own. Each row opens the screen that already handles it.",
+      "caption": "No forms of its own"
+    },
+    {
+      "id": "land",
+      "say": "Tap Log training hours, and you are on the usual Submit External Training page.",
+      "caption": "Log training hours → Submit External Training"
+    },
+    {
+      "id": "officer",
+      "say": "An officer sees more rows, like Log a shift report, Scan a member ID, Create an event, and Add a member.",
+      "caption": "Officers see more rows"
+    },
+    {
+      "id": "gate",
+      "say": "The rows follow your department's modules and your permissions. A row appears only if you can open the page behind it.",
+      "caption": "Only rows you can open"
+    }
+  ]
+}
