@@ -646,12 +646,28 @@ class FinanceReportService:
         reimbursed_advances = await self._request_numbers(
             org_id, [er.advance_id for er in reimbursed.values() if er.advance_applied]
         )
+        reimbursed_claims = await covered_claims(self.db, org_id, reimbursed)
 
-        def report_parts(er: ExpenseReport, items: list, advances: dict[str, str]):
+        def report_parts(
+            er: ExpenseReport,
+            items: list,
+            advances: dict[str, str],
+            claims: dict[str, PurchaseRequest],
+        ):
             """The register's description, budget lines and amount for a
-            report: what the member was paid beyond any cash advance."""
+            report: what the member was paid beyond any cash advance.
+
+            The budget lines are those its payment was charged to: a claim on
+            a covered purchase stores only the grant line, and its cover part
+            was paid from the cover line (``report_line_parts``)."""
             line_names = sorted(
-                {labels[i.budget_id] for i in items if i.budget_id in labels}
+                {
+                    labels[budget_id]
+                    for _, budget_id, _, _ in report_line_parts(
+                        items, claims.get(er.id)
+                    )
+                    if budget_id in labels
+                }
             )
             total = _money(sum((i.amount for i in items), ZERO))
             description = er.title
@@ -670,6 +686,7 @@ class FinanceReportService:
                     report,
                     reimbursed_items.get(report.id, []),
                     reimbursed_advances,
+                    reimbursed_claims,
                 )
                 if (
                     cr.check_date is not None
@@ -778,11 +795,12 @@ class FinanceReportService:
         advance_numbers = await self._request_numbers(
             org_id, [r[0].advance_id for r in report_rows if r[0].advance_applied]
         )
+        claims = await covered_claims(self.db, org_id, [r[0].id for r in report_rows])
         for er, first, last, preferred, username in report_rows:
             if er.paid_at is None:  # excluded by the query; narrows the type
                 continue
             description, lines, owed = report_parts(
-                er, line_items.get(er.id, []), advance_numbers
+                er, line_items.get(er.id, []), advance_numbers, claims
             )
             rows.append(
                 {

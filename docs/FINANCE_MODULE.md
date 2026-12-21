@@ -1121,7 +1121,8 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   the cover up to `cover_portion`, any excess to the grant — in line id order
   (`ClaimSplitter` in `finance_service.py`), and the CSV export, QuickBooks
   Online, functional expenses, budget-vs-actual and the cover line's
-  transaction list divide it the same way. Submitting it checks the lines that
+  transaction list divide it the same way; the payments register lists the cover
+  line among its budget lines when the cover paid a part. Submitting it checks the lines that
   division charges: the grant line only when it takes a part (a claim the cover
   pays whole is not held by a closed grant), and the cover line, category
   included, when it takes one, refused without naming the cover's category.
