@@ -20,6 +20,7 @@ from app.models.finance import (
     CheckRequest,
     CheckRequestStatus,
     CoverApprovalStatus,
+    ExpenseLineItem,
     ExpenseReportStatus,
     FiscalYear,
     GrantCoverApproval,
@@ -577,3 +578,35 @@ class TestSubmittingAClaimChecksWhereItsMoneyGoes:
         assert category.name not in detail
         assert "600" not in detail
         assert "no new charges" in detail
+
+    async def test_a_closed_cover_refuses_the_claim_at_any_amount(
+        self, db_session, env, money
+    ):
+        # SEC (owner decision of 2026-12-21): which lines are checked follows
+        # the split fixed at approval, not the amount typed. Were it the amount,
+        # lowering the claim until the refusal stopped would read off the
+        # grant's share, which the claimant may not see.
+        pr, report = await self._draft_claim(db_session, env, money)
+        assert pr.grant_portion > D("100")
+        items = (
+            (
+                await db_session.execute(
+                    select(ExpenseLineItem).where(
+                        ExpenseLineItem.expense_report_id == report.id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for item in items:
+            item.amount = D("100") / len(items)
+        report.total_amount = D("100")
+        cover = await db_session.get(Budget, env["owned"])
+        category = await db_session.get(BudgetCategory, cover.category_id)
+        category.is_active = False
+        await db_session.flush()
+
+        resp = await self._submit(db_session, env, report)
+
+        assert resp.status_code == 400, resp.text

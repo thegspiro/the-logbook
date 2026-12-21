@@ -7985,13 +7985,13 @@ class FinanceService:
     async def _assert_report_targets_open(self, er: ExpenseReport, org_id: str) -> None:
         """Refuse to submit a report charging a line that takes no new charges.
 
-        Checked against what paying the report will charge
-        (``report_line_parts``), not the lines as stored: a claim on a
-        covered purchase names only the grant line, and settling divides it
-        between that line and the cover. So the grant line is checked only
-        when it takes a part, and the cover line when it does -- a claim the
-        cover pays whole is not held up by a closed grant, and one whose
-        cover has closed is refused.
+        A claim on a covered purchase names only the grant line, and settling
+        divides it between that line and the cover, so its targets come from
+        the purchase's approved split rather than the lines as stored: the
+        cover line when its share is above zero, the grant line when its
+        share is, or when the claim runs past the approved total. A claim the
+        cover pays whole is not held up by a closed grant, and one whose cover
+        has closed is refused at any amount.
 
         The cover's refusal names neither the cover's category nor any
         figure: the claimant does not read the cover account or the split
@@ -8011,17 +8011,34 @@ class FinanceService:
         budget_ids: list[str] = []
         cover_ids: list[str] = []
         grant_line_ids: list[str] = []
-        for item, budget_id, grant_line_id, _ in report_line_parts(
-            er.line_items, covered
-        ):
-            split = (
+        claimed_total = Decimal(0)
+        for item in er.line_items:
+            on_covered_line = (
                 covered is not None
                 and item.grant_budget_item_id == covered.grant_budget_item_id
             )
-            if budget_id:
-                (cover_ids if split else budget_ids).append(budget_id)
-            if grant_line_id:
-                grant_line_ids.append(grant_line_id)
+            if item.budget_id:
+                budget_ids.append(item.budget_id)
+            if on_covered_line:
+                claimed_total += Decimal(str(item.amount))
+            elif item.grant_budget_item_id:
+                grant_line_ids.append(item.grant_budget_item_id)
+        if covered is not None:
+            # SEC (owner decision of 2026-12-21): the targets follow the split
+            # fixed at approval, not the amount typed on the claim. Were they
+            # the amount's (``report_line_parts``), lowering the claim until a
+            # closed cover stopped refusing it would read off the grant's
+            # share, which a claimant may not see. Only what the claimant
+            # already knows -- the approved total -- moves the answer: past
+            # it, the excess goes to the grant line (GF-7).
+            grant_portion = Decimal(str(covered.grant_portion or 0))
+            cover_portion = Decimal(str(covered.cover_portion or 0))
+            if cover_portion > 0 and covered.cover_budget_id:
+                cover_ids.append(covered.cover_budget_id)
+            if covered.grant_budget_item_id and (
+                grant_portion > 0 or claimed_total > grant_portion + cover_portion
+            ):
+                grant_line_ids.append(covered.grant_budget_item_id)
         await self._assert_budget_open_for_new_charges(org_id, budget_ids)
         try:
             await self._assert_budget_open_for_new_charges(org_id, cover_ids)
