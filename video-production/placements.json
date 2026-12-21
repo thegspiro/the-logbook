@@ -3584,6 +3584,16 @@
       "heading": "### The coordinator notice _(2026-10-29)_"
     }
   ],
+  "8gp-department-history": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## History _(2026-11-03)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Enabling it"
+    }
+  ],
   "8gq-evaluations-header": [
     {
       "file": "docs/training/02-training.md",

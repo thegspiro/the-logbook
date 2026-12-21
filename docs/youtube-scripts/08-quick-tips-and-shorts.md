@@ -12922,6 +12922,88 @@ runs 53 with the end card.]**
 
 ---
 
+## SHORT 8GP: Your Department's History Archive
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "History" (2026-11-03),
+Membership, and "Enabling it" in the History wiki page)
+**Audience:** Administrators, historians, every member
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone on **Organization Settings → Modules**, **Standard
+Modules** showing. Tap **Additional Modules**; beside **History** ("The
+department archive: past members, the Honor Roll, and a review list before
+anything goes public"), tap **Enable**. It reads **Enabled**, with
+**Disable** beside it.]**
+
+> "History, your department's archive, is an optional module. In Settings,
+> under Modules, open Additional Modules, and tap Enable beside History."
+
+**[0:09 — SCREEN: Tap **More** in the bottom bar; the menu now has
+**History**. Tap it, then **Overview**. **Department History** opens: the
+cards **Past members**, **Photos and media**, **Documents**, **Timeline**,
+**Events**, **Articles**, **Apparatus**, **Stations**, **Honor Roll** and
+**Titles, lists and clearance**.]**
+
+> "History now shows in the menu. Its Overview, Department History, has a
+> card for each part of the archive: past members, photos, documents, the
+> timeline, and more."
+
+**[0:20 — SCREEN: **Today in history**: "1931 Northside Station dedicated".
+Below it **From the archive**: Margaret Albright, Henry "Hank" Delgado,
+Walter Pruitt and Thomas Whitcombe, each with years and **Published to
+members** or **Public**.]**
+
+> "Below the cards, Today in history shows what happened on this date in
+> earlier years. From the archive lists the published records."
+
+**[0:28 — SCREEN: Tap the **Honor Roll** card. Thomas Whitcombe —
+Lieutenant, Firefighter, 1946–1958, "Died Feb 14, 1958" and the
+circumstances.]**
+
+> "The Honor Roll lists the members who died in the line of duty, with the
+> date and the circumstances when they are shared."
+
+**[0:35 — SCREEN: Tap his name. His record as a member reads it: **Died in
+the line of duty**, **Service** (Badge 14, 1946 – Feb 14, 1958, Firefighter,
+Lieutenant), **Biography** and **In memoriam**.]**
+
+> "Tap a name to open the record: service, titles and biography. Every
+> signed-in member can read what has been published."
+
+**Production:** new footage. Enabling the module is `SettingsPage`
+(`/settings?tab=modules&page=additional`, `settings.manage`), which sends
+`PATCH /organization/modules` with `{history: true}`; the menu entry follows
+at once, because `updateModuleSettings` broadcasts the new list to every
+navigation surface. The overview is `HistoryHomePage`, the Honor Roll
+`HistoryHonorRollPage` (`GET /history/honor-roll`, ordered by date of death)
+and the record `HistoryPersonPage` in its member view. Reading needs no
+History permission, only a signed-in member. Adding, editing, publishing and
+clearance are not filmed; SHORTS 8EJ, 8FQ, 8FR and 8FS cover stations,
+articles, documents and apparatus with the timeline.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gp-department-history`). Filmed
+as an administrator holding `settings.manage` and no History permission, so
+the overview shows **Titles, lists and clearance** but not **Import a
+roster** or **Drafts**, and the record is the member view, with no
+**Historian only** panel and no **Publication** panel (both asserted). The
+capture asserts the one write: exactly `{history: true}` to `PATCH
+/organization/modules`, once; nothing else is written and no GET is left
+unmocked. The narration does not call **From the archive** "the latest
+records", as the handbook does: the overview asks `GET
+/history/people?limit=8`, which `HistoryService.list_people` orders by last
+name, so the section lists the first eight readable records alphabetically,
+and the mock follows that order. The memorial's resting place is kept to the
+historian, so the Honor Roll and the record show only the date and the
+circumstances. The planned separate beat for opening the menu was folded into
+the overview's line to keep the short under fifty seconds. The capture
+compiles the three History pages before filming: the dev server's first
+compile of the lazy overview otherwise held the closed drawer on screen for
+ten seconds. Narration runs about 38 seconds, every take scoring 1.00; the
+short runs 46 with the end card.]**
+
+---
+
 ## SHORT 8GQ: The Performance Evaluations Header
 
 **Length:** 49 seconds
