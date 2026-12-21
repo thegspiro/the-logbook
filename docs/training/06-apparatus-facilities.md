@@ -190,6 +190,9 @@ or "Print label for E1", for screen-reader users.
 
 ### Crew Seats
 
+<!-- video: 8he-crew-seats-vertical.mp4 -->
+<!-- /video -->
+
 The form's **Crew Positions / Seats** list sets who rides the unit, in riding
 order. New shifts on this apparatus start with these seats. Each seat is a
 picker, not free text. It offers the built-in crew positions plus your

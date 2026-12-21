@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-399 videos, 10 with a link.
+400 videos, 10 with a link.
 
 ## Generated so far
 
@@ -305,6 +305,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8hb-rig-deficiency-vertical.mp4`: Why a Rig Shows Deficiency
 - [ ] `8hc-evoc-on-a-vehicle-vertical.mp4`: Required EVOC Level on a Vehicle
 - [ ] `8hd-rooms-inside-rooms-vertical.mp4`: Nesting Rooms Inside Rooms
+- [ ] `8he-crew-seats-vertical.mp4`: Crew Seats
 - [ ] `8hf-force-refresh-vertical.mp4`: Checking and Forcing an Update Yourself
 - [ ] `8hg-quick-add-vertical.mp4`: Quick Add
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
@@ -1262,6 +1263,9 @@ YouTube link; an empty one is still to upload.
   - Placed in [Module-Apparatus.md](../wiki/Module-Apparatus.md) › EVOC driver levels
 - `8hd-rooms-inside-rooms-vertical.mp4`: Nesting Rooms Inside Rooms
   - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Nesting Rooms Inside Rooms
+- `8he-crew-seats-vertical.mp4`: Crew Seats
+  - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Crew Seats
+  - Placed in [Module-Apparatus.md](../wiki/Module-Apparatus.md) › Editing and archiving a unit
 - `8hf-force-refresh-vertical.mp4`: Checking and Forcing an Update Yourself
   - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Checking and Forcing an Update Yourself
 - `8hg-quick-add-vertical.mp4`: Quick Add

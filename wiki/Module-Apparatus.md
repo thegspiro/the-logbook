@@ -129,6 +129,9 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
 
 ## Editing and archiving a unit
 
+<!-- video: 8he-crew-seats-vertical.mp4 -->
+<!-- /video -->
+
 - **Clearing a field on edit persists.** The update endpoint applies
   `exclude_unset`, so the form sends emptied text, dates and numbers as
   explicit `null`. The four `NOT NULL` columns (`unitNumber`,
