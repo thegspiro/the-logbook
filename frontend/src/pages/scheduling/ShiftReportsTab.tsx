@@ -96,6 +96,19 @@ const shiftReportLabel = (shift: ShiftRecord): string => {
 
 type ViewMode = 'my-reports' | 'filed-by-me' | 'department' | 'create' | 'pending-review' | 'flagged' | 'drafts';
 
+const withoutPlaceholderShiftValues = (
+  form: Partial<ShiftCompletionReportCreate>,
+  earlier: ShiftReportDraft | null
+): Record<string, unknown> => {
+  const { shift_date: _date, hours_on_shift: _hours, ...rest } = form;
+  const kept = earlier?.formData ?? {};
+  return {
+    ...rest,
+    ...('shift_date' in kept ? { shift_date: kept.shift_date } : {}),
+    ...('hours_on_shift' in kept ? { hours_on_shift: kept.hours_on_shift } : {}),
+  };
+};
+
 export const ShiftReportsTab: React.FC = () => {
   const { user, checkPermission } = useAuthStore();
   const userId = user?.id;
@@ -155,9 +168,10 @@ export const ShiftReportsTab: React.FC = () => {
   const [linkedShiftLabel, setLinkedShiftLabel] = useState<string | null>(null);
   const shiftDateId = useId();
   const shiftHoursId = useId();
+  const narrativeId = useId();
   // The shift whose own date and hours are in the form. Until then the form
-  // holds only defaults (today, no hours), and keeping them as a draft laid
-  // them over the shift's values the next time the report opened.
+  // holds only defaults for them (today, no hours), and a draft carrying those
+  // laid them over the shift's values the next time the report opened.
   const [draftableShiftId, setDraftableShiftId] = useState<string | null>(null);
   const [shiftApparatusType, setShiftApparatusType] = useState<string | null>(null);
   const [form, setForm] = useState<Partial<ShiftCompletionReportCreate>>({
@@ -544,13 +558,17 @@ export const ShiftReportsTab: React.FC = () => {
   }, [viewMode, linkedShiftId, tz]);
 
   // The draft as it stands, for the save that runs when the report closes.
+  // Before the shift has loaded (offline, or still on its way) what the
+  // officer typed is kept, but not the placeholder date and hours: those stay
+  // as an earlier draft of this shift had them, or are left out.
   const currentDraft = useRef<ShiftReportDraft | null>(null);
+  const shiftValuesLoaded = !!form.shift_id && form.shift_id === draftableShiftId;
   currentDraft.current =
-    viewMode === 'create' && form.shift_id && form.shift_id === draftableShiftId
+    viewMode === 'create' && form.shift_id
       ? {
           shiftId: form.shift_id,
           shiftLabel: linkedShiftLabel || '',
-          formData: form,
+          formData: shiftValuesLoaded ? form : withoutPlaceholderShiftValues(form, loadDraft(form.shift_id)),
           crewSelections: Array.from(selectedCrewIds),
           traineeEvals,
           crewRemarks,
@@ -561,12 +579,12 @@ export const ShiftReportsTab: React.FC = () => {
 
   // Auto-save draft to localStorage when form changes
   useEffect(() => {
-    if (viewMode !== 'create' || !form.shift_id || form.shift_id !== draftableShiftId) return;
+    if (viewMode !== 'create' || !form.shift_id) return;
     const timer = setTimeout(() => {
       if (currentDraft.current) saveDraft({ ...currentDraft.current, savedAt: Date.now() });
     }, 1000);
     return () => clearTimeout(timer);
-  }, [viewMode, form, selectedCrewIds, traineeEvals, crewRemarks, memberCalls, linkedShiftLabel, draftableShiftId]);
+  }, [viewMode, form, selectedCrewIds, traineeEvals, crewRemarks, memberCalls, linkedShiftLabel]);
 
   // And at once when the report closes: an officer who taps a trainee's
   // evaluation link leaves inside the one-second wait above, and the
@@ -2043,10 +2061,11 @@ export const ShiftReportsTab: React.FC = () => {
 
               {/* Officer Narrative (shift-level) */}
               <div>
-                <label className="text-theme-text-secondary mb-1 block text-sm font-medium">
+                <label htmlFor={narrativeId} className="text-theme-text-secondary mb-1 block text-sm font-medium">
                   Overall Shift Narrative
                 </label>
                 <textarea
+                  id={narrativeId}
                   rows={3}
                   value={form.officer_narrative || ''}
                   onChange={(e) => setForm((prev) => ({ ...prev, officer_narrative: e.target.value }))}

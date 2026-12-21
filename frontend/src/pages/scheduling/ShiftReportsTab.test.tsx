@@ -563,6 +563,27 @@ describe('ShiftReportsTab — a report opened from a shift link', () => {
     expect(screen.getByLabelText('Shift Date')).toHaveValue('2026-10-03');
     expect(screen.getByLabelText(/Hours on Shift/)).toHaveValue(12);
   });
+
+  // Offline, the shift never loads, but what the officer types is still
+  // theirs to keep; only the placeholder date and hours are left out.
+  it("keeps notes typed while the shift could not load, and the shift's own date and hours", async () => {
+    mockGetShift.mockRejectedValueOnce(new Error('offline'));
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    const { unmount } = renderWithRouter(<ShiftReportsTab />);
+    await waitFor(() => expect(mockGetShift).toHaveBeenCalledTimes(1));
+    await userEvent.type(screen.getByLabelText('Overall Shift Narrative'), 'Engine 5 radio fault');
+    unmount();
+
+    renderWithRouter(<ShiftReportsTab />);
+
+    await screen.findByLabelText('Calls for Sam Ortiz');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByLabelText('Overall Shift Narrative')).toHaveValue('Engine 5 radio fault');
+    expect(screen.getByLabelText('Shift Date')).toHaveValue('2026-10-03');
+    expect(screen.getByLabelText(/Hours on Shift/)).toHaveValue(12);
+  });
 });
 
 describe('ShiftReportsTab — skills observed on a trainee', () => {
