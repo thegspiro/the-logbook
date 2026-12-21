@@ -168,6 +168,20 @@ describe('ScreeningInvoicesPage', () => {
     expect(await within(panel).findByText(/1 of the visits paid for is no longer listed/)).toBeInTheDocument();
   });
 
+  it('lists only the covered visits once the invoice is marked paid', async () => {
+    mockUpdate.mockResolvedValue(detail({ status: 'paid', paidOn: '2026-12-10' }));
+    const { user, panel } = await openInvoice();
+    await within(panel).findByRole('checkbox', { name: /John Doe/ });
+
+    await user.click(within(panel).getByRole('button', { name: 'Mark paid' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mark this invoice paid?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Mark paid' }));
+
+    expect(await within(panel).findByText('Visits this invoice covers')).toBeInTheDocument();
+    expect(within(panel).queryByRole('checkbox', { name: /John Doe/ })).not.toBeInTheDocument();
+    expect(within(panel).getByRole('checkbox', { name: /Jane Smith/ })).toBeChecked();
+  });
+
   it('will not mark paid while ticked visits are unsaved', async () => {
     const { user, panel } = await openInvoice();
 

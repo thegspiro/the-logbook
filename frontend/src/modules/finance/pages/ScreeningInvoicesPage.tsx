@@ -264,11 +264,14 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
   }, [isPaid, loadUnbilled]);
 
   const visits = useMemo(() => {
+    // A paid invoice lists only what it covers; the picker's last load of
+    // unbilled visits is not part of it.
+    if (isPaid) return invoice.visits;
     const covered = new Set(invoice.visits.map((v) => v.id));
     const listed = new Set(unbilled.map((v) => v.id));
     const carried = [...ticked.values()].filter((v) => !covered.has(v.id) && !listed.has(v.id));
     return [...invoice.visits, ...carried, ...unbilled.filter((v) => !covered.has(v.id))];
-  }, [invoice.visits, unbilled, ticked]);
+  }, [isPaid, invoice.visits, unbilled, ticked]);
 
   const dirty = chosen.size !== invoice.visits.length || invoice.visits.some((v) => !chosen.has(v.id));
 
