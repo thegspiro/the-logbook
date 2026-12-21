@@ -46,6 +46,7 @@ from app.core.config import settings
 from app.core.constants import AUDIT_EVENT_ACCOUNT_UNLOCKED, ROLE_MEMBER
 from app.core.database import database_manager, get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.event_audience import lock_meetings_for_new_positions
 from app.core.permissions import get_rank_default_permissions
 from app.core.security import email_fingerprints
 from app.core.security_middleware import check_rate_limit, get_client_ip
@@ -1564,6 +1565,13 @@ async def assign_user_roles(
         [r for r in roles if str(r.id) not in held],
         db,
         get_client_ip(request),
+    )
+
+    # Before the administrator check's shared locks on member rows: the flush
+    # locks any private meeting a new position brings the member back to,
+    # and an RSVP takes a meeting's lock before a member's (lock order).
+    await lock_meetings_for_new_positions(
+        db, user_id, [r.id for r in roles if str(r.id) not in held]
     )
 
     # The escalation ceiling above only guards *raising* permissions. This call

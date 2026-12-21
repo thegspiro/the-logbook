@@ -3712,6 +3712,26 @@ class TestAudienceEditsMoveSeats:
         assert admitted == 1
         assert (await self._statuses(db_session, department))["guest"] == "going"
 
+    async def test_giving_up_a_position_locks_no_meeting(self, db_session, department):
+        from app.models.event import RSVPStatus
+
+        # A role removal holds shared locks on member rows from the
+        # administrator check; a meeting lock taken at its flush would
+        # invert an RSVP's meeting-then-profile order.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("trustee", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+
+        async with _statements(db_session) as sent:
+            await self._take_the_trustees_board_seat(db_session, department)
+
+        assert not [
+            s for s in sent if s.startswith("select events.id") and "for update" in s
+        ]
+
     async def test_giving_up_a_position_frees_nothing_without_a_seat(
         self, db_session, department
     ):
@@ -3793,6 +3813,28 @@ class TestAudienceEditsMoveSeats:
             "outsider": "waitlisted",
             "trustee": "going",
         }
+
+    async def test_a_role_edit_can_lock_the_meetings_first(
+        self, db_session, department
+    ):
+        from app.core.event_audience import lock_meetings_for_new_positions
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+
+        async with _statements(db_session) as sent:
+            await lock_meetings_for_new_positions(
+                db_session, department.people["outsider"], [department.board]
+            )
+
+        assert any(
+            s.startswith("select events.id") and s.endswith("for update") for s in sent
+        )
 
     async def test_taking_up_a_position_keeps_a_seat_that_fits(
         self, db_session, department

@@ -611,6 +611,37 @@ def _holding(connection: Any, rsvp_ids: list[str]) -> set[str]:
     }
 
 
+async def lock_meetings_for_new_positions(
+    db: Any, user_id: Any, position_ids: Any
+) -> None:
+    """Lock the private meetings ``user_id`` would rejoin by taking up
+    ``position_ids``, for a caller that takes other locks before its flush.
+
+    The flush settles those seats under the meetings' locks. A caller that
+    first takes shared locks on member rows (the administrator check) and
+    only then reaches the flush would hold them while waiting for a meeting,
+    the reverse of an RSVP, which locks the meeting and then the member's
+    profile.
+    """
+    gained = {(str(user_id), str(p)) for p in position_ids if p}
+    if not gained:
+        return
+
+    def lock(sync_session: Session) -> None:
+        connection = sync_session.connection()
+        answers = _answers_reached(connection, gained, departing=False)
+        for event_id, organization_id in sorted(
+            {(str(r.event_id), str(r.organization_id)) for r in answers}
+        ):
+            connection.execute(
+                select(Event.id)
+                .where(Event.id == event_id, Event.organization_id == organization_id)
+                .with_for_update()
+            )
+
+    await db.run_sync(lock)
+
+
 @event.listens_for(Session, "before_flush")
 def _note_seats_before_position_change(
     session: Session, flush_context: Any, instances: Any
@@ -621,12 +652,17 @@ def _note_seats_before_position_change(
     connection = session.connection()
     answers = _answers_reached(connection, gained, departing=False)
     leaving = _answers_reached(connection, lost, departing=True)
-    # The meetings are locked before this flush writes user_positions. A
+    # A returning seat is settled at the flush and needs its meeting locked;
+    # that lock is taken before this flush writes user_positions, because a
     # seat count locks the meeting and then reads user_positions under a
-    # shared lock; taking them in the other order here would let the two
-    # wait on each other.
+    # shared lock, and the other order would let the two wait on each other.
+    # A departure takes no meeting lock here at all: the seat it frees is
+    # filled after the commit, under admission's own locks. A role removal
+    # holds shared locks on member rows from the administrator check, so a
+    # meeting lock taken here would invert an RSVP's meeting-then-profile
+    # order.
     for event_id, organization_id in sorted(
-        {(str(r.event_id), str(r.organization_id)) for r in answers + leaving}
+        {(str(r.event_id), str(r.organization_id)) for r in answers}
     ):
         connection.execute(
             select(Event.id)
