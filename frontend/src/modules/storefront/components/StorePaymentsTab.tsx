@@ -200,7 +200,7 @@ export const StorePaymentsTab: React.FC<StorePaymentsTabProps> = ({ onChanged })
                     <input
                       type="text"
                       className="form-input max-w-xs"
-                      placeholder="Order ID to credit"
+                      placeholder="Order number, e.g. ORD-2026-0042"
                       value={orderNumbers[event.id] ?? ''}
                       onChange={(e) => setOrderNumbers((prev) => ({ ...prev, [event.id]: e.target.value }))}
                       aria-label={`Order to credit for the ${event.amount} payment from ${

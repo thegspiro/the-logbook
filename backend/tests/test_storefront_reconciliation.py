@@ -357,6 +357,40 @@ class TestApplyAndIgnore:
         assert settled is not None
         assert settled.payment_status == StorePaymentStatus.PAID
 
+    async def test_an_unmatched_payment_is_attached_by_its_order_number(
+        self, db_session
+    ):
+        # The review queue's box takes what an administrator can see, and the
+        # only name an order has on any screen is its number. The internal id
+        # is shown nowhere, so a lookup by id alone refused every attempt.
+        org = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        order = await _placed_order(db_session, org, service)
+
+        event = await service.record_external_payment(
+            org.id, "paypal", _capture(None, Decimal("45.00"))
+        )
+
+        applied = await service.apply_payment_event(
+            event.id, org.id, None, order_id=f"  {order.order_number.lower()} "
+        )
+        assert applied.status == StorePaymentEventStatus.APPLIED
+        assert applied.matched_order_id == order.id
+
+    async def test_another_organizations_order_number_is_not_found(self, db_session):
+        org_a = await _make_org(db_session, "Org A")
+        org_b = await _make_org(db_session, "Org B")
+        service = StorefrontService(db_session)
+        other = await _placed_order(db_session, org_b, service)
+        event = await service.record_external_payment(
+            org_a.id, "paypal", _capture(None, Decimal("45.00"))
+        )
+
+        with pytest.raises(ValueError, match="Order not found"):
+            await service.apply_payment_event(
+                event.id, org_a.id, None, order_id=other.order_number
+            )
+
     async def test_applying_twice_is_a_no_op(self, db_session):
         org = await _make_org(db_session)
         service = StorefrontService(db_session)
