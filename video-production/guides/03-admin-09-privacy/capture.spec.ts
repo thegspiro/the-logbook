@@ -744,6 +744,9 @@ test('capture 03-admin-09-privacy', async ({ page }) => {
   await mockPrivacy(page);
 
   // Off camera: draw the logo on the app origin and plant the session.
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty rather than showing a failed read.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.goto('/privacy');
   state.logo = await drawLogo(page);
   await page.evaluate(() => localStorage.setItem('has_session', '1'));

@@ -277,6 +277,9 @@ test('capture 04-chief-18-admin-numbers', async ({ page }) => {
   const card = (label: string) => metricsRow.getByRole('group', { name: label, exact: true });
 
   const openHub = async (path: string, title: string) => {
+    // The member profile's event attendance requirements. None are set up in
+    // this department, so the section stays empty rather than showing a failed read.
+    await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
     await page.goto(path);
     await expect(main.getByRole('heading', { name: title, level: 1 })).toBeVisible({ timeout: 15_000 });
     await settle(page);
