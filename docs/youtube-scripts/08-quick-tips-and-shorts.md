@@ -13739,3 +13739,84 @@ inactive are included, ordered by last name, no answer as Not answered, no
 contact fields. "No phone numbers, no email" is spoken, not shown: the cards
 simply carry none. Every name and number is invented. Narration runs about 40
 seconds, every line scoring 1.00; the short runs 50 with the end card.]**
+
+## SHORT 8GZ: Saved Ballot Templates
+
+**Length:** 50 seconds
+**Extracted From:** Script 12, Ballot Items & Templates (the August 14 saved
+ballots insert); the handbook's "Saved Ballot Templates" (Elections)
+**Audience:** Secretaries and election managers who run the same officer
+slate every year
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: This year's officer election, a **Draft**, on its **Ballot**
+page: **Ballot Items (4)**, Chief, Assistant Chief, Secretary and
+Treasurer.]**
+
+> "You elect the same officers every year. Save this year's ballot while the
+> election is still a draft."
+
+**[0:06 — SCREEN: **Save as Template**; **Template name** typed as "Annual
+officer election".]**
+
+> "On the Ballot page, tap Save as Template, and name it Annual officer
+> election."
+
+**[0:12 — SCREEN: The note under the name: "Saves ballot configuration
+only—never candidates, voters, votes, or attendance."]**
+
+> "A template keeps the structure only: the items, positions, voting method,
+> winning rules, write-ins and who can vote."
+
+**[0:19 — SCREEN: **Save Template**; the "Ballot template saved" toast.]**
+
+> "It never keeps candidates, voters or votes. Then tap the Save Template
+> button."
+
+**[0:26 — SCREEN: Next year's draft election, **Ballot Items (0)**; **Use
+Template** opens the picker, "Annual officer election — 4 items · replaces
+current ballot" under **Your saved ballots**, above the built-in
+templates.]**
+
+> "Next year, open the new draft election's ballot and tap Use Template. Your
+> saved ballots are at the top."
+
+**[0:33 — SCREEN: The saved ballot selected; **Replace** / **Cancel**;
+**Replace**, then "Applied "Annual officer election"".]**
+
+> "Pick Annual officer election, then tap Replace. It replaces the whole
+> ballot."
+
+**[0:38 — SCREEN: **Ballot Items (4)**: the same four races, each still
+Candidate Selection, Operational Members, Attendance Req.]**
+
+> "The same questions are back, with nobody nominated. Add this year's
+> candidates, and check the voting method it brought."
+
+**Production:** new footage. Needs **elections.manage** (list, save and
+delete saved templates all require it). **Save as Template** shows only while
+the ballot has at least one item and the election is not open, closed or
+cancelled; **Use Template** replaces the whole ballot and writes the
+template's voting method and write-in setting over the election's.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gz-ballot-templates`). Filmed
+as planned on a phone, one secretary throughout, in two invented draft
+elections a year apart. The save is asserted to be exactly one POST
+`/api/v1/elections/templates/saved-ballots` with only `name` ("Annual officer
+election"), `ballot_items` (the four races as they stand), `voting_method` and
+`allow_write_ins`; `SavedBallotTemplateCreate` and its items are
+`extra="forbid"`, so a candidate, voter or vote could not be stored even if
+sent. The apply is asserted to be exactly one PATCH `/api/v1/elections/{id}`
+on next year's draft with only `ballot_items` (the same four races under
+fresh `item_…` ids), `voting_method` and `allow_write_ins` — no other write,
+and no GET left unmocked. Both elections use the same voting method, so the
+method the template brings changes nothing on screen; the closing line tells
+the viewer to check it, as the handbook's warning does. "Nobody nominated" is
+spoken, not shown: this year's election has four nominees, none of them in
+the saved body, and next year's has none. The built-in templates in the picker are the
+first five of `ElectionService.get_ballot_templates`. Narration runs about 40
+seconds; five lines scored 1.00, the structure line 0.95 ("write-ins" heard
+as "right ins") and the Use Template line 0.95; the short runs 50 with the end
+card.]**
+
+---

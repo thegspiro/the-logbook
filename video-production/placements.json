@@ -3684,6 +3684,16 @@
       "heading": "## Consent"
     }
   ],
+  "8gz-ballot-templates": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Saved Ballot Templates"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Saved Ballot Templates"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
