@@ -30,7 +30,16 @@ function getDraftKey(shiftId: string): string {
   return `${DRAFT_KEY_PREFIX}${shiftId}`;
 }
 
+/**
+ * Save a draft, but only while a member is signed in.
+ *
+ * SEC: sign-out clears `has_session` first, then purges drafts, then signs
+ * the member out, which unmounts an open report. Its save on close, or an
+ * autosave landing during the purge, would otherwise write the notes back
+ * after the purge for the next person at a shared station computer.
+ */
 export function saveDraft(draft: ShiftReportDraft): void {
+  if (localStorage.getItem('has_session') === null) return;
   try {
     localStorage.setItem(getDraftKey(draft.shiftId), JSON.stringify(draft));
 
