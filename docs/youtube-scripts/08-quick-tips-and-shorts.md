@@ -13983,3 +13983,87 @@ today, `limit=25`, `offset=0`, with no `apparatus_id`; nothing is written and
 no GET is left unmocked. The units, makes, member and notes are invented.
 Narration runs about 31 seconds; five lines scored 1.00 and the Open line
 0.95 ("on its page two"); the short runs 36 with the end card.]**
+
+---
+
+## SHORT 8HD: Nesting Rooms Inside Rooms
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Nesting Rooms Inside Rooms",
+Apparatus & Facilities)
+**Audience:** Facilities managers and officers who set up a station's rooms
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A station's page on a phone; **Rooms** tapped in the
+section list.]**
+
+> "A storage space inside an office is still a room of its own. Open the
+> station's page and tap Rooms."
+
+**[0:07 — SCREEN: **Rooms (4)**: Apparatus Bay, Training Room with
+Equipment Closet indented under it, and Training Room reading **1
+sub-room**.]**
+
+> "The rooms are a tree. A sub-room sits indented under the room that holds
+> it, and that room says how many it has."
+
+**[0:13 — SCREEN: The plus button on the Volunteer Office row (**Add a room
+inside this one**) tapped; **Add Room** opens.]**
+
+> "On the volunteer office, tap the plus button: Add a room inside this one."
+
+**[0:18 — SCREEN: **Located Inside** already on Volunteer Office; the name
+Quartermaster's Storage typed, **Type** set to Storage, **Save Room**
+tapped.]**
+
+> "Located Inside is already set to the volunteer office. On any room's form,
+> you can choose it yourself. Name the room, and tap Save Room."
+
+**[0:27 — SCREEN: "Room added"; Quartermaster's Storage indented under
+Volunteer Office, which now reads **1 sub-room**.]**
+
+> "The new room now sits under the volunteer office."
+
+**[0:30 — SCREEN: **Create Event**, the **Location** picker set to the new
+room; the card under it reads "Quartermaster's Storage — Volunteer Office —
+Station 1".]**
+
+> "Its event location takes the whole path as its name: Quartermaster's
+> Storage, Volunteer Office, Station 1."
+
+**[0:38 — SCREEN: Hold on the card: **Building: Station 1**, the address,
+**Floor 2**.]**
+
+> "So when you pick it for an event, nobody mixes it up with another storage
+> room."
+
+**Production:** new footage. Needs **facilities.create** or
+**facilities.edit** for the room form (`useFacilitiesAccess`) and
+**events.manage** for Create Event. The tree, the sub-room count and the
+**Add a room inside this one** button are `RoomsSection.tsx`; the button seeds
+`parent_room_id` (`openCreate(room.id)`), which a create sends only when set.
+The location name is `FacilitiesService._room_location_name`: the room, each
+containing room outward, then the facility, joined by " — " (an em dash with
+spaces), cut at 200 characters; `create_room` syncs it at once.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hd-rooms-inside-rooms`). The
+plus is an icon button: **Add a room inside this one** is its tooltip, and
+its accessible name is "Add a room inside Volunteer Office", so the short says
+"tap the plus button". The row's buttons are hidden until hover only for a
+mouse (`pointer-fine:`), so the capture runs as a touch screen, where they
+show, as on a phone. On a phone the **Located Inside** box is half the form's
+width and reads "Volunteer…". The event picker lists a room by its full path
+only when the department's locations span more than one facility: with every
+room in one facility it lists each room by its own name
+(`formatLocationLabel`'s `hasSingleFacility`), and the card under the picker
+shows the full path either way. So the filmed department has a second
+station, and the narration names the path from the card. The picker's option
+reads the path followed by " — 100 Example Street, Oakville". The location
+list is mocked with the names the service builds, not produced by it.
+Asserted: Save Room sends exactly one `POST /facilities/rooms` with
+`facility_id`, `name` "Quartermaster's Storage", `room_type` storage,
+`zone_classification` unclassified and `parent_room_id` the volunteer
+office's id, and nothing else; every room list read carries the facility and
+`limit=500`; nothing else is written and no GET is left unmocked. The
+stations, rooms and addresses are invented. Every narration line scored 1.00;
+the short runs 46 seconds with the end card.]**
