@@ -141,8 +141,23 @@ describe('AppToast', () => {
     });
 
     const message = await screen.findByText('Could not save the event');
-    expect(message).toHaveAttribute('role', 'status');
+    expect(message).toHaveAttribute('role', 'alert');
     expect(message).not.toHaveTextContent('Close');
+  });
+
+  it('announces an error as an alert and a success as a status', async () => {
+    renderToaster();
+    act(() => {
+      toast.error('Could not save the event');
+      toast.success('Saved');
+    });
+
+    const error = await screen.findByText('Could not save the event');
+    expect(error).toHaveAttribute('role', 'alert');
+    expect(error).toHaveAttribute('aria-live', 'assertive');
+    const success = await screen.findByText('Saved');
+    expect(success).toHaveAttribute('role', 'status');
+    expect(success).toHaveAttribute('aria-live', 'polite');
   });
 
   it('gives a success notice no close button', async () => {

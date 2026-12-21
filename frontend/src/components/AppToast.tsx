@@ -17,6 +17,17 @@ const rememberWhereFocusCameFrom = (from: EventTarget | null) => {
 };
 
 /**
+ * How each kind of notice is announced. This is set here rather than in the
+ * Toaster's per-type `toastOptions`, where react-hot-toast never applies it:
+ * the toaster merges `{...options, ...options[type], ...toast}`, and every
+ * toast is created carrying its own default `ariaProps` (a polite status), so
+ * that default always wins and an error configured as an alert was read out
+ * politely like any other notice.
+ */
+const ERROR_ANNOUNCEMENT: Toast['ariaProps'] = { role: 'alert', 'aria-live': 'assertive' };
+const ROUTINE_ANNOUNCEMENT: Toast['ariaProps'] = { role: 'status', 'aria-live': 'polite' };
+
+/**
  * One notice in the app's toaster. An error carries a close button because it
  * stays until it is closed (App.tsx sets its duration to Infinity).
  *
@@ -53,7 +64,7 @@ export const AppToast: React.FC<{ toast: Toast }> = ({ toast }) => {
   };
 
   return (
-    <ToastBar toast={toast}>
+    <ToastBar toast={{ ...toast, ariaProps: toast.type === 'error' ? ERROR_ANNOUNCEMENT : ROUTINE_ANNOUNCEMENT }}>
       {({ icon, message }) => (
         <>
           {icon}
