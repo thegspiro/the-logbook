@@ -22,6 +22,7 @@ import { clearCache } from '../utils/apiCache';
 import { clearInFlight } from '../utils/inFlight';
 import { releaseDevicePushSubscription, resyncDevicePushSubscription } from '../utils/devicePushSubscription';
 import { purgeLocalMemberData, releaseHeldWorkFor } from '../utils/purgeLocalMemberData';
+import { allowDraftSaves, blockDraftSaves } from '../utils/shiftReportDrafts';
 import type { PurgeOptions, PurgeResult } from '../utils/purgeLocalMemberData';
 import { clearQueuedReports } from '../services/errorReporting';
 import { invalidateRanksCache } from '../hooks/ranksCache';
@@ -478,6 +479,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         // Before the dashboard mounts and starts writing: a sign-in is the
         // account boundary, so the previous holder's offline work goes now.
         await claimDeviceForMember(normalizedUser.id);
+        allowDraftSaves();
         set({ user: normalizedUser, isAuthenticated: true });
       } else {
         await get().loadUser();
@@ -558,6 +560,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           must_change_password: resp.user.must_change_password ?? false,
         };
         await claimDeviceForMember(normalizedUser.id);
+        allowDraftSaves();
         set({ user: normalizedUser, isAuthenticated: true });
       } else {
         await get().loadUser();
@@ -604,6 +607,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const discardSkillsFor = options?.automatic ? null : (get().user?.id ?? null);
     // Disable draft autosave before waiting on either the logout request or
     // the asynchronous device purge. The form remains mounted during both.
+    blockDraftSaves();
     localStorage.removeItem('has_session');
     // The server clears the auth cookies only on a successful logout, so a
     // failure here leaves the session live behind a login screen. Retried a
@@ -713,6 +717,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Reached by a page reload and by the sign-in paths that resolve the
       // member through /auth/me; signInPending tells the two apart.
       await claimDeviceForMember(normalizedUser.id);
+      allowDraftSaves();
       set({
         user: normalizedUser,
         isAuthenticated: true,

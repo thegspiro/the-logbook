@@ -97,7 +97,6 @@ beforeEach(() => {
   // otherwise be restored into the next test's report for the same shift.
   localStorage.clear();
   // Drafts are saved only while a member is signed in.
-  localStorage.setItem('has_session', '1');
   // No department form unless a block says otherwise.
   mockGetEvaluationRoster.mockReset();
   mockGetEvaluationRoster.mockResolvedValue({ shift_id: 'sh1', requirements: [] });
@@ -1245,7 +1244,6 @@ describe('ShiftReportsTab — a trainee evaluated on a department form', () => {
 describe('ShiftReportsTab — the report draft survives a trip to an evaluation', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('has_session', '1');
     mockGetShift.mockReset();
     mockGetShift.mockResolvedValue({
       id: 'sh1',

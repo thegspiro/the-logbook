@@ -35,7 +35,7 @@
  * reports how many items were discarded so the UI can tell the member.
  */
 
-import { clearAllDrafts } from './shiftReportDrafts';
+import { blockDraftSaves, clearAllDrafts } from './shiftReportDrafts';
 import { clearAllSessionDrafts } from './sessionDrafts';
 import { clearAllQueuedChecks } from './offlineQueue';
 import { clearAllQueuedReports } from './shiftReportOfflineQueue';
@@ -104,6 +104,9 @@ export interface PurgeOptions {
  * worse than a failed cleanup.
  */
 export async function purgeLocalMemberData(options: PurgeOptions = {}): Promise<PurgeResult> {
+  // Before anything is awaited: a report still open must not write a draft
+  // back once its drafts are gone. Lifted when a member next signs in here.
+  blockDraftSaves();
   const result: PurgeResult = {
     drafts: 0,
     queuedChecks: 0,

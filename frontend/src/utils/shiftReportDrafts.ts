@@ -31,15 +31,29 @@ function getDraftKey(shiftId: string): string {
 }
 
 /**
- * Save a draft, but only while a member is signed in.
+ * SEC: set from the start of a sign-out, an expired session or another
+ * member signing in, until a member is signed in again in this tab. The
+ * purge that follows deletes every draft and then the member is signed out,
+ * which unmounts an open report; its save on close, or an autosave landing
+ * during the purge, would otherwise write the notes back for the next person
+ * at a shared station computer.
  *
- * SEC: sign-out clears `has_session` first, then purges drafts, then signs
- * the member out, which unmounts an open report. Its save on close, or an
- * autosave landing during the purge, would otherwise write the notes back
- * after the purge for the next person at a shared station computer.
+ * Kept in this tab rather than read from `has_session`, which every tab
+ * shares: a session check that fails offline in another tab clears that flag
+ * without signing this tab out, and an open report here must keep saving.
  */
+let savesBlocked = false;
+
+export function blockDraftSaves(): void {
+  savesBlocked = true;
+}
+
+export function allowDraftSaves(): void {
+  savesBlocked = false;
+}
+
 export function saveDraft(draft: ShiftReportDraft): void {
-  if (localStorage.getItem('has_session') === null) return;
+  if (savesBlocked) return;
   try {
     localStorage.setItem(getDraftKey(draft.shiftId), JSON.stringify(draft));
 

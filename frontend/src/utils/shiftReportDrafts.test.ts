@@ -1,5 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { clearAllDrafts, loadDraft, saveDraft, type ShiftReportDraft } from './shiftReportDrafts';
+import {
+  allowDraftSaves,
+  blockDraftSaves,
+  clearAllDrafts,
+  loadDraft,
+  saveDraft,
+  type ShiftReportDraft,
+} from './shiftReportDrafts';
 
 const draft = (shiftId: string): ShiftReportDraft => ({
   shiftId,
@@ -15,27 +22,46 @@ const draft = (shiftId: string): ShiftReportDraft => ({
 describe('shiftReportDrafts — sign-out', () => {
   beforeEach(() => {
     localStorage.clear();
+    allowDraftSaves();
   });
 
   it('saves a draft while a member is signed in', () => {
-    localStorage.setItem('has_session', '1');
     saveDraft(draft('sh1'));
     expect(loadDraft('sh1')?.formData.officer_narrative).toBe('Radio fault on Engine 5');
   });
 
-  // Sign-out clears the session flag, purges drafts, then signs the member
-  // out, which unmounts an open report; its save on close (or an autosave
-  // landing during the purge) wrote the notes back for the next person at a
-  // shared station computer to read.
+  // Sign-out purges drafts, then signs the member out, which unmounts an
+  // open report; its save on close (or an autosave landing during the purge)
+  // wrote the notes back for the next person at a shared station computer.
   it('writes nothing once sign-out has begun', () => {
-    localStorage.setItem('has_session', '1');
     saveDraft(draft('sh1'));
-    localStorage.removeItem('has_session');
+    blockDraftSaves();
     clearAllDrafts();
 
     saveDraft(draft('sh1'));
 
     expect(loadDraft('sh1')).toBeNull();
     expect(localStorage.getItem('shift-report-draft-index')).toBeNull();
+  });
+
+  // has_session is shared by every tab, and a session check that fails
+  // offline in another tab clears it without signing this tab out. An open
+  // report here must keep saving what the officer types.
+  it("keeps saving after another tab's session check fails offline", () => {
+    localStorage.setItem('has_session', '1');
+    localStorage.removeItem('has_session');
+
+    saveDraft(draft('sh1'));
+
+    expect(loadDraft('sh1')?.formData.officer_narrative).toBe('Radio fault on Engine 5');
+  });
+
+  it('saves again once a member signs in', () => {
+    blockDraftSaves();
+    allowDraftSaves();
+
+    saveDraft(draft('sh1'));
+
+    expect(loadDraft('sh1')).not.toBeNull();
   });
 });
