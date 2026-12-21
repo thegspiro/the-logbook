@@ -133,12 +133,22 @@ describe('ApprovalsPage', () => {
     useFinanceStore.setState({ pendingApprovals: [], error: null, isLoading: false });
   });
 
-  it('shows a finance.approve-only approver the step lists and never asks for covers', async () => {
+  it('shows a finance.approve-only approver the step lists and the covers they may override', async () => {
+    // The cover routes open to finance.approve as well, so an approvals
+    // administrator without finance.request can still override a cover.
     renderPage();
 
     expect(await screen.findByRole('link', { name: 'New supply hose' })).toBeInTheDocument();
-    expect(mockPendingCovers).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockPendingCovers).toHaveBeenCalled());
     expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  it('tells a cover line owner with only finance.request that nothing is waiting', async () => {
+    mockCheckPermission.mockImplementation((p: string) => p === 'finance.request');
+    renderPage();
+
+    expect(await screen.findByText('Nothing is waiting on you.')).toBeInTheDocument();
+    expect(mockGetPending).not.toHaveBeenCalled();
   });
 
   it('lists each pending step with a link to its request', async () => {

@@ -343,7 +343,10 @@ const ApprovalsPage: React.FC = () => {
   const canDecideManually = useAuthStore((s) => s.checkPermission('finance.approve'));
   // A cover line's owner may hold finance.request alone, so the page opens for
   // them too; the step list (finance.approve) is only fetched for approvers.
+  // The cover routes take either grant, as this page's route does, so an
+  // approvals administrator without finance.request can still override one.
   const canRequest = useAuthStore((s) => s.checkPermission('finance.request'));
+  const seesCovers = canRequest || canDecideManually;
 
   useEffect(() => {
     if (!canDecideManually) {
@@ -384,7 +387,8 @@ const ApprovalsPage: React.FC = () => {
         </div>
       )}
 
-      {canRequest && <CoverApprovalsSection />}
+      {/* With no step list, the cover section is the whole page and says so when empty. */}
+      {seesCovers && <CoverApprovalsSection showEmpty={!canDecideManually} />}
 
       {!canDecideManually ? null : pendingApprovals.length === 0 ? (
         // A failed load is reported above; "nothing waiting" would be a claim
