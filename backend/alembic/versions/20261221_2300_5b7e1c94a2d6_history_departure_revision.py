@@ -1,16 +1,18 @@
 """History: mark past-member records started when a member left
 
-``historical_members`` gains ``departure_revision_number``, nullable: the
-revision a record had when the member's departure started it. Undoing the drop
-removes the record only while it still has that revision.
+``historical_members`` gains two nullable columns. ``departure_revision_number``
+is the revision a record had when the member's departure started it: undoing the
+drop removes the record only while it still has that revision.
+``departure_closed_on`` is the end date the departure wrote to a service period:
+undoing the drop reopens only that period.
 
-Existing rows (pitfall #35): the column starts NULL on every one, which is
-right, since none of them was started by a departure.
+Existing rows (pitfall #35): both start NULL on every one, which is right, since
+no departure has started or closed any of them.
 
-Skipped where the table is missing or the column is already there, so a
+Skipped where the table is missing or a column is already there, so a
 database ``create_all`` built first upgrades cleanly (pitfall #26).
 
-Downgrade drops the column. The records stay; undoing a drop after a
+Downgrade drops both columns. The records stay; undoing a drop after a
 re-upgrade keeps those started before it.
 
 Revision ID: 5b7e1c94a2d6
@@ -30,22 +32,33 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 TABLE = "historical_members"
-COLUMN = "departure_revision_number"
+COLUMNS = {
+    "departure_revision_number": sa.Integer,
+    "departure_closed_on": sa.Date,
+}
 
 
 def _has_table() -> bool:
     return sa.inspect(op.get_bind()).has_table(TABLE)
 
 
-def _has_column() -> bool:
-    return COLUMN in {c["name"] for c in sa.inspect(op.get_bind()).get_columns(TABLE)}
+def _existing_columns() -> set[str]:
+    return {c["name"] for c in sa.inspect(op.get_bind()).get_columns(TABLE)}
 
 
 def upgrade() -> None:
-    if _has_table() and not _has_column():
-        op.add_column(TABLE, sa.Column(COLUMN, sa.Integer(), nullable=True))
+    if not _has_table():
+        return
+    existing = _existing_columns()
+    for name, column_type in COLUMNS.items():
+        if name not in existing:
+            op.add_column(TABLE, sa.Column(name, column_type(), nullable=True))
 
 
 def downgrade() -> None:
-    if _has_table() and _has_column():
-        op.drop_column(TABLE, COLUMN)
+    if not _has_table():
+        return
+    existing = _existing_columns()
+    for name in COLUMNS:
+        if name in existing:
+            op.drop_column(TABLE, name)

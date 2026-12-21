@@ -11,9 +11,9 @@ return adds a new period of service, and an undone drop puts the record back as
 it was.
 
 Every method runs inside the caller's status-change transaction and does not
-commit. The caller holds the
-member row's lock, which is what stops two status changes from each starting a
-record (pitfall #27).
+commit. The caller holds the member row's lock, which is what stops two status
+changes from each starting a record (pitfall #27). The Historian's edits do not
+take that lock, so what a decision here rests on is read with locking reads.
 """
 
 from datetime import date
@@ -40,6 +40,7 @@ from app.services.history_service import (
     title_key,
 )
 from app.services.organization_service import OrganizationService
+from app.utils.partial_dates import ends_before_it_starts
 
 HISTORY_MODULE = "history"
 
@@ -161,6 +162,7 @@ class HistoryMemberSync:
                 actor_id=actor_id,
             )
         person.departure_revision_number = person.revision_number
+        person.departure_closed_on = stints[-1][1] if stints else None
         await self.db.flush()
         return str(person.id)
 
@@ -180,9 +182,6 @@ class HistoryMemberSync:
     async def drop_undone(self, member: User, actor_id: str) -> None:
         """Take back what ``member_left`` did.
 
-        Called before the service stint is reopened, while it still holds the
-        date the drop wrote.
-
         A record the drop started is deleted, unless somebody has worked on it
         since: then it stays, showing the member as still serving.
         """
@@ -192,10 +191,12 @@ class HistoryMemberSync:
         if await self._is_untouched(person):
             await self.history.delete_person(person)
             return
-        stints = await self._stints(member)
-        if not stints:
+        dropped_on = person.departure_closed_on
+        if dropped_on is None:
+            # The Historian had already written this service down, so the drop
+            # changed nothing here.
             return
-        dropped_on = stints[-1][1]
+        person.departure_closed_on = None
         periods = [_period_values(p) for p in person.service_periods]
         for period in reversed(periods):
             # Only the end the drop wrote, to the day. A date the Historian
@@ -226,7 +227,9 @@ class HistoryMemberSync:
         )
         if person_id is None:
             return None
-        return await self.history.get_person(str(member.organization_id), person_id)
+        return await self.history.get_person(
+            str(member.organization_id), person_id, for_update=True
+        )
 
     async def _stints(self, member: User) -> list[tuple[Optional[date], date]]:
         """The member's closed stints, oldest first. The stints' own notes and
@@ -240,11 +243,14 @@ class HistoryMemberSync:
             )
             .with_for_update()
         )
-        stints = [
-            (row.start_date or member.hire_date, row.end_date)
-            for row in rows.all()
-            if row.end_date is not None
-        ]
+        stints = []
+        for row in rows.all():
+            if row.end_date is None:
+                continue
+            start = row.start_date or member.hire_date
+            if start is not None and start > row.end_date:
+                start = None
+            stints.append((start, row.end_date))
         return sorted(stints, key=lambda stint: stint[1])
 
     async def _close(
@@ -254,9 +260,20 @@ class HistoryMemberSync:
         end: date,
         actor_id: str,
     ) -> None:
+        # Undo drop may only take back an end this departure wrote.
+        person.departure_closed_on = None
         periods = [_period_values(p) for p in person.service_periods]
         current = _open_period(periods, start)
         if current is not None:
+            if ends_before_it_starts(
+                current["start_date"],
+                current["start_precision"],
+                end,
+                DatePrecision.DAY,
+            ):
+                # The Historian's start is later than the day they left. One of
+                # the two is wrong, and that is for the Historian to settle.
+                return
             current.update(
                 end_date=end,
                 end_precision=DatePrecision.DAY,
@@ -268,6 +285,7 @@ class HistoryMemberSync:
             return
         else:
             periods.append(_stint_values(start, end))
+        person.departure_closed_on = end
         await self._save(person, periods, NOTE_LEFT, actor_id)
 
     async def _save(
@@ -325,6 +343,7 @@ class HistoryMemberSync:
                 HistoryRevision.record_type == RECORD_MEMBER,
                 HistoryRevision.record_id == person.id,
             )
+            .with_for_update()
         )
         if int(entries or 0) > person.departure_revision_number:
             return False
@@ -338,5 +357,6 @@ class HistoryMemberSync:
                 ),
             )
             .limit(1)
+            .with_for_update()
         )
         return relation is None and not await self.history.is_tagged(person)

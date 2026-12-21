@@ -26,7 +26,7 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import and_, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.api.dependencies import user_has_permission
 from app.models.history import (
@@ -536,17 +536,30 @@ class HistoryService:
         )
 
     async def get_person(
-        self, organization_id: str, person_id: str
+        self, organization_id: str, person_id: str, *, for_update: bool = False
     ) -> Optional[HistoricalMember]:
-        return await self.db.scalar(
-            select(HistoricalMember)
-            .options(*self._person_options())
-            .where(
-                HistoricalMember.id == str(person_id),
-                HistoricalMember.organization_id == str(organization_id),
-            )
-            .execution_options(populate_existing=True)
+        """``for_update`` locks the record and reads it as it stands now.
+
+        The periods and titles then have to come from the same locking
+        statement: a second SELECT for them would answer from the
+        transaction's snapshot, which may predate an edit the lock waited for
+        (pitfall #27).
+        """
+        query = select(HistoricalMember).where(
+            HistoricalMember.id == str(person_id),
+            HistoricalMember.organization_id == str(organization_id),
         )
+        if for_update:
+            query = query.options(
+                joinedload(HistoricalMember.service_periods)
+                .joinedload(HistoricalMemberServicePeriod.titles)
+                .joinedload(HistoricalMemberPeriodTitle.title),
+                selectinload(HistoricalMember.user),
+            ).with_for_update()
+        else:
+            query = query.options(*self._person_options())
+        result = await self.db.execute(query.execution_options(populate_existing=True))
+        return result.unique().scalar_one_or_none()
 
     async def get_readable_person(
         self, viewer: Viewer, person_id: str
@@ -1195,7 +1208,11 @@ class HistoryService:
                 )
         person.updated_by = actor_id
         await self.db.flush()
-        reloaded = await self.get_person(person.organization_id, person.id)
+        # A locking read: a plain one would put back the revision number of the
+        # snapshot, and this edit would reuse one already taken.
+        reloaded = await self.get_person(
+            person.organization_id, person.id, for_update=True
+        )
         assert reloaded is not None
         return await self._after_edit(reloaded, edit_kind, edit_note, actor_id)
 
@@ -1245,7 +1262,12 @@ class HistoryService:
     async def is_tagged(self, person: HistoricalMember) -> bool:
         """Whether a photo, paper, event or article names this person. Tagging
         does not raise the person's own revision, and deleting the person
-        silently takes the tags with it."""
+        silently takes the tags with it.
+
+        Locking reads, because both callers delete on the answer: with the
+        person's row locked, a tag saved just before is seen and one being
+        saved now has to wait.
+        """
         for model in (
             HistoryMediaTag,
             HistoryDocumentTag,
@@ -1253,7 +1275,10 @@ class HistoryService:
             HistoryArticleMember,
         ):
             if await self.db.scalar(
-                select(model.member_id).where(model.member_id == person.id).limit(1)
+                select(model.member_id)
+                .where(model.member_id == person.id)
+                .limit(1)
+                .with_for_update()
             ):
                 return True
         return False

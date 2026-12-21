@@ -67,7 +67,10 @@ Historian position, adding each only where absent.
   `members.manage` (Reactivate, a status change, or Undo drop); the account was
   never removed. A return adds a new, ongoing service period to the linked
   record. **Undo drop** deletes the record the drop started if nobody has
-  touched or tagged it, and otherwise reopens its last period.
+  touched or tagged it, and otherwise reopens the period the drop closed
+  (`departure_closed_on`); an end the Historian had already written is left
+  alone. A departure dated before an open period's start changes nothing: the
+  Historian settles which date is right.
 - These updates are **substantial** edits, so a public record keeps its last
   cleared version until the change is cleared.
 - **Service periods**: several per person, each with partial start and end

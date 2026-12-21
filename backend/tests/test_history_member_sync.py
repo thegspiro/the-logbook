@@ -214,6 +214,39 @@ class TestLeaving:
         (person,) = await _records(db_session, org_id)
         assert _spans(person) == [(date(2014, 1, 1), this_year, False)]
 
+    async def test_leaving_before_the_period_began_writes_nothing(
+        self, db_session, dept
+    ):
+        """The Historian's start is later than the day the officer gave: a
+        period may not end before it starts, and the History editor could not
+        save one that did."""
+        org_id, officer, member = dept
+        service = HistoryService(db_session)
+        person = await service.create_from_member(org_id, member.id, officer.id)
+        started = date.today() - timedelta(days=5)
+        await service.replace_periods(
+            person,
+            [
+                {
+                    "start_date": started,
+                    "start_precision": DatePrecision.DAY,
+                    "is_ongoing": True,
+                }
+            ],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        await _change(
+            db_session,
+            officer,
+            member,
+            "retired",
+            separation_date=date.today() - timedelta(days=9),
+        )
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(started, None, True)]
+
     async def test_a_published_record_waits_for_clearance(self, db_session, dept):
         """Leaving must not change what the public reads by itself."""
         org_id, officer, member = dept
@@ -342,6 +375,55 @@ class TestUndoingADrop:
         await _undo(db_session, officer, member)
         (person,) = await _records(db_session, org_id)
         assert person.biography == "Drove the first aerial."
+        assert _spans(person) == [(HIRED, None, True)]
+
+    async def test_an_end_the_historian_wrote_first_is_kept(self, db_session, dept):
+        """The same day the drop is dated, but the drop did not write it."""
+        org_id, officer, member = dept
+        service = HistoryService(db_session)
+        person = await service.create_from_member(org_id, member.id, officer.id)
+        today = date.today()
+        await service.replace_periods(
+            person,
+            [
+                {
+                    "start_date": HIRED,
+                    "start_precision": DatePrecision.DAY,
+                    "end_date": today,
+                    "end_precision": DatePrecision.DAY,
+                }
+            ],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        await _change(db_session, officer, member, "dropped_voluntary")
+        await _undo(db_session, officer, member)
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, today, False)]
+
+    async def test_a_period_the_drop_closed_is_reopened(self, db_session, dept):
+        org_id, officer, member = dept
+        service = HistoryService(db_session)
+        person = await service.create_from_member(org_id, member.id, officer.id)
+        await service.replace_periods(
+            person,
+            [
+                {
+                    "start_date": HIRED,
+                    "start_precision": DatePrecision.DAY,
+                    "is_ongoing": True,
+                }
+            ],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        await _change(db_session, officer, member, "dropped_voluntary")
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, date.today(), False)]
+        await _undo(db_session, officer, member)
+        (person,) = await _records(db_session, org_id)
         assert _spans(person) == [(HIRED, None, True)]
 
     async def test_a_record_tagged_in_a_photo_is_kept(self, db_session, dept):

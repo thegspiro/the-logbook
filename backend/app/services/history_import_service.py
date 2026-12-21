@@ -1071,17 +1071,21 @@ class HistoryImportService:
                 HistoryRevision.record_type == RECORD_MEMBER,
                 HistoryRevision.record_id == person.id,
             )
+            .with_for_update()
         )
         if int(revisions or 0) > 1:
             return "Reviewed or changed since the import"
         relation = await self.db.scalar(
-            select(HistoricalMemberRelation.id).where(
+            select(HistoricalMemberRelation.id)
+            .where(
                 HistoricalMemberRelation.organization_id == person.organization_id,
                 or_(
                     HistoricalMemberRelation.member_id == person.id,
                     HistoricalMemberRelation.related_member_id == person.id,
                 ),
             )
+            .limit(1)
+            .with_for_update()
         )
         if relation:
             return "Linked to family"
