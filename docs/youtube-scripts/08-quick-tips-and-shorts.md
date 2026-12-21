@@ -13820,3 +13820,87 @@ as "right ins") and the Use Template line 0.95; the short runs 50 with the end
 card.]**
 
 ---
+
+## SHORT 8HA: Grouping the List
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Grouping the list",
+Inventory)
+**Audience:** Quartermasters and officers who manage inventory
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Inventory** on a phone; the **Available** cards going by
+in name order: Air Cylinder, Bandage Shears, Exam Gloves.]**
+
+> "The items list runs from A to Z, so radios, tools and medical supplies all
+> sit mixed together."
+
+**[0:07 — SCREEN: **Group by:**, above the items, changed from **No
+grouping** to **Category**. A **Breathing Air (4)** heading opens the
+Available cards; each card has a **Size** line and no **Category** line.]**
+
+> "Above the items, set Group by to Category. Each category gets a heading,
+> and a Size line takes the place of Category."
+
+**[0:15 — SCREEN: The **Breathing Air** heading tapped, then **EMS Supplies
+(5)**; both fold shut and keep their counts.]**
+
+> "Tap a heading to collapse its group. A collapsed group still shows how many
+> items it holds."
+
+**[0:20 — SCREEN: **Available (50 so far)**, the two collapsed headings, and
+**Radios (64)** open beneath them.]**
+
+> "That count is the real total. Radios says sixty-four, though the list loads
+> fifty rows at a time."
+
+**[0:28 — SCREEN: The same page on a wider screen: **Export** among the
+buttons at the top; the condition filter set to **Fair**.]**
+
+> "On a wider screen, Export is at the top. First narrow the list, here to
+> items in fair condition."
+
+**[0:35 — SCREEN: **Export** tapped; the "CSV exported" toast.]**
+
+> "Tap the Export button. The spreadsheet holds what the filters show, not the
+> whole catalog."
+
+**[0:40 — SCREEN: Hold at the top of the page, **Group by** still on
+**Category**.]**
+
+> "The groups stay on the screen. The file is one list, in the same sort
+> order."
+
+**Production:** new footage. Needs **inventory.manage** (the export endpoint
+requires it; the list itself needs **inventory.view**). The list pages at 50
+rows (`PAGE_SIZE`); the heading counts come from `get_item_group_counts`,
+which counts every matching item, split into Available and Unavailable. The
+groupable dimensions are `InventoryService.GROUPABLE`. Export sends the list's
+filters and sort but drops `group_by` (`exportCsv` in
+`InventoryItemsPage.tsx`), and `GET /inventory/items/export` does not accept
+it.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ha-group-the-list`). The
+handbook says Export gives "the current filters and grouping"; the code drops
+the grouping (the page strips `group_by` before calling the export, and the
+endpoint's docstring says "Pinning and grouping are not accepted"), so the
+short says the file is one list in the list's sort order, as the wiki does.
+**Export** is hidden on a phone (`hidden sm:inline-flex`, under 640px), so
+after the Radios line the screen changes off camera to 640×1050, the phone's
+shape at the narrowest width that shows it, as 8BJ changes screens. At that
+width the cards are laid out as a grid and each group heading is squeezed
+into one column of it, so the wider screen is filmed at the top of the page
+only. **Group by:** sits above the items, below the filters, not beside them.
+Asserted: the list requests are, in order, ungrouped, `group_by=category`,
+and `group_by=category` with `condition=fair`, each `sort_by=name`,
+`sort_order=asc`, `skip=0`, `limit=50`; the export is one
+`GET /inventory/items/export` with `condition=fair`, `sort_by=name` and
+`sort_order=asc`, and no `group_by`, `skip` or `limit`; nothing is written and
+no GET is left unmocked. The mock orders rows as `_run_items_page` does
+(availability, then the group key, then the sort), so the 64 radios run past
+the first page: the 41st is the last loaded, and **Load More (50 of 85)** sits
+below, off camera. The items, serial numbers and supply room are invented.
+Narration runs about 40 seconds: four lines scored 1.00, the Group by and
+Radios lines 0.95 ("group by two category", "Radio says") and the Export line
+0.93 (the check heard "Attack the export button"; "Tap Export" was heard the
+same way); the short runs 49 with the end card.]**

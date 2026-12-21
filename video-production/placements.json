@@ -3694,6 +3694,16 @@
       "heading": "### Saved Ballot Templates"
     }
   ],
+  "8ha-group-the-list": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Grouping the list"
+    },
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "### Catalog, variants and the items list"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

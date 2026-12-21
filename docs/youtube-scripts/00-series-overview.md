@@ -346,6 +346,7 @@ services.
 | 8gx | Putting Your Own Items First                                                           | Standalone    |
 | 8gy | Photo Use Consent                                                                      | Standalone    |
 | 8gz | Saved Ballot Templates                                                                 | Script 12     |
+| 8ha | Grouping the List                                                                      | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
