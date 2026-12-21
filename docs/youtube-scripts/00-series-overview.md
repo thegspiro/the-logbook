@@ -36,6 +36,7 @@ services.
 | 6   | The Member Experience — Your Day-to-Day Guide                           | All members, firefighters, engineers   | 22–26 min   |
 | 7   | Secretary & Administrative Officer Guide                                | Secretaries, treasurers, admin staff   | 20–25 min   |
 | 17  | The Treasurer's Guide — The Department's Money, Start to Finish         | Treasurers, spending approvers         | 26–31 min   |
+| 18  | The Historian's Guide — Keeping the Department's Story                  | Historians, clearance reviewers        | 24–29 min   |
 | 20  | The Community Outreach Manager's Guide — First Call to Thank-You        | Community outreach managers, educators | 18–22 min   |
 
 > **Scripts 5 and 16 are one guide in two parts.** They were a single 26-minute
@@ -54,6 +55,11 @@ services.
 > has its own 0:00 clock and stands alone: setup (1–4), the work that arrives during
 > the year (5–10), and reporting, QuickBooks, year end and the routine (11–14).
 > Script 7 no longer needs to stand in for the Treasurer.
+
+> **Script 18 is also a series of 14 short episodes.** Setup (1–2), people (3–6),
+> photos, papers, trucks, stations, events and the timeline (7–10), and writing,
+> publishing, the website and the routine (11–14). History is an optional module,
+> so every episode needs it switched on.
 
 > **Script 20 is a series of 13 short episodes** in the same shape: setting outreach
 > up (1–3), following one request to a full signup sheet (4–6), the work the manager
