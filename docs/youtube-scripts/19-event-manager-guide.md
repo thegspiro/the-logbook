@@ -41,7 +41,7 @@
 | 10      | Event Manager: When Plans Change                      | 1:40   |
 | 11      | Event Manager: Close It Out So Everyone Gets Credit   | 1:25   |
 | 12      | Event Manager: "But I Was There"                      | 1:05   |
-| 13      | Event Manager: Decide Where the Hours Go              | 1:30   |
+| 13      | Event Manager: Decide Where the Hours Go              | 1:40   |
 | 14      | Event Manager: Your Weekly Routine                    | 1:15   |
 
 ---
