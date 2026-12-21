@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 
 from app.core.permissions import DEFAULT_POSITIONS, OPERATIONAL_RANKS
 
@@ -122,15 +124,16 @@ class TestMigration:
         assert rows["own"].id == "theirs"
         assert json.loads(rows["own"].permissions) == ["medical_screening.view"]
 
-    def test_the_downgrade_keeps_a_held_position_and_the_departments_own(self, engine):
+    def test_the_downgrade_keeps_the_positions(self, engine):
+        """An org chart seat or event audience may name one nobody holds yet."""
         module = _migration()
         with engine.begin() as connection:
             module._seed_position(connection)
-        held = _rows(engine)["a"].id
-        with engine.begin() as connection:
-            connection.execute(
-                sa.text("INSERT INTO user_positions VALUES ('u', :pid)"), {"pid": held}
-            )
-            module._remove_unheld_position(connection)
+        before = {org: row.id for org, row in _rows(engine).items()}
 
-        assert set(_rows(engine)) == {"a", "own"}
+        with engine.begin() as connection:
+            with Operations.context(MigrationContext.configure(connection)):
+                module.downgrade()
+                module.upgrade()
+
+        assert {org: row.id for org, row in _rows(engine).items()} == before

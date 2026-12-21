@@ -164,7 +164,7 @@ Nothing blocks a restart, and nobody's access changes. Migration
 department that has none under the slug `physicals_coordinator`, holding the
 baseline member permissions and the three `medical_screening` permissions. It is
 assigned to nobody. A position the department already has under that slug is left
-alone. The downgrade removes the inserted position where nobody holds it.
+alone. The downgrade keeps the position, so nothing linked to it is lost.
 
 ### Grant overrun cover (2026-12-20)
 

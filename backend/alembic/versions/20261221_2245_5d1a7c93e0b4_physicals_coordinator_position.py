@@ -15,8 +15,10 @@ The registry alone reaches only departments onboarded later (pitfall #23). The
 wording and permissions are inlined rather than imported (pitfall #20), and
 every step is guarded, so a second run changes nothing.
 
-The downgrade removes the seeded position only where nobody holds it. The
-permissions existed before this revision, so no grant is revoked.
+The downgrade keeps the position. The previous release already knows its
+permissions, and an org chart seat or a restricted event may name it before
+anyone holds it: deleting the row would clear those links, and upgrading again
+would not bring them back. A second upgrade finds the slug and adds nothing.
 
 Revision ID: 5d1a7c93e0b4
 Revises: 58196fa56cd7
@@ -103,21 +105,11 @@ def _seed_position(bind) -> None:
         )
 
 
-def _remove_unheld_position(bind) -> None:
-    bind.execute(
-        sa.text(
-            "DELETE FROM positions WHERE is_system = :is_system AND slug = :slug "
-            "AND id NOT IN (SELECT position_id FROM user_positions)"
-        ),
-        {"is_system": True, "slug": _POSITION_SLUG},
-    )
-
-
 def upgrade() -> None:
     if _has_table("organizations") and _has_table("positions"):
         _seed_position(op.get_bind())
 
 
 def downgrade() -> None:
-    if _has_table("positions") and _has_table("user_positions"):
-        _remove_unheld_position(op.get_bind())
+    # Deliberately does nothing: see the docstring for why the position stays.
+    return None
