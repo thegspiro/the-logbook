@@ -242,6 +242,33 @@ class TestShortfallCheckAllowance:
             "Finance will review the amount."
         )
 
+    async def test_another_spelling_of_the_lines_id_shares_its_allowance(
+        self, db_session, env
+    ):
+        # MySQL matches ids case-insensitively, so an upper-cased id finds the
+        # same line; it must not find a fresh allowance with it.
+        async with _client(db_session, env["member"]) as client:
+            codes = await _checks(client, env["grant_line"], 10)
+            refused = await client.post(
+                f"/finance/grant-lines/{env['grant_line'].upper()}/shortfall-check",
+                json={"amount": "1.00"},
+            )
+        assert codes == [200] * 10
+        assert refused.status_code == 429
+
+    async def test_the_audit_names_the_lines_stored_id(self, db_session, env):
+        async with _client(db_session, env["member"]) as client:
+            await _checks(client, env["grant_line"].upper(), 1)
+        row = (
+            await db_session.execute(
+                select(AuditLog).where(
+                    AuditLog.event_type == "finance.grant_line_shortfall_checked",
+                    AuditLog.user_id == str(env["member"].id),
+                )
+            )
+        ).scalar_one()
+        assert row.event_data["grant_line_id"] == env["grant_line"]
+
     async def test_another_line_or_member_keeps_its_own_allowance(
         self, db_session, env
     ):

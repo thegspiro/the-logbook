@@ -225,6 +225,7 @@ from app.services.functional_expenses import FunctionalClassifier
 from app.services.grant_charges import (
     available_for,
     chargeable_grant_lines,
+    get_line_in_org,
     grant_accounts,
     grant_line_names,
     line_posting,
@@ -3016,6 +3017,14 @@ async def check_grant_line_shortfall(
     checks per line in any 24 hours, then 429; every check is audit-logged.
     """
     org_id = str(current_user.organization_id)
+    line = await get_line_in_org(db, org_id, line_id)
+    if line is None:
+        raise HTTPException(status_code=404, detail="Grant line not found")
+    # SEC: the stored id, never the path's spelling of it. MySQL's collation
+    # matches ids case-insensitively and ignores trailing spaces, so keying
+    # the allowance on what was typed would give every variant spelling of
+    # one line a fresh ten checks.
+    line_id = str(line.id)
     try:
         available = await available_for(db, org_id, line_id)
     except ValueError:
