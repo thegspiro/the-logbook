@@ -1577,8 +1577,10 @@ There are no settings for the timing.
   reminder goes out only between 09:00 and 20:00 there, so it usually arrives
   soon after 09:00 on the day it falls due.
 - **Reminders stop** once the form is submitted, the applicant moves off the
-  stage, or the application closes. An application on hold still counts as
-  open and is still reminded.
+  stage, or the application closes. An application a coordinator put on hold
+  still counts as open and is still reminded. One put on hold by a
+  [recruitment pause](#pausing-recruitment-2026-12-04) is not reminded until
+  recruitment re-opens.
 - **A reminder that fails to send** is tried again on the next hourly run.
   It does not count towards the three.
 - **The drawer shows how many have gone.** The **Follow-up Forms** section
@@ -1611,6 +1613,12 @@ sensitive.
   for everyone.
 - **It never undoes the submission.** It is sent after the submission is
   saved. If it fails, the submission and the stage still stand.
+- **The case managers' notice.** _(2026-12-21)_ The applicant's case
+  managers are also emailed, with the **Applicant Needs Your Attention**
+  template: one sentence saying the applicant submitted the form, and a link to
+  the applicant on **My Applicants**. A case manager who is also a coordinator
+  gets only the coordinator notice. It follows the same **Membership and store
+  administration** preference.
 
 ### Reading the answers _(2026-10-29)_
 
