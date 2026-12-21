@@ -1571,6 +1571,44 @@ jobs:
   # this gate accepts. scripts/ci_gate_verdict.py reads each job's `if:` from
   # this file to decide that, so do not add `paths` filters or any other
   # condition to a job above: its skip would fail the gate.
+  aws-cdk:
+    name: AWS CDK App
+    concurrency:
+      group: ${{ github.workflow }}-aws-cdk-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # The root install: infrastructure/aws is a workspace of the single
+      # lockfile. --ignore-scripts because nothing here needs an install
+      # script, and the frontend's would build things this job never uses.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Type-check
+        working-directory: infrastructure/aws
+        run: npm run typecheck
+
+      - name: Test
+        working-directory: infrastructure/aws
+        run: npm test
+
+      # Synthesizes the whole stack with example values, which runs every
+      # construct's own validation. No AWS credentials are used or needed.
+      - name: Synthesize
+        working-directory: infrastructure/aws
+        env:
+          CDK_DISABLE_CLI_TELEMETRY: "true"
+        run: npm run synth -- -c domainName=logbook.example.org -c imageTag=1.0.0
+
   ci-success:
     name: CI Success
     concurrency:
@@ -1595,6 +1633,7 @@ jobs:
       - frontend-e2e
       - frontend-e2e-safari
       - docs-links
+      - aws-cdk
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

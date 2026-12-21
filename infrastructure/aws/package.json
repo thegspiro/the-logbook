@@ -1,0 +1,28 @@
+{
+  "name": "@the-logbook/aws",
+  "version": "1.0.0-rc.1",
+  "private": true,
+  "description": "AWS CDK app that deploys The Logbook on ECS on EC2",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "synth": "npm run build && cdk synth --quiet",
+    "deploy": "npm run build && cdk deploy",
+    "diff": "npm run build && cdk diff"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "aws-cdk": "2.1151.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.279.0",
+    "constructs": "10.8.1"
+  }
+}
