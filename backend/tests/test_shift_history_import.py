@@ -360,6 +360,60 @@ class TestDrafts:
         assert analysis.can_commit
 
 
+class TestDepartmentZoneChange:
+    """A draft uploaded before the department's time zone was corrected.
+
+    The draft keeps the zone it was read in. Committing it would write every
+    time in the old zone, so commit refuses until it is re-read in the
+    department's current one.
+    """
+
+    @staticmethod
+    async def _move_department(db_session, world, zone: str) -> None:
+        await db_session.execute(
+            text("UPDATE organizations SET timezone = :tz WHERE id = :id"),
+            {"tz": zone, "id": world.org_id},
+        )
+        db_session.expire_all()
+
+    async def test_detail_reports_the_departments_current_zone(self, db_session, world):
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,4,,")
+        )
+        import_id = draft.id
+        await self._move_department(db_session, world, "America/Chicago")
+        draft = await service.get_draft(world.org_id, import_id)
+        detail = await service.detail(draft)
+        assert detail["import"]["timezone"] == "America/New_York"
+        assert detail["department_timezone"] == "America/Chicago"
+
+    async def test_a_draft_in_the_old_zone_is_not_committed(self, db_session, world):
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,4,,")
+        )
+        import_id = draft.id
+        await self._move_department(db_session, world, "America/Chicago")
+        with pytest.raises(ImportNotReady, match="America/Chicago"):
+            await service.commit(world.org_id, import_id, world.admin)
+        shifts = await db_session.scalar(
+            select(func.count(Shift.id)).where(Shift.organization_id == world.org_id)
+        )
+        assert shifts == 0
+
+        draft = await service.get_draft(world.org_id, import_id)
+        await service.update_settings(draft, timezone_name="America/Chicago")
+        committed = await service.commit(world.org_id, import_id, world.admin)
+        assert committed.timezone == "America/Chicago"
+        shift = await db_session.scalar(
+            select(Shift).where(Shift.organization_id == world.org_id)
+        )
+        assert shift is not None
+        # 07:00 in Chicago in March (CST, UTC-6) is 13:00 UTC.
+        start = shift.start_time
+        start = start if start.tzinfo else start.replace(tzinfo=timezone.utc)
+        assert start == datetime(2025, 3, 1, 13, 0, tzinfo=timezone.utc)
+
+
 class TestCommit:
     async def _committed(self, db_session, world, rows: List[str], **mappings):
         service, draft = await _draft(db_session, world, _csv(*rows))

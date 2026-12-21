@@ -595,6 +595,27 @@ class ShiftHistoryImportService:
     # Analysis
     # ------------------------------------------------------------------
 
+    async def _refuse_a_stale_zone(self, draft: ShiftHistoryImport) -> None:
+        """Refuse a draft read in a zone the department no longer has.
+
+        A draft keeps the zone it was uploaded in. If the department's zone
+        was corrected since, committing would write every time in the old
+        one. Re-reading the draft in the current zone (update_settings)
+        clears this. A batch from the historical import follows its parent
+        import's zone and is left to that workflow.
+        """
+        if draft.historical_import_id:
+            return
+        department = scheduling_timezone(
+            await self._organization(draft.organization_id)
+        ).key
+        if draft.timezone != department:
+            raise ImportNotReady(
+                f"This file was read in {draft.timezone}, but the department's "
+                f"time zone is now {department}. Re-read it in {department} "
+                "and check the times before committing."
+            )
+
     async def _file_timezone(
         self, organization_id: str, timezone_name: Optional[str]
     ) -> str:
@@ -877,6 +898,11 @@ class ShiftHistoryImportService:
             "unit_mappings": _as_mapping(draft.unit_mappings),
             "position_mappings": _as_mapping(draft.position_mappings),
             "existing_shift_decisions": _as_mapping(draft.existing_shift_decisions),
+            # Read from the server, not the viewer's session, so the review
+            # page can tell a draft uploaded before the zone was corrected.
+            "department_timezone": scheduling_timezone(
+                await self._organization(draft.organization_id)
+            ).key,
             "analysis": None,
         }
         if draft.status != _DRAFT:
@@ -956,6 +982,7 @@ class ShiftHistoryImportService:
         # same draft cannot both write it: the second waits, then finds it no
         # longer a draft.
         draft = await self.get_draft(organization_id, import_id, for_update=True)
+        await self._refuse_a_stale_zone(draft)
         analysis, stored_rows = await self.analyze(draft)
         if analysis.blocking_issue_count:
             raise ImportNotReady(

@@ -237,6 +237,11 @@ this import_.
   department's. If the hours look an hour or more off, the file was written in
   another zone: export it again in the department's and upload that
   _(2026-12-21; before, the zone could be changed here)_.
+- **A draft from before a time zone correction:** if the department's zone was
+  changed in Settings after the file was uploaded, the tab says so and offers
+  **Re-read in** _the new zone_. The draft can't be committed until it is
+  re-read, because every time would otherwise land in the old zone. Check the
+  times after re-reading; your review decisions are kept.
 - **Columns:** which column of your file feeds each field. Pick
   _Not in this file_ for anything the file doesn't have, then click **Save
   columns**. Re-mapping keeps any per-row edits you've made.

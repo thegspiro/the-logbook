@@ -215,6 +215,32 @@ describe('ShiftHistoryImportReviewPage', () => {
     expect(note).not.toHaveTextContent("the department's time zone.");
   });
 
+  it('offers to re-read a draft uploaded before the department changed its time zone', async () => {
+    const stale = { ...draft(), department_timezone: 'America/Chicago' };
+    mockGet.mockResolvedValue(stale);
+    mockSettings.mockResolvedValue({ ...stale, import: { ...stale.import, timezone: 'America/Chicago' } });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /Columns & time zone/ }));
+
+    expect(screen.getByText(/the department's time zone is now America\/Chicago/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Re-read in America/Chicago' }));
+    await waitFor(() => expect(mockSettings).toHaveBeenCalledWith('imp-1', { timezone: 'America/Chicago' }));
+  });
+
+  it('leaves a historical import batch in its import time zone', async () => {
+    mockGet.mockResolvedValue({
+      ...draft(),
+      department_timezone: 'America/Chicago',
+      import: { ...draft().import, historical_import_id: 'hist-1' },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: /Columns & time zone/ }));
+
+    expect(screen.queryByRole('button', { name: /Re-read in/ })).not.toBeInTheDocument();
+  });
+
   it('loads the draft named in the URL and lists what blocks it', async () => {
     renderPage();
     expect(await screen.findByText("No member matches 'Dana Former'.")).toBeInTheDocument();

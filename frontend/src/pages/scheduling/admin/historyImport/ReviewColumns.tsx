@@ -25,7 +25,14 @@ interface ReviewColumnsProps {
 }
 
 const ReviewColumns: React.FC<ReviewColumnsProps> = ({ detail, busy, onSettings }) => {
-  const departmentZone = useTimezone();
+  const sessionZone = useTimezone();
+  // The server's answer wins: the session's copy is not refreshed when the
+  // department's zone is changed in Settings.
+  const departmentZone = detail.department_timezone || sessionZone;
+  // A draft uploaded before the department's zone was corrected must be
+  // re-read before the server will commit it. A historical import batch
+  // follows its parent import's zone instead.
+  const staleZone = !detail.import.historical_import_id && detail.import.timezone !== departmentZone;
   const [mapping, setMapping] = useState<Record<string, string>>(detail.column_mapping);
 
   useEffect(() => {
@@ -56,6 +63,22 @@ const ReviewColumns: React.FC<ReviewColumnsProps> = ({ detail, busy, onSettings 
           {detail.import.timezone === departmentZone ? ", the department's time zone." : '.'} If the hours look an hour
           or more off, the file was written in another zone: export it again in the department's and upload it.
         </p>
+        {staleZone && (
+          <div className="alert-warning split-row mt-3 gap-3 rounded-lg p-3 text-sm sm:items-center">
+            <p>
+              This file was read in {zoneLabel(detail.import.timezone)}, but the department's time zone is now{' '}
+              {zoneLabel(departmentZone)}. Re-read it in that zone and check the times before committing.
+            </p>
+            <button
+              type="button"
+              className="btn-primary shrink-0"
+              disabled={busy}
+              onClick={() => onSettings({ timezone: departmentZone })}
+            >
+              Re-read in {zoneLabel(departmentZone)}
+            </button>
+          </div>
+        )}
       </div>
 
       <form
