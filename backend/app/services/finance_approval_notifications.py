@@ -54,6 +54,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.api.dependencies import user_has_permission
 from app.core.config import settings
 from app.models.finance import (
     ApprovalChain,
@@ -80,7 +81,9 @@ from app.services.email_theme import (
     facts,
 )
 from app.services.finance_approver_matching import (
+    FINANCE_APPROVE,
     ApproverDirectory,
+    ensure_positions_loaded,
     user_matches_step,
 )
 
@@ -306,7 +309,18 @@ async def _notify_cover_requested(db: AsyncSession, notice: ApprovalNotice) -> i
     if subject is None:
         return 0
     holders = await position_holders(db, notice.org_id, owner_position_id)
-    named = [u for u in holders if str(u.id) != str(requester_id or "")]
+    named = []
+    for user in holders:
+        if str(user.id) == str(requester_id or ""):
+            continue
+        # SEC (owner decision of 2026-12-21): only an owner who can open the
+        # cover queue the email links to -- its route takes finance.request
+        # or finance.approve -- is told what the request is.
+        await ensure_positions_loaded(db, user)
+        if user_has_permission(user, "finance.request") or user_has_permission(
+            user, FINANCE_APPROVE
+        ):
+            named.append(user)
     org = await db.get(Organization, notice.org_id)
     recipients = who_receive(named, EmailKind.FINANCE_DUTIES, org)
     if not recipients:
@@ -319,17 +333,17 @@ async def _notify_cover_requested(db: AsyncSession, notice: ApprovalNotice) -> i
     link = f"{settings.FRONTEND_URL.rstrip('/')}{COVER_APPROVALS_PATH}"
     title = str(subject["title"] or "")
     body = (
-        f"<p>A {noun} is more than its grant line has left and asks your "
-        "budget line to cover the difference. It waits for your decision "
-        "before it goes on for approval.</p>"
+        f"<p>A {noun} names your budget line to cover whatever its grant "
+        "line cannot pay. It waits for your decision before it goes on for "
+        "approval.</p>"
         + notice_facts(subject)
         + facts([[fact("Your budget line", html.escape(line))]])
         + action(html.escape(link), "Review and decide")
     )
     text = (
-        f"A {noun} is more than its grant line has left and asks your budget "
-        "line to cover the difference. It waits for your decision before it "
-        "goes on for approval.\n\n"
+        f"A {noun} names your budget line to cover whatever its grant line "
+        "cannot pay. It waits for your decision before it goes on for "
+        "approval.\n\n"
         f"Request: {title}\nAmount: {money_text(subject['amount'])}\n"
         + (
             f"Requested by: {subject['requester_name']}\n"

@@ -25,6 +25,7 @@ from app.services.finance_service import FinanceService
 from tests import test_finance_named_approver_notices as named_notices
 from tests import test_grant_cover_approval as cover_approval
 from tests import test_grant_overrun_cover_charging as cover_charging
+from tests.test_finance_budget_owners import _user
 from tests.test_grant_cover_approval import _approval, _chain
 from tests.test_grant_overrun_cover_charging import _draft
 
@@ -121,4 +122,20 @@ class TestTheOwnerIsToldTheirLineIsAsked:
 
         await send_approval_notices(db_session, notices)
 
+        assert mailer.to(TEMPLATE) == [people["owner"].email]
+
+    async def test_an_owner_without_finance_access_is_not_emailed(
+        self, db_session, env, people, mailer
+    ):
+        # SEC (owner decision of 2026-12-21): the email reaches the owners who
+        # can open the cover queue it links to (finance.request or
+        # finance.approve), not every holder of the position.
+        owner_pos = (await db_session.get(Budget, env["owned"])).owner_position_id
+        outsider = await _user(db_session, env["org_id"], "nofinance", [owner_pos])
+        await _chain(db_session, env, PR)
+        _, notices = await _submit(db_session, env, PurchaseRequest)
+
+        await send_approval_notices(db_session, notices)
+
+        assert outsider.email not in mailer.to(TEMPLATE)
         assert mailer.to(TEMPLATE) == [people["owner"].email]

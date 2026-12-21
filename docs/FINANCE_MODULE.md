@@ -1050,7 +1050,8 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   cover. Checked when the draft is saved and again at submit.
 - **The owner's approval.** Submitting creates the cover approval first,
   pending, and holds the chain's own steps until it is approved. It also emails
-  the active members holding the line's owner position, never the requester
+  the active members holding the line's owner position who can open the cover
+  queue (`finance.request` or `finance.approve`), never the requester
   (`finance_cover_requested`, kind `FINANCE_DUTIES`, email only, sent after the
   commit and skipped if the cover was decided by then): the request's title,
   amount and requester and the line's name, with a link to **Approvals**, never
