@@ -564,6 +564,41 @@ describe('ShiftReportsTab — a report opened from a shift link', () => {
     expect(screen.getByLabelText(/Hours on Shift/)).toHaveValue(12);
   });
 
+  // A report reopened while its shift is still loading must not save over the
+  // draft it is about to restore: the autosave and the save on close both ran
+  // before the restore, with an empty narrative and no crew edits.
+  it('keeps a saved draft when the report closes again before its shift loads', async () => {
+    localStorage.setItem(
+      'shift-report-draft-sh1',
+      JSON.stringify({
+        shiftId: 'sh1',
+        shiftLabel: '',
+        formData: { shift_id: 'sh1', officer_narrative: 'Radio fault on Engine 5' },
+        crewSelections: ['u2'],
+        traineeEvals: {},
+        crewRemarks: {},
+        memberCalls: { u2: '7' },
+        savedAt: Date.now(),
+      })
+    );
+    mockGetShift.mockReturnValueOnce(new Promise(() => undefined));
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    const { unmount } = renderWithRouter(<ShiftReportsTab />);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    });
+    unmount();
+
+    renderWithRouter(<ShiftReportsTab />);
+
+    await screen.findByLabelText('Calls for Sam Ortiz');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByLabelText('Calls for Sam Ortiz')).toHaveValue(7);
+    expect(screen.getByLabelText('Overall Shift Narrative')).toHaveValue('Radio fault on Engine 5');
+  });
+
   // Offline, the shift never loads, but what the officer types is still
   // theirs to keep; only the placeholder date and hours are left out.
   it("keeps notes typed while the shift could not load, and the shift's own date and hours", async () => {
