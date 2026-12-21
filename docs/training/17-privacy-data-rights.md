@@ -236,7 +236,7 @@ publishes them. Your department cannot choose to show them on the roster.
 You set whether your photograph may be used under **My Account → Privacy →
 Privacy Choices**. The people who publish — choosing images for a newsletter, a
 social post or a press release — see the whole department's answers on one
-roster: **Communications → Photo Use Consent**.
+roster: **Administration → Forms & Comms → Photo Use Consent**.
 
 - It shows who has agreed, who has declined and who has not answered.
 - It shows only what identifies a member on a photo call sheet: name, rank,

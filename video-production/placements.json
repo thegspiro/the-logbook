@@ -3674,6 +3674,16 @@
       "heading": "## The Items List"
     }
   ],
+  "8gy-photo-use-consent": [
+    {
+      "file": "docs/training/17-privacy-data-rights.md",
+      "heading": "### Photo Use Consent"
+    },
+    {
+      "file": "wiki/Security-Privacy.md",
+      "heading": "## Consent"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

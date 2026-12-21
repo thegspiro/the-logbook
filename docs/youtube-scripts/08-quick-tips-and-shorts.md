@@ -13661,3 +13661,81 @@ and the supply room are invented. The 25-item cap and "yours alone" are
 spoken, not shown. Narration runs about 41 seconds; four lines scored 1.00 and
 the pin line 0.95 (the voice said "pinned section" and the check heard "pin
 section"); the short runs 46 with the end card.]**
+
+## SHORT 8GY: Photo Use Consent
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Photo Use Consent", Privacy &
+Data Rights)
+**Audience:** Every member; communications officers / PIOs, historians and
+outreach managers who choose photos for publication
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **My Account** on a phone; the **Privacy** section opened.]**
+
+> "Before your photo goes in a newsletter, the department needs your answer.
+> Open My Account, then Privacy."
+
+**[0:06 — SCREEN: **Privacy Choices**; **Photo use** reads "(not answered)".
+**Yes** chosen; the "Privacy choice saved" toast, and "(not answered)" gone.]**
+
+> "Under Privacy Choices, Photo use says not answered. Choose Yes or No. It
+> saves right away."
+
+**[0:13 — SCREEN: The menu (**More**), **Administration → Forms & Comms →
+Photo Use Consent**.]**
+
+> "The communications officer sees every answer on one page. Open the menu,
+> and choose Photo Use Consent."
+
+**[0:23 — SCREEN: The **Agreed**, **Declined** and **Not answered** tiles (3,
+2, 2), then the warning "A member who has not answered has not agreed."]**
+
+> "Members are counted as agreed, declined, or not answered. Someone who has
+> not answered has not agreed, so treat them as a no."
+
+**[0:30 — SCREEN: The roster's cards: name, membership number, **Rank**,
+**Station**, **Photo use**, **Decided**; the member's own card now reads
+**Agreed**, decided today.]**
+
+> "Each card shows only the name, rank, station and membership number. No
+> phone numbers, no email."
+
+**[0:37 — SCREEN: **Include inactive members** turned on; a retired captain's
+card appears, "#061 · Retired".]**
+
+> "Inactive members are left out. Turn on Include inactive members to see
+> them too."
+
+**[0:42 — SCREEN: Back at the top: "Members set this themselves under My
+Account → Privacy → Privacy Choices; it cannot be changed on their behalf from
+here."]**
+
+> "The roster is read only. Only members can change their own answer."
+
+**Production:** new footage. The roster needs **users.view_consents**,
+**notifications.manage**, **members.manage** or **users.edit**
+(`GET /users/consents/photo-use`); the Communications Officer / PIO, Historian
+and Community Outreach Manager positions hold the first by default, and all
+three also hold **users.view**, which opens the menu's Administration section.
+The member's answer is `PUT /users/me/consents/photo_use?granted=true`,
+audited as `consent_updated`.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gy-photo-use-consent`). One
+signed-in member holds the PIO's relevant grants (**users.view**,
+**users.view_consents**, **notifications.manage**), answers for themselves and
+then opens the roster, so their own card is the Agreed answer just saved. The
+page is not under a "Communications" menu: on a phone it is **More →
+Administration → Forms & Comms → Photo Use Consent**, and its breadcrumb reads
+Administration › Forms & Comms (the handbook said "Communications → Photo Use
+Consent" and was corrected with this short). On a phone the roster is a list
+of cards, not a table. The save is asserted to be exactly one PUT
+`/api/v1/users/me/consents/photo_use` with the query `?granted=true` and no
+request body (the choice travels in the query string), the only write; the
+roster is asserted to be read with `include_inactive=false` and then, after
+the toggle, `include_inactive=true`; no GET is left unmocked. The mocked
+roster follows `ConsentService.roster`: active and probationary members unless
+inactive are included, ordered by last name, no answer as Not answered, no
+contact fields. "No phone numbers, no email" is spoken, not shown: the cards
+simply carry none. Every name and number is invented. Narration runs about 40
+seconds, every line scoring 1.00; the short runs 50 with the end card.]**
