@@ -271,6 +271,9 @@ as `bg-theme-surface` and `text-theme-text-primary` available.
 
 ## Accessibility
 
+<!-- video: 8gs-corner-messages-vertical.mp4 -->
+<!-- /video -->
+
 The application targets WCAG 2.1 Level AA:
 
 - Semantic HTML elements

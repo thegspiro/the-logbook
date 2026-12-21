@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-386 videos, 10 with a link.
+387 videos, 10 with a link.
 
 ## Generated so far
 
@@ -292,6 +292,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8gp-department-history-vertical.mp4`: Your Department's History Archive
 - [ ] `8gq-evaluations-header-vertical.mp4`: The Performance Evaluations Header
 - [ ] `8gr-event-attendance-requirements-vertical.mp4`: Require Events, Then See Who Came
+- [ ] `8gs-corner-messages-vertical.mp4`: Messages in the Corner of the Screen
 - [ ] `8gt-voter-rules-vertical.mp4`: Rules Every Voter Must Meet
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
@@ -1211,6 +1212,9 @@ YouTube link; an empty one is still to upload.
 - `8gr-event-attendance-requirements-vertical.mp4`: Require Events, Then See Who Came
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Event Attendance Requirements _(2026-12-19)_
   - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › How a member's profile is chosen
+- `8gs-corner-messages-vertical.mp4`: Messages in the Corner of the Screen
+  - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Messages in the corner of the screen _(2026-12-19)_
+  - Placed in [Development-Frontend.md](../wiki/Development-Frontend.md) › Accessibility
 - `8gt-voter-rules-vertical.mp4`: Rules Every Voter Must Meet
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Election-Wide Voter Rules
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Rules Every Voter Must Meet _(2026-10-29)_
