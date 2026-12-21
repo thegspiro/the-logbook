@@ -514,6 +514,9 @@ async function mock(page: Page) {
   await page.route('**/api/v1/admin-hours/active**', (route) => json(route, null));
   await page.route('**/api/v1/admin-hours/active-sessions**', (route) => json(route, []));
   await page.route('**/api/v1/admin-hours/compliance/**', (route) => json(route, []));
+  // The profile asks for the member's event attendance requirements (#5474);
+  // this department sets none.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.route('**/api/v1/admin-hours/pending-count**', (route) =>
     json(route, { count: [...myEntries, OTHERS_PENDING].filter((e) => e.status === 'pending').length })
   );
