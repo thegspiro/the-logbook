@@ -135,8 +135,9 @@ async def test_csv_export_preserves_two_decimal_money_strings() -> None:
     org = MagicMock()
     org.scalar_one_or_none.return_value = SimpleNamespace(timezone="UTC")
     # The reimbursement checks in the period, their voids and the reports
-    # claiming a purchase back come first.
-    db.execute.side_effect = [empty, empty, empty, org, purchases]
+    # claiming a purchase back come first, then the covered payments whose
+    # parts the row limit counts.
+    db.execute.side_effect = [empty] * 6 + [org, purchases]
 
     service = FinanceService(db)
     # Account resolution has its own database-backed tests.

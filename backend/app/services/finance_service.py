@@ -10647,8 +10647,20 @@ class FinanceService:
         reimbursement_rows = sum(
             len(cr.qb_export_entry or [])
             for cr in [*reimbursements, *reimbursement_voids]
-        ) + sum(2 * len(report.line_items) for report in reimbursed_reports.values())
-        rows = 2 * total + int(settling_count or 0) + reimbursement_rows + 1
+        ) + sum(
+            2 * len(report_line_parts(report.line_items, claims.get(report.id)))
+            for report in reimbursed_reports.values()
+        )
+        rows = (
+            2 * total
+            + 2
+            * await self._extra_split_parts(
+                pr_filters, cr_filters, void_filters, plain_check, claim_reports, claims
+            )
+            + int(settling_count or 0)
+            + reimbursement_rows
+            + 1
+        )
         if rows > max_rows:
             raise ValueError(
                 f"QuickBooks Online imports files of fewer than {max_rows + 1:,} "
@@ -11550,6 +11562,52 @@ class FinanceService:
             )
         )
         return {er.id: er for er in result.scalars()}
+
+    async def _extra_split_parts(
+        self,
+        pr_filters: list,
+        cr_filters: list,
+        void_filters: list,
+        plain_check: Any,
+        claim_reports: dict[str, ExpenseReport],
+        claims: dict[str, PurchaseRequest],
+    ) -> int:
+        """How many more journal pairs than documents (or expense lines) a
+        file carries: a covered payment posts a pair per part it was paid
+        from (``charge_parts``), and a claim on a covered purchase a pair per
+        part of each line (``ClaimSplitter``). Counted from what each will
+        post, so the import limit is checked against the file's real rows."""
+        extra = 0
+        purchases = await self.db.execute(
+            select(PurchaseRequest).where(
+                *pr_filters, PurchaseRequest.cover_portion.is_not(None)
+            )
+        )
+        for pr in purchases.scalars():
+            extra += len(charge_parts(pr, paid_amount(pr))) - 1
+        checks = await self.db.execute(
+            select(CheckRequest).where(
+                *cr_filters, plain_check, CheckRequest.cover_portion.is_not(None)
+            )
+        )
+        for cr in checks.scalars():
+            if cr.qb_export_parts:
+                extra += len(cr.qb_export_parts) - 1
+            elif not (cr.qb_export_account and cr.qb_export_offset_account):
+                extra += len(charge_parts(cr, cr.amount)) - 1
+        # A reversal posts the parts its check was first sent with.
+        voids = await self.db.execute(
+            select(CheckRequest).where(
+                *void_filters, plain_check, CheckRequest.qb_export_parts.is_not(None)
+            )
+        )
+        for cr in voids.scalars():
+            extra += len(cr.qb_export_parts or []) - 1
+        for er in claim_reports.values():
+            extra += len(report_line_parts(er.line_items, claims.get(er.id))) - len(
+                er.line_items
+            )
+        return extra
 
     async def _stamp_exported(
         self,

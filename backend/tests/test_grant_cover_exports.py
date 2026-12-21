@@ -612,3 +612,40 @@ class TestAClaimOnACoveredRequestInTheCsvExport:
             ["Gear Expense", "600.00", ""],
             ["Grant Equipment", "400.00", ""],
         ]
+
+
+async def _export_limited(db, env, max_rows):
+    stream = await FinanceService(db).generate_export(
+        env["org_id"], env["treasurer"].id, *RANGE, max_rows=max_rows
+    )
+    return list(csv.reader(io.StringIO("".join([chunk async for chunk in stream]))))
+
+
+@pytest.mark.integration
+class TestTheImportLimitCountsEachPart:
+    """A split payment is two journal pairs: the header and four rows."""
+
+    async def test_a_split_request_one_row_over_the_limit_is_refused(
+        self, db_session, env, money, accounts
+    ):
+        await _paid_request(db_session, env, money, "1000")
+
+        with pytest.raises(ValueError, match="would produce 5"):
+            await _export_limited(db_session, env, 4)
+
+    async def test_a_split_request_at_the_limit_is_sent(
+        self, db_session, env, money, accounts
+    ):
+        await _paid_request(db_session, env, money, "1000")
+
+        assert len(await _export_limited(db_session, env, 5)) == 5
+
+    @pytest.mark.parametrize("make", [_issued_check, _paid_claim])
+    async def test_a_split_check_or_claim_counts_its_parts(
+        self, db_session, env, money, accounts, make
+    ):
+        await make(db_session, env, money)
+
+        with pytest.raises(ValueError, match="would produce 5"):
+            await _export_limited(db_session, env, 4)
+        assert len(await _export_limited(db_session, env, 5)) == 5
