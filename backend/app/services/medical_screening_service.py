@@ -48,6 +48,7 @@ from app.services.screening_costs import (
     position_costs_for_storage,
     stored_position_costs,
 )
+from app.services.screening_invoice_service import frozen_by_paid_invoice
 from app.services.screening_member_view import get_member_view
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -455,6 +456,14 @@ def visit_cost(
 #: window is what bounds the work; a fiscal year planned from today never
 #: needs more, and an end date in year 9999 must not tie up the server.
 MAX_FORECAST_YEARS = 3
+
+
+#: Refusal for a change to a visit a paid clinic invoice covers.
+PAID_INVOICE_MESSAGE = (
+    "This visit is on a clinic invoice that has been paid, so its date, cost "
+    "and payer can no longer change. Ask the treasurer to mark the invoice "
+    "open first if it needs correcting."
+)
 
 
 def visit_held_on(record: ScreeningRecord, today: date) -> Optional[date]:
@@ -1146,10 +1155,17 @@ class MedicalScreeningService:
         )
 
     async def delete_record(self, record_id: str, organization_id: str) -> bool:
-        """Delete a screening record."""
+        """Delete a screening record.
+
+        Raises ``ValueError`` for a visit a paid clinic invoice covers:
+        deleting it would take its cost out of money already spent.
+        """
         record = await self.get_record(record_id, organization_id)
         if not record:
             return False
+        charge = await self._locked_charge(record)
+        if charge is not None and await frozen_by_paid_invoice(self.db, charge):
+            raise ValueError(PAID_INVOICE_MESSAGE)
         await self.db.delete(record)
         await self.db.flush()
         return True
@@ -1229,6 +1245,16 @@ class MedicalScreeningService:
         held_on = visit_held_on(
             record, await resolve_org_today(self.db, record.organization_id)
         )
+        if charge is not None and await frozen_by_paid_invoice(self.db, charge):
+            # The money is spent: the visit stays as it was paid for.
+            terms = await self._visit_terms(record) if reprice else None
+            if (
+                held_on != charge.visit_date
+                or terms is not None
+                and (charge.standard_cost, charge.billing_cadence) != terms
+            ):
+                raise ValueError(PAID_INVOICE_MESSAGE)
+            return charge
         if held_on is None:
             if charge is not None:
                 await self.db.delete(charge)
@@ -1299,6 +1325,19 @@ class MedicalScreeningService:
         changes = data.model_dump(exclude_unset=True)
         if changes.get("paid_by") is not None:
             changes["paid_by"] = ScreeningChargePayer(changes["paid_by"])
+        altered = {
+            key for key, value in changes.items() if getattr(charge, key) != value
+        }
+        if altered and await frozen_by_paid_invoice(self.db, charge):
+            raise ValueError(PAID_INVOICE_MESSAGE)
+        if (
+            charge.invoice_id is not None
+            and changes.get("paid_by") == ScreeningChargePayer.MEMBER
+        ):
+            raise ValueError(
+                "This visit is on a clinic invoice, so the department paid "
+                "for it. Take it off the invoice first if the member paid."
+            )
         if "cost_override" in changes and changes["cost_override"] != (
             charge.cost_override
         ):

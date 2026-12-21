@@ -92,6 +92,13 @@ class ScreeningChargePayer(str, enum.Enum):
     MEMBER = "member"
 
 
+class ScreeningInvoiceStatus(str, enum.Enum):
+    """Where a clinic's invoice stands: still being matched, or paid."""
+
+    OPEN = "open"
+    PAID = "paid"
+
+
 # --- Models ---
 
 
@@ -608,6 +615,14 @@ class ScreeningCharge(Base):
     override_set_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # The clinic invoice this visit is billed on. One column rather than a
+    # link table, so a visit is on one invoice at most by construction.
+    invoice_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("screening_invoices.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -627,6 +642,70 @@ class ScreeningCharge(Base):
     __table_args__ = (
         UniqueConstraint("screening_record_id", name="uq_screening_charge_record"),
         Index("idx_screening_charge_org_visit", "organization_id", "visit_date"),
+    )
+
+
+class ScreeningInvoice(Base):
+    """A clinic's bill for screening visits, and the visits it covers.
+
+    Owner decision 2026-12-18: the treasurer or the physicals coordinator
+    records the invoice and marks which visits it covers. Finance may see each
+    visit's member, date and cost, never what kind of screening it was: the
+    visits are reached through :class:`ScreeningCharge`, which carries none.
+
+    ``amount`` is what the clinic billed. It is kept apart from the sum of
+    the matched visits so that a disagreement between the two shows rather
+    than being overwritten. A paid invoice's visits are frozen: their cost,
+    payer and date no longer change.
+    """
+
+    __tablename__ = "screening_invoices"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    vendor_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    invoice_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    invoice_date: Mapped[date] = mapped_column(Date, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    status: Mapped[ScreeningInvoiceStatus] = mapped_column(
+        Enum(
+            ScreeningInvoiceStatus,
+            name="screening_invoice_status_enum",
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        default=ScreeningInvoiceStatus.OPEN,
+        server_default=ScreeningInvoiceStatus.OPEN.value,
+    )
+    paid_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        # The same clinic's invoice number entered twice is the same bill.
+        # MySQL lets NULLs repeat, so invoices without a number are not held
+        # to it.
+        UniqueConstraint(
+            "organization_id",
+            "vendor_name",
+            "invoice_number",
+            name="uq_screening_invoice_number",
+        ),
+        Index("idx_screening_invoice_org_date", "organization_id", "invoice_date"),
     )
 
 

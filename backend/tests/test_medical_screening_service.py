@@ -611,6 +611,14 @@ class TestCRUD:
             user_id=str(uuid4()),
         )
 
+        # A new booking has no charge yet. The bare AsyncMock would answer the
+        # charge lookup with a coroutine, which is no charge at all; the
+        # charge's own handling has integration coverage
+        # (test_screening_charges.py).
+        no_rows = MagicMock()
+        no_rows.scalar_one_or_none.return_value = None
+        mock_db.execute.return_value = no_rows
+
         # The in-org check on the subject needs a real query; it has its own
         # integration coverage (MS-3).
         with patch("app.services.medical_screening_service.assert_in_org", AsyncMock()):

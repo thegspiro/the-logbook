@@ -164,6 +164,12 @@ from app.schemas.finance import (
     ScreeningCostForecastResponse,
     ScreeningCostSettingsResponse,
     ScreeningCostSettingsUpdate,
+    ScreeningInvoiceChargesUpdate,
+    ScreeningInvoiceCreate,
+    ScreeningInvoiceDetailResponse,
+    ScreeningInvoiceResponse,
+    ScreeningInvoiceUpdate,
+    ScreeningVisitChargeResponse,
     ShareLineReceiptRequest,
     ShortfallCheckRequest,
     ShortfallCheckResponse,
@@ -249,6 +255,7 @@ from app.services.screening_cost_forecast import (
     screening_cost_forecast,
     set_chosen_category,
 )
+from app.services.screening_invoice_service import ScreeningInvoiceService
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
 from app.utils.csv_export import SafeCsvWriter
@@ -3532,6 +3539,257 @@ async def screening_cost_report(
             extension=".csv",
         ),
     )
+
+
+# --- Screening invoices ---
+#
+# Owner decision 2026-12-18: the treasurer or the physicals coordinator records
+# a clinic's invoice and marks the visits it covers, so each route takes either
+# permission. Finance sees a visit's member, date and cost only: see
+# app/services/screening_invoice_service.py.
+
+
+async def _audit_invoice(
+    db: AsyncSession,
+    current_user: User,
+    event: str,
+    event_data: dict[str, Any],
+    severity: str = "info",
+) -> None:
+    await log_audit_event(
+        db=db,
+        event_type=f"finance.screening_invoice_{event}",
+        event_category="finance",
+        severity=severity,
+        event_data=event_data,
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+
+def _invoice_error(e: Exception) -> HTTPException:
+    if isinstance(e, HTTPException):
+        return e
+    if isinstance(e, LookupError):
+        return HTTPException(status_code=404, detail="Invoice not found")
+    if isinstance(e, ValueError):
+        return HTTPException(status_code=400, detail=safe_error_detail(e))
+    return HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
+@router.get("/screening-visits", response_model=list[ScreeningVisitChargeResponse])
+async def list_screening_visits(
+    unbilled: bool = Query(False),
+    start: Optional[date] = Query(None),
+    end: Optional[date] = Query(None),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.manage", "medical_screening.manage")
+    ),
+):
+    """Screening visits held, newest first: member, date and cost only.
+
+    **Requires permission: finance.manage or medical_screening.manage**
+
+    ``unbilled=true`` lists the visits a clinic invoice could still cover:
+    on no invoice, and paid by the department. At most 1,000 rows; narrow
+    with ``start`` and ``end`` (visit dates, inclusive). The read is audited,
+    since it names who had a screening and when.
+    """
+    org_id = str(current_user.organization_id)
+    try:
+        rows = await ScreeningInvoiceService(db).list_visits(
+            org_id, unbilled_only=unbilled, start=start, end=end
+        )
+        await _audit_invoice(
+            db,
+            current_user,
+            "visits_viewed",
+            {"unbilled": unbilled, "count": len(rows)},
+        )
+        await db.commit()
+        return rows
+    except Exception as e:
+        raise _invoice_error(e)
+
+
+@router.get("/screening-invoices", response_model=list[ScreeningInvoiceResponse])
+async def list_screening_invoices(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.manage", "medical_screening.manage")
+    ),
+):
+    """Clinic invoices for screening visits, open ones first.
+
+    **Requires permission: finance.manage or medical_screening.manage**
+
+    Each carries the billed amount beside the total of the visits marked as
+    covered, and the difference between them.
+    """
+    try:
+        return await ScreeningInvoiceService(db).list_invoices(
+            str(current_user.organization_id)
+        )
+    except Exception as e:
+        raise _invoice_error(e)
+
+
+@router.post(
+    "/screening-invoices",
+    response_model=ScreeningInvoiceDetailResponse,
+    status_code=201,
+)
+async def create_screening_invoice(
+    data: ScreeningInvoiceCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.manage", "medical_screening.manage")
+    ),
+):
+    """Record a clinic's invoice. It starts open, covering no visits.
+
+    **Requires permission: finance.manage or medical_screening.manage**
+
+    The same clinic's invoice number twice is refused with 400.
+    """
+    try:
+        invoice = await ScreeningInvoiceService(db).create_invoice(
+            str(current_user.organization_id), data, str(current_user.id)
+        )
+        await _audit_invoice(db, current_user, "created", {"invoice_id": invoice["id"]})
+        await db.commit()
+        return invoice
+    except Exception as e:
+        raise _invoice_error(e)
+
+
+@router.get(
+    "/screening-invoices/{invoice_id}",
+    response_model=ScreeningInvoiceDetailResponse,
+)
+async def get_screening_invoice(
+    invoice_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.manage", "medical_screening.manage")
+    ),
+):
+    """One invoice and the visits it covers: member, date and cost.
+
+    **Requires permission: finance.manage or medical_screening.manage**
+
+    Audited, since the visits name who had a screening and when.
+    """
+    try:
+        invoice = await ScreeningInvoiceService(db).get_invoice(
+            invoice_id, str(current_user.organization_id)
+        )
+        if invoice is None:
+            raise LookupError("Invoice not found")
+        await _audit_invoice(db, current_user, "viewed", {"invoice_id": invoice_id})
+        await db.commit()
+        return invoice
+    except Exception as e:
+        raise _invoice_error(e)
+
+
+@router.patch(
+    "/screening-invoices/{invoice_id}",
+    response_model=ScreeningInvoiceDetailResponse,
+)
+async def update_screening_invoice(
+    invoice_id: str,
+    data: ScreeningInvoiceUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.manage", "medical_screening.manage")
+    ),
+):
+    """Change an invoice, or mark it paid (with the day) or open again.
+
+    **Requires permission: finance.manage or medical_screening.manage**
+
+    Once paid, the visits it covers are frozen: the screening side can no
+    longer change their date, cost or payer, or delete them.
+    """
+    try:
+        invoice = await ScreeningInvoiceService(db).update_invoice(
+            invoice_id, str(current_user.organization_id), data
+        )
+        await _audit_invoice(
+            db,
+            current_user,
+            "updated",
+            {
+                "invoice_id": invoice_id,
+                "fields": sorted(data.model_dump(exclude_unset=True)),
+            },
+        )
+        await db.commit()
+        return invoice
+    except Exception as e:
+        raise _invoice_error(e)
+
+
+@router.put(
+    "/screening-invoices/{invoice_id}/visits",
+    response_model=ScreeningInvoiceDetailResponse,
+)
+async def set_screening_invoice_visits(
+    invoice_id: str,
+    data: ScreeningInvoiceChargesUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.manage", "medical_screening.manage")
+    ),
+):
+    """Set exactly which visits an open invoice covers.
+
+    **Requires permission: finance.manage or medical_screening.manage**
+
+    Each visit must be paid by the department and on no other invoice.
+    """
+    try:
+        invoice = await ScreeningInvoiceService(db).set_charges(
+            invoice_id, str(current_user.organization_id), data.charge_ids
+        )
+        await _audit_invoice(
+            db,
+            current_user,
+            "visits_set",
+            {"invoice_id": invoice_id, "visit_count": invoice["visit_count"]},
+        )
+        await db.commit()
+        return invoice
+    except Exception as e:
+        raise _invoice_error(e)
+
+
+@router.delete("/screening-invoices/{invoice_id}", status_code=204)
+async def delete_screening_invoice(
+    invoice_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.manage", "medical_screening.manage")
+    ),
+):
+    """Delete an open invoice; the visits it covered become unbilled again.
+
+    **Requires permission: finance.manage or medical_screening.manage**
+
+    A paid invoice is refused with 400.
+    """
+    try:
+        await ScreeningInvoiceService(db).delete_invoice(
+            invoice_id, str(current_user.organization_id)
+        )
+        await _audit_invoice(
+            db, current_user, "deleted", {"invoice_id": invoice_id}, "warning"
+        )
+        await db.commit()
+    except Exception as e:
+        raise _invoice_error(e)
 
 
 @router.get("/approvals/unrouted", response_model=list[UnroutedApprovalResponse])

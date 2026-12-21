@@ -1,0 +1,515 @@
+"""Clinic invoices for screening visits (owner decision 2026-12-18).
+
+The treasurer or the physicals coordinator records a clinic's invoice and
+marks which visits it covers. Finance sees each visit's member, date and
+cost, and nothing about the screening itself. Once an invoice is paid, the
+visits it covers are settled and the screening side cannot change them.
+"""
+
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+from types import SimpleNamespace
+
+import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from app.api.dependencies import PermissionChecker
+from app.api.v1.endpoints import finance as finance_ep
+from app.models.medical_screening import (
+    ScreeningCharge,
+    ScreeningChargePayer,
+    ScreeningInvoice,
+)
+from app.schemas.finance import (
+    ScreeningInvoiceChargesUpdate,
+    ScreeningInvoiceCreate,
+    ScreeningInvoiceUpdate,
+)
+from app.schemas.medical_screening import (
+    ScreeningChargeUpdate,
+    ScreeningRecordCreate,
+    ScreeningRecordUpdate,
+)
+from app.services.medical_screening_service import MedicalScreeningService
+from app.services.screening_invoice_service import ScreeningInvoiceService
+from tests.test_screening_cost_forecast import _member, _org, _requirement
+
+
+def _uid() -> str:
+    return str(uuid.uuid4())
+
+
+def _today() -> date:
+    # The test departments keep UTC; read as each test runs (pitfall #40).
+    return datetime.now(timezone.utc).date()
+
+
+def _invoice(**fields) -> ScreeningInvoiceCreate:
+    values = {
+        "vendor_name": "Valley Occupational Health",
+        "invoice_number": "INV-100",
+        "invoice_date": date(2026, 12, 1),
+        "amount": Decimal("300.00"),
+        **fields,
+    }
+    return ScreeningInvoiceCreate(**values)
+
+
+@pytest.mark.unit
+class TestTheInvoiceForm:
+    def test_names_and_numbers_are_trimmed(self):
+        invoice = _invoice(vendor_name="  Clinic ", invoice_number="  ")
+        assert (invoice.vendor_name, invoice.invoice_number) == ("Clinic", None)
+
+    def test_a_blank_clinic_is_refused(self):
+        with pytest.raises(ValidationError):
+            _invoice(vendor_name="   ")
+
+    @pytest.mark.parametrize("amount", ["-1", "1.234", "123456789"])
+    def test_an_impossible_amount_is_refused(self, amount):
+        with pytest.raises(ValidationError):
+            _invoice(amount=Decimal(amount))
+
+    def test_a_visit_listed_twice_counts_once(self):
+        ids = ScreeningInvoiceChargesUpdate(charge_ids=["a", "b", "a"]).charge_ids
+        assert ids == ["a", "b"]
+
+    def test_only_open_or_paid(self):
+        with pytest.raises(ValidationError):
+            ScreeningInvoiceUpdate(status="void")
+
+
+async def _visit(db, org, *, member=None, first="Jordan", cost=None, days_ago=3):
+    """A held visit and its charge, priced at the requirement's 150.00."""
+    member = member or await _member(db, org)
+    requirement = await _requirement(db, org)
+    record = await MedicalScreeningService(db).create_record(
+        org,
+        ScreeningRecordCreate(
+            user_id=member,
+            requirement_id=requirement.id,
+            screening_type="physical_exam",
+            status="passed",
+            completed_date=_today() - timedelta(days=days_ago),
+        ),
+    )
+    charge = (
+        await db.execute(
+            select(ScreeningCharge).where(
+                ScreeningCharge.screening_record_id == record.id
+            )
+        )
+    ).scalar_one()
+    if cost is not None:
+        charge.cost_override = cost
+        await db.flush()
+    return record, charge
+
+
+async def _open_invoice(db, org, **fields):
+    return await ScreeningInvoiceService(db).create_invoice(
+        org, _invoice(**fields), await _member(db, org)
+    )
+
+
+@pytest.mark.integration
+class TestTheVisitList:
+    async def test_a_visit_shows_who_when_and_what_it_cost_only(self, db_session):
+        org = await _org(db_session)
+        _, charge = await _visit(db_session, org)
+
+        [row] = await ScreeningInvoiceService(db_session).list_visits(org)
+
+        assert row == {
+            "id": charge.id,
+            "member_id": row["member_id"],
+            "member_name": "Jordan Avery",
+            "visit_date": _today() - timedelta(days=3),
+            "cost": Decimal("150.00"),
+            "paid_by": "department",
+            "invoice_id": None,
+        }
+
+    async def test_unbilled_leaves_out_invoiced_and_member_paid_visits(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        _, open_visit = await _visit(db_session, org)
+        _, invoiced = await _visit(db_session, org)
+        _, member_paid = await _visit(db_session, org)
+        member_paid.paid_by = ScreeningChargePayer.MEMBER
+        invoice = await _open_invoice(db_session, org)
+        service = ScreeningInvoiceService(db_session)
+        await service.set_charges(invoice["id"], org, [invoiced.id])
+
+        rows = await service.list_visits(org, unbilled_only=True)
+
+        assert [r["id"] for r in rows] == [open_visit.id]
+
+    async def test_another_departments_visits_are_not_listed(self, db_session):
+        org, other = await _org(db_session), await _org(db_session)
+        await _visit(db_session, other)
+
+        assert await ScreeningInvoiceService(db_session).list_visits(org) == []
+
+
+@pytest.mark.integration
+class TestMatchingVisits:
+    async def test_the_invoice_compares_its_amount_with_the_visits(self, db_session):
+        org = await _org(db_session)
+        _, first = await _visit(db_session, org)
+        _, second = await _visit(db_session, org, cost=Decimal("125.00"))
+        invoice = await _open_invoice(db_session, org)
+
+        matched = await ScreeningInvoiceService(db_session).set_charges(
+            invoice["id"], org, [first.id, second.id]
+        )
+
+        assert (
+            matched["visit_count"],
+            matched["matched_total"],
+            matched["difference"],
+        ) == (2, Decimal("275.00"), Decimal("25.00"))
+        assert sorted(v["id"] for v in matched["visits"]) == sorted(
+            [first.id, second.id]
+        )
+
+    async def test_the_set_given_replaces_the_last_one(self, db_session):
+        org = await _org(db_session)
+        _, first = await _visit(db_session, org)
+        _, second = await _visit(db_session, org)
+        invoice = await _open_invoice(db_session, org)
+        service = ScreeningInvoiceService(db_session)
+        await service.set_charges(invoice["id"], org, [first.id])
+
+        matched = await service.set_charges(invoice["id"], org, [second.id])
+
+        assert [v["id"] for v in matched["visits"]] == [second.id]
+        await db_session.refresh(first)
+        assert first.invoice_id is None
+
+    async def test_a_visit_on_another_invoice_is_refused(self, db_session):
+        org = await _org(db_session)
+        _, visit = await _visit(db_session, org)
+        first = await _open_invoice(db_session, org)
+        second = await _open_invoice(db_session, org, invoice_number="INV-101")
+        service = ScreeningInvoiceService(db_session)
+        await service.set_charges(first["id"], org, [visit.id])
+
+        with pytest.raises(ValueError, match="another invoice"):
+            await service.set_charges(second["id"], org, [visit.id])
+
+    async def test_a_visit_the_member_paid_for_is_refused(self, db_session):
+        org = await _org(db_session)
+        _, visit = await _visit(db_session, org)
+        visit.paid_by = ScreeningChargePayer.MEMBER
+        invoice = await _open_invoice(db_session, org)
+
+        with pytest.raises(ValueError, match="reimbursed"):
+            await ScreeningInvoiceService(db_session).set_charges(
+                invoice["id"], org, [visit.id]
+            )
+
+    async def test_another_departments_visit_is_refused(self, db_session):
+        org, other = await _org(db_session), await _org(db_session)
+        _, theirs = await _visit(db_session, other)
+        invoice = await _open_invoice(db_session, org)
+
+        with pytest.raises(ValueError, match="no longer exists"):
+            await ScreeningInvoiceService(db_session).set_charges(
+                invoice["id"], org, [theirs.id]
+            )
+        await db_session.refresh(theirs)
+        assert theirs.invoice_id is None
+
+    async def test_another_departments_invoice_is_not_found(self, db_session):
+        org, other = await _org(db_session), await _org(db_session)
+        invoice = await _open_invoice(db_session, other)
+
+        with pytest.raises(LookupError):
+            await ScreeningInvoiceService(db_session).set_charges(
+                invoice["id"], org, []
+            )
+        assert (
+            await ScreeningInvoiceService(db_session).get_invoice(invoice["id"], org)
+            is None
+        )
+
+
+@pytest.mark.integration
+class TestRecordingInvoices:
+    async def test_the_same_clinic_number_twice_is_refused(self, db_session):
+        org = await _org(db_session)
+        await _open_invoice(db_session, org)
+
+        with pytest.raises(ValueError, match="already recorded"):
+            await _open_invoice(db_session, org)
+
+    async def test_another_clinic_may_use_the_same_number(self, db_session):
+        org = await _org(db_session)
+        await _open_invoice(db_session, org)
+
+        second = await _open_invoice(db_session, org, vendor_name="Other Clinic")
+
+        assert second["invoice_number"] == "INV-100"
+
+    async def test_invoices_without_numbers_do_not_collide(self, db_session):
+        org = await _org(db_session)
+        await _open_invoice(db_session, org, invoice_number=None)
+
+        second = await _open_invoice(db_session, org, invoice_number=None)
+
+        assert second["invoice_number"] is None
+
+    async def test_renumbering_onto_an_existing_invoice_is_refused(self, db_session):
+        org = await _org(db_session)
+        await _open_invoice(db_session, org)
+        second = await _open_invoice(db_session, org, invoice_number="INV-101")
+
+        with pytest.raises(ValueError, match="already recorded"):
+            await ScreeningInvoiceService(db_session).update_invoice(
+                second["id"], org, ScreeningInvoiceUpdate(invoice_number="INV-100")
+            )
+
+    async def test_open_invoices_list_first(self, db_session):
+        org = await _org(db_session)
+        paid = await _open_invoice(db_session, org, invoice_date=date(2026, 12, 9))
+        service = ScreeningInvoiceService(db_session)
+        await service.update_invoice(
+            paid["id"],
+            org,
+            ScreeningInvoiceUpdate(status="paid", paid_on=date(2026, 12, 10)),
+        )
+        older = await _open_invoice(
+            db_session, org, invoice_number="INV-99", invoice_date=date(2026, 11, 1)
+        )
+
+        rows = await service.list_invoices(org)
+
+        assert [r["id"] for r in rows] == [older["id"], paid["id"]]
+
+
+@pytest.mark.integration
+class TestPaying:
+    async def test_paid_needs_the_day_it_was_paid(self, db_session):
+        org = await _org(db_session)
+        invoice = await _open_invoice(db_session, org)
+
+        with pytest.raises(ValueError, match="day the invoice was paid"):
+            await ScreeningInvoiceService(db_session).update_invoice(
+                invoice["id"], org, ScreeningInvoiceUpdate(status="paid")
+            )
+
+    async def test_opening_again_clears_the_day(self, db_session):
+        org = await _org(db_session)
+        invoice = await _open_invoice(db_session, org)
+        service = ScreeningInvoiceService(db_session)
+        await service.update_invoice(
+            invoice["id"],
+            org,
+            ScreeningInvoiceUpdate(status="paid", paid_on=date(2026, 12, 15)),
+        )
+
+        reopened = await service.update_invoice(
+            invoice["id"], org, ScreeningInvoiceUpdate(status="open")
+        )
+
+        assert (reopened["status"], reopened["paid_on"]) == ("open", None)
+
+    async def test_a_paid_invoices_visits_cannot_be_rematched(self, db_session):
+        org = await _org(db_session)
+        _, visit = await _visit(db_session, org)
+        invoice = await _paid_invoice(db_session, org, [visit])
+
+        with pytest.raises(ValueError, match="is paid"):
+            await ScreeningInvoiceService(db_session).set_charges(
+                invoice["id"], org, []
+            )
+
+    async def test_a_paid_invoice_cannot_be_deleted(self, db_session):
+        org = await _org(db_session)
+        invoice = await _paid_invoice(db_session, org, [])
+
+        with pytest.raises(ValueError, match="cannot be deleted"):
+            await ScreeningInvoiceService(db_session).delete_invoice(invoice["id"], org)
+
+    async def test_deleting_an_open_invoice_unbills_its_visits(self, db_session):
+        org = await _org(db_session)
+        _, visit = await _visit(db_session, org)
+        invoice = await _open_invoice(db_session, org)
+        service = ScreeningInvoiceService(db_session)
+        await service.set_charges(invoice["id"], org, [visit.id])
+
+        await service.delete_invoice(invoice["id"], org)
+
+        await db_session.refresh(visit)
+        assert visit.invoice_id is None
+        assert await db_session.get(ScreeningInvoice, invoice["id"]) is None
+
+
+async def _paid_invoice(db, org, visits):
+    invoice = await _open_invoice(db, org, invoice_number=f"P-{_uid()[:8]}")
+    service = ScreeningInvoiceService(db)
+    await service.set_charges(invoice["id"], org, [v.id for v in visits])
+    return await service.update_invoice(
+        invoice["id"],
+        org,
+        ScreeningInvoiceUpdate(status="paid", paid_on=_today()),
+    )
+
+
+@pytest.mark.integration
+class TestAPaidVisitIsSettled:
+    async def test_its_cost_cannot_change(self, db_session):
+        org = await _org(db_session)
+        record, visit = await _visit(db_session, org)
+        await _paid_invoice(db_session, org, [visit])
+
+        with pytest.raises(ValueError, match="paid"):
+            await MedicalScreeningService(db_session).update_charge(
+                record.id,
+                org,
+                ScreeningChargeUpdate(cost_override=Decimal("99.00")),
+                await _member(db_session, org),
+            )
+
+    async def test_saving_it_unchanged_is_allowed(self, db_session):
+        org = await _org(db_session)
+        record, visit = await _visit(db_session, org)
+        await _paid_invoice(db_session, org, [visit])
+
+        charge = await MedicalScreeningService(db_session).update_charge(
+            record.id,
+            org,
+            ScreeningChargeUpdate(paid_by="department"),
+            await _member(db_session, org),
+        )
+
+        assert charge.cost == Decimal("150.00")
+
+    async def test_its_date_cannot_move(self, db_session):
+        org = await _org(db_session)
+        record, visit = await _visit(db_session, org)
+        await _paid_invoice(db_session, org, [visit])
+
+        with pytest.raises(ValueError, match="paid"):
+            await MedicalScreeningService(db_session).update_record(
+                record.id,
+                org,
+                ScreeningRecordUpdate(completed_date=_today() - timedelta(days=1)),
+            )
+
+    async def test_its_record_cannot_be_deleted(self, db_session):
+        org = await _org(db_session)
+        record, visit = await _visit(db_session, org)
+        await _paid_invoice(db_session, org, [visit])
+
+        with pytest.raises(ValueError, match="paid"):
+            await MedicalScreeningService(db_session).delete_record(record.id, org)
+
+    async def test_an_open_invoices_visit_can_still_be_corrected(self, db_session):
+        org = await _org(db_session)
+        record, visit = await _visit(db_session, org)
+        invoice = await _open_invoice(db_session, org)
+        await ScreeningInvoiceService(db_session).set_charges(
+            invoice["id"], org, [visit.id]
+        )
+
+        charge = await MedicalScreeningService(db_session).update_charge(
+            record.id,
+            org,
+            ScreeningChargeUpdate(cost_override=Decimal("99.00")),
+            await _member(db_session, org),
+        )
+
+        assert charge.cost == Decimal("99.00")
+
+    async def test_an_invoiced_visit_cannot_become_member_paid(self, db_session):
+        org = await _org(db_session)
+        record, visit = await _visit(db_session, org)
+        invoice = await _open_invoice(db_session, org)
+        await ScreeningInvoiceService(db_session).set_charges(
+            invoice["id"], org, [visit.id]
+        )
+
+        with pytest.raises(ValueError, match="Take it off the invoice"):
+            await MedicalScreeningService(db_session).update_charge(
+                record.id,
+                org,
+                ScreeningChargeUpdate(paid_by="member"),
+                await _member(db_session, org),
+            )
+
+
+def _caller(org):
+    return SimpleNamespace(id=_uid(), organization_id=org, username="treasurer")
+
+
+@pytest.mark.integration
+class TestTheEndpoints:
+    async def test_listing_visits_is_audited(self, db_session, monkeypatch):
+        org = await _org(db_session)
+        await _visit(db_session, org)
+        logged = []
+
+        async def _log(**kwargs):
+            logged.append((kwargs["event_type"], kwargs["event_data"]))
+
+        monkeypatch.setattr(finance_ep, "log_audit_event", _log)
+
+        rows = await finance_ep.list_screening_visits(
+            unbilled=True,
+            start=None,
+            end=None,
+            db=db_session,
+            current_user=_caller(org),
+        )
+
+        assert len(rows) == 1
+        assert logged == [
+            (
+                "finance.screening_invoice_visits_viewed",
+                {"unbilled": True, "count": 1},
+            )
+        ]
+
+    async def test_another_departments_invoice_is_a_404(self, db_session):
+        org, other = await _org(db_session), await _org(db_session)
+        invoice = await _open_invoice(db_session, other)
+
+        with pytest.raises(HTTPException) as caught:
+            await finance_ep.get_screening_invoice(
+                invoice["id"], db=db_session, current_user=_caller(org)
+            )
+
+        assert caught.value.status_code == 404
+
+    async def test_a_refusal_is_a_400(self, db_session):
+        org = await _org(db_session)
+        await _open_invoice(db_session, org)
+
+        with pytest.raises(HTTPException) as caught:
+            await finance_ep.create_screening_invoice(
+                _invoice(), db=db_session, current_user=_caller(org)
+            )
+
+        assert caught.value.status_code == 400
+        assert "already recorded" in caught.value.detail
+
+    def test_the_routes_take_either_permission(self):
+        gated = [
+            route
+            for route in finance_ep.router.routes
+            if "screening-invoices" in route.path or "screening-visits" in route.path
+        ]
+        assert len(gated) == 7
+        for route in gated:
+            [permissions] = [
+                d.call.required_permissions
+                for d in route.dependant.dependencies
+                if isinstance(d.call, PermissionChecker)
+            ]
+            assert sorted(permissions) == ["finance.manage", "medical_screening.manage"]

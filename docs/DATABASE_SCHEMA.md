@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**470 tables · 7117 columns · 1556 foreign keys**
+**471 tables · 7130 columns · 1559 foreign keys**
 
 ---
 
@@ -591,8 +591,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`medical_clearance_digest_sends`](#medical_clearance_digest_sends) | `MedicalClearanceDigestSend` | 5 | One daily clearance digest sent to one recipient (owner decision 2026-12-14). |
 | [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
-| [`screening_charges`](#screening_charges) | `ScreeningCharge` | 12 | What one screening visit cost, recorded once the visit has taken place. |
+| [`screening_charges`](#screening_charges) | `ScreeningCharge` | 13 | What one screening visit cost, recorded once the visit has taken place. |
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
+| [`screening_invoices`](#screening_invoices) | `ScreeningInvoice` | 12 | A clinic's bill for screening visits, and the visits it covers. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
 | [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 17 | Organization-level definition of a required screening. |
@@ -9866,12 +9867,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `paid_by` | ENUM(`department`, `member`) | no |  | `department` |  |
 | `override_set_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `override_set_at` | DATETIME | yes |  |  |  |
+| `invoice_id` | VARCHAR(36) | yes | FK, IDX |  | → `screening_invoices.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
 **Indexes**
 
 - `idx_screening_charge_org_visit` (`organization_id`, `visit_date`)
+- `ix_screening_charges_invoice_id` (`invoice_id`)
 
 **Constraints**
 
@@ -9909,6 +9912,35 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Constraints**
 
 - UNIQUE `uq_screening_info_pages_organization_id` (`organization_id`)
+
+### `screening_invoices`
+
+**ScreeningInvoice** · `app/models/medical_screening.py`
+
+> A clinic's bill for screening visits, and the visits it covers. Owner decision 2026-12-18: the treasurer or the physicals coordinator records the invoice and marks which visits it covers. Finance may see each visit's member, date and cost, never what kind of screening it was: the visits are reached through :class:`ScreeningCharge`, which carries none. ``amount`` is what the clinic billed. It is kept apart from the sum of the matched visits so that a disagreement between the two shows rather than being overwritten. A paid invoice's visits are frozen: their cost, payer and date no longer change.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `vendor_name` | VARCHAR(200) | no |  |  |  |
+| `invoice_number` | VARCHAR(100) | yes |  |  |  |
+| `invoice_date` | DATE | no |  |  |  |
+| `amount` | NUMERIC(10, 2) | no |  |  |  |
+| `status` | ENUM(`open`, `paid`) | no |  | `open` |  |
+| `paid_on` | DATE | yes |  |  |  |
+| `notes` | TEXT | yes |  |  |  |
+| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | yes |  | `now()` |  |
+| `updated_at` | DATETIME | yes |  | `now()` |  |
+
+**Indexes**
+
+- `idx_screening_invoice_org_date` (`organization_id`, `invoice_date`)
+
+**Constraints**
+
+- UNIQUE `uq_screening_invoice_number` (`organization_id`, `vendor_name`, `invoice_number`)
 
 ### `screening_records`
 
@@ -15662,7 +15694,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (545 references)
+### → `users` (546 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16097,6 +16129,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `scheduling_module_configs` | `updated_by` | SET NULL | yes |
 | `screening_charges` | `override_set_by` | SET NULL | yes |
 | `screening_info_pages` | `updated_by` | SET NULL | yes |
+| `screening_invoices` | `created_by` | SET NULL | yes |
 | `screening_records` | `reviewed_by` | SET NULL | yes |
 | `screening_records` | `user_id` | CASCADE | yes |
 | `self_report_configs` | `updated_by` | SET NULL | yes |
@@ -16212,7 +16245,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (378 references)
+### → `organizations` (379 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16514,6 +16547,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `screening_appointment_reminder_sends` | `organization_id` | CASCADE | no |
 | `screening_charges` | `organization_id` | CASCADE | no |
 | `screening_info_pages` | `organization_id` | CASCADE | no |
+| `screening_invoices` | `organization_id` | CASCADE | no |
 | `screening_records` | `organization_id` | CASCADE | no |
 | `screening_reminder_sends` | `organization_id` | CASCADE | no |
 | `screening_requirements` | `organization_id` | CASCADE | no |
@@ -18052,6 +18086,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `apparatus_operators` | `completion_credit_id` | CASCADE | yes |
+
+### → `screening_invoices` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `screening_charges` | `invoice_id` | SET NULL | yes |
 
 ### → `shift_evaluations` (1 references)
 
