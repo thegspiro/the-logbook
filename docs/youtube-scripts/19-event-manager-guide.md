@@ -567,7 +567,7 @@ Attendance, then the Secretary.]**
 
 ---
 
-## EPISODE 13: Event Manager: Decide Where the Hours Go (0:00 – 1:30)
+## EPISODE 13: Event Manager: Decide Where the Hours Go (0:00 – 1:40)
 
 ### THE QUESTION YOU'LL GET (0:00 – 0:15)
 
@@ -585,25 +585,32 @@ Attendance, then the Secretary.]**
 
 **[CALLOUT: "No mapping, no hours"]**
 
-### ADD ONE (0:45 – 1:00)
+### ADD ONE (0:45 – 1:10)
 
 **[SCREEN: The Add row: event source Ceremony, a category, 100 percent, Add.]**
 
-> "To add one, pick the event type, pick the hours category, and choose Add. If half the time should count toward one thing and half toward another, change the percentage, and add both."
+> "You can see this page, but changing it takes a second permission, for managing admin hours. If Add gives you an error, that's why. In a new department, only the IT manager has it. So decide what you want, then ask them to add it, or to give you the permission."
 
-### YOUR OWN CATEGORIES (1:00 – 1:15)
+> "Adding one is quick. Pick the event type, pick the hours category, and choose Add. To split the time between two categories, change the percentage, and add both."
+
+### YOUR OWN CATEGORIES (1:10 – 1:25)
 
 **[SCREEN: Settings → Categories, adding "Honor Guard". Back to Hour Tracking, mapping Honor Guard.]**
 
-> "If you need something more specific, like honor guard details, make your own under Categories, then map that. When an event has your category, and the category has a mapping, that's the one that counts."
+> "If you need something more specific, like honor guard details, make your own under Categories, then have that mapped too. When an event has your category, and the category has a mapping, that's the one that counts."
 
-### TRAINING IS DIFFERENT (1:15 – 1:30)
+### TRAINING IS DIFFERENT (1:25 – 1:40)
 
 **[SCREEN: A Training event's finalized page, then a member's training record.]**
 
 > "Training events aren't on this page at all. Their hours go on the member's training record. So if it was a class, call it Training when you create it. That's why the type mattered back at the beginning."
 
-**[PRODUCTION NOTE — 2026-12-21. Set the mapping before the event is finalized:
+**[PRODUCTION NOTE — 2026-12-21. Adding or removing a mapping needs the
+`admin_hours.manage` permission as well as **Manage all events**. Of the day-one
+positions only the IT Manager holds it, so film the two mapping shots (Ceremony and
+Honor Guard) signed in as the IT Manager; the Event Manager demo account sees the
+page and the Add row but is refused. Making the event category itself needs only
+**Manage all events**. Set the mapping before the event is finalized:
 crediting happens at that moment. Removing a mapping leaves hours already credited in
 place. How many hours a member needs is set with the hours categories, not here. The
 categories themselves must exist first, under Admin Hours.]**
@@ -636,7 +643,7 @@ categories themselves must exist first, under Admin Hours.]**
 
 **[SCREEN: A recurring series: View All, then the last occurrence. Then Event Templates. Then Hour Tracking.]**
 
-> "Once a year, clean house. Check when your recurring events run out. Switch off the templates nobody uses. And look at Hour Tracking, before a new year of hours starts landing in the wrong place."
+> "Once a year, clean house. Check when your recurring events run out. Switch off the templates nobody uses. And look at Hour Tracking, and ask for any changes, before a new year of hours starts landing in the wrong place."
 
 **[CALLOUT: "Yearly: series, templates, hours"]**
 
