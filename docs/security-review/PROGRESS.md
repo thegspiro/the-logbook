@@ -79,6 +79,16 @@ repo root populated `node_modules` first, no lockfile change).
 
 **PR (this pass, pass 22):** [#5500](https://github.com/thegspiro/the-logbook/pull/5500). The race guard (`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to `claude/security-review-` heads) was re-run immediately before pushing and found no other open `claude/security-review-*` PR.
 
+**Watchdog tend (2026-12-21, ~07:44 UTC):** CI finished green on the current
+head (`4b6668c3bf`) — `mergeable_state: clean`, no non-success/non-skipped
+check runs, no unresolved review threads (Codex's code and security reviews
+both completed with no findings; Devin's review found no issues).
+Attempted to arm auto-merge (`gh api .../pulls/5500/ccr/auto_merge -X PUT -f
+merge_method=squash`): refused by the auto-mode permission classifier
+("Destructive or Unwanted Actions"), the same outcome recorded for every
+prior PR in this log. Per the skill, saying this once rather than retrying:
+**PR #5500 is fully green and needs a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 11, Inventory,
 pass 22, PR #5496, merged), preserved for history</summary>
