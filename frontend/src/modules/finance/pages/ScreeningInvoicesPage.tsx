@@ -23,7 +23,11 @@ import { useTimezone } from '@/hooks/useTimezone';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
-import { screeningInvoiceService } from '../services/screeningInvoiceApi';
+import {
+  SCREENING_INVOICE_LIMIT,
+  SCREENING_VISIT_LIMIT,
+  screeningInvoiceService,
+} from '../services/screeningInvoiceApi';
 import { SCREENING_INVOICE_STATUS } from '../types';
 import type { ScreeningInvoice, ScreeningInvoiceDetail, ScreeningVisitCharge } from '../types';
 
@@ -198,18 +202,26 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(invoice.visits.map((v) => v.id)));
   const [paidOn, setPaidOn] = useState(() => getTodayLocalDate(tz));
   const [saving, setSaving] = useState(false);
+  const [visitsFrom, setVisitsFrom] = useState('');
+  const [visitsTo, setVisitsTo] = useState('');
+  // Ticked visits outside the current date range stay ticked: saving
+  // replaces the invoice's whole set, so they must still be sent.
+  const [ticked, setTicked] = useState<Map<string, ScreeningVisitCharge>>(() => new Map());
 
   const loadUnbilled = useCallback(async () => {
     setVisitsError(null);
     try {
-      setUnbilled(await screeningInvoiceService.unbilledVisits());
+      setUnbilled(
+        await screeningInvoiceService.unbilledVisits({ start: visitsFrom || undefined, end: visitsTo || undefined })
+      );
     } catch (err: unknown) {
       setVisitsError(getErrorMessage(err, 'Could not load the visits still to bill'));
     }
-  }, []);
+  }, [visitsFrom, visitsTo]);
 
   useEffect(() => {
     setChosen(new Set(invoice.visits.map((v) => v.id)));
+    setTicked(new Map());
   }, [invoice]);
 
   useEffect(() => {
@@ -218,18 +230,27 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
 
   const visits = useMemo(() => {
     const covered = new Set(invoice.visits.map((v) => v.id));
-    return [...invoice.visits, ...unbilled.filter((v) => !covered.has(v.id))];
-  }, [invoice.visits, unbilled]);
+    const listed = new Set(unbilled.map((v) => v.id));
+    const carried = [...ticked.values()].filter((v) => !covered.has(v.id) && !listed.has(v.id));
+    return [...invoice.visits, ...carried, ...unbilled.filter((v) => !covered.has(v.id))];
+  }, [invoice.visits, unbilled, ticked]);
 
   const dirty = chosen.size !== invoice.visits.length || invoice.visits.some((v) => !chosen.has(v.id));
 
-  const toggle = (id: string) =>
+  const toggle = (visit: ScreeningVisitCharge) => {
     setChosen((current) => {
       const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(visit.id)) next.delete(visit.id);
+      else next.add(visit.id);
       return next;
     });
+    setTicked((current) => {
+      const next = new Map(current);
+      if (next.has(visit.id)) next.delete(visit.id);
+      else next.set(visit.id, visit);
+      return next;
+    });
+  };
 
   const run = async (action: () => Promise<ScreeningInvoiceDetail>, done: string, fallback: string) => {
     setSaving(true);
@@ -339,6 +360,20 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
           ? ` ${invoice.unpricedVisits} marked visit${invoice.unpricedVisits === 1 ? ' has' : 's have'} no cost yet.`
           : ''}
       </p>
+      {isPaid && invoice.visitCount > invoice.visits.length && (
+        <p className="text-theme-text-secondary text-sm">
+          {invoice.visitCount - invoice.visits.length} of the visits paid for{' '}
+          {invoice.visitCount - invoice.visits.length === 1 ? 'is' : 'are'} no longer listed: the record was removed
+          after the invoice was paid. The totals are as paid.
+        </p>
+      )}
+
+      {invoice.notes && (
+        <div>
+          <h3 className="form-label">Notes</h3>
+          <p className="text-theme-text-primary text-sm wrap-break-word whitespace-pre-line">{invoice.notes}</p>
+        </div>
+      )}
 
       {visitsError && (
         <div role="alert" className="alert-danger flex flex-wrap items-center justify-between gap-3">
@@ -353,6 +388,39 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
         <legend className="form-label">
           {isPaid ? 'Visits this invoice covers' : 'Tick the visits this invoice covers'}
         </legend>
+        {!isPaid && (
+          <div className="mb-2 flex flex-wrap items-end gap-2">
+            <div>
+              <label htmlFor="invoice-visits-from" className="form-label">
+                Visits from
+              </label>
+              <input
+                id="invoice-visits-from"
+                type="date"
+                className="form-input"
+                value={visitsFrom}
+                onChange={(e) => setVisitsFrom(e.target.value)}
+              />
+            </div>
+            <div>
+              <label htmlFor="invoice-visits-to" className="form-label">
+                Visits to
+              </label>
+              <input
+                id="invoice-visits-to"
+                type="date"
+                className="form-input"
+                value={visitsTo}
+                onChange={(e) => setVisitsTo(e.target.value)}
+              />
+            </div>
+          </div>
+        )}
+        {!isPaid && unbilled.length >= SCREENING_VISIT_LIMIT && (
+          <p className="text-theme-text-secondary mb-2 text-sm">
+            Showing the newest {SCREENING_VISIT_LIMIT} visits still to bill. Set the dates to find older ones.
+          </p>
+        )}
         {visits.length === 0 ? (
           <p className="text-theme-text-secondary text-sm">No visits are waiting to be billed.</p>
         ) : (
@@ -364,7 +432,7 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
                     type="checkbox"
                     className="form-checkbox"
                     checked={chosen.has(visit.id)}
-                    onChange={() => toggle(visit.id)}
+                    onChange={() => toggle(visit)}
                   />
                   <span className="text-theme-text-primary min-w-0 flex-1 wrap-break-word">{visit.memberName}</span>
                   <span className="text-theme-text-secondary text-sm whitespace-nowrap">
@@ -428,17 +496,20 @@ const ScreeningInvoicesPage: React.FC = () => {
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<ScreeningInvoiceDetail | null>(null);
+  const [paidYear, setPaidYear] = useState('');
+  const thisYear = Number(getTodayLocalDate(tz).slice(0, 4));
+  const years = Array.from({ length: 8 }, (_, i) => thisYear - i);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      setInvoices(await screeningInvoiceService.list());
+      setInvoices(await screeningInvoiceService.list(paidYear ? Number(paidYear) : undefined));
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Could not load the invoices'));
     } finally {
       setLoaded(true);
     }
-  }, []);
+  }, [paidYear]);
 
   useEffect(() => {
     void load();
@@ -538,10 +609,36 @@ const ScreeningInvoicesPage: React.FC = () => {
         />
       )}
 
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor="invoice-paid-year" className="form-label">
+            Paid invoices from
+          </label>
+          <select
+            id="invoice-paid-year"
+            className="form-input"
+            value={paidYear}
+            onChange={(e) => setPaidYear(e.target.value)}
+          >
+            <option value="">Every year</option>
+            {years.map((year) => (
+              <option key={year} value={String(year)}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </div>
+        {invoices.length >= SCREENING_INVOICE_LIMIT && (
+          <p className="text-theme-text-secondary text-sm">
+            Showing the first {SCREENING_INVOICE_LIMIT} invoices. Pick a year to see older paid ones.
+          </p>
+        )}
+      </div>
+
       {invoices.length === 0 && !error ? (
         <EmptyState
           icon={FileText}
-          title="No screening invoices yet"
+          title={paidYear ? `No open invoices, and none paid from ${paidYear}` : 'No screening invoices yet'}
           description="Record a clinic's invoice, then tick the visits it covers."
           actions={adding ? [] : [{ label: 'Add invoice', onClick: () => setAdding(true), icon: Plus }]}
         />

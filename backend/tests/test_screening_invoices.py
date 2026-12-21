@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.api.dependencies import PermissionChecker
 from app.api.v1.endpoints import finance as finance_ep
@@ -22,6 +22,7 @@ from app.models.medical_screening import (
     ScreeningCharge,
     ScreeningChargePayer,
     ScreeningInvoice,
+    ScreeningRecord,
 )
 from app.schemas.finance import (
     ScreeningInvoiceChargesUpdate,
@@ -513,3 +514,147 @@ class TestTheEndpoints:
                 if isinstance(d.call, PermissionChecker)
             ]
             assert sorted(permissions) == ["finance.manage", "medical_screening.manage"]
+
+
+@pytest.mark.integration
+class TestAPaidInvoiceOutlivesItsVisits:
+    async def test_purging_a_visits_record_leaves_the_paid_totals(self, db_session):
+        org = await _org(db_session)
+        record, visit = await _visit(db_session, org)
+        invoice = await _paid_invoice(db_session, org, [visit])
+
+        # An applicant purge deletes the record, and the database cascade
+        # takes its charge with it; no service code runs on the way.
+        await db_session.execute(
+            delete(ScreeningRecord).where(ScreeningRecord.id == record.id)
+        )
+        db_session.expire_all()
+
+        service = ScreeningInvoiceService(db_session)
+        detail = await service.get_invoice(invoice["id"], org)
+        row = next(
+            r for r in await service.list_invoices(org) if r["id"] == invoice["id"]
+        )
+        assert detail["visits"] == []
+        for shown in (detail, row):
+            assert (shown["visit_count"], shown["matched_total"]) == (
+                1,
+                Decimal("150.00"),
+            )
+            assert shown["difference"] == Decimal("150.00")
+
+    async def test_opening_again_counts_the_visits_still_there(self, db_session):
+        org = await _org(db_session)
+        record, visit = await _visit(db_session, org)
+        invoice = await _paid_invoice(db_session, org, [visit])
+        await db_session.execute(
+            delete(ScreeningRecord).where(ScreeningRecord.id == record.id)
+        )
+        db_session.expire_all()
+
+        reopened = await ScreeningInvoiceService(db_session).update_invoice(
+            invoice["id"], org, ScreeningInvoiceUpdate(status="open")
+        )
+
+        assert (reopened["visit_count"], reopened["matched_total"]) == (0, 0)
+
+
+@pytest.mark.integration
+class TestAVisitWhoseDayHasCome:
+    async def _uncharged(self, db, org):
+        """A held visit with no charge: saved before its date, or before charges."""
+        record, charge = await _visit(db, org)
+        await db.execute(delete(ScreeningCharge).where(ScreeningCharge.id == charge.id))
+        db.expire_all()
+        return record
+
+    async def test_it_is_charged_and_listed(self, db_session):
+        org = await _org(db_session)
+        record = await self._uncharged(db_session, org)
+        service = MedicalScreeningService(db_session)
+
+        assert await service.charge_held_visits(org) == 1
+        rows = await ScreeningInvoiceService(db_session).list_visits(
+            org, unbilled_only=True
+        )
+        assert [r["cost"] for r in rows] == [Decimal("150.00")]
+        assert (await service.get_charge(record.id, org)) is not None
+
+    async def test_a_second_run_charges_nothing(self, db_session):
+        org = await _org(db_session)
+        await self._uncharged(db_session, org)
+        service = MedicalScreeningService(db_session)
+
+        await service.charge_held_visits(org)
+
+        assert await service.charge_held_visits(org) == 0
+
+    async def test_a_visit_still_to_come_is_not_charged(self, db_session):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        requirement = await _requirement(db_session, org)
+        await MedicalScreeningService(db_session).create_record(
+            org,
+            ScreeningRecordCreate(
+                user_id=member,
+                requirement_id=requirement.id,
+                screening_type="physical_exam",
+                status="passed",
+                completed_date=_today() + timedelta(days=2),
+            ),
+        )
+
+        assert await MedicalScreeningService(db_session).charge_held_visits(org) == 0
+
+    async def test_another_departments_visit_is_left_alone(self, db_session):
+        org, other = await _org(db_session), await _org(db_session)
+        await self._uncharged(db_session, other)
+
+        assert await MedicalScreeningService(db_session).charge_held_visits(org) == 0
+
+    async def test_the_visit_list_endpoint_charges_it_first(
+        self, db_session, monkeypatch
+    ):
+        org = await _org(db_session)
+        await self._uncharged(db_session, org)
+
+        async def _log(**kwargs):
+            return None
+
+        monkeypatch.setattr(finance_ep, "log_audit_event", _log)
+        rows = await finance_ep.list_screening_visits(
+            unbilled=True,
+            start=None,
+            end=None,
+            db=db_session,
+            current_user=_caller(org),
+        )
+
+        assert len(rows) == 1
+
+
+@pytest.mark.integration
+class TestOlderInvoicesStayReachable:
+    async def test_a_year_keeps_that_years_paid_invoices_and_every_open_one(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        service = ScreeningInvoiceService(db_session)
+        ids = {}
+        for name, day in (("old", date(2024, 3, 1)), ("new", date(2026, 3, 1))):
+            invoice = await _open_invoice(
+                db_session, org, invoice_number=name, invoice_date=day
+            )
+            await service.update_invoice(
+                invoice["id"],
+                org,
+                ScreeningInvoiceUpdate(status="paid", paid_on=day),
+            )
+            ids[name] = invoice["id"]
+        still_open = await _open_invoice(
+            db_session, org, invoice_number="open", invoice_date=date(2023, 1, 1)
+        )
+
+        rows = await service.list_invoices(org, paid_year=2024)
+
+        assert [r["id"] for r in rows] == [still_open["id"], ids["old"]]

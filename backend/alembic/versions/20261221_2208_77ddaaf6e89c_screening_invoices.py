@@ -4,7 +4,8 @@ Owner decision of 2026-12-18: the treasurer or the physicals coordinator
 records a clinic's invoice and marks which screening visits it covers.
 
 * ``screening_invoices`` -- one row per clinic invoice: clinic, number, date,
-  billed amount, open or paid. Unique on (organization, clinic, number), so
+  billed amount, open or paid, and what its visits came to when it was paid
+  (kept so purging a visit's record does not rewrite a settled bill). Unique on (organization, clinic, number), so
   the same bill entered twice is refused rather than paid twice (pitfall #36).
 * ``screening_charges.invoice_id`` -- the invoice a visit is billed on,
   nullable, set to NULL when the invoice is deleted. One column rather than a
@@ -74,6 +75,9 @@ def upgrade() -> None:
                 server_default="open",
             ),
             sa.Column("paid_on", sa.Date(), nullable=True),
+            sa.Column("settled_visit_count", sa.Integer(), nullable=True),
+            sa.Column("settled_total", sa.Numeric(10, 2), nullable=True),
+            sa.Column("settled_unpriced", sa.Integer(), nullable=True),
             sa.Column("notes", sa.Text(), nullable=True),
             sa.Column(
                 "created_by",

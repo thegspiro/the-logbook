@@ -1282,6 +1282,47 @@ class MedicalScreeningService:
         await self.db.refresh(charge)
         return charge
 
+    async def charge_held_visits(self, organization_id: str) -> int:
+        """Charge visits whose recorded date has arrived since they were saved.
+
+        A result saved with a date still to come has no charge until that
+        day (:func:`visit_held_on`), and nothing else revisits it then. The
+        invoice screens call this before listing visits, so a visit is there
+        to match once its day comes. Idempotent: :meth:`sync_charge` locks the
+        record and the charge's unique key holds one charge per visit.
+
+        Looks back a year, which covers any clinic's billing cycle; status is
+        ciphertext (MS-18), so a booking or waiver with a date is read and
+        passed over in Python. Returns how many charges were made.
+        """
+        today = await resolve_org_today(self.db, organization_id)
+        records = (
+            (
+                await self.db.execute(
+                    select(ScreeningRecord)
+                    .outerjoin(
+                        ScreeningCharge,
+                        ScreeningCharge.screening_record_id == ScreeningRecord.id,
+                    )
+                    .where(
+                        ScreeningRecord.organization_id == organization_id,
+                        ScreeningRecord.completed_date.is_not(None),
+                        ScreeningRecord.completed_date <= today,
+                        ScreeningRecord.completed_date >= today - timedelta(days=366),
+                        ScreeningCharge.id.is_(None),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        made = 0
+        for record in records:
+            if visit_held_on(record, today) is not None:
+                if await self.sync_charge(record) is not None:
+                    made += 1
+        return made
+
     async def get_charge(
         self, record_id: str, organization_id: str
     ) -> Optional[ScreeningCharge]:

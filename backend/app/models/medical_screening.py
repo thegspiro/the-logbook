@@ -656,7 +656,8 @@ class ScreeningInvoice(Base):
     ``amount`` is what the clinic billed. It is kept apart from the sum of
     the matched visits so that a disagreement between the two shows rather
     than being overwritten. A paid invoice's visits are frozen: their cost,
-    payer and date no longer change.
+    payer and date no longer change, and their totals are kept on the invoice
+    itself (``settled_*``) in case a visit's record is later removed.
     """
 
     __tablename__ = "screening_invoices"
@@ -682,6 +683,15 @@ class ScreeningInvoice(Base):
         server_default=ScreeningInvoiceStatus.OPEN.value,
     )
     paid_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # What the visits came to when the invoice was marked paid. A visit's
+    # charge goes when its record does -- an applicant purged, a record
+    # removed with its member -- and a paid invoice must still say what the
+    # money covered. Identity-free on purpose: counts and money only.
+    settled_visit_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    settled_total: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
+    settled_unpriced: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36),

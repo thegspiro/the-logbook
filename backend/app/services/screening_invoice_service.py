@@ -13,7 +13,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Dict, Iterable, List, Optional
 
-from sqlalchemy import and_, case, func, select, update
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -177,6 +177,17 @@ class ScreeningInvoiceService:
         invoice: ScreeningInvoice, totals: Optional[Dict[str, Any]]
     ) -> Dict[str, Any]:
         totals = totals or {}
+        if (
+            invoice.status == ScreeningInvoiceStatus.PAID
+            and invoice.settled_total is not None
+        ):
+            # Paid: what the money covered, even after a visit's record is
+            # gone (an applicant purged deletes the record and its charge).
+            totals = {
+                "visit_count": invoice.settled_visit_count or 0,
+                "matched_total": invoice.settled_total,
+                "unpriced_visits": invoice.settled_unpriced or 0,
+            }
         matched = _money(totals.get("matched_total", ZERO))
         status = invoice.status
         return {
@@ -195,19 +206,35 @@ class ScreeningInvoiceService:
             "created_at": invoice.created_at,
         }
 
-    async def list_invoices(self, organization_id: str) -> List[Dict[str, Any]]:
-        """Every invoice, open ones first, then newest first."""
+    async def list_invoices(
+        self, organization_id: str, *, paid_year: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
+        """Invoices, open ones first, then newest first; at most 500.
+
+        ``paid_year`` keeps only the paid invoices dated in that year, so
+        older ones stay reachable past the cap. Open invoices are always
+        listed: they are the work still to do.
+        """
+        query = select(ScreeningInvoice).where(
+            ScreeningInvoice.organization_id == organization_id
+        )
+        if paid_year is not None:
+            query = query.where(
+                or_(
+                    ScreeningInvoice.status == ScreeningInvoiceStatus.OPEN,
+                    ScreeningInvoice.invoice_date.between(
+                        date(paid_year, 1, 1), date(paid_year, 12, 31)
+                    ),
+                )
+            )
         invoices = list(
             (
                 await self.db.execute(
-                    select(ScreeningInvoice)
-                    .where(ScreeningInvoice.organization_id == organization_id)
-                    .order_by(
+                    query.order_by(
                         (ScreeningInvoice.status == ScreeningInvoiceStatus.PAID),
                         ScreeningInvoice.invoice_date.desc(),
                         ScreeningInvoice.id,
-                    )
-                    .limit(500)
+                    ).limit(500)
                 )
             ).scalars()
         )
@@ -334,11 +361,20 @@ class ScreeningInvoiceService:
                 raise ValueError("Enter the day the invoice was paid.")
             if invoice.status != ScreeningInvoiceStatus.PAID:
                 await self._lock_visits(invoice)
+                settled = (await self._totals(organization_id, [invoice.id])).get(
+                    str(invoice.id), {}
+                )
+                invoice.settled_visit_count = settled.get("visit_count", 0)
+                invoice.settled_total = _money(settled.get("matched_total", ZERO))
+                invoice.settled_unpriced = settled.get("unpriced_visits", 0)
             invoice.status = ScreeningInvoiceStatus.PAID
             invoice.paid_on = paid_on
         elif status == ScreeningInvoiceStatus.OPEN.value:
             invoice.status = ScreeningInvoiceStatus.OPEN
             invoice.paid_on = None
+            invoice.settled_visit_count = None
+            invoice.settled_total = None
+            invoice.settled_unpriced = None
         vendor = changes.get("vendor_name", invoice.vendor_name)
         number = changes.get("invoice_number", invoice.invoice_number)
         if "vendor_name" in changes or "invoice_number" in changes:

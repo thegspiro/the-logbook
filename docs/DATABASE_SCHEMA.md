@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**471 tables · 7130 columns · 1559 foreign keys**
+**471 tables · 7133 columns · 1559 foreign keys**
 
 ---
 
@@ -593,7 +593,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`screening_appointment_reminder_sends`](#screening_appointment_reminder_sends) | `ScreeningAppointmentReminderSend` | 5 | One day-before reminder sent for one record and appointment date. |
 | [`screening_charges`](#screening_charges) | `ScreeningCharge` | 13 | What one screening visit cost, recorded once the visit has taken place. |
 | [`screening_info_pages`](#screening_info_pages) | `ScreeningInfoPage` | 20 | The department's physicals information page, one per organization. |
-| [`screening_invoices`](#screening_invoices) | `ScreeningInvoice` | 12 | A clinic's bill for screening visits, and the visits it covers. |
+| [`screening_invoices`](#screening_invoices) | `ScreeningInvoice` | 15 | A clinic's bill for screening visits, and the visits it covers. |
 | [`screening_records`](#screening_records) | `ScreeningRecord` | 20 | Individual screening instance for a user or prospective member. |
 | [`screening_reminder_sends`](#screening_reminder_sends) | `ScreeningReminderSend` | 6 | One expiry reminder sent for one screening, at one tier (W71b-4). |
 | [`screening_requirements`](#screening_requirements) | `ScreeningRequirement` | 17 | Organization-level definition of a required screening. |
@@ -9917,7 +9917,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **ScreeningInvoice** · `app/models/medical_screening.py`
 
-> A clinic's bill for screening visits, and the visits it covers. Owner decision 2026-12-18: the treasurer or the physicals coordinator records the invoice and marks which visits it covers. Finance may see each visit's member, date and cost, never what kind of screening it was: the visits are reached through :class:`ScreeningCharge`, which carries none. ``amount`` is what the clinic billed. It is kept apart from the sum of the matched visits so that a disagreement between the two shows rather than being overwritten. A paid invoice's visits are frozen: their cost, payer and date no longer change.
+> A clinic's bill for screening visits, and the visits it covers. Owner decision 2026-12-18: the treasurer or the physicals coordinator records the invoice and marks which visits it covers. Finance may see each visit's member, date and cost, never what kind of screening it was: the visits are reached through :class:`ScreeningCharge`, which carries none. ``amount`` is what the clinic billed. It is kept apart from the sum of the matched visits so that a disagreement between the two shows rather than being overwritten. A paid invoice's visits are frozen: their cost, payer and date no longer change, and their totals are kept on the invoice itself (``settled_*``) in case a visit's record is later removed.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -9929,6 +9929,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `amount` | NUMERIC(10, 2) | no |  |  |  |
 | `status` | ENUM(`open`, `paid`) | no |  | `open` |  |
 | `paid_on` | DATE | yes |  |  |  |
+| `settled_visit_count` | INTEGER | yes |  |  |  |
+| `settled_total` | NUMERIC(10, 2) | yes |  |  |  |
+| `settled_unpriced` | INTEGER | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | yes |  | `now()` |  |

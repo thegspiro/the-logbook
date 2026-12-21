@@ -236,6 +236,7 @@ from app.services.grant_charges import (
     grant_line_names,
     line_posting,
 )
+from app.services.medical_screening_service import MedicalScreeningService
 from app.services.my_dues import list_my_dues, recorder_names
 from app.services.reimbursement_request_budget import (
     lines_for as reimbursement_lines_for,
@@ -3598,6 +3599,8 @@ async def list_screening_visits(
     """
     org_id = str(current_user.organization_id)
     try:
+        # A visit saved ahead of its date is charged once the day comes.
+        await MedicalScreeningService(db).charge_held_visits(org_id)
         rows = await ScreeningInvoiceService(db).list_visits(
             org_id, unbilled_only=unbilled, start=start, end=end
         )
@@ -3615,6 +3618,7 @@ async def list_screening_visits(
 
 @router.get("/screening-invoices", response_model=list[ScreeningInvoiceResponse])
 async def list_screening_invoices(
+    paid_year: Optional[int] = Query(None, ge=1900, le=9999),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
         require_permission("finance.manage", "medical_screening.manage")
@@ -3625,11 +3629,12 @@ async def list_screening_invoices(
     **Requires permission: finance.manage or medical_screening.manage**
 
     Each carries the billed amount beside the total of the visits marked as
-    covered, and the difference between them.
+    covered, and the difference between them. At most 500; ``paid_year``
+    keeps only the paid invoices dated in that year, beside every open one.
     """
     try:
         return await ScreeningInvoiceService(db).list_invoices(
-            str(current_user.organization_id)
+            str(current_user.organization_id), paid_year=paid_year
         )
     except Exception as e:
         raise _invoice_error(e)

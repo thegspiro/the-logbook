@@ -17,6 +17,8 @@ const mockRemove = vi.fn();
 const mockUnbilled = vi.fn();
 
 vi.mock('../services/screeningInvoiceApi', () => ({
+  SCREENING_VISIT_LIMIT: 1000,
+  SCREENING_INVOICE_LIMIT: 500,
   screeningInvoiceService: {
     list: (...args: unknown[]) => mockList(...args) as unknown,
     get: (...args: unknown[]) => mockGet(...args) as unknown,
@@ -117,6 +119,53 @@ describe('ScreeningInvoicesPage', () => {
     await user.click(within(panel).getByRole('button', { name: 'Save visits' }));
 
     expect(mockSetVisits).toHaveBeenCalledWith('inv-1', ['charge-jane', 'charge-john']);
+  });
+
+  it('shows the notes saved with the invoice', async () => {
+    mockGet.mockResolvedValue(detail({ notes: 'Includes one no-show fee' }));
+    const { panel } = await openInvoice();
+
+    expect(await within(panel).findByText('Includes one no-show fee')).toBeInTheDocument();
+  });
+
+  it('keeps a ticked visit when the date range moves past it, and saves it', async () => {
+    mockSetVisits.mockResolvedValue(detail());
+    const { user, panel } = await openInvoice();
+
+    await user.click(await within(panel).findByRole('checkbox', { name: /John Doe/ }));
+    mockUnbilled.mockResolvedValue([]);
+    await user.type(within(panel).getByLabelText('Visits from'), '2026-12-01');
+
+    expect(mockUnbilled).toHaveBeenLastCalledWith({ start: '2026-12-01', end: undefined });
+    expect(await within(panel).findByRole('checkbox', { name: /John Doe/ })).toBeChecked();
+    await user.click(within(panel).getByRole('button', { name: 'Save visits' }));
+    expect(mockSetVisits).toHaveBeenCalledWith('inv-1', ['charge-jane', 'charge-john']);
+  });
+
+  it('says when the visits listed are cut off at the limit', async () => {
+    mockUnbilled.mockResolvedValue(
+      Array.from({ length: 1000 }, (_, i) => ({ ...john, id: `charge-${i}`, memberName: `Member ${i}` }))
+    );
+    const { panel } = await openInvoice();
+
+    expect(await within(panel).findByText(/Showing the newest 1000 visits still to bill/)).toBeInTheDocument();
+  });
+
+  it('lists paid invoices from the year picked', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ScreeningInvoicesPage />);
+    await screen.findByRole('list', { name: 'Invoices' });
+
+    await user.selectOptions(screen.getByLabelText('Paid invoices from'), '2025');
+
+    expect(mockList).toHaveBeenLastCalledWith(2025);
+  });
+
+  it('keeps the paid totals when a visit record is gone', async () => {
+    mockGet.mockResolvedValue(detail({ status: 'paid', paidOn: '2026-12-10', visitCount: 2, visits: [jane] }));
+    const { panel } = await openInvoice();
+
+    expect(await within(panel).findByText(/1 of the visits paid for is no longer listed/)).toBeInTheDocument();
   });
 
   it('will not mark paid while ticked visits are unsaved', async () => {

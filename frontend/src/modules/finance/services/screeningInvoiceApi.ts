@@ -20,9 +20,16 @@ import type {
 
 const api = createApiClient();
 
+/** The most rows each list returns; the backend's own caps in screening_invoice_service. */
+export const SCREENING_VISIT_LIMIT = 1000;
+export const SCREENING_INVOICE_LIMIT = 500;
+
 export const screeningInvoiceService = {
-  async list(): Promise<ScreeningInvoice[]> {
-    const response = await api.get<ScreeningInvoice[]>('/finance/screening-invoices');
+  /** Open invoices, and paid ones (only those dated in `paidYear` when given). */
+  async list(paidYear?: number): Promise<ScreeningInvoice[]> {
+    const response = await api.get<ScreeningInvoice[]>('/finance/screening-invoices', {
+      params: paidYear === undefined ? {} : { paid_year: paidYear },
+    });
     return asArray(response.data);
   },
 
@@ -57,10 +64,20 @@ export const screeningInvoiceService = {
     await api.delete(`/finance/screening-invoices/${encodeURIComponent(id)}`);
   },
 
-  /** Visits an invoice could still cover: on no invoice, paid by the department. */
-  async unbilledVisits(): Promise<ScreeningVisitCharge[]> {
+  /**
+   * Visits an invoice could still cover: on no invoice, paid by the
+   * department. Newest first, at most SCREENING_VISIT_LIMIT; `start` and
+   * `end` (visit dates, inclusive) reach the older ones.
+   */
+  async unbilledVisits(
+    range: { start?: string | undefined; end?: string | undefined } = {}
+  ): Promise<ScreeningVisitCharge[]> {
     const response = await api.get<ScreeningVisitCharge[]>('/finance/screening-visits', {
-      params: { unbilled: true },
+      params: {
+        unbilled: true,
+        ...(range.start ? { start: range.start } : {}),
+        ...(range.end ? { end: range.end } : {}),
+      },
     });
     return asArray(response.data);
   },
