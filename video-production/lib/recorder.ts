@@ -156,6 +156,15 @@ export async function tap(page: Page, target: Locator): Promise<void> {
   // measured mid-scroll lands beside the control (8E's Add Candidate,
   // 11-build-01's Add Phase, 11-build-02's Link Existing).
   box = await holdStill(target);
+  // A smooth scroll can be cut short (one still running from centre(), or a
+  // re-render landing mid-way), leaving the target stopped below the fold:
+  // 12-elections-05's first ballot choice at y=865 on a 640px screen. Scroll
+  // once more before calling it covered.
+  if (box && (box.y < 80 || box.y + box.height > viewHeight - 90 || (await covered()))) {
+    await target.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    await page.waitForTimeout(750);
+    box = await holdStill(target);
+  }
   if (!box) throw new Error('tap target has no bounding box');
   if (await covered()) {
     // Name what took the press, so a failure says what to fix.
@@ -170,7 +179,15 @@ export async function tap(page: Page, target: Locator): Promise<void> {
   const y = box.y + box.height / 2;
   await page.evaluate(([px, py]) => (window as unknown as TapWindow).__videoTap(px ?? 0, py ?? 0), [x, y]);
   await page.waitForTimeout(380);
-  await page.mouse.click(x, y);
+  // The marker's pause is long enough for the page to move under it, and a
+  // press at the old spot then lands beside the control with nothing to say
+  // so (12-elections-05's Deny, missed one run in four). Measure again and
+  // press where the target is now.
+  let now = await target.boundingBox();
+  if (now && (Math.abs(now.x - box.x) >= 0.5 || Math.abs(now.y - box.y) >= 0.5)) now = await holdStill(target);
+  const px = now ? now.x + now.width / 2 : x;
+  const py = now ? now.y + now.height / 2 : y;
+  await page.mouse.click(px, py);
   await page.evaluate(() => (window as unknown as TapWindow).__videoRelease());
 }
 

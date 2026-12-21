@@ -1002,6 +1002,9 @@ async function mockElections(page: Page) {
   );
   await page.route('**/api/v1/integrations/connected', (route) => json(route, []));
   await page.route('**/api/v1/integrations/weather/active-alerts', (route) => json(route, []));
+  // The member profile's event attendance requirements. None are set up in
+  // this department, so the section stays empty as it did when this was shot.
+  await page.route('**/api/v1/compliance/event-requirements/members/**', (route) => json(route, []));
   await page.route('**/api/v1/meetings/waiver-requests/attention', (route) =>
     json(route, { decides: false, pending: 0 })
   );
