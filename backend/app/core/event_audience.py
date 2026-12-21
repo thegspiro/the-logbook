@@ -571,10 +571,21 @@ def _answers_reached(
     A draft is left out only for a departure, whose freed seat is filled with
     a notice about a meeting nobody can open yet. A returning seat is settled
     on a draft too: publishing does not recount the roster.
+
+    A departure reads the snapshot and locks nothing: a seat it misses is
+    filled by the next release, never overbooked.
     """
     now = datetime.now(timezone.utc)
     rows: list[Any] = []
     for user_id, position_id in changed:
+        invitation = select(literal(1)).where(
+            EventAudienceEntry.event_id == Event.id,
+            EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
+            EventAudienceEntry.position_id == position_id,
+        )
+        if not departing:
+            invitation = invitation.with_for_update(read=True)
+        invited_by = invitation.exists()
         query = (
             select(EventRSVP.id, EventRSVP.event_id, Event.organization_id)
             .join(Event, Event.id == EventRSVP.event_id)
@@ -589,15 +600,18 @@ def _answers_reached(
                 Event.attendance_finalized_at.is_(None),
                 Event.max_attendees > 0,
                 Event.end_datetime > now,
-                exists().where(
-                    EventAudienceEntry.event_id == Event.id,
-                    EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
-                    EventAudienceEntry.position_id == position_id,
-                ),
+                invited_by,
             )
         )
         if departing:
             query = query.where(Event.is_draft.is_not(True))
+        else:
+            # Current reads, taking the meetings' locks: a meeting made
+            # private, or invited by this position, since the transaction's
+            # first read is missing from its snapshot and would never be
+            # settled. Its own lock order is the seat count's: the meeting
+            # before user_positions, which this flush has yet to write.
+            query = query.with_for_update()
         rows += connection.execute(query).all()
     return rows
 

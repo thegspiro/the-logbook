@@ -3836,6 +3836,35 @@ class TestAudienceEditsMoveSeats:
             s.startswith("select events.id") and s.endswith("for update") for s in sent
         )
 
+    async def test_taking_up_a_position_finds_its_meetings_by_current_reads(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # A meeting made private since the transaction's first read is
+        # missing from its snapshot: finding the meetings to settle with a
+        # plain read would leave it out entirely.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+
+        async with _statements(db_session) as sent:
+            await self._give_the_outsider_the_board_seat(db_session, department)
+
+        found = [
+            s
+            for s in sent
+            if s.startswith("select event_rsvps.id, event_rsvps.event_id")
+        ]
+        assert found
+        assert all(
+            s.endswith("for update") and ("lock in share mode" in s or "for share" in s)
+            for s in found
+        )
+
     async def test_taking_up_a_position_keeps_a_seat_that_fits(
         self, db_session, department
     ):
