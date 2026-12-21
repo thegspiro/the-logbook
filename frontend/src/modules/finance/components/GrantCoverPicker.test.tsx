@@ -51,7 +51,12 @@ describe('GrantCoverPicker', () => {
     renderPicker();
     expect(await screen.findByText(COPY)).toBeInTheDocument();
     expect(isShort).toHaveBeenCalledWith('l-scba', 500);
-    // The lines are asked for by an effect after the copy renders, so wait for it.
+    // coverLines fires from a second effect gated on `short`, which only
+    // becomes true in the same render that shows COPY -- but the effect
+    // itself runs as a separate passive-effect pass, not necessarily before
+    // findByText's own DOM-mutation-driven resolution. waitFor (rather than
+    // a bare assertion) closes that race instead of relying on React having
+    // already flushed it by this point.
     await waitFor(() => expect(coverLines).toHaveBeenCalledWith('fy-1'));
     expect(await screen.findByRole('option', { name: 'Supplies (Operations)' })).toBeInTheDocument();
   });
