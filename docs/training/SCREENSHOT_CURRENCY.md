@@ -31,6 +31,32 @@ Not everything pictured is a row of the demo database:
 The rows without an id (the Learning Center lesson images) and every Replace
 row are still open.
 
+## Queued by the December 20 – 21 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-20--21-2026).
+Nothing was captured by this pass. Every Create row has a
+`> **Screenshot needed**` placeholder in its guide; ids were allocated per
+guide above the highest in use and none collide. Restricted events (#5478)
+have no screen yet, so no capture is queued for them.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 01 | Members roster as a membership manager: the **Former** tile and the current-only status filter (#5492) | Create `01-114-roster-former-tile` |
+| 03 | Shift History Import **Columns & time zone** on a draft uploaded before a zone correction: the warning and **Re-read in** _zone_ (#5498) | Create `03-651-history-import-stale-zone` |
+| 11 | New purchase request over its grant line: the shortfall warning and **Cover the difference from** (#5494) | Create `11-42-grant-cover-picker` |
+| 11 | **Approvals → Cover approvals** as a budget-line owner who only raises requests (#5494, #5497) | Create `11-43-cover-approvals` |
+| 11 | A covered request's detail page: **Covered by** and the grant / cover split (#5494) | Create `11-44-covered-request-detail` |
+| 13 | Edit record dialog with the **Visit cost** box: **This visit's cost**, **Who paid the clinic**, **Save cost** (#5443) | Create `13-52-record-visit-cost` |
+| 16 | Historical Data Import upload form naming the department's zone, with no picker (#5484) | Create `16-40-historical-import-upload-zone` |
+| 03 | `03-120-history-import-list`: the upload form no longer has a zone picker (#5498) | Replace `03-120-history-import-list` |
+| wiki | `wiki/images/history-import-upload.png` shows the picker set to "The department's time zone" (#5498) | Replace `history-import-upload.png` |
+| wiki | `wiki/images/history-import-columns.png` shows the "Times in the file are in" picker (#5498) | Replace `history-import-columns.png` |
+| 14 | A ranked template applied to a supermajority draft, now refused (#5482); reshoot on a Majority draft or show the refusal | Replace `19-26-ballot-template-settings-after`, `19-45-voting-method-after` |
+| 01 | The roster's tiles changed: no Retired tile, **Former** for managers (#5492) | Check `01-01-member-directory` |
+| 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Check `11-21-approvals-admin-view` |
+| 11 | The by-requirement table may show **Not linked to a requirement** (#5443) | Check `11-38-screening-costs-report` |
+| 13 | Requirement cost section text unchanged; the requirement form's "Nothing is charged from them yet" is now stale copy (#5443) | Check `13-51-requirement-cost-section` |
+
 ## Queued by the December 18 – 20 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-18--20-2026).

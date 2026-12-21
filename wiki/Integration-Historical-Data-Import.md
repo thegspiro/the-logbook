@@ -16,7 +16,17 @@ position on purpose.
 
 1. **Upload the export** (CSV, up to 200,000 rows / 40MB). Name the system it
    came from — and use the same name every time you import from that system,
-   so rows already brought in are recognised. Nothing is written yet.
+   so rows already brought in are recognised. Nothing is written yet. Every
+   file is read in the department's time zone, which the form names; export
+   the file in that zone _(owner decision, 2026-12-20)_. The upload repeats the
+   zone the form showed, and an upload or settings change naming any other is
+   refused with a 400 naming the zone to use, so a form showing a zone the
+   department has since changed cannot read a file in the wrong one. A file
+   read in another zone would put its rows on dates that are not the
+   department's, and the drill and meeting steps, which group rows by date,
+   would split or merge evenings. An import uploaded before the department's
+   zone changed keeps its zone; there is no re-read, so upload the file again
+   to read it in the new one.
 2. **Say how to read it.** Columns are detected from the header row and can be
    corrected: who the member is (membership / volunteer ID, name or email), the
    date and times, the unit, and the row's own ID. Then mark each column that
@@ -30,7 +40,11 @@ position on purpose.
    - **Times past midnight.** `2445` is read as `00:45` the next day; a start of
      `2400` or later moves the entry to the next day.
    - **Overnight shifts** (`1800`–`0800`) end the next day.
-4. **Send shifts to review.** Shift and on-call rows go to the
+4. **Send shifts to review.** "_N_ rows imported so far" under this step
+   counts only the `shift_attendance` and `external_shift_hours` ledger
+   entries, one per committed file row _(2026-12-20; before, it counted every
+   ledger entry, training, drill sessions, admin hours and roster seats
+   included)_. Shift and on-call rows go to the
    [shift history import](Module-Scheduling) as review batches split by month
    (about 5,000 rows each). Review and commit each batch there: who each member
    is (members not in The Logbook can be created as archived former members,
@@ -216,10 +230,18 @@ into past meetings.
   header ending in `meeting`. In schedule mode a row counts on the chosen week
   (1 to 4, or the last) and weekday when its start and end overlap the window
   (default the second Monday, 20:00 to 21:00); an end at or before the start
-  ran past midnight; a row with no times counts only if it routed as
-  administrative hours.
-- **Which dates.** The last 24 months, counted back from the day it runs in
-  the import's time zone, and only dates at least `min_members` distinct
+  ran past midnight, and so does an end written past 24:00 (`3200`); a row
+  with no times counts only if it routed as administrative hours.
+- **One department date, one meeting** _(2026-12-20, #5484)_. Rows are grouped
+  by the department date their meeting began: in column mode by the row's own
+  start, otherwise by the schedule's window on the row's file date. A flagged
+  row with no start joins the department date its file date's timed rows name
+  (by the date as written, not one a start past 24:00 moved it to), or the
+  window's when there are none or two. A meeting's span runs from its rows'
+  first start to their last end; its date and times are the department's wall
+  clock, as `MeetingsService.create_from_event` gives them.
+- **Which dates.** The last 24 months, counted back from today on the
+  department's calendar, and only dates at least `min_members` distinct
   members logged (default 3, 1 to 50). A row whose member resolves to nobody
   the department has yet is skipped and counted; run this step after the
   hours steps that create former members.
@@ -227,19 +249,33 @@ into past meetings.
   meeting in `draft`, linked by `event_id`. Attendance rows carry
   `recorded_via = historical_import`: present for the members on the date's
   rows, absent for every other current member whose current stint
-  (`current_stint_start`, the function the voting rule uses) had begun by that
-  date. The meetings count toward eligibility at once; the rule does not read
+  (`current_stint_start`, the function the voting rule uses) had begun by the
+  meeting's department date. The meetings count toward eligibility at once; the rule does not read
   a meeting's status.
 - **A date already on record is left alone.** A qualifying date that already
   has a `business` meeting the import did not make (one held live in The
   Logbook, or from another export) is listed in `already_held_dates` and not
   made again: the voting rule counts every meeting, so a second one would
   charge each member twice.
-- **Ledger and reruns.** Each meeting is ledgered as `meeting` under
-  `meeting:YYYY-MM-DD`; its event is reached through `event_id` and is not
-  ledgered, so the staffing roster's undo, which removes every `event` entry,
-  never touches it. A rerun skips every ledgered date, including one the
-  department has since deleted.
+- **Ledger and reruns.** Each meeting is ledgered as `meeting`, keyed on its
+  rows' earliest start in UTC (`meeting:YYYY-MM-DDTHH:MMZ`), or on its file
+  date (`meeting:YYYY-MM-DD`) when no row wrote a start, as in every
+  schedule-mode meeting. Neither is the department date, which moves with the
+  department's zone; and an untimed meeting is not keyed on the schedule's
+  times, which can be edited. A meeting counts as made if any of its keys is
+  ledgered: its own, every row's start, and the file dates whose schedule
+  window falls on its department date. So a meeting made in one mode,
+  deleted, and read in the other is not made again. Its event is reached
+  through `event_id` and is not ledgered, so the staffing roster's undo,
+  which removes every `event` entry, never touches it. A rerun skips every
+  ledgered meeting, including one the department has since deleted.
+- **Accepted limitation** (owner, 2026-12-20): changing the department's own
+  zone after a commit can import part of a meeting near midnight twice. Rows
+  that move to the other date form a group without the ledgered start, match
+  nothing, and a later commit makes a second meeting. Check imported meetings
+  near midnight after a zone change and delete any duplicate. See
+  `docs/KNOWN_LIMITATIONS.md`, "Historical Import — Business Meetings and the
+  Department's Time Zone".
 - **Undo.** Removes a meeting, its attendance and its event only when nothing
   has changed: the attendance still matches the snapshot stored in
   `results.meetings.snapshots` at commit (attendance rows carry no
