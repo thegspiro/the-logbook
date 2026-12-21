@@ -43,9 +43,18 @@ export function zoned(day: Date, hour: number, minute: number): Date {
   return new Date(wall + (asUtc.getTime() - asZone.getTime()));
 }
 
+/**
+ * The instant every zoneDay() in this process counts from, read on first use.
+ * A capture builds its fixture dates when the spec is imported and sets the
+ * browser's clock later, inside its test; one reading makes both name the
+ * same day even when a run crosses midnight in ZONE.
+ */
+let filmInstant: Date | null = null;
+
 /** The calendar day `offset` days from today in ZONE, as a UTC-midnight Date. */
 export function zoneDay(offset = 0): Date {
-  const key = new Date().toLocaleDateString('en-CA', { timeZone: ZONE });
+  filmInstant ??= new Date();
+  const key = filmInstant.toLocaleDateString('en-CA', { timeZone: ZONE });
   const day = new Date(`${key}T00:00:00Z`);
   day.setUTCDate(day.getUTCDate() + offset);
   return day;
