@@ -259,9 +259,10 @@ the positions you list.
   applicable** on the roster, not **Compliant**: nothing is being graded.
 - **Prospects** hold no positions, so they are always graded on every active
   requirement.
-- If a list contains something unusable, the requirement is treated as not
-  limited and applies to everyone, so a mistyped list can never quietly drop a
-  screening.
+- **Check the spelling.** A position the department does not have matches
+  nobody, and saving gives no warning. A requirement listing only a misspelled
+  position is graded for no member, only for prospects. After saving, open a
+  member who should be graded on the **Compliance** tab and check it is listed.
 
 Example: a respirator fit test listed for `Firefighter` is graded for members
 who hold the Firefighter position. An administrative member who holds only the
@@ -1456,7 +1457,7 @@ Both work:
 | You need pre-employment screenings                | Create one-time requirements for them and check each prospect's detail before they join |
 
 > **Important.** Prospect screening records have the same health-information
-> protections as member records, under the same two permissions. Make sure
+> protections as member records, under the same permissions. Make sure
 > anyone in the hiring process who needs to see them has the right permission.
 
 ---
