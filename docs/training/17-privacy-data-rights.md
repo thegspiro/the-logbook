@@ -254,6 +254,9 @@ positions hold it.
 
 ### Location in the Photos You Upload
 
+<!-- video: 8gw-photo-location-vertical.mp4 -->
+<!-- /video -->
+
 _(2026-12-02)_ A phone records where a photo was taken, and the time and the
 phone's make, inside the photo file. The Logbook removes that hidden
 information from every JPEG or PNG photo you upload, and (since 2026-12-09)

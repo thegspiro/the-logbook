@@ -476,6 +476,9 @@ so archived members still appear in member pickers that read it.
 
 ## Photo Location Metadata _(2026-11-26, every upload path 2026-12-02, WebP, GIF and HEIC 2026-12-09)_
 
+<!-- video: 8gw-photo-location-vertical.mp4 -->
+<!-- /video -->
+
 A JPEG, PNG, WebP or GIF a member uploads is stored without its EXIF, XMP,
 IPTC, comments, text chunks and trailers, so a phone's GPS position, capture
 time and device are not kept (owner decisions of 2026-11-26 for waiver photos,
