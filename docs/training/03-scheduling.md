@@ -6061,6 +6061,9 @@ Off stops new sessions; running ones can still be ended and reviewed.
 
 ### Importing years of past shifts
 
+<!-- video: 8gl-shift-history-import-vertical.mp4 -->
+<!-- /video -->
+
 A department moving off another scheduling system can bring its history in
 rather than starting from zero. It needs `scheduling.manage`.
 

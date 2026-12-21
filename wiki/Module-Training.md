@@ -1318,6 +1318,9 @@ offline queue covers an evaluation run with **no connectivity at all** (see
 
 ## Shift Evaluations: credit and the frozen requirement list
 
+<!-- video: 8gm-shift-evaluation-vertical.mp4 -->
+<!-- /video -->
+
 A submitted shift evaluation credits program requirements of type
 `evaluated_shifts` (one per evaluation), `transports`, `refusals` and, since
 2026-11-15 (#4314, migration `9d044fc1d81b`), `evaluated_calls`, which reads

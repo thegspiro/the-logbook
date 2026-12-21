@@ -5318,6 +5318,9 @@ skills the department already has.
 
 ## Shift Evaluations _(2026-10-31 / 11-01)_
 
+<!-- video: 8gm-shift-evaluation-vertical.mp4 -->
+<!-- /video -->
+
 A shift evaluation is the department's own form, filled out for a member after
 a shift. It is not the same as a skills evaluation or a member's yearly
 performance evaluation (see [Member Performance Evaluations](#member-performance-evaluations)).

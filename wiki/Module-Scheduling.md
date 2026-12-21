@@ -1362,6 +1362,9 @@ and not an empty result.
 
 ## Shift History Import
 
+<!-- video: 8gl-shift-history-import-vertical.mp4 -->
+<!-- /video -->
+
 `scheduling.manage` users bring past shifts in from a CSV (one row per member
 per shift) at `/scheduling/admin/history-import`; the full walkthrough is the
 [Shift History Import user guide](Scheduling-History-Import).
