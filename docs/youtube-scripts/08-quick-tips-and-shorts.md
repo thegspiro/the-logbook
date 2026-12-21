@@ -13910,3 +13910,76 @@ Narration runs about 40 seconds: four lines scored 1.00, the Group by and
 Radios lines 0.95 ("group by two category", "Radio says") and the Export line
 0.93 (the check heard "Attack the export button"; "Tap Export" was heard the
 same way); the short runs 49 with the end card.]**
+
+---
+
+## SHORT 8HB: Why a Rig Shows Deficiency
+
+**Length:** 36 seconds
+**Extracted From:** Standalone (the handbook's "Why a Rig Shows Deficiency",
+Apparatus & Facilities)
+**Audience:** Officers, apparatus officers and crews who read the apparatus
+list
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Apparatus** on a phone; the **Engine 3** card, its
+**Status** line reading **IN SERVICE** with a red **Deficiency** badge beside
+it.]**
+
+> "Engine 3 is in service, but the apparatus list shows a red Deficiency badge
+> beside its status."
+
+**[0:07 — SCREEN: The card's **View** button tapped; Engine 3's page, the
+**Deficiency** badge in its header with the status.]**
+
+> "An equipment check on the engine found a problem. Open the engine, and the
+> badge is on its page too."
+
+**[0:12 — SCREEN: Under the header: "An equipment check on this apparatus
+found a problem on 11/17/2026."]**
+
+> "Under the header, the page says the day the check found the problem."
+
+**[0:16 — SCREEN: The rest of the sentence: "The Deficiency badge clears when
+the next check passes; logging a repair does not clear it."]**
+
+> "Logging a repair does not clear the badge. Only the next passing check
+> does."
+
+**[0:21 — SCREEN: **See what was found →** tapped.]**
+
+> "If you can view check results, tap See what was found."
+
+**[0:24 — SCREEN: **Equipment Check Reports**, the **Failures** tab, the
+range starting on the day the problem was found, and under that day the
+morning check's three failed items on Engine 3.]**
+
+> "Check Reports opens on the Failures tab, from that day on. Here is what the
+> crew found on the engine."
+
+**Production:** new footage. The list needs **apparatus.view**; the link
+needs **inventory.check_view** (the gate on Check Reports, checked in
+`ApparatusDetailHeader.tsx`) and the Inventory module. The flag is
+`has_deficiency` / `deficiency_since`, set by a failed check and cleared only
+by a passing one (`EquipmentCheckService._update_apparatus_deficiency`);
+nothing else writes it. The link opens
+`/inventory/admin/checklists/reports?tab=failures&from=<day>`. Departments on
+the simple **Apparatus & Vehicles** list get no badge.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hb-rig-deficiency`). The
+problem is dated 34 days before the capture day, because Check Reports uses
+`from` only when it is earlier than its default 30-day range: a problem found
+within the last 30 days opens on that range instead, which still includes the
+day, so "from that day on" is true as filmed and approximate for a recent
+problem. The link carries no apparatus filter, so the Failures tab lists every
+vehicle's failures from that day; the narration says what the crew found on
+the engine because the mock's only failures in the range are Engine 3's. On a
+phone the badge wraps under the unit number on the vehicle page rather than
+sitting beside the status. The page shows the date as 11/17/2026 (it moves
+with the capture day). Asserted: one apparatus list request
+(`is_archived=false`, `page=1`, `page_size=25`), the engine's GET, the link's
+`href`, and one failure-log query, `date_from` the problem day, `date_to`
+today, `limit=25`, `offset=0`, with no `apparatus_id`; nothing is written and
+no GET is left unmocked. The units, makes, member and notes are invented.
+Narration runs about 31 seconds; five lines scored 1.00 and the Open line
+0.95 ("on its page two"); the short runs 36 with the end card.]**

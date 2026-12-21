@@ -3704,6 +3704,16 @@
       "heading": "### Catalog, variants and the items list"
     }
   ],
+  "8hb-rig-deficiency": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Why a Rig Shows Deficiency"
+    },
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "## Equipment checks"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
