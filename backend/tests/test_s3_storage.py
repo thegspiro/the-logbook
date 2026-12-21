@@ -209,13 +209,18 @@ class TestServerCredentials:
             s3_access_key_id="", s3_secret_access_key="", **overrides
         )
 
-    def test_blank_keys_name_no_bucket_when_nothing_is_listed(self, monkeypatch):
-        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", "")
-        assert s3_storage.config_from_settings(self._blank_keys()) is None
-
-    def test_blank_keys_name_no_bucket_the_operator_did_not_list(self, monkeypatch):
-        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", "another-bucket")
-        assert s3_storage.config_from_settings(self._blank_keys()) is None
+    @pytest.mark.parametrize("listed", ["", "another-bucket"])
+    def test_blank_keys_for_a_bucket_the_operator_did_not_list_are_refused(
+        self, monkeypatch, listed
+    ):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", listed)
+        config = s3_storage.config_from_settings(self._blank_keys())
+        assert config is not None
+        assert config.uses_server_credentials
+        with pytest.raises(ValueError, match="S3_ROLE_BUCKETS"):
+            s3_storage.check_config(config)
+        with pytest.raises(ValueError, match="S3_ROLE_BUCKETS"):
+            S3Backend(config)
 
     def test_blank_keys_use_server_credentials_for_a_listed_bucket(self, monkeypatch):
         monkeypatch.setattr(
@@ -232,12 +237,12 @@ class TestServerCredentials:
         monkeypatch.setattr(
             s3_storage.settings, "S3_ALLOWED_ENDPOINTS", "https://s3.example.com"
         )
-        assert (
-            s3_storage.config_from_settings(
-                self._blank_keys(s3_endpoint_url="https://s3.example.com")
-            )
-            is None
+        saved = s3_storage.config_from_settings(
+            self._blank_keys(s3_endpoint_url="https://s3.example.com")
         )
+        assert saved is not None
+        with pytest.raises(ValueError, match="S3_ROLE_BUCKETS"):
+            s3_storage.check_config(saved)
         config = S3Config(
             bucket=BUCKET,
             access_key_id=None,
@@ -273,6 +278,144 @@ class TestServerCredentials:
         config = s3_storage.config_from_settings(self._blank_keys())
         assert config is not None
         assert config.fingerprint() != _config().fingerprint()
+
+    def test_a_key_configuration_keeps_its_earlier_fingerprint(self):
+        # A bucket tested with keys before server credentials existed must
+        # stay tested: the digest is what the activation record holds.
+        import hashlib
+        import hmac
+        import json
+
+        canonical = json.dumps(
+            [BUCKET, "us-east-1", "", "AKIATESTKEY", "test-secret"],
+            separators=(",", ":"),
+        )
+        expected = hmac.new(
+            s3_storage.settings.SECRET_KEY.encode(),
+            canonical.encode(),
+            hashlib.sha256,
+        ).hexdigest()
+        assert _config().fingerprint() == expected
+
+    def test_a_stored_reference_to_an_unlisted_bucket_is_refused(self, monkeypatch):
+        # A reference names its own bucket. With the server's credentials it
+        # must be a listed one, whatever bucket the department now uses.
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", BUCKET)
+        config = s3_storage.config_from_settings(self._blank_keys())
+        assert config is not None
+        client = MagicMock()
+        store = s3_storage.S3Store(S3Backend(config, client=client))
+        elsewhere = s3_storage.make_ref("other-bucket", f"{ORG}/documents/rec/a.pdf")
+        with pytest.raises(S3StorageError):
+            store.read_bytes(elsewhere)
+        with pytest.raises(S3StorageError):
+            store.delete(elsewhere)
+        with pytest.raises(S3StorageError):
+            store.exists(elsewhere)
+        assert client.method_calls == []
+
+    def test_a_listed_bucket_unlisted_later_is_refused_per_request(self, monkeypatch):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", BUCKET)
+        config = s3_storage.config_from_settings(self._blank_keys())
+        assert config is not None
+        client = MagicMock()
+        store = s3_storage.S3Store(S3Backend(config, client=client))
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", "")
+        with pytest.raises(S3StorageError):
+            store.read_bytes(_ref(f"{ORG}/documents/rec/a.pdf"))
+        assert client.method_calls == []
+
+    def test_a_key_configuration_may_still_read_its_old_bucket(self, monkeypatch):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", "")
+        client = MagicMock()
+        client.get_object.side_effect = S3StorageError("not reached in this test")
+        store = s3_storage.S3Store(S3Backend(_config(), client=client))
+        elsewhere = s3_storage.make_ref("other-bucket", f"{ORG}/documents/rec/a.pdf")
+        with pytest.raises(S3StorageError):
+            store.read_bytes(elsewhere)
+        assert client.get_object.call_args.kwargs["Bucket"] == "other-bucket"
+
+    def test_credentials_that_cannot_load_are_a_configuration_problem(
+        self, monkeypatch, tmp_path
+    ):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", BUCKET)
+        monkeypatch.setenv("AWS_ACCESS_KEY_ID", "AKIAONLYTHEID")
+        monkeypatch.delenv("AWS_SECRET_ACCESS_KEY", raising=False)
+        monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(tmp_path / "none"))
+        monkeypatch.setenv("AWS_CONFIG_FILE", str(tmp_path / "none"))
+        config = s3_storage.config_from_settings(self._blank_keys())
+        assert config is not None
+        with pytest.raises(ValueError, match="credentials could not be loaded"):
+            S3Backend(config)
+
+    async def test_credentials_that_cannot_load_do_not_stop_local_uploads(
+        self, root, monkeypatch, tmp_path
+    ):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", BUCKET)
+        monkeypatch.setenv("AWS_ACCESS_KEY_ID", "AKIAONLYTHEID")
+        monkeypatch.delenv("AWS_SECRET_ACCESS_KEY", raising=False)
+        monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(tmp_path / "none"))
+        monkeypatch.setenv("AWS_CONFIG_FILE", str(tmp_path / "none"))
+        _saved(
+            monkeypatch,
+            encrypt_settings_secrets({"file_storage": self._blank_keys()}),
+        )
+        ref = await file_storage.write_file(
+            ORG, StorageArea.DOCUMENTS, "rec", "a.pdf", PDF
+        )
+        assert ref.startswith(str(root))
+        view = await file_storage.org_storage(ORG)
+        assert "credentials could not be loaded" in (view.problems.get("s3") or "")
+
+    async def test_unlisting_an_activated_bucket_refuses_the_upload(
+        self, root, monkeypatch
+    ):
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", BUCKET)
+        config = s3_storage.config_from_settings(self._blank_keys())
+        assert config is not None
+        settings_dict = {
+            "file_storage": self._blank_keys(),
+            ACTIVATION_KEY: {
+                "platform": "s3",
+                "fingerprint": config.fingerprint(),
+                "bucket": BUCKET,
+                "endpoint_url": None,
+                "region": "us-east-1",
+                "activated_at": "2026-12-21T12:00:00+00:00",
+                "activated_by": "admin",
+            },
+        }
+        _saved(monkeypatch, encrypt_settings_secrets(settings_dict))
+        monkeypatch.setattr(s3_storage.settings, "S3_ROLE_BUCKETS", "")
+        view = await file_storage.org_storage(ORG)
+        assert view.writes_to == "s3"
+        assert view.writer is None
+        with pytest.raises(CodedHTTPException) as caught:
+            await file_storage.write_file(
+                ORG, StorageArea.DOCUMENTS, "rec", "a.pdf", PDF
+            )
+        assert caught.value.status_code == 503
+        assert not any(root.rglob("*.pdf"))
+
+    async def test_activation_builds_the_client_off_the_event_loop(
+        self, bucket, monkeypatch
+    ):
+        import threading
+
+        saved = _org_settings(activated=False)
+        _saved(monkeypatch, saved)
+        _locked_org(monkeypatch, saved)
+        built_on = []
+        real_backend = s3_storage.S3Platform.backend
+
+        def recording(platform, config):
+            built_on.append(threading.current_thread())
+            return real_backend(platform, config)
+
+        monkeypatch.setattr(s3_storage.S3Platform, "backend", recording)
+        await file_storage.activate_remote(_Db(), ORG, "admin-id")
+        assert built_on
+        assert threading.main_thread() not in built_on
 
     def test_round_trip_with_the_server_credentials(self, bucket, monkeypatch):
         # The bucket fixture puts credentials in the environment, which is

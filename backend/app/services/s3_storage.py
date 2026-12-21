@@ -156,8 +156,10 @@ class S3Config(RemoteConfig):
                 self.access_key_id or "",
                 self.secret_access_key or "",
                 # Moving between keys and the server's credentials changes
-                # who writes the files, so it must not match an old test.
-                "server-credentials" if self.uses_server_credentials else "keys",
+                # who writes the files, so it must not match an old test. Key
+                # configurations keep the digest they had before this option
+                # existed, so a bucket already tested with keys stays tested.
+                *(["server-credentials"] if self.uses_server_credentials else []),
             ],
             separators=(",", ":"),
         )
@@ -170,12 +172,15 @@ def config_from_settings(
     file_storage: Optional[Mapping[str, Any]],
 ) -> Optional[S3Config]:
     """The S3 configuration in a department's (decrypted) ``file_storage``
-    settings, or None when the bucket or either key is missing. Both keys may
-    be missing together when the bucket is one the operator listed in
-    ``S3_ROLE_BUCKETS`` and no custom endpoint is set: the server's own AWS
-    credentials are used then. The platform
-    choice itself is not judged here: a file already in the bucket is read
-    with these credentials whatever the department now picks for new files.
+    settings, or None when the bucket or exactly one key is missing. With both
+    keys blank the configuration uses the server's own AWS credentials, which
+    :func:`check_config` allows only for a bucket the operator listed in
+    ``S3_ROLE_BUCKETS`` with no custom endpoint. That is judged there, not
+    here, so that unlisting an activated bucket leaves it the store the
+    department writes to and refuses the upload, instead of quietly sending
+    new files to the uploads volume. The platform choice itself is not judged
+    here either: a file already in the bucket is read with these credentials
+    whatever the department now picks for new files.
     """
     if not isinstance(file_storage, Mapping):
         return None
@@ -190,10 +195,7 @@ def config_from_settings(
     endpoint = text("s3_endpoint_url")
     if not bucket:
         return None
-    if not key_id and not secret:
-        if endpoint or bucket not in settings.get_s3_role_buckets():
-            return None
-    elif not key_id or not secret:
+    if bool(key_id) != bool(secret):
         return None
     return S3Config(
         bucket=bucket,
@@ -222,6 +224,22 @@ def assert_server_credentials_allowed(config: S3Config) -> None:
         return
     if config.endpoint_url or config.bucket not in settings.get_s3_role_buckets():
         raise ValueError(SERVER_CREDENTIALS_NOT_ALLOWED)
+
+
+def assert_bucket_allowed(config: S3Config, bucket: str) -> None:
+    """Raise S3StorageError when the server's own credentials would be used
+    on *bucket* and the operator has not listed it. A stored reference names
+    its own bucket, which need not be the one now configured (a department
+    that moved buckets, or a reference written into a record), so every
+    request is checked, not only the configuration."""
+    if config.uses_server_credentials and (
+        config.endpoint_url or bucket not in settings.get_s3_role_buckets()
+    ):
+        logger.error(
+            f"Refused a request to S3 bucket {bucket!r} with the server's own "
+            "credentials: it is not listed in S3_ROLE_BUCKETS"
+        )
+        raise S3StorageError(SERVER_CREDENTIALS_NOT_ALLOWED)
 
 
 def check_config(config: S3Config) -> None:
@@ -335,23 +353,43 @@ class S3Backend:
             assert_endpoint_allowed(config.endpoint_url)
         assert_server_credentials_allowed(config)
         self.config = config
+        if client is not None:
+            self._client = client
+            return
         # With both keys None, boto3 falls back to its default credential
         # chain (on ECS, the task role from the container credentials
         # endpoint), which assert_server_credentials_allowed has just allowed.
-        self._client = client or boto3.client(
-            "s3",
-            endpoint_url=config.endpoint_url,
-            region_name=config.region or DEFAULT_REGION,
-            aws_access_key_id=config.access_key_id,
-            aws_secret_access_key=config.secret_access_key,
-            config=_CLIENT_CONFIG.merge(
-                # MinIO and most S3-compatible stores serve buckets by path,
-                # not by a bucket subdomain that would need its own DNS.
-                BotoConfig(s3={"addressing_style": "path"})
-                if config.endpoint_url
-                else BotoConfig()
-            ),
-        )
+        # The chain is resolved here, when the client is made: that can block
+        # on the credentials endpoint, so this constructor runs off the event
+        # loop like every other method, and a chain that cannot be loaded
+        # (say an access key ID in the environment without its secret) is a
+        # configuration problem, not an unhandled error.
+        try:
+            self._client = boto3.client(
+                "s3",
+                endpoint_url=config.endpoint_url,
+                region_name=config.region or DEFAULT_REGION,
+                aws_access_key_id=config.access_key_id,
+                aws_secret_access_key=config.secret_access_key,
+                config=_CLIENT_CONFIG.merge(
+                    # MinIO and most S3-compatible stores serve buckets by
+                    # path, not by a bucket subdomain that would need its own
+                    # DNS.
+                    BotoConfig(s3={"addressing_style": "path"})
+                    if config.endpoint_url
+                    else BotoConfig()
+                ),
+            )
+        except BotoCoreError as exc:
+            logger.error(
+                f"Could not build an S3 client for bucket {config.bucket!r}: "
+                f"{type(exc).__name__}"
+            )
+            raise ValueError(
+                "The server's AWS credentials could not be loaded. Whoever "
+                "runs this installation should check its AWS credential "
+                "settings."
+            ) from exc
 
     def _fail(
         self, action: str, location: S3Location, exc: Exception
@@ -484,11 +522,11 @@ class S3Store(RemoteBackend):
         self.backend = backend
         self.config = backend.config
 
-    @staticmethod
-    def _location(ref: str) -> S3Location:
+    def _location(self, ref: str) -> S3Location:
         location = parse_ref(ref)
         if location is None:
             raise ValueError("Not an S3 reference")
+        assert_bucket_allowed(self.backend.config, location.bucket)
         return location
 
     def ref_for(self, key: str) -> str:

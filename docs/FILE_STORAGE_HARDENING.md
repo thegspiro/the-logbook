@@ -173,8 +173,11 @@ to local disk regardless (`docs/KNOWN_LIMITATIONS.md`, CI3-33-4).
       `S3_ROLE_BUCKETS`, and the server then uses its own AWS credentials
       (on ECS, the task's IAM role) instead of a long-lived key typed into
       the screen. Only with Amazon S3: a custom endpoint never receives the
-      server's credentials. Removing a bucket from the list stops it being
-      used at once, and switching between keys and the server's credentials
+      server's credentials. Every request is checked against the list,
+      including one for a stored file in a bucket the department no longer
+      uses, so removing a bucket stops it being used at once; a department
+      still switched to it gets its uploads refused rather than sent to the
+      uploads volume. Switching between keys and the server's credentials
       needs a new **Test and switch**.
 
 32. **Google Drive next, through one interface for every remote platform**
