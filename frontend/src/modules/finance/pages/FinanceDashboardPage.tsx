@@ -26,6 +26,7 @@ import {
   ClipboardCheck,
   FileSpreadsheet,
   FileBarChart,
+  Stethoscope,
 } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { useFinanceStore } from '../store/financeStore';
@@ -342,6 +343,14 @@ const FinanceDashboardPage: React.FC = () => {
               icon={<FileSpreadsheet className="h-5 w-5" />}
               title="QuickBooks Export"
               description="Map budget categories to QuickBooks accounts"
+            />
+          )}
+          {canManage && (
+            <QuickLinkCard
+              to="/finance/screening-invoices"
+              icon={<Stethoscope className="h-5 w-5" />}
+              title="Screening Invoices"
+              description="Clinic bills for physicals, and the visits each covers"
             />
           )}
           {canManage && (

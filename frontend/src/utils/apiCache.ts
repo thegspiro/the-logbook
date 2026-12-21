@@ -36,6 +36,7 @@ const UNCACHEABLE_PREFIXES = [
   '/audit-logs', // org audit trail: who did what, when, from where
   '/ip-security/', // IP exceptions, blocked attempts, country rules
   '/medical-screening/', // member medical screening records & compliance (PHI)
+  '/finance/screening-', // screening invoices and visits: which named member had a screening and when (health-adjacent PII); a stale list would also show a visit as unbilled after it was matched
   '/message-history', // sent-message log: recipient emails, subjects (PII)
   '/roles/my/', // current user's permissions (security-sensitive)
   '/notifications/my', // user-specific notification state (list too, not just sub-paths)

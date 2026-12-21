@@ -1309,6 +1309,13 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       { path: '/finance/dues', label: 'Dues management', permission: 'finance.view', module: 'finance' },
       { path: '/finance/reports', label: 'Finance reports', permission: 'finance.view', module: 'finance' },
       {
+        path: '/finance/screening-invoices',
+        label: 'Screening invoices',
+        note: 'Clinic invoices and the screening visits each covers: member, date and cost only',
+        anyPermission: ['finance.manage', 'medical_screening.manage'],
+        module: 'finance',
+      },
+      {
         path: '/finance/approvals',
         label: 'Approvals',
         anyPermission: ['finance.approve', 'finance.request'],

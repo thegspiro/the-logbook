@@ -54,6 +54,9 @@ const ApprovalsPage = lazyWithRetry(() => import('./pages/ApprovalsPage'));
 // Reports
 const FinanceReportsPage = lazyWithRetry(() => import('./pages/FinanceReportsPage'));
 
+// Screening invoices
+const ScreeningInvoicesPage = lazyWithRetry(() => import('./pages/ScreeningInvoicesPage'));
+
 // Dues
 const DuesManagementPage = lazyWithRetry(() => import('./pages/DuesManagementPage'));
 const MyDuesPage = lazyWithRetry(() => import('./pages/MyDuesPage'));
@@ -394,6 +397,20 @@ export const getFinanceRoutes = () => {
         element={
           <ProtectedRoute requiredPermission="finance.view" requiredModule="finance" moduleLabel="Finance">
             <FinanceReportsPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Screening invoices: the treasurer or the physicals coordinator (owner decision 2026-12-18) */}
+      <Route
+        path="/finance/screening-invoices"
+        element={
+          <ProtectedRoute
+            requiredAnyPermission={['finance.manage', 'medical_screening.manage']}
+            requiredModule="finance"
+            moduleLabel="Finance"
+          >
+            <ScreeningInvoicesPage />
           </ProtectedRoute>
         }
       />

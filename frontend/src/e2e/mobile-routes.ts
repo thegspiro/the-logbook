@@ -1552,6 +1552,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Apparatus Maintenance',
   },
   {
+    path: '/finance/screening-invoices',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['finance.view', 'finance.manage'],
+    expectText: 'Billed $150.00 more than the visits marked',
+  },
+  {
     path: '/finance/settings',
     maxSmallTargets: 0,
     maxTinyText: 0,
