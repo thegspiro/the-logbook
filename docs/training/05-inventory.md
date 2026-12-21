@@ -91,6 +91,9 @@ from **My Issued Gear**.
 
 ### Putting your own items first
 
+<!-- video: 8gx-pin-your-items-vertical.mp4 -->
+<!-- /video -->
+
 The list is in alphabetical order. That is a poor match for how a quartermaster
 works: the gear you handle every day sits between things touched once a year.
 

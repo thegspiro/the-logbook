@@ -331,6 +331,9 @@ every screen. Some screens still use older wording: the expanded row on
 
 ## The Items List
 
+<!-- video: 8gx-pin-your-items-vertical.mp4 -->
+<!-- /video -->
+
 `/inventory` (also `/inventory/admin/items`):
 
 - **Filters.** Search plus nine dropdowns: category, status, condition, item
