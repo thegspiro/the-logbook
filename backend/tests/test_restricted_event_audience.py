@@ -4177,3 +4177,99 @@ class TestAudienceEditsMoveSeats:
             and ("lock in share mode" in s or "for share" in s)
             for s in sent
         )
+
+    async def _end_the_meeting(self, db_session, department):
+        now = datetime.now(timezone.utc)
+        await db_session.execute(
+            text(
+                "UPDATE events SET start_datetime = :start, end_datetime = :end "
+                "WHERE id = :id"
+            ),
+            {
+                "start": now - timedelta(hours=3),
+                "end": now - timedelta(hours=1),
+                "id": department.restricted_id,
+            },
+        )
+
+    async def test_a_returning_seat_at_a_meeting_that_has_ended_stays(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import RSVPStatus
+        from app.models.user import Position, User
+
+        # The change reached the meeting before it ended; by the time the
+        # seats are settled it is over, and nobody is sent to wait.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        outsider = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["outsider"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        outsider.positions.append(await db_session.get(Position, department.board))
+        await db_session.flush()
+        await self._end_the_meeting(db_session, department)
+
+        await EventService(db_session).settle_seats_after_position_changes()
+
+        assert (await self._statuses(db_session, department))["outsider"] == "going"
+
+    async def test_a_freed_seat_at_a_meeting_that_has_ended_admits_nobody(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("trustee", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+        await self._take_the_trustees_board_seat(db_session, department)
+        await self._end_the_meeting(db_session, department)
+
+        assert await EventService(db_session).settle_seats_after_position_changes() == 0
+        assert (await self._statuses(db_session, department))["guest"] == "waitlisted"
+
+    async def test_deleting_a_position_locks_its_meetings_first(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.models.event import AudienceEntryKind, EventAudienceEntry
+        from app.services.role_service import role_service
+
+        clerk = await _insert_position(db_session, department.org_id, "Clerk")
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.POSITION.value,
+                position_id=clerk,
+            )
+        )
+        await db_session.flush()
+
+        with patch(
+            "app.services.role_service.assert_role_change_retains_administrator",
+            AsyncMock(),
+        ):
+            async with _statements(db_session) as sent:
+                await role_service.delete_role(
+                    db_session, clerk, department.org_id, department.people["manager"]
+                )
+
+        locked = [s for s in sent if "for update" in s or "share mode" in s]
+        assert locked
+        assert locked[0].startswith("select events.")
+        deleting = next(i for i, s in enumerate(sent) if s.startswith("delete"))
+        assert sent.index(locked[0]) < deleting

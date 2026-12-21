@@ -25,6 +25,7 @@ from app.core.permissions import (
     permission_matches,
     permission_matches_any,
 )
+from app.models.event import Event
 from app.models.member_position_term import note_position_actor, sync_position_terms
 from app.models.user import Organization, Role, User, user_roles
 from app.services.admin_continuity_service import (
@@ -502,6 +503,21 @@ class RoleManagementService:
         role_name = role.name
         role_slug = role.slug
 
+        # A private meeting invited by this position loses its invitation
+        # with it, and the seats its holders took go to those waiting. The
+        # meetings are read now, while the invitations are still there, and
+        # locked first: waitlist promotion locks a meeting before it reads
+        # its invitations and their holders, which this deletion removes, and
+        # an RSVP locks the meeting before the member's row, which the
+        # administrator check below locks.
+        meetings = (
+            await db.execute(
+                meetings_inviting_position(str(role_id))
+                .order_by(Event.id)
+                .with_for_update(of=Event)
+            )
+        ).all()
+
         # Get count of affected users before deletion
         count_result = await db.execute(
             select(func.count())
@@ -532,11 +548,6 @@ class RoleManagementService:
         # Delete role (cascade will remove user_roles entries). The flush hook
         # in member_position_term closes the holders' open terms first, naming
         # whoever deleted it as the one who ended them.
-        # A private meeting invited by this position loses its invitation
-        # with it, and the seats its holders took go to those waiting; the
-        # meetings are read now, while the invitations are still there.
-        meetings = (await db.execute(meetings_inviting_position(str(role_id)))).all()
-
         note_position_actor(db, deleted_by)
         await db.delete(role)
         try:

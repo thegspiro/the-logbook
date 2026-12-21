@@ -4617,7 +4617,9 @@ class EventService:
             await self.db.commit()
         admitted = 0
         for event_id, organization_id in sorted(freed):
-            admitted += await self.admit_from_waitlist(event_id, organization_id)
+            admitted += await self.admit_from_waitlist(
+                event_id, organization_id, upcoming_only=True
+            )
         return admitted
 
     async def _wait_returning_answers(
@@ -4650,6 +4652,9 @@ class EventService:
             or not event.max_attendees
             or event.is_cancelled
             or attendance_is_finalized(event)
+            # The candidates were found before the lock; the meeting may
+            # have ended since.
+            or not self._not_yet_ended(event)
         ):
             return False
         holders = (
@@ -4690,6 +4695,13 @@ class EventService:
             moved = True
         return moved and self._may_admit(event)
 
+    @staticmethod
+    def _not_yet_ended(event: Event) -> bool:
+        end = event.end_datetime
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=dt_timezone.utc)
+        return end > datetime.now(dt_timezone.utc)
+
     async def _held_without(self, rsvp: EventRSVP, positions: Set[str]) -> bool:
         """Whether ``rsvp`` counts without the invitations of ``positions``."""
         return (
@@ -4702,7 +4714,11 @@ class EventService:
         ).first() is not None
 
     async def admit_from_waitlist(
-        self, event_id: UUID | str, organization_id: UUID | str
+        self,
+        event_id: UUID | str,
+        organization_id: UUID | str,
+        *,
+        upcoming_only: bool = False,
     ) -> int:
         """Promote from the waitlist until the queue stops moving.
 
@@ -4722,7 +4738,10 @@ class EventService:
             # can have taken the caller out of a private meeting's audience
             # (a handover, an audience edit): promote without their view.
             if not await self.promote_from_waitlist(
-                event_id, organization_id, include_restricted=True
+                event_id,
+                organization_id,
+                include_restricted=True,
+                upcoming_only=upcoming_only,
             ):
                 break
             admitted += 1
@@ -4750,12 +4769,15 @@ class EventService:
         *,
         passing_over: Collection[str] = (),
         include_restricted: bool = False,
+        upcoming_only: bool = False,
     ) -> Optional[EventRSVP]:
         """
         Promote the earliest waitlisted RSVP for an event to 'going'.
 
         ``include_restricted`` is for an internal caller acting on a change
         it already authorized; the officer's Promote keeps their view.
+        ``upcoming_only`` admits nobody once the event has ended, for a
+        caller settling seats unattended rather than a member giving one up.
 
         Uses SELECT ... FOR UPDATE to prevent two concurrent promotions
         from both succeeding when only one capacity slot is available.
@@ -4778,6 +4800,8 @@ class EventService:
             return None
         # Nobody is confirmed for a meeting that will not take place.
         if event.is_cancelled:
+            return None
+        if upcoming_only and not self._not_yet_ended(event):
             return None
         # No cap means no seat to wait for, so everyone waiting is admissible.
         # Returning here instead left members waitlisted for good on an event
