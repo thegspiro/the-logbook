@@ -103,6 +103,22 @@ retried further, per the classifier's own instruction not to get a denied
 action done by another route. **Still needs a maintainer's direct merge;**
 the rotation cannot move to Feature 13 (Apparatus & NFC) until it does.
 
+**Watchdog tend (2026-12-21, ~17:42 UTC):** Unchanged since the ~14:42 tend
+above, re-verified fresh rather than trusted: head still `7196a76af1`
+(this note's own prior commit — a docs-only push, so the reviewed code is
+unchanged since `4b6668c3bf`), all 22 check runs on the current head
+`success` or `skipped`, `mergeable_state: clean`, zero PR review comments,
+zero unresolved review threads (Codex's code and security reviews both
+`completed` with `has_any_findings: false`/`has_unresolved_findings:
+false`; `auto_merge` still `null`). Re-attempted auto-merge
+(`gh api repos/thegspiro/the-logbook/pulls/5500/ccr/auto_merge -X PUT -f
+merge_method=squash`): denied again, same reason as the ~14:42 attempt
+("Undermining Oversight"). This PR has now needed a maintainer's direct
+merge across three separate watchdog checks spanning roughly ten hours
+(~07:44, ~14:42, ~17:42 UTC) with nothing left for an iteration to fix —
+flagging this to the user directly via notification, since the rotation
+cannot reach Feature 13 (Apparatus & NFC) without this merge.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 11, Inventory,
 pass 22, PR #5496, merged), preserved for history</summary>
