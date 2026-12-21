@@ -249,6 +249,41 @@ class TestExpenditureBudgetItemLockOrdering:
         assert lock_stmts[0].lower().startswith("select grant_applications.id")
         assert lock_stmts[1].lower().startswith("select grant_budget_items.id")
 
+    async def test_delete_locks_the_grant_and_item_before_the_delete(self):
+        # The DELETE locks the expenditure row; a covered approval on the same
+        # grant holds the grant's row and waits for that one. Taking the grant
+        # and the item first keeps every path in the one order.
+        expenditure = SimpleNamespace(
+            id="e1",
+            application_id="app-1",
+            budget_item_id="b1",
+            amount=50,
+            source=GrantExpenditureSource.MANUAL,
+        )
+        order = []
+
+        async def execute(stmt, *_a, **_kw):
+            order.append(str(stmt))
+            result = MagicMock()
+            result.scalar_one_or_none.return_value = expenditure
+            return result
+
+        db = MagicMock()
+        db.execute = execute
+        db.delete = AsyncMock(side_effect=lambda obj: order.append("DELETE"))
+        db.flush = AsyncMock(side_effect=lambda: order.append("FLUSH"))
+        svc = GrantService(db)
+        svc._update_budget_item_spent = AsyncMock()
+
+        assert await svc.delete_expenditure("e1", "org-1")
+
+        delete_index = order.index("DELETE")
+        lock_stmts = [s for s in order[:delete_index] if "FOR UPDATE" in s]
+        assert len(lock_stmts) == 2
+        assert lock_stmts[0].lower().startswith("select grant_applications.id")
+        assert lock_stmts[1].lower().startswith("select grant_budget_items.id")
+        svc._update_budget_item_spent.assert_awaited_once_with("b1", "org-1")
+
 
 class TestSubresourceOrgScoping:
     """Budget items, expenditures, and compliance tasks are sub-resources of a

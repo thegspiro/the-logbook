@@ -969,6 +969,13 @@ class GrantService:
             return False
         await self._refuse_finance_row(expenditure, organization_id)
         budget_item_id = expenditure.budget_item_id
+        # The grant's row and the line before the DELETE, as create and
+        # update take them: the DELETE locks the expenditure row, and a
+        # covered approval on the same grant holds the grant's row while it
+        # reads the grant's expenditures, so locking the grant after the
+        # flush would take the two in opposite orders and deadlock.
+        if budget_item_id:
+            await lock_lines(self.db, organization_id, [budget_item_id])
         await self.db.delete(expenditure)
         await self.db.flush()
         if budget_item_id:
