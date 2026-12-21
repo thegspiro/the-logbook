@@ -115,8 +115,9 @@ On `purchase_requests` and `check_requests`:
 - `cover_budget_id` — FK `budgets.id`, `ondelete="RESTRICT"`, nullable. Only
   allowed together with `grant_budget_item_id`.
 - `grant_portion` and `cover_portion` — `Numeric(12, 2)`, nullable; set at
-  final approval, cleared when an approval is undone (cancel before payment
-  re-derives on re-approval).
+  final approval. A cancelled check request clears them; a cancelled
+  purchase request keeps them, because a claim it paid may have been voided
+  and historical reports still read the split as it was paid.
 
 The cover approval lives in its own table, `grant_cover_approvals` (id,
 organization, `entity_type`, `entity_id`, `cover_budget_id`, status, who acted
@@ -171,10 +172,9 @@ cover_portion` goes to the grant line, which only warns (GF-7), as a
   grant-charged payment does today; a department line is never pushed over.
 - **No chain**: the cover record still has to be approved before
   `manual_approve` is accepted; the cover approval belongs to no chain.
-- **Send back / edit**: when a document returns to draft its cover record is
-  discarded with the rest and made again on resubmit, so the requester can
-  change or drop the cover account. While pending, the record resolves the
-  line's owner at the moment someone acts.
+- **No send-back**: Finance has no return-to-draft path (ruling R3); a denied
+  document is resubmitted as a new one, with a new cover record. While
+  pending, the record resolves the line's owner at the moment someone acts.
 - **Chain choice is unchanged**: the cover line's category does not steer
   which Finance chain applies.
 - **A report claiming a split purchase request** settles against the

@@ -93,6 +93,55 @@ describe('GrantCoverPicker', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  describe("when the day's checks on the line are spent", () => {
+    const LIMIT = 'Too many checks on this grant line today. Save the request and Finance will review the amount.';
+    const tooMany = () =>
+      Object.assign(new Error('Request failed'), { response: { status: 429, data: { detail: LIMIT } } });
+
+    it('shows the server message once, no warning, and keeps the cover', async () => {
+      isShort.mockRejectedValue(tooMany());
+      renderPicker({ value: 'b-1' });
+      expect(await screen.findByText(LIMIT)).toBeInTheDocument();
+      expect(screen.getAllByText(LIMIT)).toHaveLength(1);
+      expect(screen.queryByText(COPY)).not.toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('drops the message once a check is answered again', async () => {
+      isShort.mockRejectedValueOnce(tooMany()).mockResolvedValueOnce(true);
+      const Host = () => {
+        const [amount, setAmount] = useState('500.00');
+        return (
+          <>
+            <button type="button" onClick={() => setAmount('600.00')}>
+              larger
+            </button>
+            <GrantCoverPicker
+              id="cover"
+              fiscalYearId="fy-1"
+              grantLineId="l-scba"
+              amount={amount}
+              value=""
+              onChange={onChange}
+            />
+          </>
+        );
+      };
+      render(<Host />);
+      expect(await screen.findByText(LIMIT)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'larger' }));
+      expect(await screen.findByText(COPY)).toBeInTheDocument();
+      expect(screen.queryByText(LIMIT)).not.toBeInTheDocument();
+    });
+
+    it('shows no message for a failure that is not the limit', async () => {
+      isShort.mockRejectedValue(Object.assign(new Error('x'), { response: { status: 500, data: { detail: 'Boom' } } }));
+      renderPicker();
+      await waitFor(() => expect(isShort).toHaveBeenCalled());
+      expect(screen.queryByText('Boom')).not.toBeInTheDocument();
+    });
+  });
+
   it('checks again when the amount changes', async () => {
     isShort.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     const Host = () => {

@@ -13,7 +13,10 @@
  * until an approver confirms its late lines (`awaitingLateAcknowledgement`).
  * Renders nothing unless the request is in one of those states and the viewer
  * holds `finance.approve`. Approving a report with late lines asks the
- * approver to confirm them first; the API refuses without that.
+ * approver to confirm them first; the API refuses without that. A request
+ * whose cover line owner has not yet agreed to cover a grant overrun
+ * (`coverPending`) offers no approval, which the API refuses until they have
+ * (`manual_approve`); it can still be denied.
  */
 
 import React, { useState } from 'react';
@@ -42,6 +45,10 @@ interface ManualApprovalPanelProps {
   lateLineCount?: number | undefined;
   /** Held until an approver confirms the late lines. */
   awaitingLateAcknowledgement?: boolean | undefined;
+  /** The cover line's owner has yet to decide (`coverApproval.status` is pending). */
+  coverPending?: boolean | undefined;
+  /** The cover line's name, for saying whom the request waits on. */
+  coverBudgetName?: string | null | undefined;
   /** Who raised the request. They cannot approve it (the backend refuses too). */
   requesterId: string;
   /** Called after a decision is recorded, to reload the request. */
@@ -57,6 +64,8 @@ export const ManualApprovalPanel: React.FC<ManualApprovalPanelProps> = ({
   firstApprovedBy,
   lateLineCount = 0,
   awaitingLateAcknowledgement = false,
+  coverPending = false,
+  coverBudgetName,
   requesterId,
   onDecided,
 }) => {
@@ -115,18 +124,20 @@ export const ManualApprovalPanel: React.FC<ManualApprovalPanelProps> = ({
           <Info className="text-theme-text-secondary mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
             <p className="text-theme-text-primary text-sm font-medium">
-              {awaitingLateAcknowledgement
-                ? 'This report has expenses submitted after the deadline. An approver has to confirm them before it is approved.'
-                : awaitingSecondApproval
-                  ? 'This request needs a second approval from someone who has not approved it yet.'
-                  : 'No approval chain applies to this request. Approve or deny it here.'}
+              {coverPending
+                ? `This request is waiting for the owner of ${coverBudgetName || 'its cover line'} to approve covering what its grant line cannot pay. It can be approved once they have.`
+                : awaitingLateAcknowledgement
+                  ? 'This report has expenses submitted after the deadline. An approver has to confirm them before it is approved.'
+                  : awaitingSecondApproval
+                    ? 'This request needs a second approval from someone who has not approved it yet.'
+                    : 'No approval chain applies to this request. Approve or deny it here.'}
             </p>
-            {approvedAlready && (
+            {approvedAlready && !coverPending && (
               <p className="text-theme-text-secondary mt-1 text-sm">
                 You gave the first approval, so someone else has to give the second. You can still deny it.
               </p>
             )}
-            {isRequester && (
+            {isRequester && !coverPending && (
               <p className="text-theme-text-secondary mt-1 text-sm">
                 You submitted this request, so someone else has to approve it. You can still deny it.
               </p>
@@ -134,7 +145,7 @@ export const ManualApprovalPanel: React.FC<ManualApprovalPanelProps> = ({
           </div>
         </div>
         <div className="split-row-aside flex flex-wrap items-center gap-2">
-          {!isRequester && !approvedAlready && (
+          {!isRequester && !approvedAlready && !coverPending && (
             <button
               type="button"
               disabled={saving}
