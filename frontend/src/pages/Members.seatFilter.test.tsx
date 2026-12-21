@@ -102,6 +102,9 @@ const grant = (held: string[]) =>
 
 describe('Members roster — Time in seat', () => {
   beforeEach(() => {
+    // The roster keeps today's filter choices in localStorage, so one test's
+    // seat choice would otherwise open the next test's roster.
+    localStorage.clear();
     mockRoster.mockReset();
     mockRoster.mockResolvedValue(ROSTER);
     mockSeatHours.mockReset();
