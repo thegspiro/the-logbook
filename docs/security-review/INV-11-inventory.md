@@ -1,6 +1,289 @@
 # Security Review 11 — Inventory
 
-**Prefix:** `INV` · **Iteration:** 11 · **Reviewed:** 2026-08-28 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-19 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-29 (pass 18, watchdog pickup), 2026-12-03 (pass 19, watchdog pickup), 2026-12-05 (pass 20), 2026-12-11 (pass 21) · **PR:** [#1957](https://github.com/thegspiro/the-logbook/pull/1957) (pass 2), [#2188](https://github.com/thegspiro/the-logbook/pull/2188) (pass 3), [#2422](https://github.com/thegspiro/the-logbook/pull/2422) (pass 4), [#2561](https://github.com/thegspiro/the-logbook/pull/2561) (pass 5), [#2616](https://github.com/thegspiro/the-logbook/pull/2616) (pass 6), [#2966](https://github.com/thegspiro/the-logbook/pull/2966) (pass 7), [#3166](https://github.com/thegspiro/the-logbook/pull/3166) (pass 8), [#3272](https://github.com/thegspiro/the-logbook/pull/3272) (pass 9), [#3432](https://github.com/thegspiro/the-logbook/pull/3432) (pass 10), [#3580](https://github.com/thegspiro/the-logbook/pull/3580) (pass 11), [#3738](https://github.com/thegspiro/the-logbook/pull/3738) (pass 12), [#3823](https://github.com/thegspiro/the-logbook/pull/3823) (pass 13), [#3919](https://github.com/thegspiro/the-logbook/pull/3919) (pass 14), [#4106](https://github.com/thegspiro/the-logbook/pull/4106) (pass 15), [#4445](https://github.com/thegspiro/the-logbook/pull/4445) (pass 16), [#4678](https://github.com/thegspiro/the-logbook/pull/4678) (pass 17), [#4772](https://github.com/thegspiro/the-logbook/pull/4772) (pass 18), [#4876](https://github.com/thegspiro/the-logbook/pull/4876) (pass 19), [#4936](https://github.com/thegspiro/the-logbook/pull/4936) (pass 20), [#5148](https://github.com/thegspiro/the-logbook/pull/5148) (pass 21)
+**Prefix:** `INV` · **Iteration:** 11 · **Reviewed:** 2026-08-28 (pass 2), 2026-09-02 (pass 3), 2026-09-08 (pass 4), 2026-09-14 (pass 5), 2026-09-16 (pass 6), 2026-10-06 (pass 7), 2026-10-13 (pass 8), 2026-10-15 (pass 9), 2026-10-19 (pass 10), 2026-10-23 (pass 11), 2026-10-26 (pass 12), 2026-10-29 (pass 13), 2026-11-01 (pass 14), 2026-11-06 (pass 15, watchdog pickup), 2026-11-19 (pass 16, watchdog pickup), 2026-11-24 (pass 17, watchdog pickup), 2026-11-29 (pass 18, watchdog pickup), 2026-12-03 (pass 19, watchdog pickup), 2026-12-05 (pass 20), 2026-12-11 (pass 21), 2026-12-21 (pass 22, watchdog pickup) · **PR:** [#1957](https://github.com/thegspiro/the-logbook/pull/1957) (pass 2), [#2188](https://github.com/thegspiro/the-logbook/pull/2188) (pass 3), [#2422](https://github.com/thegspiro/the-logbook/pull/2422) (pass 4), [#2561](https://github.com/thegspiro/the-logbook/pull/2561) (pass 5), [#2616](https://github.com/thegspiro/the-logbook/pull/2616) (pass 6), [#2966](https://github.com/thegspiro/the-logbook/pull/2966) (pass 7), [#3166](https://github.com/thegspiro/the-logbook/pull/3166) (pass 8), [#3272](https://github.com/thegspiro/the-logbook/pull/3272) (pass 9), [#3432](https://github.com/thegspiro/the-logbook/pull/3432) (pass 10), [#3580](https://github.com/thegspiro/the-logbook/pull/3580) (pass 11), [#3738](https://github.com/thegspiro/the-logbook/pull/3738) (pass 12), [#3823](https://github.com/thegspiro/the-logbook/pull/3823) (pass 13), [#3919](https://github.com/thegspiro/the-logbook/pull/3919) (pass 14), [#4106](https://github.com/thegspiro/the-logbook/pull/4106) (pass 15), [#4445](https://github.com/thegspiro/the-logbook/pull/4445) (pass 16), [#4678](https://github.com/thegspiro/the-logbook/pull/4678) (pass 17), [#4772](https://github.com/thegspiro/the-logbook/pull/4772) (pass 18), [#4876](https://github.com/thegspiro/the-logbook/pull/4876) (pass 19), [#4936](https://github.com/thegspiro/the-logbook/pull/4936) (pass 20), [#5148](https://github.com/thegspiro/the-logbook/pull/5148) (pass 21), [#5496](https://github.com/thegspiro/the-logbook/pull/5496) (pass 22)
+
+---
+
+## Pass 22 (2026-12-21) — watchdog pickup, real delta (4 merged Devin PRs fixing a holder-redaction gap, a departure-clearance mismatch, a lot-stock valuation bug, and a fulfillment-atomicity race), 0 fixed in this pass's own code, 0 new findings, 1 documentation correction (INV2-29 partially addressed), route count re-confirmed unchanged (199)
+
+Step 0 confirmed fresh via `gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to
+`claude/security-review-*` heads: zero results (the three open PRs at this
+check, #5485/#5483/#5458, are unrelated feature work). PR #5491 (Feature 10,
+Documents & legal, pass 22) was confirmed merged (`merged: true`,
+`merge_commit_sha: a4d74fdf4f`) via a direct read of that PR, not trusted
+from `PROGRESS.md`'s narrative row — that row still said the PR needed a
+maintainer's direct merge, which had since happened. `git fetch origin`
+showed `7054570f06` as `origin/main`'s tip; row 11 (Inventory) was
+confirmed the next `⬜` row and flipped to `🔄`.
+
+### Prior art loaded in full before any code
+
+`CHECKLIST.md`, `docs/module-audit/inventory.md` (confirmed stale on its own
+face, superseded by this file since pass 2, not re-derived), and this
+file's own **Pass 21** (2026-12-11 — 0 fixed, 0 new findings, route count
+199), read in full. Pass 21's open items — **INV-22** (owner-accepted,
+unbounded `get_fulfillment_options`), **INV2-11** (app-review, HIGH,
+owner's call on `update_lot`'s unlocked absolute-quantity write),
+**INV2-61** through **INV2-64** and **INV2-26** through **INV2-32**
+(app-review, FLAGGED, already mirrored into `KNOWN_LIMITATIONS.md`) — were
+re-verified below rather than re-reported. `SEC-00-cross-cutting-baseline.md`
+was not re-read in full this pass (its most recent section predates this
+window and names no new inventory-specific sweep); its standing
+`inventory.py`/`inventory_service.py` entries (the `str(e)` false positive
+at `inventory.py:2052`, the 5-site JSON shallow-copy sweep) were spot-checked
+against the current line numbers only, not re-walked from scratch.
+
+### Baseline and delta
+
+**Baseline:** `9ded586674` (PR #5148's merge commit, pass 21's own head).
+**Head:** `7054570f06` (`origin/main`'s tip at the start of this iteration).
+1709 commits between baseline and head.
+
+Scoped diff, not trusted from the commit count: `git diff --stat
+9ded586674..origin/main` across the five declared backend endpoint files
+plus `inventory_service.py`, `models/inventory.py` and `schemas/inventory.py`
+touches exactly two files — `inventory.py` (+6/−2, both hunks additive: a
+new import and a `quantity` query parameter) and `inventory_service.py`
+(+273/−264, a net-neutral line count that is **not** evidence of a small
+change — read in full below, not sized by `diffstat`). Zero diff on
+`inventory_kiosk.py`, `inventory_last_seen.py`, `inventory_nfc.py`,
+`labels.py`, `models/inventory.py` and `schemas/inventory.py`'s field
+definitions (the one `schemas/inventory.py` line implied by the earlier
+`inventory.py` hunk — a `Query(..., le=INT32_MAX)` bound — turned out to be
+entirely on the endpoint side; confirmed by the empty `git diff --stat` on
+that file). `git log --full-history` (plain `git log` under-reports here —
+the merge topology hides several leaf commits from the simplified view)
+over the backend scope files plus `frontend/src/modules/inventory/`
+surfaces four Devin-authored, already-merged, already-tested PRs as the
+real content of this window:
+
+| PR                                                          | Commit(s)                                                                          | What                                                                                                                                       |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| [#5414](https://github.com/thegspiro/the-logbook/pull/5414) | `d9858cc390`                                                                       | Redact other members' holder IDs in a barcode-lookup route that `_redact_holder` had not yet reached                                       |
+| [#5415](https://github.com/thegspiro/the-logbook/pull/5415) | `423ecf5a7b`, `18517d8b2f`, `6fd49bdcd0`                                           | Match a departure-clearance return to the exact assignment it clears, not merely the newest active one on the item                         |
+| [#5416](https://github.com/thegspiro/the-logbook/pull/5416) | `391359ef24`, `846f9df7fa`, `57e653cb17`, `c8eb6fcc37`, `2966e1ba52`, `8d0b44ee36` | Value the inventory summary and location totals from ready lot stock, not a stale `quantity` column                                        |
+| [#5418](https://github.com/thegspiro/the-logbook/pull/5418) | `d5da5e6999`, `e343785622`, `68fd7567b3`, `ce47be3941`, `d7b376c80e`, `1bc8847c50` | Make equipment-request fulfillment atomic (remove the claim-then-revert race) and match substitution eligibility to the submitted quantity |
+
+Each PR's own commit message records tests added in the same commit, run
+red against the unfixed code; this pass independently re-read the resulting
+code against all seven checklist dimensions rather than taking that claim
+on faith (below), and separately re-ran the scoped suite (Completion gate).
+
+### Read directly against the current code
+
+- **`_redact_holder` applied to `lookup_item_by_code`** (`inventory.py:3794`,
+  PR #5414): `can_see_holders = _is_quartermaster(current_user)` gates on
+  `inventory.manage`, exactly the same test `_item_response`'s other call
+  sites (lines 825, 2236) already use; `_redact_holder` itself (line 242)
+  clears `assigned_to_user_id`/`assigned_to_name` unless the caller holds
+  that permission or the item is assigned to the caller's own id. This was
+  the one `ScanLookupResponse` caller that had not yet been wired to the
+  helper — the barcode-scan route returned the raw item, including who
+  holds it, to any member with `inventory.view` (every member). No new
+  query or permission is introduced; this closes a data-exposure gap of the
+  same shape the per-member routes were already guarded against
+  (`_require_self_or_quartermaster`'s own docstring names the disclosure).
+  No finding — already fixed, re-verified sound.
+- **`unassign_item`'s new `assignment_id`/`expected_user_id` exact-match
+  path** (`inventory_service.py:4343`, PR #5415): when `assignment_id` is
+  given, the lookup adds `ItemAssignment.id == assignment_id,
+ItemAssignment.user_id == expected_user_id` to the existing
+  `item_id`/`organization_id`-filtered, row-locked query — still
+  org-scoped on every branch, and an inactive match now returns a
+  successful no-op instead of falling through to the generic "not
+  currently assigned" error. The one caller that passes `assignment_id`
+  (`departure_clearance_service.py:347`) sources it from
+  `line_item.source_id` — a value the clearance service itself wrote when
+  the line was created, not a client-supplied parameter on this call path
+  — so this does not introduce a new XC-1 surface. No finding.
+- **`checkout_item`'s/`assign_item_to_user`'s/`issue_from_pool`'s
+  `commit: bool = True` keyword, now exercised by `fulfill_equipment_request`
+  with `commit=False`** (PR #5418): read `fulfill_equipment_request`
+  (`inventory_service.py:13103`) in full. The request row is fetched
+  row-locked and org-scoped (`EquipmentRequest.id ==
+..., EquipmentRequest.organization_id == ...`) before anything else;
+  the APPROVED→FULFILLED flip is a single `UPDATE ... WHERE status =
+APPROVED` inside the same transaction rather than a separate committed
+  statement, so the three failure-then-`_revert_fulfillment_claim` paths the
+  old code needed (and the race window between the claim's commit and the
+  issuance, which released the row lock) are gone by construction — nothing
+  commits until the holding exists and is linked, and `finally: if not
+committed: rollback()` unwinds everything on any exception. `target_item_id`
+  is resolved through `get_item_by_id(target_item_id, organization_id)`
+  (org-scoped, confirmed by reading the helper at line 3718); `requester_id`
+  comes from the already org-scoped `req.requester_id`, never a
+  client-supplied id read fresh on this path. Every tracking-type/
+  fulfillment-type combination check from the prior version is preserved,
+  just without the now-unnecessary revert calls. No finding — this is a
+  correctness/availability fix (removes a lost-update race), not previously
+  a confidentiality or tenancy defect, and the fix does not introduce one.
+- **`_fulfillment_incompatibility`, replacing the separate
+  `is_substitute`/`wrong_category` booleans and the stock-value computation's
+  switch to `ready_shelf_stock`/`ready_on_hand`** (PR #5418 and #5416): both
+  are read-only refactors of logic already covered by INV-22's "unbounded by
+  design, owner-accepted" note and by the org-scoped `item_filters` each
+  query already carried — confirmed by reading `get_inventory_summary`
+  (`inventory_service.py:5969`) and `get_inventory_summary_by_location`
+  end to end; `organization_id` is present on every `where()` clause this
+  pass's diff touches. No finding.
+- **`EquipmentRequestFulfill.quantity` / the new `GET
+.../fulfillment-options?quantity=` param**: both bound `ge=1,
+le=INT32_MAX` (`schemas/inventory.py:2074`,
+  `inventory.py:4664`, the same shared `column_bounds.INT32_MAX` other
+  2026-10/11 passes' guard already enforces elsewhere in this file). No
+  finding.
+
+### Documentation correction: INV2-29 is now partially addressed, not fully open
+
+PR #5416's `get_inventory_summary` rewrite (`total_items`/`total_value` now
+derived from `ready_on_hand`'s lot-aware stock rather than the raw
+`InventoryItem.quantity` column) implements the "value from lots or quantity
+as each item is stocked" half of the owner's 2026-12-16 decision on INV2-29
+in `KNOWN_LIMITATIONS.md`. It does **not** implement the other two parts of
+that decision: `total_items`/`total_value` still include medical stock
+regardless of `inventory.view_medical` (no `exclude_item_types` is passed
+from the `/summary` endpoint — confirmed by reading `get_inventory_summary`'s
+one caller, `inventory.py:3198`), and `maintenance_due_count` still adds
+`maintenance_due_count + items_in_maintenance` with no deduplication
+(`inventory_service.py:6148`, untouched by this window's diff). Verified
+this is not a regression: both halves used the same unfiltered
+`item_filters` before this PR too, so the medical-inclusion behavior is
+unchanged, and the double-count line sits outside every hunk this window's
+diff touches. `KNOWN_LIMITATIONS.md`'s INV2-29 entry is corrected below to
+say "value computation fixed; medical carve-out and double-count still
+open" rather than leaving a reader to believe either that nothing moved or
+that the whole item is closed.
+
+### Standing findings re-verified, not re-derived
+
+- **INV-22** — re-confirmed OPEN, unchanged in kind. `get_fulfillment_options`
+  (now line 12480, inside this window's edited range, but only for the new
+  `quantity` parameter and the `_fulfillment_incompatibility` call — the
+  underlying `compatible_items = list((await
+self.db.execute(narrowed)).scalars().unique().all())` materialization is
+  unchanged) and `get_requestable_categories` (line 12655, outside the
+  diff). Owner-accepted since 2026-10-05.
+- **INV2-11 (app-review, HIGH, owner's call)** — re-confirmed tracked in
+  `docs/app-review/inventory.md` and `KNOWN_LIMITATIONS.md`; `update_lot`
+  (`inventory_service.py:10444`) sits outside every hunk this window's diff
+  touches.
+- **INV2-61, INV2-63, INV2-64 (app-review, FLAGGED)** — re-confirmed present
+  and correctly mirrored into `KNOWN_LIMITATIONS.md`; not duplicated here.
+- **INV2-62 (app-review, MED, FLAGGED)** — re-confirmed OPEN: `check_allowance`
+  (`inventory_service.py:8218`) and `_enforce_issuance_allowance` (line 8328) sit outside every hunk this window's diff touches, and neither takes
+  a row lock. Correctly re-flagged in `KNOWN_LIMITATIONS.md`.
+- **INV2-26 through INV2-32 (app-review, FLAGGED)** — re-confirmed present
+  and correctly mirrored, with the one correction (INV2-29, above).
+
+### Route inventory re-enumerated by AST, not cited from pass 21
+
+A standalone AST walk (decorator calls named `get`/`post`/`put`/`patch`/
+`delete`/`websocket` on an `ast.Attribute`, counted independently of any
+prior pass's script) over all five scope files: `inventory.py` **152**,
+`inventory_kiosk.py` **4**, `inventory_last_seen.py` **2**,
+`inventory_nfc.py` **29**, `labels.py` **12** — **199** total, unchanged
+from pass 21. `git diff` on every route decorator and `Depends(...)` line
+across all five files between baseline and head is empty except for the one
+new `Query(...)` parameter on `get_request_fulfillment_options` (already
+covered above), confirming no route's auth dependency moved this window.
+`check_route_permissions.py --strict` (run from the repo root, below):
+366 routes app-wide, 0 errors/warnings.
+
+### Frontend: 30 files, all already-merged fixes, swept for new risk
+
+`git diff --stat 9ded586674..origin/main --
+frontend/src/modules/inventory/` lists 30 files (+644/−367). Two are pure
+a11y/copy fixes from unrelated sessions (`InventoryNfcRegisterPage.tsx`'s
+card-mode wrapping, `MyEquipmentPage.tsx`'s item-count-before-load fix, both
+with their own red-before-fix tests); the rest wire the backend's new
+`quantity` fulfillment param and relabel statuses to use shared label maps
+(`RETURN_REQUEST_STATUS_LABELS`, `WRITE_OFF_STATUS_LABELS`) instead of
+printing the raw enum value. Swept the full diff for the patterns this
+rotation watches for: `window.confirm`/`alert`/`prompt`,
+`dangerouslySetInnerHTML`, a hand-rolled `Authorization` header, bare
+`axios.create`/`fetch(`, locale-method date formatting, `date-fns` imports —
+zero matches. `loanDate.ts` (new) and `returnRequestDisplay.ts` (new) both
+route through `formatDateCustom`/a plain label map, not a locale method. No
+finding.
+
+### Findings
+
+**0 fixed in this pass's own code, 0 new findings.** All four backend PRs
+and the 30 frontend files this window are other sessions' own work, already
+fixed and tested there; this pass independently re-read every line against
+all seven checklist dimensions rather than re-citing those PRs' own
+descriptions, and reached the same "sound" conclusion by its own route. One
+documentation correction (INV2-29, above).
+
+| ID                             | Status                                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| INV-22                         | Re-confirmed OPEN, unchanged (owner-accepted)                                                                                 |
+| INV2-11 (app-review)           | Re-confirmed present; correctly FLAGGED and mirrored; not duplicated here                                                     |
+| INV2-26–28, 30–32 (app-review) | Re-confirmed present; correctly FLAGGED and mirrored; not duplicated here                                                     |
+| INV2-29 (app-review)           | Partially addressed by PR #5416 (value computation); carve-out and double-count still OPEN — `KNOWN_LIMITATIONS.md` corrected |
+| INV2-61 (app-review)           | Re-confirmed present; correctly FLAGGED and mirrored; not duplicated here                                                     |
+| INV2-62 (app-review)           | Re-confirmed OPEN, unaffected by this window                                                                                  |
+| INV2-63 (app-review)           | Re-confirmed present; correctly FLAGGED and mirrored; not duplicated here                                                     |
+| INV2-64 (app-review)           | Re-confirmed present; correctly FLAGGED and mirrored; not duplicated here                                                     |
+
+### Schema & migration notes
+
+Zero diff on `backend/app/models/inventory.py` and
+`backend/app/schemas/inventory.py`'s field definitions this window (the one
+schema-adjacent change, `INT32_MAX` bound on a query parameter, lives
+entirely in `inventory.py`). `validate_migrations.py --strict` below
+confirms a single current head; none of the 1709 commits between baseline
+and head touches an inventory table.
+
+### Guard tests added
+
+None by this pass — 0 fixes of its own. Each of PR #5414/#5415/#5416/#5418's
+own regression tests (named in their commit messages) were confirmed
+present, collected and passing in this pass's own scoped run below.
+
+**Environment note, not a finding:** this worktree's long-lived
+`intranet_db` test database was missing three columns
+(`events.is_restricted`, `events.attendance_mode`,
+`events.virtual_meeting_url`) added by a Training/Events migration
+(`b44fd2e5aeb9`, 2026-12-20) merged after this worktree was created — the
+same class of staleness pass 21's write-up flagged two features ago
+(`conftest.py`'s `_ensure_test_database()` adds missing **tables** via
+`create_all(checkfirst=True)` but never adds a missing **column** to a
+table that already exists). It surfaced as 6 failures in
+`test_calendar_sync_service.py`, `test_nfc_activity.py`,
+`test_kiosk_check_in_window.py` and `test_s3_migration.py` — all matched
+by the `-k "inventory or kiosk or nfc or label"` substring filter on
+"kiosk"/"nfc"/"inventory" in their names or class names, none an
+Inventory, kiosk, NFC or label-printing test, and none touching this
+feature's own code. `DROP DATABASE` (`conftest.py`'s own documented fix)
+is refused by this sandbox's policy, as it was for the Documents pass; this
+pass instead applied the three missing columns directly with `ALTER TABLE
+... ADD COLUMN`, matching the migration's own declared types exactly
+(`sa.Boolean()` → `TINYINT(1) NOT NULL DEFAULT 0`, `sa.String(20)` →
+`VARCHAR(20) NOT NULL DEFAULT 'in_person'`, `sa.String(500)` → `VARCHAR(500)
+NULL`) — additive only, nothing dropped, nothing backfilled, consistent
+with the migration's own "every existing event is unrestricted and in
+person" docstring. This is a local worktree-database fix only; it touches
+no file in this PR's diff and is not something a migration or application
+change needs to carry. Confirmed closed: the full scoped test command
+below now passes 2263/2263 (1 pre-existing skip), with 0 failures.
+
+### Completion gate
+
+| Check                                                   | Result                                                                      |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                           | ✅ 0 violations (flake8 7.4.1, CI's pin)                                    |
+| `black --check app/ tests/ alembic/`                    | ✅ 4131 files unchanged (black 26.10.1)                                     |
+| `isort --check-only app/ tests/ alembic/`               | ✅ clean (isort 9.0.2)                                                      |
+| `python3 scripts/validate_migrations.py --strict`       | ✅ single head `58196fa56cd7`, 931 revisions                                |
+| `python3 scripts/generate_schema_docs.py --check`       | ✅ `DATABASE_SCHEMA.md` up to date                                          |
+| `python3 scripts/check_route_permissions.py --strict`   | ✅ 366 routes app-wide, 0 errors, 0 warnings                                |
+| `pytest tests/ -k "inventory or kiosk or nfc or label"` | ✅ 2263 passed, 1 pre-existing environment-only skip (`py_vapid`), 0 failed |
+| `cd frontend && npm ci` (from repo root)                | ✅ (this worktree does not inherit `frontend/node_modules/`)                |
+| `cd frontend && npm run typecheck`                      | ✅ 0 errors                                                                 |
+| `cd frontend && npm run lint`                           | ✅ 0 errors/warnings (within the 10 max-warnings budget)                    |
+| scoped frontend vitest (8 touched test files)           | ✅ 257 passed                                                               |
 
 ---
 
