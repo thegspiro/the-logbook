@@ -5302,6 +5302,21 @@ class FinanceService:
         for approval in result.scalars().all():
             approval.status = CoverApprovalStatus.CANCELLED
 
+    async def get_cover_approval(
+        self, entity_type: ApprovalEntityType, entity_id: str, org_id: str
+    ) -> Optional[GrantCoverApproval]:
+        """The cover decision on a document, whatever its status (one per
+        document), or None when it names no cover or was never submitted."""
+        return (
+            await self.db.execute(
+                select(GrantCoverApproval).where(
+                    GrantCoverApproval.organization_id == org_id,
+                    GrantCoverApproval.entity_type == entity_type,
+                    GrantCoverApproval.entity_id == str(entity_id),
+                )
+            )
+        ).scalar_one_or_none()
+
     async def pending_cover_approvals(
         self, org_id: str, user: User
     ) -> list[GrantCoverApproval]:

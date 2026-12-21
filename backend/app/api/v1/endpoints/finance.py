@@ -4142,6 +4142,18 @@ async def _with_approval_steps(
         c.grant_title, c.grant_line_name = grant_lines.get(
             c.grant_budget_item_id or "", (None, None)
         )
+    if getattr(payload, "cover_budget_id", None):
+        # Neither the line's name nor the owner's decision is a grant figure,
+        # so redaction leaves both: the requester needs them to see what the
+        # request waits on, and why a refused one was refused.
+        labels = await service.budget_line_labels(
+            org_id, payload.fiscal_year_id, [payload.cover_budget_id]
+        )
+        payload.cover_budget_name = labels.get(str(payload.cover_budget_id))
+        approval = await service.get_cover_approval(entity_type, entity_id, org_id)
+        payload.cover_approval = (
+            CoverApprovalResponse.model_validate(approval) if approval else None
+        )
     # Once approved, the charge is part of what the fund has committed; the
     # shortfall is the question an approver answers, so it is reported until
     # then.

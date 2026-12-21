@@ -436,3 +436,64 @@ class TestEndpoints:
                 "/finance/cover-approvals/nope/approve", json={}
             )
             assert missing.status_code == 404
+
+
+async def _detail(db, user, row, kind=PR):
+    path = "purchase-requests" if kind == PR else "check-requests"
+    async with _client(db, user) as client:
+        got = await client.get(f"/finance/{path}/{row.id}")
+    assert got.status_code == 200, got.text
+    return got.json()
+
+
+@pytest.mark.integration
+class TestDetailCarriesTheCover:
+    """The detail response names the cover line and the owner's decision, so
+    the requester can see what their request waits on and why it was
+    refused."""
+
+    @pytest.mark.parametrize(
+        ("model", "kind"), [(PurchaseRequest, PR), (CheckRequest, CR)]
+    )
+    async def test_pending_names_the_line_and_the_wait(
+        self, db_session, env, model, kind
+    ):
+        row = await _submit(db_session, env, model)
+        body = await _detail(db_session, env["member"], row, kind)
+        assert body["coverBudgetId"] == env["owned"]
+        assert body["coverBudgetName"].startswith("Gear")
+        assert body["coverApproval"]["status"] == "pending"
+        assert body["coverApproval"]["actedAt"] is None
+
+    async def test_approved_carries_the_decision(self, db_session, env, people):
+        row = await _submit(db_session, env)
+        approval = await _approval(db_session, row)
+        await FinanceService(db_session).approve_cover(
+            approval.id, env["org_id"], people["owner"]
+        )
+        body = await _detail(db_session, env["member"], row)
+        assert body["coverBudgetName"].startswith("Gear")
+        assert body["coverApproval"]["status"] == "approved"
+        assert body["coverApproval"]["actedAt"] is not None
+
+    @pytest.mark.parametrize(
+        ("model", "kind"), [(PurchaseRequest, PR), (CheckRequest, CR)]
+    )
+    async def test_denied_carries_the_reason(
+        self, db_session, env, people, model, kind
+    ):
+        row = await _submit(db_session, env, model)
+        approval = await _approval(db_session, row, kind)
+        await FinanceService(db_session).deny_cover(
+            approval.id, env["org_id"], people["owner"], "Not from that line"
+        )
+        body = await _detail(db_session, env["member"], row, kind)
+        assert body["coverApproval"]["status"] == "denied"
+        assert body["coverApproval"]["reason"] == "Not from that line"
+        assert body["coverApproval"]["actedAt"] is not None
+
+    async def test_an_uncovered_request_carries_neither(self, db_session, env):
+        row = await _draft(db_session, env, PurchaseRequest)
+        body = await _detail(db_session, env["member"], row)
+        assert body["coverBudgetName"] is None
+        assert body["coverApproval"] is None
