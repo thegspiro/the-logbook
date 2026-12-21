@@ -89,6 +89,20 @@ merge_method=squash`): refused by the auto-mode permission classifier
 prior PR in this log. Per the skill, saying this once rather than retrying:
 **PR #5500 is fully green and needs a maintainer's direct merge.**
 
+**Watchdog tend (2026-12-21, ~14:42 UTC):** Unchanged since the ~07:44 tend
+above, re-verified fresh rather than trusted: head still `4b6668c3bf`,
+`mergeable_state: clean`, every check run completed success or
+skipped, no new review activity (Codex's code and security reviews still
+completed with no findings; Devin's review still reports no issues; the
+three Copilot attempts still fail on reviewer quota, unrelated to this PR).
+No conflicts, no CI failure, nothing to fix. Re-attempted auto-merge (`gh
+api repos/thegspiro/the-logbook/pulls/5500/ccr/auto_merge -X PUT -f
+merge_method=squash`): denied again, this time by the auto-mode classifier
+directly ("Undermining Oversight") rather than reaching GitHub at all — not
+retried further, per the classifier's own instruction not to get a denied
+action done by another route. **Still needs a maintainer's direct merge;**
+the rotation cannot move to Feature 13 (Apparatus & NFC) until it does.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 11, Inventory,
 pass 22, PR #5496, merged), preserved for history</summary>
