@@ -548,7 +548,14 @@ class S3Store(RemoteBackend):
         return self.backend.open_plaintext(self._location(ref))
 
     def delete(self, ref: str) -> bool:
-        return self.backend.delete(self._location(ref))
+        # Deletion is best effort and callers have often committed already, so
+        # a refused bucket is a logged failure (False), as the contract asks,
+        # not an exception. Reads and writes still raise.
+        try:
+            location = self._location(ref)
+        except S3StorageError:
+            return False
+        return self.backend.delete(location)
 
     def key_id(self, ref: str) -> Optional[bytes]:
         return self.backend.key_id(self._location(ref))

@@ -1,0 +1,1793 @@
+{
+  "/TheLogbook": [
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    },
+    {
+      "type": "aws:cdk:acknowledged-rules",
+      "data": {
+        "CloudFormation-Validate::W3010": "Literal AZs in template are the result of accessing stack.availabilityZones, this is expected and safe"
+      },
+      "trace": [
+        "    ...new Vpc2 in aws-cdk-lib...",
+        "    at new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:44:21)",
+        "    at file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "    ...node internals..."
+      ]
+    },
+    {
+      "type": "aws:cdk:templateFile",
+      "data": "TheLogbook.template.json"
+    }
+  ],
+  "/TheLogbook/CacheSubnets": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CacheSubnets"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:159:30)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Cache": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Cache"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:163:23)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/SsmParameterValue:--aws--service--ecs--optimized-ami--amazon-linux-2023--arm64--recommended--image_id:C96584B6-F00A-464E-AD19-53AFF4B05118.Parameter": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SsmParameterValueawsserviceecsoptimizedamiamazonlinux2023arm64recommendedimageidC96584B6F00A464EAD1953AFF4B05118Parameter"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new LaunchTemplate2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:217:32)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Url": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Url"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:557:9)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LoadBalancerDnsName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LoadBalancerDnsName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:558:9)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/FilesBucketName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "FilesBucketName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:562:9)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/EncryptionKeySecretArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "EncryptionKeySecretArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:566:9)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/DatabaseInstanceIdentifier": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseInstanceIdentifier"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:570:9)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LogGroupName": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LogGroupName"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:574:9)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/AlarmTopicArn": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AlarmTopicArn"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:575:9)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/BootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/CheckBootstrapVersion": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CheckBootstrapVersion"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Vpc8378EB38"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:44:21)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/IGW": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcIGWD7BA715C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:44:21)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/VPCGW": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcVPCGWBF912B6E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:44:21)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LoadBalancerSecurityGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LoadBalancerSecurityGroup3036A0FC"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new SecurityGroup2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:55:34)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LoadBalancerSecurityGroup/to TheLogbookInstanceSecurityGroup364167A4:32768-65535": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LoadBalancerSecurityGrouptoTheLogbookInstanceSecurityGroup364167A43276865535B5EE12DD"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:71:26)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/InstanceSecurityGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstanceSecurityGroup896E10BF"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new SecurityGroup2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:62:39)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/InstanceSecurityGroup/from TheLogbookLoadBalancerSecurityGroup561B6394:32768-65535": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstanceSecurityGroupfromTheLogbookLoadBalancerSecurityGroup561B63943276865535E9CBF11B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:70:31)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/InstanceSecurityGroup/from TheLogbookInstanceSecurityGroup364167A4:32768-65535": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstanceSecurityGroupfromTheLogbookInstanceSecurityGroup364167A4327686553554EED7FB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:72:31)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/SecretKey/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "SecretKey573D36D8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Secret2 in aws-cdk-lib...",
+        "secret (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:77:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:97:27)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/EncryptionKey/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "EncryptionKey1B843E66"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Secret2 in aws-cdk-lib...",
+        "secret (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:77:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:98:31)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/EncryptionSalt/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "EncryptionSaltD820D7C1"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Secret2 in aws-cdk-lib...",
+        "secret (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:77:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:99:32)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/VoteSigningKey/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VoteSigningKeyAC5720EB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Secret2 in aws-cdk-lib...",
+        "secret (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:77:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:100:32)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/AuditLogSigningKey/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "AuditLogSigningKeyBC4604E0"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Secret2 in aws-cdk-lib...",
+        "secret (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:77:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:101:36)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/RedisAuthToken/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "RedisAuthToken241E45D5"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Secret2 in aws-cdk-lib...",
+        "secret (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:77:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:102:32)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/DatabaseSecurityGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseSecurityGroup7319C0F6"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new SecurityGroup2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:106:33)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/DatabaseSecurityGroup/from TheLogbookInstanceSecurityGroup364167A4:3306": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseSecurityGroupfromTheLogbookInstanceSecurityGroup364167A43306EF0AE86C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:111:25)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/DatabaseCredentials/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseCredentials8547B3E7"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseSecret2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:115:37)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/DatabaseParameters/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseParameters4609B2CF"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseInstance2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:118:26)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Database/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseB269D8BB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseInstance2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:118:26)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8a/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8aFD4BFC8A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseInstance2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:118:26)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/CacheSecurityGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CacheSecurityGroupC6A3ACCF"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new SecurityGroup2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:153:36)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/CacheSecurityGroup/from TheLogbookInstanceSecurityGroup364167A4:6379": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CacheSecurityGroupfromTheLogbookInstanceSecurityGroup364167A463795F5E81DA"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:158:28)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Files/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Files8E6940B8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Bucket2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:181:29)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Uploads/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Uploads4F6EB0FD"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new FileSystem2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:190:28)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Uploads/EfsMountTarget1": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "UploadsEfsMountTarget184AE81D4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-efs/lib/efs-file-system.js:1:164 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...new FileSystem2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:190:28)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Uploads/EfsMountTarget2": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "UploadsEfsMountTarget2552E158C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-efs/lib/efs-file-system.js:1:164 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...new FileSystem2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:190:28)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Cluster/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ClusterEB0386A7"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Cluster2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:208:25)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Cluster/Cluster": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Cluster3DA9CCBA"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/InstanceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstanceRole3CCE2F1D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Role2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:213:30)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/InstanceTemplate/Profile": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstanceTemplateProfileA15DB251"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new LaunchTemplate2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:217:32)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/InstanceTemplate/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstanceTemplate5962AC2C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new LaunchTemplate2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:217:32)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Instances/ASG": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstancesASGBDDE502C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new AutoScalingGroup2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:235:27)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Capacity/Capacity": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Capacity40A7FED8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new AsgCapacityProvider2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:242:34)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Logs/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Logs6819BB44"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new LogGroup2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:253:26)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/ClamavTask/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ClamavTask085AAB08"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new TaskDefinition2 in aws-cdk-lib...",
+        "serviceConnectTask (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:247:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:261:28)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/ClamavService/Service": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ClamavService335205E3"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Ec2Service2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:276:31)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/BackendTask/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BackendTask72BF3D47"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new TaskDefinition2 in aws-cdk-lib...",
+        "serviceConnectTask (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:247:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:289:29)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/BackendService/Service": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BackendService7A4224EE"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Ec2Service2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:388:32)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/FrontendTask/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "FrontendTask1FBAEF7E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new TaskDefinition2 in aws-cdk-lib...",
+        "serviceConnectTask (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:247:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:406:30)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/FrontendService/Service": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "FrontendServiceBC94BA93"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Ec2Service2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:426:33)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Certificate/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Certificate4E7ABB08"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Certificate2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:449:15)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LoadBalancer/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LoadBalancerBE9EEC3A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new ApplicationLoadBalancer2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:456:30)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Alarms/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "Alarms04B5A0BF"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Topic2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:512:28)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/UnhealthyFrontend/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "UnhealthyFrontend4A6F5FA4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Alarm2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:518:13)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/ServerErrors/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ServerErrors4EF9A950"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Alarm2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:526:13)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/DatabaseStorageLow/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseStorageLow06D9B56D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Alarm2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:537:13)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/DatabaseCpuHigh/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseCpuHighFC8AF822"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Alarm2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:544:13)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/CDKMetadata/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "CDKMetadata"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib, node internals...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/PublicSubnet1/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcPublicSubnet1Subnet5C2D37C4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/PublicSubnet1/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcPublicSubnet1RouteTable6C95E38E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/PublicSubnet1/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcPublicSubnet1RouteTableAssociation97140677"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/PublicSubnet1/DefaultRoute": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcPublicSubnet1DefaultRoute3DA9E72A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:229 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...new Vpc2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:44:21)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/PublicSubnet1/EIP": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcPublicSubnet1EIPD7E02669"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:44:21)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/PublicSubnet1/NATGateway": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcPublicSubnet1NATGateway4D7517AA"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:44:21)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/PublicSubnet2/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcPublicSubnet2Subnet691E08A3"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/PublicSubnet2/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcPublicSubnet2RouteTable94F7E489"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/PublicSubnet2/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcPublicSubnet2RouteTableAssociationDD5762D8"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:291 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/PublicSubnet2/DefaultRoute": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcPublicSubnet2DefaultRoute97F91067"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:229 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...new Vpc2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:44:21)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/AppSubnet1/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcAppSubnet1Subnet7D2CF347"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/AppSubnet1/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcAppSubnet1RouteTable30EDBD03"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/AppSubnet1/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcAppSubnet1RouteTableAssociation95F593A9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/AppSubnet1/DefaultRoute": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcAppSubnet1DefaultRoute7574356B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:44:21)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/AppSubnet2/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcAppSubnet2Subnet8D65443B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/AppSubnet2/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcAppSubnet2RouteTable1525EC1E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/AppSubnet2/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcAppSubnet2RouteTableAssociationD8368F88"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:293 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/AppSubnet2/DefaultRoute": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcAppSubnet2DefaultRouteD569AA3D"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Vpc2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:44:21)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/DataSubnet1/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcDataSubnet1Subnet8E3CA4ED"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:295 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/DataSubnet1/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcDataSubnet1RouteTable8A39B5EF"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:295 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/DataSubnet1/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcDataSubnet1RouteTableAssociationCD7515ED"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:295 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/DataSubnet2/Subnet": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcDataSubnet2Subnet25D1B0F6"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:295 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/DataSubnet2/RouteTable": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcDataSubnet2RouteTableB4F85DDC"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:295 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/Vpc/DataSubnet2/RouteTableAssociation": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "VpcDataSubnet2RouteTableAssociationF6BF0EC9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        ".../home/claude/the-logbook/node_modules/aws-cdk-lib/aws-ec2/lib/vpc.js:1:295 in aws-cdk-lib...",
+        "Array.forEach (:)",
+        "...aws-cdk-lib..."
+      ]
+    }
+  ],
+  "/TheLogbook/DatabaseCredentials/Attachment/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseCredentialsAttachment7BAB329F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseInstance2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:118:26)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Database/SubnetGroup/Default": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseSubnetGroup7D60F180"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseInstance2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:118:26)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Database/LogRetentionerror/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseLogRetentionerrorC2EB948C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseInstance2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:118:26)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Database/LogRetentionslowquery/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "DatabaseLogRetentionslowquery6FA68E2A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseInstance2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:118:26)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8a/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8aServiceRole9741ECFB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new DatabaseInstance2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:118:26)"
+      ]
+    }
+  ],
+  "/TheLogbook/Files/Policy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "FilesPolicyCFAB4773"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Bucket2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:181:29)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)"
+      ]
+    }
+  ],
+  "/TheLogbook/Uploads/EfsSecurityGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "UploadsEfsSecurityGroup2768AE2A"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new FileSystem2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:190:28)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Uploads/EfsSecurityGroup/from TheLogbookInstanceSecurityGroup364167A4:2049": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "UploadsEfsSecurityGroupfromTheLogbookInstanceSecurityGroup364167A4204910AE2711"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...Connections.allowDefaultPortFrom in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:197:32)"
+      ]
+    }
+  ],
+  "/TheLogbook/Uploads/UploadsAccessPoint/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "UploadsUploadsAccessPoint39DC1AD2"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "accessPoint (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:198:54)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:203:36)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Uploads/AuditArchivesAccessPoint/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "UploadsAuditArchivesAccessPointB0879141"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "accessPoint (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:198:54)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:204:34)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Cluster/DefaultServiceDiscoveryNamespace/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ClusterDefaultServiceDiscoveryNamespaceC336F9B4"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new Cluster2 in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:208:25)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/InstanceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstanceRoleDefaultPolicy1531605C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/Instances/LifecycleHookDrainHook/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstancesLifecycleHookDrainHook7C1D05BF"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:246:17)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/ClamavTask/TaskRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ClamavTaskTaskRoleA48856BD"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new TaskDefinition2 in aws-cdk-lib...",
+        "serviceConnectTask (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:247:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:261:28)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/ClamavTask/ExecutionRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ClamavTaskExecutionRoleD1646E8C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/BackendTask/TaskRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BackendTaskTaskRoleAB477026"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new TaskDefinition2 in aws-cdk-lib...",
+        "serviceConnectTask (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:247:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:289:29)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/BackendTask/ExecutionRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BackendTaskExecutionRole0FB96A90"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/FrontendTask/TaskRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "FrontendTaskTaskRole1362EC30"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...new TaskDefinition2 in aws-cdk-lib...",
+        "serviceConnectTask (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:247:55)",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:406:30)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/FrontendTask/ExecutionRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "FrontendTaskExecutionRole408DF79F"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/LoadBalancer/Http/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LoadBalancerHttpF4A6AC3E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:465:22)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LoadBalancer/Https/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LoadBalancerHttps0C5C99D2"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:470:36)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8a/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8aServiceRoleDefaultPolicyADDA7DEB"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/Instances/DrainECSHook/Function/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstancesDrainECSHookFunctionDC903E73"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:246:17)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Instances/DrainECSHook/Function/AllowInvoke:TheLogbookInstancesLifecycleHookDrainHookTopic9957A70B": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstancesDrainECSHookFunctionAllowInvokeTheLogbookInstancesLifecycleHookDrainHookTopic9957A70B9A4F131B"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/Instances/LifecycleHookDrainHook/Topic/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstancesLifecycleHookDrainHookTopic79A5F73E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/Instances/LifecycleHookDrainHook/Role/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstancesLifecycleHookDrainHookRole379179ED"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/ClamavTask/ExecutionRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "ClamavTaskExecutionRoleDefaultPolicy7FD862C0"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/BackendTask/TaskRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BackendTaskTaskRoleDefaultPolicy15E8542C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/BackendTask/ExecutionRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "BackendTaskExecutionRoleDefaultPolicyFF93A446"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/FrontendTask/ExecutionRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "FrontendTaskExecutionRoleDefaultPolicyC7FD0E65"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/LoadBalancer/Https/FrontendGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LoadBalancerHttpsFrontendGroup0B041A11"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:476:39)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LoadBalancer/Https/PublicSiteGroup/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LoadBalancerHttpsPublicSiteGroup2074B21E"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:484:19)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/LoadBalancer/Https/PublicSiteRule/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "LoadBalancerHttpsPublicSiteRule922FD5E6"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:484:19)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)",
+        "...node internals..."
+      ]
+    }
+  ],
+  "/TheLogbook/Instances/DrainECSHook/Function/ServiceRole/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstancesDrainECSHookFunctionServiceRoleFB8F47D3"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...PropertyInjectable.<anonymous> in aws-cdk-lib...",
+        "new LogbookStack (file:///home/claude/the-logbook/infrastructure/aws/dist/lib/logbook-stack.js:246:17)",
+        "file:///home/claude/the-logbook/infrastructure/aws/dist/bin/logbook.js:8 (:)"
+      ]
+    }
+  ],
+  "/TheLogbook/Instances/DrainECSHook/Function/Topic/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstancesDrainECSHookFunctionTopicDCFE4D5C"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/Instances/LifecycleHookDrainHook/Role/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstancesLifecycleHookDrainHookRoleDefaultPolicy0AE25DF9"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ],
+  "/TheLogbook/Instances/DrainECSHook/Function/ServiceRole/DefaultPolicy/Resource": [
+    {
+      "type": "aws:cdk:logicalId",
+      "data": "InstancesDrainECSHookFunctionServiceRoleDefaultPolicyFEC940B6"
+    },
+    {
+      "type": "aws:cdk:creationStack",
+      "data": [
+        "...aws-cdk-lib...",
+        "(no user code in 10 frames, use --stack-trace-limit to capture more)"
+      ]
+    }
+  ]
+}

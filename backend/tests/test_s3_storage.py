@@ -308,8 +308,7 @@ class TestServerCredentials:
         elsewhere = s3_storage.make_ref("other-bucket", f"{ORG}/documents/rec/a.pdf")
         with pytest.raises(S3StorageError):
             store.read_bytes(elsewhere)
-        with pytest.raises(S3StorageError):
-            store.delete(elsewhere)
+        assert store.delete(elsewhere) is False
         with pytest.raises(S3StorageError):
             store.exists(elsewhere)
         assert client.method_calls == []
