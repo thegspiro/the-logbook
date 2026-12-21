@@ -353,7 +353,6 @@ services.
 | 8he | Crew Seats                                                                             | Standalone    |
 | 8hf | Checking and Forcing an Update Yourself                                                | Standalone    |
 | 8hg | Quick Add                                                                              | Standalone    |
-| 8hh | Unlocking a Retake                                                                     | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
