@@ -163,6 +163,9 @@ leaves the event's attachment files on disk.
 <!-- video: 8l-texts-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8gy-photo-use-consent-vertical.mp4 -->
+<!-- /video -->
+
 **My Account → Privacy → Privacy Choices** (`GET /api/v1/users/me/consents`;
 one choice at a time with `PUT /api/v1/users/me/consents/{consent_type}`)
 

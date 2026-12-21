@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-391 videos, 10 with a link.
+392 videos, 10 with a link.
 
 ## Generated so far
 
@@ -298,6 +298,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8gv-past-shifts-lock-vertical.mp4`: Why a Past Shift Is Locked
 - [ ] `8gw-photo-location-vertical.mp4`: Location in the Photos You Upload
 - [ ] `8gx-pin-your-items-vertical.mp4`: Putting Your Own Items First
+- [ ] `8gy-photo-use-consent-vertical.mp4`: Photo Use Consent
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
@@ -1234,6 +1235,9 @@ YouTube link; an empty one is still to upload.
 - `8gx-pin-your-items-vertical.mp4`: Putting Your Own Items First
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Putting your own items first
   - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › The Items List
+- `8gy-photo-use-consent-vertical.mp4`: Photo Use Consent
+  - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
+  - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Photo Use Consent
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month
