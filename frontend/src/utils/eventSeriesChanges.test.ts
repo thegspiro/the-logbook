@@ -87,6 +87,20 @@ describe('onlyChangedSeriesFields', () => {
     });
   });
 
+  it('restricting a series leaves unchanged member lists out, so later dates keep their own', () => {
+    expect(
+      onlyChangedSeriesFields(
+        {
+          is_restricted: true,
+          audience_position_ids: ['pos-board'],
+          audience_added_member_ids: [],
+          audience_removed_member_ids: [],
+        },
+        { ...loaded, is_restricted: false }
+      )
+    ).toEqual({ is_restricted: true, audience_position_ids: ['pos-board'] });
+  });
+
   it('leaves unchanged lists out when the restriction stays as it was', () => {
     const restricted = {
       ...loaded,

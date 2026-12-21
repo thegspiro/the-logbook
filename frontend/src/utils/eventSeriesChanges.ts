@@ -20,7 +20,7 @@ const TIMING_FIELDS = ['start_datetime', 'end_datetime', 'rsvp_deadline'] as con
 const TIMING: ReadonlySet<string> = new Set(TIMING_FIELDS);
 
 /**
- * Sent whenever the restriction changes. Each later occurrence can hold lists
+ * Sent whenever a series is opened up. Each later occurrence can hold lists
  * of its own (a member added to one date), and the server replaces only the
  * lists it is sent: opening a series without them left each date's old
  * invitations stored, back again the day it was restricted once more.
@@ -62,7 +62,9 @@ export function onlyChangedSeriesFields(payload: EventUpdate, loaded: Event): Ev
   const carry = (keys: readonly (keyof EventUpdate)[]) => {
     for (const key of keys) if (key in payload) Object.assign(changed, { [key]: payload[key] });
   };
-  if ('is_restricted' in changed) carry(AUDIENCE_LISTS);
+  // Only on opening up: restricting keeps the usual comparison, so a later
+  // date's own invitations survive a list left unchanged here.
+  if (changed.is_restricted === false) carry(AUDIENCE_LISTS);
   if (changed.attendance_mode === 'virtual') carry(ROOM_FIELDS);
   return changed;
 }
