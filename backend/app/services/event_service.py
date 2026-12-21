@@ -4580,6 +4580,9 @@ class EventService:
         lost = sorted(self.db.info.pop(POSITIONS_LOST, None) or set())
         returning: Set[Tuple[str, str, str]] = set()
         freed: Set[Tuple[str, str]] = set()
+        gained_by: Dict[str, Set[str]] = {}
+        for user_id, position_id in gained:
+            gained_by.setdefault(user_id, set()).add(position_id)
         for changes, departing in ((gained, False), (lost, True)):
             for user_id, position_id in changes:
                 rows = await self.db.execute(
@@ -4596,7 +4599,9 @@ class EventService:
         for rsvp_id, event_id, organization_id in returning:
             by_event.setdefault((event_id, organization_id), set()).add(rsvp_id)
         for (event_id, organization_id), rsvp_ids in sorted(by_event.items()):
-            if await self._wait_returning_answers(event_id, organization_id, rsvp_ids):
+            if await self._wait_returning_answers(
+                event_id, organization_id, rsvp_ids, gained_by
+            ):
                 freed.add((event_id, organization_id))
         if returning:
             await self.db.commit()
@@ -4606,11 +4611,19 @@ class EventService:
         return admitted
 
     async def _wait_returning_answers(
-        self, event_id: str, organization_id: str, rsvp_ids: Set[str]
+        self,
+        event_id: str,
+        organization_id: str,
+        rsvp_ids: Set[str],
+        gained_by: Dict[str, Set[str]],
     ) -> bool:
         """Move answers that came back over a meeting's cap to the waitlist,
         latest first. True when one moved: demoting latest first can leave
-        room a smaller party in line would fit."""
+        room a smaller party in line would fit.
+
+        An answer that counted already, by name or through another position,
+        did not come back and keeps its seat: a meeting left over its cap by
+        a lowered capacity keeps the members it had."""
         event = (
             await self.db.execute(
                 select(Event)
@@ -4649,7 +4662,10 @@ class EventService:
         movable = [
             r
             for r in holders
-            if str(r.id) in rsvp_ids and not r.checked_in and rsvp_seats(r)
+            if str(r.id) in rsvp_ids
+            and not r.checked_in
+            and rsvp_seats(r)
+            and not await self._held_without(r, gained_by.get(str(r.user_id), set()))
         ]
         moved = False
         for rsvp in sorted(
@@ -4663,6 +4679,17 @@ class EventService:
             occupied -= rsvp_seats(rsvp)
             moved = True
         return moved and self._may_admit(event)
+
+    async def _held_without(self, rsvp: EventRSVP, positions: Set[str]) -> bool:
+        """Whether ``rsvp`` counts without the invitations of ``positions``."""
+        return (
+            await self.db.execute(
+                select(EventRSVP.id).where(
+                    EventRSVP.id == rsvp.id,
+                    rsvp_holds_seat(locking=True, ignoring_positions=sorted(positions)),
+                )
+            )
+        ).first() is not None
 
     async def admit_from_waitlist(
         self, event_id: UUID | str, organization_id: UUID | str

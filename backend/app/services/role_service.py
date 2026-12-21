@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.audit import log_audit_event
+from app.core.event_audience import meetings_inviting_position
 from app.core.permissions import (
     POSITION_KINDS,
     default_positions_for,
@@ -31,6 +32,7 @@ from app.services.admin_continuity_service import (
     assert_role_change_retains_administrator,
 )
 from app.services.documents_service import release_position_from_folders
+from app.services.event_service import EventService
 from app.services.messaging_service import release_role_from_messages
 from app.services.suggestion_service import assert_position_not_sole_box_reviewer
 from app.utils.org_scoping import assert_all_in_org, assert_in_org
@@ -530,6 +532,11 @@ class RoleManagementService:
         # Delete role (cascade will remove user_roles entries). The flush hook
         # in member_position_term closes the holders' open terms first, naming
         # whoever deleted it as the one who ended them.
+        # A private meeting invited by this position loses its invitation
+        # with it, and the seats its holders took go to those waiting; the
+        # meetings are read now, while the invitations are still there.
+        meetings = (await db.execute(meetings_inviting_position(str(role_id)))).all()
+
         note_position_actor(db, deleted_by)
         await db.delete(role)
         try:
@@ -559,6 +566,10 @@ class RoleManagementService:
         except Exception:
             await db.rollback()
             raise
+
+        events = EventService(db)
+        for event_id, event_organization_id in sorted(meetings):
+            await events.admit_from_waitlist(event_id, event_organization_id)
 
         logger.info(
             f"Role deleted: {role_name} ({role_slug}) by user {deleted_by}, {affected_users} users affected"

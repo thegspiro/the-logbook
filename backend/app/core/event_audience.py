@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import contextvars
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from sqlalchemy import ColumnElement, Select, and_, event, exists, func
 from sqlalchemy import inspect as sa_inspect
@@ -168,7 +168,9 @@ def linked_event_visible(event_id: Any, user_id: str) -> ColumnElement[bool]:
     )
 
 
-def rsvp_holds_seat(*, locking: bool = False) -> ColumnElement[bool]:
+def rsvp_holds_seat(
+    *, locking: bool = False, ignoring_positions: Sequence[str] = ()
+) -> ColumnElement[bool]:
     """An RSVP whose member is in its event's audience, so its seats count
     against the cap.
 
@@ -183,6 +185,10 @@ def rsvp_holds_seat(*, locking: bool = False) -> ColumnElement[bool]:
     admission. A locking clause on the outer count does not reach a nested
     subquery, which would otherwise answer from the transaction's first
     snapshot and miss an audience change committed since (pitfall #27).
+
+    ``ignoring_positions`` asks whether the seat would count without those
+    positions' invitations: whether a member who just took them up held it
+    already.
     """
     # Spelled out rather than built from audience_clause: that clause nests
     # its EXISTS checks inside the event's, and SQLAlchemy correlates a
@@ -226,6 +232,11 @@ def rsvp_holds_seat(*, locking: bool = False) -> ColumnElement[bool]:
         entries.kind == AudienceEntryKind.POSITION.value,
         entries.position_id == user_positions.c.position_id,
         user_positions.c.user_id == member,
+        *(
+            [entries.position_id.not_in(list(ignoring_positions))]
+            if ignoring_positions
+            else []
+        ),
     )
     return or_(
         open_or_hosted,
@@ -604,6 +615,31 @@ def answers_reached(
     if departing:
         query = query.where(Event.is_draft.is_not(True))
     return query
+
+
+def meetings_inviting_position(position_id: str) -> Select[str, str]:
+    """Open, capped, published private meetings a position is invited to.
+
+    Read before a position is deleted: its invitations go with it, and the
+    seats they held are given out once the deletion commits.
+    """
+    return (
+        select(Event.id, Event.organization_id)
+        .where(
+            Event.is_restricted.is_(True),
+            Event.is_cancelled.is_not(True),
+            Event.is_draft.is_not(True),
+            Event.attendance_finalized_at.is_(None),
+            Event.max_attendees > 0,
+            Event.end_datetime > datetime.now(timezone.utc),
+            exists().where(
+                EventAudienceEntry.event_id == Event.id,
+                EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
+                EventAudienceEntry.position_id == position_id,
+            ),
+        )
+        .execution_options(**{INCLUDE_RESTRICTED: True})
+    )
 
 
 @event.listens_for(Session, "before_flush")

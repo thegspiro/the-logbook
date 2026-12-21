@@ -4016,3 +4016,73 @@ class TestAudienceEditsMoveSeats:
             "recused": "waitlisted",
             "trustee": "going",
         }
+
+    async def test_a_position_for_a_member_already_counted_moves_nobody(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import RSVPStatus
+        from app.models.user import Position, User
+
+        # The cap was lowered under two confirmed members; the guest, invited
+        # by name, then takes up the invited position. Their seat counted all
+        # along, so nothing came back to settle.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("trustee", RSVPStatus.GOING), ("guest", RSVPStatus.GOING)],
+        )
+        guest = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["guest"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        guest.positions.append(await db_session.get(Position, department.board))
+        await db_session.flush()
+        await EventService(db_session).settle_seats_after_position_changes()
+
+        assert await self._statuses(db_session, department) == {
+            "trustee": "going",
+            "guest": "going",
+        }
+
+    async def test_deleting_an_invited_position_admits_the_next_in_line(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
+        from app.services.role_service import role_service
+
+        clerk = await _insert_position(db_session, department.org_id, "Clerk")
+        await _hold(db_session, department.people["outsider"], clerk)
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.POSITION.value,
+                position_id=clerk,
+            )
+        )
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+
+        # The administrator check is not what this is about, and the fixture
+        # has no member holding members.manage.
+        with patch(
+            "app.services.role_service.assert_role_change_retains_administrator",
+            AsyncMock(),
+        ):
+            await role_service.delete_role(
+                db_session, clerk, department.org_id, department.people["manager"]
+            )
+
+        assert (await self._statuses(db_session, department))["guest"] == "going"
