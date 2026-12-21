@@ -16,6 +16,12 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Iterable, Iterator, Literal, Optional
 
+from app.core.event_audience import (
+    EVENT_MANAGER_PERMISSION,
+    EventViewer,
+    reset_event_viewer,
+    set_viewer,
+)
 from app.core.permissions import permission_matches_any
 
 AccessMode = Literal["read_only", "read_write"]
@@ -120,10 +126,28 @@ def current_principal() -> McpPrincipal:
     return principal
 
 
+def event_viewer_for(principal: McpPrincipal) -> EventViewer:
+    """Who the restricted-event rule sees behind a connection.
+
+    An OAuth connection is its member, with the member's own reach. A service
+    key has no member, so it sees only what every member sees: restricted
+    meetings are absent from it entirely.
+    """
+    member_id = principal.issued_by_user_id if principal.is_oauth else None
+    if member_id is None:
+        return EventViewer(user_id="", sees_all=False)
+    return EventViewer(
+        user_id=str(member_id),
+        sees_all=principal.member_allows((EVENT_MANAGER_PERMISSION,)),
+    )
+
+
 @contextmanager
 def bind_principal(principal: McpPrincipal) -> Iterator[None]:
     token = _current.set(principal)
+    viewer_token = set_viewer(event_viewer_for(principal))
     try:
         yield
     finally:
+        reset_event_viewer(viewer_token)
         _current.reset(token)

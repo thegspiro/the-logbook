@@ -55,6 +55,9 @@ def _member(*, age_days, notified_days_ago=None):
         must_change_password=False,
         mfa_enabled=True,
         is_active=True,
+        positions=[],
+        rank=None,
+        roles=[],
         password_changed_at=NOW - timedelta(days=age_days),
         password_expiry_notified_at=(
             None

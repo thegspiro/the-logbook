@@ -108,6 +108,7 @@ from app.core.constants import (
     SECRETARY_POSITION_SLUGS,
 )
 from app.core.database import async_session_factory
+from app.core.event_audience import INCLUDE_RESTRICTED
 from app.core.utils import generate_uuid
 from app.models.attendance_waiver import (
     AttendanceWaiverAction,
@@ -161,6 +162,7 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.services.event_audience_service import EventAudienceService
 from app.services.file_storage_service import StoredFile
 from app.services.notifications_service import NotificationsService
 from app.services.requirement_override_service import holds_chief_position
@@ -854,6 +856,14 @@ class AttendanceWaiverService:
             return refuse(code, f"Only a {noun} can be excused.")
         if event.is_cancelled:
             return refuse("cancelled", f"This {noun} was cancelled.")
+        # Its deciders are the department's officers, not its audience: a
+        # request would put the meeting in front of people it is hidden from.
+        if event.is_restricted:
+            return refuse(
+                "restricted",
+                f"This {noun} is restricted to an audience and does not take "
+                f"requests to be excused.",
+            )
         counting: List[TrainingRequirement] = []
         not_counted = await self._not_counted_refusal(
             org_id, member, event, session_day, counting
@@ -2613,6 +2623,7 @@ class AttendanceWaiverService:
         org_id = str(organization_id)
         pool = await self._pool(org_id, policy)
         ids = await self._route_ids(org_id, pool, request.user_id)
+        ids = await self.within_audience(org_id, request, ids)
         if not ids:
             return []
         return list(
@@ -2626,6 +2637,28 @@ class AttendanceWaiverService:
             .scalars()
             .all()
         )
+
+    async def within_audience(
+        self, org_id: str, request: AttendanceWaiverRequest, ids: Iterable[str]
+    ) -> Set[str]:
+        """``ids`` less anyone outside the audience of a request's event that
+        was restricted after the request was filed."""
+        ids = {str(i) for i in ids}
+        if not ids or not request.event_id:
+            return ids
+        event = (
+            await self.db.execute(
+                select(Event)
+                .where(
+                    Event.id == str(request.event_id),
+                    Event.organization_id == org_id,
+                )
+                .execution_options(**{INCLUDE_RESTRICTED: True})
+            )
+        ).scalar_one_or_none()
+        if event is None or not event.is_restricted:
+            return ids
+        return set(await EventAudienceService(self.db).keep_audience(event, ids))
 
     async def closing_escalation(
         self, organization_id: str, policy: AttendanceWaiverPolicy

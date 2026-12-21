@@ -15,6 +15,7 @@ from sqlalchemy import ColumnElement, and_, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.event_audience import INCLUDE_RESTRICTED
 from app.models.compliance_config import ComplianceConfig, ComplianceProfile
 from app.models.training import (
     RequirementFrequency,
@@ -1231,6 +1232,11 @@ async def load_held_sessions(
             Event.is_cancelled.is_(False),
             ~awaiting_sign_off,
         )
+        # A member's standing must not depend on who is reading it: an
+        # officer outside a restricted session's audience, or a member who
+        # has since left it, still counts the session as held. Only ids and
+        # dates leave this query, never a title.
+        .execution_options(**{INCLUDE_RESTRICTED: True})
     )
     tz = await resolve_scheduling_timezone(db, org_id)
     by_req: Dict[str, List[HeldSession]] = {rid: [] for rid in ids}

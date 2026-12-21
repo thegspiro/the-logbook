@@ -34,6 +34,7 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.audit import log_audit_event
 from app.core.constants import OFFICE_CATALOG, office_label
+from app.core.event_audience import public_event_clause
 from app.core.permissions import (
     POSITION_KIND_COMMITTEE,
     POSITION_KIND_OFFICE,
@@ -5450,6 +5451,7 @@ class MembershipPipelineService:
                     Event.start_datetime >= datetime.now(timezone.utc),
                     Event.is_cancelled.is_(False),
                     or_(Event.is_draft.is_(None), Event.is_draft.is_(False)),
+                    public_event_clause(),
                 )
             )
 
@@ -10536,6 +10538,8 @@ class MembershipPipelineService:
             Event.end_datetime > datetime.now(timezone.utc),
             Event.is_cancelled.is_(False),
             or_(Event.is_draft.is_(None), Event.is_draft.is_(False)),
+            # An applicant is never in a restricted meeting's audience.
+            public_event_clause(),
         ]
 
     async def _next_event_for_meeting_config(

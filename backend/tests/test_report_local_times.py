@@ -164,7 +164,7 @@ class TestAdminHoursExport:
 
         class _Streamed:
             async def partitions(self, size):
-                yield [(entry, "Admin", "Dana", "Reyes", None, None)]
+                yield [(entry, "Admin", "Dana", "Reyes", None, None, False)]
 
         org = MagicMock()
         org.scalar_one_or_none.return_value = _org()

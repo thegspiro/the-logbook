@@ -27,6 +27,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.event_audience import INCLUDE_RESTRICTED
 from app.core.utils import generate_uuid
 from app.models.apparatus_event import (
     ApparatusEventCrewMessage,
@@ -45,6 +46,7 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.services.event_audience_service import EventAudienceService
 from app.utils.member_names import format_display_name
 from app.utils.org_timezone import resolve_scheduling_timezone, to_local
 
@@ -78,7 +80,27 @@ class ApparatusCrewMessageService:
             )
             .distinct()
         )
-        return list(result.scalars().all())
+        crew = list(result.scalars().all())
+        event = (
+            await self.db.execute(
+                select(Event)
+                .where(
+                    Event.id == str(event_id),
+                    Event.organization_id == str(organization_id),
+                )
+                .execution_options(**{INCLUDE_RESTRICTED: True})
+            )
+        ).scalar_one_or_none()
+        if event is None or not event.is_restricted:
+            return crew
+        # A coordinator may have seated someone who has since left a
+        # restricted meeting's audience; the seat stays, the mail does not.
+        keep = set(
+            await EventAudienceService(self.db).keep_audience(
+                event, (m.id for m in crew)
+            )
+        )
+        return [m for m in crew if str(m.id) in keep]
 
     async def last_message(
         self, event_id: str, organization_id: str

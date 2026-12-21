@@ -34,6 +34,8 @@ def _row(finalized_at):
         is_mandatory=False,
         mandatory_membership_types=None,
         is_draft=False,
+        is_restricted=False,
+        attendance_mode="in_person",
         is_cancelled=False,
         postponed_from_start=None,
         is_recurring=False,

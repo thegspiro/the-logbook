@@ -38,6 +38,7 @@ from app.core.audit import log_audit_event
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.event_audience import public_event_clause
 from app.core.security_middleware import (
     daily_cap_exceeded,
     get_client_ip,
@@ -217,6 +218,7 @@ async def _resolve_guest_event(
             Event.location_id == location.id,
             Event.is_cancelled.is_(False),
             Event.is_draft.is_(False),
+            public_event_clause(),
         )
         .options(selectinload(Event.location_obj))
     )

@@ -26,6 +26,7 @@ from app.services.dashboard_widget_service import (
     SHEET_TYPES_REFUSAL,
     can_open_signup_sheet,
 )
+from app.services.event_audience_service import SIGNUPS_REFUSAL
 from app.services.event_request_service import (
     create_outreach_shift,
     describe_roles,
@@ -272,6 +273,8 @@ async def open_event_staffing(
 
     if event.is_cancelled:
         return "This event was cancelled."
+    if event.is_restricted:
+        return SIGNUPS_REFUSAL
     if not await can_open_signup_sheet(db, str(event.organization_id), str(event.id)):
         return SHEET_TYPES_REFUSAL
     if await linked_request(db, event) is not None:

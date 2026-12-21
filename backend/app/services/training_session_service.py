@@ -19,6 +19,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.constants import ROLE_TRAINING_OFFICER
+from app.core.event_audience import conflict_titles
 from app.core.utils import generate_uuid
 from app.models.event import (
     CheckInWindowType,
@@ -58,6 +59,7 @@ from app.schemas.training_session import (
     TrainingSessionLinkageUpdate,
 )
 from app.services.admin_hours_service import AdminHoursService
+from app.services.event_audience_service import EventAudienceService
 from app.services.event_service import (
     EventService,
     attendance_is_finalized,
@@ -516,9 +518,15 @@ class TrainingSessionService:
         event_id: UUID | str,
         organization_id: UUID | str,
     ) -> Optional[TrainingSession]:
-        """Fetch the training session attached to an event, org-scoped."""
+        """Fetch the training session attached to an event, org-scoped.
+
+        Joined to its event so the restricted-event rule reaches the session:
+        a member outside a restricted meeting's audience gets no session,
+        whose course name is usually the meeting's title.
+        """
         result = await self.db.execute(
             select(TrainingSession)
+            .join(Event, Event.id == TrainingSession.event_id)
             .where(TrainingSession.event_id == str(event_id))
             .where(TrainingSession.organization_id == str(organization_id))
         )
@@ -1304,7 +1312,7 @@ class TrainingSessionService:
                 end_datetime=session_data.end_datetime,
             )
             if overlapping:
-                titles = ", ".join(f'"{e.title}"' for e in overlapping[:3])
+                titles = conflict_titles(overlapping)
                 return None, (
                     f"Location is already booked during this time. "
                     f"Conflicting event(s): {titles}"
@@ -1982,6 +1990,7 @@ class TrainingSessionService:
                     "attendee_count": len(attendee_data),
                     "approval_deadline": approval.approval_deadline,
                     "finalized_by": actor,
+                    "event": event,
                 }
             else:
                 approval.status = ApprovalStatus.APPROVED
@@ -2779,6 +2788,7 @@ class TrainingSessionService:
         attendee_count: int,
         approval_deadline: datetime,
         finalized_by: UUID,
+        event: Optional[Event] = None,
     ) -> None:
         """
         Send email notifications to training officers about pending approval.
@@ -2812,6 +2822,13 @@ class TrainingSessionService:
                 .where(User.organization_id == str(organization_id))
             )
             training_officers = list(users_result.scalars().all())
+            if event is not None and event.is_restricted:
+                keep = set(
+                    await EventAudienceService(self.db).keep_audience(
+                        event, (o.id for o in training_officers)
+                    )
+                )
+                training_officers = [o for o in training_officers if str(o.id) in keep]
 
             if not training_officers:
                 return

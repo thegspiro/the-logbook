@@ -30,6 +30,7 @@ def _event(ended: bool):
         organization_id="org-1",
         is_cancelled=False,
         is_draft=False,
+        is_restricted=False,
         event_type="training",
         start_datetime=start,
         end_datetime=start + timedelta(hours=2),

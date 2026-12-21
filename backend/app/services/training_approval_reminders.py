@@ -33,7 +33,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from loguru import logger
 from sqlalchemy import ColumnElement, or_, select, update
@@ -59,6 +59,7 @@ from app.services.email_policy import (
 )
 from app.services.email_service import EmailService, _redact_email
 from app.services.email_template_service import EmailTemplateService
+from app.services.event_audience_service import EventAudienceService
 from app.utils.org_timezone import format_in_org_timezone
 
 TEMPLATE = EmailTemplateType.TRAINING_APPROVAL_REMINDER
@@ -89,6 +90,7 @@ class _Due:
     course_name: str
     event_title: str
     event_date: str
+    event: Any = None
 
 
 @dataclass
@@ -200,6 +202,7 @@ async def send_approval_reminders(
                 attendees=attendees,
                 course_name=session.course_name or event.title or "",
                 event_title=event.title or "",
+                event=event,
                 event_date=(
                     format_in_org_timezone(
                         event.start_datetime, organization, "%B %d, %Y"
@@ -230,7 +233,17 @@ async def send_approval_reminders(
                 )
                 if o.email
             ]
-        counts.emails += await _send(db, organization, template_svc, officers, item)
+        told = officers
+        if item.event is not None and item.event.is_restricted:
+            # A scheduled run has no viewer: the restricted session's
+            # audience is applied here, not by the session rule.
+            keep = set(
+                await EventAudienceService(db).keep_audience(
+                    item.event, (o.id for o in officers)
+                )
+            )
+            told = [o for o in officers if str(o.id) in keep]
+        counts.emails += await _send(db, organization, template_svc, told, item)
     return counts
 
 

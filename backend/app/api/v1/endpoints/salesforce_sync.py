@@ -20,6 +20,7 @@ from app.api.dependencies import require_permission
 from app.core.audit import log_audit_event
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.event_audience import not_from_restricted_event, public_event_clause
 from app.models.event import Event
 from app.models.integration import Integration
 from app.models.training import TrainingRecord
@@ -246,6 +247,7 @@ async def push_training_to_salesforce(
     result = await db.execute(
         select(TrainingRecord).where(
             TrainingRecord.organization_id == org_id,
+            not_from_restricted_event(TrainingRecord.source_event_id),
         )
     )
     records = result.scalars().all()
@@ -300,6 +302,9 @@ async def push_events_to_salesforce(
         select(Event).where(
             Event.organization_id == org_id,
             Event.is_cancelled.is_(False),
+            # A restricted meeting never leaves the department, whoever
+            # presses the button.
+            public_event_clause(),
         )
     )
     events = result.scalars().all()

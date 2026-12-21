@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.event_audience import INCLUDE_RESTRICTED
 from app.models.meeting import AttendanceRecordedVia, Meeting, MeetingAttendee
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
@@ -85,7 +86,11 @@ class AttendanceDashboardService:
         )
         if meeting_type:
             meeting_query = meeting_query.where(Meeting.meeting_type == meeting_type)
-        meeting_result = await self.db.execute(meeting_query)
+        # Counts only, so every meeting is read whoever opens the dashboard:
+        # the figures must match the voting check, which reads them all.
+        meeting_result = await self.db.execute(
+            meeting_query.execution_options(**{INCLUDE_RESTRICTED: True})
+        )
         meetings = list(meeting_result.scalars().all())
         total_meetings = len(meetings)
         meeting_id_dates = [(m.id, m.meeting_date) for m in meetings]
@@ -95,10 +100,12 @@ class AttendanceDashboardService:
 
         att_result = (
             await self.db.execute(
-                select(MeetingAttendee).where(
+                select(MeetingAttendee)
+                .where(
                     MeetingAttendee.meeting_id.in_(meeting_ids),
                     MeetingAttendee.organization_id == org_id,
                 )
+                .execution_options(**{INCLUDE_RESTRICTED: True})
             )
             if meeting_ids
             else None

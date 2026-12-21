@@ -20,7 +20,7 @@ every cover decision; a document approved with a split would afterwards read
 as charged wholly to its grant line.
 
 Revision ID: 58196fa56cd7
-Revises: bb6823ce1398
+Revises: b44fd2e5aeb9
 Create Date: 2026-12-20 19:57:00.000000
 
 """
@@ -31,7 +31,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "58196fa56cd7"
-down_revision: Union[str, None] = "bb6823ce1398"
+down_revision: Union[str, None] = "b44fd2e5aeb9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

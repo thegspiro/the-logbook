@@ -65,6 +65,7 @@ const board = (overrides: Partial<CrewBoard> = {}): CrewBoard => ({
   end_datetime: FUTURE_END,
   location: 'Route A',
   is_cancelled: false,
+  is_draft: false,
   attendance_finalized: false,
   template_id: 'tpl-1',
   template_name: 'Santamobile — Full',
@@ -632,6 +633,14 @@ describe('EventApparatusCrewCard', () => {
     it('is not offered when the only seat holder has left the department', async () => {
       // The seat is still filled, but the server counts no one a send reaches.
       mockGetBoard.mockResolvedValue(board({ can_manage: true, crew_recipients: 0 }));
+      renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
+
+      await screen.findByText('Outreach · not a shift');
+      expect(screen.queryByRole('button', { name: /Message crew/ })).not.toBeInTheDocument();
+    });
+
+    it('is not offered on a draft night, which the server refuses to message', async () => {
+      mockGetBoard.mockResolvedValue(board({ can_manage: true, is_draft: true }));
       renderWithRouter(<EventApparatusCrewCard eventId="night-1" timezone="America/New_York" />);
 
       await screen.findByText('Outreach · not a shift');
