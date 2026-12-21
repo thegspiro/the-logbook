@@ -1687,12 +1687,12 @@ before 2026-11-23.]**
 
 ### Add to “BALLOT ITEMS & TEMPLATES” — 1:30
 
-**[SCREEN: Your saved ballots shows name, item count, replacement warning, Apply/Delete. Then before/apply/after election settings.]**
+**[SCREEN: Your saved ballots shows name, item count, replacement warning and a trash icon; selecting one arms a Replace / Cancel confirmation. Then before/apply/after election settings.]**
 
 > "A saved ballot stores structure and election settings—not candidates, voters,
 > tokens, votes, attendance, or results. The picker only shows its name, item
 > count, warning, and actions, so verify restored voting method and write-in
-> setting on the election form after applying. Applying creates fresh item IDs.
+> setting in Preview Ballot after applying. Applying creates fresh item IDs.
 > Names are case-insensitively unique; replace and delete require confirmation."
 
 ### Add to “OPEN & SEND” and “TOKEN VOTING” — 0:50

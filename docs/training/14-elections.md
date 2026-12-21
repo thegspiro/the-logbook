@@ -451,7 +451,8 @@ ballot as a template and apply it next year.
 
 1. Build the ballot as usual on a draft election.
 2. In the **Ballot** section, select **Save as Template**. It shows once the ballot
-   has at least one item, and not on a closed election.
+   has at least one item, and only before voting opens: it is gone once the
+   election is open, closed or cancelled _(2026-12-21)_.
 3. Type a **Template name**, such as "Annual officer election", and select
    **Save Template**.
 

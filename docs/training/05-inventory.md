@@ -123,8 +123,9 @@ Select the **pin** at the right of a row to pin that item. It moves to a
   already says it. When you group by Category, a **Size** column takes its
   place.
 
-**Export** gives you a spreadsheet of what you are looking at: the current
-filters and grouping, not the whole catalog.
+**Export** gives you a spreadsheet of what your filters show, not the whole
+catalog. Grouping is not applied to the file: it is one list, in the same sort
+order _(2026-12-21)_.
 
 ![The items list grouped by category, with collapsible group headings carrying whole-set counts and a Size column in place of the Category column](./images/05-03-items-grouped.png)
 
