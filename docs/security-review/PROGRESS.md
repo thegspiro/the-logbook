@@ -77,15 +77,25 @@ lint both clean (a fresh `npm ci` from the repo root populated
 
 **PR (this pass, pass 22):** [#5496](https://github.com/thegspiro/the-logbook/pull/5496).
 
-**Watchdog tend (2026-12-21, ~04:31 UTC):** CI failed once on the current
-head (`126bc16e25`) on `Frontend Tests (1/2)` — a `GrantCoverPicker.test.tsx`
-assertion failure, a file this PR's diff never touches, and `main`'s own
-concurrent run passed the same suite. Re-ran the failed job once (CLAUDE.md's
-"a job gets one re-run at most"); the re-run passed, confirming a flake
-rather than a regression — nothing fixed, no finding. CI is now green,
-`mergeable_state: clean`, no unresolved review thread (Codex's code and
-security reviews and Devin's review all completed with no findings on the
-superseded first commit; this bookkeeping commit carries no code change).
+**Watchdog tend (2026-12-21, ~04:31–04:35 UTC):** CI failed once on
+`126bc16e25` on `Frontend Tests (1/2)` — a `GrantCoverPicker.test.tsx`
+assertion failure in a file this PR's diff never touches. Re-ran the job
+once; it passed. **A Codex review comment correctly rejected treating that
+pass-on-retry as resolution** (CLAUDE.md Pitfall #38 — a pass-on-retry has
+failed, not been cleared) and asked for the cause to be diagnosed rather
+than waved off. Diagnosed and fixed in `cab8449690`: `GrantCoverPicker`'s
+`coverLines()` call fires from a second `useEffect` gated on the `short`
+derived state, which becomes true in the same render that shows the
+shortfall copy — but that effect runs as its own passive-effect pass, not
+necessarily flushed before `findByText(COPY)`'s DOM-mutation-driven
+resolution. The test's bare `expect(coverLines).toHaveBeenCalledWith(...)`
+right after `findByText` raced that effect under load; wrapped in
+`waitFor` instead, matching the file's other assertions. Verified 15
+consecutive local runs pass with the fix (the race could not be reliably
+reproduced locally even unfixed, consistent with a CI-load-dependent
+timing window — the fix removes the race's precondition regardless).
+Replied to the Codex thread and resolved it. CI is now green on the
+current head, `mergeable_state: clean`, no unresolved review thread.
 Attempted to arm auto-merge (`gh api .../pulls/5496/ccr/auto_merge -X PUT
 -f merge_method=squash`): refused by the auto-mode permission classifier
 ("Destructive or Unwanted Actions"), the same outcome recorded for every
