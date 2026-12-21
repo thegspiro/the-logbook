@@ -348,6 +348,7 @@ services.
 | 8gz | Saved Ballot Templates                                                                 | Script 12     |
 | 8ha | Grouping the List                                                                      | Standalone    |
 | 8hb | Why a Rig Shows Deficiency                                                             | Standalone    |
+| 8hc | Required EVOC Level on a Vehicle                                                       | Standalone    |
 | 8hd | Nesting Rooms Inside Rooms                                                             | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |

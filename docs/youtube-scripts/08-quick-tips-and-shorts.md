@@ -13986,6 +13986,94 @@ Narration runs about 31 seconds; five lines scored 1.00 and the Open line
 
 ---
 
+## SHORT 8HC: Required EVOC Level on a Vehicle
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Required EVOC Level on a
+Vehicle", Apparatus & Facilities)
+**Audience:** Apparatus officers and scheduling officers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Engine 2**'s page on a phone; **Edit** tapped.]**
+
+> "Engine two is a pumper. Open the vehicle and tap the Edit button."
+
+**[0:04 — SCREEN: **Edit Engine 2**, **Staffing & Specifications**:
+**Required EVOC Level** changed from **No EVOC requirement** to **Level 3 —
+EVOC 3 - Engine / Pumper**; its hint reads "EVOC level required to drive
+this apparatus".]**
+
+> "Under Staffing and Specifications, set Required EVOC Level to level three,
+> engine or pumper."
+
+**[0:11 — SCREEN: **Save Changes** at the foot of the form; the "Apparatus
+updated" toast over the apparatus list.]**
+
+> "No EVOC requirement takes it off again. Tap the Save Changes button."
+
+**[0:19 — SCREEN: Tonight's shift on Engine 2, **Assign** on the open
+**Driver/Operator** seat, **Casey Morgan** picked, **Assign**.]**
+
+> "Tonight, an officer puts Casey Morgan in Engine two's driver seat."
+
+**[0:25 — SCREEN: **Driver qualification required**: "Casey Morgan was not
+assigned as driver of Engine 2." and "This apparatus requires EVOC Level 3
+(EVOC 3 - Engine / Pumper). This member has EVOC Level 2 (EVOC 2 -
+Ambulance). Driver assignment is blocked until the certification is on file,
+or a chief approves a driver qualification exception for this member."]**
+
+> "It is refused. Casey's highest current EVOC level is two, and this truck
+> needs three."
+
+**[0:31 — SCREEN: **Who can approve an exception** (Dana Whitfield · Chief,
+Avery Lund · Deputy Chief); **Request an exception** tapped, and the form
+reading "It grants nothing until a chief other than you approves it."]**
+
+> "The window names who can approve an exception. A request grants nothing
+> until a chief approves it."
+
+**[0:38 — SCREEN: The form's foot: "The member stays off this shift as driver
+until the exception is approved." Nothing is submitted.]**
+
+> "Turn off Enforce EVOC for drivers in the scheduling settings, and it is
+> only a warning."
+
+**Production:** new footage. Needs **apparatus.edit** (or
+**apparatus.manage**) for the form, and **scheduling.assign** or
+**scheduling.manage** to assign and to see **Request an exception**. The
+select is drawn only when `GET /apparatus/evoc-levels` returns an active
+level (`evocLevels.length > 0` in `ApparatusFormPage.tsx`). The check is
+`EvocLevelService.check_driver_evoc_eligibility` on the shift's date, wrapped
+by `ShiftEligibilityService.evaluate_driver_for_apparatus`, which refuses
+only while `enforce_evoc` is on (the default) and no approved exception
+covers the member, the vehicle and the date; with it off the assignment
+returns its warning in `evoc_warnings` and the shift panel shows it as a
+toast.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hc-evoc-on-a-vehicle`). The
+levels shown are the four `DEFAULT_EVOC_LEVELS` that `seed_defaults` adds on
+the first read of `GET /apparatus/evoc-levels`, so every department has
+levels from that first read; the field is missing only when every level has
+been deactivated or the lookup fails (it fails silently). The
+**Enforce EVOC for drivers** switch (Scheduling settings, "Safety") is
+described, not filmed. Asserted: Save Changes sends one
+`PATCH /apparatus/app-engine2` carrying `requiredEvocLevelId: "evoc-3"` with
+`unitNumber`, `apparatusTypeId` and `statusId` (the form sends the whole
+record, camelCase); the driver assignment is one
+`POST /scheduling/shifts/{id}/assignments` with `user_id` Casey and
+`position: "driver"`, answered as the service answers it, a 400 carrying
+`LB-SCHED-001` and the sentence `evaluate_driver_for_apparatus` builds; the
+exception form is opened and nothing is posted; no GET is left unmocked. The
+handbook's What-if row "The member has no operator record on that vehicle"
+does not match the code: the operator query in
+`check_driver_evoc_eligibility` has no `apparatus_id` filter, so a current
+record on any vehicle counts. The vehicle, members and approvers are
+invented. Narration runs about 44 seconds; five lines scored 1.00, the
+assign line 0.91 ("engine 2's") and the setting line 0.91 ("and force
+EVOC"); the short runs 48 with the end card.]**
+
+---
+
 ## SHORT 8HD: Nesting Rooms Inside Rooms
 
 **Length:** 46 seconds

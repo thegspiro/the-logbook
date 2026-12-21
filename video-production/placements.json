@@ -3714,6 +3714,16 @@
       "heading": "## Equipment checks"
     }
   ],
+  "8hc-evoc-on-a-vehicle": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Required EVOC Level on a Vehicle"
+    },
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "## EVOC driver levels"
+    }
+  ],
   "8hd-rooms-inside-rooms": [
     {
       "file": "docs/training/06-apparatus-facilities.md",
