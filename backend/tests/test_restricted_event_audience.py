@@ -3220,8 +3220,7 @@ class TestAudienceEditsMoveSeats:
         from app.models.event import EventRSVP, RSVPStatus
 
         # A volunteer takes no seat, so making room never means sending
-        # one to the waiting list: the queue would confirm them again, but
-        # with their answer restamped and a notice saying so.
+        # one to the waiting list, nor restamping their answer.
         await self._going(
             db_session,
             department,
