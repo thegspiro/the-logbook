@@ -1868,6 +1868,32 @@ class TestAdminHoursHideRestrictedTitles:
         assert PRIVATE_MEETING_TITLE in text
         assert OPEN_DRILL in text
 
+    async def test_a_member_taken_out_of_the_audience_sees_no_title_in_their_own_hours(
+        self, db_session, department
+    ):
+        from app.core.event_audience import PRIVATE_MEETING_TITLE
+        from app.services.admin_hours_service import AdminHoursService
+
+        await _board_hours(db_session, department)
+        trustee = department.people["trustee"]
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.MEMBER_REMOVED.value,
+                user_id=trustee,
+            )
+        )
+        await db_session.flush()
+
+        with as_viewer(_caller(department.org_id, trustee)):
+            entries, _ = await AdminHoursService(db_session).list_my_entries(
+                trustee, department.org_id
+            )
+
+        assert BOARD_MEETING not in {e["description"] for e in entries}
+        assert PRIVATE_MEETING_TITLE in {e["description"] for e in entries}
+
 
 class TestHeldSessionsIgnoreWhoIsReading:
     async def test_an_outsider_counts_the_same_held_sessions(
@@ -2565,3 +2591,535 @@ class TestOfficerAttendanceScreensIgnoreWhoIsReading:
 
         assert unseen == [BOARD_MEETING, OPEN_DRILL]
         assert read_by_outsider == [OPEN_DRILL, PRIVATE_MEETING_TITLE]
+
+
+class TestOnlyEventManagersChangeTheAudience:
+    """A training manager admitted to edit a Training event without
+    events.manage may not open a private meeting, or change who it is for."""
+
+    def _service(self, db_session):
+        service = EventService(db_session)
+        service.may_change_audience = False
+        return service
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"is_restricted": False},
+            {"audience_position_ids": []},
+            {"audience_removed_member_ids": []},
+        ],
+    )
+    async def test_a_change_is_refused(self, db_session, department, change):
+        from app.services.event_service import AUDIENCE_CHANGE_REFUSAL
+
+        with pytest.raises(ValueError, match=AUDIENCE_CHANGE_REFUSAL):
+            await self._service(db_session).update_event(
+                department.restricted_id,
+                department.org_id,
+                EventUpdate(**change),
+                department.people["manager"],
+                defer_commit=True,
+            )
+
+    async def test_the_form_restating_what_is_stored_is_saved(
+        self, db_session, department
+    ):
+        people = department.people
+        saved = await self._service(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                title="Board meeting (moved)",
+                is_restricted=True,
+                audience_position_ids=[uuid.UUID(department.board)],
+                audience_added_member_ids=[uuid.UUID(people["guest"])],
+                audience_removed_member_ids=[uuid.UUID(people["recused"])],
+            ),
+            people["manager"],
+            defer_commit=True,
+        )
+
+        assert saved is not None
+        assert saved.title == "Board meeting (moved)"
+
+
+class TestSeriesEditsReachEveryDate:
+    async def test_an_edit_that_would_skip_a_private_date_is_refused(
+        self, db_session, department
+    ):
+        service = EventService(db_session)
+        events, error = await service.create_recurring_event(
+            {
+                "title": "Weekly drill",
+                "event_type": "business_meeting",
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=2),
+                "recurrence_pattern": "weekly",
+                "recurrence_end_date": department.start + timedelta(days=14),
+            },
+            department.org_id,
+            department.people["manager"],
+        )
+        assert error is None
+        assert len(events) == 3
+        await db_session.execute(
+            text("UPDATE events SET is_restricted = 1 WHERE id = :id"),
+            {"id": str(events[1].id)},
+        )
+
+        with as_viewer(_caller(department.org_id, department.people["outsider"])):
+            with pytest.raises(PermissionError, match="dates you cannot see"):
+                await service.update_future_events(
+                    events[0].id,
+                    department.org_id,
+                    EventUpdate(description="Bring gloves"),
+                    department.people["outsider"],
+                )
+
+
+class TestCohortChangesReachThePrivateEvent:
+    def _board_class(self, department):
+        from app.models.training import CohortClassStatus, CourseCohortClass
+
+        start = department.start
+        return CourseCohortClass(
+            id=_uid(),
+            organization_id=department.org_id,
+            cohort_id=_uid(),
+            sequence=1,
+            title=BOARD_MEETING,
+            scheduled_start=start,
+            scheduled_end=start + timedelta(hours=1),
+            event_id=department.restricted_id,
+            status=CohortClassStatus.SCHEDULED,
+            counts_toward_certification=True,
+            created_at=start,
+        )
+
+    @pytest.mark.parametrize("change", ["reschedule", "cancel"])
+    async def test_an_outsider_is_refused_before_anything_changes(
+        self, db_session, department, monkeypatch, change
+    ):
+        from app.schemas.course_cohort import CohortClassReschedule
+        from app.services.course_cohort_service import (
+            PRIVATE_CLASS_REFUSAL,
+            CourseCohortService,
+        )
+
+        board_class = self._board_class(department)
+
+        async def _get(*_args, **_kwargs):
+            return board_class
+
+        monkeypatch.setattr(CourseCohortService, "_get_cohort_class", _get)
+        service = CourseCohortService(db_session)
+        later = department.start + timedelta(days=1)
+        outsider = department.people["outsider"]
+
+        if change == "reschedule":
+            attempt = service.reschedule_class(
+                board_class.id,
+                CohortClassReschedule(
+                    scheduled_start=later,
+                    scheduled_end=later + timedelta(hours=1),
+                ),
+                department.org_id,
+                outsider,
+            )
+        else:
+            attempt = service.cancel_class(
+                board_class.id, "Snow", department.org_id, outsider
+            )
+        with as_viewer(_caller(department.org_id, outsider)):
+            with pytest.raises(ValueError, match=PRIVATE_CLASS_REFUSAL):
+                await attempt
+
+        assert board_class.scheduled_start == department.start
+        assert board_class.cancellation_reason is None
+
+    async def test_a_private_class_has_no_make_up(
+        self, db_session, department, monkeypatch
+    ):
+        from app.schemas.course_cohort import CohortMakeupCreate
+        from app.services.course_cohort_service import (
+            PRIVATE_MAKEUP_REFUSAL,
+            CourseCohortService,
+        )
+
+        board_class = self._board_class(department)
+        board_class.class_course_id = _uid()
+
+        async def _cohort(*_args, **_kwargs):
+            return SimpleNamespace(id=board_class.cohort_id)
+
+        async def _missed(*_args, **_kwargs):
+            return (
+                SimpleNamespace(user_id=department.people["guest"]),
+                board_class,
+                None,
+            )
+
+        async def _never(*_args, **_kwargs):
+            raise AssertionError("no make-up class may be written")
+
+        monkeypatch.setattr(CourseCohortService, "get_cohort", _cohort)
+        monkeypatch.setattr(CourseCohortService, "_missed_class_for_decision", _missed)
+        monkeypatch.setattr(CourseCohortService, "_insert_ad_hoc_class", _never)
+        later = department.start + timedelta(days=3)
+
+        with pytest.raises(ValueError, match=PRIVATE_MAKEUP_REFUSAL):
+            await CourseCohortService(db_session).schedule_makeup_class(
+                uuid.UUID(board_class.cohort_id),
+                uuid.UUID(department.people["guest"]),
+                uuid.UUID(board_class.id),
+                CohortMakeupCreate(
+                    scheduled_start=later, scheduled_end=later + timedelta(hours=1)
+                ),
+                department.org_id,
+                department.people["manager"],
+            )
+
+
+class TestApplicantsStayOffPrivateMeetings:
+    async def _open_event_with_applicant(self, db_session, department):
+        from app.models.membership_pipeline import (
+            ProspectEventLink,
+            ProspectiveMember,
+            ProspectStatus,
+        )
+
+        drill = (
+            await db_session.execute(
+                select(Event).where(
+                    Event.organization_id == department.org_id,
+                    Event.title == OPEN_DRILL,
+                )
+            )
+        ).scalar_one()
+        prospect = ProspectiveMember(
+            id=_uid(),
+            organization_id=department.org_id,
+            first_name="Pat",
+            last_name="Applicant",
+            email=f"{_uid()[:10]}@applicant.test",
+            status=ProspectStatus.ACTIVE,
+        )
+        db_session.add(prospect)
+        await db_session.flush()
+        db_session.add(
+            ProspectEventLink(
+                prospect_id=prospect.id,
+                event_id=drill.id,
+                notes=f"Checked in at {OPEN_DRILL} by staff",
+            )
+        )
+        await db_session.flush()
+        return drill
+
+    async def test_an_event_an_applicant_attended_cannot_be_made_private(
+        self, db_session, department
+    ):
+        from app.services.event_audience_service import APPLICANT_LINKS_REFUSAL
+
+        drill = await self._open_event_with_applicant(db_session, department)
+
+        with pytest.raises(ValueError, match="Prospective members are linked"):
+            await EventService(db_session).update_event(
+                drill.id,
+                department.org_id,
+                EventUpdate(is_restricted=True),
+                department.people["manager"],
+                defer_commit=True,
+            )
+        assert APPLICANT_LINKS_REFUSAL.startswith("Prospective members are linked")
+
+    async def test_a_guest_signing_in_to_a_private_meeting_opens_no_applicant(
+        self, db_session, department
+    ):
+        from app.models.membership_pipeline import ProspectiveMember
+        from app.services.guest_check_in_service import GuestCheckInService
+
+        event = await _restricted_event(db_session, department)
+        event.allow_guest_check_in = True
+        event.guest_check_in_creates_prospect = True
+        await db_session.flush()
+
+        attendee, error, created, _ = await GuestCheckInService(
+            db_session
+        ).check_in_guest(
+            event, department.org_id, "Pat", "Guest", email="pat@guest.test"
+        )
+
+        assert error is None
+        assert attendee is not None
+        assert created is False
+        assert (
+            await db_session.execute(
+                select(ProspectiveMember.id).where(
+                    ProspectiveMember.organization_id == department.org_id
+                )
+            )
+        ).first() is None
+
+
+class TestAnalyticsKeepToTheAudience:
+    """Check-in analytics name the event and who scanned in."""
+
+    async def _scans(self, db_session, department):
+        from app.models.analytics import AnalyticsEvent
+
+        for event_id in (department.restricted_id, None):
+            db_session.add(
+                AnalyticsEvent(
+                    organization_id=department.org_id,
+                    event_type="check_in_success",
+                    event_id=event_id,
+                    user_id=department.people["trustee"],
+                )
+            )
+        await db_session.flush()
+
+    async def _exported(self, db_session, department, who):
+        from app.api.v1.endpoints.analytics import export_analytics
+
+        caller = _caller(department.org_id, department.people[who], ["analytics.view"])
+        with as_viewer(caller):
+            result = await export_analytics(
+                event_id=None, db=db_session, current_user=caller
+            )
+        return sorted(str(e["event_id"]) for e in result["events"])
+
+    async def test_an_outsider_exports_no_rows_for_the_meeting(
+        self, db_session, department
+    ):
+        await self._scans(db_session, department)
+        assert await self._exported(db_session, department, "outsider") == ["None"]
+
+    async def test_the_audience_exports_them(self, db_session, department):
+        await self._scans(db_session, department)
+        assert await self._exported(db_session, department, "trustee") == sorted(
+            ["None", department.restricted_id]
+        )
+
+
+class TestMinutesOfTwoPrivateMeetings:
+    """Minutes can name one event and a meeting record of another; a sender
+    with no viewer must keep to the members of both audiences."""
+
+    async def _minutes(self, db_session, department):
+        from datetime import date
+
+        from app.models.meeting import Meeting, MeetingType
+        from app.models.minute import MeetingMinutes
+
+        officers = await EventService(db_session).create_event(
+            _event_payload(
+                "Officers' meeting",
+                department.start + timedelta(days=2),
+                is_restricted=True,
+                audience_position_ids=[uuid.UUID(department.other)],
+                audience_added_member_ids=[uuid.UUID(department.people["trustee"])],
+            ),
+            department.org_id,
+            department.people["manager"],
+            defer_commit=True,
+        )
+        record = Meeting(
+            organization_id=department.org_id,
+            title="Officers' meeting",
+            meeting_type=MeetingType.BUSINESS,
+            meeting_date=date(2026, 12, 1),
+            event_id=str(officers.id),
+        )
+        db_session.add(record)
+        await db_session.flush()
+        minutes = MeetingMinutes(
+            organization_id=department.org_id,
+            title="Joint notes",
+            meeting_date=department.start,
+            event_id=department.restricted_id,
+            meeting_id=record.id,
+        )
+        db_session.add(minutes)
+        await db_session.flush()
+        return minutes
+
+    async def test_a_scheduled_check_needs_both_audiences(self, db_session, department):
+        from app.services.event_audience_service import AudienceCheck
+
+        minutes = await self._minutes(db_session, department)
+        check = AudienceCheck(db_session)
+        # The trustee is in both; the guest only in the board's; the
+        # outsider only in the officers'.
+        assert await check.minutes(minutes, department.people["trustee"])
+        assert not await check.minutes(minutes, department.people["guest"])
+        assert not await check.minutes(minutes, department.people["outsider"])
+
+    async def test_assignee_mail_keeps_to_both_audiences(self, db_session, department):
+        from app.services.minutes_notifications import _within_audience
+
+        minutes = await self._minutes(db_session, department)
+        members = [
+            SimpleNamespace(id=department.people[who])
+            for who in ("trustee", "guest", "outsider")
+        ]
+        kept = await _within_audience(db_session, minutes, members)
+        assert [str(m.id) for m in kept] == [department.people["trustee"]]
+
+
+class TestOnlyTheAudienceHoldsSeats:
+    """A member who left the audience cannot open the meeting to give their
+    seat back, so their Going answer no longer takes a place."""
+
+    async def _full_with_an_outsider(self, db_session, department):
+        from app.models.event import EventRSVP, RSVPStatus
+
+        await db_session.execute(
+            text("UPDATE events SET max_attendees = 1 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+        db_session.add(
+            EventRSVP(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                user_id=department.people["outsider"],
+                status=RSVPStatus.GOING,
+            )
+        )
+        await db_session.flush()
+
+    async def test_a_member_of_the_audience_gets_the_seat(self, db_session, department):
+        from app.models.event import RSVPStatus
+        from app.schemas.event import RSVPCreate
+
+        await self._full_with_an_outsider(db_session, department)
+        rsvp, error = await EventService(db_session).create_or_update_rsvp(
+            department.restricted_id,
+            department.people["trustee"],
+            RSVPCreate(status="going"),
+            department.org_id,
+        )
+
+        assert error is None
+        assert rsvp.status == RSVPStatus.GOING
+
+    async def test_the_stats_count_only_audience_seats(self, db_session, department):
+        await self._full_with_an_outsider(db_session, department)
+        stats = await EventService(db_session).get_event_stats(
+            uuid.UUID(department.restricted_id), department.org_id
+        )
+
+        assert stats.capacity_percentage == 0
+
+
+class TestRestrictedTrainingKeepsItsCourseName:
+    async def test_a_rename_reaches_the_session_after_restricting(
+        self, db_session, department
+    ):
+        from app.models.training import TrainingSession, TrainingType
+
+        service = EventService(db_session)
+        drill = await service.create_event(
+            EventCreate(
+                title="Drill",
+                event_type="training",
+                start_datetime=department.start + timedelta(days=3),
+                end_datetime=department.start + timedelta(days=3, hours=2),
+            ),
+            department.org_id,
+            department.people["manager"],
+            defer_commit=True,
+        )
+        db_session.add(
+            TrainingSession(
+                organization_id=department.org_id,
+                event_id=str(drill.id),
+                course_name="Drill",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                credit_hours=2,
+                created_by=department.people["manager"],
+            )
+        )
+        await db_session.flush()
+
+        editor = _caller(department.org_id, department.people["organizer"])
+        with as_viewer(editor):
+            await service.update_event(
+                drill.id,
+                department.org_id,
+                EventUpdate(
+                    title="Board Drill",
+                    is_restricted=True,
+                    audience_position_ids=[uuid.UUID(department.board)],
+                ),
+                department.people["organizer"],
+                defer_commit=True,
+            )
+
+        name = (
+            await db_session.execute(
+                select(TrainingSession.course_name).where(
+                    TrainingSession.event_id == str(drill.id)
+                )
+            )
+        ).scalar_one()
+        assert name == "Board Drill"
+
+
+class TestResponsesCarryTheAudience:
+    async def test_a_new_series_reports_its_audience(self, db_session, department):
+        from app.core.event_audience import audience_fields
+
+        events, error = await EventService(db_session).create_recurring_event(
+            {
+                "title": "Monthly board",
+                "event_type": "business_meeting",
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=2),
+                "recurrence_pattern": "weekly",
+                "recurrence_end_date": department.start + timedelta(days=20),
+                "is_restricted": True,
+                "audience_position_ids": [uuid.UUID(department.board)],
+            },
+            department.org_id,
+            department.people["manager"],
+        )
+
+        assert error is None
+        assert [audience_fields(e).get("audience_position_ids") for e in events] == [
+            [department.board]
+        ] * len(events)
+
+    async def test_an_edit_that_admits_from_the_waitlist_reports_its_audience(
+        self, db_session, department
+    ):
+        from app.core.event_audience import audience_fields
+        from app.models.event import EventRSVP, RSVPStatus
+
+        await db_session.execute(
+            text("UPDATE events SET max_attendees = 1 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+        for who, status in (
+            ("trustee", RSVPStatus.GOING),
+            ("guest", RSVPStatus.WAITLISTED),
+        ):
+            db_session.add(
+                EventRSVP(
+                    organization_id=department.org_id,
+                    event_id=department.restricted_id,
+                    user_id=department.people[who],
+                    status=status,
+                )
+            )
+        await db_session.flush()
+
+        event = await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(max_attendees=2),
+            department.people["manager"],
+        )
+
+        assert audience_fields(event)["audience_position_ids"] == [department.board]

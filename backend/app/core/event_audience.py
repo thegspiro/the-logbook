@@ -39,9 +39,10 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import literal, or_
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
+from app.models.analytics import AnalyticsEvent
 from app.models.attendance_waiver import AttendanceWaiverRequest
 from app.models.document import Document, DocumentFolder
-from app.models.event import AudienceEntryKind, Event, EventAudienceEntry
+from app.models.event import AudienceEntryKind, Event, EventAudienceEntry, EventRSVP
 from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
 from app.models.minute import (
     ActionItem,
@@ -119,8 +120,9 @@ def reset_event_viewer(token: contextvars.Token[Optional[EventViewer]]) -> None:
     _viewer.reset(token)
 
 
-def audience_clause(entity: Any, user_id: str) -> ColumnElement[bool]:
-    """``entity`` (``Event`` or an alias of it) is visible to ``user_id``.
+def audience_clause(entity: Any, user_id: Any) -> ColumnElement[bool]:
+    """``entity`` (``Event`` or an alias of it) is visible to ``user_id``,
+    a member's id or a column holding one.
 
     Mirrors the numbered order in the module docstring; event managers never
     reach this clause.
@@ -156,6 +158,23 @@ def linked_event_visible(event_id: Any, user_id: str) -> ColumnElement[bool]:
     return or_(
         event_id.is_(None),
         exists().where(linked.id == event_id, audience_clause(linked, user_id)),
+    )
+
+
+def rsvp_holds_seat() -> ColumnElement[bool]:
+    """An RSVP whose member is in its event's audience, so its seats count
+    against the cap.
+
+    A member who leaves a restricted meeting's audience (out of office, or
+    removed from the date) can no longer open the event to give their seat
+    back, and promotion already passes them over. Their Going row stays as
+    the record of their answer, but holding a seat it cannot use kept the
+    next member of the audience on the waitlist for it. Every seat count
+    goes through this, so admission, promotion and the capacity shown agree.
+    """
+    linked = aliased(Event)
+    return exists().where(
+        linked.id == EventRSVP.event_id, audience_clause(linked, EventRSVP.user_id)
     )
 
 
@@ -400,6 +419,13 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
         # A request to be excused keeps the session's title and date.
         with_loader_criteria(
             AttendanceWaiverRequest,
+            lambda cls: linked_event_visible(cls.event_id, user_id),
+            include_aliases=True,
+        ),
+        # Check-in analytics name the event and the member who scanned in,
+        # which is the attendance an outsider may not read.
+        with_loader_criteria(
+            AnalyticsEvent,
             lambda cls: linked_event_visible(cls.event_id, user_id),
             include_aliases=True,
         ),

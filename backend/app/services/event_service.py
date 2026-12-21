@@ -38,7 +38,11 @@ from sqlalchemy.orm import aliased, selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.config import settings
-from app.core.event_audience import conflict_titles
+from app.core.event_audience import (
+    INCLUDE_RESTRICTED,
+    conflict_titles,
+    rsvp_holds_seat,
+)
 from app.models.admin_hours import EVENT_TYPES_WITHOUT_ADMIN_HOURS, AdminHoursCategory
 from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
@@ -53,6 +57,7 @@ from app.models.event import (
     CheckInWindowType,
     Event,
     EventAttendancePetition,
+    EventAudienceEntry,
     EventExternalAttendee,
     EventRSVP,
     EventTemplate,
@@ -100,6 +105,7 @@ from app.services.email_policy import (
 from app.services.event_audience_service import (
     AUDIENCE_REQUEST_FIELDS,
     EventAudienceService,
+    hidden_event_ids,
     link_for_mode,
     pop_audience,
     refuse_planned_signups,
@@ -249,6 +255,10 @@ MAX_WAITLIST_PROMOTIONS_PER_RELEASE = 50
 # goes away — one event or a whole series, the same words.
 CANCELLED_SHEET_REASON = "The outreach event this covered was cancelled."
 DELETED_SHEET_REASON = "The outreach event this covered was deleted."
+
+AUDIENCE_CHANGE_REFUSAL = (
+    "Only an events manager can change who a private meeting is for."
+)
 
 
 # A waitlisted member is waiting to hear whether a seat opens, so an event
@@ -628,6 +638,11 @@ class EventService:
         # from. The endpoints clear it for an editor admitted without
         # events.manage; see RequestMoveNotAllowedError.
         self.may_move_requests = True
+        # Whether this caller may change who a restricted event is for. The
+        # endpoints clear it for an editor admitted without events.manage: a
+        # training manager in a meeting's audience must not be able to open
+        # it, and the minutes and files that follow it, to every member.
+        self.may_change_audience = True
         # What the most recent edit's training details changed, session by
         # session, for the audit entry: the form restates every field on each
         # save, so what was sent says nothing about what changed.
@@ -1003,9 +1018,9 @@ class EventService:
                 func.count().label("rsvp_count"),
                 func.sum(case((going, 1), else_=0)).label("going_count"),
                 func.sum(case((waitlisted, 1), else_=0)).label("waitlist_count"),
-                func.sum(case((going, rsvp_seats_sql()), else_=0)).label(
-                    "occupied_seats"
-                ),
+                func.sum(
+                    case((and_(going, rsvp_holds_seat()), rsvp_seats_sql()), else_=0)
+                ).label("occupied_seats"),
             )
             .select_from(page)
             .join(
@@ -1615,14 +1630,20 @@ class EventService:
         if capacity_opened:
             await self.admit_from_waitlist(event.id, organization_id)
             # Each promotion re-reads this row with populate_existing and no
-            # relationships, which unloads location_obj on the object the
-            # endpoint serializes; an async session cannot lazy-load it there.
+            # relationships, which unloads location_obj and the audience on
+            # the object the endpoint serializes; an async session cannot
+            # lazy-load them there. The editor was authorized to edit this
+            # event before the save, so the re-read does not apply the
+            # audience they may have just left.
             reread = await self.db.execute(
                 select(Event)
                 .where(Event.id == str(event_id))
                 .where(Event.organization_id == str(organization_id))
-                .options(selectinload(Event.location_obj))
-                .execution_options(populate_existing=True)
+                .options(
+                    selectinload(Event.location_obj),
+                    selectinload(Event.audience_entries),
+                )
+                .execution_options(populate_existing=True, **{INCLUDE_RESTRICTED: True})
             )
             event = reread.scalar_one()
 
@@ -1641,6 +1662,8 @@ class EventService:
         series can have been edited one by one, so the anchor's are not theirs.
         """
         audience = pop_audience(update_data)
+        if not self.may_change_audience:
+            await self._refuse_audience_change(events, update_data, audience)
         await EventAudienceService(self.db).validate(audience, organization_id)
         if "attendance_mode" in update_data and update_data["attendance_mode"] is None:
             raise ValueError("attendance_mode cannot be cleared")
@@ -1659,6 +1682,7 @@ class EventService:
             )
         newly_restricted = [e for e in restricting if not e.is_restricted]
         await EventAudienceService(self.db).refuse_open_signups(newly_restricted)
+        await EventAudienceService(self.db).refuse_applicant_links(newly_restricted)
         if MODE_FIELDS & update_data.keys():
             for event in events:
                 settle_attendance_mode(
@@ -1667,6 +1691,42 @@ class EventService:
                     update_data.get("location", event.location),
                 )
         return audience
+
+    async def _refuse_audience_change(
+        self,
+        events: Sequence[Event],
+        update_data: Dict[str, Any],
+        audience: Dict[Any, List[str]],
+    ) -> None:
+        """Refuse an edit that would change any of ``events``' restriction or
+        audience. A change, not a mention: the edit form resends every field,
+        so a list equal to the one stored is not a change."""
+        if "is_restricted" in update_data and any(
+            bool(update_data["is_restricted"]) != bool(e.is_restricted) for e in events
+        ):
+            raise ValueError(AUDIENCE_CHANGE_REFUSAL)
+        if not audience:
+            return
+        rows = (
+            await self.db.execute(
+                select(
+                    EventAudienceEntry.event_id,
+                    EventAudienceEntry.kind,
+                    EventAudienceEntry.position_id,
+                    EventAudienceEntry.user_id,
+                ).where(EventAudienceEntry.event_id.in_([str(e.id) for e in events]))
+            )
+        ).all()
+        stored: Dict[Tuple[str, str], Set[str]] = {}
+        for event_id, kind, position_id, user_id in rows:
+            stored.setdefault((str(event_id), str(kind)), set()).add(
+                str(position_id or user_id)
+            )
+        for event in events:
+            for kind, ids in audience.items():
+                key = (str(event.id), getattr(kind, "value", str(kind)))
+                if set(ids) != stored.get(key, set()):
+                    raise ValueError(AUDIENCE_CHANGE_REFUSAL)
 
     @staticmethod
     def _settle_meeting_link(event: Event, update_data: Dict[str, Any]) -> None:
@@ -1993,9 +2053,17 @@ class EventService:
                 Event.start_datetime >= anchor.start_datetime,
             )
             .with_for_update()
-            .execution_options(populate_existing=True)
+            # Every date the edit reaches, private ones included: the audience
+            # rule would drop a date the editor cannot see, and the rest of the
+            # series would move without it.
+            .execution_options(populate_existing=True, **{INCLUDE_RESTRICTED: True})
         )
         future_events = result.scalars().all()
+        if await hidden_event_ids(self.db, (e.id for e in future_events)):
+            raise PermissionError(
+                "This series includes dates you cannot see, so it can only be "
+                "edited by an event manager."
+            )
         if only_event_type is not None and any(
             e.event_type != only_event_type for e in future_events
         ):
@@ -3958,6 +4026,7 @@ class EventService:
                         .where(EventRSVP.event_id == str(event_id))
                         .where(EventRSVP.status == RSVPStatus.GOING)
                         .where(EventRSVP.id != existing_rsvp.id)
+                        .where(rsvp_holds_seat())
                         .with_for_update()
                     )
                 room = max(0, event.max_attendees - (others or 0))
@@ -4038,6 +4107,7 @@ class EventService:
                 select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
                 .where(EventRSVP.event_id == str(event_id))
                 .where(EventRSVP.status == RSVPStatus.GOING)
+                .where(rsvp_holds_seat())
             )
             if existing_rsvp:
                 capacity_query = capacity_query.where(EventRSVP.id != existing_rsvp.id)
@@ -4494,6 +4564,7 @@ class EventService:
                 select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
                 .where(EventRSVP.event_id == str(event_id))
                 .where(EventRSVP.status == RSVPStatus.GOING)
+                .where(rsvp_holds_seat())
                 .with_for_update()
             )
             occupied_seats = occupied_result.scalar() or 0
@@ -5165,7 +5236,9 @@ class EventService:
             session_ref = await training.void_event_credit(event, organization_id)
             return (training, session_ref) if session_ref else None
         if old_title is not None and event.title != old_title:
-            session = await training.get_session_by_event(event.id, organization_id)
+            session = await training.get_session_by_event(
+                event.id, organization_id, include_restricted=True
+            )
             files_under_title = session is None or (
                 session.course_id is None and session.course_name == old_title
             )
@@ -5514,7 +5587,7 @@ class EventService:
                 func.count(EventRSVP.id),
                 func.sum(EventRSVP.guest_count),
                 func.sum(case((EventRSVP.checked_in.is_(True), 1), else_=0)),
-                func.sum(rsvp_seats_sql()),
+                func.sum(case((rsvp_holds_seat(), rsvp_seats_sql()), else_=0)),
             )
             .where(EventRSVP.event_id == str(event_id))
             .group_by(EventRSVP.status)
@@ -8209,15 +8282,21 @@ class EventService:
         await self.db.commit()
 
         # Re-query with eager loading so server-computed columns
-        # (created_at, updated_at) and relationships (location_obj) are
-        # available without lazy-loading, which would raise MissingGreenlet
-        # in async mode when Pydantic serializes the response.
+        # (created_at, updated_at) and relationships (location_obj, the
+        # audience) are available without lazy-loading, which would raise
+        # MissingGreenlet in async mode when Pydantic serializes the
+        # response. The creator gets back every date they just made, even
+        # one whose audience leaves them out.
         event_ids = [e.id for e in created_events]
         result = await self.db.execute(
             select(Event)
             .where(Event.id.in_(event_ids))
-            .options(selectinload(Event.location_obj))
+            .options(
+                selectinload(Event.location_obj),
+                selectinload(Event.audience_entries),
+            )
             .order_by(Event.start_datetime)
+            .execution_options(populate_existing=True, **{INCLUDE_RESTRICTED: True})
         )
         created_events = list(result.scalars().all())
 
