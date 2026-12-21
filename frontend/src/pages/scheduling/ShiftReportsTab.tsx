@@ -109,9 +109,17 @@ const freshDraft = (shiftId: string): ShiftReportDraft | null => {
   return draft;
 };
 
-// The fields the shift itself fills in when it loads; everything else in a
-// draft's form is the officer's own.
-const SHIFT_FILLED_FIELDS = ['shift_id', 'shift_date', 'hours_on_shift', 'calls_responded'] as const;
+// The values a draft holds for the fields the shift itself fills in when it
+// loads. A draft's are the officer's (a corrected hours figure, a call count)
+// and win over the shift's scheduled ones.
+const draftShiftValues = (draft: ShiftReportDraft | null): Partial<ShiftCompletionReportCreate> => {
+  const kept = (draft?.formData ?? {}) as Partial<ShiftCompletionReportCreate>;
+  return {
+    ...('shift_date' in kept ? { shift_date: kept.shift_date } : {}),
+    ...('hours_on_shift' in kept ? { hours_on_shift: kept.hours_on_shift } : {}),
+    ...('calls_responded' in kept ? { calls_responded: kept.calls_responded } : {}),
+  };
+};
 
 const withoutPlaceholderShiftValues = (
   form: Partial<ShiftCompletionReportCreate>,
@@ -190,11 +198,14 @@ export const ShiftReportsTab: React.FC = () => {
   // holds only defaults for them (today, no hours), and a draft carrying those
   // laid them over the shift's values the next time the report opened.
   const [draftableShiftId, setDraftableShiftId] = useState<string | null>(null);
-  // A stored draft is restored in two steps: the report's own fields as soon
-  // as the shift is known, the crew's choices once the crew has loaded. Until
-  // each has happened a save must not replace what is still to be restored.
-  const [formRestoredFor, setFormRestoredFor] = useState<string | null>(null);
-  const [crewRestoredFor, setCrewRestoredFor] = useState<string | null>(null);
+  // A stored draft is restored whole as soon as its shift is known, and
+  // nothing is saved for a shift before that: a save would replace the draft
+  // still to be restored. The shift's scheduled values and the crew's default
+  // choices, which arrive later, fill in only what the draft does not hold.
+  const [restoredFor, setRestoredFor] = useState<string | null>(null);
+  const restoredDraft = useRef<{ shiftId: string; draft: ShiftReportDraft | null } | null>(null);
+  const draftRestoredFor = (shiftId: string) =>
+    restoredDraft.current?.shiftId === shiftId ? restoredDraft.current.draft : null;
   const [shiftApparatusType, setShiftApparatusType] = useState<string | null>(null);
   const [form, setForm] = useState<Partial<ShiftCompletionReportCreate>>({
     shift_id: linkedShiftId,
@@ -424,11 +435,22 @@ export const ShiftReportsTab: React.FC = () => {
         // this one's, and the server would skip every member of it.
         if (rosterFor.current !== shiftId) return;
         setCrewMembers(crew);
+        // The draft's crew choices, for crew still on the shift; with none
+        // saved, every member without a report yet is selected. A draft
+        // saved before the author was left off the list can still name them.
+        const draft = draftRestoredFor(shiftId);
+        const onShift = new Set(crew.map((m) => m.user_id));
+        const forCrew = <T,>(saved: Record<string, T> | undefined): Record<string, T> =>
+          Object.fromEntries(Object.entries(saved ?? {}).filter(([id]) => onShift.has(id)));
         const eligible = crew.filter((m) => !m.has_existing_report);
-        setSelectedCrewIds(new Set(eligible.map((m) => m.user_id)));
-        setTraineeEvals({});
-        setCrewRemarks({});
-        setMemberCalls({});
+        setSelectedCrewIds(
+          draft && draft.crewSelections.length > 0
+            ? new Set(draft.crewSelections.filter((id) => id !== userId && onShift.has(id)))
+            : new Set(eligible.map((m) => m.user_id))
+        );
+        setTraineeEvals(forCrew(draft?.traineeEvals) as Record<string, CrewMemberEvaluation>);
+        setCrewRemarks(forCrew(draft?.crewRemarks));
+        setMemberCalls(forCrew(draft?.memberCalls));
         setExpandedTraineeId(null);
       } catch {
         if (rosterFor.current !== shiftId) return;
@@ -467,6 +489,7 @@ export const ShiftReportsTab: React.FC = () => {
           shift_date: shiftDate,
           hours_on_shift: hours,
           calls_responded: shift.call_count || prev.calls_responded,
+          ...draftShiftValues(draftRestoredFor(linkedShiftId)),
         }));
         await loadCrewForShift(linkedShiftId);
       } catch {
@@ -583,23 +606,18 @@ export const ShiftReportsTab: React.FC = () => {
   // Before the shift has loaded (offline, or still on its way) what the
   // officer typed is kept, but not the placeholder date and hours: those stay
   // as an earlier draft of this shift had them, or are left out.
-  // Until the crew's choices are restored, the stored ones are carried over
-  // rather than replaced by the empty ones on screen.
   const currentDraft = useRef<ShiftReportDraft | null>(null);
   const shiftValuesLoaded = !!form.shift_id && form.shift_id === draftableShiftId;
-  const stored =
-    form.shift_id && (!shiftValuesLoaded || crewRestoredFor !== form.shift_id) ? loadDraft(form.shift_id) : null;
-  const crewRestored = !!form.shift_id && crewRestoredFor === form.shift_id;
   currentDraft.current =
-    viewMode === 'create' && form.shift_id && formRestoredFor === form.shift_id
+    viewMode === 'create' && form.shift_id && restoredFor === form.shift_id
       ? {
           shiftId: form.shift_id,
           shiftLabel: linkedShiftLabel || '',
-          formData: shiftValuesLoaded ? form : withoutPlaceholderShiftValues(form, stored),
-          crewSelections: crewRestored ? Array.from(selectedCrewIds) : (stored?.crewSelections ?? []),
-          traineeEvals: crewRestored ? traineeEvals : (stored?.traineeEvals ?? {}),
-          crewRemarks: crewRestored ? crewRemarks : (stored?.crewRemarks ?? {}),
-          memberCalls: crewRestored ? memberCalls : (stored?.memberCalls ?? {}),
+          formData: shiftValuesLoaded ? form : withoutPlaceholderShiftValues(form, draftRestoredFor(form.shift_id)),
+          crewSelections: Array.from(selectedCrewIds),
+          traineeEvals,
+          crewRemarks,
+          memberCalls,
           savedAt: Date.now(),
         }
       : null;
@@ -623,57 +641,25 @@ export const ShiftReportsTab: React.FC = () => {
     []
   );
 
-  // The report's own fields come back as soon as the shift is known, so a
-  // save made while the shift is still loading (or cannot load) holds them.
+  // The whole draft comes back as soon as the shift is known, so a save made
+  // while the shift or its crew is still loading (or cannot load) holds it.
+  // The crew's choices are put back for every member the draft names, and
+  // narrowed to the crew still on the shift when the crew arrives.
   useEffect(() => {
     const shiftId = form.shift_id;
     if (!shiftId) return;
     const draft = freshDraft(shiftId);
+    restoredDraft.current = { shiftId, draft };
     if (draft) {
-      const own = { ...(draft.formData as Partial<ShiftCompletionReportCreate>) };
-      for (const field of SHIFT_FILLED_FIELDS) delete own[field];
-      setForm((prev) => ({ ...prev, ...own }));
-    }
-    setFormRestoredFor(shiftId);
-  }, [form.shift_id]);
-
-  // The crew's choices, and the shift values the draft overrode, once the
-  // crew has loaded. Only crew still on the shift is restored.
-  useEffect(() => {
-    const shiftId = form.shift_id;
-    if (!shiftId || crewMembers.length === 0) return;
-    const draft = freshDraft(shiftId);
-    setCrewRestoredFor(shiftId);
-    if (!draft) return;
-    if (draft.crewSelections.length > 0) {
-      // A draft saved before the author was left off the list can still name
-      // them.
+      const { shift_id: _shift, ...saved } = draft.formData as Partial<ShiftCompletionReportCreate>;
+      setForm((prev) => ({ ...prev, ...saved }));
       setSelectedCrewIds(new Set(draft.crewSelections.filter((id) => id !== userId)));
+      setTraineeEvals((draft.traineeEvals ?? {}) as Record<string, CrewMemberEvaluation>);
+      setCrewRemarks(draft.crewRemarks ?? {});
+      setMemberCalls(draft.memberCalls ?? {});
     }
-    if (draft.crewRemarks && Object.keys(draft.crewRemarks).length > 0) {
-      setCrewRemarks(draft.crewRemarks);
-    }
-    // Trainees' ratings, strengths, skills and tasks, and calls typed per
-    // member come back too.
-    const onShift = new Set(crewMembers.map((m) => m.user_id));
-    const evals = Object.fromEntries(
-      Object.entries(draft.traineeEvals ?? {}).filter(([id]) => onShift.has(id))
-    ) as Record<string, CrewMemberEvaluation>;
-    if (Object.keys(evals).length > 0) setTraineeEvals(evals);
-    const calls = Object.fromEntries(Object.entries(draft.memberCalls ?? {}).filter(([id]) => onShift.has(id)));
-    if (Object.keys(calls).length > 0) setMemberCalls(calls);
-    // The report's own fields were restored when the shift became known, and
-    // may have been edited since; only what the shift's load overwrote is
-    // taken from the draft here. The shift is the one now open: a draft never
-    // moves the report.
-    const kept = draft.formData as Partial<ShiftCompletionReportCreate>;
-    setForm((prev) => ({
-      ...prev,
-      ...('shift_date' in kept ? { shift_date: kept.shift_date } : {}),
-      ...('hours_on_shift' in kept ? { hours_on_shift: kept.hours_on_shift } : {}),
-      ...('calls_responded' in kept ? { calls_responded: kept.calls_responded } : {}),
-    }));
-  }, [form.shift_id, crewMembers, userId]);
+    setRestoredFor(shiftId);
+  }, [form.shift_id, userId]);
 
   // Queued reports are sent by the app-wide sync engine (shiftReportSync.ts),
   // so they go on reconnect whatever page is open. This screen only refreshes
@@ -745,6 +731,8 @@ export const ShiftReportsTab: React.FC = () => {
   // saved under, and filed with, the next shift picked.
   const changeShift = () => {
     if (currentDraft.current) saveDraft({ ...currentDraft.current, savedAt: Date.now() });
+    restoredDraft.current = null;
+    setRestoredFor(null);
     resetNewForm();
     setCrewMembers([]);
     setSelectedCrewIds(new Set());
