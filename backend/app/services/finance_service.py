@@ -5401,13 +5401,22 @@ class FinanceService:
     async def _cover_is_pending(
         self, entity_type: ApprovalEntityType, entity_id: str, org_id: str
     ) -> bool:
+        """Whether the document's cover line owner has yet to decide.
+
+        Called with the document's row locked. A locking read (Pitfall #27):
+        the approver's transaction has already read, so a plain SELECT
+        answers from a snapshot that can predate the submission that created
+        the pending cover, and the manual approval would skip the owner's
+        consent."""
         result = await self.db.execute(
-            select(GrantCoverApproval.id).where(
+            select(GrantCoverApproval.id)
+            .where(
                 GrantCoverApproval.organization_id == org_id,
                 GrantCoverApproval.entity_type == entity_type,
                 GrantCoverApproval.entity_id == entity_id,
                 GrantCoverApproval.status == CoverApprovalStatus.PENDING,
             )
+            .with_for_update()
         )
         return result.first() is not None
 
