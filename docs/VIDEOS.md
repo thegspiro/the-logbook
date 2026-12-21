@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-398 videos, 10 with a link.
+399 videos, 10 with a link.
 
 ## Generated so far
 
@@ -306,6 +306,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8hc-evoc-on-a-vehicle-vertical.mp4`: Required EVOC Level on a Vehicle
 - [ ] `8hd-rooms-inside-rooms-vertical.mp4`: Nesting Rooms Inside Rooms
 - [ ] `8hf-force-refresh-vertical.mp4`: Checking and Forcing an Update Yourself
+- [ ] `8hg-quick-add-vertical.mp4`: Quick Add
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
@@ -1263,6 +1264,8 @@ YouTube link; an empty one is still to upload.
   - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Nesting Rooms Inside Rooms
 - `8hf-force-refresh-vertical.mp4`: Checking and Forcing an Update Yourself
   - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Checking and Forcing an Update Yourself
+- `8hg-quick-add-vertical.mp4`: Quick Add
+  - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Quick Add
 - `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Member Conveniences and Automation
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Subscribe to your shifts in your calendar

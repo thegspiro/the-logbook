@@ -254,6 +254,9 @@ they open the menu.
 
 ### Quick Add
 
+<!-- video: 8hg-quick-add-vertical.mp4 -->
+<!-- /video -->
+
 The round **Add** button in the middle of the bottom bar opens a short list of
 the things members log most. Each row opens the screen that already handles
 that entry. Quick Add has no forms of its own.
