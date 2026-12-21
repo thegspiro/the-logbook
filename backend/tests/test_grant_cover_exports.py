@@ -649,3 +649,52 @@ class TestTheImportLimitCountsEachPart:
         with pytest.raises(ValueError, match="would produce 5"):
             await _export_limited(db_session, env, 4)
         assert len(await _export_limited(db_session, env, 5)) == 5
+
+
+@pytest.mark.integration
+class TestOnlyTheLinesAPaymentReachesNeedAccounts:
+    async def test_a_fully_covered_request_needs_no_grant_accounts(
+        self, db_session, env, money, accounts
+    ):
+        # The grant line has nothing left, so the cover pays it all.
+        line = await db_session.get(GrantBudgetItem, env["short_line"])
+        line.amount_remaining = D("0")
+        await db_session.flush()
+        pr = await _paid_request(db_session, env, money, "1000")
+        assert (pr.grant_portion, pr.cover_portion) == (D("0"), D("1000"))
+        accounts["grant"].qb_account_name = None
+        accounts["grant"].qb_offset_account_name = None
+        await db_session.flush()
+
+        entry = _rows_for(
+            await _export(db_session, env["org_id"], env["treasurer"].id),
+            pr.request_number,
+        )
+
+        assert [r[3:6] for r in entry] == [
+            ["Gear Expense", "1000.00", ""],
+            ["Operating Checking", "", "1000.00"],
+        ]
+
+    async def test_a_request_the_grant_paid_whole_needs_no_cover_accounts(
+        self, db_session, env, money, accounts
+    ):
+        # Within the grant's 400, so the cover portion is nothing; paid over
+        # the estimate, the excess still goes to the grant line.
+        pr = await money_pr._approved(db_session, env, money, "300")
+        assert pr.cover_portion == D("0")
+        pr = await money_pr._pay(db_session, env, pr, "350")
+        pr.paid_at = PAID
+        accounts["category"].qb_account_name = None
+        await db_session.delete(accounts["mapping"])
+        await db_session.flush()
+
+        entry = _rows_for(
+            await _export(db_session, env["org_id"], env["treasurer"].id),
+            pr.request_number,
+        )
+
+        assert [r[3:6] for r in entry] == [
+            ["Grant Equipment", "350.00", ""],
+            ["Grant Checking", "", "350.00"],
+        ]

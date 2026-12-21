@@ -10735,6 +10735,30 @@ class FinanceService:
             )
         advance_account = advance_setup["advances_account"] or ""
         advance_cash = advance_setup["cash_account"] or ""
+        # A covered payment posts only the parts it was paid from
+        # (``charge_parts``): no grant part when the cover paid it all, no
+        # cover part when the grant did, so neither needs accounts then.
+        pr_paid = func.coalesce(
+            PurchaseRequest.actual_amount, PurchaseRequest.estimated_amount
+        )
+        pr_cover_part = cover_paid_sql(
+            pr_paid, PurchaseRequest.grant_portion, PurchaseRequest.cover_portion
+        )
+        cr_cover_part = cover_paid_sql(
+            CheckRequest.amount, CheckRequest.grant_portion, CheckRequest.cover_portion
+        )
+        pr_posts_own_line = or_(
+            PurchaseRequest.cover_portion.is_(None),
+            PurchaseRequest.cover_budget_id.is_(None),
+            pr_paid - pr_cover_part > 0,
+            pr_cover_part <= 0,
+        )
+        cr_posts_own_line = or_(
+            CheckRequest.cover_portion.is_(None),
+            CheckRequest.cover_budget_id.is_(None),
+            CheckRequest.amount - cr_cover_part > 0,
+            cr_cover_part <= 0,
+        )
         accounts = await self._resolve_export_accounts(
             org_id,
             [
@@ -10742,9 +10766,7 @@ class FinanceService:
                     PurchaseRequest.request_number,
                     PurchaseRequest.budget_id,
                     PurchaseRequest.grant_budget_item_id,
-                ).where(*pr_filters),
-                # A covered request also posts to its cover line, once the
-                # payment is more than the grant portion.
+                ).where(*pr_filters, pr_posts_own_line),
                 select(
                     PurchaseRequest.request_number,
                     PurchaseRequest.cover_budget_id,
@@ -10752,11 +10774,7 @@ class FinanceService:
                 ).where(
                     *pr_filters,
                     PurchaseRequest.cover_budget_id.is_not(None),
-                    func.coalesce(
-                        PurchaseRequest.actual_amount,
-                        PurchaseRequest.estimated_amount,
-                    )
-                    > PurchaseRequest.grant_portion,
+                    pr_cover_part > 0,
                 ),
                 select(
                     CheckRequest.request_number,
@@ -10768,6 +10786,7 @@ class FinanceService:
                     CheckRequest.qb_export_account.is_(None),
                     CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
+                    cr_posts_own_line,
                 ),
                 select(
                     CheckRequest.request_number,
@@ -10780,7 +10799,7 @@ class FinanceService:
                     CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
                     CheckRequest.cover_budget_id.is_not(None),
-                    CheckRequest.amount > CheckRequest.grant_portion,
+                    cr_cover_part > 0,
                 ),
                 select(
                     ExpenseReport.report_number,
@@ -10833,6 +10852,7 @@ class FinanceService:
                     CheckRequest.qb_export_account.is_(None),
                     CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
+                    cr_posts_own_line,
                 ),
                 select(
                     CheckRequest.request_number,
@@ -10845,7 +10865,7 @@ class FinanceService:
                     CheckRequest.qb_export_parts.is_(None),
                     CheckRequest.is_advance.is_(False),
                     CheckRequest.cover_budget_id.is_not(None),
-                    CheckRequest.amount > CheckRequest.grant_portion,
+                    cr_cover_part > 0,
                 ),
             ],
             extra_issues=other_issues,
