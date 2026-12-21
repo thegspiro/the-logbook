@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GS",
+  "title": "Messages in the Corner of the Screen",
+  "callout": "Red stays until you close it → Green goes by itself",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "After you save, send or delete something, a short message tells you how it went. Here, the word cell is typed after a mobile number.",
+      "caption": "My Account → Mobile"
+    },
+    {
+      "id": "save",
+      "say": "Now save the profile. On a phone, the message appears across the top, under the header.",
+      "caption": "Save Profile → across the top"
+    },
+    {
+      "id": "stays",
+      "say": "A red message means something went wrong. It says what to fix, and it stays until you close it, however long you take to read it.",
+      "caption": "Red: stays until you close it"
+    },
+    {
+      "id": "close",
+      "say": "To close it, tap the X beside it. A screen reader calls it Close this notice.",
+      "caption": "X — Close this notice",
+      "speak": "To close it, tap the ex beside it. A screen reader calls it Close this notice."
+    },
+    {
+      "id": "fix",
+      "say": "Take out the word cell after the number, and save the profile again.",
+      "caption": "Save Profile"
+    },
+    {
+      "id": "success",
+      "say": "A green tick means it worked. It goes away by itself after about four seconds.",
+      "caption": "Green: goes by itself"
+    },
+    {
+      "id": "more",
+      "say": "Missing one loses nothing. On a computer, messages show at the top right, and signing out clears them all.",
+      "caption": "Signing out clears them all"
+    }
+  ]
+}

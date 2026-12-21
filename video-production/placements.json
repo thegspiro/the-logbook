@@ -3624,6 +3624,16 @@
       "heading": "### How a member's profile is chosen"
     }
   ],
+  "8gs-corner-messages": [
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "### Messages in the corner of the screen _(2026-12-19)_"
+    },
+    {
+      "file": "wiki/Development-Frontend.md",
+      "heading": "## Accessibility"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

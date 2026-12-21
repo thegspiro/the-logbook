@@ -49,8 +49,9 @@ chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
   and public pages with the backend's own code instead of a copy of it. Set `VIDEO_BACKEND_PYTHON` to that interpreter (it defaults
   to `python3`; a relative path is read from the directory you run
   `make-short.sh` in). `make-short.sh` checks it before anything is rendered
-  and stops with an error that says so. `8bz-dark-mode-email` also runs
-  backend code, but only a standard-library file, so any Python 3 does.
+  and stops with an error that says so. `8bz-dark-mode-email` and
+  `8gs-corner-messages` also run backend code, but only a standard-library
+  file each, so any Python 3 does.
 
 Python packages are installed into `build/.venv` on first run, from
 [`requirements.txt`](./requirements.txt). They are not backend dependencies.
