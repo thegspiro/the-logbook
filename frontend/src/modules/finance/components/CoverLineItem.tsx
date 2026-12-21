@@ -13,6 +13,8 @@ const STATUS_TEXT: Record<string, string> = {
   pending: "Waiting on the line's owner",
   approved: 'Approved by the line’s owner',
   denied: 'Refused by the line’s owner',
+  // The request was withdrawn before the owner decided.
+  cancelled: 'Closed when the request was cancelled',
 };
 
 export const CoverLineItem: React.FC<{ request: GrantCoverFields }> = ({ request }) => {
