@@ -565,7 +565,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
             ? `${declining.request.user_name ?? 'The member'} is emailed that they did not get the ${declining.label} seat.`
             : undefined
         }
-        label="Note to the member (optional)"
+        label="Note to the member"
         required={false}
         multiline
         hint="Up to 300 characters, sent in the email."

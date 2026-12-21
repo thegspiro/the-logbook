@@ -314,9 +314,9 @@ days-before-event templates were ever sent.]**
 
 ### START FROM A TEMPLATE (0:10 – 0:45)
 
-**[SCREEN: Events page → ⋯ → Event Templates. Scroll to the starters. Tap Add on Open House.]**
+**[SCREEN: Events page → Event Templates tab. Scroll to the starters. Tap Add on Open House.]**
 
-> "On the Events page, open the menu and choose Event Templates. There are ready-made ones for outreach: a station tour, a school visit, a CPR class, a smoke alarm install day, and an open house. Tap Add on the ones you want. That gives you your own copy to change."
+> "On the Events page, choose Event Templates, along the top. There are ready-made ones for outreach: a station tour, a school visit, a CPR class, a smoke alarm install day, and an open house. Tap Add on the ones you want. That gives you your own copy to change."
 
 **[SCREEN: A new event made from the Open House template. Show the times, the setup time and the volunteer roles.]**
 
