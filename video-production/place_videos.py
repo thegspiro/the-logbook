@@ -268,6 +268,17 @@ def place(
     return "\n".join(lines)
 
 
+def link_text(video_id: str) -> str:
+    """A YouTube id as link text, written the way Prettier keeps it.
+
+    As plain text an id's "_" is markdown: Prettier escapes one that could
+    open emphasis and unescapes one that could not, so no single spelling
+    survived formatting and --check reported the catalog stale. A code span
+    is left exactly as written.
+    """
+    return f"`{video_id}`"
+
+
 def catalog(
     videos: dict[str, Video],
     placements: dict[str, list[tuple[str, str]]],
@@ -323,7 +334,7 @@ def catalog(
             if link:
                 out.append(
                     f"- [x] `{video.file}`: {video.title}"
-                    f" ([{link}](https://youtu.be/{link}))"
+                    f" ([{link_text(link)}](https://youtu.be/{link}))"
                 )
             else:
                 out.append(f"- [ ] `{video.file}`: {video.title}")
@@ -337,7 +348,7 @@ def catalog(
             for placed in where.get(video.id, []):
                 out.append(f"  - Placed in {placed}")
             if link:
-                out.append(f"  - YouTube: [{link}](https://youtu.be/{link})")
+                out.append(f"  - YouTube: [{link_text(link)}](https://youtu.be/{link})")
     return "\n".join(out) + "\n"
 
 
