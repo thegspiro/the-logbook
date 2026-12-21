@@ -633,6 +633,9 @@ The matcher reads whatever reference the payer or the department added:
 
 ### Working the Review Queue
 
+<!-- video: 8hi-paypal-review-queue-vertical.mp4 -->
+<!-- /video -->
+
 Open the store console's **Payments** tab. It lists everything unresolved. For
 each entry:
 
