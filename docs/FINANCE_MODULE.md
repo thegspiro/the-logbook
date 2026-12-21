@@ -1040,6 +1040,18 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   a picker of department budget lines (`GET /finance/cover-lines`). The cover is
   optional, as an over-grant request without one still warns and never blocks
   (GF-7).
+- **The check is rate-limited and audited** _(owner decision, 2026-12-21)_.
+  A yes/no answer asked often enough narrows down the line's balance, so a
+  member gets 10 checks per grant line in any 24 hours, counted per
+  organization, member and line (`check_rate_limit`, scope
+  `grant_shortfall_check`, across addresses). The 11th gets 429 with _"Too many
+  checks on this grant line today. Save the request and Finance will review the
+  amount."_ A member holding a grant-figure permission (`fundraising.view`,
+  `finance.view`, `finance.approve`, `finance.manage`) is not counted. Every
+  answered check writes a `finance.grant_line_shortfall_checked` audit event
+  with the line id, the amount and the result, by ids only. The picker treats a
+  429 like a failed check: no warning, any chosen cover kept, and the server's
+  message in one muted line; the server still re-checks the amount on save.
 - **What "short" means.** Available is the lesser of the line's remaining
   (which already nets other documents' reservations) and the award less the
   grant's spent and reserved total, never below 0; an award of none leaves the

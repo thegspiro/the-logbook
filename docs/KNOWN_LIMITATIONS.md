@@ -37,9 +37,22 @@ Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#covering-a-grant-overrun-20
 
 ### Limitations
 
-- **The "is it short" check reveals one bit.** `shortfall-check` returns only
-  short or not short, so a requester who tries amounts can narrow down a grant
-  line's remaining balance. No figure is ever shown; accepted.
+- **The "is it short" check reveals one bit, and is rate-limited for it.**
+  `shortfall-check` returns only short or not short, but a requester who tries
+  amount after amount could narrow down a grant line's remaining balance (a
+  security review on #5494). Owner decision of 2026-12-21: keep the check,
+  limit each member to 10 checks per grant line in any 24 hours (HTTP 429 with
+  _"Too many checks on this grant line today. Save the request and Finance will
+  review the amount."_ after that), and audit-log every answered check
+  (`finance.grant_line_shortfall_checked`: user, line id, amount, result).
+  Holders of `fundraising.view`, `finance.view`, `finance.approve` or
+  `finance.manage` already see the figures and are not counted. Ten checks
+  still narrow the balance to within about a thousandth of the first guess's
+  range, so the limit slows a probe and the audit log makes one visible; it
+  does not make the balance unknowable. A refused (429) check is not logged,
+  since the request rolls back. On a Redis outage the limiter falls back to the
+  per-process in-memory one, so a member hitting several workers gets the
+  allowance on each until Redis returns.
 - **QuickBooks Online refuses a split with two offset accounts.** If a covered
   payment's grant share and cover share are paid from different offset
   accounts, the QuickBooks sync refuses it and points to the CSV export.

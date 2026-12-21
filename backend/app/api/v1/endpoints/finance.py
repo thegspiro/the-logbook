@@ -10,7 +10,15 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +33,7 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
+from app.core.security_middleware import check_rate_limit
 from app.core.utils import safe_error_detail
 from app.models.document import DocumentFolder
 from app.models.finance import (
@@ -250,6 +259,8 @@ from app.utils.quickbooks_chart import MAX_CHART_FILE_BYTES, parse_chart_of_acco
 from app.utils.upload_limits import read_upload_limited
 
 router = APIRouter()
+
+_SHORTFALL_CHECKS_PER_DAY = 10
 
 
 # ============================================
@@ -2987,6 +2998,7 @@ async def list_chargeable_grant_lines(
 async def check_grant_line_shortfall(
     line_id: str,
     data: ShortfallCheckRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
         require_permission("finance.request", "finance.manage")
@@ -3000,13 +3012,57 @@ async def check_grant_line_shortfall(
     Answers with a flag and no figures: a requester holds no grant
     permission, and the line's remaining and the award's balance stay
     behind the grant screens. The line is found only through a grant in the
-    caller's department.
+    caller's department. A member without a grant-figure permission gets ten
+    checks per line in any 24 hours, then 429; every check is audit-logged.
     """
+    org_id = str(current_user.organization_id)
     try:
-        available = await available_for(db, str(current_user.organization_id), line_id)
+        available = await available_for(db, org_id, line_id)
     except ValueError:
         raise HTTPException(status_code=404, detail="Grant line not found")
-    return ShortfallCheckResponse(short=data.amount > available)
+    # SEC (owner decision of 2026-12-21): a yes/no answer is still a
+    # comparison, so a member asking amount after amount could narrow down a
+    # line's balance. Ten checks per member per line a day is far more than a
+    # form needs; a viewer who already sees the grant's figures learns nothing
+    # by asking and is not counted. The limit is taken only after the line is
+    # found in the caller's department, so guessing ids spends no allowance.
+    if not viewer_sees_grant_figures(current_user):
+        try:
+            await check_rate_limit(
+                request,
+                max_requests=_SHORTFALL_CHECKS_PER_DAY,
+                window_seconds=86400,
+                lockout_seconds=0,
+                scope="grant_shortfall_check",
+                account=f"{org_id}:{current_user.id}:{line_id}",
+                across_addresses=True,
+            )
+        except HTTPException as exc:
+            if exc.status_code != 429:
+                raise
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Too many checks on this grant line today. Save the request "
+                    "and Finance will review the amount."
+                ),
+                headers=exc.headers,
+            )
+    short = data.amount > available
+    await log_audit_event(
+        db=db,
+        event_type="finance.grant_line_shortfall_checked",
+        event_category="finance",
+        severity="info",
+        event_data={
+            "grant_line_id": line_id,
+            "amount": f"{data.amount:.2f}",
+            "short": short,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    return ShortfallCheckResponse(short=short)
 
 
 @router.get("/cover-lines", response_model=list[CoverLineOptionResponse])

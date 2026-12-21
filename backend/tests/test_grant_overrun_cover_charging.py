@@ -5,7 +5,9 @@ import uuid
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 
+from app.models.audit import AuditLog
 from app.models.finance import (
     Budget,
     BudgetCategory,
@@ -206,6 +208,78 @@ class TestShortfallCheck:
                 json={"amount": "1"},
             )
         assert resp.status_code == 403
+
+
+async def _checks(client, line_id, times, amount="1.00"):
+    return [
+        (
+            await client.post(
+                f"/finance/grant-lines/{line_id}/shortfall-check",
+                json={"amount": amount},
+            )
+        ).status_code
+        for _ in range(times)
+    ]
+
+
+@pytest.mark.integration
+class TestShortfallCheckAllowance:
+    """Owner decision of 2026-12-21: a yes/no answer still lets a requester
+    narrow down a line's balance by asking again and again, so a member gets
+    ten checks a line a day and every check is audit-logged."""
+
+    async def test_the_eleventh_check_on_a_line_is_refused(self, db_session, env):
+        async with _client(db_session, env["member"]) as client:
+            codes = await _checks(client, env["grant_line"], 10)
+            refused = await client.post(
+                f"/finance/grant-lines/{env['grant_line']}/shortfall-check",
+                json={"amount": "1.00"},
+            )
+        assert codes == [200] * 10
+        assert refused.status_code == 429
+        assert refused.json()["detail"] == (
+            "Too many checks on this grant line today. Save the request and "
+            "Finance will review the amount."
+        )
+
+    async def test_another_line_or_member_keeps_its_own_allowance(
+        self, db_session, env
+    ):
+        async with _client(db_session, env["member"]) as client:
+            await _checks(client, env["grant_line"], 11)
+            other_line = await _checks(client, env["short_line"], 1)
+        async with _client(db_session, env["quartermaster"]) as client:
+            other_member = await _checks(client, env["grant_line"], 1)
+        assert other_line == [200]
+        assert other_member == [200]
+
+    async def test_a_viewer_of_grant_figures_is_not_limited(self, db_session, env):
+        async with _client(db_session, env["treasurer"]) as client:
+            codes = await _checks(client, env["grant_line"], 12)
+        assert codes == [200] * 12
+
+    async def test_each_check_is_audited_by_ids(self, db_session, env):
+        async with _client(db_session, env["member"]) as client:
+            await _checks(client, env["grant_line"], 1, amount="301.00")
+            await _checks(client, env["grant_line"], 1, amount="20.00")
+        rows = (
+            (
+                await db_session.execute(
+                    select(AuditLog)
+                    .where(
+                        AuditLog.event_type == "finance.grant_line_shortfall_checked",
+                        AuditLog.user_id == str(env["member"].id),
+                    )
+                    .order_by(AuditLog.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert [row.event_data for row in rows] == [
+            {"grant_line_id": env["grant_line"], "amount": "301.00", "short": True},
+            {"grant_line_id": env["grant_line"], "amount": "20.00", "short": False},
+        ]
 
 
 @pytest.mark.integration
