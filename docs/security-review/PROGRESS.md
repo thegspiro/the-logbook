@@ -75,8 +75,7 @@ lint both clean (a fresh `npm ci` from the repo root populated
 
 **Next feature:** 12 (Facilities) — once this PR merges.
 
-**PR (this pass, pass 22):** pending — recorded in a follow-up commit on
-this same branch once opened, per Step 7.
+**PR (this pass, pass 22):** [#5496](https://github.com/thegspiro/the-logbook/pull/5496).
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 10, Documents & legal,
