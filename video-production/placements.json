@@ -3762,6 +3762,16 @@
       "heading": "## Knowledge Tests"
     }
   ],
+  "8hi-paypal-review-queue": [
+    {
+      "file": "docs/training/16-integrations.md",
+      "heading": "### Working the Review Queue"
+    },
+    {
+      "file": "wiki/Integration-PayPal.md",
+      "heading": "## Payment Outcomes"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

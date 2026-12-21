@@ -14511,3 +14511,94 @@ refuses a start with 409 until an unused unlock exists, and the only start
 POST comes after the unlock, returns 201 and spends the unlock; no GET is
 left unmocked. Narration scored 1.00 on every line but one at 0.96; the short
 runs 51 seconds with the end card.]**
+
+---
+
+## SHORT 8HI: Working the Review Queue
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Working the Review Queue",
+PayPal, Integrations Guide); follows Short 13e, which covers automatic
+matching
+**Audience:** Quartermasters and store administrators
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the store console's **Orders & Payments** area,
+**Payments** tab: **Inbound payments**, "3 payments need review."]**
+
+> "When a PayPal payment can't settle an order by itself, it waits here, on
+> the store's Payments tab."
+
+**[0:06 — SCREEN: The three cards in turn, each with its outcome badge:
+**Matched — not applied**, **No order found**, **Needs a decision**.]**
+
+> "Each card says why. No order found, needs a decision, or matched, but not
+> applied."
+
+**[0:14 — SCREEN: The **Needs a decision** card: a second payment on an order
+that reads "already has no balance due".]**
+
+> "Nothing is matched by the payer's name or amount. Two members can easily
+> owe the same amount, and crediting the wrong one is worse than a short
+> wait."
+
+**[0:22 — SCREEN: The **Matched — not applied** card, "Automatic application
+is turned off for this integration."; **Apply to order** tapped; the toast
+"Payment applied".]**
+
+> "This one found its order, but automatic settlement is off. Select Apply to
+> order."
+
+**[0:28 — SCREEN: The hub header again; the count drops to "2 payments need
+review."]**
+
+> "That settles the order as if it was marked paid by hand. Its history, the
+> receipt email, and the window totals all update."
+
+**[0:34 — SCREEN: A $50.00 **No order found** card, reference "Pancake
+breakfast donation"; **Dismiss** tapped; the toast "Payment dismissed".]**
+
+> "A donation is not a store order. Tap Dismiss, and it leaves the queue."
+
+**[0:40 — SCREEN: **Show resolved** ticked: the applied payment reads
+**Applied**, "Applied to order ORD-…-0051.", with no buttons; the donation
+reads **Dismissed**.]**
+
+> "Turn on Show resolved. Once applied, a payment has no buttons left, and
+> can't be dismissed."
+
+**Production:** new footage, on a phone. The queue is `StorePaymentsTab`
+(`frontend/src/modules/storefront/components/StorePaymentsTab.tsx`); the
+outcomes and their notes are written by `record_external_payment` in
+`backend/app/services/storefront_service.py`, which matches on an
+`ORD-YYYY-NNNN` order number only (`find_order_by_reference`: "Fuzzy matching
+on payer name or amount was considered and rejected"). Applying goes through
+`apply_payment_event` → `record_payment(mark_paid=True, notify_member=True)`,
+which adds the order's **Payment recorded** history entry and sends the
+receipt when the store's payment receipts are on. Dismissing an applied
+payment is refused by `ignore_payment_event` ("An applied payment cannot be
+dismissed"), and the card hides both buttons once a payment is resolved.
+Needs **storefront.manage**.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hi-paypal-review-queue`). The
+planned shot of typing an order into an unmatched payment and applying it was
+**not filmed**, because it does not work: the box (placeholder "Order ID to
+credit") sends what is typed as `orderId`, and `apply_payment_event` looks it
+up with `get_order` by the order's internal id, which no screen shows. An
+officer typing the order number they can see (`ORD-…`) gets "Order not
+found". The apply is instead shown on a **Matched — not applied** payment
+(automatic settlement off), which sends no order and settles the one the
+matcher found; the donation dismissed is a **No order found** card, as
+planned. The tab sits inside the hub's **Orders & Payments** area, beside
+**Orders**. Each card's note is the backend's own text for its outcome.
+Asserted: the apply POST goes to that payment with an empty body (no order
+chosen), the dismiss POST to the donation with an empty body, the count falls
+from 3 to 2 to 1, the applied card shows "Applied to order ORD-…-0051." and no
+buttons; no GET is left unmocked. Every narration line scored 1.00; the short
+runs 51 seconds with the end card.]**
+
+**[PRODUCTION NOTE — 2026-12-21, after filming. The box now takes the order
+number: it asks for one (placeholder "Order number, e.g. ORD-2026-0042") and
+the server looks the number up in the department's orders. The short still
+shows the matched case; a re-shoot could type a number into the No order found
+card instead.]**
