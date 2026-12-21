@@ -1117,6 +1117,9 @@ the ones that come up most:
 
 ## Knowledge Tests
 
+<!-- video: 8hh-retake-unlock-vertical.mp4 -->
+<!-- /video -->
+
 <!-- video: 16-training-07-knowledge-tests.mp4 -->
 <!-- /video -->
 
