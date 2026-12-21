@@ -41,11 +41,26 @@ function getDraftKey(shiftId: string): string {
  * Kept in this tab rather than read from `has_session`, which every tab
  * shares: a session check that fails offline in another tab clears that flag
  * without signing this tab out, and an open report here must keep saving.
+ * A purge in another tab is a sign-out there and deletes the drafts this tab
+ * writes too, so it is announced under PURGE_ANNOUNCE_KEY and blocks saves
+ * here as well (a storage event reaches every tab but the writer).
  */
 let savesBlocked = false;
+const PURGE_ANNOUNCE_KEY = 'member-data-purged-at';
 
 export function blockDraftSaves(): void {
   savesBlocked = true;
+  try {
+    localStorage.setItem(PURGE_ANNOUNCE_KEY, String(Date.now()));
+  } catch {
+    // localStorage unavailable — this tab is still blocked
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === PURGE_ANNOUNCE_KEY && event.newValue !== null) savesBlocked = true;
+  });
 }
 
 export function allowDraftSaves(): void {

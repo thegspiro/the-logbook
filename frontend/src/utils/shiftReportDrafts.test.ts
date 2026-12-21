@@ -56,6 +56,23 @@ describe('shiftReportDrafts — sign-out', () => {
     expect(loadDraft('sh1')?.formData.officer_narrative).toBe('Radio fault on Engine 5');
   });
 
+  // A sign-out in another tab purges the drafts this tab can also write, so
+  // a report still open here must stop saving too. The flag above is kept in
+  // its own tab, so the purge is announced through storage.
+  it('writes nothing after another tab signs out', () => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'member-data-purged-at', newValue: '1700000000000' }));
+
+    saveDraft(draft('sh1'));
+
+    expect(loadDraft('sh1')).toBeNull();
+  });
+
+  it('announces a sign-out to the other tabs', () => {
+    blockDraftSaves();
+
+    expect(localStorage.getItem('member-data-purged-at')).not.toBeNull();
+  });
+
   it('saves again once a member signs in', () => {
     blockDraftSaves();
     allowDraftSaves();
