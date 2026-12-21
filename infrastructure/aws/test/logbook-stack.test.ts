@@ -64,6 +64,52 @@ describe('LogbookStack', () => {
     template.resourceCountIs('AWS::ECS::CapacityProvider', 1);
   });
 
+  it('gives every task the task-level memory Service Connect needs on EC2', () => {
+    const tasks = Object.entries(template.findResources('AWS::ECS::TaskDefinition')) as [
+      string,
+      { Properties: Json & { ContainerDefinitions: Json[] } },
+    ][];
+    expect(tasks).toHaveLength(3);
+    for (const [id, task] of tasks) {
+      const memory = Number(task.Properties['Memory']);
+      expect(memory, id).toBeGreaterThan(0);
+      const reserved = task.Properties.ContainerDefinitions.reduce(
+        (sum, c) => sum + Number(c['MemoryReservation'] ?? 0),
+        0
+      );
+      // Room for the injected proxy, which AWS puts at 64 MiB or more.
+      expect(memory - reserved, id).toBeGreaterThanOrEqual(64);
+      for (const c of task.Properties.ContainerDefinitions) {
+        // A container memory limit is not supported with Service Connect.
+        expect(c['Memory'], id).toBeUndefined();
+      }
+    }
+  });
+
+  it('deploys ClamAV before the backend, and the backend before the frontend', () => {
+    const services = template.findResources('AWS::ECS::Service') as Record<string, { DependsOn?: string[] }>;
+    const id = (prefix: string) => Object.keys(services).find((k) => k.startsWith(prefix)) ?? '';
+    expect(services[id('BackendService')]?.DependsOn ?? []).toContain(id('ClamavService'));
+    expect(services[id('FrontendService')]?.DependsOn ?? []).toContain(id('BackendService'));
+  });
+
+  it('names the HTTPS OAuth callbacks, since nginx forwards plain HTTP', () => {
+    const env = envOf(container(template, 'BackendTask', 'backend'));
+    expect(env).toMatchObject({
+      GOOGLE_CALENDAR_REDIRECT_URI: 'https://logbook.example.org/api/v1/integrations/google-calendar/oauth/callback',
+      MICROSOFT_CALENDAR_REDIRECT_URI: 'https://logbook.example.org/api/v1/integrations/outlook/oauth/callback',
+      SALESFORCE_OAUTH_REDIRECT_URI: 'https://logbook.example.org/api/v1/integrations/salesforce/oauth/callback',
+    });
+  });
+
+  it('has no public website route unless one is configured', () => {
+    template.resourceCountIs('AWS::ElasticLoadBalancingV2::ListenerRule', 0);
+    const ports = (container(template, 'FrontendTask', 'frontend')['PortMappings'] as Json[]).map(
+      (m) => m['ContainerPort']
+    );
+    expect(ports).toEqual([80]);
+  });
+
   it('pulls the release images by tag', () => {
     expect(container(template, 'BackendTask', 'backend')['Image']).toBe(
       'ghcr.io/thegspiro/the-logbook-backend:1.0.0-rc.2'
@@ -268,6 +314,30 @@ describe('LogbookStack options', () => {
       NumCacheClusters: 2,
       AutomaticFailoverEnabled: true,
     });
+  });
+
+  it('routes the public website hostname to its own listener, on its own certificate name', () => {
+    const template = synth({
+      publicSiteDomainName: 'www.example.org',
+      hostedZoneId: 'Z0123456789ABC',
+      hostedZoneName: 'example.org',
+    });
+    template.hasResourceProperties('AWS::ElasticLoadBalancingV2::ListenerRule', {
+      Conditions: [{ Field: 'host-header', HostHeaderConfig: { Values: ['www.example.org'] } }],
+    });
+    template.hasResourceProperties('AWS::ElasticLoadBalancingV2::TargetGroup', {
+      Port: 8080,
+      Matcher: { HttpCode: '200,404' },
+    });
+    template.hasResourceProperties('AWS::CertificateManager::Certificate', {
+      DomainName: 'logbook.example.org',
+      SubjectAlternativeNames: ['www.example.org'],
+    });
+    template.hasResourceProperties('AWS::Route53::RecordSet', { Name: 'www.example.org.', Type: 'A' });
+    const ports = (container(template, 'FrontendTask', 'frontend')['PortMappings'] as Json[]).map(
+      (m) => m['ContainerPort']
+    );
+    expect(ports).toEqual([80, 8080]);
   });
 
   it('subscribes the alarm email when one is given', () => {

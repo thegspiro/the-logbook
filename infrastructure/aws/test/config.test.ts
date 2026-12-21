@@ -40,6 +40,26 @@ describe('readConfig', () => {
     expect(config.hostedZoneName).toBe('example.org');
   });
 
+  it('keeps the public website on its own hostname, inside the hosted zone', () => {
+    expect(() => readConfig(context({ ...minimal, publicSiteDomainName: 'logbook.example.org' }))).toThrow(
+      /must differ/
+    );
+    expect(() =>
+      readConfig(
+        context({
+          ...minimal,
+          hostedZoneId: 'Z0123456789ABC',
+          hostedZoneName: 'example.org',
+          publicSiteDomainName: 'www.other.org',
+        })
+      )
+    ).toThrow(/not inside the hosted zone/);
+    expect(readConfig(context({ ...minimal, publicSiteDomainName: 'www.example.org' })).publicSiteDomainName).toBe(
+      'www.example.org'
+    );
+    expect(readConfig(context(minimal)).publicSiteDomainName).toBeUndefined();
+  });
+
   it('parses numbers and flags given on the command line as strings', () => {
     const config = readConfig(
       context({ ...minimal, maxInstances: '4', dbMultiAz: 'true', dbBackupRetentionDays: '35' })

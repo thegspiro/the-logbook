@@ -13,6 +13,12 @@ export interface LogbookConfig {
   readonly hostedZoneName?: string | undefined;
   /** An existing ACM certificate to use instead of requesting one. */
   readonly certificateArn?: string | undefined;
+  /**
+   * The address of the department's public website, e.g. `www.example-fire.org`.
+   * When given, the load balancer sends that hostname to the frontend's
+   * separate public-website listener, and a requested certificate covers it.
+   */
+  readonly publicSiteDomainName?: string | undefined;
   /** The release image tag, e.g. `1.0.0-rc.2`. Never `latest`: an upgrade is a deliberate change of this value. */
   readonly imageTag: string;
   readonly imageRepository: string;
@@ -116,6 +122,27 @@ export function readConfig(source: ContextSource): LogbookConfig {
   if (hostedZoneName !== undefined && domainName !== hostedZoneName && !domainName.endsWith(`.${hostedZoneName}`)) {
     throw new Error(`Context "domainName" (${domainName}) is not inside the hosted zone ${hostedZoneName}.`);
   }
+  const publicSiteDomainName = matching(
+    source,
+    'publicSiteDomainName',
+    DOMAIN,
+    'a lowercase domain name such as www.example.org'
+  );
+  if (publicSiteDomainName === domainName) {
+    // The website and the members' application must stay separate origins:
+    // the website shares no cookie with the application.
+    throw new Error('Context "publicSiteDomainName" must differ from "domainName".');
+  }
+  if (
+    publicSiteDomainName !== undefined &&
+    hostedZoneName !== undefined &&
+    publicSiteDomainName !== hostedZoneName &&
+    !publicSiteDomainName.endsWith(`.${hostedZoneName}`)
+  ) {
+    throw new Error(
+      `Context "publicSiteDomainName" (${publicSiteDomainName}) is not inside the hosted zone ${hostedZoneName}.`
+    );
+  }
   const minInstances = integer(source, 'minInstances', DEFAULTS.minInstances, 1, 20);
   const maxInstances = integer(source, 'maxInstances', DEFAULTS.maxInstances, 1, 20);
   if (maxInstances < minInstances) {
@@ -125,6 +152,7 @@ export function readConfig(source: ContextSource): LogbookConfig {
     domainName,
     hostedZoneId,
     hostedZoneName,
+    publicSiteDomainName,
     certificateArn: matching(source, 'certificateArn', ACM_ARN, 'an ACM certificate ARN'),
     imageTag,
     imageRepository: text(source, 'imageRepository') ?? DEFAULTS.imageRepository,
