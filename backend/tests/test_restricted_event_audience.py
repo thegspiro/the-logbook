@@ -9,7 +9,7 @@ readers never carry one.
 
 import json
 import uuid
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -46,6 +46,32 @@ def as_viewer(caller):
         yield
     finally:
         reset_event_viewer(token)
+
+
+@asynccontextmanager
+async def _statements(db_session):
+    """The SQL the session sends while the block runs, lower-cased."""
+    from sqlalchemy import event as sa_event
+
+    sent: list[str] = []
+
+    def record(conn, cursor, statement, *_):
+        sent.append(" ".join(statement.split()).lower())
+
+    conn = (await db_session.connection()).sync_connection
+    sa_event.listen(conn, "before_cursor_execute", record)
+    try:
+        yield sent
+    finally:
+        sa_event.remove(conn, "before_cursor_execute", record)
+
+
+def _locked_audience_read(sent):
+    return any(
+        "from event_audience_entries" in s
+        and ("lock in share mode" in s or "for share" in s)
+        for s in sent
+    )
 
 
 def _caller(org_id, user_id, permissions=("events.view",)):
@@ -2643,6 +2669,26 @@ class TestOnlyEventManagersChangeTheAudience:
         assert saved is not None
         assert saved.title == "Board meeting (moved)"
 
+    async def test_the_stored_lists_are_read_under_lock(self, db_session, department):
+        # An events manager's change committed after this transaction's first
+        # read is missing from its snapshot; a restatement compared with the
+        # snapshot would pass and put the old lists back (pitfall #27).
+        people = department.people
+        async with _statements(db_session) as sent:
+            await self._service(db_session).update_event(
+                department.restricted_id,
+                department.org_id,
+                EventUpdate(
+                    audience_position_ids=[uuid.UUID(department.board)],
+                    audience_added_member_ids=[uuid.UUID(people["guest"])],
+                    audience_removed_member_ids=[uuid.UUID(people["recused"])],
+                ),
+                people["manager"],
+                defer_commit=True,
+            )
+
+        assert _locked_audience_read(sent)
+
 
 class TestSeriesEditsReachEveryDate:
     async def test_an_edit_that_would_skip_a_private_date_is_refused(
@@ -2678,8 +2724,6 @@ class TestSeriesEditsReachEveryDate:
                 )
 
     async def test_the_private_dates_are_read_under_lock(self, db_session, department):
-        from sqlalchemy import event as sa_event
-
         # A date made private after the editor's first read is still public
         # in the transaction's snapshot, so the check reads each date's
         # audience with a locking read, as it stands now (pitfall #27).
@@ -2710,14 +2754,8 @@ class TestSeriesEditsReachEveryDate:
             )
         )
         await db_session.flush()
-        sent: list[str] = []
 
-        def record(conn, cursor, statement, *_):
-            sent.append(" ".join(statement.split()).lower())
-
-        conn = (await db_session.connection()).sync_connection
-        sa_event.listen(conn, "before_cursor_execute", record)
-        try:
+        async with _statements(db_session) as sent:
             with as_viewer(_caller(department.org_id, department.people["outsider"])):
                 await service.update_future_events(
                     events[0].id,
@@ -2725,14 +2763,8 @@ class TestSeriesEditsReachEveryDate:
                     EventUpdate(description="Bring gloves"),
                     department.people["outsider"],
                 )
-        finally:
-            sa_event.remove(conn, "before_cursor_execute", record)
 
-        assert any(
-            "from event_audience_entries" in s
-            and ("lock in share mode" in s or "for share" in s)
-            for s in sent
-        )
+        assert _locked_audience_read(sent)
 
 
 class TestCohortChangesReachThePrivateEvent:

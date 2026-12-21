@@ -1719,6 +1719,10 @@ class EventService:
             raise ValueError(AUDIENCE_CHANGE_REFUSAL)
         if not audience:
             return
+        # A locking read, under the events' row locks: an events manager's
+        # change committed since this transaction's first read is missing
+        # from its snapshot, and a restatement of the old lists would pass
+        # and put them back (pitfall #27).
         rows = (
             await self.db.execute(
                 select(
@@ -1726,7 +1730,9 @@ class EventService:
                     EventAudienceEntry.kind,
                     EventAudienceEntry.position_id,
                     EventAudienceEntry.user_id,
-                ).where(EventAudienceEntry.event_id.in_([str(e.id) for e in events]))
+                )
+                .where(EventAudienceEntry.event_id.in_([str(e.id) for e in events]))
+                .with_for_update(read=True)
             )
         ).all()
         stored: Dict[Tuple[str, str], Set[str]] = {}
