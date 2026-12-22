@@ -16518,3 +16518,85 @@ Campaign" omitted End Date, the two defaults and what moves the bar, and
 listed Description out of its place on the form; it was corrected with this
 short. Names and figures are invented. Narration scored 1.00 on six lines and
 0.96 on the fifth; the short runs 54 seconds with the end card.]**
+
+---
+
+## SHORT 8IF: Generating Member Dues
+
+**Length:** 39 seconds
+**Extracted From:** Standalone (the handbook's "Generating Member Dues",
+Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**: the cards all $0.00, and "No
+dues records found — No dues have been generated yet. Select a schedule and
+use Generate dues."]**
+
+> "The dues schedule is ready, but nobody has been billed yet. Here's how the
+> Treasurer bills the members."
+
+**[0:06 — SCREEN: Under **Dues Schedule**, tap **Annual Membership Dues
+(Annual)**: "$150.00 per member, due" the date, with **Generate dues** and
+**Edit schedule**.]**
+
+> "Open Finance, then Dues, and tap the schedule. It shows the amount per
+> member and the due date."
+
+**[0:12 — SCREEN: **Generate dues** opens the **Generate dues** confirmation:
+"Bill every active member $150.00 under "Annual Membership Dues", due …
+Members who already have dues for this schedule are skipped, so running it
+again only adds members who joined since." Buttons **Not now** and
+**Generate dues**.]**
+
+> "Tap the Generate dues button. Every active member the schedule covers gets
+> a bill, probationary members too. Members on leave don't."
+
+**[0:20 — SCREEN: **Generate dues**; the toast "Dues generated for 5
+members"; down the list, each member **Pending**, **Amount Due** $150.00,
+**Amount Paid** $0.00, the schedule's due date.]**
+
+> "Confirm it. The message says how many were billed, and each member now owes
+> a Pending charge for the full amount, due on the schedule's date."
+
+**[0:28 — SCREEN: **Generate dues** again, confirmed; the toast "Every active
+member already has dues for this schedule"; the list unchanged.]**
+
+> "Run it again, and nobody is billed twice. Only members who joined since get
+> new dues."
+
+**Production:** new footage, on a phone. The page is `DuesManagementPage.tsx`;
+**Generate dues** shows to a holder of **finance.manage** once a schedule is
+selected, and is disabled on an inactive schedule. It asks first through
+`useConfirm()` (**Not now** / **Generate dues**) and sends
+`POST /finance/dues-schedules/{id}/generate` with no body; the endpoint
+requires **finance.manage**. `FinanceService.generate_member_dues` bills each
+member whose account is active (`User.is_active`: Active or Probationary, not
+deleted) and whom `dues_terms.bills_member` allows — everyone, unless the
+schedule's terms are in effect and name membership types — and skips anyone
+already billed on the schedule, under a row lock so two runs at once cannot
+both bill. A record is stored Pending for the schedule's amount and due date,
+or Overdue when the due date has passed. It refuses a fiscal year that is
+locked or closing. The toast reads "Dues generated for N members" ("for 1
+member"), or "Every active member already has dues for this schedule" when
+the run bills nobody.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8if-generate-dues`). One
+schedule, Annual Membership Dues, $150 due forty days ahead, no membership
+types; the roster is seven members, five billed (Alex Tester the Treasurer,
+Casey Morgan, Riya Patel, Sam Okafor on probation, Taylor Brooks) and two not
+(Jordan Lee on leave, Pat Quinn inactive). The members left out are said, not
+shown, as the page lists only dues. "Only members who joined since" is said,
+not shown: the second run bills nobody. Asserted: the empty state before and
+after selecting the schedule; the confirmation's text and buttons, with
+nothing sent before it is confirmed; two `POST …/generate` requests, each
+with no body, answered 5 and then 0; no other write; both toasts; five rows
+each Pending, $150.00 due, $0.00 paid, on the schedule's due date, with
+neither Jordan Lee nor Pat Quinn listed; Expected and Outstanding $750.00
+after the first run and unchanged after the second; no GET is left unmocked.
+The stand-in server applies `User.is_active`, `bills_member`, the
+already-billed skip and the Pending/Overdue choice. The handbook said every
+new record is Pending and did not say who counts as active; it was corrected
+with this short. Names and figures are invented. Narration scored 1.00 on
+four lines and 0.94 on the first; the short runs 39 seconds with the end
+card.]**

@@ -3992,6 +3992,16 @@
       "heading": "### Enums"
     }
   ],
+  "8if-generate-dues": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Generating Member Dues"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

@@ -2104,7 +2104,12 @@ After creating a schedule, you need to generate individual dues records for each
 3. The Logbook bills every active member the schedule applies to (every
    active member if no membership type is ticked) who does not already have
    dues for this schedule. A member who already has them is skipped.
+   _Active_ means an account status of Active or Probationary: members on
+   leave, inactive or suspended are not billed.
 4. Each new record is **Pending**, for the schedule's full amount and due date.
+   If the due date has already passed, the records are **Overdue** from the
+   start. _(Corrected 2026-12-22: this guide used to say every new record is
+   Pending.)_
 5. A message reports how many members were billed — or that every active member already had dues for this schedule.
 
 > **Hint:** Run **Generate dues** at the start of each dues period: at the start of the fiscal year for annual dues, at the start of each quarter for quarterly dues. Running it again never bills anyone twice.
