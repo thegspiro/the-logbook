@@ -17065,3 +17065,23 @@ scripts.
 **The decision:** whether video captures must meet the rule's letter too. Doing
 so means restructuring each capture's fixtures the way 8GO's were, one script at
 a time, with a re-render to check each.
+
+## Fundraising Events — Money Raised Does Not Count Toward the Campaign (2026-12-22)
+
+Found while filming short 8ID.
+
+A fundraising event linked to a campaign records its own **Money raised** and
+**Expenses**, and its card shows the net. That money is not added to the
+campaign: `FundraisingService._update_campaign_total` sets a campaign's raised
+amount from its completed donations only, and the dashboard and the Fundraising
+report count donations too. A $4,150 pancake breakfast for the Rescue Tools
+Fund leaves the fund's progress bar where it was, unless someone also records
+the takings as a donation, which would then count once in each place.
+
+The handbook's "Tracking Results" now says so, so nobody is misled, but the
+behaviour itself is a choice.
+
+**The decision:** whether an event's money raised (or its net, after expenses)
+should count toward its campaign's total and the fundraising figures, or stay
+on the event as now, with takings recorded separately as donations when they
+should count.
