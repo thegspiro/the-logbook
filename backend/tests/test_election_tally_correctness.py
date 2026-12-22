@@ -222,6 +222,39 @@ class TestMergedWriteInsKeepTheirPaperBallot:
         assert by_name["Smith"] == 3
 
 
+class TestOneBallotApprovesAPersonOnce:
+    """ELEC2-48: two entries for one person, merged. A ballot that picked both
+    gave the kept entry two votes."""
+
+    async def test_a_ballot_that_picked_both_entries_counts_once(self):
+        casey, again, dana = (_candidate(n) for n in ("Casey", "Casey", "Dana"))
+        votes = [
+            _vote(casey, "v1"),
+            _vote(again, "v1"),
+            _vote(again, "v2"),
+            _vote(dana, "v2"),
+            _vote(dana, "v3"),
+        ]
+        remapped = ElectionService._remap_merged_votes(votes, {again.id: casey.id})
+
+        results = await _service()._calculate_candidate_results(
+            [casey, dana], remapped, _election(voting_method="approval"), 3
+        )
+
+        assert {r.candidate_name: r.vote_count for r in results} == {
+            "Casey": 2,
+            "Dana": 2,
+        }
+
+    def test_paper_votes_name_no_ballot_so_each_is_kept(self):
+        casey, again = _candidate("Casey"), _candidate("Casey")
+        remapped = ElectionService._remap_merged_votes(
+            [_vote(casey, None), _vote(again, None)], {again.id: casey.id}
+        )
+
+        assert [v.candidate_id for v in remapped] == [casey.id, casey.id]
+
+
 class TestPackageStatusFollowsTheResult:
     """ELEC2-13: the membership-package status was decided by its own
     ``approve > deny`` count, ignoring the item's victory condition, quorum

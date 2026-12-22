@@ -38,6 +38,8 @@ SCHEMA = (
     "CREATE TABLE candidates (id TEXT PRIMARY KEY, election_id TEXT, user_id TEXT, "
     "position TEXT, accepted INTEGER, statement TEXT, "
     "merged_into_candidate_id TEXT, created_at TEXT)",
+    "CREATE TABLE shift_equipment_checks (id TEXT PRIMARY KEY, overall_status TEXT, "
+    "total_items INTEGER, completed_items INTEGER, failed_items INTEGER)",
     "CREATE TABLE votes (id TEXT PRIMARY KEY, candidate_id TEXT)",
     "CREATE TABLE shift_equipment_check_items (id TEXT PRIMARY KEY, check_id TEXT, "
     "template_item_id TEXT, status TEXT, notes TEXT, photo_urls TEXT, "
@@ -171,14 +173,15 @@ class TestCandidates:
 
     def test_an_extra_holding_votes_is_merged_and_not_deleted(self, db):
         _candidate(db, "first", "2026-01-01", votes=3)
-        _candidate(db, "second", "2026-01-02", votes=1)
+        _candidate(db, "second", "2026-01-02", accepted=1, votes=1)
 
         assert _upgrade(db)["candidates"] == []
+        # Only the kept row is accepted: an accepted one is offered on ballots.
         assert _all(
             db,
-            "SELECT id, user_id, merged_into_candidate_id FROM candidates "
-            "ORDER BY id",
-        ) == [("first", "member", None), ("second", None, "first")]
+            "SELECT id, user_id, merged_into_candidate_id, accepted "
+            "FROM candidates ORDER BY id",
+        ) == [("first", "member", None, 1), ("second", None, "first", 0)]
         assert len(_all(db, "SELECT id FROM votes")) == 4
 
     def test_write_ins_without_a_member_are_left_alone(self, db):
@@ -232,6 +235,49 @@ class TestCheckResults:
         _upgrade(db)
 
         assert _all(db, "SELECT id FROM shift_equipment_check_items") == [("answered",)]
+
+    @pytest.mark.parametrize(
+        ("stored", "statuses", "settled"),
+        [
+            # The passing completion wrote the summary last.
+            (("pass", 2, 2, 0), ("fail", "pass"), ("fail", 2, 2, 1)),
+            (("fail", 2, 2, 2), ("fail", "fail"), ("fail", 2, 2, 1)),
+            # A line nobody answered still leaves the check unfinished.
+            (("incomplete", 3, 2, 0), ("fail", "pass"), ("incomplete", 3, 2, 1)),
+        ],
+    )
+    def test_the_check_reports_what_its_surviving_lines_say(
+        self, db, stored, statuses, settled
+    ):
+        status, total, completed, failed = stored
+        _add(
+            db,
+            "shift_equipment_checks",
+            id="c1",
+            overall_status=status,
+            total_items=total,
+            completed_items=completed,
+            failed_items=failed,
+        )
+        _result(db, "older", "2026-01-01", statuses[0])
+        _result(db, "newer", "2026-01-02", statuses[1])
+        _add(
+            db,
+            "shift_equipment_check_items",
+            id="other-line",
+            check_id="c1",
+            template_item_id="t2",
+            status="pass",
+            created_at="2026-01-01",
+        )
+
+        _upgrade(db)
+
+        assert _all(
+            db,
+            "SELECT overall_status, total_items, completed_items, failed_items "
+            "FROM shift_equipment_checks",
+        ) == [settled]
 
 
 class TestMedicalScreeningFolder:
