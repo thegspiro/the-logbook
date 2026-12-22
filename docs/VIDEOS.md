@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-439 videos, 10 with a link.
+441 videos, 10 with a link.
 
 ## Generated so far
 
@@ -348,6 +348,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ir-create-fiscal-year-vertical.mp4`: Creating a Fiscal Year
 - [ ] `8is-approval-chain-vertical.mp4`: Creating an Approval Chain
 - [ ] `8it-expense-report-vertical.mp4`: Creating an Expense Report
+- [ ] `8iu-check-request-vertical.mp4`: Creating a Check Request
+- [ ] `8iv-cash-advance-vertical.mp4`: Asking for a Cash Advance
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
@@ -1428,6 +1430,12 @@ YouTube link; an empty one is still to upload.
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Edge cases
 - `8it-expense-report-vertical.mp4`: Creating an Expense Report
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Creating an Expense Report
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Cash advances and reimbursing a purchase
+- `8iu-check-request-vertical.mp4`: Creating a Check Request
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Creating a Check Request
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Enabling it
+- `8iv-cash-advance-vertical.mp4`: Asking for a Cash Advance
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Asking for an Advance (members)
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Cash advances and reimbursing a purchase
 - `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Close-out rules

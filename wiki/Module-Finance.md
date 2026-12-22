@@ -15,6 +15,9 @@ stay in QuickBooks, and this module feeds them.
 
 ## Enabling it
 
+<!-- video: 8iu-check-request-vertical.mp4 -->
+<!-- /video -->
+
 **Organization Settings → Modules → Additional Modules → Finance** (needs
 `settings.manage`). Turning it off hides the pages and closes the API; no data
 is deleted.
@@ -275,6 +278,9 @@ cannot give the second approval as well.
 ## Cash advances and reimbursing a purchase
 
 <!-- video: 8it-expense-report-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8iv-cash-advance-vertical.mp4 -->
 <!-- /video -->
 
 - **Cash advance** — on a new check request, tick **This is a cash advance to

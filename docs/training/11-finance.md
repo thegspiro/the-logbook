@@ -1541,6 +1541,9 @@ Check request numbers are made automatically in the form **CK-YYYY-0001**, where
 
 ### Creating a Check Request
 
+<!-- video: 8iu-check-request-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** every member can raise one
 
 1. Open **Finance > Check Requests**.
@@ -1986,6 +1989,9 @@ The deadline follows one of the IRS's two methods, which your department chooses
 An advance keeps the method in force on the day its check was issued, so changing the setting never moves the deadline of an advance already paid out.
 
 ### Asking for an Advance (members)
+
+<!-- video: 8iv-cash-advance-vertical.mp4 -->
+<!-- /video -->
 
 1. Go to **Finance › Check Requests** and select **New Check Request**.
 2. Tick **This is a cash advance to me**. The payee is filled with your name, and the budget and fund disappear: an advance is not charged to a budget until you report what you spent.
