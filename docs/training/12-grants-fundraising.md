@@ -1174,7 +1174,10 @@ breakfast say, is Other.
 
 ### Tracking Results
 
-Select **Edit** on the event. The **Results** section sets:
+**Required Permission:** Manage fundraising
+
+Select **Edit** on the event. The **Results** section, which only editing
+shows, sets:
 
 - **Status** — Planning, Open, Sold out, Completed or Cancelled
 - **Attendance**
@@ -1182,9 +1185,10 @@ Select **Edit** on the event. The **Results** section sets:
 - **Expenses**
 
 Select **Save event**. The event's card then shows **Raised**, **Expenses**,
-**Net** (money raised less expenses) and **Attendance**. Money raised stays on
-the event: it is not added to the campaign's raised total, the dashboard or
-the Fundraising report, which count completed donations.
+**Net** (money raised less expenses) and **Attendance** (as "214 of 250" when
+the event has a capacity). Money raised stays on the event: it is not added to
+the campaign's raised total, the dashboard or the Fundraising report, which
+count completed donations.
 
 The form has no place for sponsors or a link to a calendar event.
 

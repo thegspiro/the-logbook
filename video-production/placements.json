@@ -4092,6 +4092,16 @@
       "heading": "## Data Model"
     }
   ],
+  "8ip-event-results": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Tracking Results"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Dashboard figures _(2026-11-27)_"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

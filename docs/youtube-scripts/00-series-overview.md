@@ -387,6 +387,7 @@ services.
 | 8im | Recording a Donation                                                                   | Standalone    |
 | 8in | Creating a Grant Application                                                           | Standalone    |
 | 8io | Grant Budget Items                                                                     | Standalone    |
+| 8ip | Tracking Fundraising Event Results                                                     | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

@@ -17398,3 +17398,84 @@ form says, the amount's limits, or that the form has no federal or match
 share; it was corrected with this short. Names and amounts are invented.
 Narration scored 1.00 on all five lines; the short runs 40 seconds with the
 end card.]**
+
+---
+
+## SHORT 8IP: Tracking Fundraising Event Results
+
+**Length:** 42 seconds
+**Extracted From:** Standalone (the handbook's "Tracking Results", Grants &
+Fundraising)
+**Audience:** Fundraising managers, officers who run fundraisers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Fundraising Events**. The
+**Pancake Breakfast** card from last Saturday: **Open**, "Campaign: Rescue
+Tools Fund", **Goal** $3,000.00, **Raised** $0.00, **Expenses** $620.00,
+**Net** -$620.00, **Attendance** 0 of 250. Tap **Edit**.]**
+
+> "The pancake breakfast is over, and it's time to record how it went. With
+> permission to manage fundraising, tap Edit on its card."
+
+**[0:08 — SCREEN: **Edit fundraising event**, scrolled to its **Results**
+section; **Status** changed from **Open** to **Completed**.]**
+
+> "Scroll down to Results, and set the status to Completed."
+
+**[0:12 — SCREEN: **Attendance** 214, **Money raised** 4150; **Expenses**
+left at 620.00.]**
+
+> "Enter the attendance and the money raised. The expenses went in when the
+> supplies were bought, so leave them."
+
+**[0:18 — SCREEN: **Save event**; the toast "Event saved"; the card reads
+**Completed**, **Raised** $4,150.00, **Expenses** $620.00, **Net**
+$3,530.00, **Attendance** 214 of 250.]**
+
+> "Tap Save event. The card now shows what it raised, the expenses, the net
+> after them, and the attendance."
+
+**[0:25 — SCREEN: Hold on the card.]**
+
+> "Money raised, expenses and attendance are sent only when you change them,
+> so nothing recorded meanwhile is overwritten."
+
+**[0:32 — SCREEN: Hold on the card.]**
+
+> "That money stays on the event. It isn't added to the campaign's total,
+> which counts donations."
+
+**Production:** new footage, on a phone. The page is
+`FundraisingEventsPage.tsx` and the dialog `FundraisingEventDialog.tsx`;
+**Edit** is shown only to a holder of **fundraising.manage**, which `PUT
+/grants/fundraising-events/{id}` requires. The **Results** section (Status,
+Attendance, Money raised, Expenses) is on the edit dialog only; Status offers
+Planning, Open, Sold out, Completed and Cancelled. Saving sends every field
+the form owns, but money raised, expenses and attendance only when they
+differ from what the dialog opened with, so a Zeffy sale applied meanwhile is
+not written over (2026-11-27). The card computes Net as money raised less
+expenses and shows attendance against capacity. `FundraisingService` sets a
+campaign's raised total from its completed donations alone, and the dashboard
+and Fundraising report count donations, so an event's money raised appears
+only on the event.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ip-event-results`). The event
+already exists: Other, last Saturday at 7:30 AM, Station 2 apparatus bay,
+Rescue Tools Fund, ticket price $8, capacity 250, revenue goal $3,000, Open,
+with $620 of expenses entered before the day. The plan had all four results
+typed in; as filmed, Expenses is left as it was, so the request shows a
+figure the form did not change being left out. The campaign's unchanged total
+is said, not shown. Asserted: the card's figures before (Net -$620.00,
+Attendance 0 of 250) and after; the five status options and the Open start;
+the form opening on 0, 0.00 and 620.00; exactly one write, `PUT
+/grants/fundraising-events/{id}` with exactly `{name, eventType: "other",
+eventDate, location, campaignId, ticketPrice: "8.00", maxAttendees: 250,
+revenueGoal: "3000.00", registrationUrl: null, description: null, notes:
+null, status: "completed", actualRevenue: "4150", currentAttendees: 214}`
+and no `expenses` key; the stored expenses still $620.00; the toast "Event
+saved"; no GET is left unmocked. The stand-in server applies
+`FundraisingEventUpdate`'s fields and limits, the campaign check and
+`apply_updates`. The handbook's "Tracking Results" did not name the
+permission or say attendance is shown against capacity; it was corrected
+with this short. Names, place and figures are invented. Narration scored
+1.00 on all six lines; the short runs 42 seconds with the end card.]**
