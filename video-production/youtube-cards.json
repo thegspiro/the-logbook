@@ -74,6 +74,11 @@
       "name": "Training Officer, Part 2",
       "tag": "Training Officer",
       "description": "Evaluating, reporting and running the calendar"
+    },
+    "19": {
+      "name": "Event Manager Guide",
+      "tag": "Event Manager",
+      "description": "Set it up, run the door, close it out"
     }
   },
   "thumbnails": {
@@ -106,6 +111,57 @@
     },
     "6-member-07-profile": {
       "title": "Your Profile & Settings"
+    },
+    "19-events-01-job": {
+      "title": "Your Job in Events",
+      "shot": "areas"
+    },
+    "19-events-02-create": {
+      "shot": "when"
+    },
+    "19-events-03-reminders": {
+      "title": "Who Gets Reminded",
+      "shot": "reminder"
+    },
+    "19-events-04-repeat": {
+      "title": "Templates & Copies",
+      "shot": "use-template"
+    },
+    "19-events-05-weekly": {
+      "title": "Weekly Events, Once",
+      "shot": "pattern"
+    },
+    "19-events-06-rsvp": {
+      "title": "RSVPs & Waitlists",
+      "shot": "waitlist"
+    },
+    "19-events-07-organizers": {
+      "title": "Hand Off the Door",
+      "shot": "transfer"
+    },
+    "19-events-08-check-in": {
+      "title": "Get Check-In Ready",
+      "shot": "window"
+    },
+    "19-events-09-door": {
+      "shot": "check-in"
+    },
+    "19-events-10-changes": {
+      "shot": "postpone"
+    },
+    "19-events-11-close-out": {
+      "title": "Close It Out",
+      "shot": "finalize"
+    },
+    "19-events-12-i-was-there": {
+      "shot": "inbox"
+    },
+    "19-events-13-hours": {
+      "title": "Where the Hours Go",
+      "shot": "cards"
+    },
+    "19-events-14-routine": {
+      "shot": "ahead"
     }
   }
 }

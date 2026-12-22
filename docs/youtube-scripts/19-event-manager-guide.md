@@ -143,7 +143,7 @@ RSVPs; it does not block the save, unlike the room.]**
 
 **[SCREEN: The Notifications section. Who should receive reminders? on Members who sign up. Change it to All active members. Add "2 days before".]**
 
-> "The second is the reminder. A new event reminds the members who sign up, one day before. Read that again. If somebody never answered, they never hear from it. For anything you want a crowd at, change it to All active members. When you tick Mandatory, The Logbook makes that change for you."
+> "The second is the reminder. A new event reminds the members who sign up, one day before. Read that again. If somebody never answered, they never hear from it. For anything you want a crowd at, change it to All active members. When you tick Mandatory on a new event, The Logbook makes that change for you."
 
 > "You can add more than one. Two days before, so they can get a sitter, and two hours before, so they remember they got one."
 
@@ -231,7 +231,7 @@ load before typing: anything typed first is lost.]**
 
 > "Give it an end date, or tick Rolling twelve-month cycle, and it keeps adding dates so there's always a year on the calendar. Then skip the dates you already know about, like the week of the holidays."
 
-> "Before you save, look at the room's calendar yourself. A single event gets stopped when the room is taken. A new series doesn't."
+> "Before you save, search your events for that room, and see what's already there. A single event gets stopped when the room is taken. A new series doesn't."
 
 **[CALLOUT: "A new series doesn't check the room. You do."]**
 
@@ -384,7 +384,7 @@ check in before it opens. NFC tags and ID cards are in Script 3 and Shorts 8AJ a
 
 **[SCREEN: A line of people at a station door. Cut to the event page with Check-in open.]**
 
-> "It's six fifty-five. There's a line at the door, one phone is dead, and somebody forgot their password. Here's how to keep it moving."
+> "There's a line at the door, one phone is dead, and somebody forgot their password. Here's how to keep it moving."
 
 ### CHECK SOMEBODY IN YOURSELF (0:10 – 0:35)
 
@@ -531,7 +531,7 @@ move on when the event is finalized (Short 8AT).]**
 
 **[SCREEN: A text message: "hey my phone died, can you mark me for last night?"]**
 
-> "You know this text. Somebody's phone died, or they walked in with their hands full, and now they need credit. There's a better place for it than your text messages."
+> "You know this one. Somebody's phone died, or they walked in with their hands full, and now they need credit. There's a better place for that than your text messages."
 
 ### WHAT THE MEMBER DOES (0:10 – 0:25)
 

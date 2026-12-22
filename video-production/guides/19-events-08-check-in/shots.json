@@ -1,0 +1,52 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 8",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 8",
+  "title": "Get Check-In Ready",
+  "callout": "No code yet? It appears when check-in opens.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "window",
+      "section": "The check-in window",
+      "say": "Every event has a check-in code. You don't turn it on. What you decide is when it works."
+    },
+    {
+      "id": "kinds",
+      "say": "Flexible opens an hour before the start, and closes when the event ends. That's right for almost everything. Strict only works while the event is running. Window lets you set the minutes before and after, for when people check in on their way out."
+    },
+    {
+      "id": "early",
+      "section": "The QR code",
+      "say": "To get the code, open the event, then More, then View QR Code. If you look early, the code isn't there yet. That's on purpose, so nobody scans it on Tuesday for a Thursday meeting."
+    },
+    {
+      "id": "shown",
+      "say": "Leave that page open on a tablet by the door, and the code shows up when check-in opens. Or print it once it appears, and tape it where people walk in."
+    },
+    {
+      "id": "member",
+      "section": "What members do",
+      "say": "Members point their phone camera at it, sign in if they have to, and tap Check In. If they never answered the RSVP, that's fine. Checking in marks them as Going."
+    },
+    {
+      "id": "checkout",
+      "section": "Checking out",
+      "say": "Do they need to check out? Most of the time, no. Leave Require manual check-out alone, and when you close the event, anybody who didn't check out gets credit through the end. If somebody left early, they can check out on their way to the truck."
+    },
+    {
+      "id": "visitors",
+      "section": "Visitors",
+      "say": "That code is for members. Visitors need a different one, which you turn on with Allow guest sign-in. Save that for open houses and public events, and leave it off for meetings and drills."
+    }
+  ]
+}

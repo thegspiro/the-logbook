@@ -106,6 +106,9 @@ requests, templates, analytics, and the public outreach request pipeline.
 <!-- video: 04-chief-03-events.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-02-create.mp4 -->
+<!-- /video -->
+
 Events are created from **Events Admin Hub → Create Event** (or a template)
 and edited at `/events/:id/edit`. Both render `EventComposer`
 (`components/event-form/`), which owns one `useEventFormModel` and draws the
@@ -266,6 +269,9 @@ for now.
 
 ## Recurring Events
 
+<!-- video: 19-events-05-weekly.mp4 -->
+<!-- /video -->
+
 ### Patterns
 
 `RecurrencePattern`: `daily`, `weekly`, `biweekly`, `monthly`,
@@ -322,6 +328,9 @@ skip dates are matched against the department's calendar day.
 ### Series management
 
 <!-- video: 8bm-drill-time-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-10-changes.mp4 -->
 <!-- /video -->
 
 The detail page of a recurring occurrence shows its position in the series
@@ -400,6 +409,9 @@ days), so they can extend or close it. Each series is reminded once
 ---
 
 ## Events List
+
+<!-- video: 19-events-01-job.mp4 -->
+<!-- /video -->
 
 `/events` is ranked by what each event needs from the viewing member, with a
 **Needs You** band ("Events needing your response") at the top. The band's
@@ -503,6 +515,9 @@ all read `getEventUrgency`, so they agree.
 ## RSVP, Attendees and the Waitlist
 
 <!-- video: 6-member-03-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-06-rsvp.mp4 -->
 <!-- /video -->
 
 ### RSVP
@@ -886,6 +901,9 @@ managers on Training events") _(2026-12-19)_. See
 
 ### Check-in window types
 
+<!-- video: 19-events-08-check-in.mp4 -->
+<!-- /video -->
+
 | `check_in_window_type` | Window                                                                                         |
 | ---------------------- | ---------------------------------------------------------------------------------------------- |
 | `flexible` (default)   | From `check_in_minutes_before` (default 60) before start through the actual or scheduled end   |
@@ -955,6 +973,9 @@ scheduled start it was.
 <!-- /video -->
 
 <!-- video: 8dx-checked-in-after-the-start-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-09-door.mp4 -->
 <!-- /video -->
 
 - The check-in modal on the detail page lists all active members
@@ -1295,6 +1316,9 @@ order.
 <!-- video: 07-secretary-04-events.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-11-close-out.mp4 -->
+<!-- /video -->
+
 ### Finalizing
 
 <!-- video: 8bd-finalize-drill-vertical.mp4 -->
@@ -1422,6 +1446,9 @@ check-in" before anything is written.
 
 ## Attendance Requests ("I was there")
 
+<!-- video: 19-events-12-i-was-there.mp4 -->
+<!-- /video -->
+
 A member with no check-in can ask to be marked present after the event. Stored
 in `event_attendance_petitions`, unique on `(event_id, user_id)` — one request
 per member per event, a double tap included. Responses are excluded from the
@@ -1483,6 +1510,9 @@ Statuses: `pending`, `approved`, `rejected`, `withdrawn`.
 
 ## Organizer, Alternate and Transfer
 
+<!-- video: 19-events-07-organizers.mp4 -->
+<!-- /video -->
+
 `events.organizer_id` and `events.alternate_organizer_id` name who is
 responsible for an event (the organizer defaults to the creator).
 `event_organizer_service.py` owns routing and handover.
@@ -1521,6 +1551,9 @@ responsible for an event (the organizer defaults to the creator).
 <!-- /video -->
 
 ### Reminders
+
+<!-- video: 19-events-03-reminders.mp4 -->
+<!-- /video -->
 
 Event and template forms persist the reminder schedule (`reminder_schedule`,
 multi-tier, e.g. 24 hours and 1 hour before) and the audience
@@ -1612,6 +1645,9 @@ large messages.
 <!-- video: 8fk-moving-an-excused-event-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-13-hours.mp4 -->
+<!-- /video -->
+
 - **Excuse requests when the start moves** _(2026-11-13)_ — moving a
   session's or meeting's start (an edit, "this and future events", or
   **Postpone**) sends each pending or approved request to be excused back to
@@ -1661,6 +1697,9 @@ large messages.
 ## Event Templates
 
 <!-- video: 04-chief-12-templates.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-04-repeat.mp4 -->
 <!-- /video -->
 
 `/events/templates` (`EventTemplatesPage`) lists templates with a create/edit
@@ -2352,6 +2391,9 @@ behind pace. The outreach figures count exactly what Outreach Impact counts.
 ---
 
 ## Event Settings
+
+<!-- video: 19-events-14-routine.mp4 -->
+<!-- /video -->
 
 **Event settings** (Events admin hub → Settings) uses the shared
 `SettingsLayout`: a section sidebar with descriptions on desktop and a

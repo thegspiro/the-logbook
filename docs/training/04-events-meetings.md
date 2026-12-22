@@ -63,6 +63,9 @@ _RSVP_, _check-in window_ and _finalize_.
 
 ## Events Overview
 
+<!-- video: 19-events-01-job.mp4 -->
+<!-- /video -->
+
 Select **Events** in the sidebar to see your department's upcoming events.
 Past events are hidden until you ask for them.
 
@@ -376,6 +379,9 @@ are ready for one at a time.
 <!-- video: 8au-whos-going-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-06-rsvp.mp4 -->
+<!-- /video -->
+
 **Who's going.** A member can see a **Who's going** list on an event — names
 and going status only — when the department allows it. Contact details, notes,
 dietary and accessibility needs, guest counts and check-in times are never
@@ -605,6 +611,9 @@ who does not manage events, finds them beside the title:
 
 ### "I was there" — asking to be marked present
 
+<!-- video: 19-events-12-i-was-there.mp4 -->
+<!-- /video -->
+
 A dead phone, no signal, a QR code nobody put up: a member who was at an event
 but has no check-in can ask its organizer to mark them present.
 
@@ -698,6 +707,9 @@ they leave. The usual way is a QR code shown at the door.
 ### For Officers (Setting Up Check-In)
 
 <!-- video: 8d-qr-check-in-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-08-check-in.mp4 -->
 <!-- /video -->
 
 1. Open the event page.
@@ -1004,6 +1016,9 @@ cards** (see [Membership](./01-membership.md#the-member-id-cards-page)).
 ### Monitoring Check-Ins
 
 <!-- video: 04-chief-13-monitoring.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-09-door.mp4 -->
 <!-- /video -->
 
 Officers can watch check-ins as they happen. On the event page, open **More →
@@ -1360,6 +1375,9 @@ in with an email would appear)_.
 <!-- video: 07-secretary-04-events.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-02-create.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events (the **Manage all events**
 permission).
 
@@ -1557,6 +1575,9 @@ Edge cases:
 <!-- video: 04-chief-09-reminders.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-03-reminders.mp4 -->
+<!-- /video -->
+
 The **Notifications** section separates **who** gets reminders from **when**.
 
 **Who should receive reminders?**
@@ -1632,6 +1653,9 @@ full list of what the box supports.
 ![The event description field with its markdown toolbar and syntax hint](./images/04-36-description-markdown.png)
 
 ### Organizer, alternate and transferring an event
+
+<!-- video: 19-events-07-organizers.mp4 -->
+<!-- /video -->
 
 Every event names an **organizer** and, optionally, an **alternate**. They
 vouch for a member who missed check-in (see
@@ -1806,6 +1830,9 @@ these are not on the event form yet.
 ---
 
 ## Ending and Finalizing an Event
+
+<!-- video: 19-events-11-close-out.mp4 -->
+<!-- /video -->
 
 When an event is over, its attendance is **finalized**: the roster is fixed
 and hours are credited to everyone who was checked in. These tools are on the
@@ -2056,6 +2083,9 @@ in the training guide.
 
 ### Event-to-Admin-Hours Integration
 
+<!-- video: 19-events-13-hours.mp4 -->
+<!-- /video -->
+
 Events can credit attendance to **admin hours** categories, which count toward
 compliance requirements.
 
@@ -2122,6 +2152,9 @@ credited automatically.
 ### Templates
 
 <!-- video: 04-chief-12-templates.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-04-repeat.mp4 -->
 <!-- /video -->
 
 A template saves the settings you use again and again — title, type,
@@ -2218,6 +2251,9 @@ the template has loaded; that is not built yet.
 ![Event Templates page listing templates with type and active state](./images/04-09-event-templates.png)
 
 ### Recurring Events
+
+<!-- video: 19-events-05-weekly.mp4 -->
+<!-- /video -->
 
 To create a series of repeating events:
 
@@ -2839,7 +2875,13 @@ instead — see
 
 ## Managing Many Events at Once
 
+<!-- video: 19-events-14-routine.mp4 -->
+<!-- /video -->
+
 ### Duplicating an event
+
+<!-- video: 19-events-04-repeat.mp4 -->
+<!-- /video -->
 
 **More → Duplicate Event** on an event's page makes a copy with the same
 settings, date and time, and opens it for editing so you can change the date.
@@ -2881,6 +2923,9 @@ behind a drill from a training file) and **The Logbook** for the rest. It is
 the last column, so a spreadsheet that reads columns by position keeps working.
 
 ### Cancelling an event or a series
+
+<!-- video: 19-events-10-changes.mp4 -->
+<!-- /video -->
 
 **More → Cancel Event** asks for a reason (at least 10 characters) and offers
 **Notify members who RSVP'd Going or Maybe**. **Keep Event** backs out.
@@ -2938,6 +2983,9 @@ cancelled.
 ### Postponing an event to a new time _(2026-11-10)_
 
 <!-- video: 8de-postpone-an-event-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-10-changes.mp4 -->
 <!-- /video -->
 
 **Who can do this:** whoever can edit the event (a training officer can
