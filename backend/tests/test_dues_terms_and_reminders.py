@@ -43,6 +43,7 @@ from app.services.dues_terms import (
     clean_membership_types,
     due_date_outside_year,
     late_fee_deadline,
+    late_fee_last_day_start,
     targeted_types,
 )
 from app.services.email_policy import EMAIL_POLICIES, EmailKind
@@ -109,12 +110,33 @@ class TestTargeting:
 
 @pytest.mark.unit
 class TestDates:
-    def test_the_late_fee_deadline_is_due_date_plus_grace(self):
-        due = datetime(2026, 3, 1, 5, 0)  # naive, as MySQL returns it
-        assert late_fee_deadline(due, 30) == datetime(
-            2026, 3, 31, 5, 0, tzinfo=timezone.utc
+    def test_the_fee_starts_the_day_after_the_last_day_members_are_shown(self):
+        # Owner decision 2026-12-22: members are told the fee is added if the
+        # balance is "still unpaid after" a day, so that whole day is safe and
+        # the fee starts at the department's next midnight.
+        ny = ZoneInfo("America/New_York")
+        due = datetime(2026, 3, 1, 5, 0)  # midnight 1 March in New York, naive
+        assert late_fee_last_day_start(due, 30, ny) == datetime(
+            2026, 3, 31, 4, 0, tzinfo=timezone.utc
         )
-        assert late_fee_deadline(due, None) == due.replace(tzinfo=timezone.utc)
+        assert late_fee_deadline(due, 30, ny) == datetime(
+            2026, 4, 1, 4, 0, tzinfo=timezone.utc
+        )
+
+    def test_the_grace_days_are_counted_on_the_departments_calendar(self):
+        # Daylight saving starts on 8 March 2026: adding 30 days of 24 hours
+        # to 05:00 UTC lands an hour after New York's midnight, and on the
+        # wrong side of it for a due date at 04:30 UTC (the evening before).
+        ny = ZoneInfo("America/New_York")
+        due = datetime(2026, 3, 1, 5, 0, tzinfo=timezone.utc)
+        assert late_fee_last_day_start(due, 30, ny).astimezone(ny).hour == 0
+
+    def test_no_grace_period_leaves_the_due_day_itself_safe(self):
+        ny = ZoneInfo("America/New_York")
+        due = datetime(2026, 11, 10, 5, 0, tzinfo=timezone.utc)
+        assert late_fee_deadline(due, None, ny) == datetime(
+            2026, 11, 11, 5, 0, tzinfo=timezone.utc
+        )
 
     def test_a_due_date_is_read_on_the_departments_calendar(self):
         year = SimpleNamespace(
@@ -403,6 +425,26 @@ class TestLateFees:
         await db_session.refresh(dues)
         assert dues.late_fee_applied == Decimal("15.00")
         assert dues.amount_due == Decimal("115.00")
+
+    async def test_nothing_is_charged_on_the_last_day_members_are_shown(
+        self, db_session, dept
+    ):
+        org = await db_session.get(Organization, dept.org_id)
+        org.timezone = "America/New_York"
+        schedule = await self._fee_schedule(db_session, dept, grace_period_days=10)
+        # Due at New York's midnight on 1 November, so the last safe day is
+        # 11 November; its midnight is 05:00 UTC (standard time).
+        await _owed(
+            db_session,
+            dept,
+            schedule,
+            dept.regular,
+            due_date=datetime(2026, 11, 1, 4, 0, tzinfo=timezone.utc),
+        )
+        evening_of_the_last_day = datetime(2026, 11, 12, 4, 30, tzinfo=timezone.utc)
+        assert await apply_late_fees(db_session, evening_of_the_last_day) == 0
+        next_midnight = datetime(2026, 11, 12, 5, 0, tzinfo=timezone.utc)
+        assert await apply_late_fees(db_session, next_midnight) == 1
 
     async def test_partly_paid_dues_are_charged_too(self, db_session, dept):
         schedule = await self._fee_schedule(db_session, dept)

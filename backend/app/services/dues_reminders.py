@@ -51,7 +51,7 @@ from app.models.finance import DuesSchedule, MemberDues
 from app.models.user import Organization, User
 from app.services.dues_terms import (
     OWING_STATUSES,
-    late_fee_deadline,
+    late_fee_last_day_start,
     terms_apply,
 )
 from app.services.email_policy import (
@@ -60,7 +60,7 @@ from app.services.email_policy import (
     member_receives_email,
 )
 from app.services.email_theme import ACCENT_AMBER, ACCENT_RED, action, fact, facts
-from app.utils.org_timezone import format_in_org_timezone
+from app.utils.org_timezone import format_in_org_timezone, scheduling_timezone
 
 DUE_SOON_DAYS = 7
 OVERDUE_WINDOW_DAYS = 30
@@ -114,11 +114,13 @@ def _late_fee_line(
         return None
     if Decimal(schedule.late_fee_amount) <= 0:
         return None
-    deadline = late_fee_deadline(dues.due_date, schedule.grace_period_days)
+    last_day = late_fee_last_day_start(
+        dues.due_date, schedule.grace_period_days, scheduling_timezone(org)
+    )
     return (
         f"A late fee of {_money(schedule.late_fee_amount)} is added if the "
         f"balance is still unpaid after "
-        f"{format_in_org_timezone(deadline, org, _DATE)}."
+        f"{format_in_org_timezone(last_day, org, _DATE)}."
     )
 
 

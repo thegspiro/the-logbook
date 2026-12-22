@@ -43,8 +43,14 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.finance import DuesSchedule, DuesStatus, FiscalYear, MemberDues
+from app.models.user import Organization
 from app.utils.membership import member_holds_tier
-from app.utils.org_timezone import local_date, stored_calendar_day
+from app.utils.org_timezone import (
+    local_date,
+    local_day_start_utc,
+    stored_calendar_day,
+    timezone_named,
+)
 from app.utils.sql_results import rows_affected
 
 # The statuses that still owe money. A waived, exempt or paid record is never
@@ -104,9 +110,33 @@ def bills_member(schedule: DuesSchedule, member: Any) -> bool:
     return member_holds_tier(member, types)
 
 
-def late_fee_deadline(due_date: datetime, grace_period_days: Optional[int]) -> datetime:
-    """The instant after which unpaid dues are charged the late fee."""
-    return _aware(due_date) + timedelta(days=max(int(grace_period_days or 0), 0))
+def _last_safe_day(
+    due_date: datetime, grace_period_days: Optional[int], tz: ZoneInfo
+) -> date:
+    # Counted in calendar days on the department's calendar, so a daylight
+    # saving change inside the grace period cannot move it by a day.
+    days = max(int(grace_period_days or 0), 0)
+    return local_date(due_date, tz) + timedelta(days=days)
+
+
+def late_fee_last_day_start(
+    due_date: datetime, grace_period_days: Optional[int], tz: ZoneInfo
+) -> datetime:
+    """The start of the last day members are told is still safe: the day
+    My Dues and the reminder email name in "still unpaid after …"."""
+    return local_day_start_utc(_last_safe_day(due_date, grace_period_days, tz), tz)
+
+
+def late_fee_deadline(
+    due_date: datetime, grace_period_days: Optional[int], tz: ZoneInfo
+) -> datetime:
+    """The instant from which unpaid dues are charged the late fee.
+
+    Owner decision 2026-12-22: the whole of the named last day is safe, so the
+    fee starts at the department's midnight after it, not at the start of it.
+    """
+    last_day = _last_safe_day(due_date, grace_period_days, tz)
+    return local_day_start_utc(last_day + timedelta(days=1), tz)
 
 
 def due_date_outside_year(
@@ -151,8 +181,10 @@ async def apply_late_fees(db: AsyncSession, now: Optional[datetime] = None) -> i
                 DuesSchedule.grace_period_days,
                 DuesSchedule.late_fee_amount,
                 DuesSchedule.terms_effective_at,
+                Organization.timezone,
             )
             .join(DuesSchedule, DuesSchedule.id == MemberDues.dues_schedule_id)
+            .join(Organization, Organization.id == MemberDues.organization_id)
             .where(
                 DuesSchedule.organization_id == MemberDues.organization_id,
                 DuesSchedule.terms_effective_at.isnot(None),
@@ -166,12 +198,12 @@ async def apply_late_fees(db: AsyncSession, now: Optional[datetime] = None) -> i
     ).all()
 
     charged = 0
-    for dues_id, due_date, grace, fee, effective_at in candidates:
+    for dues_id, due_date, grace, fee, effective_at, tz_name in candidates:
         # The query already excludes both; narrowed here for the type checker.
         if effective_at is None or fee is None:
             continue
-        deadline = late_fee_deadline(due_date, grace)
-        if deadline >= now or deadline < _aware(effective_at):
+        deadline = late_fee_deadline(due_date, grace, timezone_named(tz_name))
+        if deadline > now or deadline < _aware(effective_at):
             continue
         fee = Decimal(fee).quantize(Decimal("0.01"))
         # The guard columns are repeated here rather than trusted from the

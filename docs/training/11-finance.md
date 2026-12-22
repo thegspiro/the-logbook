@@ -2435,24 +2435,32 @@ _(2026-11-06)_ Four more fields decide who is billed and what lateness costs:
 
 | Field                   | Description                                                                                                                 |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Grace period (days)** | How long a member may still pay before the late fee is added, counted from the start of the due date. Default 30            |
+| **Grace period (days)** | How many days after the due date a member may still pay before the late fee is added. Default 30                            |
 | **Late fee**            | Added once to dues still owing when the grace period ends. Blank charges no fee                                             |
 | **Fiscal year**         | Optional. The due date must fall inside it, and dues cannot be generated once the year is closing or locked                 |
 | **Applies to**          | The membership types (the department's membership tiers) billed by **Generate dues**. Tick none to bill every active member |
 
 Dues with nothing paid show as Overdue **on the due date itself**, from the
 start of that day (the department's time zone), not the day after; part-paid
-dues stay Partial. The overdue email can go out that day. The grace period is
-counted from the same moment, so a 30-day grace period ends at the start of
-the 30th day after the due date, and a grace period of 0 adds the late fee on
-the due date. If members may pay through a given day without being late, set
-the due date to the day after it. _(Corrected 2026-11-27: this guide used to
-say "the day after the due date".)_
+dues stay Partial. The overdue email can go out that day. If members may pay
+through a given day without being shown as overdue, set the due date to the
+day after it. _(Corrected 2026-11-27: this guide used to say "the day after
+the due date".)_
+
+The late fee is different _(2026-12-22)_: it is added only once the last day
+members are shown has ended. With a 30-day grace period on dues due 1 March,
+My Dues and the reminder email say the fee is added if the balance is "still
+unpaid after" 31 March, and it is added from midnight at the start of 1 April
+(your department's time zone). A grace period of 0 names the due date itself,
+and the fee is added from the next midnight. The days are counted on your
+department's calendar, so a change to or from daylight saving time does not
+move the day.
 
 > **Decided, not yet built (FIN2-6):** the owner decided on 2026-12-16 that
 > dues will become overdue from the **end** of the due day, so members may pay
-> on the due date itself, and the late fee moves a day later too. Until that
-> is built, the rule above is what happens.
+> on the due date itself. Until that is built, dues read Overdue on the due
+> date as described above. (The late fee already waits for the end of its
+> day, as above.)
 
 The late fee is added by a daily check: the member's amount due grows by the
 fee, the dues record notes it, and it is never added twice. Changing the fee
@@ -2758,7 +2766,7 @@ a list of only their own dues.
 | Which members Generate Dues bills                                  | Active members of the membership types the schedule applies to; every active member when none is ticked, or for a schedule not saved since 2026-11-06     |
 | Changing the dues amount on a schedule                             | Only affects dues generated afterwards. Existing dues keep their original amount                                                                          |
 | Member status changes to inactive                                  | Existing dues records are not automatically waived or cancelled. An officer should manually waive them if appropriate                                     |
-| Late fees                                                          | Added once by a daily check to dues still owing after the due date plus the grace period; never for a schedule not saved since 2026-11-06                 |
+| Late fees                                                          | Added once by a daily check to dues still owing once the last day of the grace period has ended; never for a schedule not saved since 2026-11-06          |
 | Dues summary with no records                                       | Returns zeroes for all metrics and 0% collection rate                                                                                                     |
 
 ---

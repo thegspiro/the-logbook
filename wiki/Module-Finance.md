@@ -647,10 +647,13 @@ and **Payment history**, which names who recorded each payment. A payment with
 a transaction reference cannot be recorded twice.
 
 - **Late fees** _(2026-11-06)_ are added once, by a daily task, to dues still
-  owing after the due date plus the grace period.
+  owing after the due date plus the grace period. _(2026-12-22)_ That last
+  day, the one My Dues and the reminder email name, is safe: the fee starts at
+  the department's midnight after it, and the grace days are counted on the
+  department's calendar.
 - **Overdue** starts on the due date itself: the date is stored as the start
   of that day, so unpaid dues read Overdue (and the overdue email may go out)
-  that day, and the grace period is counted from then.
+  that day (the late fee waits for the end of its day, above).
 - **Summary totals** _(2026-11-27)_: **Total Waived** is the unpaid part of
   each waived record, so money paid before a waiver is not counted twice and
   **Total Outstanding** no longer drops below what is owed. The collection

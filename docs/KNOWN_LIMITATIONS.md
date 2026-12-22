@@ -17230,7 +17230,13 @@ it.
   before. Relatedly, `effective_dues_status` reads dues **Overdue** for the whole
   of their due date. Decide whether the grace period should run to the end of
   the named day (charge from the next day's midnight, in the department's zone),
-  or the screens should name the day before.
+  or the screens should name the day before. ✅ **Owner decision 2026-12-22:
+  charge the next day; built the same day.** `late_fee_deadline` is now the
+  department's midnight after the last day the screens name
+  (`late_fee_last_day_start`), with the grace days counted on the
+  department's calendar, so a daylight-saving change cannot move it. The
+  Overdue status on the due date is FIN2-6, decided 2026-12-16 and not yet
+  built.
 - **The screening costs report compares part of a year with all of it.**
   **Expected** covers today to the year's end, but **Budget** is the category's
   whole `amount_budgeted` (`screening_cost_forecast`), with nothing already
