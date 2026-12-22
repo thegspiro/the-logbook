@@ -384,7 +384,7 @@ readable in Documents, but the reopen stamps its `under_correction_since`
 shows a "Being corrected" notice on it until the minutes are re-approved and
 re-published over it _(2026-10-12, owner decision)_.
 
-**An approved meeting's attendance is locked too** _(#PRNUM, MM6-19)_. Adding,
+**An approved meeting's attendance is locked too** _(#5568, MM6-19)_. Adding,
 changing or removing an attendee of an approved meeting is refused. Reopening
 its minutes returns the meeting to pending approval, so the roll can be
 corrected; approving them again approves it anew. A meeting approved without
@@ -1487,7 +1487,7 @@ Found driving workflow review W51 (`docs/workflow-review/W51-minutes.md`):
 | W51-6 The submitter was offered Approve                                     | Replaced by the "Waiting for another officer to approve" notice; Reject stays as a withdraw                                                                                                                                                                                                                                                                                                                                                                      |
 | W51-7 Meetings list                                                         | Dates read "Thu, Oct 1, 2026 at 7:00 PM" instead of `2026-10-01` / `19:00`; the create dialog is a named modal dialog; **Start Recording** stays disabled without the required date; the card's icon buttons have `aria-label`s naming the meeting and are 44px on phones                                                                                                                                                                                        |
 | W51-8 (flagged) Minutes already created from meetings keep the shifted date | A backfill could recompute from `meeting_id`, but cannot tell a date a secretary corrected by hand from a shifted one — owner decision, `docs/KNOWN_LIMITATIONS.md`                                                                                                                                                                                                                                                                                              |
-| W51-9 A meeting's own status badge never moved                              | **Fixed 2026-11-03.** Approving minutes now approves the meeting they record (`MinuteService._approve_linked_meeting`): same approver and moment; an already-approved meeting keeps its stamp; reopening the minutes returns the meeting to pending approval (#PRNUM). Migration `6b81e95d4157` approves meetings whose minutes were already approved                                                                                                            |
+| W51-9 A meeting's own status badge never moved                              | **Fixed 2026-11-03.** Approving minutes now approves the meeting they record (`MinuteService._approve_linked_meeting`): same approver and moment; an already-approved meeting keeps its stamp; reopening the minutes returns the meeting to pending approval (#5568). Migration `6b81e95d4157` approves meetings whose minutes were already approved                                                                                                             |
 
 Related, 2026-09-26: a meeting created from an event copied its date and times
 from the event's UTC timestamp, so a 7 PM Eastern meeting read 11 PM and one

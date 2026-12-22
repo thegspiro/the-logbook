@@ -134,7 +134,7 @@ recorded, screenings not passed. Two are worth knowing in detail:
   package reads _Added to Ballot_ or _Not Elected_ — the vote is the
   department's decision — nor when there is no package at all. After a _Not
   Elected_ vote, a new package does not reopen the stage until it has been
-  voted on _(#PRNUM, MP2-19)_. Withdrawing or rejecting an applicant takes them
+  voted on _(#5568, MP2-19)_. Withdrawing or rejecting an applicant takes them
   off the ballot, or leaves them out of the results if voting has opened.
   _(2026-12-16, #5368)_ The stage's **Victory Condition** now reaches the
   ballot: when the package is added to an election, its Approve/Deny item
@@ -283,7 +283,7 @@ longer clears unsaved edits in one card when another card saves (MP2-44), and
 a failed pipeline list shows **Try again** rather than "No pipelines yet"
 (MP2-45).
 
-_(#PRNUM)_ While the form is closed, a signed-in member's application is
+_(#5568)_ While the form is closed, a signed-in member's application is
 refused too, and one already being sent when the form closed is kept on file as
 an on-hold applicant (MP2-47). A held application whose start was interrupted is
 finished by the hourly check (MP2-46). If someone else re-opened or paused
@@ -351,7 +351,7 @@ active tab. Click an applicant to open their detail, where you can:
   the previous stage, **Skip** a non-required stage, hold, reject or withdraw.
   Each action is recorded in the applicant's activity log. Moving back clears
   the sign-offs and checklist ticks on that stage and every later one
-  _(#PRNUM)_.
+  _(#5568)_.
 - On the board, a drag forward off the final stage is refused ("_Name_ is
   ready to convert — open them to convert to a member.") _(2026-11-30,
   MP2-26)_. It used to convert on the pipeline's defaults, or move the
@@ -425,7 +425,7 @@ A coordinator can reactivate it like any other withdrawal.
   - MP2-32: a Required stage added ahead of existing applicants refuses their
     conversion.
   - MP2-33: a status-page view resets the inactivity clock.
-- **Built in #PRNUM** (owner decisions of 2026-12-16): MP2-46, an interrupted
+- **Built in #5568** (owner decisions of 2026-12-16): MP2-46, an interrupted
   start of a held application is finished by the hourly check; MP2-47,
   signed-in applications are refused while the form is closed and a racing one
   is kept on file; MP2-48, a stale pause screen is refused and reloads. Also

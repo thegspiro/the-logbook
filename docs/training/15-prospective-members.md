@@ -159,7 +159,7 @@ the next hourly check." instead of calling the date upcoming. You can still
 change the message or the choice and select **Save Pause Settings** in that
 window, leaving the date as it is. If another officer paused or re-opened
 recruitment while your screen was open, saving is refused and the card reloads
-with the current state _(#PRNUM)_. Before, every save was refused because the
+with the current state _(#5568)_. Before, every save was refused because the
 date was no longer in the future. Typing in a different date that has already
 passed is still refused.
 
@@ -567,7 +567,7 @@ again.
 2. The applicant returns to the previous stage.
 3. Progress on the stage they left is reset.
 4. Sign-offs and checklist ticks on the stage they return to, and on every
-   later stage, are cleared _(#PRNUM)_. Each must be signed or ticked again.
+   later stage, are cleared _(#5568)_. Each must be signed or ticked again.
    Documents stay.
 5. You can add notes explaining why.
 
@@ -847,7 +847,7 @@ The interview is stamped with the time you submit it, so there is no date field.
 | Situation                         | What happens                                                                                                                                                                    |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Editing an interview              | Only the person who filed it can edit it                                                                                                                                        |
-| Several interviews                | Supported. Each interviewer files their own. The stage counts different interviewers, so two by the same person count once _(#PRNUM)_                                           |
+| Several interviews                | Supported. Each interviewer files their own. The stage counts different interviewers, so two by the same person count once _(#5568)_                                            |
 | The applicant cannot be loaded    | The page shows the reason, for example when you are no longer assigned to them. It never shows, or files an interview against, the applicant you had open before _(2026-11-28)_ |
 | The interviewer's account is gone | The interview stays on the applicant's record under the interviewer's name. Only a permanently deleted account makes it read **Unknown Interviewer**                            |
 
@@ -937,7 +937,7 @@ applicant is on the vote stage.
 > both **Advance** and **Convert** are refused until the election closes and the
 > result is recorded. A package that comes back **Not Elected** is refused
 > outright: reject or withdraw the application, or hold a new vote. A new
-> package does not reopen the stage until that new vote has passed _(#PRNUM)_.
+> package does not reopen the stage until that new vote has passed _(#5568)_.
 > This is what
 > stops an applicant the department voted down from becoming a member. It
 > applies whether the conversion is automatic or a coordinator selects
@@ -949,7 +949,7 @@ applicant is on the vote stage.
 > actually put on a ballot. (A stage with **no** package is refused — see
 > above.)
 >
-> **Withdrawing or rejecting an applicant calls off their vote** _(#PRNUM)_.
+> **Withdrawing or rejecting an applicant calls off their vote** _(#5568)_.
 > Before voting opens they come off the ballot. Once it is open, their item
 > reads **Vote called off** and is left out of the results.
 
@@ -984,7 +984,7 @@ their own.
 4. When the last named role signs, the stage completes and the applicant
    advances.
 
-One member signs one role per stage _(#PRNUM)_. Someone who holds two of the
+One member signs one role per stage _(#5568)_. Someone who holds two of the
 named roles signs as one of them, and another member must sign as the other.
 
 The page needs no pipeline permission — only the module switched on. It shows a
@@ -1124,7 +1124,7 @@ already been transferred_.
 | Situation                                                                  | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The email already belongs to a member                                      | Conversion is blocked and shows that member's details. An email or username held by a **deactivated** member gets a plain explanation                                                                                                                                                                                                                                                                                                                                |
-| A member already has the applicant's name, with another email _(#PRNUM)_   | A warning, **Same name as an existing member**, names them. Select **Different person, convert** once you have checked, or **Go back and check**                                                                                                                                                                                                                                                                                                                     |
+| A member already has the applicant's name, with another email _(#5568)_    | A warning, **Same name as an existing member**, names them. Select **Different person, convert** once you have checked, or **Go back and check**                                                                                                                                                                                                                                                                                                                     |
 | The application is on hold, rejected, withdrawn or inactive _(2026-11-28)_ | Conversion refused, for example "This applicant is on hold and cannot be converted to a member. Reactivate the application first." Resume or reactivate it, then convert. Before, only an applicant who was already a member was refused                                                                                                                                                                                                                             |
 | A **Required** stage is unfinished or skipped                              | Conversion refused, naming the stage                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | The Target Role grants more than you hold                                  | Refused: "This applicant's target position grants permissions beyond your own. Choose positions you can grant, or ask someone who holds them to convert this applicant."                                                                                                                                                                                                                                                                                             |

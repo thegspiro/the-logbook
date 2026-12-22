@@ -332,7 +332,7 @@ The mode, message and date can be changed while the pause is in force.
 - **A new application, `closed` mode.** The public form shows the message in
   place of its questions, and `POST /public/v1/forms/{slug}/submit` answers
   `409` before anything is stored. So does a signed-in submission,
-  `POST /forms/{id}/submit` _(#PRNUM, MP2-47)_. A guest check-in that would
+  `POST /forms/{id}/submit` _(#5568, MP2-47)_. A guest check-in that would
   create an applicant creates none. A submission already stored when the
   officer closed recruitment is kept as an `on_hold` applicant, with
   `recruitment_hold = "new"`, so a coordinator sees it.
@@ -345,7 +345,7 @@ The mode, message and date can be changed while the pause is in force.
   email. One that arrived during the pause then has its entry work done: a
   stored application form completes its stage, which sends the pipeline's next
   email.
-- **The start is finished if it was interrupted** _(#PRNUM, MP2-46)_. The
+- **The start is finished if it was interrupted** _(#5568, MP2-46)_. The
   release changes `recruitment_hold` from `"new"` to `"starting"`, and the
   entry work clears it in its own commit. The hourly task starts any active
   applicant still carrying the marker. A second pause turns it back to `"new"`.
@@ -698,7 +698,7 @@ When an applicant reaches the final pipeline stage and is approved, the coordina
 
 **Notes** _(2026-09-30, #2859)_. `notes` (max 2000) is passed through `transfer_to_membership` to `_do_transfer` and recorded on the `transferred_to_membership` activity entry, which the drawer's activity log now renders. Before this the dialog's notes were never sent.
 
-**Same name as a member** _(#PRNUM, MP2-23)_. A member with the applicant's name but another email no longer blocks conversion. The first request answers `409` with `detail.reason` = `"name_match"`, the dialog asks the officer to check, and the request sent again with `confirm_name_match: true` goes through, logged as `name_match_confirmed`. A matching email is still refused.
+**Same name as a member** _(#5568, MP2-23)_. A member with the applicant's name but another email no longer blocks conversion. The first request answers `409` with `detail.reason` = `"name_match"`, the dialog asks the officer to check, and the request sent again with `confirm_name_match: true` goes through, logged as `name_match_confirmed`. A matching email is still refused.
 
 **Identifier collisions** _(2026-09-29, #2845 / #2823)_. The username, email and department-email checks count deactivated rows, as the unique indexes do; generated usernames and department emails step past a deactivated one. A typed `membership_id` that belonged to a former member is refused unless it goes back to that member.
 
@@ -758,7 +758,7 @@ In the Stage Configuration Modal for an `election_vote` stage:
 ### Package Statuses
 
 Withdrawing or rejecting an applicant whose package is `added_to_ballot` calls
-the vote off _(#PRNUM, MP2-23)_. Before voting opens, the item leaves the
+the vote off _(#5568, MP2-23)_. Before voting opens, the item leaves the
 ballot. Once voting is open the item stays, marked `withdrawn_at`, and is left
 out of the results. Either way the package goes back to `ready`.
 
@@ -897,7 +897,7 @@ interview given before. Interviews logged before the snapshot existed have
 none and count by the interviewer's current positions. Values are matched
 trimmed and case-blind; a blank entry keeps the stage closed rather than
 dropping a requirement, as with Multi-Signer approver roles. The required count
-is of **different interviewers** _(#PRNUM, MP2-20)_: two interviews by one
+is of **different interviewers** _(#5568, MP2-20)_: two interviews by one
 member count once. Where the stage asks for a recommendation, that many
 interviewers must each have given one that good, by their latest interview. This replaces the
 frontend's `interviewer_roles` field, which nothing read.
@@ -1543,7 +1543,7 @@ window, and they are gated differently on purpose.
 Still open for the owner, in `docs/KNOWN_LIMITATIONS.md` → "Membership
 Pipeline — Decisions From App Review B9 Pass 6": MP2-14 (login email before
 the commit). MP2-19, MP2-20 and MP2-23 from the same list were built in
-#PRNUM.
+#5568.
 
 **Why `election_vote` binds the coordinator.** A ballot result is a decision the
 department has already made, recorded by the Elections module — a coordinator
@@ -1652,7 +1652,7 @@ Coordinators can move a prospect back to the previous pipeline stage using the "
 3. System moves prospect to the previous step
 4. Previous step's progress is reset to `IN_PROGRESS`
 5. Sign-offs and checklist ticks on that step and every later one are cleared,
-   so each is given again _(#PRNUM, MP2-23)_. Documents and references are kept
+   so each is given again _(#5568, MP2-23)_. Documents and references are kept
 6. Activity is logged as `prospect_regressed` with source and target stage details
 
 ### API

@@ -82,7 +82,7 @@ steps. `delete_form` checks a step's `config.form_id` (Form Submission stage)
 and, since 2026-12-01, `config.follow_up_form_id` (Follow-up Form stage);
 before, a Follow-up Form stage's form could be deleted and its emailed links
 answered 404. Archiving, by the archive route or a PATCH of `status`, is refused
-the same way _(#PRNUM, FORM2-38)_, since an archived form takes no submissions.
+the same way _(#5568, FORM2-38)_, since an archived form takes no submissions.
 
 ---
 
@@ -280,7 +280,7 @@ mappings set by hand, and later submissions failed "missing required
 mapping(s)".
 
 Reprocessing a submission whose **Equipment Assignment** succeeded is refused
-with a 400 _(#PRNUM, FORM2-39)_. It used to assign the item again, with another
+with a 400 _(#5568, FORM2-39)_. It used to assign the item again, with another
 notice, once the item had been returned.
 
 ---

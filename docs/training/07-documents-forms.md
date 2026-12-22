@@ -669,7 +669,7 @@ Some templates are marked **Public**, and some say where they send responses
 > already emailed to applicants stopped working)_. The page says "This form
 > cannot be deleted because it is used by pipeline step(s): …. Remove the form
 > reference from those steps first." Archiving such a form is refused too
-> _(#PRNUM)_, because an archived form takes no submissions and the stage would
+> _(#5568)_, because an archived form takes no submissions and the stage would
 > stop working.
 
 ## Publishing and Sharing Forms
@@ -931,7 +931,7 @@ failed one again.
 - **Equipment Assignment assigns only to a current member** _(2026-11-27)_.
   For a former member the result reads "Assigned member is not a current
   member of this organization".
-- **A successful Equipment Assignment cannot be reprocessed** _(#PRNUM)_.
+- **A successful Equipment Assignment cannot be reprocessed** _(#5568)_.
   **Reprocess** is unavailable on that submission. Before, it could assign a
   returned item again and send another notice.
 

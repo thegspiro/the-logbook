@@ -108,7 +108,7 @@ Draft ──Circulate for Review──> Circulated ──Adopt Minutes──> Ad
 **Adopted minutes are locked**, including the quorum settings. The one thing
 that still changes is action-item progress: an assignee updates their own item's
 status and completion notes. No action item can be added, and the attendance of
-the meeting they record is locked as well _(#PRNUM)_. To correct adopted minutes, use **Reopen for
+the meeting they record is locked as well _(#5568)_. To correct adopted minutes, use **Reopen for
 Correction** with a reason (audit-logged); they return to draft, must be
 circulated and adopted again, and a published copy is marked "Being corrected"
 until the corrected version is published over it. Reopening them unlocks the

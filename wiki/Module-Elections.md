@@ -703,7 +703,7 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   not apply to it. For turnout from uncounted paper batches in a multi-vote
   election, a motion's Approve and Deny add (they are distinct sheets); the
   bound is the largest motion, never a sum across motions.
-- **Yes/No ties** _(2026-12-16, #5368, #PRNUM; ELEC2-40)_ — a single-seat
+- **Yes/No ties** _(2026-12-16, #5368, #5568; ELEC2-40)_ — a single-seat
   Approve/Deny item never has two winners: tied under `most_votes` with any
   tie policy, or both clearing a bar of 50% or less, it declares none, so
   the motion fails and the package sync marks the applicant not elected. The
@@ -853,7 +853,7 @@ link and leaves the earlier one working; each member still votes only once.
 - Each token snapshots the voter's eligible ballot items
   (`eligible_item_ids`) and positions (`eligible_positions`) as a record of
   the send. The lookup and the submission judge the holder live instead
-  (`live_token_scope`, _#PRNUM, ELEC2-30_), by the rules of the in-app vote,
+  (`live_token_scope`, _#5568, ELEC2-30_), by the rules of the in-app vote,
   and return a minimal view with no roster or PII fields. Only a test token is
   held to its snapshot.
 - Votes are method-aware: approval allows one vote per candidate,
@@ -1154,7 +1154,7 @@ ballots count. A disputed batch is voided with a reason.
   Approve row's `is_winner` from `get_election_results` instead of
   re-counting Approve against Deny, so it follows the item's victory
   condition, quorum and write-in merges. A post-close void re-runs it and the
-  runoff check _(#PRNUM, ELEC2-20)_; a post-close merge does not.
+  runoff check _(#5568, ELEC2-20)_; a post-close merge does not.
 - **Results are recomputed on every read**, not snapshotted at close. The
   2026-11-24 tally fixes therefore change what an affected past election
   displays, without a revision stamp (owner-approved).
@@ -1187,7 +1187,7 @@ are evaluated on every close, including an early close.
 <!-- video: 12f-runoffs-vertical.mp4 -->
 <!-- /video -->
 
-A runoff is created for a tie or a missing majority only _(#PRNUM, ELEC2-20)_:
+A runoff is created for a tie or a missing majority only _(#5568, ELEC2-20)_:
 never after a failed quorum or for unfilled seats.
 
 Auto-created runoffs inherit the parent's rules — quorum, position

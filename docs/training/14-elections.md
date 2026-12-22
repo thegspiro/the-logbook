@@ -691,7 +691,7 @@ add or remove one.
 | A nominee declines after their votes were recorded                | Refused: "This nomination has recorded votes and can no longer be declined. Ask an election officer." _(2026-12-15)_        |
 | A write-in name gets votes                                        | Saved exactly as typed and counted                                                                                          |
 
-> **The slate is final once nominations close** _(#PRNUM)_. **Add Candidate**
+> **The slate is final once nominations close** _(#5568)_. **Add Candidate**
 > is refused after **Close Nominations** and while voting is open, as removing
 > a candidate is. To add a late name before voting opens, reopen nominations.
 
@@ -1403,7 +1403,7 @@ The form stays on the **Results** section after the election closes.
 either **Approve** or **Deny**, never both, whatever voting method the rest of
 the election uses _(2026-11-30)_.
 
-> **A link checks who may vote right now** _(#PRNUM)_, as the app does. A
+> **A link checks who may vote right now** _(#5568)_, as the app does. A
 > member checked in after the send can vote an attendance-required item by
 > link, and one removed from the attendance cannot. A test ballot keeps the
 > items it was sent with.
@@ -1579,7 +1579,7 @@ Things to know:
   audit log.
 
   > Two officers who select **Attest Count** at the same moment are both
-  > counted _(#PRNUM)_. A batch left **Pending** with every confirmation on
+  > counted _(#5568)_. A batch left **Pending** with every confirmation on
   > file from before is confirmed when an officer next opens the list.
 
 - **Void Batch** stays available after the close _(2026-11-24)_, so a
@@ -1804,14 +1804,14 @@ This panel appears once the election is open:
   created". A tied motion reads "Tie — the motion fails; a tied question does
   not carry" _(2026-12-16)_. When quorum was not met, a tied race reads "Tie —
   quorum was not met, so no winner is declared and the tie is not resolved",
-  and no runoff is created _(#PRNUM)_.
+  and no runoff is created _(#5568)_.
 - **Motions read as motions in the emailed report** _(2026-12-05)_. An
   Approve or Deny item's leading row reads **Winner**, as on the screen,
   rather than **Elected**, and a line under it says **Motion passed** or
   **Motion failed**: passed exactly when Approve won, the same rule that sets
   a membership applicant's pipeline status. A tie reads **Motion failed**
   under every tie rule. When quorum was not met the line reads **No valid vote
-  (quorum not met)** _(#PRNUM)_.
+  (quorum not met)** _(#5568)_.
 - **No winner yet** _(2026-12-16)_. A race waiting for a paper ballot count
   (see [When the ballot count is required](#recording-a-paper-tally)) reads
   "No winner yet — the number of paper ballots cast has not been entered for
@@ -1848,7 +1848,7 @@ pipeline status that ignored the item's winning rule and quorum. A closed
 election that met one of these cases now shows the corrected result, with no
 "revised" mark, because no correction was made to its votes. At close, a
 membership vote now sets the prospect's pipeline status from the result the
-screen shows. _(#PRNUM)_ Voiding a vote or a paper batch after close sets that
+screen shows. _(#5568)_ Voiding a vote or a paper batch after close sets that
 status again from the corrected result, and creates a runoff if the correction
 leaves a tie or no majority. Merging a write-in after close does neither, so
 check the prospect's pipeline by hand after one.
@@ -1929,7 +1929,7 @@ beside the notice that the results were not valid.
 
 ![Election results show that quorum was not met, so the tie is not resolved and no winner is declared](./images/14-36-tie-quorum-not-met.png)
 
-**A tied motion fails** _(2026-12-16)_, whatever the tie rule _(#PRNUM)_. An
+**A tied motion fails** _(2026-12-16)_, whatever the tie rule _(#5568)_. An
 Approve or Deny item that ties (5 to 5, say) has no winner: the results read
 _"Tie for (item) — the motion fails; a tied question does not carry."_, the emailed report prints **Motion failed**, the certified PDF prints
 a tie notice saying the motion fails, and a membership vote marks the applicant
@@ -2018,7 +2018,7 @@ close (including an early close):
    candidate-selection items so ballots can be emailed. Its description names
    the tie or shortfall that caused it. It gets its own anonymity key.
    A tie or a missing majority leads to a runoff. A failed quorum does not,
-   and neither do unfilled seats _(#PRNUM)_.
+   and neither do unfilled seats _(#5568)_.
 3. The election chain shows the order: Original → Runoff 1 → Runoff 2, up to
    **Maximum Runoff Rounds**. _(2026-11-24)_ Opening another round from the
    chain (or a clone) starts its page afresh. Before, the last election's

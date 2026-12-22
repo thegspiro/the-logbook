@@ -611,7 +611,7 @@ A form has a daily limit of 500 public answers unless the server changes it.]**
 decided and not built (FORM2-7); re-record that line when it is. Community event
 requests are the exception: Events emails its own coordinators (Script 20). Pick answers
 with no apostrophes or ampersands, which still show as codes (FORM2-5). **Reprocess**
-is unavailable on a successful Equipment Assignment (#PRNUM). The numbers here are
+is unavailable on a successful Equipment Assignment (#5568). The numbers here are
 examples; use what the demo form shows.]**
 
 ---
