@@ -1693,7 +1693,7 @@ the guide must be revisited when it is made.
   so; both guides need revisiting again when the code is built.
 - **When dues read Overdue** (FIN2-6). Guide 11 said the day after the due
   date in four places; the code made it the due date itself. _(2026-12-22)_ Built
-  as decided, from the end of the due day (#PRNUM); guide 11 and
+  as decided, from the end of the due day (#5561); guide 11 and
   `wiki/Module-Finance` say "the day after" again.
 - **Time off approved after a shift** (SCH2-6). Guide 03 said every shift in
   the dates is cancelled. A finalized shift now keeps the seat (SCH2-16); a
@@ -3083,7 +3083,7 @@ see or rely on.
 
   Either changes the availability existing departments see.
 
-  ✅ **Owner decision 2026-12-16: (a), units on hand: an order lowers `stock_quantity` and a cancel restores it, across every window.** Built in #PRNUM.
+  ✅ **Owner decision 2026-12-16: (a), units on hand: an order lowers `stock_quantity` and a cancel restores it, across every window.** Built in #5561.
 
 - **Money on an order the member cancels drops out of the books (W67b-2,
   HIGH).**
@@ -3098,7 +3098,7 @@ see or rely on.
   reported. The likely shape is to refuse it, notify staff on any member
   cancel, and list "cancelled with money held" on the admin hub.
 
-  ✅ **Owner decision 2026-12-16: a member may not cancel once money is recorded or reported; staff are notified of any member cancel; the admin hub lists orders cancelled with money held.** Built in #PRNUM.
+  ✅ **Owner decision 2026-12-16: a member may not cancel once money is recorded or reported; staff are notified of any member cancel; the admin hub lists orders cancelled with money held.** Built in #5561.
 
 ## Medical Screening — Gaps for the Owner (2026-11-02, updated 2026-11-03)
 
@@ -12426,7 +12426,7 @@ Reproduced both: 0 tasks each.
 missing tasks) when the dates or reporting frequency are entered after award,
 or leave generation to a deliberate "Generate tasks" action.
 
-✅ **Owner decision 2026-12-16: compliance tasks are generated when a grant is created as Awarded, and missing tasks are added when dates or a frequency arrive later.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: compliance tasks are generated when a grant is created as Awarded, and missing tasks are added when dates or a frequency arrive later.** Built in #5561.
 
 ### GF2-4 — What the grant report counts as overdue
 
@@ -12449,7 +12449,7 @@ since the 2020 revision; check the current rule before relying on either figure.
 **The decision:** use the entered final-report date when there is one, and
 what default to use when there is not.
 
-✅ **Owner decision 2026-12-16: closeout is due on the entered Final Report Due date, otherwise 120 days after the period ends (2 CFR 200.344).** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: closeout is due on the entered Final Report Due date, otherwise 120 days after the period ends (2 CFR 200.344).** Built in #5561.
 
 ### GF2-6 — The report's spending by category does not add up to Total Spent
 
@@ -12469,7 +12469,7 @@ donor").
 **The decision:** refuse the donor change while another donor's gifts are
 linked, or check the donor only when a gift is newly linked or its donor changes.
 
-✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-33).** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-33).** Built in #5561.
 
 ### GF2-8 — The Budget tab's Total Spent disagrees with the overspend banner
 
@@ -12579,7 +12579,7 @@ year's actuals.
 **The decision:** refuse a line from another year at create, update and submit
 (expense lines too), or allow it for open years only and refuse locked ones.
 
-✅ **Owner decision 2026-12-16: a request or expense line must use a budget line from its own fiscal year, checked on create, update and submit.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: a request or expense line must use a budget line from its own fiscal year, checked on create, update and submit.** Built in #5561.
 
 ### FIN2-4 — Dues can be stored twice for one member and schedule
 
@@ -12615,7 +12615,7 @@ guide said dues show as Overdue the day after the due date (reproduced) until
 late fees are charged by a day and means guide 11 goes back to "the day after",
 or keep the start of the due day, which the guide now describes.
 
-✅ **Owner decision 2026-12-16: dues become overdue from the end of the due day;** guide 11 goes back to "the day after". Built in #PRNUM.
+✅ **Owner decision 2026-12-16: dues become overdue from the end of the due day;** guide 11 goes back to "the day after". Built in #5561.
 
 ### FIN2-7 — Mark Paid has no ceiling over the approved estimate
 
@@ -12636,7 +12636,7 @@ is now refused.
 
 **The decision:** whether overlapping years should be refused.
 
-✅ **Owner decision 2026-12-16: overlapping fiscal years are refused.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: overlapping fiscal years are refused.** Built in #5561.
 
 ### FIN2-9 — The dues summary shows viewers the whole department
 
@@ -15189,7 +15189,7 @@ reverses it.
 **The decision:** whether deleting a return waits for, or is refused during, a
 running transactions export (the export's scope lock would do either).
 
-✅ **Owner decision 2026-12-16: deleting a return is refused while a transactions export is running.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: deleting a return is refused while a transactions export is running.** Built in #5561.
 
 ### FIN2-34 (LOW) — Approval steps that share an order
 
@@ -15201,7 +15201,7 @@ seven-day expiry is already running.
 **The decision:** whether steps with the same order are parallel (both may act
 at once) or a configuration error to refuse when steps are saved.
 
-✅ **Owner decision 2026-12-16: approval steps that share an order are refused on save.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: approval steps that share an order are refused on save.** Built in #5561.
 
 ### FIN2-35 (LOW) — The review's Approved total ignores leadership's amounts
 
@@ -15224,7 +15224,7 @@ requests already waiting are approved in (see FIN2-34).
 **The decision:** whether to move reordering into one server request, which
 changes how approval order is stored.
 
-✅ **Owner decision 2026-12-16: reordering chain steps is one atomic server request.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: reordering chain steps is one atomic server request.** Built in #5561.
 
 ### FIN2-37 (LOW) — "Leave them out" on the QuickBooks re-import prompt downloads nothing
 
@@ -15340,7 +15340,7 @@ donor"). Refusing the change could stop an officer correcting a mistake.
 **The decision:** refuse it, refuse it only while gifts are linked, or allow it
 and relink.
 
-✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-7).** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-7).** Built in #5561.
 
 ### GF2-34 — Two "awarded" updates can each generate compliance tasks
 
@@ -15351,7 +15351,7 @@ read on a path with eager loads.
 **The decision:** whether to take that change now; a duplicate set is
 removable by hand.
 
-✅ **Owner decision 2026-12-16: take the row-lock fix, so two "awarded" updates generate one task set.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: take the row-lock fix, so two "awarded" updates generate one task set.** Built in #5561.
 
 ### GF2-35 — View-only users can tie some anonymous gifts to donors
 
@@ -15385,7 +15385,7 @@ edit there survives.
 Zeffy's own figure changed. The latter means returning early when the net
 equals the applied amount.
 
-✅ **Owner decision 2026-12-16: the Zeffy sync changes a donation only when Zeffy's own figure changed.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: the Zeffy sync changes a donation only when Zeffy's own figure changed.** Built in #5561.
 
 ### GF2-28 (LOW-MED) — The Zeffy payments list shows an anonymous gift's payer to view-only members
 
@@ -15591,7 +15591,7 @@ returns the existing row on a repeat (pitfall #36).
 
 It is flagged rather than changed because it is a payments path.
 
-✅ **Owner decision 2026-12-16: drop the Redis replay check (the unique key on the provider id already guards), and a redelivery applies a row that was recorded but not applied.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: drop the Redis replay check (the unique key on the provider id already guards), and a redelivery applies a row that was recorded but not applied.** Built in #5561.
 
 ### INT2-26 (LOW, auth) — The Salesforce OAuth flow is weaker than the calendar flows
 
@@ -16195,7 +16195,7 @@ not a fix in a review pass.
 **The decision:** whether to read the lines under the lock in
 `get_expense_report` for every locked caller, or only in `submit_expense_report`.
 
-✅ **Owner decision 2026-12-16: expense lines are re-read under the report's lock in every caller that takes it.** Built in #PRNUM.
+✅ **Owner decision 2026-12-16: expense lines are re-read under the report's lock in every caller that takes it.** Built in #5561.
 
 ## Core Infra — Decisions From App Review B24 Pass 9 (2026-12-11)
 
