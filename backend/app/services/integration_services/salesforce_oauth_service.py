@@ -10,22 +10,20 @@ The Connected App's client_id / client_secret may be supplied per organization
 (stored encrypted on the integration) or fall back to a deployment-wide
 Connected App configured via environment variables. Per-org credentials win.
 
-CSRF for the redirect flow is carried in a signed, short-lived state token
-(HS256 over SECRET_KEY) that also names the target organization/integration and
-the exact redirect_uri, plus a random nonce that is double-submitted via an
-httpOnly cookie set by the initiating endpoint.
+The attempt itself (signed state, nonce cookie, PKCE verifier, single use, and
+the check that the administrator may still manage integrations) is the one the
+calendar sign-ins use; see ``calendar_oauth_common``.
 """
 
-import time
 from typing import Any
 from urllib.parse import urlencode
 
-import jwt
 from loguru import logger
 
 from app.core.config import settings
 from app.models.integration import Integration
 from app.services.integration_services.base import create_integration_client
+from app.services.integration_services.calendar_oauth_common import start_attempt
 
 _AUTHORIZE_URLS = {
     "production": "https://login.salesforce.com/services/oauth2/authorize",
@@ -39,10 +37,7 @@ _TOKEN_URLS = {
 # api = REST access; refresh_token = offline access so we can mint new tokens.
 _SCOPES = "api refresh_token"
 
-# Signed-state lifetime — the window between clicking Connect and finishing
-# consent. Ten minutes matches the login OAuth flow's state cookie.
-_STATE_TTL_SECONDS = 600
-_STATE_PURPOSE = "salesforce_oauth"
+STATE_PURPOSE = "salesforce_oauth"
 
 
 class SalesforceOAuthError(Exception):
@@ -69,38 +64,34 @@ def get_client_credentials(integration: Integration) -> tuple[str, str]:
     return client_id, client_secret
 
 
-def encode_state(
-    *,
-    organization_id: str,
-    integration_id: str,
-    redirect_uri: str,
-    nonce: str,
-) -> str:
-    """Create a signed, short-lived state token for the redirect flow."""
-    payload = {
-        "purpose": _STATE_PURPOSE,
-        "org": organization_id,
-        "int": integration_id,
-        "redirect_uri": redirect_uri,
-        "nonce": nonce,
-        "exp": int(time.time()) + _STATE_TTL_SECONDS,
-    }
-    return str(jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM))
+def begin(
+    integration: Integration, *, user_id: str, redirect_uri: str
+) -> tuple[str, str]:
+    """Start a connect attempt; return ``(authorization_url, nonce)``.
 
-
-def decode_state(token: str) -> dict[str, Any]:
-    """Verify and decode a state token. Raises SalesforceOAuthError on failure."""
-    try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=["HS256"])
-    except jwt.PyJWTError as exc:
-        raise SalesforceOAuthError("invalid_state") from exc
-    if not isinstance(payload, dict) or payload.get("purpose") != _STATE_PURPOSE:
-        raise SalesforceOAuthError("invalid_state")
-    return payload
+    Stores the attempt on the integration; the caller commits. Raises when no
+    Connected App is configured, before anything is stored.
+    """
+    client_id, client_secret = get_client_credentials(integration)
+    if not client_id or not client_secret:
+        raise SalesforceOAuthError("not_configured")
+    state, nonce, challenge = start_attempt(
+        integration,
+        purpose=STATE_PURPOSE,
+        user_id=user_id,
+        redirect_uri=redirect_uri,
+    )
+    url = build_authorization_url(
+        integration,
+        state=state,
+        redirect_uri=redirect_uri,
+        code_challenge=challenge,
+    )
+    return url, nonce
 
 
 def build_authorization_url(
-    integration: Integration, *, state: str, redirect_uri: str
+    integration: Integration, *, state: str, redirect_uri: str, code_challenge: str
 ) -> str:
     """Build the Salesforce consent URL to redirect the admin's browser to."""
     client_id, _ = get_client_credentials(integration)
@@ -112,6 +103,8 @@ def build_authorization_url(
         "redirect_uri": redirect_uri,
         "scope": _SCOPES,
         "state": state,
+        "code_challenge": code_challenge,
+        "code_challenge_method": "S256",
         # Force the account chooser + consent so a mis-connected org can be
         # re-pointed at the correct Salesforce login.
         "prompt": "login consent",
@@ -121,7 +114,7 @@ def build_authorization_url(
 
 
 async def exchange_code_for_tokens(
-    integration: Integration, *, code: str, redirect_uri: str
+    integration: Integration, *, code: str, redirect_uri: str, code_verifier: str
 ) -> dict[str, Any]:
     """Exchange an authorization code for access/refresh tokens.
 
@@ -144,6 +137,7 @@ async def exchange_code_for_tokens(
                 "client_id": client_id,
                 "client_secret": client_secret,
                 "redirect_uri": redirect_uri,
+                "code_verifier": code_verifier,
             },
         )
 

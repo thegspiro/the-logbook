@@ -9,6 +9,7 @@ from typing import Any
 
 from loguru import logger
 
+from app.core.logging import protect_webhook_url
 from app.services.integration_services.base import create_integration_client
 from app.utils.url_validator import assert_outbound_url_safe
 
@@ -40,6 +41,7 @@ async def send_discord_notification(
     if embeds:
         payload["embeds"] = embeds
 
+    protect_webhook_url(webhook_url)
     async with create_integration_client() as client:
         response = await client.post(webhook_url, json=payload)
         # 204 by default; a URL ending ?wait=true answers 200 with the message.

@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from loguru import logger
 
+from app.core.logging import protect_webhook_url
 from app.services.integration_services.base import create_integration_client
 from app.utils.constant_time import text_equals
 from app.utils.url_validator import assert_outbound_url_safe
@@ -114,6 +115,7 @@ async def send_webhook(
     # The host only: a generic webhook's path often carries its token
     # (Zapier, Make, n8n), and a failure logs up to four lines (pitfall #33).
     host = urlsplit(url).hostname or "unknown host"
+    protect_webhook_url(url)
     for attempt in range(MAX_RETRIES):
         try:
             async with create_integration_client() as client:

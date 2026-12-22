@@ -15,6 +15,7 @@ from app.api.v1.endpoints.message_history import send_test_email
 from app.models.email_template import EmailTemplateType
 from app.schemas.email_template import SendTestEmailRequest
 from app.services import file_storage_service
+from app.services.email_template_service import OFFICE_VARIABLE_NAMES, SAMPLE_CONTEXT
 
 pytestmark = pytest.mark.unit
 
@@ -34,7 +35,7 @@ def _template(allow_attachments, attachments, template_type=EmailTemplateType.WE
     )
 
 
-async def _send(template, can_send=True):
+async def _send(template, can_send=True, to_email=""):
     org = SimpleNamespace(id="org-1", name="Station 12")
     history = SimpleNamespace(id="hist-1")
     db = MagicMock()
@@ -81,7 +82,9 @@ async def _send(template, can_send=True):
         ),
     ):
         await send_test_email(
-            SendTestEmailRequest(template_id="tpl-1"), db=db, current_user=user
+            SendTestEmailRequest(template_id="tpl-1", to_email=to_email),
+            db=db,
+            current_user=user,
         )
     return email_service.send_email.await_args.kwargs, render.call_args.args[1]
 
@@ -168,6 +171,47 @@ async def test_an_event_reminder_test_uses_the_departments_next_event():
     assert context["event_title"] == "Pump Ops Drill"
     # Still addressed to the admin; the record fills only the event.
     assert context["recipient_name"] == "Jordan Reyes"
+
+
+@pytest.mark.parametrize("own", ["chief@station12.org", " Chief@Station12.ORG "])
+async def test_the_admins_own_address_typed_out_still_gets_real_records(own):
+    attachment = SimpleNamespace(
+        id="a", filename="SOP.pdf", storage_path=_stored("org-1", "sop.pdf")
+    )
+    kwargs, context = await _send(
+        _template(True, [attachment], template_type=EmailTemplateType.EVENT_REMINDER),
+        to_email=own,
+    )
+    assert context["event_title"] == "Pump Ops Drill"
+    assert len(kwargs["attachment_paths"]) == 1
+
+
+async def test_a_test_to_another_address_carries_sample_data_only():
+    """Any address can be typed, so the department's next event, its officers
+    and the template's files go only to the admin who asked (MSG2-23)."""
+    attachment = SimpleNamespace(
+        id="a", filename="SOP.pdf", storage_path=_stored("org-1", "sop.pdf")
+    )
+    kwargs, context = await _send(
+        _template(True, [attachment], template_type=EmailTemplateType.EVENT_REMINDER),
+        to_email="someone@elsewhere.example",
+    )
+    assert kwargs["to_emails"] == ["someone@elsewhere.example"]
+    assert kwargs["attachment_paths"] is None
+    sample = SAMPLE_CONTEXT["event_reminder"]
+    assert context["event_title"] == sample["event_title"]
+    assert context["recipient_name"] == sample["recipient_name"]
+
+
+async def test_the_officers_are_samples_for_a_type_with_no_sample_data():
+    """The renderer fills a missing officer from the live directory, so every
+    officer variable is given a sample value."""
+    _, context = await _send(
+        _template(False, [], template_type="a_type_with_no_samples"),
+        to_email="someone@elsewhere.example",
+    )
+    assert context["chief_name"] == "Robert Hayes"
+    assert OFFICE_VARIABLE_NAMES <= context.keys()
 
 
 async def test_a_test_send_with_email_switched_off_says_so():

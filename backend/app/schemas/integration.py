@@ -210,6 +210,10 @@ class ICalConfig(BaseModel):
     # Scheduled (non-cancelled) shifts are published alongside events only when
     # this is on: off is what every feed connected before it existed served.
     include_shifts: bool = False
+    # An outreach event carries the requester's name in its title and their
+    # address as its location. The feed's link can end up anywhere, so both are
+    # replaced as on the public calendar unless a department turns this on.
+    include_outreach_details: bool = False
 
     @field_validator("included_event_types")
     @classmethod

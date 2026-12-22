@@ -7,12 +7,10 @@ Tests for the Salesforce integration:
   - OAuth connect flow (signed state, credential resolution, authorize URL).
 """
 
-import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import httpx
-import jwt
 import pytest
 
 from app.core.config import settings
@@ -681,41 +679,6 @@ async def test_preview_counts_create_update_adopt_skip():
 # ============================================================
 
 
-def test_oauth_state_roundtrip():
-    token = sfoauth.encode_state(
-        organization_id="org-1",
-        integration_id="int-1",
-        redirect_uri="https://app.example.org/cb",
-        nonce="nonce-abc",
-    )
-    payload = sfoauth.decode_state(token)
-    assert payload["org"] == "org-1"
-    assert payload["int"] == "int-1"
-    assert payload["redirect_uri"] == "https://app.example.org/cb"
-    assert payload["nonce"] == "nonce-abc"
-
-
-def test_oauth_state_rejects_wrong_purpose():
-    forged = jwt.encode(
-        {"purpose": "not_salesforce", "exp": int(time.time()) + 60},
-        settings.SECRET_KEY,
-        algorithm=settings.ALGORITHM,
-    )
-    with pytest.raises(sfoauth.SalesforceOAuthError):
-        sfoauth.decode_state(forged)
-
-
-def test_oauth_state_rejects_tampered_token():
-    token = sfoauth.encode_state(
-        organization_id="org-1",
-        integration_id="int-1",
-        redirect_uri="https://app/cb",
-        nonce="n",
-    )
-    with pytest.raises(sfoauth.SalesforceOAuthError):
-        sfoauth.decode_state(token + "tamper")
-
-
 def test_client_credentials_prefer_integration_over_deployment(monkeypatch):
     monkeypatch.setattr(settings, "SALESFORCE_CLIENT_ID", "deploy-id")
     monkeypatch.setattr(settings, "SALESFORCE_CLIENT_SECRET", "deploy-secret")
@@ -755,7 +718,9 @@ def test_build_authorization_url_requires_client_id(monkeypatch):
     monkeypatch.setattr(settings, "SALESFORCE_CLIENT_ID", None)
     integ = make_integration(secrets={})
     with pytest.raises(sfoauth.SalesforceOAuthError):
-        sfoauth.build_authorization_url(integ, state="s", redirect_uri="https://app/cb")
+        sfoauth.build_authorization_url(
+            integ, state="s", redirect_uri="https://app/cb", code_challenge="c"
+        )
 
 
 def test_build_authorization_url_uses_sandbox_and_scopes():
@@ -763,12 +728,13 @@ def test_build_authorization_url_uses_sandbox_and_scopes():
         config={"environment": "sandbox"}, secrets={"client_id": "cid"}
     )
     url = sfoauth.build_authorization_url(
-        integ, state="state-8", redirect_uri="https://app/cb"
+        integ, state="state-8", redirect_uri="https://app/cb", code_challenge="chal"
     )
     assert url.startswith("https://test.salesforce.com/services/oauth2/authorize")
     assert "state=state-8" in url
     assert "refresh_token" in url  # offline-access scope is requested
     assert "client_id=cid" in url
+    assert "code_challenge=chal" in url
 
 
 # ============================================================

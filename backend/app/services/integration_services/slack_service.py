@@ -9,6 +9,7 @@ from typing import Any
 
 from loguru import logger
 
+from app.core.logging import protect_webhook_url
 from app.services.integration_services.base import create_integration_client
 from app.utils.url_validator import assert_outbound_url_safe
 
@@ -41,6 +42,7 @@ async def send_slack_notification(
     if blocks:
         payload["blocks"] = blocks
 
+    protect_webhook_url(webhook_url)
     async with create_integration_client() as client:
         response = await client.post(webhook_url, json=payload)
         if response.status_code == 200:

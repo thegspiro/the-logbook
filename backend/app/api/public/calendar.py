@@ -36,6 +36,7 @@ from app.services.integration_services.ical_service import (
     generate_ical_feed,
     org_feed_token_matches,
 )
+from app.services.public_events import PUBLIC_OUTREACH_TITLE, private_outreach_event
 from app.services.scheduling_service import SchedulingService
 from app.utils.org_timezone import org_today
 
@@ -157,18 +158,26 @@ def _event_type_label(event: Event) -> str:
     return str(raw).replace("_", " ").title() if raw else "Event"
 
 
-def _org_feed_event(event: Event, frontend_url: str) -> dict:
+def _org_feed_event(
+    event: Event, frontend_url: str, *, hide_requester: bool = False
+) -> dict:
     """The only event fields the department feed publishes.
 
     The feed URL is a bearer link that ends up in shared calendars, so this is
     an allowlist: title, times, location name, type and a link back. The
     description, attendees and RSVPs, custom fields, attachments, cancellation
     reason and organizer are never included.
+
+    ``hide_requester`` is for an outreach event: its title names the person who
+    asked and its location is the address they gave, so it is published under
+    the public calendar's wording with no place.
     """
     location = event.location_obj.name if event.location_obj else event.location
+    if hide_requester:
+        location = None
     return {
         "id": event.id,
-        "title": event.title,
+        "title": PUBLIC_OUTREACH_TITLE if hide_requester else event.title,
         "start_time": event.start_datetime,
         "end_time": event.end_datetime,
         "location": location or "",
@@ -219,6 +228,9 @@ async def get_department_events_feed(
     days before to 365 days after today on the department's calendar are
     added, the same date-based selection the personal shift feed makes. Each
     list is capped at ``ORG_FEED_MAX_EVENTS``.
+
+    An event made from an outreach request is published without its requester
+    or venue unless the integration's ``include_outreach_details`` is on.
     """
     if not _plausible_token(token):
         raise _feed_not_found()
@@ -236,7 +248,7 @@ async def get_department_events_feed(
 
     now = datetime.now(timezone.utc)
     query = (
-        select(Event)
+        select(Event, private_outreach_event().label("private_outreach"))
         .options(selectinload(Event.location_obj))
         .where(
             Event.organization_id == organization_id,
@@ -257,10 +269,16 @@ async def get_department_events_feed(
         query = query.where(
             Event.event_type.in_([known[t] for t in included_types if t in known])
         )
-    events = (await db.execute(query)).scalars().all()
+    events = (await db.execute(query)).all()
 
     frontend_url = (settings.FRONTEND_URL or "").rstrip("/")
-    entries = [_org_feed_event(e, frontend_url) for e in events]
+    show_outreach = (integration.config or {}).get("include_outreach_details") is True
+    entries = [
+        _org_feed_event(
+            event, frontend_url, hide_requester=private and not show_outreach
+        )
+        for event, private in events
+    ]
     if (integration.config or {}).get("include_shifts") is True:
         today = org_today(org)
         shifts = (

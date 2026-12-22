@@ -6,12 +6,11 @@ status, and managing field mappings between Logbook and Salesforce.
 """
 
 import functools
-import secrets
 from datetime import datetime, timezone
 from urllib.parse import quote
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +20,7 @@ from app.core.audit import log_audit_event
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.event_audience import not_from_restricted_event, public_event_clause
+from app.core.security_middleware import get_client_ip
 from app.models.event import Event
 from app.models.integration import Integration
 from app.models.training import TrainingRecord
@@ -29,21 +29,14 @@ from app.services.integration_health import (
     record_integration_run,
     sanitize_integration_error,
 )
-from app.services.integration_services.salesforce_oauth_service import (
-    SalesforceOAuthError,
-    build_authorization_url,
-    decode_state,
-    encode_state,
-    exchange_code_for_tokens,
-    get_client_credentials,
-)
+from app.services.integration_services import calendar_oauth_common as common
+from app.services.integration_services import salesforce_oauth_service as oauth
 from app.services.integration_services.salesforce_sync_service import (
     event_to_dict,
     get_salesforce_sync_service,
     training_record_to_dict,
     user_to_member_dict,
 )
-from app.utils.constant_time import text_equals
 
 router = APIRouter()
 
@@ -481,18 +474,6 @@ async def preview_member_sync(
 # ============================================================
 
 
-def _cookies_secure() -> bool:
-    """Whether to set the Secure flag on the OAuth state cookie."""
-    if settings.COOKIE_SECURE is not None:
-        return settings.COOKIE_SECURE
-    origins = (
-        settings.ALLOWED_ORIGINS
-        if isinstance(settings.ALLOWED_ORIGINS, list)
-        else [settings.ALLOWED_ORIGINS]
-    )
-    return not any(str(origin).startswith("http://") for origin in origins)
-
-
 def _oauth_redirect_uri(request: Request) -> str:
     """The callback URL Salesforce redirects back to after consent.
 
@@ -527,72 +508,58 @@ def _connect_result_redirect(reason: str | None) -> RedirectResponse:
     return resp
 
 
-async def _get_salesforce_integration_any_status(
-    db: AsyncSession, organization_id: str
-) -> Integration | None:
-    """Load the org's Salesforce integration regardless of connect status."""
-    result = await db.execute(
-        select(Integration).where(
-            Integration.organization_id == organization_id,
-            Integration.integration_type == "salesforce",
-        )
-    )
-    integration: Integration | None = result.scalar_one_or_none()
-    return integration
-
-
-@router.get("/oauth/authorize")
-async def salesforce_oauth_authorize(
+@router.post("/oauth/start")
+async def start_salesforce_connect(
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("integrations.manage")),
 ):
-    """Begin the Salesforce connect flow: redirect to the consent screen.
+    """Begin connecting Salesforce; returns the Salesforce sign-in URL.
 
-    The admin's browser should navigate to this endpoint directly (it returns
-    a 302 to Salesforce). Requires a configured Connected App client_id,
-    either on the integration or deployment-wide.
+    **Requires permission: integrations.manage**
 
-    Because it is a top-level navigation rather than an API call, a refusal
-    redirects back to the integrations page with ``salesforce_error`` set,
-    as the callback does; a JSON error body would leave the administrator on
-    a raw JSON page.
+    Refused when neither the department nor the deployment has a Connected
+    App. The browser should navigate to the returned ``authorization_url``;
+    the attempt expires after ten minutes and a newer one replaces it.
     """
     org_id = str(current_user.organization_id)
-    integration = await _get_salesforce_integration_any_status(db, org_id)
-    if not integration:
-        return _connect_result_redirect("integration_not_found")
-
-    client_id, _ = get_client_credentials(integration)
-    if not client_id:
-        return _connect_result_redirect("not_configured")
-
-    redirect_uri = _oauth_redirect_uri(request)
-    nonce = secrets.token_urlsafe(32)
-    state = encode_state(
-        organization_id=org_id,
-        integration_id=str(integration.id),
-        redirect_uri=redirect_uri,
-        nonce=nonce,
-    )
-    try:
-        authorize_url = build_authorization_url(
-            integration, state=state, redirect_uri=redirect_uri
+    integration = await common.load_integration(db, org_id, "salesforce")
+    if integration is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Salesforce integration not found for this organization",
         )
-    except SalesforceOAuthError:
-        return _connect_result_redirect("not_configured")
+    try:
+        authorization_url, nonce = oauth.begin(
+            integration,
+            user_id=str(current_user.id),
+            redirect_uri=_oauth_redirect_uri(request),
+        )
+    except oauth.SalesforceOAuthError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "No Salesforce Connected App is configured. Enter its Client ID "
+                "and Client Secret in the integration settings, or ask whoever "
+                "runs the server to set SALESFORCE_CLIENT_ID and "
+                "SALESFORCE_CLIENT_SECRET."
+            ),
+        )
+    await db.commit()
 
-    redirect = RedirectResponse(url=authorize_url, status_code=status.HTTP_302_FOUND)
-    redirect.set_cookie(
+    resp = JSONResponse({"authorization_url": authorization_url})
+    resp.set_cookie(
         key=_SF_STATE_COOKIE,
         value=nonce,
-        max_age=600,
+        max_age=common.STATE_TTL_SECONDS,
         httponly=True,
-        secure=_cookies_secure(),
+        secure=common.cookies_secure(),
+        # Lax, not Strict: the callback is a top-level navigation from
+        # Salesforce, which a Strict cookie would not accompany.
         samesite="lax",
         path=_SF_STATE_PATH,
     )
-    return redirect
+    return resp
 
 
 @router.get("/oauth/callback")
@@ -604,46 +571,38 @@ async def salesforce_oauth_callback(
     sf_nonce: str | None = Cookie(None, alias=_SF_STATE_COOKIE),
     db: AsyncSession = Depends(get_db),
 ):
-    """Handle Salesforce's redirect back: verify state, store the tokens.
+    """Finish connecting Salesforce after the consent screen.
 
-    Unauthenticated by design — identity comes from the signed ``state`` token
-    issued by the authorize endpoint plus the double-submitted nonce cookie.
-    On success the refresh token is stored encrypted and the integration is
-    marked connected.
+    Unauthenticated by design: Salesforce redirects the browser here, and the
+    session may have lapsed during consent. Identity comes from the signed
+    ``state`` (organization, integration, administrator, nonce), the
+    double-submitted nonce cookie, and the single-use pending attempt stored
+    on the integration; the administrator must still hold the integrations
+    management permission. Always redirects back to the integrations page.
     """
-    if error or not code or not state:
-        return _connect_result_redirect(error or "access_denied")
-
     try:
-        payload = decode_state(state)
-    except SalesforceOAuthError as exc:
+        attempt = await common.open_callback(
+            db,
+            integration_type="salesforce",
+            purpose=oauth.STATE_PURPOSE,
+            state=state,
+            nonce_cookie=sf_nonce,
+            code=code,
+            error=error,
+            needs_calendar_sync=False,
+        )
+    except common.CalendarOAuthError as exc:
         return _connect_result_redirect(str(exc))
-
-    # CSRF double-submit: the nonce in the signed state must match the cookie.
-    expected_nonce = payload.get("nonce", "")
-    if not sf_nonce or not expected_nonce or not text_equals(expected_nonce, sf_nonce):
-        return _connect_result_redirect("invalid_state")
-
-    org_id = str(payload.get("org", ""))
-    integration_id = str(payload.get("int", ""))
-    redirect_uri = str(payload.get("redirect_uri", ""))
-
-    result = await db.execute(
-        select(Integration).where(
-            Integration.id == integration_id,
-            Integration.organization_id == org_id,
-            Integration.integration_type == "salesforce",
-        )
-    )
-    integration = result.scalar_one_or_none()
-    if not integration:
-        return _connect_result_redirect("integration_not_found")
+    integration = attempt.integration
 
     try:
-        tokens = await exchange_code_for_tokens(
-            integration, code=code, redirect_uri=redirect_uri
+        tokens = await oauth.exchange_code_for_tokens(
+            integration,
+            code=attempt.code,
+            redirect_uri=str(attempt.pending.get("redirect_uri") or ""),
+            code_verifier=str(attempt.pending.get("code_verifier") or ""),
         )
-    except SalesforceOAuthError as exc:
+    except oauth.SalesforceOAuthError as exc:
         return _connect_result_redirect(str(exc))
     except Exception:
         logger.opt(exception=True).warning("Salesforce token exchange raised")
@@ -669,10 +628,13 @@ async def salesforce_oauth_callback(
         "integrations",
         "info",
         {
-            "organization_id": org_id,
-            "integration_id": integration_id,
+            "organization_id": attempt.organization_id,
+            "integration_id": str(integration.id),
             "instance_url": instance_url or new_config.get("instance_url", ""),
         },
+        user_id=attempt.user_id,
+        organization_id=attempt.organization_id,
+        ip_address=get_client_ip(request),
     )
 
     return _connect_result_redirect(None)

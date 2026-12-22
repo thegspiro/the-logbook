@@ -552,6 +552,9 @@ invalidates the token.
   (`CATEGORIES`) and a link back to the event (`URL`). Descriptions, attendees,
   RSVP answers, custom fields, attachments, cancellation reasons and the
   organizer are never included.
+- An event made from an outreach request is titled "Community outreach event"
+  with no location, as on the public calendar, unless the integration's
+  `include_outreach_details` is on.
 - With `include_shifts` enabled, the feed also includes non-cancelled shifts
   from 30 days ago through the next 365 days. A shift shows its title (with
   platoon), times and the `Shift` category, not crew assignments or notes.

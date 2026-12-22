@@ -391,6 +391,8 @@ const isActivation = (integrationType: string): boolean => ACTIVATION_TYPES.has(
 const SALESFORCE_CONNECT_ERRORS: Record<string, string> = {
   access_denied: 'Salesforce sign-in was cancelled or refused. Connect again to retry.',
   invalid_state: 'The sign-in took too long or was finished in another browser. Connect again to retry.',
+  expired_state: 'The sign-in took too long. Connect again to retry.',
+  not_authorized: 'Your access to manage integrations changed before the sign-in finished, so nothing was connected.',
 };
 const salesforceConnectError = (code: string): string =>
   SALESFORCE_CONNECT_ERRORS[code] ??
@@ -526,6 +528,7 @@ const IntegrationsPage: React.FC = () => {
   const [mcpOauthEnabled, setMcpOauthEnabled] = useState(false);
   const [icalEventTypes, setIcalEventTypes] = useState<string[]>([]);
   const [icalIncludeShifts, setIcalIncludeShifts] = useState(false);
+  const [icalOutreachDetails, setIcalOutreachDetails] = useState(false);
   const [gwsServiceAccountKey, setGwsServiceAccountKey] = useState('');
   const [gwsKeyFileName, setGwsKeyFileName] = useState('');
   const [gwsAdminEmail, setGwsAdminEmail] = useState('');
@@ -756,6 +759,7 @@ const IntegrationsPage: React.FC = () => {
         : []
     );
     setIcalIncludeShifts(stored['include_shifts'] === true);
+    setIcalOutreachDetails(stored['include_outreach_details'] === true);
     // The key is never echoed back; a blank one on save means "keep it".
     setGwsServiceAccountKey('');
     setGwsKeyFileName('');
@@ -810,7 +814,11 @@ const IntegrationsPage: React.FC = () => {
       case 'ical':
         // Both sent on every save: an empty list is "every event type", and
         // omitting it would keep the previous selection.
-        return { included_event_types: icalEventTypes, include_shifts: icalIncludeShifts };
+        return {
+          included_event_types: icalEventTypes,
+          include_shifts: icalIncludeShifts,
+          include_outreach_details: icalOutreachDetails,
+        };
       case 'documenso':
         return {
           api_base_url: documensoBaseUrl.trim() || undefined,
@@ -1234,11 +1242,11 @@ const IntegrationsPage: React.FC = () => {
     setSaving(integrationId, true);
     try {
       // Persist the entered config (instance URL, environment, match strategy,
-      // and any Connected App credentials) so the authorize endpoint can read
+      // and any Connected App credentials) so the connect endpoint can read
       // them, then hand off to Salesforce's consent screen. The OAuth callback
       // marks the integration connected and stores the refresh token.
       await integrationsService.updateIntegration(integrationId, getConfigFromForm('salesforce'));
-      window.location.href = integrationsService.getSalesforceOAuthUrl();
+      window.location.href = await integrationsService.startSalesforceConnect();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to start Salesforce connection'));
       setSaving(integrationId, false);
@@ -1532,6 +1540,22 @@ const IntegrationsPage: React.FC = () => {
                 <span className="text-theme-text-muted block text-xs">
                   Adds each scheduled shift&apos;s times and platoon. Who is assigned and shift notes are never
                   published.
+                </span>
+              </span>
+            </label>
+            <label className="text-theme-text-primary flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={icalOutreachDetails}
+                onChange={(e) => setIcalOutreachDetails(e.target.checked)}
+                className="form-checkbox mt-0.5"
+              />
+              <span>
+                Show who asked for an outreach event, and where it is
+                <span className="text-theme-text-muted block text-xs">
+                  Off, an event made from an outreach request reads &quot;Community outreach event&quot; with no
+                  location, as on your public calendar. On, anyone with the link sees the requester&apos;s name and the
+                  address they gave.
                 </span>
               </span>
             </label>
