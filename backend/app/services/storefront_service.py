@@ -63,6 +63,7 @@ from app.services.notifications_service import NotificationsService
 from app.services.separation_of_duties import assert_different_person
 from app.services.storefront_notification_service import StorefrontNotificationService
 from app.utils.csv_export import SafeCsvChunks, collect_csv
+from app.utils.document_locks import ReferenceRowBusy, read_referencing_rows_nowait
 from app.utils.embroidery import (
     normalize_personalization_method,
     normalize_thread_color,
@@ -2054,6 +2055,10 @@ class StorefrontService:
                 StoreOrderItem.order_id.in_([str(oid) for oid in order_ids]),
                 StoreOrderItem.organization_id == str(organization_id),
             )
+            # A locking read, as the orders were: a checkout that committed
+            # while this waited for the window is newer than the snapshot a
+            # plain read answers from, and its units would stay off the shelf.
+            .with_for_update()
         )
         await self._move_stock(
             organization_id,
@@ -3216,22 +3221,31 @@ class StorefrontService:
 
         Said by the member (a payment report waiting to be checked) or by the
         provider (a capture matched to the order that nobody has settled).
+
+        The caller holds the order's lock. The provider's rows are read with a
+        lock too, so a capture matched while this waited for the order is seen.
+        Settling one locks the payment first and then the order, the other way
+        round, so this never waits for a payment row: one that is locked is
+        being settled now, which is an answer already.
         """
         if (
             _money(order.amount_paid) > 0
             or order.payment_status == StorePaymentStatus.PENDING_VERIFICATION
         ):
             return True
-        waiting = await self.db.scalar(
-            select(StorePaymentEvent.id)
-            .where(
-                StorePaymentEvent.organization_id == order.organization_id,
-                StorePaymentEvent.matched_order_id == order.id,
-                StorePaymentEvent.status.in_(_UNRESOLVED_PAYMENT_STATUSES),
+        try:
+            waiting = await read_referencing_rows_nowait(
+                self.db,
+                select(StorePaymentEvent.status).where(
+                    StorePaymentEvent.organization_id == order.organization_id,
+                    StorePaymentEvent.matched_order_id == order.id,
+                ),
+                "A payment on this order is being recorded right now.",
+                exclusive=False,
             )
-            .limit(1)
-        )
-        return waiting is not None
+        except ReferenceRowBusy:
+            return True
+        return any(status in _UNRESOLVED_PAYMENT_STATUSES for (status,) in waiting)
 
     def _mark_order_cancelled(
         self,
@@ -3485,6 +3499,12 @@ class StorefrontService:
             capture.get("note"),
         )
 
+        if order is not None:
+            # Locked and read again before the match is written: a member
+            # cancelling holds this lock while checking for payments, so either
+            # the match is there to be seen or the order is already cancelled.
+            order = await self.get_order(order.id, organization_id, for_update=True)
+
         if order is None:
             event.note = "No order number found in the payment reference."
         else:
@@ -3498,6 +3518,9 @@ class StorefrontService:
             if order.status == StoreOrderStatus.CANCELLED:
                 event.status = StorePaymentEventStatus.AMBIGUOUS
                 event.note = f"Order {order.order_number} is cancelled."
+            elif order.payment_status == StorePaymentStatus.WAIVED:
+                event.status = StorePaymentEventStatus.AMBIGUOUS
+                event.note = f"Payment on order {order.order_number} was waived."
             elif (event.currency or "USD").upper() != store_currency:
                 # A capture whose currency differs from the store currency must
                 # never auto-settle: the numeric amount can equal the balance
@@ -3581,6 +3604,7 @@ class StorefrontService:
         if (
             order is not None
             and order.status != StoreOrderStatus.CANCELLED
+            and order.payment_status != StorePaymentStatus.WAIVED
             and _money(Decimal(order.total or 0) - Decimal(order.amount_paid or 0))
             == _money(event.amount)
         ):
