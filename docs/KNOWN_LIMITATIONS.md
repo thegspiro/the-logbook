@@ -17112,6 +17112,17 @@ it.
   follow.** A reimbursement request's page reads Finance › Reimbursement
   Requests, a list that needs `finance.request`, `finance.view` or
   `finance.manage`.
+- **A late fee is charged on the day members are told is still safe.**
+  `late_fee_deadline` (`dues_terms.py`) is the due date's local midnight plus
+  the grace days, which is the _start_ of the day it names. My Dues and the
+  reminder email say the fee is added if the balance is "still unpaid after"
+  that day, but `apply_late_fees` charges once the instant has passed, and the
+  daily run at 06:00 charges on that day itself. The grace days are also added
+  in UTC, so across a daylight-saving change the instant can fall on the day
+  before. Relatedly, `effective_dues_status` reads dues **Overdue** for the whole
+  of their due date. Decide whether the grace period should run to the end of
+  the named day (charge from the next day's midnight, in the department's zone),
+  or the screens should name the day before.
 - **The screening costs report compares part of a year with all of it.**
   **Expected** covers today to the year's end, but **Budget** is the category's
   whole `amount_budgeted` (`screening_cost_forecast`), with nothing already
