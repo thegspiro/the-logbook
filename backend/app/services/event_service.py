@@ -1661,7 +1661,7 @@ class EventService:
         old_end = event.end_datetime
         cap_sent = "max_attendees" in update_data
         old_cap = event.max_attendees if cap_sent else None
-        took_guests = event.allow_guests
+        guests_were_off = "allow_guests" in update_data and not event.allow_guests
         seats_before = (
             await self.seat_holders([event])
             if audience or "is_restricted" in update_data
@@ -1674,9 +1674,9 @@ class EventService:
             [event], audience, organization_id, updated_by
         )
         self._forget_sent_reminders_if_moved(event, old_start)
-        capacity_opened = (
-            cap_sent and self._capacity_opened(old_cap, event)
-        ) or self._guests_allowed_again(took_guests, event)
+        capacity_opened = (cap_sent and self._capacity_opened(old_cap, event)) or (
+            guests_were_off and self._guests_allowed_again(event)
+        )
         if seats_before is not None:
             freed = await self.settle_seats_after_audience_change([event], seats_before)
             capacity_opened = capacity_opened or bool(freed)
@@ -2358,7 +2358,7 @@ class EventService:
             previous_times.append((event, old_start, event.end_datetime))
             cap_sent = "max_attendees" in update_data
             old_cap = event.max_attendees if cap_sent else None
-            took_guests = event.allow_guests
+            guests_were_off = "allow_guests" in update_data and not event.allow_guests
             for field, value in update_data.items():
                 if field == "custom_fields":
                     value = self._with_own_lifecycle_markers(event, value)
@@ -2381,9 +2381,9 @@ class EventService:
                 await self._move_own_staffing(event, organization_id)
             # After the move: whether an occurrence has ended is judged at
             # the times this save leaves it with, not the ones it had.
-            if (
-                cap_sent and self._capacity_opened(old_cap, event)
-            ) or self._guests_allowed_again(took_guests, event):
+            if (cap_sent and self._capacity_opened(old_cap, event)) or (
+                guests_were_off and self._guests_allowed_again(event)
+            ):
                 capacity_opened.append(str(event.id))
             self._forget_sent_reminders_if_moved(event, old_start)
             if "rsvp_deadline" in timing:
@@ -4665,15 +4665,11 @@ class EventService:
         return EventService._may_admit(event)
 
     @staticmethod
-    def _guests_allowed_again(took_guests: Optional[bool], event: Event) -> bool:
-        """Whether a save let in the parties EV2-80 holds on the waitlist: one
-        with guests is passed over while the event takes none, so a seat may
-        already be open for it."""
-        return (
-            not took_guests
-            and bool(event.allow_guests)
-            and EventService._may_admit(event)
-        )
+    def _guests_allowed_again(event: Event) -> bool:
+        """Whether a save to an event that took no guests lets in the parties
+        EV2-80 holds on its waitlist: one with guests is passed over until
+        then, so a seat may already be open for it."""
+        return bool(event.allow_guests) and EventService._may_admit(event)
 
     async def settle_seats_after_position_changes(self) -> int:
         """After a commit that changed positions: settle the seats it moved
