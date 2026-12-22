@@ -160,6 +160,22 @@ class TestClockOut:
         assert out.duration_minutes == 90
         assert out.status == AdminHoursEntryStatus.APPROVED
 
+    async def test_over_a_day_with_no_session_limit_goes_to_review(self):
+        # Owner decision 2026-12-16 (AH2-3): three days left clocked in on a
+        # category with no limit and no approval was approved in full.
+        entry = _active_entry(minutes_ago=3 * 24 * 60)
+        db = _db([_one(entry), _one(_category(require_approval=False))])
+        out = await AdminHoursService(db).clock_out("entry-1", "u1", "org-1")
+        assert out.duration_minutes == 3 * 24 * 60
+        assert out.status == AdminHoursEntryStatus.PENDING
+
+    async def test_a_day_exactly_with_no_session_limit_is_still_approved(self):
+        entry = _active_entry(minutes_ago=24 * 60)
+        db = _db([_one(entry), _one(_category(require_approval=False))])
+        out = await AdminHoursService(db).clock_out("entry-1", "u1", "org-1")
+        assert out.duration_minutes == 24 * 60
+        assert out.status == AdminHoursEntryStatus.APPROVED
+
 
 class TestCreateManualEntry:
     def _svc(self, category, overlap=None):

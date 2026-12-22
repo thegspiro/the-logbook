@@ -2486,6 +2486,11 @@ same days.
 > Review**, and the audit log says the member's clock-out closed it. Before,
 > clocking out ahead of the 30-minute check kept every hour, and on a category
 > that needs no approval the hours were approved outright.
+>
+> _(2026-12-22)_ A category with no **Max hours per session** has no limit to
+> cap at. A session on one that ran longer than 24 hours now goes to **Pending
+> Review** when the member clocks out, even where the category needs no
+> approval. Before, three days left clocked in were approved in full.
 
 ![Admin Hours Categories: Administrative Work reading Approval: Required, Auto-approved under 4h and Manual entries: always reviewed, beside categories reading Approval: Not required and Manual entries: always reviewed](./images/08-95-admin-hours-categories.png)
 

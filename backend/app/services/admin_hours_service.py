@@ -452,6 +452,12 @@ class AdminHoursService:
         entry.status = self._determine_post_clockout_status(
             category, entry.duration_minutes
         )
+        # A category with no session limit has nothing to cap a forgotten
+        # clock-in at, and one that needs no approval then approved three
+        # days in full. A session longer than a manual entry may be goes to
+        # an officer instead (owner decision 2026-12-16, AH2-3).
+        if not max_hours and entry.duration_minutes > MAX_MANUAL_ENTRY_MINUTES:
+            entry.status = AdminHoursEntryStatus.PENDING
         # Stamp an approval timestamp on auto-approval so the audit trail isn't
         # left with an APPROVED entry that has no approved_at (approved_by stays
         # None to denote a system/auto approval).
