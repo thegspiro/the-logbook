@@ -219,7 +219,7 @@ export const AttendanceWaiverReportPage: React.FC<AttendanceWaiverReportPageProp
         <LoadFailedNotice message={error} onRetry={() => void load()} />
       ) : loading && rows.length === 0 ? (
         <SkeletonCard />
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 && (total === 0 || page === 1) ? (
         <EmptyState
           icon={FileSpreadsheet}
           title="No requests match"

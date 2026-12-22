@@ -1377,7 +1377,7 @@ export const EventsPage: React.FC = () => {
               ))}
             </div>
 
-            {sortedEvents.length > DEFAULT_PAGE_SIZE && (
+            {(sortedEvents.length > DEFAULT_PAGE_SIZE || currentPage > 1) && (
               <div className="mt-6">
                 <Pagination
                   currentPage={currentPage}

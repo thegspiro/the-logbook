@@ -337,7 +337,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
                 );
               })}
             </ul>
-            {preview.subject_total > PAGE_SIZE && (
+            {(preview.subject_total > PAGE_SIZE || page > 1) && (
               <Pagination
                 currentPage={page}
                 totalItems={preview.subject_total}

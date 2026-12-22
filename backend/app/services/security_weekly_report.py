@@ -86,6 +86,7 @@ class ReportSchedule:
     weekday: int
     hour: int
     last_sent_at: Optional[datetime]
+    changed_at: Optional[datetime] = None
     retry_user_ids: tuple[str, ...] = ()
     retry_attempts: int = 0
 
@@ -122,6 +123,16 @@ def _security_section(organization: Organization) -> Dict[str, Any]:
     return section if isinstance(section, dict) else {}
 
 
+def _stored_instant(value: Any) -> Optional[datetime]:
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 def read_schedule(organization: Organization) -> ReportSchedule:
     """The stored schedule, with every bad or missing value read as its default.
 
@@ -135,18 +146,8 @@ def read_schedule(organization: Organization) -> ReportSchedule:
     enabled = raw.get("enabled")
     weekday = raw.get("weekday")
     hour = raw.get("hour")
-    last_sent = raw.get("last_sent_at")
     retry_ids = raw.get("retry_user_ids")
     retry_attempts = raw.get("retry_attempts")
-
-    parsed_last: Optional[datetime] = None
-    if isinstance(last_sent, str):
-        try:
-            parsed_last = datetime.fromisoformat(last_sent)
-            if parsed_last.tzinfo is None:
-                parsed_last = parsed_last.replace(tzinfo=timezone.utc)
-        except ValueError:
-            parsed_last = None
 
     return ReportSchedule(
         enabled=enabled if isinstance(enabled, bool) else DEFAULT_ENABLED,
@@ -162,7 +163,8 @@ def read_schedule(organization: Organization) -> ReportSchedule:
             if isinstance(hour, int) and not isinstance(hour, bool) and 0 <= hour <= 23
             else DEFAULT_HOUR
         ),
-        last_sent_at=parsed_last,
+        last_sent_at=_stored_instant(raw.get("last_sent_at")),
+        changed_at=_stored_instant(raw.get("changed_at")),
         retry_user_ids=(
             tuple(i for i in retry_ids if isinstance(i, str))
             if isinstance(retry_ids, list)
@@ -184,8 +186,12 @@ def write_schedule(
     enabled: bool,
     weekday: int,
     hour: int,
+    now: Optional[datetime] = None,
 ) -> None:
     """Store the switch and the time, keeping the last-sent stamp.
+
+    A change is stamped so that ``is_due`` waits for the next slot. Saving the
+    same values again is not a change: it must not cancel a report that is due.
 
     A deep copy reassigned whole: a nested mutation of a JSON column is not
     seen by SQLAlchemy (CLAUDE.md pitfall #12).
@@ -197,6 +203,10 @@ def write_schedule(
     report = security.get(REPORT_SETTINGS_KEY)
     if not isinstance(report, dict):
         report = {}
+    before = read_schedule(organization)
+    if (before.enabled, before.weekday, before.hour) != (enabled, weekday, hour):
+        moment = now or datetime.now(timezone.utc)
+        report["changed_at"] = moment.astimezone(timezone.utc).isoformat()
     report.update({"enabled": enabled, "weekday": weekday, "hour": hour})
     security[REPORT_SETTINGS_KEY] = report
     current[SECURITY_SETTINGS_KEY] = security
@@ -244,6 +254,10 @@ def is_due(schedule: ReportSchedule, now_local: datetime) -> bool:
     if not schedule.enabled:
         return False
     slot = latest_scheduled_time(now_local, schedule.weekday, schedule.hour)
+    # Turning the report back on, or moving its day or hour, never makes a
+    # slot that has already gone by due.
+    if schedule.changed_at is not None and slot <= schedule.changed_at:
+        return False
     if schedule.last_sent_at is None:
         return now_local - slot < FIRST_SEND_GRACE
     return schedule.last_sent_at < slot

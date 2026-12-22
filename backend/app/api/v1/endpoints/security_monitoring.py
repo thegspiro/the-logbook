@@ -15,11 +15,12 @@ import hashlib
 import json
 import secrets
 from datetime import datetime, timezone
-from typing import Any, AsyncIterator
+from typing import Annotated, Any, AsyncIterator
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from loguru import logger
+from pydantic import BeforeValidator
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
@@ -43,7 +44,7 @@ from app.core.constants import AUDIT_EVENT_DATA_EXPORT
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip
 from app.core.utils import safe_error_detail, utc_isoformat
-from app.models.audit import AuditLog
+from app.models.audit import AuditLog, SeverityLevel
 from app.models.user import Organization, User
 from app.schemas.security_alert import (
     SecurityAlertResolveRequest,
@@ -59,6 +60,20 @@ from app.services.security_monitoring import (
 from app.utils.streamed_query import iter_row_batches
 
 router = APIRouter()
+
+
+def _lower_case(value: Any) -> Any:
+    return value.lower() if isinstance(value, str) else value
+
+
+# Lower-cased before it is checked, so a script that sends ``INFO`` keeps
+# working. Anything that is not a severity is refused: an empty list would
+# read as "nothing happened".
+SeverityFilter = Annotated[
+    SeverityLevel | None,
+    BeforeValidator(_lower_case),
+    Query(description="Filter by severity"),
+]
 
 
 def _fingerprint_session_id(session_id: str | None) -> str | None:
@@ -503,7 +518,7 @@ async def get_audit_log_entries(
     request: Request,
     event_type: str | None = Query(None, description="Filter by event type"),
     event_category: str | None = Query(None, description="Filter by category"),
-    severity: str | None = Query(None, description="Filter by severity"),
+    severity: SeverityFilter = None,
     user_id: str | None = Query(None, description="Filter by user ID"),
     skip: int = Query(0, ge=0, description="Number of entries to skip"),
     limit: int = Query(100, ge=1, le=500, description="Max entries to return"),
@@ -539,8 +554,8 @@ async def get_audit_log_entries(
         query = query.where(AuditLog.event_category == event_category)
         count_query = count_query.where(AuditLog.event_category == event_category)
     if severity:
-        query = query.where(AuditLog.severity == severity)  # type: ignore[arg-type]
-        count_query = count_query.where(AuditLog.severity == severity)  # type: ignore[arg-type]
+        query = query.where(AuditLog.severity == severity)
+        count_query = count_query.where(AuditLog.severity == severity)
     if user_id:
         query = query.where(AuditLog.user_id == user_id)
         count_query = count_query.where(AuditLog.user_id == user_id)
@@ -561,7 +576,7 @@ async def get_audit_log_entries(
             "filters": {
                 "event_type": event_type,
                 "event_category": event_category,
-                "severity": severity,
+                "severity": severity.value if severity else None,
                 "user_id": user_id,
             },
             "results_count": len(logs),
@@ -601,7 +616,7 @@ async def export_audit_logs(
     request: Request,
     event_type: str | None = Query(None, description="Filter by event type"),
     event_category: str | None = Query(None, description="Filter by category"),
-    severity: str | None = Query(None, description="Filter by severity"),
+    severity: SeverityFilter = None,
     start_id: int | None = Query(None, description="Start log ID"),
     end_id: int | None = Query(None, description="End log ID"),
     limit: int = Query(1000, ge=1, le=10000, description="Max entries to export"),
@@ -627,7 +642,7 @@ async def export_audit_logs(
     if event_category:
         query = query.where(AuditLog.event_category == event_category)
     if severity:
-        query = query.where(AuditLog.severity == severity)  # type: ignore[arg-type]
+        query = query.where(AuditLog.severity == severity)
     if start_id:
         query = query.where(AuditLog.id >= start_id)
     if end_id:
@@ -648,7 +663,7 @@ async def export_audit_logs(
             "filters": {
                 "event_type": event_type,
                 "event_category": event_category,
-                "severity": severity,
+                "severity": severity.value if severity else None,
                 "start_id": start_id,
                 "end_id": end_id,
             },
@@ -851,7 +866,7 @@ async def download_audit_log_export(
     request: Request,
     event_type: str | None = Query(None, description="Filter by event type"),
     event_category: str | None = Query(None, description="Filter by category"),
-    severity: str | None = Query(None, description="Filter by severity"),
+    severity: SeverityFilter = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("audit.export")),
     _stepup: User = Depends(require_stepup),
@@ -903,7 +918,7 @@ async def _start_export_file(
     claim: str,
     event_type: str | None,
     event_category: str | None,
-    severity: str | None,
+    severity: SeverityLevel | None,
 ) -> StreamingResponse:
     """Record the export and open its stream; the response releases ``claim``."""
     # The file is the sealed chain up to the last position sealed before this
@@ -936,7 +951,7 @@ async def _start_export_file(
     filters = {
         "event_type": event_type,
         "event_category": event_category,
-        "severity": severity,
+        "severity": severity.value if severity else None,
     }
     await log_audit_event(
         db=db,

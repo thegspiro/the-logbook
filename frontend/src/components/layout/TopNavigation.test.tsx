@@ -187,10 +187,12 @@ describe('TopNavigation overflow into More', () => {
     // More holds Documents, Learning Center, [Training], Admin Hours, Shift
     // Scheduling, [Operations], [Governance], [History]. The boundaries are
     // before Training, after it (before Admin Hours, which is not a Training
-    // page), before Operations, before Governance and before History: five.
+    // page), before Operations, before Governance, before History, and after
+    // it (before Testing Home, which a member with no Admin menu gets as a
+    // link of its own): six.
     // Without the one after a group, Admin Hours sat directly under My
     // Training and read as its page.
-    expect(nav.getAllByRole('separator')).toHaveLength(5);
+    expect(nav.getAllByRole('separator')).toHaveLength(6);
     expect(
       within(nav.getByRole('group', { name: 'Training' })).queryByRole('link', { name: 'My Admin Hours' })
     ).toBeNull();

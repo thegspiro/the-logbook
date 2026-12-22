@@ -181,14 +181,14 @@ const CourseLinksPanel: React.FC<CourseLinksPanelProps> = ({ onLinksChanged }) =
 
       {!view && !loadError && <p className="text-theme-text-secondary text-sm">Reading the course names…</p>}
 
-      {view && view.items.length === 0 && (
+      {view && view.items.length === 0 && (view.total === 0 || page === 1) && (
         <EmptyState
           title={search ? 'No names match that search' : 'Every training record names a library course'}
           description={search ? 'Try another part of the name.' : 'There is nothing to link.'}
         />
       )}
 
-      {view && view.items.length > 0 && (
+      {view && (view.items.length > 0 || (view.total > 0 && page > 1)) && (
         <>
           <p className="text-theme-text-secondary text-sm">
             {plural(view.total, 'name', 'names')} {search ? 'match' : 'to link'}, most records first.
@@ -250,7 +250,7 @@ const CourseLinksPanel: React.FC<CourseLinksPanelProps> = ({ onLinksChanged }) =
               );
             })}
           </ul>
-          {view.total > PAGE_SIZE && (
+          {(view.total > PAGE_SIZE || page > 1) && (
             <Pagination currentPage={page} totalItems={view.total} pageSize={PAGE_SIZE} onPageChange={setPage} />
           )}
         </>
@@ -355,7 +355,7 @@ const RecentLinks: React.FC<{ version: number; onUndone: () => void }> = ({ vers
           </li>
         ))}
       </ul>
-      {history.total > HISTORY_SIZE && (
+      {(history.total > HISTORY_SIZE || page > 1) && (
         <Pagination currentPage={page} totalItems={history.total} pageSize={HISTORY_SIZE} onPageChange={setPage} />
       )}
     </section>

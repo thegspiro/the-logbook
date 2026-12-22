@@ -467,7 +467,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
         <div className="flex justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
         </div>
-      ) : orders.length === 0 ? (
+      ) : orders.length === 0 && (total === 0 || page === 1) ? (
         <EmptyState
           icon={ShoppingBag}
           title="No orders"

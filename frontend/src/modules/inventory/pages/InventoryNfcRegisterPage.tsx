@@ -478,7 +478,7 @@ export const InventoryNfcRegisterPage: React.FC = () => {
             </div>
           )}
 
-          {total > PAGE_SIZE && (
+          {(total > PAGE_SIZE || page > 1) && (
             <Pagination currentPage={page} totalItems={total} pageSize={PAGE_SIZE} onPageChange={setPage} />
           )}
           <p className="text-theme-text-secondary text-xs">

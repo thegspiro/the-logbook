@@ -81,7 +81,7 @@ export const MySkillTestsList: React.FC<MySkillTestsListProps> = ({ userId }) =>
     return <p className="text-sm text-red-600 dark:text-red-400">{error}</p>;
   }
 
-  if (tests.length === 0) {
+  if (tests.length === 0 && (total === 0 || page === 1)) {
     // The API omits tests whose results the department does not disclose, so
     // an empty list does not always mean "none taken" — say so without
     // implying a result is being kept from them, which may not be the case.
@@ -156,7 +156,7 @@ export const MySkillTestsList: React.FC<MySkillTestsListProps> = ({ userId }) =>
           </button>
         );
       })}
-      {total > DEFAULT_PAGE_SIZE && (
+      {(total > DEFAULT_PAGE_SIZE || page > 1) && (
         <Pagination currentPage={page} totalItems={total} pageSize={DEFAULT_PAGE_SIZE} onPageChange={setPage} />
       )}
     </div>

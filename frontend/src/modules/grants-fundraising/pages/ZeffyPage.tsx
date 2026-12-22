@@ -519,7 +519,7 @@ const ZeffyPage: React.FC = () => {
             </table>
           </div>
         )}
-        {totalPayments > PAGE_SIZE && (
+        {(totalPayments > PAGE_SIZE || page > 1) && (
           <Pagination currentPage={page} totalItems={totalPayments} pageSize={PAGE_SIZE} onPageChange={setPage} />
         )}
       </section>

@@ -21,6 +21,7 @@ import {
   BarChart3,
   Bell,
   ClipboardList,
+  LifeBuoy,
   Plug,
   Loader2,
   X,
@@ -61,6 +62,7 @@ import { MfaPolicyCard } from '../components/settings/MfaPolicyCard';
 import { WeeklySecurityReportCard } from '../components/settings/WeeklySecurityReportCard';
 import LabelPrintersSection from '../components/settings/LabelPrintersSection';
 import DepartmentEmailSection from '../components/settings/DepartmentEmailSection';
+import ITContactsSection from '../components/settings/ITContactsSection';
 import FormsEmbedSection from '../components/settings/FormsEmbedSection';
 import { SettingsLayout, type SettingsSection } from '../components/settings/SettingsLayout';
 import SettingsPanelHead from '../components/settings/SettingsPanelHead';
@@ -76,7 +78,15 @@ import { useAuthStore } from '../stores/authStore';
 // key here — and a stale key makes the render switch non-exhaustive, which is
 // how a removed section becomes a blank panel instead of a compile error.
 type SectionKey =
-  'general' | 'modules' | 'email' | 'departmentEmail' | 'storage' | 'labelPrinters' | 'authentication' | 'forms';
+  | 'general'
+  | 'modules'
+  | 'email'
+  | 'departmentEmail'
+  | 'storage'
+  | 'labelPrinters'
+  | 'authentication'
+  | 'itContacts'
+  | 'forms';
 
 /**
  * Sub-pages across every section. One flat union rather than one per section:
@@ -141,6 +151,12 @@ const SECTIONS: SettingsSection<SectionKey, SubPageKey>[] = [
       { key: 'mfa', label: 'MFA Policy', hint: 'Who must enroll' },
       { key: 'securityReport', label: 'Security Report', hint: 'Weekly email to IT' },
     ],
+  },
+  {
+    key: 'itContacts',
+    label: 'IT & Backup Contacts',
+    icon: LifeBuoy,
+    description: 'Who is told about password resets',
   },
   {
     key: 'forms',
@@ -1431,6 +1447,12 @@ export const SettingsPage: React.FC = () => {
       // ════════════════════════════════════════════
       case 'departmentEmail':
         return <DepartmentEmailSection />;
+
+      // ════════════════════════════════════════════
+      // IT & BACKUP CONTACTS
+      // ════════════════════════════════════════════
+      case 'itContacts':
+        return <ITContactsSection />;
 
       // ════════════════════════════════════════════
       // FORMS

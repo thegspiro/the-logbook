@@ -114,17 +114,13 @@ ended**, its **Return to the first step** link, and the dismiss X.]**
 > with nothing happening — you'll see a banner that says so. The answers on screen
 > are a draft kept on that device. Return to the first step to start a new
 > session. If the System Owner account already exists, you'll be asked to sign
-> in with it. The new session keeps your department, stations and apparatus,
-> but not yet your module choices, email, file storage, sign-in method or IT
-> contacts — so after a lapse, press Continue on those steps again before you
-> finish. Better still, gather your credentials before you start."
+> in with it. The new session keeps every step you had already saved.
+> Better still, gather your credentials before you start."
 
-**[PRODUCTION NOTE — 2026-12-08. The old line said "steps you'd finished are
-saved". App review pass 8 (#4984, 2026-12-05) found that after a lapse only
-the organization, stations and apparatus reach the new session (ONB2-11, an
-open owner decision); the rest is silently dropped at completion. Re-record
-this beat, about 15 seconds longer. No new footage needed. Revisit if the owner
-decides ONB2-11.]**
+**[PRODUCTION NOTE — 2026-12-22. Every saved step now reaches the new session
+(ONB2-11, built), so the warning written here on 2026-12-08 about pressing
+Continue again is gone. If this beat was re-recorded with that warning, record
+it once more without it. No new footage needed.]**
 
 > "And if you see 'Onboarding has already been completed' — that's a different
 > message entirely. It means a department already exists on this install. Sign

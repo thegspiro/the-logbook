@@ -852,15 +852,17 @@ const DocumentsPage: React.FC = () => {
                 <p className="text-theme-text-secondary">{currentFolder ? 'No subfolders.' : 'No folders yet.'}</p>
               </div>
             )}
-            {!foldersLoading && !foldersError && folderTotal > FOLDER_PAGE_SIZE && (
-              <Pagination
-                currentPage={Math.floor(folderSkip / FOLDER_PAGE_SIZE) + 1}
-                totalItems={folderTotal}
-                pageSize={FOLDER_PAGE_SIZE}
-                onPageChange={(page) => setFolderSkip((page - 1) * FOLDER_PAGE_SIZE)}
-                className="mt-4"
-              />
-            )}
+            {!foldersLoading &&
+              !foldersError &&
+              (folderTotal > FOLDER_PAGE_SIZE || Math.floor(folderSkip / FOLDER_PAGE_SIZE) + 1 > 1) && (
+                <Pagination
+                  currentPage={Math.floor(folderSkip / FOLDER_PAGE_SIZE) + 1}
+                  totalItems={folderTotal}
+                  pageSize={FOLDER_PAGE_SIZE}
+                  onPageChange={(page) => setFolderSkip((page - 1) * FOLDER_PAGE_SIZE)}
+                  className="mt-4"
+                />
+              )}
           </div>
         )}
 

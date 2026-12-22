@@ -307,6 +307,8 @@ export interface AuditLogListResponse {
   total: number;
   skip: number;
   limit: number;
+  /** The newest entry this list covers; sent back as `up_to_id` for its other pages. */
+  anchor_id: number;
 }
 
 export interface AuditLogStats {
@@ -323,6 +325,7 @@ export interface AuditLogFilters {
   search?: string | undefined;
   start_date?: string | undefined;
   end_date?: string | undefined;
+  up_to_id?: number | undefined;
   skip?: number | undefined;
   limit?: number | undefined;
 }

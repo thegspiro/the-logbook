@@ -640,7 +640,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
             Try again
           </button>
         </div>
-      ) : !data || data.items.length === 0 ? (
+      ) : !data || (data.items.length === 0 && (data.total === 0 || page === 1)) ? (
         <div className="text-theme-text-muted py-12 text-center">
           <AlertTriangle className="mx-auto mb-2 h-8 w-8 opacity-50" />
           <p className="text-sm">No failed items found for this period.</p>
@@ -700,7 +700,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
             })}
           </div>
 
-          {data.total > PAGE_SIZE && (
+          {(data.total > PAGE_SIZE || page > 1) && (
             <Pagination currentPage={page} totalItems={data.total} pageSize={PAGE_SIZE} onPageChange={setPage} />
           )}
         </>

@@ -2361,7 +2361,7 @@ class TestVerifyCSRFTokenDependency:
         request.scope = {
             "type": "http",
             "method": "POST",
-            "path": "/api/v1/onboarding/organization",
+            "path": "/api/v1/onboarding/session/organization",
         }
         request.headers = {}
         request.cookies = {}

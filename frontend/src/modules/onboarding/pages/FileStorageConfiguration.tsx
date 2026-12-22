@@ -172,6 +172,28 @@ const FileStorageConfiguration: React.FC = () => {
   const platform = storedPlatform || 'local';
   const spec = PLATFORM_FIELDS[platform];
 
+  // The secrets never come back from the server, so a saved configuration
+  // opens as an empty form; saving that again, or "add these later", would
+  // overwrite it (ONB2-10). 'checking' holds the form until that is known.
+  const [stored, setStored] = useState<'checking' | 'none' | 'saved' | 'unknown'>('checking');
+  const [replacing, setReplacing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setStored('checking');
+    setReplacing(false);
+    void (async () => {
+      const { data, error: loadError } = await apiClient.getSessionData();
+      if (cancelled) return;
+      const saved = data?.data.file_storage;
+      if (loadError || !data) setStored('unknown');
+      else setStored(saved?.platform === platform && saved.has_credentials ? 'saved' : 'none');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [platform]);
+
   useEffect(() => {
     if (!departmentName) {
       void navigate('/onboarding/start');
@@ -250,7 +272,17 @@ const FileStorageConfiguration: React.FC = () => {
     void navigate(nextStepPath('file_storage'));
   };
 
+  // Moves on without writing, so what is stored stays as it is.
+  const handleKeep = () => {
+    clearError();
+    void navigate(nextStepPath('file_storage'));
+  };
+
   if (!spec) return null;
+
+  const hasSecrets = spec.fields.some((field) => field.secret);
+  const showForm = stored === 'none' || stored === 'unknown' || replacing;
+  const savedNoun = hasSecrets ? 'credentials' : 'settings';
 
   return (
     <div className="from-theme-bg-from via-theme-bg-via to-theme-bg-to safe-top flex min-h-screen flex-col bg-linear-to-br">
@@ -287,75 +319,124 @@ const FileStorageConfiguration: React.FC = () => {
             </div>
           )}
 
-          <div className="card p-6">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {spec.fields.map((field) => (
-                <div key={field.key} className={field.fullWidth ? 'sm:col-span-2' : ''}>
-                  <label className={labelClass} htmlFor={field.key}>
-                    {field.label}
-                    {field.required && <span className="text-red-500"> *</span>}
-                  </label>
-                  {field.multiline ? (
-                    <textarea
-                      id={field.key}
-                      {...(field.help ? { 'aria-describedby': `${field.key}-help` } : {})}
-                      rows={5}
-                      spellCheck={false}
-                      autoComplete="off"
-                      className={`${inputClass} font-mono text-xs`}
-                      value={config[field.key] || ''}
-                      onChange={(e) => setConfig((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                      {...(field.placeholder ? { placeholder: field.placeholder } : {})}
-                    />
-                  ) : (
-                    <input
-                      id={field.key}
-                      {...(field.help ? { 'aria-describedby': `${field.key}-help` } : {})}
-                      type={field.secret ? 'password' : 'text'}
-                      autoComplete={field.secret ? 'new-password' : 'off'}
-                      className={inputClass}
-                      value={config[field.key] || ''}
-                      onChange={(e) => setConfig((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                      {...(field.placeholder ? { placeholder: field.placeholder } : {})}
-                    />
-                  )}
-                  {field.help && (
-                    <p id={`${field.key}-help`} className="text-theme-text-muted mt-1 text-[11px]">
-                      {field.help}
-                    </p>
-                  )}
-                </div>
-              ))}
+          {stored === 'checking' && (
+            <p role="status" className="text-theme-text-secondary text-center text-sm">
+              Checking what is already saved…
+            </p>
+          )}
+
+          {stored === 'unknown' && (
+            <div role="alert" className="alert-warning mb-4 text-sm">
+              We could not check whether {spec.title} {savedNoun} are already saved. Continuing from here replaces any
+              that are.
             </div>
+          )}
 
-            {/* Only where there is a secret to encrypt — Local Storage has none. */}
-            {spec.fields.some((field) => field.secret) && (
-              <div className="border-theme-surface-border mt-5 flex items-start gap-2 border-t pt-4">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
-                <p className="text-theme-text-muted text-xs">
-                  Secrets are encrypted with AES-256 before they are stored, and are never sent back to the browser once
-                  saved.
+          {stored === 'saved' && !replacing && (
+            <>
+              <section aria-labelledby="storage-saved-heading" className="card p-6">
+                <h3
+                  id="storage-saved-heading"
+                  className="text-theme-text-primary flex items-center gap-2 text-lg font-semibold"
+                >
+                  <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-500" aria-hidden="true" />
+                  {hasSecrets ? 'Credentials already saved' : 'Settings already saved'}
+                </h3>
+                <p className="text-theme-text-secondary mt-2 text-sm">
+                  {hasSecrets
+                    ? `Your ${spec.title} credentials were saved earlier. They are never sent back to the browser, so they cannot be shown here.`
+                    : `Your ${spec.title} settings were saved earlier.`}{' '}
+                  Keep them, or replace them by entering them all again.
                 </p>
+              </section>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <button type="button" onClick={handleKeep} className="btn-primary flex-1">
+                  Keep saved {savedNoun}
+                </button>
+                <button type="button" onClick={() => setReplacing(true)} className="btn-secondary flex-1">
+                  Replace them
+                </button>
               </div>
-            )}
-          </div>
+            </>
+          )}
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <button
-              onClick={() => void handleContinue()}
-              disabled={isLoading}
-              className="btn-primary flex-1 disabled:opacity-50"
-            >
-              {isLoading ? 'Saving...' : 'Save & Continue'}
-            </button>
-            <button
-              onClick={() => void handleSkip()}
-              disabled={isLoading}
-              className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover mobile-touch-target flex-1 rounded-lg border px-4 py-3 transition-colors disabled:opacity-50"
-            >
-              {platform === 'local' ? 'Use the default folder' : 'I’ll add these later'}
-            </button>
-          </div>
+          {showForm && (
+            <>
+              <div className="card p-6">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {spec.fields.map((field) => (
+                    <div key={field.key} className={field.fullWidth ? 'sm:col-span-2' : ''}>
+                      <label className={labelClass} htmlFor={field.key}>
+                        {field.label}
+                        {field.required && <span className="text-red-500"> *</span>}
+                      </label>
+                      {field.multiline ? (
+                        <textarea
+                          id={field.key}
+                          {...(field.help ? { 'aria-describedby': `${field.key}-help` } : {})}
+                          rows={5}
+                          spellCheck={false}
+                          autoComplete="off"
+                          className={`${inputClass} font-mono text-xs`}
+                          value={config[field.key] || ''}
+                          onChange={(e) => setConfig((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                          {...(field.placeholder ? { placeholder: field.placeholder } : {})}
+                        />
+                      ) : (
+                        <input
+                          id={field.key}
+                          {...(field.help ? { 'aria-describedby': `${field.key}-help` } : {})}
+                          type={field.secret ? 'password' : 'text'}
+                          autoComplete={field.secret ? 'new-password' : 'off'}
+                          className={inputClass}
+                          value={config[field.key] || ''}
+                          onChange={(e) => setConfig((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                          {...(field.placeholder ? { placeholder: field.placeholder } : {})}
+                        />
+                      )}
+                      {field.help && (
+                        <p id={`${field.key}-help`} className="text-theme-text-muted mt-1 text-[11px]">
+                          {field.help}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Only where there is a secret to encrypt — Local Storage has none. */}
+                {hasSecrets && (
+                  <div className="border-theme-surface-border mt-5 flex items-start gap-2 border-t pt-4">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                    <p className="text-theme-text-muted text-xs">
+                      Secrets are encrypted with AES-256 before they are stored, and are never sent back to the browser
+                      once saved.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <button
+                  onClick={() => void handleContinue()}
+                  disabled={isLoading}
+                  className="btn-primary flex-1 disabled:opacity-50"
+                >
+                  {isLoading ? 'Saving...' : 'Save & Continue'}
+                </button>
+                <button
+                  onClick={() => (replacing ? handleKeep() : void handleSkip())}
+                  disabled={isLoading}
+                  className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover mobile-touch-target flex-1 rounded-lg border px-4 py-3 transition-colors disabled:opacity-50"
+                >
+                  {replacing
+                    ? `Keep saved ${savedNoun}`
+                    : platform === 'local'
+                      ? 'Use the default folder'
+                      : 'I’ll add these later'}
+                </button>
+              </div>
+            </>
+          )}
 
           <div className="mt-6 flex items-center justify-between">
             <BackButton to={stepPath('file_storage')} />

@@ -26,6 +26,8 @@ from app.schemas.organization import (
     EquipmentCheckAlertSettings,
     FileStorageSettings,
     FormsSettings,
+    ITTeamMember,
+    ITTeamSettings,
     MembershipIdSettings,
     ModuleSettings,
     OrganizationSettings,
@@ -138,6 +140,31 @@ def _membership_id_settings_from(stored: Any) -> MembershipIdSettings:
         return MembershipIdSettings()
     return MembershipIdSettings(
         **{k: v for k, v in stored.items() if k in MembershipIdSettings.model_fields}
+    )
+
+
+def _it_team_settings_from(stored: Any) -> ITTeamSettings:
+    """Stored ``it_team`` JSON as settings, dropping entries it cannot read.
+
+    One malformed contact must not make the whole settings read raise.
+    """
+    if not isinstance(stored, dict):
+        return ITTeamSettings()
+    members = stored.get("members")
+    backup_access = stored.get("backup_access")
+    return ITTeamSettings(
+        members=[
+            ITTeamMember(
+                **{
+                    field: member[field]
+                    for field in ITTeamMember.model_fields
+                    if isinstance(member.get(field), str)
+                }
+            )
+            for member in (members if isinstance(members, list) else [])
+            if isinstance(member, dict)
+        ],
+        backup_access=backup_access if isinstance(backup_access, dict) else {},
     )
 
 
@@ -492,6 +519,9 @@ class OrganizationService:
         }
         extra_settings = {k: v for k, v in settings_dict.items() if k not in known_keys}
 
+        # it_team is left at its empty default on purpose: it names people with
+        # their email and phone, and this answer is cached by the browser and
+        # read by every member. get_it_team_settings returns it.
         return OrganizationSettings(
             contact_info_visibility=contact_settings,
             email_service=email_settings,
@@ -507,6 +537,13 @@ class OrganizationService:
             suspension=suspension_settings,
             **extra_settings,
         )
+
+    async def get_it_team_settings(self, organization_id: UUID | str) -> ITTeamSettings:
+        """The department's IT & Backup Contacts, as last saved"""
+        org = await self.get_organization(organization_id)
+        if not org:
+            raise ValueError("Organization not found")
+        return _it_team_settings_from((org.settings or {}).get("it_team"))
 
     async def update_organization_settings(
         self,
