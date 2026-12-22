@@ -19849,3 +19849,171 @@ and the capture asserts word for word, the corrected note, "Booked is
 screenings already scheduled, or held and not yet billed; due is every current
 member's next screening and renewal, …". Narration scored 1.00 on all eight
 lines; the short runs 54 seconds with the end card.]**
+
+---
+
+## SHORT 8JO: Checking Your Own Dues
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "My Dues — for every member",
+Finance)
+**Audience:** Every member
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, an ordinary member's **My Purchase Requests**. Tap
+**More**; the menu opens and **Finance** shows **My Dues** above the member's
+own request lists.]**
+
+> "Want to see what you owe the department? Open the menu, then Finance. Every
+> member has My Dues, with no finance access needed."
+
+**[0:08 — SCREEN: **My Dues**: "Total still owed: $160.00" over three cards,
+newest due date first.]**
+
+> "It lists each schedule you are charged for, and the total you still owe."
+
+**[0:13 — SCREEN: **Quarterly Dues**, **Overdue**: Due five days ago, Amount
+$45.00, Paid $0.00, Still owed $45.00, and the warning "A late fee of $5.00 is
+added if the balance is still unpaid after …" (the due date plus the
+schedule's fourteen-day grace period).]**
+
+> "Each card has the due date, the amount, what you have paid and what is
+> still owed. This one is overdue. A five dollar late fee is added if it is
+> still unpaid after the date shown."
+
+**[0:24 — SCREEN: This year's **Annual Dues**, **Partly paid**: Amount
+$165.00, Paid $50.00, Still owed $115.00, "Includes a late fee of $15.00.",
+and under **Payments** "$50.00 · Cash" with when it was received.]**
+
+> "Here a fifteen dollar late fee was already added, and the amount includes
+> it. It is partly paid, and your payment is listed underneath."
+
+**[0:32 — SCREEN: Last year's **Annual Dues**, **Paid**: Amount $140.00,
+Still owed $0.00, and two payments of $70.00 by check.]**
+
+> "Last year's record says Paid, and both payments are listed."
+
+**[0:36 — SCREEN: Back to the top: "What you owe the department, what you have
+paid, and when each is due. Payments are recorded by the Treasurer, so one you
+have just made may take a little while to appear."]**
+
+> "The Treasurer records payments, so one you have just made may take a little
+> while to appear."
+
+**Production:** new footage. Needs only a session: the member holds
+`finance.request`, which every member has, and no `finance.view` or
+`finance.manage`, so the menu offers **My Dues** and the member's own request
+lists but not the Treasurer's **Dues** screen. The page reads `GET
+/finance/my-dues` (`list_my_dues` in `backend/app/services/my_dues.py`) and
+writes nothing.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jo-my-dues`). As planned. The
+stand-in server applies `list_my_dues`: newest due date first; the status by
+`effective_dues_status` (unpaid Pending past its due date reads **Overdue**,
+Partial stays **Partly paid**); the balance only while owing; a coming fee
+only while owing, with no fee charged yet, on a schedule whose terms apply,
+at `late_fee_deadline` (due date plus grace period); a charged fee added to
+the amount and named in `late_fee_applied`, as the daily `dues_late_fees`
+task stores it. Asserted: the menu has no **Dues** entry; the total, each
+card's badge, Due, Amount, Paid and Still owed, the late-fee sentences word
+for word, each payment line; no write of any kind and no GET left unmocked.
+"Billed" was heard as "built", so the second line says "charged for"; "Last
+year's dues" was heard as "news", so the fifth says "record". Every name and
+amount is invented. Narration scored 1.00, 1.00, 0.99, 0.98, 1.00 and
+1.00.]**
+
+---
+
+## SHORT 8JP: The Deadline for Claiming Expenses
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "The Deadline for Claiming
+Expenses", Finance)
+**Audience:** Settings administrators, Treasurers and finance approvers,
+members who claim expenses
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance > Settings > Approval Chains**; the card
+**Deadline for claiming expenses** reads "Off: expenses are accepted however
+old they are."]**
+
+> "How long can members wait to claim an expense? A settings administrator
+> decides, in Finance, Settings, Approval Chains."
+
+**[0:08 — SCREEN: Under **When an expense is late**, tap **Warn**; the hint
+reads "Warn: a report with a late expense goes through, and an approver must
+confirm the late lines before approving it." **Days allowed** stays 60.]**
+
+> "Pick the Warn option. 60 days is the most allowed, the time the IRS treats
+> as reasonable."
+
+**[0:14 — SCREEN: **Save**; the toast "Expense deadline saved"; the card
+reads "Warn: expenses must be claimed within 60 days."]**
+
+> "Then save it. Choosing Block instead would stop a report with a late line
+> from being submitted."
+
+**[0:22 — SCREEN: The member's draft "Pump operator course": Course
+registration $150.00, and a pump operator manual, $46.50, bought three months
+ago. **Submit for Approval**; the toast; the manual's line now carries
+**Submitted late**.]**
+
+> "A member submits a report with a line from three months ago. It goes
+> through, marked Submitted late."
+
+**[0:31 — SCREEN: The Treasurer's **Approvals**: the report's row carries
+**1 late line**. **Approve**, then **Approve** in "Approve request"; a second
+dialog, "Approve late expenses?", opens.]**
+
+> "The Treasurer sees one late line on Approvals. Approving it asks a second
+> question."
+
+**[0:38 — SCREEN: **I've reviewed it, approve**; the toast "Approved", and
+"Nothing is waiting on you."]**
+
+> "Tap I've reviewed it, approve, and that confirmation is recorded with the
+> approval."
+
+**Production:** new footage, on a phone, as three people. The card is
+`SubstantiationSettingsCard.tsx` on `ApprovalChainsSettingsPage.tsx`
+(`/finance/settings/approval-chains`, which needs
+`finance.configure_approvals` to open); its form shows only to
+`settings.manage` or `organization.update_settings` and writes `PATCH
+/organization/settings` with `{finance: {substantiation_mode,
+substantiation_days}}` (`FinanceSettingsUpdate`: off, warn or block; 1 to 60
+days), then re-reads `GET /finance/settings`. `submit_expense_report` grades
+each line once, against the department's calendar day: a line incurred more
+than the allowed days before is late; **Block** refuses the submission naming
+up to three late lines, **Warn** stores `substantiated_late` on the line. The
+detail page shows **Submitted late** on the line and "1 line was submitted
+after the department's deadline for claiming expenses."; **Approvals** shows
+**1 late line**. `ApprovalDecisionDialog` then asks `lateLinesConfirmation`'s
+"Approve late expenses?" (**I've reviewed it, approve** / **Go back**) and
+sends `acknowledgeLateSubstantiation: true`; `approve_step` refuses the
+approval without it and records the first confirmation on the report. Not
+filmed: the line form's warning while entering an old date, **Block**'s
+refusal, the emailed-link checkbox, the hold under **Waiting for a decision on
+their own page**, and **Finance > Reports > Outside the accountable plan**.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jp-expense-deadline`). All three
+scenes fit. The settings administrator also holds `finance.view` and
+`finance.configure_approvals`, since the page itself needs the latter; the
+member holds `finance.request` alone; the Treasurer `finance.view` and
+`finance.approve`, named by the chain's one step. The switches of person are
+off camera, after each shot's hold. The line's description carries the date it
+was bought ("Pump operator manual, bought Sep 23" when filmed on Dec 22),
+because the line table shows no date; the narration names none. The approver's
+confirmation is shown in the dialog at the end of the fifth shot and tapped in
+the sixth. "Warn" alone was heard as "war", so the line says "the Warn
+option", and Block is narrated rather than shown. Asserted: exactly three
+writes, in order — the settings `PATCH` with
+`{"finance":{"substantiation_mode":"warn","substantiation_days":60}}` by the
+administrator, the submit `POST` with no body by the member, and the approve
+`POST` with `{"acknowledgeLateSubstantiation":true}` by the Treasurer (none
+before **I've reviewed it, approve**); the card's text before and after; the
+toasts; **Submitted late** on the old line only; the dialog's whole message;
+no GET left unmocked. Every name and amount is invented. The handbook's
+"Setting it up" said only that a settings administrator opens the page; it
+now adds that the page itself needs "Manage approval chains and routing
+configuration" as well. Narration scored 1.00, 0.94, 1.00, 1.00, 1.00 and
+0.92.]**

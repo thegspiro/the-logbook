@@ -265,9 +265,11 @@ step tied with a pending one is sent a link that is refused.
 <!-- video: 8ht-two-approvers-vertical.mp4 -->
 <!-- /video -->
 
-Three cards at the top of **Approval Chains** are written through the
-organization settings, so only `settings.manage` can change them — the finance
-officers they bind cannot lift them:
+Five cards on **Approval Chains** are written through the organization
+settings, so only `settings.manage` can change them — the finance officers they
+bind cannot lift them. Three are below; **Mileage rate** and **Cash advance
+deadline** are described with the expense reports and cash advances they
+govern:
 
 | Card                               | What it does                                                                                                                                                    | Default |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |

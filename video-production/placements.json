@@ -4350,6 +4350,26 @@
       "heading": "### 1. Set up requirements"
     }
   ],
+  "8jo-my-dues": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### My Dues — for every member"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
+  "8jp-expense-deadline": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### The Deadline for Claiming Expenses"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Rules set by a settings administrator"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

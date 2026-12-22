@@ -1543,7 +1543,7 @@ An accountable plan also expects expenses to be claimed promptly. The IRS treats
 | **Warn**  | The report is submitted. The line is marked **Submitted late**, and every approver has to confirm they have reviewed the late lines before approving the report |
 | **Block** | The report cannot be submitted. The message names the late lines.                                                                                               |
 
-**Setting it up.** A settings administrator ("Full settings and admin management") opens **Finance > Settings > Approval Chains** and uses **Deadline for claiming expenses**: choose Off, Warn or Block, and the number of days (1 to 60 — a department can be stricter than the IRS, not looser). Finance officers see the setting but cannot change it, because it applies to them.
+**Setting it up.** A settings administrator ("Full settings and admin management") opens **Finance > Settings > Approval Chains** (the page itself needs "Manage approval chains and routing configuration" too) and uses **Deadline for claiming expenses**: choose Off, Warn or Block, and the number of days (1 to 60 — a department can be stricter than the IRS, not looser). Finance officers see the setting but cannot change it, because it applies to them.
 
 **Filling in the form.** When the deadline is on, the expense form warns you as soon as you enter a date older than it, before you save. The warning is advice: what counts is the day you submit the report.
 

@@ -412,6 +412,8 @@ services.
 | 8jl | Budget vs Actual for a Board Meeting                                                   | Standalone    |
 | 8jm | Paying Yourself Back for a Purchase                                                    | Standalone    |
 | 8jn | Forecasting Screening Costs                                                            | Standalone    |
+| 8jo | Checking Your Own Dues                                                                 | Standalone    |
+| 8jp | The Deadline for Claiming Expenses                                                     | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
