@@ -315,7 +315,8 @@ export interface StoreProductVariantInput {
   label: string;
   sku?: string | undefined;
   priceDelta: number;
-  stockQuantity?: number | undefined;
+  /** Units on hand; null for not counted, left out to leave the count alone. */
+  stockQuantity?: number | null | undefined;
   isActive: boolean;
   sortOrder: number;
 }

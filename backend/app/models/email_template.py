@@ -411,6 +411,9 @@ class ScheduledEmailStatus(str, enum.Enum):
     """Status of a scheduled email"""
 
     PENDING = "pending"
+    # Handed to the mail server. Committed before the send, so an interrupted
+    # one is never sent twice (MSG2-24).
+    SENDING = "sending"
     SENT = "sent"
     FAILED = "failed"
     CANCELLED = "cancelled"

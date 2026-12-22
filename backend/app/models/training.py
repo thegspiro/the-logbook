@@ -568,7 +568,16 @@ class TrainingRecord(Base):
     )
     escalation_sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
-    )  # CC to training/compliance officers
+    )  # Set once the expired-certification escalation needs nothing more
+
+    # The in-app half of that escalation is stamped on its own, so an email
+    # that will not go out does not repeat the alert every day (NOTIF2-12).
+    escalation_in_app_sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    escalation_email_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
     # Timestamps
     created_at: Mapped[Optional[datetime]] = mapped_column(
@@ -6534,7 +6543,9 @@ class ShiftEquipmentCheck(Base):
     client_submission_id: Mapped[Optional[str]] = mapped_column(
         String(100), nullable=True
     )
-    # The checklist's content_revision the answers were given to (EC2-22).
+    # The checklist's content_revision the answers were given to (EC2-22). A
+    # check saved part-way is reopened on this version, whatever has been
+    # edited since (EC2-24).
     template_revision: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     created_at: Mapped[Optional[datetime]] = mapped_column(
@@ -6610,11 +6621,11 @@ class ShiftEquipmentCheckItem(Base):
         ForeignKey("shift_equipment_checks.id", ondelete="CASCADE"),
         nullable=False,
     )
-    template_item_id: Mapped[Optional[str]] = mapped_column(
-        String(36),
-        ForeignKey("check_template_items.id", ondelete="SET NULL"),
-        nullable=True,
-    )
+    # Deliberately unconstrained: it names the question that was answered, and a
+    # check filed against an earlier version of its checklist can answer one an
+    # officer has since deleted. The id is what matches a later save, or a
+    # photo upload, to this row.
+    template_item_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     # Full nested storage paths may exceed the per-compartment name limit.
     compartment_name: Mapped[str] = mapped_column(Text, nullable=False)
     item_name: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -6701,10 +6712,9 @@ class ShiftEquipmentCheckSeal(Base):
         ForeignKey("shift_equipment_checks.id", ondelete="CASCADE"),
         nullable=False,
     )
+    # Unconstrained for the reason ShiftEquipmentCheckItem.template_item_id is.
     template_compartment_id: Mapped[Optional[str]] = mapped_column(
-        String(36),
-        ForeignKey("check_template_compartments.id", ondelete="SET NULL"),
-        nullable=True,
+        String(36), nullable=True
     )
     # Full nested storage paths may exceed the per-compartment name limit.
     compartment_name: Mapped[str] = mapped_column(Text, nullable=False)

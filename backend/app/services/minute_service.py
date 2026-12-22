@@ -57,6 +57,7 @@ from app.schemas.minute import (
 from app.services import file_storage_service as file_storage
 from app.services.file_storage_service import StorageArea
 from app.services.minutes_election_filing import file_waiting_elections
+from app.services.quorum_service import QuorumService
 from app.services.separation_of_duties import assert_different_person
 from app.services.template_service import TemplateService
 from app.utils.agenda_items import (
@@ -1476,6 +1477,50 @@ class MinuteService:
         await self.db.commit()
         return await self.get_minutes(minutes_id, organization_id)
 
+    async def override_quorum(
+        self,
+        minutes_id: str,
+        organization_id: UUID | str,
+        actor: User,
+        *,
+        quorum_met: Optional[bool],
+        reason: Optional[str],
+    ) -> Optional[MeetingMinutes]:
+        """Record a quorum result by hand, or clear one (``quorum_met`` None).
+
+        The officer and the reason stay with the result, and approval keeps it
+        (owner decision MM6-20). Clearing returns to the calculated result.
+        """
+        from app.services.minutes_record_service import MinutesRecordService
+
+        minutes = await MinutesRecordService(self.db).lock_minutes(
+            minutes_id, organization_id
+        )
+        if minutes is None:
+            return None
+        if minutes.status == MinutesStatus.APPROVED.value:
+            raise ValueError(
+                "Approved minutes are locked. Reopen them to correct the "
+                "quorum result."
+            )
+        if quorum_met is None:
+            minutes.quorum_override_reason = None
+            minutes.quorum_override_by = None
+            minutes.quorum_override_by_name = None
+            minutes.quorum_override_at = None
+        else:
+            minutes.quorum_met = quorum_met
+            minutes.quorum_override_reason = reason
+            minutes.quorum_override_by = str(actor.id)
+            minutes.quorum_override_by_name = actor.display_name[:200]
+            # Whole seconds, for the reason approval's own stamp is.
+            minutes.quorum_override_at = datetime.now(timezone.utc).replace(
+                microsecond=0
+            )
+        await QuorumService(self.db).settle(minutes, organization_id)
+        await self.db.commit()
+        return await self.get_minutes(minutes_id, organization_id, refresh=True)
+
     async def approve_minutes(
         self,
         minutes_id: str,
@@ -1532,6 +1577,10 @@ class MinuteService:
         as_amended = adoption.as_amended
         if as_amended is None:
             as_amended = await records.has_accepted_suggestions(minutes.id)
+
+        # Settled now, under the row's lock: the stored result was only as fresh
+        # as the last time somebody opened the quorum (owner decision MM6-20).
+        await QuorumService(self.db).settle(minutes, organization_id, approving=True)
 
         # Whole seconds: MySQL rounds a fractional second when it stores one,
         # MariaDB truncates, and the snapshot truncates. A value with a
@@ -1590,10 +1639,8 @@ class MinuteService:
         the same moment, and the separation-of-duties check above has already
         run. A meeting already approved keeps its original stamp.
 
-        Reopening the minutes for correction leaves the meeting approved on
-        purpose: the correction is to the record of the meeting, and lifting
-        the delete guard while it is under way would let the attendance the
-        approval settled be deleted with it.
+        Reopening the minutes reopens this meeting too (``_reopen_linked_meeting``)
+        so its attendance can be corrected; approving them again stamps it anew.
         """
         if not minutes.meeting_id:
             return
@@ -1610,6 +1657,28 @@ class MinuteService:
         meeting.status = MeetingStatus.APPROVED
         meeting.approved_by = str(approved_by)
         meeting.approved_at = approved_at
+
+    async def _reopen_linked_meeting(
+        self, minutes: MeetingMinutes, organization_id: UUID | str
+    ) -> None:
+        """Unlock the meeting's attendance along with its minutes (MM6-19).
+
+        The approval stamp stays until the re-approval, because it is what
+        refuses deleting the meeting: the attendance the approval settled must
+        not go with it while a correction is under way.
+        """
+        if not minutes.meeting_id:
+            return
+        meeting = (
+            await self.db.execute(
+                select(Meeting)
+                .where(Meeting.id == str(minutes.meeting_id))
+                .where(Meeting.organization_id == str(organization_id))
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if meeting is not None and meeting.status == MeetingStatus.APPROVED:
+            meeting.status = MeetingStatus.PENDING_APPROVAL
 
     async def _notify_assignees(self, minutes: MeetingMinutes, items) -> None:
         """Email assignees about items in approved minutes; never raises.
@@ -1739,6 +1808,7 @@ class MinuteService:
         if public is not None and public.withdrawn_at is None:
             public.under_correction_since = datetime.now(timezone.utc)
 
+        await self._reopen_linked_meeting(minutes, organization_id)
         await self.db.commit()
         refreshed = await self.get_minutes(minutes_id, organization_id, refresh=True)
         if refreshed is None:
@@ -1930,10 +2000,18 @@ class MinuteService:
     async def add_action_item(
         self, minutes_id: str, organization_id: UUID | str, data: ActionItemCreate
     ) -> Optional[ActionItem]:
-        """Add an action item to meeting minutes"""
+        """Add an action item to minutes that are not approved (MM6-18)
+
+        The approved version includes its action items, so adding one would
+        change what the body adopted.
+        """
         minutes = await self._locked_minutes(minutes_id, organization_id)
         if not minutes:
             return None
+        if minutes.status == MinutesStatus.APPROVED.value:
+            raise ValueError(
+                "Approved minutes are locked. Reopen them to add an action item."
+            )
 
         assignee_name = data.assignee_name
         if data.assignee_id:
@@ -1953,10 +2031,6 @@ class MinuteService:
         self.db.add(item)
         await self.db.commit()
         await self.db.refresh(item)
-        # Items added to draft minutes are announced when the minutes are
-        # approved; one added to approved minutes is already a commitment.
-        if minutes.status == MinutesStatus.APPROVED.value:
-            await self._notify_assignees(minutes, [item])
         return item
 
     async def update_action_item(

@@ -122,6 +122,7 @@ import {
   saveEquipmentCheckDraft,
   type EquipmentCheckDraftIdentity,
 } from '../../../utils/equipmentCheckDrafts';
+import { draftShiftId } from '../../../utils/equipmentCheckDraftKey';
 import { displayNameOf } from '../../../utils/memberName';
 // ============================================================================
 // Types
@@ -306,11 +307,16 @@ function getExpirationStatus(item: CheckTemplateItem, today: string): 'ok' | 'ex
  * item is effectively failed even when its persisted answer is absent (or
  * stale). Keeping that derivation out of state also lets a corrected lot make
  * the original answer visible again immediately.
+ *
+ * "Not on truck" does not answer a required item (EC2-23): the server refuses
+ * it, so a draft holding one, from before the item was made required, leaves
+ * the item to be answered again.
  */
 function getEffectiveStatus(item: CheckTemplateItem, result: ItemResult | undefined, today: string): CheckItemStatus {
   if (getExpirationStatus(item, today) === 'expired') return 'fail';
   const status = result?.status ?? 'not_checked';
-  return status === 'pass' && needsUnitDate(item, result) ? 'not_checked' : status;
+  if (status === 'pass' && needsUnitDate(item, result)) return 'not_checked';
+  return item.isRequired && status === 'not_applicable' ? 'not_checked' : status;
 }
 
 /**
@@ -406,6 +412,32 @@ const CHECK_TYPE_ICONS: Partial<Record<CheckType, React.ElementType>> = {
 // ============================================================================
 // Component
 // ============================================================================
+
+/**
+ * Ask again for the lines a saved seal cleared whose stock has moved since.
+ *
+ * A lot put aboard while the draft waited means the container was opened, and
+ * filing the count the seal carried would take that lot off the truck again.
+ */
+function reopenRestockedLines(
+  compartment: CheckTemplateCompartment,
+  seals: Record<string, SealState>,
+  results: Record<string, ItemResult>
+): void {
+  const seal = seals[compartment.id];
+  if (!seal?.cleared || !seal.clearedItemIds) return;
+  const moved = new Set<string>();
+  for (const item of compartment.items) {
+    const saved = results[item.id];
+    if (!saved || !seal.clearedItemIds.includes(item.id)) continue;
+    const aboard = item.checkType === 'count' ? item.quantityOnTruck : null;
+    if (!item.hasExpiration && (aboard == null || aboard === saved.quantityFound)) continue;
+    moved.add(item.id);
+    results[item.id] = { ...saved, status: 'not_checked', ...(aboard != null ? { quantityFound: aboard } : {}) };
+  }
+  if (moved.size === 0) return;
+  seals[compartment.id] = { ...seal, clearedItemIds: seal.clearedItemIds.filter((id) => !moved.has(id)) };
+}
 
 const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   shiftId,
@@ -935,7 +967,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       organizationId: user.organization_id,
       userId: user.id,
       // Two trucks checked off one shared checklist are two drafts.
-      shiftId: shiftId ?? (!template.apparatusId && apparatusId ? `standalone:${apparatusId}` : 'standalone'),
+      shiftId: draftShiftId(shiftId, template.apparatusId ? undefined : apparatusId),
       templateId: template.id,
       templateRevision: String(template.contentRevision),
     };
@@ -1057,6 +1089,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           }
           setRevisionNotice({ restored: Object.keys(restoredResults).length, changed });
         }
+        for (const compartment of compartments) {
+          reopenRestockedLines(compartment, restoredSeals, restoredResults);
+        }
         setResults(restoredResults);
         if (Object.keys(restoredSeals).length > 0) setSeals(restoredSeals);
         if (parsed.overallNotes) setOverallNotes(parsed.overallNotes);
@@ -1079,7 +1114,15 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [activeItemDefinitions, activeSealDefinitions, draftIdentity, previewMode, template.contentRevision, totalItems]);
+  }, [
+    activeItemDefinitions,
+    activeSealDefinitions,
+    compartments,
+    draftIdentity,
+    previewMode,
+    template.contentRevision,
+    totalItems,
+  ]);
 
   const buildDraftContents = useCallback(
     () => ({
@@ -1095,8 +1138,19 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       itemDefinitions: activeItemDefinitions,
       sealDefinitions: activeSealDefinitions,
       submissionKey: submissionKeyRef.current,
+      apparatusId,
+      apparatusName: shiftContext?.apparatusName,
     }),
-    [activeItemDefinitions, activeSealDefinitions, overallNotes, results, seals, template.contentRevision]
+    [
+      activeItemDefinitions,
+      activeSealDefinitions,
+      apparatusId,
+      overallNotes,
+      results,
+      seals,
+      shiftContext?.apparatusName,
+      template.contentRevision,
+    ]
   );
 
   useEffect(() => {
@@ -1415,7 +1469,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         const existing = next[item.id];
         if (needsUnitDate(item, existing)) continue;
         const par = targetQuantity(item);
-        const floor = passFloor(item.requiredQuantity, item.criticalMinimumQuantity);
+        const floor = passFloor(item);
         const shown = existing?.quantityFound;
         const patch: Partial<ItemResult> = { status: 'pass' };
         if (item.checkType === 'count' && (par != null || floor != null)) {
@@ -1479,7 +1533,16 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           const patch: Partial<ItemResult> = { status: 'pass' };
           if (item.checkType === 'count') {
             const required = targetQuantity(item);
-            if (required != null) patch.quantityFound = required;
+            const floor = passFloor(item);
+            if (required != null) {
+              patch.quantityFound = required;
+            } else if (floor != null) {
+              // No par to raise it to, so the shown count is judged as it
+              // stands, and with none shown the crew still has to count.
+              const shown = existing?.quantityFound;
+              if (shown == null) continue;
+              patch.status = shown < floor ? 'fail' : 'pass';
+            }
           }
           next[item.id] = { status: 'not_checked', ...existing, ...patch };
         }
@@ -1500,6 +1563,15 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   // Tamper seals
   // --------------------------------------------------------------------------
 
+  /** A count with a bar to meet and no earlier number to judge it by. */
+  const needsFirstCount = useCallback(
+    (item: CheckTemplateItem) =>
+      (targetQuantity(item) != null || passFloor(item) != null) &&
+      item.quantityOnTruck == null &&
+      lastCheckData?.[item.id]?.quantity_found == null,
+    [lastCheckData]
+  );
+
   /**
    * Positions an intact seal can answer for.
    *
@@ -1507,8 +1579,11 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
    * all settled by the seal. A date on a box inside it is not: it passes while
    * the bag sits shut, which is exactly why the crew still has to read it.
    * Readings — a cylinder's pressure — move the same way.
+   *
+   * Nor can it answer for a count nobody has carried forward: the seal says
+   * "as last counted", and there is no last count. That row stays in view.
    */
-  const sealClearableIn = useCallback(
+  const sealCanClear = useCallback(
     (compartment: CheckTemplateCompartment) =>
       checkableIn(compartment).filter(
         (item) =>
@@ -1517,9 +1592,21 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           // count": `level` is excluded because a pressure reading moves while
           // the bag sits shut, and an expiring item is excluded whatever its
           // type, because a seal proves unchanged, not full.
-          (item.checkType === 'function' || item.checkType === 'count')
+          (item.checkType === 'function' || (item.checkType === 'count' && !needsFirstCount(item)))
       ),
-    [checkableIn]
+    [checkableIn, needsFirstCount]
+  );
+
+  /** What the seal has cleared, or would if it were confirmed now. */
+  const sealClearableIn = useCallback(
+    (compartment: CheckTemplateCompartment) => {
+      const seal = seals[compartment.id];
+      const clearedIds = seal?.cleared ? seal.clearedItemIds : undefined;
+      if (!clearedIds) return sealCanClear(compartment);
+      // A lot swapped in since then brings a date, which no seal answers for.
+      return checkableIn(compartment).filter((item) => clearedIds.includes(item.id) && !item.hasExpiration);
+    },
+    [checkableIn, sealCanClear, seals]
   );
 
   /** True while the seal is standing in for this compartment's contents count. */
@@ -1550,13 +1637,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
    */
   const confirmSealIntact = useCallback(
     (compartment: CheckTemplateCompartment, sealNumber: string, clearContents: boolean) => {
+      const cleared = clearContents ? sealCanClear(compartment) : [];
       setSeals((prev) => ({
         ...prev,
-        [compartment.id]: { sealNumber, intact: true, confirmed: true, cleared: clearContents },
+        [compartment.id]: {
+          sealNumber,
+          intact: true,
+          confirmed: true,
+          cleared: clearContents,
+          ...(clearContents ? { clearedItemIds: cleared.map((item) => item.id) } : {}),
+        },
       }));
-      if (clearContents) acceptShownCounts(sealClearableIn(compartment));
+      acceptShownCounts(cleared);
     },
-    [acceptShownCounts, sealClearableIn]
+    [acceptShownCounts, sealCanClear]
   );
 
   const reportSealBroken = useCallback((compartment: CheckTemplateCompartment, sealNumber: string) => {
@@ -1965,6 +2059,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   }, [compartments, sealClearableIn, seals]);
 
   const handleSubmit = async () => {
+    // Submit is greyed out for this on the list; the guided sweep's own finish
+    // screen calls straight in here.
+    if (!allRequiredChecked) {
+      toast.error(
+        `${unansweredRequiredCount} required item${unansweredRequiredCount === 1 ? '' : 's'} still to answer before you can submit.`
+      );
+      return;
+    }
     if (failuresMissingNoteCount > 0) {
       toast.error("Add a note to each failed item saying what's wrong.");
       return;
@@ -1989,6 +2091,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     const submittedSeals = buildSubmissionSeals();
     const answers = {
       template_id: template.id,
+      content_revision: template.contentRevision,
       check_timing: template.checkTiming,
       items,
       seals: submittedSeals,
@@ -2217,12 +2320,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
      * It is not offered for an expired item: the department's own record says
      * the unit aboard is out of date, and that verdict is the server's to make
      * (see `_compute_check_status`), not something an answer here can retire.
+     * Nor for a required item, which has to be passed or failed: one that is
+     * missing is a failure.
      */
     const showFailureOptions =
       effectiveStatus === 'fail' || effectiveStatus === 'not_applicable' || effectiveStatus === 'out_of_service';
 
     const notApplicableButton =
-      isExpired || !showFailureOptions ? null : (
+      isExpired || item.isRequired || !showFailureOptions ? null : (
         <button
           type="button"
           data-action="not_applicable"
@@ -2352,7 +2457,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       case 'count': {
         // Par sets the restock; Min to Pass (or Critical Min) sets the verdict.
         const par = targetQuantity(item);
-        const floor = passFloor(item.requiredQuantity, item.criticalMinimumQuantity);
+        const floor = passFloor(item);
         const criticalMin = item.criticalMinimumQuantity;
         const currentQty = result?.quantityFound ?? 0;
         const isAtPar = par == null || currentQty >= par;
@@ -2476,8 +2581,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             </div>
             {/* A counter cannot express "this is not on this apparatus": zero is
                 a shortfall, which the server force-fails. The answer clears the
-                count, because there is no number to record. */}
-            {!isExpired && (
+                count, because there is no number to record. A required item is
+                never answered this way: zero is its answer. */}
+            {!isExpired && !item.isRequired && (
               <button
                 type="button"
                 data-action="not_applicable"

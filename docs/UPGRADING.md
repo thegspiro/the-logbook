@@ -962,7 +962,7 @@ the times without a restart.
   whose time has passed, including those that ran at their time that morning.
   A task that does not record what it sent, such as the low-stock alert
   email, sends it a second time that day. The same happens when another
-  worker takes over the scheduler.
+  worker takes over the scheduler. _(No longer so since #5573.)_
 - **Medical screening appointment reminders are hourly now** (#5093). The
   `medical_screening_appointment_reminders` task is checked every hour and
   sends only between 06:00 and 12:00 on the department's clock; repeat runs
@@ -2155,6 +2155,52 @@ every authentication and public endpoint at once.
 
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
+
+### Stock keys, payments over approval and scheduled sends (2026-12-22)
+
+Nothing blocks a restart (#5578). Migration `a1d7e40c95b2` adds columns to
+seven tables and creates two, `inventory_stock_requests` and
+`equipment_check_template_revisions`. It drops two foreign keys on equipment
+check results. No existing row is changed.
+
+- **Stock API calls need an `idempotency_key`.** Adding a lot or a delivery,
+  issuing from or returning to a pool, issuing a kit, and the scanned
+  distribute and return batches answer `422` without one. The web app sends it.
+  A script of your own must send a new value for each change and repeat it only
+  when it resends the same one. A browser tab left open through the upgrade
+  has to be reloaded before it can move stock.
+- **A payment more than 10% over the approved amount is not recorded.** Marking
+  the purchase request paid sends it back for approval at the new amount. A
+  script that calls the mark-paid endpoint gets a `200` whose `status` is
+  `pending_approval`.
+- **External crontab.** Scheduled reports that did not reach someone are retried
+  hourly by a new task, `saved_report_retries` (minute 55 in the sample
+  crontab). The in-process scheduler runs it with no setup. An installation that
+  runs tasks from its own crontab needs that line, or failed recipients wait for
+  the next scheduled date.
+- **Scheduled emails go out at most once.** One interrupted by a restart is
+  marked **Failed**, saying it may have gone out, instead of being sent again.
+- **Going back to the previous version** needs the backup from before the
+  upgrade, or `alembic downgrade`, which drops the new columns and marks any
+  email caught mid-send as failed.
+
+### Unraid and ARM databases keep binary logs and flush every commit (2026-12-22)
+
+Nothing blocks a restart, and there is no migration (#5573). This applies to
+`unraid/docker-compose-unraid.yml`,
+`unraid/docker-compose-build-from-source.yml` and `docker-compose.arm.yml`.
+
+- **What changed.** The Unraid stacks ran MySQL without binary logs and flushed
+  about once a second, so a power cut could lose the last second of saved
+  work. They now flush every commit and keep binary logs, as
+  `docker-compose.prod.yml` does. The ARM override now keeps binary logs too.
+- **The database container is recreated** the first time you run
+  `docker compose up -d` with the new file. Take the usual backup first.
+- **It uses more disk.** Binary logs are kept for 7 days beside the database;
+  on Unraid that is `/mnt/user/appdata/the-logbook/mysql`. Set
+  `MYSQL_BINLOG_EXPIRE_SECONDS` in `.env` to keep fewer (259200 is 3 days).
+- **A stack in Unraid's Compose Manager** keeps its own copy of the file. Copy
+  the new `command:` lines of the `db` service into it.
 
 ### Salesforce webhooks must send a signed timestamp (2026-12-16)
 

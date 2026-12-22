@@ -62,6 +62,7 @@ from app.schemas.finance import (
     ApprovalChainCreate,
     ApprovalChainResponse,
     ApprovalChainStepCreate,
+    ApprovalChainStepOrder,
     ApprovalChainStepResponse,
     ApprovalChainStepUpdate,
     ApprovalChainUpdate,
@@ -2170,6 +2171,44 @@ async def add_chain_step(
         return step
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
+@router.put(
+    "/approval-chains/{chain_id}/step-order",
+    response_model=ApprovalChainResponse,
+)
+async def reorder_chain_steps(
+    chain_id: str,
+    data: ApprovalChainStepOrder,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.configure_approvals")),
+):
+    """Put a chain's approval steps in the order given, in one transaction.
+
+    **Requires permission: finance.configure_approvals**
+
+    ``step_ids`` names every step of the chain once; a list that no longer
+    matches the chain is refused (400).
+    """
+    service = FinanceService(db)
+    org_id = str(current_user.organization_id)
+    try:
+        chain = await service.reorder_chain_steps(chain_id, org_id, data.step_ids)
+        await log_audit_event(
+            db=db,
+            event_type="finance.approval_chain_steps_reordered",
+            event_category="finance",
+            severity="info",
+            event_data={"chain_id": chain_id, "step_ids": data.step_ids},
+            user_id=str(current_user.id),
+            username=current_user.username,
+            organization_id=org_id,
+        )
+        return chain
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:
@@ -4812,6 +4851,10 @@ async def mark_pr_paid(
     approved estimate is recorded, so an API client written before the
     amount was asked for keeps working. Refused with a 400 while the request
     has no uploaded receipt.
+
+    An amount more than 10% over the approved one records no payment: the
+    request goes back for approval at that amount and is returned with the
+    status ``pending_approval`` (owner decision 2026-12-16).
     """
     service = FinanceService(db)
     try:
@@ -4821,6 +4864,33 @@ async def mark_pr_paid(
             actual_amount,
             acted_by=str(current_user.id),
         )
+        if pr.status == PurchaseRequestStatus.PENDING_APPROVAL:
+            await log_audit_event(
+                db=db,
+                event_type="finance.purchase_request_returned_for_approval",
+                event_category="finance",
+                severity="warning",
+                event_data={
+                    "request_number": pr.request_number,
+                    "approved_amount": str(pr.reapproval_from_amount),
+                    "amount": str(pr.estimated_amount),
+                },
+                user_id=str(current_user.id),
+                username=current_user.username,
+            )
+            payload = await _with_approval_steps(
+                service,
+                PurchaseRequestResponse.model_validate(pr),
+                ApprovalEntityType.PURCHASE_REQUEST,
+                pr.id,
+                str(current_user.organization_id),
+                current_user,
+            )
+            response = await _with_reimbursement_links(
+                service, payload, KIND_PURCHASE, pr, str(current_user.organization_id)
+            )
+            await _commit_and_send_notices(db, service)
+            return response
         await log_audit_event(
             db=db,
             event_type="finance.purchase_request_paid",
@@ -5881,7 +5951,8 @@ async def delete_advance_return(
 
     **Requires permission: finance.manage**
 
-    Refused (400) once a QuickBooks export has carried it.
+    Refused (400) once a QuickBooks export has carried it, and (409) while one
+    is being prepared.
     """
     service = FinanceService(db)
     try:
@@ -5903,6 +5974,8 @@ async def delete_advance_return(
         )
     except FinanceEntityNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
+    except ExportInProgressError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:

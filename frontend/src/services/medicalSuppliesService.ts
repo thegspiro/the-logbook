@@ -12,6 +12,7 @@
 
 import api from './apiClient';
 import { expectArray } from '../utils/asArray';
+import { withRetryKey } from '../utils/retryKey';
 import type {
   ExpiringLot,
   InventoryCategory,
@@ -249,6 +250,10 @@ export interface MedicalBulkRetireResult {
 /** The list's filters, minus paging: an export is the whole filtered set. */
 export type MedicalExportFilters = Omit<MedicalItemFilters, 'skip' | 'limit' | 'fuzzy'>;
 
+/** Post a stock change so that a double tap or a retry makes it once. */
+const postOnce = <T>(url: string, payload: object) =>
+  withRetryKey(url, payload, (idempotency_key) => api.post<T>(url, { ...payload, idempotency_key }));
+
 export const medicalSuppliesService = {
   async getSummary(expiringWithinDays?: number, options?: MedicalReadOptions): Promise<MedicalSupplySummary> {
     const response = await api.get<MedicalSupplySummary>('/medical-supplies/summary', {
@@ -363,8 +368,12 @@ export const medicalSuppliesService = {
     return response.data;
   },
 
-  async getItemLots(itemId: string): Promise<InventoryLot[]> {
-    const response = await api.get<InventoryLot[]>(`/medical-supplies/items/${itemId}/lots`);
+  /** `fresh` reads past the client cache: after a conflict, the cached count is the one just refused. */
+  async getItemLots(itemId: string, options?: { fresh?: boolean }): Promise<InventoryLot[]> {
+    const url = `/medical-supplies/items/${itemId}/lots`;
+    const response = options?.fresh
+      ? await api.get<InventoryLot[]>(url, { _skipCache: true })
+      : await api.get<InventoryLot[]>(url);
     return response.data;
   },
 
@@ -375,13 +384,13 @@ export const medicalSuppliesService = {
   },
 
   async addItemLot(itemId: string, data: InventoryLotCreate): Promise<InventoryLot> {
-    const response = await api.post<InventoryLot>(`/medical-supplies/items/${itemId}/lots`, data);
+    const response = await postOnce<InventoryLot>(`/medical-supplies/items/${itemId}/lots`, data);
     return response.data;
   },
 
   /** Record a whole delivery at once — one dated lot per item line. */
   async receiveDelivery(entries: InventoryLotBulkEntry[]): Promise<InventoryLot[]> {
-    const response = await api.post<InventoryLot[]>('/medical-supplies/lots/bulk', { entries });
+    const response = await postOnce<InventoryLot[]>('/medical-supplies/lots/bulk', { entries });
     return response.data;
   },
 

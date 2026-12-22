@@ -584,8 +584,6 @@ class MinutesBase(BaseModel):
     called_to_order_at: Optional[UTCDateTime] = None
     adjourned_at: Optional[UTCDateTime] = None
     attendees: Optional[List[AttendeeEntry]] = None
-    quorum_met: Optional[bool] = None
-    quorum_count: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     event_id: Optional[str] = Field(None, description="Optional link to an event")
 
 
@@ -633,8 +631,6 @@ class MinutesUpdate(BaseModel):
     called_to_order_at: Optional[UTCDateTime] = None
     adjourned_at: Optional[UTCDateTime] = None
     attendees: Optional[List[AttendeeEntry]] = None
-    quorum_met: Optional[bool] = None
-    quorum_count: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     event_id: Optional[str] = None
     attendance_listing: Optional[Literal["all", "present_excused", "present"]] = Field(
         None,
@@ -692,6 +688,11 @@ class MinutesResponse(UTCResponseBase):
     attendance_listing_effective: str = "all"
     quorum_met: Optional[bool] = None
     quorum_count: Optional[int] = None
+    quorum_required: Optional[int] = None
+    # Set only when an officer entered the result by hand.
+    quorum_override_reason: Optional[str] = None
+    quorum_override_by_name: Optional[str] = None
+    quorum_override_at: Optional[datetime] = None
     meeting_id: Optional[str] = None
     event_id: Optional[str] = None
     template_id: Optional[str] = None
@@ -922,6 +923,23 @@ class MinutesReject(BaseModel):
     reason: str = Field(
         ..., min_length=10, max_length=500, description="Reason for rejection"
     )
+
+
+class QuorumOverride(BaseModel):
+    """The quorum result an officer records in place of the calculated one."""
+
+    quorum_met: bool
+    reason: str = Field(
+        ...,
+        min_length=10,
+        max_length=500,
+        description="Why the calculated result is wrong; printed with the minutes",
+    )
+
+    @field_validator("reason", mode="before")
+    @classmethod
+    def _strip_reason(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
 
 class MinutesReopen(BaseModel):

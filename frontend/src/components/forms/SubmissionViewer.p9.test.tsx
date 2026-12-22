@@ -73,4 +73,38 @@ describe('SubmissionViewer reprocess', () => {
 
     await vi.waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
+
+  it('says why the server refused', async () => {
+    mockReprocessSubmission.mockRejectedValue({
+      response: { status: 400, data: { detail: 'This submission already assigned its item.' } },
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<SubmissionViewer formId="form-1" allowDelete />);
+
+    await user.click(await screen.findByRole('button', { name: 'Submission by Pat Rivera' }));
+    await user.click(screen.getByRole('button', { name: 'Reprocess integrations for this submission' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This submission already assigned its item.');
+  });
+
+  it.each([
+    [true, 'disabled'],
+    [false, 'offered'],
+  ])('with an assignment whose success is %s, the button is %s', async (success) => {
+    mockGetSubmissions.mockResolvedValue({
+      submissions: [
+        { ...submission, integration_processed: true, integration_result: { equipment_assignment: { success } } },
+      ],
+      total: 1,
+      skip: 0,
+      limit: 20,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<SubmissionViewer formId="form-1" allowDelete />);
+
+    await user.click(await screen.findByRole('button', { name: 'Submission by Pat Rivera' }));
+
+    const button = screen.getByRole('button', { name: 'Reprocess integrations for this submission' });
+    expect(button.hasAttribute('disabled')).toBe(success);
+  });
 });

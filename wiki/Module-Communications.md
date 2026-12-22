@@ -561,10 +561,10 @@ Because the `PUT` replaces the library whole, the **Footers** tab offers no
 editor until the library has loaded _(2026-11-30, MSG2-17)_. After a failed
 load it shows "The footers could not be loaded, so they cannot be edited yet."
 with **Try again**; before, it opened an empty editor whose save deleted every
-footer but the one just added. The save still carries no concurrency check, so
-two admins saving at once overwrite each other (MSG2-25; owner decision
-2026-12-16 to add a version check, not yet built). _(2026-12-11,
-MSG2-39)_ It now takes the organization row lock that the member email policy
+footer but the one just added. `GET` returns a `version`, a fingerprint of the
+library, and the `PUT` sends it back: a save made after somebody else's gets a
+`409`, and the tab keeps the unsaved edits on screen with a **Load the latest**
+button _(#5573, MSG2-25)_. _(2026-12-11, MSG2-39)_ The save takes the organization row lock that the member email policy
 writers take, so a footer save can no longer write an older email policy back
 over a newer one, and it writes an `email_footers_updated` audit event
 (category `settings`) naming the default and footer keys before and after,
@@ -574,10 +574,14 @@ something changed (MSG2-40).
 
 The **Scheduled** tab likewise says "The scheduled emails could not be loaded,
 so any still queued are not shown." with **Try again** after a failed load,
-instead of "No scheduled emails yet" _(2026-11-30, MSG2-20)_. The scheduled
-task sends, then stamps `SENT`, holding the row lock through the SMTP send, so
-a cancel during a slow batch can time out (MSG2-24; owner decision
-2026-12-16 to stamp a sending state first, not yet built).
+instead of "No scheduled emails yet" _(2026-11-30, MSG2-20)_.
+
+**A scheduled email is sent at most once** _(2026-12-22, #5578, MSG2-24)_. The
+task commits `status = sending` before the SMTP send, which also frees the row
+lock, then stamps `sent` or `failed`. A row still `sending` an hour later
+belongs to a run that was interrupted; it is closed as `failed`, saying it may
+or may not have gone out, and is never sent again. Cancelling a `sending` row
+is a `400`.
 
 _(2026-12-11, MSG2-41)_ A scheduled email whose **To (comma-separated emails)**,
 **CC (comma-separated)** or **BCC (comma-separated)** list is too long to store (each list is kept encrypted in a 65,535-byte `TEXT` column)

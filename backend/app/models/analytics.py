@@ -98,6 +98,20 @@ class SavedReport(Base):
         EncryptedJSON, default=list
     )  # list of email addresses
 
+    # The recipients the last send did not reach, retried hourly up to three
+    # times (RPT2-62). ``retry_run_date`` is the day that send was for, so a
+    # retry after midnight still covers the same period.
+    retry_recipients: Mapped[Optional[list[str]]] = mapped_column(
+        EncryptedJSON, nullable=True
+    )
+    retry_run_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    retry_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    next_retry_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # Ownership
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36),

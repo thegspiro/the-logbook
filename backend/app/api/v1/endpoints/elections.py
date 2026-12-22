@@ -657,7 +657,8 @@ async def save_ballot_template(
         ).hexdigest(),
         description=payload.description,
         ballot_items=[
-            item.model_dump(exclude_none=True) for item in payload.ballot_items
+            item.model_dump(exclude_none=True, exclude={"withdrawn_at"})
+            for item in payload.ballot_items
         ],
         voting_method=payload.voting_method,
         allow_write_ins=payload.allow_write_ins,
@@ -759,7 +760,7 @@ async def lookup_ballot_by_token(
     The full ElectionResponse would leak the member roster — attendees,
     eligible_voters, email_recipients — to any token holder. Ballot items
     are filtered to the ones this voter is eligible for, and positions and
-    candidates to the voter's eligible_positions snapshot (R-D4).
+    candidates to the positions this voter may vote for now (R-D4).
 
     **No authentication required**
     """
@@ -771,6 +772,11 @@ async def lookup_ballot_by_token(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=error or "An unexpected error occurred",
         )
+
+    # What the holder may vote on now, not when the ballot was sent (ELEC2-30).
+    scope, scope_error = await service.live_token_scope(election, voting_token)
+    if scope_error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=scope_error)
 
     response = BallotElectionResponse.model_validate(election)
 
@@ -800,8 +806,8 @@ async def lookup_ballot_by_token(
     all_plain_positions: set = set(response.positions or [])
 
     allowed_item_positions: Optional[set] = None
-    if voting_token.eligible_item_ids is not None and response.ballot_items is not None:
-        allowed = set(voting_token.eligible_item_ids)
+    if scope.eligible_item_ids is not None and response.ballot_items is not None:
+        allowed = set(scope.eligible_item_ids)
         response.ballot_items = [
             item for item in response.ballot_items if item.id in allowed
         ]
@@ -856,14 +862,14 @@ async def lookup_ballot_by_token(
     position_items = [
         BallotItem.model_validate(item)
         for item in position_ballot_items(election)
-        if voting_token.eligible_positions is None
-        or item["position"] in voting_token.eligible_positions
+        if scope.eligible_positions is None
+        or item["position"] in scope.eligible_positions
     ]
     if position_items:
         response.ballot_items = list(response.ballot_items or []) + position_items
 
-    if voting_token.eligible_positions is not None:
-        allowed_positions = set(voting_token.eligible_positions)
+    if scope.eligible_positions is not None:
+        allowed_positions = set(scope.eligible_positions)
         if response.positions is not None:
             response.positions = [
                 p for p in response.positions if p in allowed_positions
@@ -1286,6 +1292,26 @@ def _settle_override_reason(
     return reason
 
 
+def _keep_withdrawn_marks(items: Optional[list], stored: Optional[list]) -> None:
+    """Restore each item's called-off mark from the stored ballot, in place.
+
+    Only the applicant's own withdrawal sets it, and it takes a vote out of
+    the tally, so what the client sends under this key is never stored. The
+    key is dropped when unset for the reason given in
+    ``_settle_ballot_item_rules``.
+    """
+    marks = {
+        item.get("id"): item["withdrawn_at"]
+        for item in stored or []
+        if isinstance(item, dict) and item.get("withdrawn_at")
+    }
+    for item in items or []:
+        if isinstance(item, dict):
+            item.pop("withdrawn_at", None)
+            if item.get("id") in marks:
+                item["withdrawn_at"] = marks[item["id"]]
+
+
 _ITEM_RULE_KEYS = (
     "eligibility_kind",
     "eligibility_rules",
@@ -1448,6 +1474,7 @@ async def _apply_eligibility_defaults(
             defaults.rules.model_dump()
         )
         election_data["eligibility_override_reason"] = None
+    _keep_withdrawn_marks(election_data.get("ballot_items"), None)
     _settle_ballot_item_rules(
         election_data.get("ballot_items"),
         (org.settings or {}) if org else {},
@@ -2275,6 +2302,7 @@ async def update_election(
                 "This election's",
             )
         if "ballot_items" in update_data:
+            _keep_withdrawn_marks(update_data["ballot_items"], election.ballot_items)
             _settle_ballot_item_rules(update_data["ballot_items"], org_settings, kind)
 
     # Update fields — explicit allowlist prevents writing to read-only columns
@@ -3403,7 +3431,9 @@ async def create_candidate(
     current_user: User = Depends(require_permission("elections.manage")),
 ):
     """
-    Nominate a candidate for an election
+    Add a candidate to an election
+
+    Refused once voting opens, or once Close Nominations has frozen the slate.
 
     **Authentication required**
     **Requires permission: elections.manage**
@@ -3419,11 +3449,24 @@ async def create_candidate(
             status_code=status.HTTP_404_NOT_FOUND, detail="Election not found"
         )
 
-    # Cannot add candidates to closed elections
-    if election.status == ElectionStatus.CLOSED:
+    # Removal follows the same rule: once voting is open, members have voted
+    # without seeing the name, and Close Nominations made the slate final
+    # (owner decision, ELEC2-49).
+    if election.status not in (ElectionStatus.DRAFT, ElectionStatus.NOMINATIONS):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot add candidates to closed election",
+            detail=(
+                "Candidates can only be added while the election is a draft or "
+                "taking nominations"
+            ),
+        )
+    if service.slate_frozen(election):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Nominations have closed, so the slate is final: candidates "
+                "can no longer be added. Reopen nominations to change it."
+            ),
         )
 
     # Verify election_id matches

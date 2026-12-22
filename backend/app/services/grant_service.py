@@ -6,10 +6,12 @@ budget management, expenditure logging, compliance task tracking,
 and grant reporting.
 """
 
-from datetime import date
+import re
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 
+from dateutil.relativedelta import relativedelta
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -84,6 +86,47 @@ APPLICATION_SORT_COLUMNS: Dict[str, Any] = {
     "assignedTo": GrantApplication.assigned_to,
     "createdAt": GrantApplication.created_at,
 }
+
+# Days after the period of performance ends by which the closeout report is due
+# when the award names no date of its own (2 CFR 200.344).
+CLOSEOUT_DAYS = 120
+PERFORMANCE_TASK_TYPE = "performance_report"
+_PERFORMANCE_TITLE = "Performance Report #{}"
+_PERFORMANCE_TEMPLATE = (
+    "Include: progress toward objectives, expenditure summary, challenges "
+    "encountered, equipment/services acquired, community impact."
+)
+CLOSEOUT_TASK_TYPE = "closeout_report"
+CLOSEOUT_TASK_TITLE = "Grant Closeout Report"
+
+_REPORT_INTERVALS: Dict[str, relativedelta] = {
+    "monthly": relativedelta(months=1),
+    "quarterly": relativedelta(months=3),
+    "semi_annual": relativedelta(months=6),
+    "annual": relativedelta(years=1),
+}
+
+# A won grant that is not finished: the statuses in which newly entered dates
+# still add compliance tasks.
+_TASK_BEARING_STATUSES = (
+    ApplicationStatus.AWARDED,
+    ApplicationStatus.ACTIVE,
+    ApplicationStatus.REPORTING,
+)
+
+_OPEN_TASK_STATUSES = (
+    ComplianceTaskStatus.PENDING,
+    ComplianceTaskStatus.IN_PROGRESS,
+    ComplianceTaskStatus.OVERDUE,
+)
+
+
+def _is_scheduled_performance_report(task: GrantComplianceTask) -> bool:
+    """Whether the Logbook added this report, even if an officer retitled it."""
+    return (
+        re.fullmatch(_PERFORMANCE_TITLE.format(r"\d+"), task.title or "") is not None
+        or task.report_template == _PERFORMANCE_TEMPLATE
+    )
 
 
 class GrantService:
@@ -328,7 +371,7 @@ class GrantService:
         return int(result.scalar() or 0)
 
     async def get_application(
-        self, application_id: str, organization_id: str
+        self, application_id: str, organization_id: str, *, for_update: bool = False
     ) -> Optional[GrantApplication]:
         """Fetch a single application with every child collection eager-loaded.
 
@@ -342,8 +385,11 @@ class GrantService:
         — ``selectinload`` does not re-run for a collection already populated on an
         identity-mapped object — so the response would silently omit the note/tasks
         this same request just created.
+
+        ``for_update`` locks the application's row only; the collections are
+        loaded by their own statements and are not locked.
         """
-        result = await self.db.execute(
+        query = (
             select(GrantApplication)
             .where(
                 GrantApplication.id == application_id,
@@ -358,6 +404,9 @@ class GrantService:
             )
             .execution_options(populate_existing=True)
         )
+        if for_update:
+            query = query.with_for_update()
+        result = await self.db.execute(query)
         grant_application: Optional[GrantApplication] = result.scalar_one_or_none()
         return grant_application
 
@@ -474,6 +523,13 @@ class GrantService:
         )
         self.db.add(note)
 
+        # A grant already won is entered as Awarded, Active or Reporting, and
+        # nothing later moves it into Awarded, so this is its only chance to
+        # get its tasks. Without dates it gets none yet, and an edit that adds
+        # them finds the flag set and fills them in.
+        if application.application_status in _TASK_BEARING_STATUSES:
+            await self._generate_compliance_tasks(application, user_id)
+
         await self._audit(
             "grant_application_created",
             {
@@ -492,7 +548,12 @@ class GrantService:
         data: Dict[str, Any],
         user_id: str,
     ) -> Optional[GrantApplication]:
-        application = await self.get_application(application_id, organization_id)
+        # Locked: the status, the generated-tasks flag and the dates are all read
+        # here and written below, and two "awarded" updates arriving together
+        # must not each generate a set of compliance tasks.
+        application = await self.get_application(
+            application_id, organization_id, for_update=True
+        )
         if not application:
             return None
 
@@ -511,7 +572,29 @@ class GrantService:
         if data.get("application_status") is not None:
             assert_status_transition(old_status, data["application_status"])
 
+        # What the grant's dates called for before this edit; see
+        # _add_missing_compliance_tasks.
+        adds_tasks = (
+            bool(application.compliance_tasks_generated)
+            and old_status in _TASK_BEARING_STATUSES
+        )
+        called_for: List[GrantComplianceTask] = []
+        old_frequency = application.reporting_frequency
+        old_closeout_due: Optional[date] = None
+        if adds_tasks:
+            called_for = await self._standard_compliance_tasks(application, user_id)
+            old_closeout_due = self._closeout_due(application)
+
         apply_updates(application, data, skip={"organization_id", "id"})
+
+        if adds_tasks and application.application_status in _TASK_BEARING_STATUSES:
+            await self._add_missing_compliance_tasks(
+                application,
+                called_for,
+                old_closeout_due,
+                user_id,
+                cadence_changed=application.reporting_frequency != old_frequency,
+            )
 
         # Log status change
         new_status = application.application_status
@@ -548,86 +631,73 @@ class GrantService:
         await self.db.flush()
         return application
 
-    async def _generate_compliance_tasks(
-        self, application: GrantApplication, user_id: str
-    ) -> None:
-        """Auto-generate standard compliance tasks when a grant is awarded.
+    @staticmethod
+    def _closeout_due(application: GrantApplication) -> Optional[date]:
+        """When the closeout report is due: the date entered, else the rule.
 
-        Called on every transition *into* AWARDED. The GF-7 lifecycle no
-        longer allows active -> awarded, but an application created directly
-        as awarded and then edited still reaches here more than once, and an
-        awarded -> active -> awarded round-trip (possible before the
-        lifecycle existed) would otherwise re-enter this method and append a second full set of tasks with the
-        same titles and due dates. Guarded by `compliance_tasks_generated` on
-        the application itself, not by inspecting the tasks table: an
-        earlier version of this guard matched on `task_type`, but that field
-        is fully client-chosen on manual task creation (no application-status
-        restriction), so an officer's own pre-award "performance_report" task
-        would have made the guard believe generation already happened and
-        suppress the real thing. A dedicated flag has no such ambiguity.
+        The award's own "Final Report Due" date wins; without one, 2 CFR
+        200.344 gives a recipient 120 days after the period of performance
+        ends (owner decision, 2026-12-16).
         """
-        if application.compliance_tasks_generated:
-            return
-        application.compliance_tasks_generated = True
-
-        tasks_to_create = []
-
-        # Generate periodic performance reports based on reporting frequency
-        if application.reporting_frequency and application.grant_start_date:
-            from dateutil.relativedelta import relativedelta
-
-            freq_map = {
-                "monthly": relativedelta(months=1),
-                "quarterly": relativedelta(months=3),
-                "semi_annual": relativedelta(months=6),
-                "annual": relativedelta(years=1),
-            }
-            delta = freq_map.get(_status_value(application.reporting_frequency))
-            if delta and application.grant_end_date:
-                # Each due date is counted from the start date, not from the
-                # previous one: stepping from a date already clamped to a short
-                # month (Jan 31 -> Feb 28) kept every later report on the 28th.
-                report_num = 1
-                report_date = application.grant_start_date + delta
-                while report_date <= application.grant_end_date:
-                    tasks_to_create.append(
-                        GrantComplianceTask(
-                            application_id=application.id,
-                            task_type="performance_report",
-                            title=f"Performance Report #{report_num}",
-                            description=(
-                                f"Submit {_status_value(application.reporting_frequency)} "
-                                f"performance report to grantor."
-                            ),
-                            due_date=report_date,
-                            status=ComplianceTaskStatus.PENDING,
-                            priority="medium",
-                            reminder_days_before=14,
-                            report_template=(
-                                "Include: progress toward objectives, "
-                                "expenditure summary, challenges encountered, "
-                                "equipment/services acquired, community impact."
-                            ),
-                            created_by=user_id,
-                        )
-                    )
-                    report_num += 1
-                    report_date = application.grant_start_date + delta * report_num
-
-        # Final closeout report
+        if application.final_report_due:
+            return application.final_report_due
         if application.grant_end_date:
-            from dateutil.relativedelta import relativedelta
+            return application.grant_end_date + timedelta(days=CLOSEOUT_DAYS)
+        return None
 
-            tasks_to_create.append(
+    async def _standard_compliance_tasks(
+        self, application: GrantApplication, user_id: str
+    ) -> List[GrantComplianceTask]:
+        """The standard tasks this grant's dates and frequency call for now.
+
+        Built, not saved: the caller decides which of them to add.
+        """
+        tasks: List[GrantComplianceTask] = []
+
+        delta = _REPORT_INTERVALS.get(
+            _status_value(application.reporting_frequency)
+            if application.reporting_frequency
+            else ""
+        )
+        if delta and application.grant_start_date and application.grant_end_date:
+            # Each due date is counted from the start date, not from the
+            # previous one: stepping from a date already clamped to a short
+            # month (Jan 31 -> Feb 28) kept every later report on the 28th.
+            report_num = 1
+            report_date = application.grant_start_date + delta
+            while report_date <= application.grant_end_date:
+                tasks.append(
+                    GrantComplianceTask(
+                        application_id=application.id,
+                        task_type=PERFORMANCE_TASK_TYPE,
+                        title=_PERFORMANCE_TITLE.format(report_num),
+                        description=(
+                            f"Submit {_status_value(application.reporting_frequency)} "
+                            f"performance report to grantor."
+                        ),
+                        due_date=report_date,
+                        status=ComplianceTaskStatus.PENDING,
+                        priority="medium",
+                        reminder_days_before=14,
+                        report_template=_PERFORMANCE_TEMPLATE,
+                        created_by=user_id,
+                    )
+                )
+                report_num += 1
+                report_date = application.grant_start_date + delta * report_num
+
+        closeout_due = self._closeout_due(application)
+        if closeout_due:
+            tasks.append(
                 GrantComplianceTask(
                     application_id=application.id,
-                    task_type="closeout_report",
-                    title="Grant Closeout Report",
+                    task_type=CLOSEOUT_TASK_TYPE,
+                    title=CLOSEOUT_TASK_TITLE,
                     description=(
                         "Submit final closeout report with complete financial "
                         "accounting and project outcomes."
                     ),
-                    due_date=application.grant_end_date + relativedelta(days=90),
+                    due_date=closeout_due,
                     status=ComplianceTaskStatus.PENDING,
                     priority="high",
                     reminder_days_before=30,
@@ -640,12 +710,22 @@ class GrantService:
                 )
             )
 
-        # Equipment inventory if it's an equipment grant
-        if application.opportunity and application.opportunity.category in (
+        # Read by query rather than through ``application.opportunity``: on a
+        # new application that relationship was never loaded, and on an edit
+        # that changes the opportunity it still holds the old one.
+        category = None
+        if application.opportunity_id:
+            category = await self.db.scalar(
+                select(GrantOpportunity.category).where(
+                    GrantOpportunity.id == application.opportunity_id,
+                    GrantOpportunity.organization_id == application.organization_id,
+                )
+            )
+        if category is not None and _status_value(category) in (
             "equipment",
             "vehicles",
         ):
-            tasks_to_create.append(
+            tasks.append(
                 GrantComplianceTask(
                     application_id=application.id,
                     task_type="equipment_inventory",
@@ -665,21 +745,146 @@ class GrantService:
                     created_by=user_id,
                 )
             )
+        return tasks
 
-        for task in tasks_to_create:
+    def _save_generated_tasks(
+        self,
+        application: GrantApplication,
+        tasks: List[GrantComplianceTask],
+        user_id: str,
+        reason: str,
+    ) -> None:
+        if not tasks:
+            return
+        for task in tasks:
             self.db.add(task)
-
-        if tasks_to_create:
-            note = GrantNote(
+        self.db.add(
+            GrantNote(
                 application_id=application.id,
                 note_type=GrantNoteType.COMPLIANCE,
                 content=(
-                    f"Auto-generated {len(tasks_to_create)} compliance "
-                    f"tasks based on grant award."
+                    f"Auto-generated {len(tasks)} compliance "
+                    f"task{'' if len(tasks) == 1 else 's'} {reason}."
                 ),
                 created_by=user_id,
             )
-            self.db.add(note)
+        )
+
+    async def _generate_compliance_tasks(
+        self, application: GrantApplication, user_id: str
+    ) -> None:
+        """Generate the standard compliance tasks, once, on award.
+
+        Guarded by ``compliance_tasks_generated`` on the application itself,
+        not by inspecting the tasks table: an earlier version of this guard
+        matched on ``task_type``, but that field is fully client-chosen on
+        manual task creation (no application-status restriction), so an
+        officer's own pre-award "performance_report" task would have made the
+        guard believe generation already happened and suppress the real thing.
+
+        The flag is only trustworthy under the application's row lock, which
+        ``update_application`` holds: two updates arriving together would
+        otherwise both read it as unset and each add a full set.
+        """
+        if application.compliance_tasks_generated:
+            return
+        application.compliance_tasks_generated = True
+        self._save_generated_tasks(
+            application,
+            await self._standard_compliance_tasks(application, user_id),
+            user_id,
+            "based on grant award",
+        )
+
+    async def _add_missing_compliance_tasks(
+        self,
+        application: GrantApplication,
+        already_called_for: List[GrantComplianceTask],
+        old_closeout_due: Optional[date],
+        user_id: str,
+        *,
+        cadence_changed: bool,
+    ) -> None:
+        """Add the tasks a grant's newly entered dates or frequency call for.
+
+        Only tasks the previous dates did not already call for are added, so
+        a task an officer deleted does not come back on the next edit. The
+        generated closeout task follows its due date while it is still open
+        and still on the date the Logbook gave it; one an officer moved by
+        hand stays where they put it.
+
+        A performance report the old dates called for is known by its number
+        while the frequency stays the same: moving the start date moves every
+        report, and each is still the same report. Once the frequency changes,
+        report #2 means another period, so the due date is compared instead.
+        A saved report is always compared by due date, since one left from an
+        earlier frequency holds a number that now means another period, and an
+        added report whose number is taken gets the next free one. A
+        performance report an officer added themselves is another obligation
+        that may share the date, so it does not stand in for the grantor's.
+        """
+        existing = list(
+            (
+                await self.db.execute(
+                    select(GrantComplianceTask)
+                    .where(GrantComplianceTask.application_id == application.id)
+                    # A locking read: a task added while this update waited for
+                    # the application's lock is not in its earlier snapshot.
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+        def called_for(task: GrantComplianceTask) -> Any:
+            if cadence_changed and task.task_type == PERFORMANCE_TASK_TYPE:
+                return task.task_type, task.due_date
+            return task.task_type, task.title
+
+        def saved(task: GrantComplianceTask) -> Any:
+            if task.task_type == PERFORMANCE_TASK_TYPE:
+                return task.task_type, task.due_date
+            return task.task_type, task.title
+
+        before = {called_for(task) for task in already_called_for}
+        have = {
+            saved(task)
+            for task in existing
+            if task.task_type != PERFORMANCE_TASK_TYPE
+            or _is_scheduled_performance_report(task)
+        }
+        added = [
+            task
+            for task in await self._standard_compliance_tasks(application, user_id)
+            if called_for(task) not in before and saved(task) not in have
+        ]
+        used = {task.title for task in existing}
+        number = 1
+        for task in added:
+            if task.task_type == PERFORMANCE_TASK_TYPE and task.title in used:
+                while (title := _PERFORMANCE_TITLE.format(number)) in used:
+                    number += 1
+                task.title = title
+            used.add(task.title)
+        self._save_generated_tasks(
+            application,
+            added,
+            user_id,
+            "after the grant's dates or reporting frequency changed",
+        )
+
+        closeout_due = self._closeout_due(application)
+        if closeout_due and old_closeout_due and closeout_due != old_closeout_due:
+            for task in existing:
+                if (
+                    task.task_type == CLOSEOUT_TASK_TYPE
+                    and task.title == CLOSEOUT_TASK_TITLE
+                    and task.due_date == old_closeout_due
+                    and task.status in _OPEN_TASK_STATUSES
+                ):
+                    task.due_date = closeout_due
 
     # ------------------------------------------------------------------
     # Budget Items

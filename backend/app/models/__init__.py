@@ -34,6 +34,7 @@ from app.models.apparatus import (
     DefaultApparatusStatus,
     DefaultApparatusType,
     EquipmentCheckTemplate,
+    EquipmentCheckTemplateRevision,
     EvocLevel,
     FuelType,
     MaintenanceCategory,
@@ -822,6 +823,7 @@ __all__ = [
     "ApparatusReportConfig",
     # Equipment check template models
     "EquipmentCheckTemplate",
+    "EquipmentCheckTemplateRevision",
     "CheckTemplateCompartment",
     "CheckTemplateItem",
     # Apparatus enums

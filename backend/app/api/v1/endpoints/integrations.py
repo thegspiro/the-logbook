@@ -45,7 +45,11 @@ from app.schemas.integration import (
     IntegrationConnectRequest,
     IntegrationUpdateRequest,
 )
-from app.services.calendar_sync_service import has_credentials
+from app.services.calendar_sync_service import (
+    CALENDAR_INTEGRATION_TYPES,
+    has_credentials,
+    retry_failed_now,
+)
 from app.services.directory_account_service import PROVIDERS as DIRECTORY_PROVIDERS
 from app.services.integration_health import (
     finish_integration_run,
@@ -1893,7 +1897,10 @@ async def _run_retry(db: AsyncSession, integration: Integration) -> tuple[str, A
             raise Exception(outcome["message"])
         return outcome["message"], None
 
-    return await _run_connection_test(db, integration), None
+    message = await _run_connection_test(db, integration)
+    if integration.integration_type in CALENDAR_INTEGRATION_TYPES:
+        await retry_failed_now(db, integration)
+    return message, None
 
 
 @router.post("/{integration_id}/retry-sync")

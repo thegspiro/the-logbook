@@ -379,6 +379,7 @@ need nothing.
 - **03 IT manager, update chapter (about line 2086).** A callout and a beat of
   about 25 seconds: a restart re-runs today's daily tasks, so the low-stock
   email can arrive twice; update between 00:00 and 00:30 (#5142, CI2-11).
+  Removed again in #5573: a restart no longer repeats them.
 - **04 Fire Chief (about line 1268).** A new Chief's escalation email beat, with
   a production note (#5095).
 - **05 Training officer (about line 384).** Editor note on the escalation field
@@ -818,10 +819,11 @@ summary strip.
   keeps its seat (#4749). My Checklists could add that a check finished later
   now alerts (#4729).
 - **07 Secretary.** The Treasurer note on dues could add that Total Waived
-  counts only the unpaid part and that dues read Overdue on the due date
-  (#4750). Admin Hours could add the clock-out cap (#4745). Forms could warn
-  that Signature and File Upload questions store a document (FORM2-4, built in
-  #5572). Messages could add that an edit does not re-send (#4736).
+  counts only the unpaid part (#4750) and that dues read Overdue the day after
+  the due date (FIN2-6, 2026-12-22). Admin Hours could add the clock-out cap
+  (#4745). Forms could warn that Signature and File Upload questions store a
+  document (FORM2-4, built in #5572). Messages could add that an edit does not
+  re-send (#4736).
 
 ## 2026-11-26 pass
 

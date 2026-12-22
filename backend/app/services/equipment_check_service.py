@@ -8,6 +8,7 @@ check submissions, checklist resolution by position, and item history.
 import hashlib
 import json
 import math
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Set, Tuple
@@ -35,6 +36,7 @@ from app.models.apparatus import (
     EquipmentCheckBulkDeleteRequest,
     EquipmentCheckBulkRequest,
     EquipmentCheckTemplate,
+    EquipmentCheckTemplateRevision,
     TemplateChangeLog,
 )
 from app.models.inventory import (
@@ -53,6 +55,11 @@ from app.models.training import (
     ShiftTemplateEquipmentCheck,
 )
 from app.models.user import Organization, User
+from app.schemas.equipment_check import (
+    CheckTemplateItemResponse,
+    DeployedLot,
+    EquipmentCheckTemplateResponse,
+)
 from app.schemas.organization import EquipmentCheckAlertSettings
 from app.services.auto_reorder_service import AutoReorderService
 from app.services.equipment_occasion_service import (
@@ -67,7 +74,11 @@ from app.services.truck_stock_service import (
     TruckPosition,
     TruckStockService,
 )
-from app.utils.apparatus_ref import resolve_apparatus_labels, resolve_apparatus_ref
+from app.utils.apparatus_ref import (
+    ApparatusRef,
+    resolve_apparatus_labels,
+    resolve_apparatus_ref,
+)
 from app.utils.check_types import (
     COUNT,
     EXPIRY,
@@ -102,6 +113,50 @@ MY_CHECKLISTS_OVERDUE_DAYS = 7
 
 class EquipmentCheckConflictError(ValueError):
     """A completed shift/template check already owns this submission slot."""
+
+
+@dataclass
+class _RevisionQuestion:
+    """One question of an earlier version of a checklist.
+
+    Carries what the submission rules read off a ``CheckTemplateItem``, so a
+    check started before an edit is judged by the same code. What was asked
+    comes from the version the crew answered; what is aboard (lots, dates, the
+    inventory link) comes from ``live``, the line as it is now, because those
+    are facts about the truck that no edit to the checklist changes. ``live``
+    is None when the line has since been deleted.
+    """
+
+    id: str
+    name: str
+    check_type: str
+    is_required: bool
+    required_quantity: Optional[int]
+    expected_quantity: Optional[int]
+    critical_minimum_quantity: Optional[int]
+    count_unit: Optional[str]
+    unit_of_measure: Optional[str]
+    min_level: Optional[float]
+    level_unit: Optional[str]
+    serial_number: Optional[str]
+    lot_number: Optional[str]
+    has_expiration: bool
+    expiration_date: Optional[date]
+    inventory_item_id: Optional[str]
+    deployed_lots: List[CheckItemDeployedLot]
+    _check_compartment_name: str
+    live: Optional[Position]
+
+
+@dataclass
+class _StartedChecklist:
+    """The version of a checklist a check was started on, when it is not the
+    one now published."""
+
+    revision: int
+    checklist: EquipmentCheckTemplateResponse
+    questions: Dict[str, Any]
+    sealed_compartment_ids: Set[str]
 
 
 class EquipmentCheckService:
@@ -140,6 +195,408 @@ class EquipmentCheckService:
                 is_active=False,
             )
         )
+
+    async def _record_published_revision(
+        self, template: EquipmentCheckTemplate
+    ) -> None:
+        """Keep the questions of a version that crews can now start.
+
+        Built from the rows already loaded and before anything is flushed: a
+        flush expires ``updated_at``, which cannot be reloaded here.
+        """
+        content = EquipmentCheckTemplateResponse.model_validate(template).model_dump(
+            mode="json"
+        )
+        revision = template.content_revision
+        # Locking, so it reads the committed row: an edit saved while this
+        # version was being published would otherwise be published unseen.
+        current = await self.db.scalar(
+            select(EquipmentCheckTemplate.content_revision)
+            .where(EquipmentCheckTemplate.id == template.id)
+            .with_for_update()
+        )
+        if current != revision:
+            raise ValueError(
+                "This checklist was edited while it was being published. "
+                "Reload it and publish again."
+            )
+        # An active checklist's name, timing or positions can be saved without
+        # starting a new version, so the same version may be recorded twice.
+        recorded = await self.db.scalar(
+            select(EquipmentCheckTemplateRevision).where(
+                EquipmentCheckTemplateRevision.template_id == template.id,
+                EquipmentCheckTemplateRevision.content_revision == revision,
+            )
+        )
+        if recorded is None:
+            self.db.add(
+                EquipmentCheckTemplateRevision(
+                    id=generate_uuid(),
+                    organization_id=template.organization_id,
+                    template_id=template.id,
+                    content_revision=revision,
+                    content=content,
+                )
+            )
+        else:
+            recorded.content = content
+
+    async def _load_revision(
+        self, template_id: str, organization_id: str, content_revision: int
+    ) -> Optional[Tuple[EquipmentCheckTemplateResponse, Dict[str, CheckTemplateItem]]]:
+        """An earlier version of a checklist, and its lines that still exist.
+
+        The version supplies the questions only. What is aboard comes from
+        ``_show_aboard``, once the caller knows which truck is being checked.
+        """
+        content = await self.db.scalar(
+            select(EquipmentCheckTemplateRevision.content).where(
+                EquipmentCheckTemplateRevision.template_id == template_id,
+                EquipmentCheckTemplateRevision.organization_id == organization_id,
+                EquipmentCheckTemplateRevision.content_revision == content_revision,
+            )
+        )
+        if content is None:
+            return None
+        checklist = EquipmentCheckTemplateResponse.model_validate(content)
+        items = [i for c in checklist.compartments for i in c.items]
+        # Scoped through the template as well as the ids: a line's id is only
+        # ever reached through its own department's checklist.
+        rows = await self.db.scalars(
+            select(CheckTemplateItem)
+            .join(
+                CheckTemplateCompartment,
+                CheckTemplateItem.compartment_id == CheckTemplateCompartment.id,
+            )
+            .join(
+                EquipmentCheckTemplate,
+                CheckTemplateCompartment.template_id == EquipmentCheckTemplate.id,
+            )
+            .where(
+                EquipmentCheckTemplate.organization_id == organization_id,
+                CheckTemplateItem.id.in_([i.id for i in items]),
+            )
+        )
+        live = {str(row.id): row for row in rows.all()}
+        await self._attach_unit_labels(organization_id, list(live.values()))
+        return checklist, live
+
+    async def _show_aboard(
+        self,
+        checklist: EquipmentCheckTemplateResponse,
+        positions: Mapping[str, Position],
+        organization_id: str,
+    ) -> None:
+        """Overlay what is aboard now on an earlier version's questions.
+
+        A crew resuming on the version it began reads today's lots and dates,
+        not those of the day it was published.
+        """
+        today = await resolve_org_today(self.db, organization_id)
+        for compartment in checklist.compartments:
+            for item in compartment.items:
+                self._overlay_what_is_aboard(item, positions.get(item.id), today)
+
+    def _overlay_what_is_aboard(
+        self,
+        item: CheckTemplateItemResponse,
+        live: Optional[Position],
+        today: date,
+    ) -> None:
+        if live is None:
+            # Nothing is recorded against a deleted line, so there is nothing
+            # to swap onto it either.
+            item.lots_aboard = []
+            item.inventory_item_id = None
+            item.quantity_on_truck = None
+            return
+        item.lots_aboard = [
+            DeployedLot.model_validate(lot)
+            for lot in self._deployed_lot_payload(live, today)
+        ]
+        item.inventory_item_id = live.inventory_item_id
+        item.quantity_on_truck = live.quantity_on_truck
+        if live.inventory_item_id:
+            item.unit_of_measure = live.unit_of_measure
+        if isinstance(live, TruckPosition):
+            # A shared checklist's flag may be unset where this truck has a
+            # date of its own on the line.
+            item.has_expiration = item.has_expiration or live.has_expiration
+        if item.has_expiration and live.expiration_date is not None:
+            item.expiration_date = live.expiration_date
+            item.lot_number = live.lot_number
+
+    async def _started_checklist(
+        self,
+        template_id: str,
+        organization_id: str,
+        content_revision: Optional[int],
+        apparatus_id: Optional[str],
+    ) -> Optional[_StartedChecklist]:
+        """The version a check was started on, if the checklist has moved on.
+
+        None when the check answers the checklist as it stands, which the
+        ordinary path handles. ``apparatus_id`` is the truck being checked:
+        where trucks share the checklist, its own counts, lots and dates are
+        what the answers are judged against and update (EC2-49).
+        """
+        if content_revision is None:
+            return None
+        standing = (
+            await self.db.execute(
+                select(
+                    EquipmentCheckTemplate.content_revision,
+                    EquipmentCheckTemplate.is_active,
+                    EquipmentCheckTemplate.apparatus_id,
+                ).where(
+                    EquipmentCheckTemplate.id == template_id,
+                    EquipmentCheckTemplate.organization_id == organization_id,
+                )
+            )
+        ).first()
+        if standing is None:
+            return None
+        unchanged = standing.content_revision == content_revision
+        if unchanged and standing.is_active:
+            return None
+        loaded = await self._load_revision(
+            template_id, organization_id, content_revision
+        )
+        if loaded is None:
+            if unchanged:
+                # A draft that was never published: nobody can have started it.
+                return None
+            raise ValueError(
+                "This checklist has changed since the check was started, and "
+                "the version it was started on is no longer on record. Open "
+                "the checklist again and answer it as it is now."
+            )
+        checklist, lines = loaded
+        live: Mapping[str, Position]
+        if await self._now_for_another_truck(
+            standing.apparatus_id, apparatus_id, organization_id
+        ):
+            live = TruckStockService(self.db).off_apparatus(
+                organization_id, lines.values()
+            )
+        else:
+            live = await self._positions_answered(
+                template_id, organization_id, lines, apparatus_id
+            )
+        await self._show_aboard(checklist, live, organization_id)
+        questions: Dict[str, Any] = {}
+        for compartment in checklist.compartments:
+            for item in compartment.items:
+                if item.check_type in ("header", "text"):
+                    continue
+                row = live.get(item.id)
+                questions[item.id] = _RevisionQuestion(
+                    id=item.id,
+                    name=item.name,
+                    check_type=item.check_type,
+                    is_required=item.is_required,
+                    required_quantity=item.required_quantity,
+                    expected_quantity=item.expected_quantity,
+                    critical_minimum_quantity=item.critical_minimum_quantity,
+                    count_unit=item.count_unit,
+                    unit_of_measure=item.unit_of_measure,
+                    min_level=item.min_level,
+                    level_unit=item.level_unit,
+                    serial_number=item.serial_number,
+                    lot_number=item.lot_number,
+                    has_expiration=item.has_expiration,
+                    expiration_date=item.expiration_date,
+                    inventory_item_id=item.inventory_item_id,
+                    deployed_lots=list(row.deployed_lots) if row is not None else [],
+                    _check_compartment_name=compartment.name,
+                    live=row,
+                )
+        return _StartedChecklist(
+            revision=content_revision,
+            checklist=checklist,
+            questions=questions,
+            sealed_compartment_ids={
+                c.id for c in checklist.compartments if c.is_sealed
+            },
+        )
+
+    async def _now_for_another_truck(
+        self,
+        written_for: Optional[str],
+        apparatus_id: Optional[str],
+        organization_id: str,
+    ) -> bool:
+        """Whether a checklist now belongs to a truck other than the one checked.
+
+        Its lines then hold that other truck's stock, so an answer begun
+        before the move is kept on the check and changes none of it.
+        """
+        if not written_for or not apparatus_id:
+            return False
+        ref = await resolve_apparatus_ref(self.db, apparatus_id, organization_id)
+        return str(written_for) not in {str(apparatus_id), ref.full_id}
+
+    async def _started_checklist_applies(
+        self,
+        started: _StartedChecklist,
+        shift: Shift,
+        organization_id: str,
+        user_position: Optional[str],
+    ) -> bool:
+        """Whether the version a check was started on was this shift's to fill.
+
+        ``_resolve_templates`` answers from the published checklists, which is
+        the wrong question here: this one was unpublished by the edit. Judged
+        by where the version itself was aimed.
+        """
+        checklist = started.checklist
+        positions = checklist.assigned_positions or []
+        if user_position and positions and user_position not in positions:
+            return False
+        if getattr(shift, "template_id", None):
+            linked = await self._linked_check_template_ids(
+                str(shift.template_id), organization_id
+            )
+            # The officer's list is the whole answer, as it is for published
+            # checklists: the apparatus is only asked when it names none.
+            if linked:
+                return checklist.id in linked
+        if not shift.apparatus_id:
+            return False
+        ref = await resolve_apparatus_ref(self.db, shift.apparatus_id, organization_id)
+        return self._is_for_rig(checklist, ref)
+
+    @staticmethod
+    def _is_for_rig(
+        checklist: EquipmentCheckTemplateResponse, ref: ApparatusRef
+    ) -> bool:
+        if checklist.apparatus_id:
+            return ref.full is not None and checklist.apparatus_id == ref.full_id
+        return bool(
+            checklist.apparatus_type and checklist.apparatus_type == ref.type_slug
+        )
+
+    async def _part_filed_on(
+        self,
+        started: _StartedChecklist,
+        shift: Shift,
+        organization_id: str,
+        checked_by: Optional[str],
+    ) -> bool:
+        """Whether this shift holds an incomplete check on this version.
+
+        Of the apparatus it runs now: answers given about one rig are not
+        finished on a shift since moved to another. ``checked_by`` limits it to that member's own; None is a manager, who
+        may finish anybody's.
+        """
+        checklist = started.checklist
+        ref = await resolve_apparatus_ref(self.db, shift.apparatus_id, organization_id)
+        # A check on a vehicle from the onboarding list stores no apparatus, so
+        # there only the one the checklist was written for can tell them apart.
+        written_for_a_rig = checklist.apparatus_id or checklist.apparatus_type
+        if (
+            ref.full_id is None
+            and written_for_a_rig
+            and not self._is_for_rig(checklist, ref)
+        ):
+            return False
+        query = select(ShiftEquipmentCheck.id).where(
+            ShiftEquipmentCheck.organization_id == organization_id,
+            ShiftEquipmentCheck.shift_id == shift.id,
+            ShiftEquipmentCheck.apparatus_id.is_not_distinct_from(ref.full_id),
+            ShiftEquipmentCheck.template_id == started.checklist.id,
+            ShiftEquipmentCheck.template_revision == started.revision,
+            ShiftEquipmentCheck.overall_status == "incomplete",
+        )
+        if checked_by is not None:
+            query = query.where(ShiftEquipmentCheck.checked_by == checked_by)
+        return (await self.db.execute(query.limit(1))).scalars().first() is not None
+
+    async def get_template_revision(
+        self,
+        template_id: str,
+        organization_id: str,
+        content_revision: int,
+        visible_positions: Optional[set[str]] = None,
+        submitter_user_id: Optional[str] = None,
+        apparatus_id: Optional[str] = None,
+    ) -> EquipmentCheckTemplate | EquipmentCheckTemplateResponse | None:
+        """The checklist as it was at one version, for a check begun on it.
+
+        ``apparatus_id`` is the truck being checked, as in ``get_template``.
+
+        Falls back to the checklist as it stands when that version was not
+        kept, and the form then matches the crew's answers up line by line.
+        """
+        template = await self.get_template(
+            template_id,
+            organization_id,
+            visible_positions=visible_positions,
+            submitter_user_id=submitter_user_id,
+            apparatus_id=apparatus_id,
+        )
+        if template is not None and template.content_revision == content_revision:
+            return template
+        loaded = await self._load_revision(
+            template_id, organization_id, content_revision
+        )
+        if loaded is None:
+            return template
+        checklist, lines = loaded
+        # Seen by whoever could have started it, whatever the checklist is
+        # open to now, and by the member whose own part-saved check is on it.
+        # ``is_active`` in the kept content is always true, so only the
+        # positions are left to check.
+        positions = set(checklist.assigned_positions or [])
+        if (
+            visible_positions is not None
+            and positions
+            and not positions & visible_positions
+            and not (
+                submitter_user_id
+                and await self._owns_incomplete_check(
+                    submitter_user_id, template_id, organization_id, content_revision
+                )
+            )
+        ):
+            return template
+        await self._show_aboard(
+            checklist,
+            await self._positions_shown(
+                template_id, organization_id, lines, apparatus_id
+            ),
+            organization_id,
+        )
+        return checklist
+
+    async def _positions_shown(
+        self,
+        template_id: str,
+        organization_id: str,
+        lines: Dict[str, CheckTemplateItem],
+        apparatus_id: Optional[str],
+    ) -> Mapping[str, Position]:
+        """``_positions_answered`` for a read: nothing is locked or created."""
+        written_for = await self.db.scalar(
+            select(EquipmentCheckTemplate.apparatus_id).where(
+                EquipmentCheckTemplate.id == template_id,
+                EquipmentCheckTemplate.organization_id == organization_id,
+            )
+        )
+        stock = TruckStockService(self.db)
+        if written_for:
+            if await self._now_for_another_truck(
+                written_for, apparatus_id, organization_id
+            ):
+                return stock.off_apparatus(organization_id, lines.values())
+            return lines
+        ref = await resolve_apparatus_ref(self.db, apparatus_id, organization_id)
+        if not apparatus_id or not ref.exists:
+            return stock.off_apparatus(organization_id, lines.values())
+        found = await stock.for_trucks(
+            organization_id, lines.values(), {apparatus_id: ref.unit_label}
+        )
+        return {item_id: position for (item_id, _), position in found.items()}
 
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -217,6 +674,11 @@ class EquipmentCheckService:
             await self._create_compartment(template.id, organization_id, comp_data)
         if template.is_active:
             await self._record_occasions(organization_id)
+
+        if template.is_active:
+            published = await self.get_template(template.id, organization_id)
+            if published is not None:
+                await self._record_published_revision(published)
 
         await self.db.commit()
         reloaded = await self.get_template(template.id, organization_id)
@@ -535,25 +997,31 @@ class EquipmentCheckService:
         )
 
     async def _owns_incomplete_check(
-        self, user_id: str, template_id: str, organization_id: str
+        self,
+        user_id: str,
+        template_id: str,
+        organization_id: str,
+        content_revision: Optional[int] = None,
     ) -> bool:
-        """Whether this user has a part-finished check against this template.
+        """Whether this user has a part-finished check against this template,
+        or against one version of it when ``content_revision`` is given.
 
         Incomplete checks reference the template via
         ``ShiftEquipmentCheck.template_id``; ownership is ``checked_by``. Used
         to keep the check form loadable for a resume even after the template
         fell out of the caller's normal visibility (see ``get_template``).
         """
-        result = await self.db.execute(
-            select(ShiftEquipmentCheck.id)
-            .where(
-                ShiftEquipmentCheck.template_id == template_id,
-                ShiftEquipmentCheck.organization_id == organization_id,
-                ShiftEquipmentCheck.checked_by == user_id,
-                ShiftEquipmentCheck.overall_status == "incomplete",
-            )
-            .limit(1)
+        query = select(ShiftEquipmentCheck.id).where(
+            ShiftEquipmentCheck.template_id == template_id,
+            ShiftEquipmentCheck.organization_id == organization_id,
+            ShiftEquipmentCheck.checked_by == user_id,
+            ShiftEquipmentCheck.overall_status == "incomplete",
         )
+        if content_revision is not None:
+            query = query.where(
+                ShiftEquipmentCheck.template_revision == content_revision
+            )
+        result = await self.db.execute(query.limit(1))
         return result.scalars().first() is not None
 
     async def get_user_check_positions(
@@ -636,10 +1104,15 @@ class EquipmentCheckService:
             )
         apply_updates(template, data, skip=self.PROTECTED_FIELDS)
         await self.db.flush()
-        # And after it, for a shift under way: it can end before the next
-        # scheduled run, which leaves a finished shift as it was recorded.
         if template.is_active:
+            # And after it, for a shift under way: it can end before the next
+            # scheduled run, which leaves a finished shift as it was recorded.
             await self._record_occasions(organization_id)
+            # Read again: the flush expired ``updated_at``, and a change of
+            # truck expired the lines.
+            published = await self.get_template(template_id, organization_id)
+            if published is not None:
+                await self._record_published_revision(published)
 
         await self.db.commit()
         return await self.get_template(template_id, organization_id)
@@ -1688,6 +2161,26 @@ class EquipmentCheckService:
         return resolved
 
     @classmethod
+    def _template_floor(cls, template_item: CheckTemplateItem) -> Optional[int]:
+        """The count below which this line fails (``_pass_floor``).
+
+        A required count with no minimum still fails at zero: a required item
+        that is missing is a failure (EC2-23), and zero is how a crew says a
+        counted item is missing. A line set up to hold none is left alone.
+        """
+        floor = cls._pass_floor(
+            template_item.required_quantity, template_item.critical_minimum_quantity
+        )
+        if (
+            floor is None
+            and template_item.is_required
+            and template_item.expected_quantity != 0
+            and normalize_check_type(template_item.check_type) == COUNT
+        ):
+            return 1
+        return floor
+
+    @classmethod
     def _compute_check_status(
         cls,
         items_data: List[Dict[str, Any]],
@@ -1727,6 +2220,8 @@ class EquipmentCheckService:
             floor = cls._pass_floor(
                 item.get("required_quantity"), item.get("critical_minimum_quantity")
             )
+            if floor is None and tmpl_item is not None:
+                floor = cls._template_floor(tmpl_item)
             found_qty = item.get("quantity_found")
             if floor is not None and found_qty is not None and found_qty < floor:
                 item["status"] = "fail"
@@ -1759,18 +2254,19 @@ class EquipmentCheckService:
         for item_data in items_data:
             tmpl_item_id = item_data.get("template_item_id")
             tmpl_item = template_items_map.get(tmpl_item_id) if tmpl_item_id else None
-            if tmpl_item is not None:
+            live_item = self._line_to_update(tmpl_item)
+            if live_item is not None:
                 await self._apply_replacement_date(
-                    tmpl_item, item_data, organization_id, checked_by, check_id
+                    live_item, item_data, organization_id, checked_by, check_id
                 )
             # A check is a recount. quantity_found is a crew standing at the
             # compartment counting, so it outranks whatever the running total
             # had drifted to, and it settles a shortfall report if the truck is
             # back to full.
             found_qty = item_data.get("quantity_found")
-            if tmpl_item is not None and found_qty is not None:
+            if live_item is not None and found_qty is not None:
                 self._reconcile_count_observation(
-                    tmpl_item, found_qty, organization_id, checked_by
+                    live_item, found_qty, organization_id, checked_by
                 )
 
             check_item = ShiftEquipmentCheckItem(
@@ -1809,6 +2305,22 @@ class EquipmentCheckService:
             self.db.add(check_item)
             created.append(check_item)
         return created
+
+    @staticmethod
+    def _line_to_update(question: Any) -> Optional[Position]:
+        """The checklist line whose truck count and date an answer updates.
+
+        None when the line has been deleted since the check was started, or
+        now counts in a different unit: "4" boxes is not 4 of whatever the line
+        counts today. The answer is still kept on the check.
+        """
+        if not isinstance(question, _RevisionQuestion):
+            line: Optional[Position] = question
+            return line
+        live = question.live
+        if live is not None and live.count_unit != question.count_unit:
+            return None
+        return live
 
     async def _apply_replacement_date(
         self,
@@ -2173,10 +2685,7 @@ class EquipmentCheckService:
             # validated snapshot value. This assignment is intentionally
             # before either destination consumes the submission.
             item["quantity_found"] = quantity
-            floor = EquipmentCheckService._pass_floor(
-                template_item.required_quantity,
-                template_item.critical_minimum_quantity,
-            )
+            floor = EquipmentCheckService._template_floor(template_item)
             if floor is not None:
                 observation_passes = quantity >= floor
         elif check_type == LEVEL and item.get("level_reading") is not None:
@@ -2344,6 +2853,72 @@ class EquipmentCheckService:
             f"Out of service: {shown}"
         )
 
+    @classmethod
+    def _require_answers(
+        cls,
+        items_data: List[Dict[str, Any]],
+        template_items_map: Mapping[str, Position],
+        *,
+        today: date,
+        existing_map: Optional[Dict[str, ShiftEquipmentCheckItem]] = None,
+    ) -> None:
+        """Refuse a check with a required item unanswered (EC2-23).
+
+        "Not on truck" is not an answer to a required item: a required item
+        that is missing is a failure, with a note saying so. Items the request
+        leaves out count as unanswered, which only a standalone check can do.
+
+        Runs before anything is written, so it reads the verdict the server is
+        about to reach: an expired unit, or a count under its floor, is a
+        failure whatever was tapped, and so is answered. ``existing_map`` as in
+        ``_require_failure_notes``.
+        """
+        submitted = {str(i.get("template_item_id") or ""): i for i in items_data}
+        unanswered: List[str] = []
+        for tmpl_id, template_item in template_items_map.items():
+            if not template_item.is_required:
+                continue
+            item = submitted.get(tmpl_id, {})
+            existing = (existing_map or {}).get(tmpl_id)
+            status = item.get("status", "not_checked")
+            quantity = item.get("quantity_found")
+            if existing is not None:
+                if status == "not_checked":
+                    status = existing.status
+                quantity = item.get("quantity_found", existing.quantity_found)
+            if status not in ("not_checked", "not_applicable"):
+                continue
+            name = str(template_item.name or "Unnamed item")
+            shown_name = name if len(name) <= 40 else name[:39] + "…"
+            if tmpl_id not in submitted:
+                # Nothing below applies: only a submitted line is scored, so an
+                # expired unit left out would be recorded nowhere.
+                unanswered.append(shown_name)
+                continue
+            expiration = cls._resolve_expiration(item, template_item)
+            if expiration is not None and expiration < today:
+                continue
+            floor = cls._template_floor(template_item)
+            if (
+                status == "not_checked"
+                and floor is not None
+                and quantity is not None
+                and quantity < floor
+            ):
+                continue
+            unanswered.append(shown_name)
+
+        if not unanswered:
+            return
+        # Bounded for the same reason as _require_failure_notes.
+        shown = ", ".join(unanswered[:3])
+        if len(unanswered) > 3:
+            shown += f" and {len(unanswered) - 3} more"
+        raise ValueError(
+            "Answer every required item before filing the check. If one is not "
+            f"on the truck, mark it Fail: {shown}"
+        )
+
     @staticmethod
     def _snapshot_from_template(
         item: Dict[str, Any],
@@ -2438,7 +3013,10 @@ class EquipmentCheckService:
         seals_data = data.pop("seals", []) or []
         template_id = data.get("template_id")
         client_submission_id = data.get("client_submission_id")
+        content_revision = data.get("content_revision")
         selected_template = None
+        started: Optional[_StartedChecklist] = None
+        check_timing = "start_of_shift"
 
         if not items_data:
             raise ValueError("At least one checklist item is required")
@@ -2472,26 +3050,44 @@ class EquipmentCheckService:
         if template_id:
             position = getattr(assignment, "position", None)
             position = getattr(position, "value", position)
-            applicable_templates = await self._resolve_templates(
-                shift,
-                organization_id,
-                None if allow_manage or is_shift_officer else position,
+            position = None if allow_manage or is_shift_officer else position
+            started = await self._started_checklist(
+                str(template_id), organization_id, content_revision, shift.apparatus_id
             )
-            selected_template = next(
-                (t for t in applicable_templates if str(t.id) == str(template_id)),
-                None,
-            )
-            if selected_template is None:
-                raise ValueError("Template is not applicable to this shift")
-
-            template_items_map = await self._positions_answered(
-                str(template_id),
-                organization_id,
-                await self._load_checkable_template_items(
-                    organization_id, str(template_id)
-                ),
-                shift.apparatus_id,
-            )
+            if started is not None:
+                # Where the version is aimed now decides a check not yet filed.
+                # One already filed part-way was this shift's when it was, and
+                # stays so if the officer has since listed other checklists.
+                if not await self._part_filed_on(
+                    started,
+                    shift,
+                    organization_id,
+                    None if allow_manage else checked_by,
+                ) and not await self._started_checklist_applies(
+                    started, shift, organization_id, position
+                ):
+                    raise ValueError("Template is not applicable to this shift")
+                check_timing = started.checklist.check_timing
+                template_items_map = started.questions
+            else:
+                applicable_templates = await self._resolve_templates(
+                    shift, organization_id, position
+                )
+                selected_template = next(
+                    (t for t in applicable_templates if str(t.id) == str(template_id)),
+                    None,
+                )
+                if selected_template is None:
+                    raise ValueError("Template is not applicable to this shift")
+                check_timing = selected_template.check_timing
+                template_items_map = await self._positions_answered(
+                    str(template_id),
+                    organization_id,
+                    await self._load_checkable_template_items(
+                        organization_id, str(template_id)
+                    ),
+                    shift.apparatus_id,
+                )
             self._validate_and_snapshot_submission(
                 items_data, template_items_map, today=today
             )
@@ -2531,6 +3127,7 @@ class EquipmentCheckService:
                             "notes": data.get("notes"),
                             "signature_data": data.get("signature_data"),
                             "client_submission_id": client_submission_id,
+                            "content_revision": content_revision,
                         },
                         allow_any=allow_manage,
                     )
@@ -2543,6 +3140,10 @@ class EquipmentCheckService:
                     "A check for this template has already "
                     "been submitted for this shift"
                 )
+
+        # Not before the resume above: a saved check keeps the answers it already
+        # holds, and is judged on those and these together.
+        self._require_answers(items_data, template_items_map, today=today)
 
         # Loaded before the status computation, not after: expiry is decided
         # from the template item (see _compute_check_status), so the map has to
@@ -2569,14 +3170,15 @@ class EquipmentCheckService:
             organization_id=organization_id,
             shift_id=shift_id,
             template_id=template_id,
+            template_revision=(
+                started.revision
+                if started is not None
+                else getattr(selected_template, "content_revision", None)
+            ),
             apparatus_id=apparatus_ref.full_id,
             checked_by=checked_by,
             checked_at=datetime.now(timezone.utc),
-            check_timing=(
-                selected_template.check_timing
-                if selected_template is not None
-                else "start_of_shift"
-            ),
+            check_timing=check_timing,
             overall_status=overall_status,
             total_items=total,
             completed_items=completed,
@@ -2584,7 +3186,6 @@ class EquipmentCheckService:
             notes=data.get("notes"),
             signature_data=data.get("signature_data"),
             client_submission_id=client_submission_id,
-            template_revision=getattr(selected_template, "content_revision", None),
         )
         self.db.add(check)
 
@@ -2632,6 +3233,7 @@ class EquipmentCheckService:
                         "notes": data.get("notes"),
                         "signature_data": data.get("signature_data"),
                         "client_submission_id": client_submission_id,
+                        "content_revision": content_revision,
                     },
                     allow_any=allow_manage,
                 )
@@ -2651,17 +3253,23 @@ class EquipmentCheckService:
             await self._create_check_seals(
                 check.id,
                 seals_data,
-                await self._sealed_compartment_ids(template_id),
+                (
+                    started.sealed_compartment_ids
+                    if started is not None
+                    else await self._sealed_compartment_ids(template_id)
+                ),
             )
 
+        # A failed line alerts and flags the truck whatever else was left
+        # unanswered (EC2-19): a check with one optional item blank is filed as
+        # incomplete, and that hid an out-of-service SCBA from everyone.
         await self._update_apparatus_deficiency(
-            shift.apparatus_id, organization_id, overall_status
+            shift.apparatus_id,
+            organization_id,
+            "fail" if failed else overall_status,
         )
-
-        critical_items, warning_items = self._failure_alert_items(items_data)
-
-        # Send failure notifications
-        if overall_status == "fail":
+        if failed:
+            critical_items, warning_items = self._failure_alert_items(items_data)
             await self._send_check_failure_notification(
                 organization_id=organization_id,
                 shift=shift,
@@ -2671,6 +3279,7 @@ class EquipmentCheckService:
                 total_count=total,
                 critical_items=critical_items,
                 warning_items=warning_items,
+                unfinished=overall_status == "incomplete",
             )
 
         try:
@@ -2710,9 +3319,7 @@ class EquipmentCheckService:
             )
         )
         template = result.scalars().first()
-        # Disabled templates remain available to managers for historical and
-        # editing views, but must not create new operational check records.
-        if not template or not template.is_active:
+        if not template:
             raise ValueError("Template not found")
 
         apparatus_id = data.get("apparatus_id") or template.apparatus_id
@@ -2728,6 +3335,17 @@ class EquipmentCheckService:
             if appt_result.scalar_one_or_none() is None:
                 raise ValueError("Apparatus not found")
 
+        started = await self._started_checklist(
+            str(template_id),
+            organization_id,
+            data.get("content_revision"),
+            apparatus_id,
+        )
+        # Disabled templates remain available to managers for historical and
+        # editing views, but must not create new operational check records.
+        if started is None and not template.is_active:
+            raise ValueError("Template not found")
+
         items_data = data.pop("items", [])
         seals_data = data.pop("seals", []) or []
 
@@ -2738,13 +3356,17 @@ class EquipmentCheckService:
         # before the status computation rather than just before the write.
         # Loaded with the compartment label (rather than by submitted id) so the
         # snapshot below can take every identifying field from the template.
-        template_items_map = await self._positions_answered(
-            str(template_id),
-            organization_id,
-            await self._load_checkable_template_items(
-                organization_id, str(template_id)
-            ),
-            apparatus_id,
+        template_items_map = (
+            started.questions
+            if started is not None
+            else await self._positions_answered(
+                str(template_id),
+                organization_id,
+                await self._load_checkable_template_items(
+                    organization_id, str(template_id)
+                ),
+                apparatus_id,
+            )
         )
         # A standalone check may deliberately cover part of a template, so
         # completeness is not required here as it is for a shift check — but
@@ -2756,6 +3378,7 @@ class EquipmentCheckService:
             items_data, template_items_map, require_all=False, today=today
         )
         self._require_failure_notes(items_data, template_items_map, today=today)
+        self._require_answers(items_data, template_items_map, today=today)
         total, completed, failed, overall_status = self._compute_check_status(
             items_data, template_items_map, today=today
         )
@@ -2765,10 +3388,19 @@ class EquipmentCheckService:
             organization_id=organization_id,
             shift_id=None,
             template_id=template_id,
+            template_revision=(
+                started.revision
+                if started is not None
+                else getattr(template, "content_revision", None)
+            ),
             apparatus_id=apparatus_id,
             checked_by=checked_by,
             checked_at=datetime.now(timezone.utc),
-            check_timing=template.check_timing,
+            check_timing=(
+                started.checklist.check_timing
+                if started is not None
+                else template.check_timing
+            ),
             check_context="standalone",
             overall_status=overall_status,
             total_items=total,
@@ -2777,7 +3409,6 @@ class EquipmentCheckService:
             notes=data.get("notes"),
             signature_data=data.get("signature_data"),
             client_submission_id=client_submission_id,
-            template_revision=template.content_revision,
         )
         self.db.add(check)
         try:
@@ -2801,12 +3432,29 @@ class EquipmentCheckService:
             await self._create_check_seals(
                 check.id,
                 seals_data,
-                await self._sealed_compartment_ids(template_id),
+                (
+                    started.sealed_compartment_ids
+                    if started is not None
+                    else await self._sealed_compartment_ids(template_id)
+                ),
             )
 
         await self._update_apparatus_deficiency(
-            apparatus_id, organization_id, overall_status
+            apparatus_id, organization_id, "fail" if failed else overall_status
         )
+        if failed:
+            critical_items, warning_items = self._failure_alert_items(items_data)
+            await self._send_check_failure_notification(
+                organization_id=organization_id,
+                shift=self._alert_context(None, apparatus_id, today),
+                checked_by=checked_by,
+                template_id=template_id,
+                failed_count=failed,
+                total_count=total,
+                critical_items=critical_items,
+                warning_items=warning_items,
+                unfinished=overall_status == "incomplete",
+            )
 
         try:
             await self.db.commit()
@@ -2905,6 +3553,7 @@ class EquipmentCheckService:
         # Repair the timing from the template while completing legacy checks
         # that may have trusted a client-provided value. This is particularly
         # important for end-of-shift close-out, which filters on this column.
+        started: Optional[_StartedChecklist] = None
         if check.template_id:
             template_result = await self.db.execute(
                 select(EquipmentCheckTemplate).where(
@@ -2914,8 +3563,24 @@ class EquipmentCheckService:
             )
             template = template_result.scalars().first()
             if template is not None:
-                check.check_timing = template.check_timing
-                check.template_revision = template.content_revision
+                started = await self._started_checklist(
+                    str(check.template_id),
+                    organization_id,
+                    data.get("content_revision"),
+                    await self._apparatus_checked(check, organization_id),
+                )
+                check.check_timing = (
+                    started.checklist.check_timing
+                    if started is not None
+                    else template.check_timing
+                )
+                # The answers below are judged against this version, so it is
+                # the one the check reopens on if it is saved part-way again.
+                check.template_revision = (
+                    started.revision
+                    if started is not None
+                    else getattr(template, "content_revision", None)
+                )
 
         items_data = data.get("items", [])
         seals_data = data.get("seals", []) or []
@@ -2929,13 +3594,17 @@ class EquipmentCheckService:
         # A replacement logged while finishing an incomplete check has to reach
         # the template too — otherwise which write path the crew happened to
         # take decides whether the truck's record gets updated.
-        template_items_map = await self._positions_answered(
-            str(check.template_id),
-            organization_id,
-            await self._load_checkable_template_items(
-                organization_id, str(check.template_id)
-            ),
-            await self._apparatus_checked(check, organization_id),
+        template_items_map = (
+            started.questions
+            if started is not None
+            else await self._positions_answered(
+                str(check.template_id),
+                organization_id,
+                await self._load_checkable_template_items(
+                    organization_id, str(check.template_id)
+                ),
+                await self._apparatus_checked(check, organization_id),
+            )
         )
         today = await resolve_org_today(self.db, organization_id)
         self._validate_and_snapshot_submission(
@@ -2944,6 +3613,15 @@ class EquipmentCheckService:
         self._require_failure_notes(
             items_data, template_items_map, today=today, existing_map=existing_map
         )
+        self._require_answers(
+            items_data, template_items_map, today=today, existing_map=existing_map
+        )
+        # Officers were told about these when the check was first filed.
+        already_reported = {
+            str(item.template_item_id or "")
+            for item in check.items
+            if item.status in ("fail", "out_of_service")
+        }
 
         for item_data in items_data:
             tmpl_id = item_data.get("template_item_id")
@@ -2974,21 +3652,22 @@ class EquipmentCheckService:
                 )
                 existing.notes = item_data.get("notes", existing.notes)
                 tmpl_item = template_items_map.get(tmpl_id or "")
+                live_item = self._line_to_update(tmpl_item)
                 if (
-                    tmpl_item is not None
+                    live_item is not None
                     and item_data.get("quantity_found") is not None
                 ):
                     # The member's id, as on a first submit: a restock report
                     # this count raises names who counted short.
                     self._reconcile_count_observation(
-                        tmpl_item,
+                        live_item,
                         item_data["quantity_found"],
                         organization_id,
                         checked_by,
                     )
-                if tmpl_item is not None:
+                if live_item is not None:
                     await self._apply_replacement_date(
-                        tmpl_item,
+                        live_item,
                         item_data,
                         organization_id,
                         checked_by,
@@ -3027,7 +3706,11 @@ class EquipmentCheckService:
             await self._create_check_seals(
                 check.id,
                 seals_data,
-                await self._sealed_compartment_ids(str(check.template_id)),
+                (
+                    started.sealed_compartment_ids
+                    if started is not None
+                    else await self._sealed_compartment_ids(str(check.template_id))
+                ),
             )
 
         # Ignore any historic/client-created rows that are not questions on the
@@ -3053,6 +3736,10 @@ class EquipmentCheckService:
             floor = self._pass_floor(
                 item.required_quantity, item.critical_minimum_quantity
             )
+            if floor is None:
+                floor = self._template_floor(
+                    template_items_map[str(item.template_item_id)]
+                )
             found_qty = item.quantity_found
             if floor is not None and found_qty is not None and found_qty < floor:
                 item.status = "fail"
@@ -3084,11 +3771,18 @@ class EquipmentCheckService:
 
         # Finishing a check is where most failures are found, so it alerts and
         # flags the apparatus exactly as a first submit does (EC2-16; keeps
-        # the two write paths consistent, per EC-10 above).
+        # the two write paths consistent, per EC-10 above). The alert goes out
+        # for a failure this save found, not again for one already reported.
         await self._update_apparatus_deficiency(
-            check.apparatus_id, organization_id, check.overall_status
+            check.apparatus_id,
+            organization_id,
+            "fail" if failed else check.overall_status,
         )
-        if check.overall_status == "fail":
+        if any(
+            i.status in ("fail", "out_of_service")
+            and str(i.template_item_id or "") not in already_reported
+            for i in all_items
+        ):
             critical_items, warning_items = self._failure_alert_items(
                 [
                     {
@@ -3105,17 +3799,24 @@ class EquipmentCheckService:
                     for i in all_items
                 ]
             )
+            shift = None
+            if check.shift_id:
+                shift = await self.db.scalar(
+                    select(Shift).where(
+                        Shift.id == check.shift_id,
+                        Shift.organization_id == organization_id,
+                    )
+                )
             await self._send_check_failure_notification(
                 organization_id=organization_id,
-                # The alert reads only the apparatus, which the check row
-                # carries, copied from its shift when the check was created.
-                shift=SimpleNamespace(apparatus_id=check.apparatus_id),
+                shift=self._alert_context(shift, check.apparatus_id, today),
                 checked_by=checked_by,
                 template_id=check.template_id,
                 failed_count=failed,
                 total_count=total,
                 critical_items=critical_items,
                 warning_items=warning_items,
+                unfinished=check.overall_status == "incomplete",
             )
 
         await self.db.commit()
@@ -3179,8 +3880,7 @@ class EquipmentCheckService:
           A crew reading a record back is walking the same truck in the same
           sequence, so the response follows the template's compartment and item
           sort order, falling back to the snapshot labels for rows whose
-          template item has since been deleted (``template_item_id`` is
-          ``SET NULL``).
+          template item has since been deleted.
         """
         result = await self.db.execute(
             select(ShiftEquipmentCheck)
@@ -6813,6 +7513,22 @@ class EquipmentCheckService:
     # Failure Notifications
     # ============================================
 
+    @staticmethod
+    def _alert_context(
+        shift: Optional[Shift], apparatus_id: Optional[str], today: date
+    ) -> Any:
+        """What the failure alert reads off a shift, for a check without one.
+
+        Every field is stated. A stand-in that carried only the apparatus made
+        the alert raise on the shift officer, and since the alert swallows its
+        errors, finishing a saved check told nobody.
+        """
+        if shift is not None:
+            return shift
+        return SimpleNamespace(
+            apparatus_id=apparatus_id, shift_officer_id=None, shift_date=today
+        )
+
     async def _send_check_failure_notification(
         self,
         organization_id: str,
@@ -6823,9 +7539,13 @@ class EquipmentCheckService:
         total_count: int,
         critical_items: Optional[List[Dict[str, Any]]] = None,
         warning_items: Optional[List[Dict[str, Any]]] = None,
+        unfinished: bool = False,
     ) -> None:
         """Send in-app (and optionally email) notifications when an
-        equipment check fails.
+        equipment check finds a failure.
+
+        ``unfinished`` says some items were left unanswered, so more may be
+        wrong than the lines listed.
 
         Reads ``org.settings["equipment_check_alerts"]`` to decide
         who to notify and whether to send email.  When critical_items
@@ -6913,6 +7633,8 @@ class EquipmentCheckService:
                 f"Checked by {checker_name} "
                 f"on {shift_date_str}."
             )
+            if unfinished:
+                message += " Some items were not checked."
 
             # Build per-item detail lines for the message. An out-of-service
             # item is labeled as such: it is aboard but unusable, which is a
@@ -7082,6 +7804,7 @@ class EquipmentCheckService:
                             f"{failed_count} of {total_count} "
                             f"items. Checked by {_esc(str(checker_name))} "
                             f"on {_esc(str(shift_date_str))}."
+                            f"{' Some items were not checked.' if unfinished else ''}"
                         )
                         html_body = wrap_email_body(
                             org,

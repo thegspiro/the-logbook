@@ -949,6 +949,14 @@ class ApprovalChainStepCreate(BaseModel):
     required: bool = True
 
 
+class ApprovalChainStepOrder(BaseModel):
+    """Every step of a chain, in the order requests should pass them"""
+
+    model_config = _REQUEST_CONFIG
+
+    step_ids: list[str] = Field(..., min_length=1, max_length=200)
+
+
 class ApprovalChainStepUpdate(BaseModel):
     """Update a step in an approval chain"""
 
@@ -2074,6 +2082,9 @@ class PurchaseRequestResponse(UTCResponseBase):
     vendor: Optional[str] = None
     estimated_amount: Decimal
     actual_amount: Optional[Decimal] = None
+    # The amount approved before a payment more than 10% over it sent the
+    # request back for approval at estimated_amount.
+    reapproval_from_amount: Optional[Decimal] = None
     # Once paid, what was paid less what was approved: positive when the
     # invoice came in over the estimate, negative under it. Null until paid,
     # and for a request paid before the amount was asked for (2026-11-06)

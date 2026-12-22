@@ -2018,6 +2018,9 @@ class TestExpiryReadsTheEarliestLotAboard:
             has_expiration=True,
             expiration_date=date(2027, 6, 1),
             deployed_lots=[fresh, expired],
+            is_required=False,
+            required_quantity=None,
+            critical_minimum_quantity=None,
         )
         item = {"template_item_id": "ti-1", "status": "pass"}
 

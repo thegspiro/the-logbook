@@ -853,7 +853,10 @@ Each item is handled on its own. If one fails (for example, it is already on
 loan), the others still go through, and the results list says what happened to
 each. If an item is held by someone else, you are asked to **Confirm custody
 transfer** before it moves. The transfer takes effect immediately, and the
-record notes who made it.
+record notes who made it. _(2026-12-22)_ A transfer counts as a full return for
+the member giving the item up, with the same notices. If you record the item as
+damaged, it is returned and sent to maintenance, and it does **not** go to the
+new holder.
 
 ![Distribute Items for a member: the intro about scanning or typing each item, two items staged, Ongoing assignment chosen under Intended duration with each option's one-line description, and Review 2 Items enabled](./images/05-57-assign-scan-modal.png)
 
@@ -957,7 +960,9 @@ The notice appears on **Inventory Administration → Return Requests**, and as a
 5. If the gear is poor, damaged or out of service, choose a **Safety
    follow-up**:
    - **Maintenance**
-   - **Charge review** (pool items only)
+   - **Charge review** (pool items only). It is refused while an applied
+     charge is still on the same issuance. Reverse that charge first, then
+     charge for everything that came back together.
    - **Write-off review** (tracked items only)
    - **Automatic** lets The Logbook pick. For an out-of-service pool return it
      picks Maintenance.
@@ -998,11 +1003,12 @@ appears here only when a pool item's return notice is received as poor, damaged
 or out of service with **Charge review** chosen as the safety follow-up. There is
 no way to start a charge for a tracked item, or for a loss with nothing returned.
 
-**Apply Charge** needs an amount greater than $0. The screen calls a
-charge final, but today an applied charge can still be set back by the API
-(INV2-63). The owner decided on 2026-12-16 that someone with **Manage gear,
-uniforms and equipment** may reverse an applied charge with a reason, recorded
-in the audit log, and that the screen will say so. That is not built yet.
+**Apply Charge** needs an amount greater than $0. An applied charge cannot be
+edited. _(2026-12-22)_ If it was a mistake, someone with **Manage gear, uniforms
+and equipment** can select **Reverse charge** and give a reason. The charge goes
+back to pending, and the reason is recorded in the audit log. If another officer
+changed the charge while you had it open, nothing is reversed and the current
+amount is shown.
 
 For a pool item, the cost is based on the item's replacement cost (or its
 purchase price if no replacement cost is set) on the day it was issued. Later
@@ -1671,6 +1677,8 @@ go back into stock; the member's issue record shows them.
 | Every lot of an item has expired                           | On hand reads **zero**                                                                                                                                                                 |
 | An item has no lots                                        | Nothing changes. It reports its pool figures                                                                                                                                           |
 | A swap uses up a lot                                       | It stays in the list at zero. What went onto the truck keeps its own copy of the lot number and expiration                                                                             |
+| You delete a lot that still holds units                    | It is refused _(2026-12-22)_. Set the quantity to 0 first, then delete it                                                                                                              |
+| Stock is used while you are editing the lot                | A changed quantity is refused and the form shows the current count _(2026-12-22)_                                                                                                      |
 | A lot is deleted while some of it is on an apparatus       | The truck's record keeps its lot number and expiration                                                                                                                                 |
 | One line of **Receive Stock** has a problem                | **Nothing is saved.** Fix the line and submit the whole delivery again                                                                                                                 |
 | An **Add Several** line names an item you already have     | It is skipped and named. The rest are created                                                                                                                                          |
@@ -2914,15 +2922,17 @@ What approval does to the item:
   totals and active lists, as **Retire** does; before, a "damaged beyond
   repair" item still counted.
 
-Things to check yourself, because nothing stops them yet (INV2-31 in
-`docs/KNOWN_LIMITATIONS.md`). The owner decided on 2026-12-16 that a second
-pending request and approving your own will be refused, and that Lost and
-Stolen items will leave the totals; none of that is built yet:
+Rules for every request _(2026-12-22)_:
 
-- Two pending write-off requests can exist for the same item. Deny the
-  duplicate.
-- The person who raised a request can approve it themselves.
-- A Lost or Stolen item still counts in the inventory totals.
+- An item can have only **one pending request** at a time.
+- **Someone else must approve it.** The person who raised a request cannot
+  approve it, but may deny it.
+- An item already marked Lost, Stolen or Retired cannot be written off again.
+- **Lost and Stolen items leave the inventory totals and active lists.** You can
+  still find one by scanning or searching for its code, and it stays on the
+  not-seen list. If it turns up, set its status back and it counts again.
+- Pool stock (items counted by quantity) cannot be written off, because a
+  request covers one whole item.
 
 ---
 
@@ -3768,9 +3778,11 @@ item picker and **Catalog Links** allow for this:
 - **Finishing a check that was filed part-way alerts like any other**
   _(2026-11-26)_. If the finished check fails, the failure notice goes out and
   the rig gets its **Deficiency** badge; if it passes, the badge clears. Before,
-  a check that was ever filed part-way did neither when it was finished. A
-  check still left incomplete does neither, whatever it found, so ask crews to
-  finish a check that found a problem.
+  a check that was ever filed part-way did neither when it was finished.
+- **A check filed part-way alerts too** _(2026-12-22)_. If any item failed or
+  is out of service, officers are told and the rig gets its **Deficiency**
+  badge, even when other items were left unchecked. Before, nobody was told
+  until the check was finished.
 - **A short count on a finished draft names who counted it** _(2026-12-10)_.
   When a check filed part-way is finished and a count comes up short, the
   restock report it raises now shows **Reported by** _member_ on **Apparatus
@@ -3952,6 +3964,9 @@ Supplies categories page.
   new lot needs a quantity of 1 or more). When you edit a lot and one value is
   refused, the rest save and that box keeps its stored value. Closing the
   dialog, or cancelling a row edit, with changes not yet saved asks first.
+  _(2026-12-22)_ A lot that still holds units cannot be deleted; set its
+  quantity to 0 first. If stock was used while you were changing a quantity,
+  the save is refused and the current count is shown.
 - **A category's supplies.** Open a category on the categories page to list its
   supplies and their stock. Cards say how many active supplies they hold.
 - **Import / export** is the button that was labelled for import alone.

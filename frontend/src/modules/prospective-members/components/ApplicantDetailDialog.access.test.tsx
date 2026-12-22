@@ -230,6 +230,7 @@ describe('ApplicantDetailDialog on an interview stage', () => {
       required_count: 2,
       recorded_count: 2,
       required_recommendation: null,
+      recommended_count: null,
       recommendation_met: null,
       positions: [{ position: 'president', label: 'President', satisfied: true }],
       complete: true,
@@ -243,7 +244,7 @@ describe('ApplicantDetailDialog on an interview stage', () => {
 
     const panel = await screen.findByRole('region', { name: 'Interview requirement' });
     expect(mocks.getInterviewRequirement).toHaveBeenCalledWith('app-1');
-    expect(panel).toHaveTextContent('2 of 2 interviews recorded');
+    expect(panel).toHaveTextContent('2 of 2 interviewers recorded');
     expect(panel).toHaveTextContent('Interview by PresidentDone');
     expect(panel).toHaveTextContent('Requirement met');
   });

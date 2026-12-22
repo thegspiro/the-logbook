@@ -142,6 +142,84 @@ describe('EquipmentCheckForm tamper seals', () => {
     expect(payload.items[0]?.quantity_found).not.toBe(6);
   });
 
+  // A line made required after the last count has no number for the seal to
+  // stand behind. Hiding it left a check that could not be filed.
+  it('leaves a required count nobody has carried forward in view', async () => {
+    const user = userEvent.setup();
+    const template = sealedTemplate();
+    const flashlight = {
+      id: 'ti-2',
+      compartmentId: 'bag-1',
+      name: 'Flashlight',
+      sortOrder: 1,
+      checkType: 'count',
+      isRequired: true,
+      hasExpiration: false,
+      expirationWarningDays: 30,
+    };
+    const withLine = {
+      ...template,
+      compartments: template.compartments.map((bag) => ({ ...bag, items: [...bag.items, flashlight] })),
+    };
+    const view = renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={withLine as never} />);
+
+    await user.click(await screen.findByRole('button', { name: /Seal intact — clear 1 check/ }));
+
+    expect(screen.getByText('Flashlight')).toBeInTheDocument();
+    expect(screen.queryByText('Morphine 10mg')).not.toBeInTheDocument();
+
+    // Somebody records a first flashlight count while this check sits in a
+    // draft. The seal still cleared only what it cleared when it was read.
+    const draftOf = { organizationId: 'org-1', userId: 'user-1', shiftId: 'shift-1', templateId: 'tmpl-1' };
+    await waitFor(async () => {
+      const draft = await loadEquipmentCheckDraft<{ seals: Record<string, { clearedItemIds?: string[] }> }>({
+        ...draftOf,
+        templateRevision: '1',
+      });
+      expect(draft?.contents.seals['bag-1']?.clearedItemIds).toEqual(['ti-1']);
+    });
+    view.unmount();
+    mockGetLastCheckResults.mockResolvedValue({ 'ti-2': { status: 'pass', quantity_found: 2 } });
+    renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={withLine as never} />);
+    expect(await screen.findByText('Flashlight')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Morphine 10mg')).not.toBeInTheDocument());
+    expect(screen.getByText('Flashlight')).toBeInTheDocument();
+  });
+
+  // The old count would be filed as a fresh one, and take the restock off.
+  it.each([
+    ['a dated lot', { quantityOnTruck: 6, hasExpiration: true, expirationDate: '2099-01-01' }],
+    ['an undated lot', { quantityOnTruck: 6 }],
+  ])('asks again for a cleared line that gained %s while the draft waited', async (_name, restocked) => {
+    const user = userEvent.setup();
+    const view = render();
+    await user.click(await screen.findByRole('button', { name: /Seal intact — clear 1 check/ }));
+    await waitFor(async () => {
+      const draft = await loadEquipmentCheckDraft<{ seals: Record<string, { cleared: boolean }> }>({
+        organizationId: 'org-1',
+        userId: 'user-1',
+        shiftId: 'shift-1',
+        templateId: 'tmpl-1',
+        templateRevision: '1',
+      });
+      expect(draft?.contents.seals['bag-1']?.cleared).toBe(true);
+    });
+    view.unmount();
+
+    const template = sealedTemplate();
+    const later = {
+      ...template,
+      compartments: template.compartments.map((bag) => ({
+        ...bag,
+        items: bag.items.map((line) => ({ ...line, ...restocked })),
+      })),
+    };
+    renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={later as never} />);
+
+    expect(await screen.findByDisplayValue('6')).toBeInTheDocument();
+    expect(screen.getByText('0/1')).toBeInTheDocument();
+  });
+
   // Status still comes from the number, so a carried shortfall files as a
   // failure rather than being quietly passed by the seal.
   it('files a carried shortfall as a failure, not a pass', async () => {

@@ -1508,25 +1508,17 @@ A scheduled report is emailed once per due date, even when an
 administrator runs the scheduled task by hand while the automatic run is
 going _(2026-12-05)_; before, it could arrive twice.
 
-**If an email fails** _(2026-10-25)_, the next daily run sends it again; a
-scheduled report is only marked as sent once the mail is accepted. A report that
+**If an email fails** _(2026-12-22)_, the people it did not reach are sent it
+again every hour, up to three times. Those who already have it are not sent a
+second copy. After that it waits for its next scheduled date. A report that
 can never send (its owner lost access, no allowed recipient) is settled rather
 than retried. A compliance report that was stored but never emailed goes out on a
 rerun the same day. When you email a compliance report by hand and nothing goes
 out, the dialog now says why (nobody reached, or no recipient) instead of a
 generic "Failed to email report".
 
-> **Check it yourself — a partly failed send is not retried** (RPT2-62 in
-> `docs/KNOWN_LIMITATIONS.md`). "If an email
-> fails" above means the whole send. When the mail goes out to some recipients
-> but the email service reports others failed, the schedule still moves on to
-> its next date, and those recipients get nothing until the next period. If a
-> recipient says a scheduled report never arrived, this may be why: it will not
-> be sent again.
-> Also, the **Last 30 days** period of a scheduled report covers 31 days
-> (today and the 30 before it). The owner decided on 2026-12-16 that failed
-> recipients will be retried hourly, up to three times, and that **Last 30
-> days** will cover 30 whole days; neither is built yet.
+**Last 30 days** covers 30 whole days, today included. Before 2026-12-22 a
+scheduled report covered 31.
 
 **What the email contains:** a summary — the report's totals and figures and an
 **Open saved reports** link. It never contains a list of members. The full
@@ -2994,6 +2986,11 @@ says "Too many addresses for one scheduled email. Split the recipients across
 more than one." under that field, and nothing is queued. Schedule the same
 email twice, each with half the list _(2026-12-11)_.
 
+A scheduled email goes out at most once _(2026-12-22)_. While it is being sent
+it reads **Sending** and can no longer be cancelled. If the server stops in the
+middle, it is marked **Failed** about an hour later with a note that it may or
+may not have gone out. Check with a recipient before you schedule another.
+
 ### The email design
 
 Every email uses one design:
@@ -3298,9 +3295,12 @@ read-only.
 _(2026-12-02)_ If the library cannot be loaded, the tab says "The footers
 could not be loaded, so they cannot be edited yet." with **Try again**, and
 shows no editor. Because a save replaces the whole library, editing a half
-loaded one would erase the footers it missed. **Check it yourself (MSG2-25,
-open):** for the same reason, two administrators saving footers at the same
-time overwrite each other. Agree who edits them.
+loaded one would erase the footers it missed.
+
+If someone else saves the footers while you are editing them, your save is
+refused and the tab says so _(#5573)_. Your changes stay on the screen. Copy
+any wording you want to keep, press **Load the latest**, and make your changes
+again.
 
 Every footer save is recorded in the audit log as `email_footers_updated`,
 with which footers existed and which was the default before and after. The
@@ -4134,17 +4134,11 @@ hours from that moment, so a restart at 15:00 moved the morning reminders to
 > _(2026-12-06)_. A failed run for your department appears on the
 > [Error Monitor](#error-monitoring) as **Scheduled task**.
 
-> **Check it yourself (CI2-11, decided, not yet built).** The owner decided
-> on 2026-12-16 that each daily task's last-run day will be recorded beside
-> the scheduler claim, so a restart does not repeat it. Until then, the
-> server does not remember that a
-> daily task already ran today, so a restart (an update, for example) runs
-> again every daily task whose time has passed, even those that ran on time
-> that morning. Most notices record what they sent and are not sent twice, but
-> the low-stock alert is: quartermasters can get the 07:00 low-stock email and
-> bell notice a second time on a day the server was restarted. A restart
-> between midnight and 00:30 (department time), before the first daily task,
-> repeats nothing.
+> **A restart does not repeat a daily task** _(#5573)_. The server records the
+> day each daily, weekly and monthly task last ran, so restarting it at 15:00
+> no longer sends the 07:00 low-stock email again. A task that has not run yet
+> today still catches up. The record is kept in Redis: if Redis is cleared or
+> cannot be reached, today's passed tasks run again, as they did before.
 
 ---
 

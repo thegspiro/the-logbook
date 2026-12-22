@@ -1103,6 +1103,12 @@ export interface PurchaseRequest extends FunctionalClassFields, FundFields, Gran
    * null until paid, or for a request paid before the amount was asked for.
    */
   paidDifference?: MonetaryAmount | null;
+  /**
+   * What had been approved when a payment came to more than 10% over it and
+   * the request went back for approval of the new amount. Kept after that
+   * approval; null for a request that never went back.
+   */
+  reapprovalFromAmount?: MonetaryAmount | null;
   status: PurchaseRequestStatus;
   priority: PurchaseRequestPriority;
   approvedBy?: string;

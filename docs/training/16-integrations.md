@@ -610,16 +610,12 @@ REST app. Without it the daily check cannot see your payments, and your error
 monitoring reports it. PayPal's search runs a few hours behind, so a missed
 payment appears the next day.
 
-> **Check it yourself (INT2-25): a payment message that failed once may
-> wait for the daily check.** If The Logbook hit an error while recording a
-> PayPal payment, PayPal sends it again, and a resend within 10 minutes is
-> taken as a duplicate and dropped. The payment then appears only through the
-> daily check — so without **Transaction Search** it never appears. A payment
-> recorded but not applied to its order also stays unapplied. If a member says
-> they paid and the order still reads unpaid, look for the payment on the
-> store console's **Payments** tab (below) and select **Apply to order**.
-> The owner decided on 2026-12-16 that a resend will no longer be dropped,
-> and will apply a payment recorded but not applied; that is not built yet.
+_(2026-12-22)_ If The Logbook hit an error while recording a PayPal payment,
+PayPal sends it again, and the resend finishes the job: a payment not yet
+recorded is recorded, and one recorded but not applied to its order is applied.
+If the order was settled another way in the meantime, the payment waits on the
+store console's **Payments** tab under **Needs a decision**. Before, a resend
+within 10 minutes was dropped as a duplicate.
 
 ### Getting the Order Number onto the Payment
 
@@ -888,15 +884,13 @@ the sign-in — the password changed, access was removed in the Google account,
 or the grant expired. Select **Reconnect with Google**; publishing continues
 into the same calendar if it still exists.
 
-> **Known problems after an outage** _(recorded 2026-11-26, open)_. If Google
-> or Microsoft cannot be reached for a few hours, the events due soonest use
-> up their attempts and stay off the calendar. They are not published when the
-> service comes back, when you reconnect, or with **Retry**. After an outage,
-> compare the calendar with the next few days' events. This applies to
-> Microsoft Outlook too. (INT2-13 in `docs/KNOWN_LIMITATIONS.md`.) The owner
-> decided on 2026-12-16 that such events will keep being retried, at most six
-> hours apart, and that **Retry** and reconnecting will publish them; that is
-> not built yet.
+> **After an outage** _(#5573)_. If Google or Microsoft cannot be reached,
+> each event that could not be published is tried again, first after a few
+> minutes and then less often, but never more than six hours apart. It is
+> published once the service is back. To publish the waiting events straight
+> away, select **Retry**, or reconnect to the same calendar. The card reads as
+> failed while any event is still waiting. This applies to Microsoft Outlook
+> too.
 >
 > _(2026-12-06)_ The health page now shows such a sync as failed, naming how
 > many events could not be published. Before, it could read **Healthy** with

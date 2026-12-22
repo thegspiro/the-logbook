@@ -2736,6 +2736,47 @@ class EquipmentCheckBulkDeleteRequest(Base):
     )
 
 
+class EquipmentCheckTemplateRevision(Base):
+    """
+    The questions of one published version of a checklist.
+
+    Editing a checklist unpublishes it and moves its ``content_revision`` on.
+    A crew part-way through, or a phone holding a finished check until it has
+    signal, answered the version before the edit, so that version is kept here
+    and their check is judged and recorded against it.
+
+    Written when a version is published, because only a published version can
+    be started. ``content`` is the checklist as the check form is sent it
+    (``EquipmentCheckTemplateResponse``, snake_case keys).
+    """
+
+    __tablename__ = "equipment_check_template_revisions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    template_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("equipment_check_templates.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    content_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "template_id",
+            "content_revision",
+            name="uq_equipment_check_template_revision",
+        ),
+        Index("idx_equip_check_revision_org", "organization_id"),
+    )
+
+
 class TemplateChangeLog(Base):
     """
     Granular audit trail for equipment check template edits.

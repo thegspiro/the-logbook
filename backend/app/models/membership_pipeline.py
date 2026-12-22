@@ -102,11 +102,14 @@ class RecruitmentHold(str, enum.Enum):
     """Why a recruitment pause is holding an application.
 
     ``new`` arrived during the pause and has not entered the pipeline yet;
-    ``in_progress`` was already moving when the pause froze it.
+    ``in_progress`` was already moving when the pause froze it. ``starting``
+    is a ``new`` one taken off hold whose entry work (completing the form
+    stage, its emails) has not committed yet; the hourly task finishes it.
     """
 
     NEW = "new"
     IN_PROGRESS = "in_progress"
+    STARTING = "starting"
 
 
 class StepProgressStatus(str, enum.Enum):
@@ -521,8 +524,9 @@ class ProspectiveMember(Base):
 
     # A RecruitmentHold value while a recruitment pause is what holds this
     # application, else NULL. It tells the pause's own holds from an on-hold a
-    # coordinator chose, so re-opening releases only the former. Only ever set
-    # together with status on_hold, and cleared by every status change.
+    # coordinator chose, so re-opening releases only the former. Set together
+    # with status on_hold, except "starting", which is an active application
+    # whose entry work is still owed. Every other status change clears it.
     recruitment_hold: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
 
     notes: Mapped[Optional[str]] = mapped_column(Text)

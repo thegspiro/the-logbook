@@ -72,6 +72,10 @@ ALERT_TIERS = [
 # linking it opened the Not Found page (NOTIF2-8).
 MY_TRAINING_PATH = "/training/my-training"
 
+# After the first failed escalation email, how many more days it is tried
+# (owner decision NOTIF2-12).
+MAX_ESCALATION_EMAIL_RETRIES = 3
+
 
 def _expires_when(days_until: int) -> str:
     """How soon a certificate expires, as it reads in a sentence.
@@ -194,7 +198,7 @@ class CertAlertService:
         organization_id: UUID | str,
         today: Optional[date] = None,
     ) -> List[TrainingRecord]:
-        """Find all expired certifications that haven't been escalated yet."""
+        """Find all expired certifications whose escalation is not finished."""
         if today is None:
             today = await resolve_org_today(self.db, organization_id)
         result = await self.db.execute(
@@ -583,29 +587,34 @@ class CertAlertService:
                 f"({days_expired} days ago). No renewal has been logged."
             )
 
+            attempts_before = record.escalation_email_attempts or 0
             try:
-                # In-app notification to member
-                await self._log_in_app_notification(
-                    organization_id=organization_id,
-                    recipient_id=str(member.id),
-                    subject=subject,
-                    message=message,
-                    action_url=MY_TRAINING_PATH,
-                )
-                in_app_sent += 1
-
-                # In-app notification to escalation officers
-                escalation_officers = await self._get_officers_with_roles(
-                    organization_id, escalation_roles
-                )
-                for officer in escalation_officers:
+                if record.escalation_in_app_sent_at is None:
+                    # In-app notification to member
                     await self._log_in_app_notification(
                         organization_id=organization_id,
-                        recipient_id=str(officer.id),
+                        recipient_id=str(member.id),
                         subject=subject,
                         message=message,
-                        action_url=f"/members/{member.id}/training",
+                        action_url=MY_TRAINING_PATH,
                     )
+                    in_app_sent += 1
+
+                    # In-app notification to escalation officers
+                    escalation_officers = await self._get_officers_with_roles(
+                        organization_id, escalation_roles
+                    )
+                    for officer in escalation_officers:
+                        await self._log_in_app_notification(
+                            organization_id=organization_id,
+                            recipient_id=str(officer.id),
+                            subject=subject,
+                            message=message,
+                            action_url=f"/members/{member.id}/training",
+                        )
+                    # Stamped apart from the email: while mail was down, the
+                    # alert was repeated to everyone each day (NOTIF2-12).
+                    record.escalation_in_app_sent_at = datetime.now(timezone.utc)
 
                 # Email escalation. Three lookups over overlapping groups, so
                 # dedupe: one member may be the training officer and the chief,
@@ -672,6 +681,7 @@ class CertAlertService:
                     send_to = to_emails if to_emails else cc_emails[:1]
                     send_cc = cc_emails if to_emails else cc_emails[1:]
 
+                    record.escalation_email_attempts = attempts_before + 1
                     success, _ = await email_service.send_email(
                         to_emails=send_to,
                         subject=subject,
@@ -694,6 +704,22 @@ class CertAlertService:
             except Exception as e:
                 logger.error(f"Failed to send cert escalation: {e}")
                 errors += 1
+
+            if (
+                record.escalation_sent_at is None
+                and (record.escalation_email_attempts or 0)
+                > MAX_ESCALATION_EMAIL_RETRIES
+            ):
+                # The alert reached the bell on the first day; the email is
+                # given up rather than tried for as long as mail is down.
+                logger.warning(
+                    "Certification escalation email given up after {} attempts "
+                    "| org={} record={}",
+                    record.escalation_email_attempts,
+                    organization_id,
+                    record.id,
+                )
+                record.escalation_sent_at = datetime.now(timezone.utc)
 
         await self.db.commit()
 

@@ -111,16 +111,21 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
     onClose: closeForm,
   });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setLots(await inventoryService.getItemLots(itemId));
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load stock lots'));
-    } finally {
-      setLoading(false);
-    }
-  }, [itemId]);
+  const load = useCallback(
+    async (fresh = false) => {
+      setLoading(true);
+      try {
+        setLots(
+          fresh ? await inventoryService.getItemLots(itemId, { fresh }) : await inventoryService.getItemLots(itemId)
+        );
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to load stock lots'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [itemId]
+  );
 
   useEffect(() => {
     void load();
@@ -182,10 +187,16 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
   };
 
   const handleDelete = async (lot: InventoryLot) => {
+    // The server refuses it too; asking for confirmation first would only
+    // lead to the refusal (INV2-14).
+    if (lot.quantity > 0) {
+      toast.error('This lot still holds units. Set its quantity to 0 before deleting it.');
+      return;
+    }
     if (
       !(await confirm({
         title: 'Delete stock lot',
-        message: 'Delete this stock lot? Its quantity and expiry come off the item, and this cannot be undone.',
+        message: 'Delete this empty stock lot? This cannot be undone.',
         confirmLabel: 'Delete',
         cancelLabel: 'Keep it',
       }))
@@ -217,15 +228,16 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
     const previous = pendingSaves.current.get(lotId) ?? Promise.resolve();
     const save = previous
       .catch(() => undefined)
-      .then(() => inventoryService.updateItemLot(lotId, { quantity: target }));
+      .then(() => inventoryService.updateItemLot(lotId, { quantity: target, expected_quantity: current.quantity }));
     pendingSaves.current.set(lotId, save);
     try {
       await save;
       setSavedChanges((n) => n + 1);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to update quantity'));
-      // Re-sync from the server rather than guessing the pre-click value.
-      void load();
+      // Re-sync from the server rather than guessing the pre-click value. This
+      // is also what shows the new count when a crew drew units in between.
+      void load(true);
     }
   };
 

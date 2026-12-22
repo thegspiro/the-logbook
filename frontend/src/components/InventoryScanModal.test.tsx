@@ -150,7 +150,7 @@ describe('InventoryScanModal custody conflicts', () => {
         conflictResult('item-2', 'Spare Helmet', 'Chris Baker'),
       ],
     });
-    transferItem.mockResolvedValue({ success: true });
+    transferItem.mockResolvedValue({ quarantined: false });
 
     const user = userEvent.setup();
     render(
@@ -181,6 +181,15 @@ describe('InventoryScanModal custody conflicts', () => {
     expect(screen.getByRole('checkbox', { name: /Chris Baker/ })).not.toBeChecked();
     expect(screen.getByRole('textbox', { name: /Transfer reason/ })).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Confirm transfer' })).toBeDisabled();
+
+    // INV2-27: a damaged item is returned and quarantined, not handed on, and
+    // a green "transferred" would tell the quartermaster to give it out.
+    transferItem.mockResolvedValue({ quarantined: true, new_record_id: null });
+    await user.click(screen.getByRole('checkbox', { name: /Chris Baker/ }));
+    await user.type(screen.getByRole('textbox', { name: /Transfer reason/ }), 'Cracked shell');
+    await user.click(screen.getByRole('button', { name: 'Confirm transfer' }));
+    expect(await screen.findByText(/sent to maintenance.*It was not given to New Member/)).toBeInTheDocument();
+    expect(screen.getAllByText('transferred')).toHaveLength(1);
   });
 });
 

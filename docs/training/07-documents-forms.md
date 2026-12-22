@@ -675,11 +675,9 @@ Some templates are marked **Public**, and some say where they send responses
 > before, a Follow-up Form stage's form could be deleted, and the links
 > already emailed to applicants stopped working)_. The page says "This form
 > cannot be deleted because it is used by pipeline step(s): …. Remove the form
-> reference from those steps first." **Known problem:** archiving such a form
-> is not stopped, and an archived form takes no submissions, so the stage
-> stops working. Change the stage first. (FORM2-38 in
-> `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that archiving
-> will be refused as deleting is, not built yet.)
+> reference from those steps first." Archiving such a form is refused too
+> _(#5568)_, because an archived form takes no submissions and the stage would
+> stop working.
 
 ## Publishing and Sharing Forms
 
@@ -943,11 +941,9 @@ failed one again.
 - **Equipment Assignment assigns only to a current member** _(2026-11-27)_.
   For a former member the result reads "Assigned member is not a current
   member of this organization".
-- **Known problem: do not reprocess a successful Equipment Assignment.** If
-  the item has since been returned, **Reprocess** assigns it again and sends
-  another notice. (FORM2-39 in `docs/KNOWN_LIMITATIONS.md`; the owner decided
-  on 2026-12-16 that reprocessing a successful assignment will be refused, not
-  built yet.)
+- **A successful Equipment Assignment cannot be reprocessed** _(#5568)_.
+  **Reprocess** is unavailable on that submission. Before, it could assign a
+  returned item again and send another notice.
 
 > **Known problem: an Event Registration form skips the RSVP rules.** It marks
 > the signed-in member as going whenever attendance has not been finalized. It

@@ -733,7 +733,7 @@ class InventoryNfcService:
                 item = await self._get_item(held_item_id, org_id)
             except LookupError:
                 item = None
-            if item is not None and item.active:
+            if item is not None and item.is_findable:
                 held = (item, held_item_tag_id)
 
         results: List[Dict[str, Any]] = []
@@ -1274,9 +1274,9 @@ class InventoryNfcService:
             .options(selectinload(InventoryItem.category))
         )
         item: InventoryItem | None = result.scalar_one_or_none()
-        # Matches the barcode lookup, which only finds active items: a tag on a
+        # Matches the barcode lookup: a lost item is found, but a tag on a
         # retired helmet should not quietly put it back into circulation.
-        if item is None or not item.active:
+        if item is None or not item.is_findable:
             raise InventoryNfcTagNotFound(
                 "This tag is linked to an item that is no longer active."
             )

@@ -428,7 +428,7 @@ undone, and keeps the CC and BCC lists.]**
 
 **[PRODUCTION NOTE — 2026-12-22. The contact details are the department's own, so changing
 them here changes them in Organization Settings. The footer library is saved whole:
-two people saving at once overwrite each other (MSG2-25, open). Gmail's apps recolour
+a save made after somebody else's is refused, with a button to load the latest (#5573). Gmail's apps recolour
 mail whatever is chosen. Shorts 8AA, 8W and 8BZ each show one of these beats.]**
 
 ---
@@ -609,8 +609,8 @@ A form has a daily limit of 500 public answers unless the server changes it.]**
 
 **[PRODUCTION NOTE — 2026-12-22. Film as the Secretary. An email when a response arrives is
 decided and not built (FORM2-7); re-record that line when it is. Community event
-requests are the exception: Events emails its own coordinators (Script 20). Do not press
-**Reprocess** on a successful Equipment Assignment (FORM2-39). The numbers here are
+requests are the exception: Events emails its own coordinators (Script 20). **Reprocess**
+is unavailable on a successful Equipment Assignment (#5568). The numbers here are
 examples; use what the demo form shows.]**
 
 ---

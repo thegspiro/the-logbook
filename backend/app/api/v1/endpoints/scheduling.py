@@ -18,6 +18,7 @@ from fastapi import (
     Response,
     status,
 )
+from loguru import logger
 from sqlalchemy import func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
@@ -190,6 +191,7 @@ from app.services.suspension_policy import (
     may_attend_events,
     may_work_shifts,
 )
+from app.utils.db_retry import DEADLOCK_ATTEMPTS, reload_user_after_deadlock
 from app.utils.delete_outcome import set_delete_outcome
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
@@ -4476,7 +4478,39 @@ async def signup_for_shift(
     underlying seat stays a plain ``volunteer`` so capacity, coverage and the
     calendar read the sheet as the ordinary open shift it is.
     """
-    service = SchedulingService(db)
+    user_id = str(current_user.id)
+    organization_id = str(current_user.organization_id)
+    # Many members claim seats at once when a month's shifts are published, and
+    # two of them can deadlock (see the held-seats read in
+    # _validate_assignment_candidate). Nothing was saved for the one refused,
+    # so the whole request runs again.
+    for attempt in range(1, DEADLOCK_ATTEMPTS + 1):
+        service = SchedulingService(db)
+        try:
+            return await _sign_up_for_shift(service, db, shift_id, signup, current_user)
+        except HTTPException:
+            if (
+                service.last_assignment_deadlocked is not True
+                or attempt == DEADLOCK_ATTEMPTS
+            ):
+                raise
+        logger.warning(
+            "Deadlock signing up for shift {} (attempt {}); retrying",
+            shift_id,
+            attempt,
+        )
+        await reload_user_after_deadlock(db, user_id, organization_id)
+    raise RuntimeError("Retry exhausted")  # pragma: no cover
+
+
+async def _sign_up_for_shift(
+    service: SchedulingService,
+    db: AsyncSession,
+    shift_id: UUID,
+    signup: ShiftSignupRequest,
+    current_user: User,
+) -> dict:
+    """One attempt at ``signup_for_shift``."""
     shift = await service.get_shift_by_id(shift_id, current_user.organization_id)
     if not shift:
         raise HTTPException(status_code=404, detail="Shift not found")

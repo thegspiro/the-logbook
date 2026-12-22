@@ -1185,6 +1185,7 @@ export const applicantService = {
     if (data.password) payload.password = data.password;
     const notes = data.notes?.trim() || undefined;
     if (notes) payload.notes = notes;
+    if (data.confirm_name_match) payload.confirm_name_match = true;
     const response = await api.post<{
       user_id: string;
       message?: string;

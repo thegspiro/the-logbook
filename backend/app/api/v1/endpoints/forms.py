@@ -20,6 +20,7 @@ from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.permissions import SENSITIVE_ANSWERS_VIEW
 from app.models.forms import FormCategory, FormStatus, FormSubmission
+from app.models.membership_pipeline import RecruitmentPauseMode
 from app.models.user import User
 from app.schemas.forms import (  # Form schemas; Field schemas; Submission schemas; Integration schemas; Member lookup; Summary
     FormCreate,
@@ -43,6 +44,10 @@ from app.schemas.forms import (  # Form schemas; Field schemas; Submission schem
 from app.services import form_files
 from app.services.forms_service import FormsService
 from app.services.module_documents import serve_document
+from app.services.recruitment_pause_service import (
+    RecruitmentPauseService,
+    pause_message,
+)
 from app.utils.contact_visibility import load_contact_policy
 from app.utils.download_names import original_stem
 
@@ -715,9 +720,24 @@ async def submit_form(
     Submit a form
 
     **Authentication required**
-    Any authenticated user can submit a form.
+    Any authenticated user can submit a form. A membership application is
+    refused with 409 while its pipeline is closed to applications.
     """
     service = FormsService(db)
+    # The same refusal as the public link's, before anything is stored.
+    form = await service.get_form_by_id(form_id, current_user.organization_id)
+    paused = (
+        await RecruitmentPauseService(db).pause_for_form(form)
+        if form is not None and form.status == FormStatus.PUBLISHED
+        else None
+    )
+    if (
+        paused is not None
+        and paused.recruitment_pause_mode == RecruitmentPauseMode.CLOSED.value
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=pause_message(paused)
+        )
     result, error = await service.submit_form(
         form_id=form_id,
         organization_id=current_user.organization_id,

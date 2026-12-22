@@ -2264,6 +2264,18 @@ export interface InventoryTransferRequest {
   immediate: boolean;
 }
 
+export interface InventoryTransferResponse {
+  item_id: string;
+  old_record_id: string;
+  /** Null when the item was quarantined instead of handed on. */
+  new_record_id: string | null;
+  old_holder_id: string;
+  new_holder_id: string;
+  holding_type: 'assignment' | 'checkout';
+  /** Returned poor or damaged, so it went to maintenance and not to the new holder. */
+  quarantined: boolean;
+}
+
 export interface DistributeItemsResponse {
   user_id: string;
   total_scanned: number;
@@ -2656,6 +2668,8 @@ export interface InventoryLotUpdate {
   lot_number?: string | null | undefined;
   expiration_date?: string | null | undefined;
   quantity?: number | undefined;
+  /** The count the editor loaded; required with `quantity`. The server answers 409 when the lot has changed since. */
+  expected_quantity?: number | undefined;
   received_date?: string | undefined;
   notes?: string | undefined;
 }

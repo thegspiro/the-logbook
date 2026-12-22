@@ -128,11 +128,13 @@ async def test_activation_succeeds_after_blocking_configuration_is_complete():
         ],
     )
     service.get_template = AsyncMock(side_effect=[template, template])
+    service._record_published_revision = AsyncMock()
 
     result = await service.update_template("template-1", "org-1", {"is_active": True})
 
     assert result is template
     assert template.is_active is True
+    service._record_published_revision.assert_awaited_once_with(template)
     db.commit.assert_awaited_once()
 
 
