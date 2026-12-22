@@ -1043,6 +1043,7 @@ class ProspectDocumentResponse(UTCResponseBase):
     file_size: int = 0
     mime_type: Optional[str] = None
     uploaded_by: Optional[UUID] = None
+    uploaded_by_applicant: bool = False
     created_at: datetime
 
     model_config = _response_config

@@ -527,6 +527,7 @@ function mapDocumentResponse(doc: BackendDocumentResponse, applicantId: string):
     file_size: doc.file_size,
     mime_type: doc.mime_type ?? '',
     uploaded_by: doc.uploaded_by ?? '',
+    uploaded_by_applicant: doc.uploaded_by_applicant ?? false,
     uploaded_at: doc.created_at,
   };
 }
@@ -1313,6 +1314,18 @@ export const publicStatusService = {
   /** A download link, not a request: the browser fetches the file itself. */
   nextMeetingCalendarUrl(token: string): string {
     return `/api/public/v1/application-status/${encodeURIComponent(token)}/next-meeting.ics`;
+  },
+
+  /** Upload a document the status page is asking the applicant for. */
+  async uploadDocument(token: string, documentType: string, file: File): Promise<{ status: string; message: string }> {
+    const body = new FormData();
+    body.append('document_type', documentType);
+    body.append('file', file);
+    const response = await axios.post<{ status: string; message: string }>(
+      `/api/public/v1/application-status/${encodeURIComponent(token)}/documents`,
+      body
+    );
+    return response.data;
   },
 
   async withdrawApplication(token: string, reason?: string): Promise<{ status: string; message: string }> {

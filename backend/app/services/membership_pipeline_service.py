@@ -116,6 +116,43 @@ CONVERSION_STARTING_STATUSES = frozenset(
 )
 
 
+def normalize_document_type(value: Any) -> str:
+    """The form two document type labels are compared in.
+
+    Labels are coordinator-defined free text, so the configured ones and the
+    filed ones are both graded through this, while what is shown keeps the
+    configured spelling.
+    """
+    return unicodedata.normalize("NFKC", str(value)).strip().casefold()
+
+
+def applicant_document_types(step: Any) -> List[str]:
+    """The documents this stage lets the applicant upload themselves.
+
+    ``applicant_document_types`` in the stage's config, less anything the
+    stage no longer requires. Empty for any other kind of stage, and for one
+    whose documents are signed through Documenso. A stage that names none
+    takes no uploads from the applicant.
+    """
+    config = getattr(step, "config", None) or {}
+    if (
+        effective_step_type(step) != PipelineStepType.DOCUMENT_UPLOAD
+        or config.get("signing_provider") == "documenso"
+    ):
+        return []
+    offered = config.get("applicant_document_types")
+    required = config.get("required_document_types")
+    if not isinstance(offered, list) or not isinstance(required, list):
+        return []
+    allowed = {normalize_document_type(name) for name in offered}
+    found: Dict[str, str] = {}
+    for name in required:
+        key = normalize_document_type(name)
+        if key and key in allowed:
+            found.setdefault(key, str(name).strip())
+    return list(found.values())
+
+
 def prospect_document_path(file_path: Any, organization_id: Any) -> Optional[str]:
     """Real path of a stored applicant document, confined to its organization.
 
@@ -2563,13 +2600,6 @@ class MembershipPipelineService:
         elif step_type == PipelineStepType.DOCUMENT_UPLOAD:
             required_document_types = config.get("required_document_types", [])
             if required_document_types:
-                # Document type labels are coordinator-defined free text. Grade
-                # both configured labels and uploaded values using the same
-                # Unicode/case/whitespace normalization, while retaining the
-                # configured spelling in the error shown to the coordinator.
-                def normalize_document_type(value: Any) -> str:
-                    return unicodedata.normalize("NFKC", str(value)).strip().casefold()
-
                 result = await self.db.execute(
                     select(ProspectDocument).where(
                         and_(
@@ -7825,6 +7855,7 @@ class MembershipPipelineService:
         mime_type: Optional[str] = None,
         step_id: Optional[str] = None,
         uploaded_by: Optional[str] = None,
+        by_applicant: bool = False,
     ) -> Optional[ProspectDocument]:
         """Add a document to a prospect"""
         import os
@@ -7866,13 +7897,18 @@ class MembershipPipelineService:
             file_size=file_size,
             mime_type=mime_type,
             uploaded_by=uploaded_by,
+            uploaded_by_applicant=by_applicant,
         )
         self.db.add(doc)
 
         await self._log_activity(
             prospect_id=prospect_id,
             action="document_uploaded",
-            details={"document_type": document_type, "file_name": safe_file_name},
+            details={
+                "document_type": document_type,
+                "file_name": safe_file_name,
+                **({"by_applicant": True} if by_applicant else {}),
+            },
             performed_by=uploaded_by,
         )
 
@@ -7903,6 +7939,111 @@ class MembershipPipelineService:
                 )
 
         return doc
+
+    async def applicant_upload_target(
+        self, token: str, document_type: str, *, lock: bool = False
+    ) -> Optional[Tuple[ProspectiveMember, str]]:
+        """The applicant behind ``token`` and the document they may upload now.
+
+        None wherever the status page would not open or would not offer the
+        document, so the endpoint answers 404 and says nothing the page does
+        not. Raises ValueError when the document is already on file: one of
+        each, because nobody but the department can take a file back out.
+
+        With ``lock`` the applicant's row is held until the caller commits, so
+        two uploads of the same document cannot both find it missing. Anything
+        pending is committed first: the lock is then the transaction's first
+        read, and the count of what is on file sees an upload that finished
+        while this one waited. A locking count would see it too, but its gap
+        lock on ``prospect_id`` can deadlock two different applicants.
+        """
+        if lock:
+            await self.db.commit()
+        prospect = await self._load_prospect_for_status_page(token, lock=lock)
+        if prospect is None or prospect.status != ProspectStatus.ACTIVE:
+            return None
+        step = prospect.current_step
+        if step is None or not self._current_stage_shown(prospect):
+            return None
+        wanted = normalize_document_type(document_type)
+        name = next(
+            (
+                offered
+                for offered in applicant_document_types(step)
+                if normalize_document_type(offered) == wanted
+            ),
+            None,
+        )
+        if name is None:
+            return None
+        if wanted in await self._filed_document_types(prospect, step):
+            raise ValueError(
+                "The department already has this document. "
+                "Contact them if you need to replace it."
+            )
+        return prospect, name
+
+    async def _filed_document_types(
+        self, prospect: ProspectiveMember, step: Any
+    ) -> set[str]:
+        """What is on file for this stage, as :func:`normalize_document_type`."""
+        result = await self.db.execute(
+            select(ProspectDocument.document_type).where(
+                ProspectDocument.prospect_id == prospect.id,
+                ProspectDocument.step_id == step.id,
+            )
+        )
+        return {normalize_document_type(name) for name in result.scalars()}
+
+    async def notify_applicant_document(
+        self, prospect: ProspectiveMember, document_type: str
+    ) -> None:
+        """Email the coordinators and case managers that a document came in.
+
+        The people a follow-up form's notice reaches. After the commit and
+        best-effort: the document is on file whether or not this goes out.
+        """
+        from app.core.config import settings
+        from app.services.email_service import EmailService
+        from app.services.prospect_assignment_service import ATTENTION_EVENTS
+
+        told: List[str] = []
+        try:
+            org = await self.db.get(Organization, prospect.organization_id)
+            if org is None:
+                return
+            recipients = recipients_for(
+                await self._withdrawal_notice_recipients(str(org.id)),
+                EmailKind.MEMBERSHIP_ADMIN,
+                department_required_kinds(org),
+            )
+            if not recipients:
+                logger.warning(
+                    "No coordinator to notify of a document from prospect {}",
+                    prospect.id,
+                )
+            email_service = EmailService(org)
+            for user in recipients:
+                if await email_service.send_applicant_needs_attention_email(
+                    to_email=user.email,
+                    recipient_name=user.full_name,
+                    applicant_name=prospect.full_name,
+                    event_summary=ATTENTION_EVENTS["document_received"].format(
+                        applicant=prospect.full_name, detail=document_type
+                    ),
+                    applicant_url=f"{settings.FRONTEND_URL}/prospective-members",
+                    db=self.db,
+                    organization_id=str(org.id),
+                ):
+                    told.append(str(user.id))
+        except Exception:
+            logger.exception(
+                "Failed to notify coordinators of a document from prospect {}",
+                prospect.id,
+            )
+        await ProspectAssignmentService(self.db).notify_case_managers(
+            prospect, "document_received", detail=document_type, already_told=told
+        )
 
     async def delete_prospect_document(
         self,
@@ -9233,6 +9374,25 @@ class MembershipPipelineService:
 
         return None
 
+    async def _document_upload_action(
+        self, prospect: ProspectiveMember
+    ) -> Optional[Dict[str, Any]]:
+        """The status page's upload card: each document, and whether it is in."""
+        step = prospect.current_step
+        names = applicant_document_types(step)
+        if not names:
+            return None
+        filed = await self._filed_document_types(prospect, step)
+        return {
+            "type": "document_upload",
+            "label": "Upload Your Documents",
+            "message": "Send these to the department from this page.",
+            "documents": [
+                {"name": name, "received": normalize_document_type(name) in filed}
+                for name in names
+            ],
+        }
+
     async def _status_page_meeting(
         self,
         prospect: ProspectiveMember,
@@ -9361,10 +9521,29 @@ class MembershipPipelineService:
         )
         return "next-meeting.ics", body
 
+    @staticmethod
+    def _current_stage_shown(prospect: ProspectiveMember) -> bool:
+        """Whether the status page names the applicant's current stage.
+
+        Its action card, and what that card lets them do, go with it.
+        """
+        pipeline = prospect.pipeline
+        step = prospect.current_step
+        return bool(
+            pipeline is not None
+            and pipeline.public_show_future_stages is not False
+            and step is not None
+            and step.public_visible
+        )
+
     async def _load_prospect_for_status_page(
-        self, token: str
+        self, token: str, *, lock: bool = False
     ) -> Optional[ProspectiveMember]:
-        """The applicant a status token opens, or None if the page is off."""
+        """The applicant a status token opens, or None if the page is off.
+
+        ``lock`` holds the row, for a write that depends on the stage the
+        applicant is on.
+        """
         query = (
             select(ProspectiveMember)
             .where(
@@ -9381,6 +9560,8 @@ class MembershipPipelineService:
                 ),
             )
         )
+        if lock:
+            query = query.with_for_update().execution_options(populate_existing=True)
         result = await self.db.execute(query)
         prospect = result.scalars().first()
         if not prospect or not self._status_token_usable(prospect):
@@ -9475,11 +9656,7 @@ class MembershipPipelineService:
         # card goes with it: the card is labelled by the stage it belongs to.
         current_stage_name = None
         current_stage_action = None
-        if (
-            show_future
-            and prospect.current_step
-            and str(prospect.current_step.id) in public_step_ids
-        ):
+        if prospect.current_step and self._current_stage_shown(prospect):
             current_stage_name = prospect.current_step.name
             current_stage_action = self._build_current_stage_action(
                 prospect.current_step
@@ -9494,6 +9671,11 @@ class MembershipPipelineService:
                 current_stage_action = await FollowUpFormService(
                     self.db
                 ).status_page_action(prospect)
+            if (
+                current_stage_action is None
+                and prospect.status == ProspectStatus.ACTIVE
+            ):
+                current_stage_action = await self._document_upload_action(prospect)
 
         next_meeting = None
         found = await self._status_page_meeting(prospect, public_step_ids, show_future)

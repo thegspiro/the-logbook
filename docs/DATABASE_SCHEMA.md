@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**470 tables · 7117 columns · 1556 foreign keys**
+**470 tables · 7118 columns · 1556 foreign keys**
 
 ---
 
@@ -652,7 +652,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`membership_pipelines`](#membership_pipelines) | `MembershipPipeline` | 24 | Pipeline definition for prospective member onboarding. |
 | [`prospect_activity_log`](#prospect_activity_log) | `ProspectActivityLog` | 6 | Audit trail for prospect-related actions. |
 | [`prospect_assignments`](#prospect_assignments) | `ProspectAssignment` | 7 | A member assigned to one applicant, as case manager or interviewer. |
-| [`prospect_documents`](#prospect_documents) | `ProspectDocument` | 10 | Document uploaded for a prospective member. |
+| [`prospect_documents`](#prospect_documents) | `ProspectDocument` | 11 | Document uploaded for a prospective member. |
 | [`prospect_election_packages`](#prospect_election_packages) | `ProspectElectionPackage` | 11 | Election package for a prospective member. |
 | [`prospect_event_links`](#prospect_event_links) | `ProspectEventLink` | 6 | Links a prospective member to an upcoming event. |
 | [`prospect_form_requests`](#prospect_form_requests) | `ProspectFormRequest` | 21 | A follow-up form sent to one applicant from one Follow-up Form stage. |
@@ -10695,6 +10695,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `file_size` | INTEGER | yes |  | `0` |  |
 | `mime_type` | VARCHAR(100) | yes |  |  |  |
 | `uploaded_by` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE SET NULL |
+| `uploaded_by_applicant` | BOOL | no |  | `0` |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 
 **Indexes**

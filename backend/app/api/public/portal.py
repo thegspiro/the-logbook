@@ -11,11 +11,14 @@ from datetime import datetime, timezone
 from fastapi import (
     APIRouter,
     Depends,
+    File,
+    Form,
     HTTPException,
     Path,
     Query,
     Request,
     Response,
+    UploadFile,
     status,
 )
 from loguru import logger
@@ -23,7 +26,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.public.responses import CONFLICT, TOKEN_ADDRESSED
+from app.api.public.responses import (
+    BAD_REQUEST,
+    CONFLICT,
+    TOKEN_ADDRESSED,
+    UPLOAD_UNAVAILABLE,
+)
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.public_portal_security import (
@@ -32,7 +40,7 @@ from app.core.public_portal_security import (
     log_access,
     validate_ip_rate_limit,
 )
-from app.core.security_middleware import get_client_ip
+from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.core.utils import safe_error_detail
 from app.models.apparatus import Apparatus
 from app.models.public_portal import (
@@ -45,6 +53,12 @@ from app.schemas.public_portal import (
     PublicEvent,
     PublicOrganizationInfo,
     PublicOrganizationStats,
+)
+from app.services import file_storage_service as file_storage
+from app.services.file_storage_service import (
+    FileRules,
+    FileStorageService,
+    StorageArea,
 )
 from app.services.public_events import upcoming_public_events
 from app.services.public_stats_service import (
@@ -763,6 +777,165 @@ async def withdraw_application(
     return WithdrawApplicationResponse(
         status="withdrawn",
         message="Your application has been withdrawn.",
+    )
+
+
+# Narrower than what a coordinator may file: nobody has vouched for the sender,
+# so no Word documents (macros), and a scan or a phone photo is well under the
+# size.
+APPLICANT_UPLOAD_RULES = FileRules(
+    allowed_types={
+        "application/pdf": ".pdf",
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "image/heic": ".heic",
+        "image/heif": ".heif",
+    },
+    max_bytes=20 * 1024 * 1024,
+    description="PDF, JPEG, PNG, HEIC",
+)
+
+
+async def _rate_limit_applicant_upload(request: Request) -> None:
+    """20 uploads an hour per address, on top of the shared public limit.
+
+    Each accepted request is held in memory and scanned for malware, which the
+    per-minute limit alone would let a caller ask for 100 times a minute.
+    """
+    is_limited, _ = await public_rate_limit(
+        key=f"applicant_upload:{get_client_ip(request)}",
+        max_requests=20,
+        window_seconds=3600,
+    )
+    if is_limited:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many uploads. Please try again in an hour.",
+        )
+
+
+class ApplicantDocumentUploadResponse(BaseModel):
+    status: str
+    message: str
+
+
+@router.post(
+    "/application-status/{token}/documents",
+    response_model=ApplicantDocumentUploadResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={**BAD_REQUEST, **CONFLICT, **UPLOAD_UNAVAILABLE},
+)
+async def upload_application_document(
+    request: Request,
+    response: Response,
+    token: str = Path(
+        ...,
+        min_length=10,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9_-]+$",
+        description="Unique application-status token emailed to the prospect.",
+    ),
+    document_type: str = Form(
+        ...,
+        min_length=1,
+        max_length=100,
+        description="Which of the documents the status page asks for this is.",
+    ),
+    file: UploadFile = File(..., description="PDF, JPEG, PNG or HEIC, up to 20 MB"),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Public endpoint for a prospect to upload a document their stage asks for.
+
+    Authenticated by the emailed status token. Accepts only a document the
+    status page is offering: the applicant's current stage must be a Document
+    Upload stage that lets the applicant provide it; anything else answers 404.
+    A document already on file answers 409. The file cannot be read back here.
+
+    Rate limit: 20 uploads an hour per IP, and the shared per-IP default.
+    """
+    from app.services.membership_pipeline_service import MembershipPipelineService
+
+    await validate_ip_rate_limit(request)
+    await _rate_limit_applicant_upload(request)
+
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+
+    service = MembershipPipelineService(db)
+
+    async def target(*, lock: bool = False):
+        try:
+            found = await service.applicant_upload_target(
+                token, document_type, lock=lock
+            )
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
+            )
+        if found is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="This document is not being asked for",
+            )
+        return found
+
+    # Asked before the file is read, so an unwanted one costs no scan, and
+    # again under a lock once it is stored, because the scan can take seconds.
+    prospect, _ = await target()
+    organization_id = str(prospect.organization_id)
+    stored = await FileStorageService(db).store_upload(
+        file,
+        organization_id=organization_id,
+        area=StorageArea.APPLICANTS,
+        rules=APPLICANT_UPLOAD_RULES,
+        user=None,
+        record_id=prospect.id,
+        upload_kind="applicant_self_upload",
+        drop_photo_metadata=True,
+    )
+    try:
+        prospect, name = await target(lock=True)
+        prospect_id = str(prospect.id)
+        doc = await service.add_prospect_document(
+            prospect_id=prospect_id,
+            organization_id=organization_id,
+            document_type=name,
+            file_name=stored.original_name,
+            file_path=stored.path,
+            file_size=stored.size,
+            mime_type=stored.mime_type,
+            step_id=str(prospect.current_step_id),
+            by_applicant=True,
+        )
+        if doc is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="Application not found"
+            )
+    except Exception:
+        await file_storage.delete_quietly(stored.path)
+        raise
+
+    await log_audit_event(
+        db=db,
+        event_type="membership_pipeline.applicant_document_uploaded",
+        event_category="membership",
+        severity="info",
+        event_data={
+            "prospect_id": prospect_id,
+            "document_id": str(doc.id),
+            "via": "status_token",
+        },
+        organization_id=organization_id,
+        ip_address=get_client_ip(request),
+    )
+    await db.commit()
+    await service.notify_applicant_document(prospect, name)
+
+    return ApplicantDocumentUploadResponse(
+        status="received", message=f"The department has your {name}."
     )
 
 
