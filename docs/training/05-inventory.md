@@ -941,6 +941,9 @@ the quartermaster denies the notice, or after they receive the item.
 
 ![Issued to Me on My Issued Gear: one item reads Quartermaster notified with the date of the notice, where the others offer Notify quartermaster of return](./images/05-155-my-gear-quartermaster-notified.png)
 
+_(2026-12-22)_ The quartermaster also gets a bell notice and an email (see
+[What the quartermaster is told](#what-the-quartermaster-is-told)).
+
 The notice appears on **Inventory Administration → Return Requests**, and as a
 "Pending return" row in **Waiting for action**. When the gear arrives:
 
@@ -1187,6 +1190,35 @@ Members and quartermasters see the same status words:
 | **Issued**   | Handed out. This is final          |
 
 ![Review: Department Polo, for Nadia Belhaj's request in XXL: Size requested XXL, not a size the department stocks for this item, so Tracking reads Determined when fulfilled and Availability has no catalog item to count; the Review Notes box, and Deny, Approve for later fulfillment and Approve & fulfill now](./images/05-100-request-review-unstocked.png)
+
+### What the quartermaster is told
+
+_(2026-12-22)_ When a member submits a gear request, or uses **Notify
+quartermaster of return**, the quartermaster gets:
+
+- A bell notice linking to **Gear Requests** or **Return Requests**.
+- An email titled "_New gear request from member: item_" or "_New return notice
+  from member: item_". It lists the size, quantity, how long the item is needed
+  and a low or high priority, or the condition the member reported.
+
+If the member typed a reason or a note, the email says so but does not repeat
+it, because it may be personal. Open the request to read it. Text messages are
+never sent.
+
+- It goes to the Quartermaster, and to an EMS Supply Officer who also holds
+  **Manage gear, uniforms and equipment**. If neither position covers gear, it
+  goes to whoever else holds that permission. Nobody is told about a request
+  they made themselves.
+- A department can switch it off (bell and email) with an **Inventory Request
+  Submitted** rule under **Notifications → Notification Rules**. With no rule,
+  it is on.
+- A quartermaster can turn off just the email under **My Account →
+  Notifications** (**Quartermaster duties**, which also covers low stock and the
+  other stock alerts). The bell notice still arrives.
+- The email's wording is the **Inventory Request Submitted** template, under
+  **Communications → Email Templates → Inventory & Property**.
+
+The request also waits under **Waiting for action**, as before.
 
 ### Equipment Request Fulfillment
 

@@ -948,6 +948,39 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
         },
         {"name": "requests_url", "description": "Link to My Equipment"},
     ],
+    "inventory_request_submitted": [
+        {"name": "recipient_name", "description": "The quartermaster's name"},
+        {"name": "member_name", "description": "The member who sent the request"},
+        {
+            "name": "request_label",
+            "description": 'What was sent: "gear request" or "return notice"',
+        },
+        {"name": "item_name", "description": "The item asked for or coming back"},
+        {
+            "name": "request_message",
+            "description": "One sentence saying who wants what",
+        },
+        {
+            "name": "next_step",
+            "description": "One sentence saying what the quartermaster does next",
+        },
+        {
+            "name": "details_html",
+            "description": (
+                "Panel listing the size, quantity, how long it is needed and "
+                "priority, or the condition of returning gear, showing only "
+                "the ones that apply"
+            ),
+        },
+        {
+            "name": "details_text",
+            "description": "Plain-text version of the details panel",
+        },
+        {
+            "name": "requests_url",
+            "description": "Link to Gear Requests or Return Requests",
+        },
+    ],
     "ballot_eligibility_summary": [
         {"name": "recipient_name", "description": "Recipient's display name"},
         {"name": "election_title", "description": "Title of the election"},
@@ -1787,6 +1820,24 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
             "requests_url": "https://example.org/inventory/my-equipment",
         }
     ),
+    "inventory_request_submitted": _sample(
+        {
+            "recipient_name": "Jane Smith",
+            "member_name": "John Doe",
+            "request_label": "gear request",
+            "item_name": "Short Sleeve",
+            "request_message": "John Doe asked for Short Sleeve.",
+            "next_step": "Approve or deny it under Gear Requests.",
+            "details_html": (
+                '<table class="facts" role="presentation" cellpadding="0" '
+                'cellspacing="0"><tr><td class="fact" colspan="2">'
+                '<p class="fact-label">Size</p>'
+                '<p class="fact-value">XS</p></td></tr></table>'
+            ),
+            "details_text": "Size: XS",
+            "requests_url": "https://example.org/inventory/admin/requests",
+        }
+    ),
     "ballot_eligibility_summary": _sample(
         {
             "recipient_name": "Secretary Robert Johnson",
@@ -2005,6 +2056,7 @@ TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
     },
     "suggestion_submitted": {"recipient_name": "full"},
     "equipment_request_update": {"member_name": "full"},
+    "inventory_request_submitted": {"recipient_name": "full"},
     "external_course_match": {"recipient_name": "full"},
     "training_record_voided": {"member_name": "full"},
     "training_record_changed": {"member_name": "full"},
@@ -3447,6 +3499,37 @@ DEFAULT_EQUIPMENT_REQUEST_UPDATE_SUBJECT = (
     "Your equipment request was {{status_label}}: {{item_name}}"
 )
 
+# Sent to the quartermaster when a member asks for gear or says some is coming
+# back. The member's own words (a reason, a note) are left out by the sender.
+DEFAULT_INVENTORY_REQUEST_SUBMITTED_HTML = build_shell(
+    "New Inventory Request",
+    """        <p>Hello {{recipient_name}},</p>
+        <p>{{request_message}}</p>
+        {{details_html}}
+        <p>{{next_step}}</p>
+""" + action("{{requests_url}}", "Open the Request List"),
+    accent=ACCENT_BLUE,
+    chip="Inventory request",
+)
+
+DEFAULT_INVENTORY_REQUEST_SUBMITTED_TEXT = """New Inventory Request
+
+Hello {{recipient_name}},
+
+{{request_message}}
+
+{{details_text}}
+
+{{next_step}}
+
+Open the request list: {{requests_url}}
+
+{{footer_text}}"""
+
+DEFAULT_INVENTORY_REQUEST_SUBMITTED_SUBJECT = (
+    "New {{request_label}} from {{member_name}}: {{item_name}}"
+)
+
 # Sent to training officers when a sync or upload brings in a provider course
 # that looks like one already in the library — typically a new version of a
 # course a requirement depends on. Until it is mapped, members who took the
@@ -4322,6 +4405,8 @@ STATUS_LINK_TYPES: frozenset = frozenset(
 NEVER_SCHEDULED_TYPES: frozenset = STATUS_LINK_TYPES | {
     # The daily digest's member list is built by its own scheduled task.
     EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
+    # The member, item and link come from the request being announced.
+    EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
 }
 
 
@@ -6186,6 +6271,17 @@ class EmailTemplateService:
                 "Sent to a member when the quartermaster approves, declines "
                 "or issues their equipment request, with the quartermaster's "
                 "note if one was left."
+            ),
+        },
+        {
+            "type": EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
+            "name": "Inventory Request Submitted",
+            "subject": DEFAULT_INVENTORY_REQUEST_SUBMITTED_SUBJECT,
+            "html": DEFAULT_INVENTORY_REQUEST_SUBMITTED_HTML,
+            "text": DEFAULT_INVENTORY_REQUEST_SUBMITTED_TEXT,
+            "description": (
+                "Sent to the quartermaster when a member asks for gear or "
+                "gives notice that they are returning some."
             ),
         },
         {

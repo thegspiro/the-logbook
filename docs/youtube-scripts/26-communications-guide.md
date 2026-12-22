@@ -303,8 +303,8 @@ still shows a notice whose email is switched off.]**
 > "If it's just one member who's tired of it, you don't need a rule. They can turn off their own email."
 
 **[PRODUCTION NOTE — 2026-12-22. The triggers offered are Event Reminder, Training Expiry,
-Suggestion Submitted, Equipment Request Update, Medical Screening Expiry and Medical
-Clearance Digest. A notice stops only when every rule for its trigger is off. A new
+Suggestion Submitted, Equipment Request Update, Inventory Request Submitted (added
+2026-12-22), Medical Screening Expiry and Medical Clearance Digest. A notice stops only when every rule for its trigger is off. A new
 rule starts switched on, so the beat needs both steps. The Notifications module must
 be on.]**
 

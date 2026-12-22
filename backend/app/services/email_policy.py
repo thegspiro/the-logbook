@@ -618,6 +618,7 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         required=False,
         audience=_O,
         includes=(
+            "A member asked for gear, or is returning some",
             "Low stock",
             "Shelf audit digest",
             "Gear due for retirement",

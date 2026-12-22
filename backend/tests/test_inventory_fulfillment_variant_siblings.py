@@ -404,6 +404,7 @@ class TestTheNarrowingStillHolds:
                 requested_duration="temporary",
                 requested_size=wide_variant["size"],
             ),
+            background_tasks=BackgroundTasks(),
             db=db_session,
             current_user=user,
         )

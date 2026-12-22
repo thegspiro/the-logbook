@@ -4147,6 +4147,48 @@ class EmailService:
 
         return success_count > 0
 
+    async def send_inventory_request_submitted_email(
+        self,
+        to_email: str,
+        context: Dict[str, Any],
+        db: Optional[Any] = None,
+        organization_id: Optional[str] = None,
+    ) -> bool:
+        """Tell one stock owner a member asked for gear or is returning some.
+
+        *context* carries the ``inventory_request_submitted`` template
+        variables, built by ``inventory_request_notifications``.
+        """
+        from app.services.email_template_service import (
+            DEFAULT_INVENTORY_REQUEST_SUBMITTED_HTML,
+            DEFAULT_INVENTORY_REQUEST_SUBMITTED_SUBJECT,
+            DEFAULT_INVENTORY_REQUEST_SUBMITTED_TEXT,
+        )
+
+        rendered = await self._render_unless_switched_off(
+            template_type=EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
+            context=context,
+            db=db,
+            organization_id=organization_id,
+            default_subject=DEFAULT_INVENTORY_REQUEST_SUBMITTED_SUBJECT,
+            default_html=DEFAULT_INVENTORY_REQUEST_SUBMITTED_HTML,
+            default_text=DEFAULT_INVENTORY_REQUEST_SUBMITTED_TEXT,
+        )
+        if rendered is None:
+            return False
+        subject, html_body, text_body = rendered
+
+        success_count, _ = await self.send_email(
+            to_emails=[to_email],
+            subject=subject,
+            html_body=html_body,
+            text_body=text_body,
+            db=db,
+            template_type=EmailTemplateType.INVENTORY_REQUEST_SUBMITTED.value,
+        )
+
+        return success_count > 0
+
     async def send_duplicate_application_email(
         self,
         to_email: str,

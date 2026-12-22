@@ -224,6 +224,9 @@ async def _record_in_app(
         # The email still carries the notice; a failed bell insert must not
         # take it down too.
         await session.rollback()
+        # The rollback expired the row, and an expired attribute cannot
+        # lazy-load on an async session.
+        await session.refresh(member)
         logger.warning("Equipment request in-app notification failed: {}", exc)
 
 
