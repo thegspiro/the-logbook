@@ -15,6 +15,8 @@ export interface AudiencePositionsResult {
   positions: EventPositionOption[];
   loading: boolean;
   error: string | null;
+  /** True once the list has been read; a saved id not on it is a position since removed. */
+  loaded: boolean;
 }
 
 /** Loads the positions when `enabled` first becomes true. */
@@ -47,5 +49,5 @@ export function useAudiencePositions(enabled: boolean): AudiencePositionsResult 
     };
   }, [enabled, loaded]);
 
-  return { positions, loading, error };
+  return { positions, loading, error, loaded };
 }

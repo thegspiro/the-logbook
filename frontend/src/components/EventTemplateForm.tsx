@@ -7,7 +7,13 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import type { EventTemplate, EventTemplateCreate, OutreachRole, StaffingRoleNeed } from '../types/event';
+import type {
+  AttendanceMode,
+  EventTemplate,
+  EventTemplateCreate,
+  OutreachRole,
+  StaffingRoleNeed,
+} from '../types/event';
 import type { TrainingCourse } from '../types/training';
 import type { User } from '../types/user';
 import { EventType, isActiveAccount } from '../constants/enums';
@@ -22,6 +28,12 @@ import { useRanks } from '../hooks/useRanks';
 import { FIELD_ERROR_CLASS, FormField } from './ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
 import { useTrainingLinkageData } from '../hooks/useTrainingLinkageData';
+import { useAudiencePositions } from '../hooks/useAudiencePositions';
+import {
+  TEMPLATE_MEETING_LINK_ID,
+  TEMPLATE_POSITION_FIRST_ID,
+  TemplateMeetingSection,
+} from './event-form/TemplateMeetingSection';
 import { TrainingInfoStep } from './training-event/TrainingInfoStep';
 import {
   DEFAULT_TRAINING_DETAILS,
@@ -79,7 +91,14 @@ const TEMPLATE_TRAINING_FIELDS = [
 type TemplateTrainingField = (typeof TEMPLATE_TRAINING_FIELDS)[number];
 
 type TemplateField =
-  'name' | 'description' | 'default_title' | 'default_description' | 'default_location' | TemplateTrainingField;
+  | 'name'
+  | 'description'
+  | 'default_title'
+  | 'default_description'
+  | 'default_location'
+  | 'virtual_meeting_url'
+  | 'audience_position_ids'
+  | TemplateTrainingField;
 
 const trainingSpec = (field: TemplateTrainingField) => {
   const spec = TRAINING_FIELDS[field];
@@ -96,6 +115,8 @@ const TEMPLATE_FIELDS: FieldSpecs<TemplateField> = {
   default_title: { id: 'template-default-title', label: 'Default Title' },
   default_description: { id: 'template-default-description', label: 'Default Description' },
   default_location: { id: 'template-default-location', label: 'Default Location' },
+  virtual_meeting_url: { id: TEMPLATE_MEETING_LINK_ID, label: 'Meeting Link' },
+  audience_position_ids: { id: TEMPLATE_POSITION_FIRST_ID, label: 'Limit to these positions' },
 } as FieldSpecs<TemplateField>;
 
 /**
@@ -358,6 +379,17 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
 
   const fieldErrors = useFieldErrors(TEMPLATE_FIELDS);
 
+  // A restricted meeting (owner decisions 2026-12-19): the template keeps
+  // the positions invited and how members attend, never individual members.
+  const [isRestricted, setIsRestricted] = useState(Boolean(initialData?.is_restricted));
+  const [audiencePositionIds, setAudiencePositionIds] = useState<string[]>(() =>
+    initialData?.is_restricted ? [...(initialData.audience_position_ids ?? [])] : []
+  );
+  const [attendanceMode, setAttendanceMode] = useState<AttendanceMode>(initialData?.attendance_mode || 'in_person');
+  const [meetingLink, setMeetingLink] = useState(initialData?.virtual_meeting_url || '');
+  const audiencePositions = useAudiencePositions(isRestricted);
+  const isVirtual = attendanceMode === 'virtual';
+
   // Training details (owner decision 2026-11-20): Training templates only.
   // Held here so they survive a change of type and back, as typed values do;
   // the section that loads the Course Library and member list mounts only
@@ -392,7 +424,9 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     };
   }, []);
   const staffingLoaded = outreachRoles.length > 0;
-  const canStaff = staffingLoaded && staffableTypes.includes(eventType);
+  // A restricted meeting takes no signup sheet: the sheet is a shift every
+  // member sees.
+  const canStaff = staffingLoaded && staffableTypes.includes(eventType) && !isRestricted;
   const plannedRoles = configuredRoleNeeds(staffingNeeds, outreachRoles);
   const [seededTraining, setSeededTraining] = useState<TrainingDetailsForm | undefined>(() =>
     initialData?.event_type === EventType.TRAINING && initialData.training_details
@@ -428,6 +462,10 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     // vanished after a few seconds and was tied to no field (forms review F-3).
     const problems: FieldErrors<TemplateField> = isTraining ? checkTemplateTraining(training) : {};
     if (!name.trim()) problems.name = 'Enter a name for the template.';
+    const link = meetingLink.trim();
+    if (attendanceMode !== 'in_person' && link && !/^https:\/\/\S+$/i.test(link)) {
+      problems.virtual_meeting_url = 'Enter the meeting link as a full https:// address.';
+    }
     fieldErrors.setFormError(null);
     fieldErrors.setErrors(problems);
     if (Object.keys(problems).length > 0) {
@@ -455,6 +493,8 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
       send_reminders: sendReminders,
       reminder_target: sendReminders ? reminderTarget : 'none',
       require_checkout: requireCheckout,
+      is_restricted: isRestricted,
+      attendance_mode: attendanceMode,
     };
 
     // A create omits blank optional fields; an edit sends them as null, because
@@ -471,8 +511,23 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     if (trimmedDefaultDescription) data.default_description = trimmedDefaultDescription;
     else if (isEdit) data.default_description = null;
     const trimmedDefaultLocation = defaultLocation.trim();
-    if (trimmedDefaultLocation) data.default_location = trimmedDefaultLocation;
+    if (trimmedDefaultLocation && !isVirtual) data.default_location = trimmedDefaultLocation;
     else if (isEdit) data.default_location = null;
+    // A virtual meeting books no room, so a room saved with the template
+    // (as save-as-template does) is cleared with it.
+    if (isVirtual && isEdit) data.default_location_id = null;
+    const trimmedLink = attendanceMode === 'in_person' ? '' : meetingLink.trim();
+    if (trimmedLink) data.virtual_meeting_url = trimmedLink;
+    else if (isEdit) data.virtual_meeting_url = null;
+    // Positions only while restricted. One removed since it was saved is not
+    // drawn and would be refused, so it is left out once the list is read.
+    if (isRestricted) {
+      data.audience_position_ids = audiencePositions.loaded
+        ? audiencePositionIds.filter((id) => audiencePositions.positions.some((p) => p.id === id))
+        : audiencePositionIds;
+    } else if (isEdit) {
+      data.audience_position_ids = [];
+    }
     const parsedDuration = parseInt(defaultDurationMinutes, 10);
     if (parsedDuration > 0) data.default_duration_minutes = parsedDuration;
     else if (isEdit) data.default_duration_minutes = null;
@@ -633,6 +688,32 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
         </div>
       )}
 
+      <TemplateMeetingSection
+        restricted={isRestricted}
+        onRestrictedChange={(restricted) => {
+          setIsRestricted(restricted);
+          fieldErrors.setError('audience_position_ids', null);
+        }}
+        positionIds={audiencePositionIds}
+        onPositionIdsChange={(ids) => {
+          setAudiencePositionIds(ids);
+          fieldErrors.setError('audience_position_ids', null);
+        }}
+        positions={audiencePositions}
+        positionError={fieldErrors.errors.audience_position_ids}
+        mode={attendanceMode}
+        onModeChange={setAttendanceMode}
+        link={meetingLink}
+        onLinkChange={(link) => {
+          setMeetingLink(link);
+          fieldErrors.setError('virtual_meeting_url', null);
+        }}
+        linkError={fieldErrors.errors.virtual_meeting_url}
+        labelClass={labelClass}
+        inputClass={inputClass}
+        checkboxClass={checkboxClass}
+      />
+
       {/* Default Event Values */}
       <div className="space-y-4">
         <h3 className="text-theme-text-primary text-sm font-semibold tracking-wider uppercase">Default Event Values</h3>
@@ -681,27 +762,29 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
         </FormField>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField
-            id={TEMPLATE_FIELDS.default_location.id}
-            label="Default Location"
-            error={fieldErrors.errors.default_location}
-            labelClassName={labelClass}
-          >
-            {(field) => (
-              <input
-                {...field}
-                type="text"
-                maxLength={300}
-                value={defaultLocation}
-                onChange={(e) => {
-                  setDefaultLocation(e.target.value);
-                  fieldErrors.setError('default_location', null);
-                }}
-                className={inputClass}
-                placeholder="e.g., Station 1 Meeting Room"
-              />
-            )}
-          </FormField>
+          {!isVirtual && (
+            <FormField
+              id={TEMPLATE_FIELDS.default_location.id}
+              label="Default Location"
+              error={fieldErrors.errors.default_location}
+              labelClassName={labelClass}
+            >
+              {(field) => (
+                <input
+                  {...field}
+                  type="text"
+                  maxLength={300}
+                  value={defaultLocation}
+                  onChange={(e) => {
+                    setDefaultLocation(e.target.value);
+                    fieldErrors.setError('default_location', null);
+                  }}
+                  className={inputClass}
+                  placeholder="e.g., Station 1 Meeting Room"
+                />
+              )}
+            </FormField>
+          )}
           <div>
             <label htmlFor="template-default-duration" className={labelClass}>
               Default Duration (minutes)

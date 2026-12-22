@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const getCourses = vi.fn();
 const getUsers = vi.fn();
 const getStaffingVocabulary = vi.fn();
+const getFallbackPositionOptions = vi.fn();
 vi.mock('../services/api', () => ({
+  eventService: {
+    getFallbackPositionOptions: (...args: unknown[]) => getFallbackPositionOptions(...args) as unknown,
+  },
   trainingService: { getCourses: (...args: unknown[]) => getCourses(...args) as unknown },
   userService: { getUsers: (...args: unknown[]) => getUsers(...args) as unknown },
   eventRequestService: {
@@ -51,6 +55,11 @@ beforeEach(() => {
   // sheet and a save leaves the template's stored roles alone.
   getStaffingVocabulary.mockReset();
   getStaffingVocabulary.mockRejectedValue(new Error('unavailable'));
+  getFallbackPositionOptions.mockReset();
+  getFallbackPositionOptions.mockResolvedValue([
+    { id: 'pos-trustee', name: 'Trustee' },
+    { id: 'pos-secretary', name: 'Secretary' },
+  ]);
   linkage.value = offering({});
 });
 
@@ -805,5 +814,127 @@ describe('EventTemplateForm volunteer signup sheet', () => {
     await user.click(screen.getByRole('button', { name: 'Save Template' }));
 
     expect(submitted(onSubmit).default_volunteer_setup_minutes).toBeNull();
+  });
+});
+
+describe('EventTemplateForm restricted meeting', () => {
+  const board: EventTemplate = {
+    id: 'tpl-board',
+    organization_id: 'org-1',
+    name: 'Board meeting',
+    event_type: 'business_meeting',
+    default_location: 'Board Room',
+    default_location_id: 'loc-board',
+    requires_rsvp: false,
+    is_mandatory: false,
+    allow_guests: false,
+    require_checkout: false,
+    send_reminders: false,
+    reminder_target: 'none',
+    reminder_schedule: [],
+    is_active: true,
+    created_at: '',
+    updated_at: '',
+    is_restricted: true,
+    // pos-gone was removed from the department after the template was saved.
+    audience_position_ids: ['pos-trustee', 'pos-gone'],
+    attendance_mode: 'hybrid',
+    virtual_meeting_url: 'https://meet.example.org/board',
+  };
+  const submitted = (onSubmit: ReturnType<typeof vi.fn>) => onSubmit.mock.calls[0]?.[0] as EventTemplateCreate;
+
+  it('saves a new restricted template with the positions ticked', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await user.type(screen.getByLabelText(/template name/i), 'Trustees');
+    await user.click(screen.getByLabelText(/only invited members/i));
+    await user.click(await screen.findByLabelText('Trustee'));
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit)).toEqual(
+      expect.objectContaining({
+        is_restricted: true,
+        audience_position_ids: ['pos-trustee'],
+        attendance_mode: 'in_person',
+      })
+    );
+    expect(submitted(onSubmit)).not.toHaveProperty('virtual_meeting_url');
+  });
+
+  it('drops a position the department no longer has, and says so', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={board} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    expect(await screen.findByLabelText('Trustee')).toBeChecked();
+    expect(screen.getByText(/one position saved on this template no longer exists/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit).audience_position_ids).toEqual(['pos-trustee']);
+    expect(submitted(onSubmit).virtual_meeting_url).toBe('https://meet.example.org/board');
+  });
+
+  it('clears the positions when the template is opened up', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={board} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await user.click(screen.getByLabelText(/only invited members/i));
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit)).toEqual(expect.objectContaining({ is_restricted: false, audience_position_ids: [] }));
+  });
+
+  it('clears the room when the meeting goes virtual', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={board} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await user.click(screen.getByLabelText('Virtual'));
+    expect(screen.queryByLabelText('Default Location')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit)).toEqual(
+      expect.objectContaining({ attendance_mode: 'virtual', default_location: null, default_location_id: null })
+    );
+  });
+
+  it('drops the link when the meeting goes in person', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={board} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await user.click(screen.getByLabelText('In person'));
+    expect(screen.queryByLabelText('Meeting Link')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit)).toEqual(
+      expect.objectContaining({ attendance_mode: 'in_person', virtual_meeting_url: null })
+    );
+  });
+
+  it('refuses a link that is not https', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={board} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    const link = screen.getByLabelText('Meeting Link');
+    await user.clear(link);
+    await user.type(link, 'http://meet.example.org');
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(link).toHaveAttribute('aria-invalid', 'true');
+    expect(link).toHaveAccessibleDescription(/full https:\/\/ address/i);
+  });
+
+  it('offers no signup sheet on a restricted outreach template', async () => {
+    getStaffingVocabulary.mockResolvedValue({
+      roles: [{ value: 'greeter', label: 'Greeter' }],
+      staffableEventTypes: ['public_education'],
+    });
+    const user = userEvent.setup();
+    render(<EventTemplateForm onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    await user.selectOptions(screen.getByLabelText('Event Type'), 'public_education');
+    expect(await screen.findByRole('heading', { name: 'Volunteer Sign-Up' })).toBeInTheDocument();
+    await user.click(screen.getByLabelText(/only invited members/i));
+
+    expect(screen.queryByRole('heading', { name: 'Volunteer Sign-Up' })).not.toBeInTheDocument();
   });
 });

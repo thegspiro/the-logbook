@@ -167,6 +167,29 @@ describe('EventForm audience and attendance mode', () => {
     });
   });
 
+  it("leaves out a template's position the department no longer has", async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <EventForm
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+        initialData={{
+          title: 'Board meeting',
+          start_datetime: '2026-04-01T23:00:00Z',
+          end_datetime: '2026-04-02T01:00:00Z',
+          is_restricted: true,
+          audience_position_ids: ['pos-board', 'pos-gone'],
+        }}
+      />
+    );
+
+    expect(await screen.findByLabelText('Board of Directors')).toBeChecked();
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(submitted(onSubmit).audience_position_ids).toEqual(['pos-board']);
+  });
+
   describe('editing', () => {
     const restricted: Partial<EventCreate> = {
       title: 'Board meeting',
