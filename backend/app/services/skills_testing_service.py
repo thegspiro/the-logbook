@@ -1096,22 +1096,21 @@ async def revert_test_pass_from_pipeline(
         if not progress_rows:
             return
 
-        latest_pass = (
-            await _latest_standing_pass(db, voided_test, requirement_id)
-            if voided_test is not None
-            else None
-        )
-        voided_at = as_utc(voided_test.validated_at) if voided_test else None
+        voided_at = latest_pass = None
+        if voided_test is not None:
+            voided_at = as_utc(voided_test.validated_at)
+            latest_pass = await _latest_standing_pass(db, voided_test, requirement_id)
         service = TrainingProgramService(db)
         for progress in progress_rows:
-            enrollment = progress.enrollment
-            cycle_start = as_utc(enrollment.cycle_started_at or enrollment.enrolled_at)
-            if voided_at and cycle_start and voided_at < cycle_start:
-                continue
-            if latest_pass is not None and (
-                cycle_start is None or latest_pass >= cycle_start
-            ):
-                continue
+            if voided_test is not None:
+                enrollment = progress.enrollment
+                cycle_start = as_utc(
+                    enrollment.cycle_started_at or enrollment.enrolled_at
+                )
+                if voided_at and cycle_start and voided_at < cycle_start:
+                    continue
+                if latest_pass and (cycle_start is None or latest_pass >= cycle_start):
+                    continue
             _, error = await service.update_requirement_progress(
                 progress_id=progress.id,
                 organization_id=organization_id,
