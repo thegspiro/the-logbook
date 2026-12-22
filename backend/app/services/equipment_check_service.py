@@ -40,7 +40,6 @@ from app.models.apparatus import (
 from app.models.inventory import (
     InventoryCategory,
     InventoryItem,
-    InventoryLot,
     lot_key,
 )
 from app.models.inventory_stock_movement import StockMovementReason, note_stock_change
@@ -5427,13 +5426,8 @@ class EquipmentCheckService:
         # swaps of the same unit can't both pass the stock guard and
         # over-consume (matches the with_for_update pattern used across the
         # inventory service's stock mutations).
-        lot = await self.db.scalar(
-            select(InventoryLot)
-            .where(
-                InventoryLot.id == inventory_lot_id,
-                InventoryLot.organization_id == organization_id,
-            )
-            .with_for_update()
+        lot = await InventoryService(self.db).get_lot_locked(
+            inventory_lot_id, organization_id
         )
         if lot is None:
             raise ValueError("Stock lot not found")
