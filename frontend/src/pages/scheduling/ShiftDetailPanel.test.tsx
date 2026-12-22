@@ -1430,6 +1430,24 @@ describe('ShiftDetailPanel crew count while loading', () => {
     expect(await screen.findByRole('button', { name: /Fill All Open \(2\)/ })).toBeInTheDocument();
   });
 
+  it('still lists a member whose seat a trainee has taken over', async () => {
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValueOnce([
+      { ...member, position: 'firefighter' },
+    ] as never);
+    const shortened = {
+      ...sized,
+      positions: [
+        { position: 'driver', required: true },
+        { position: 'firefighter', required: true },
+      ],
+      training_positions: [{ position: 'driver', seat: 'training:driver', in_place_of: 'firefighter' }],
+    };
+    renderWithRouter(<ShiftDetailPanel shift={shortened as never} onClose={vi.fn()} />);
+
+    const extra = (await screen.findByRole('heading', { name: 'Additional Crew' })).parentElement;
+    expect(extra).toHaveTextContent(member.user_name);
+  });
+
   it('counts the seats this shift names, not the usual ones for its apparatus', async () => {
     const shortened = {
       ...sized,

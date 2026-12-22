@@ -1435,19 +1435,12 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     });
   }, [hasApparatusPositions, apparatusPositions, trainingSeats, activeAssignments, outreachRoles]);
 
-  // Active assignments not matching any apparatus position (extra crew)
+  // Crew with no row on the board. Read off the board itself, so nobody is
+  // missing from both: a trainee may be using the seat a member was put in.
   const extraAssignments = useMemo(() => {
-    if (!hasApparatusPositions) return crewAssignments;
-    const boardFilledIds = new Set<string>();
-    for (const slot of apparatusPositions) {
-      const posName = typeof slot === 'string' ? slot : slot.position;
-      const match = crewAssignments.find(
-        (a) => a.position.toLowerCase() === posName.toLowerCase() && !boardFilledIds.has(a.id)
-      );
-      if (match) boardFilledIds.add(match.id);
-    }
-    return crewAssignments.filter((a) => !boardFilledIds.has(a.id));
-  }, [hasApparatusPositions, apparatusPositions, crewAssignments]);
+    const onBoard = new Set((crewBoard ?? []).map((row) => row.assignment?.id));
+    return crewAssignments.filter((a) => !onBoard.has(a.id));
+  }, [crewBoard, crewAssignments]);
 
   const openPositions = useMemo(
     // A training seat is only for a member in its program, so it is not one of

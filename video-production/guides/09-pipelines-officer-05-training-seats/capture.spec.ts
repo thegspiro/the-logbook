@@ -2,7 +2,19 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
 import { DEFAULT_SETTINGS } from '../../../frontend/src/modules/scheduling/types/shiftSettings';
-import { SCALE, ZONE, centre, choose, dayKey, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
+import {
+  SCALE,
+  ZONE,
+  centre,
+  choose,
+  dayKey,
+  prepare,
+  recordShots,
+  settle,
+  tap,
+  zoneDay,
+  zoned,
+} from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -415,17 +427,25 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
       await centre(page, trainer);
     });
 
-    await shot('refused', async () => {
-      const assignTrainee = panel.getByRole('button', { name: 'Assign someone as Driving Candidate', exact: true });
-      await centre(page, assignTrainee);
-      await tap(page, assignTrainee);
-      await expect(panel.locator('#assign-position')).toHaveValue('training:driver');
-      await pickMember(DREW);
-      await page.getByText(REFUSAL).first().waitFor();
-      const sent = assignBodies.at(-1);
-      if (sent?.user_id !== DREW.id || sent.position !== 'training:driver')
-        throw new Error(`refused assignment ${JSON.stringify(sent)}`);
-    });
+    await shot(
+      'refused',
+      async () => {
+        const assignTrainee = panel.getByRole('button', { name: 'Assign someone as Driving Candidate', exact: true });
+        await centre(page, assignTrainee);
+        await tap(page, assignTrainee);
+        await expect(panel.locator('#assign-position')).toHaveValue('training:driver');
+        await pickMember(DREW);
+        await page.getByText(REFUSAL).first().waitFor();
+        const sent = assignBodies.at(-1);
+        if (sent?.user_id !== DREW.id || sent.position !== 'training:driver')
+          throw new Error(`refused assignment ${JSON.stringify(sent)}`);
+      },
+      // A refusal stays up until it is closed, and would cover the crew board.
+      async () => {
+        await page.getByRole('button', { name: 'Close this notice' }).first().click();
+        await page.getByText(REFUSAL).first().waitFor({ state: 'hidden' });
+      }
+    );
 
     await shot('enrolled', async () => {
       await page.waitForTimeout(600);
@@ -438,7 +458,7 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
     });
 
     await shot('counts', async () => {
-      const filled = panel.getByText('4 / 4');
+      const filled = panel.getByText('4 assigned');
       await filled.first().waitFor();
       await centre(page, filled.first());
       await page.waitForTimeout(3500);

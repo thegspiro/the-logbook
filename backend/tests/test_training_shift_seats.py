@@ -1801,6 +1801,43 @@ class TestWhetherATraineeFillsTheSeatTheyRideIn:
         for order in ([first, second], [second, first]):
             assert svc.trainee_riding_seats([shift], order) == {"z": "firefighter"}
 
+    async def test_open_shifts_pair_two_trainees_as_the_roster_does(
+        self, db_session, dept, monkeypatch
+    ):
+        svc = SchedulingService(db_session)
+        rig = await _rig(db_session, dept, [*ENGINE, "ems"])
+        shift, err = await _on_rig(
+            svc,
+            dept,
+            rig,
+            crew=["driver", "firefighter"],
+            training=[*IN_A_FIREFIGHTERS_SEAT, {"position": "driver"}],
+        )
+        assert err is None, err
+        # Seated first and second; their ids sort the other way round.
+        for name, row_id, minute in (("cody", "f", 0), ("cara", "0", 1)):
+            db_session.add(
+                ShiftAssignment(
+                    id=row_id * 8 + _uid()[8:],
+                    organization_id=dept.org,
+                    shift_id=shift.id,
+                    user_id=dept.users[name],
+                    position="training:driver",
+                    created_at=datetime(2026, 12, 1, 8, minute),
+                )
+            )
+        await db_session.flush()
+        _, err = await _assign(svc, dept, shift, "dana", "driver")
+        assert err is None, err
+
+        # Only the second trainee is cleared, and they are in the spare seat.
+        async def eligible(_self, member, _org, _shift):
+            return ["firefighter"] if str(member.id) == dept.users["cara"] else []
+
+        monkeypatch.setattr(ShiftEligibilityService, "get_eligible_positions", eligible)
+        assert (await _riders(svc, dept, shift))["attendee_count"] == 1
+        assert await svc.filter_shifts_with_open_positions(dept.org, [shift])
+
     async def test_the_open_shift_filter_and_coverage_agree(self, db_session, dept):
         for given_up, crew, short in (
             ("firefighter", ["driver", "firefighter"], False),

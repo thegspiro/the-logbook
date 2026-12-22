@@ -49,7 +49,7 @@
     },
     {
       "id": "assign",
-      "say": "Assign the Driver Trainer seat to Casey Morgan, who holds that qualification."
+      "say": "Now fill the seats. Next to Driver Trainer, press Assign someone, and pick Casey Morgan, who holds that qualification."
     },
     {
       "id": "cleared",
@@ -62,7 +62,7 @@
     },
     {
       "id": "enrolled",
-      "say": "Jamie Ortiz is enrolled in the Driver Operator program. Assign Jamie instead, and the crew is complete."
+      "say": "Jamie Ortiz is enrolled in the Driver Operator program. Search for Jamie instead, press Assign, and this time it goes through. The crew is complete."
     },
     {
       "id": "counts",

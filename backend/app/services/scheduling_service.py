@@ -2011,6 +2011,7 @@ class SchedulingService:
                 ShiftAssignment.shift_id,
                 ShiftAssignment.user_id,
                 ShiftAssignment.position,
+                ShiftAssignment.created_at,
             )
             .where(ShiftAssignment.shift_id.in_(shift_ids))
             .where(ShiftAssignment.organization_id == str(organization_id))
@@ -2022,7 +2023,7 @@ class SchedulingService:
         filling = await self.trainee_crew_seats(organization_id, shifts, assigned)
         active_positions: Dict[str, List[str]] = {}
         user_assigned_shift_ids: set[str] = set()
-        for assignment_id, shift_id, user_id, position in assigned:
+        for assignment_id, shift_id, user_id, position, _created in assigned:
             pos = filling.get(str(assignment_id)) or str(
                 getattr(position, "value", position)
             )
