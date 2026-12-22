@@ -38,7 +38,10 @@ from app.schemas.medical_screening import (
     ScreeningRequirementUpdate,
 )
 from app.services.medical_screening_service import MedicalScreeningService
-from app.services.screening_invoice_service import ScreeningInvoiceService
+from app.services.screening_invoice_service import (
+    UNKNOWN_MEMBER,
+    ScreeningInvoiceService,
+)
 from tests.test_screening_cost_forecast import _member, _org, _requirement
 
 
@@ -737,6 +740,46 @@ class TestSettlingReadsTheLockedVisits:
             2,
             Decimal("230.00"),
         )
+
+
+@pytest.mark.integration
+class TestTheAnswerToAChangeIsCurrent:
+    async def test_matching_answers_with_every_visit_now_on_the_invoice(
+        self, db_session, monkeypatch
+    ):
+        # A colleague's matches committed after this request's snapshot are
+        # invisible to a plain SELECT; the page resets its ticks from this
+        # answer, so a visit missing here is dropped on the next save.
+        org = await _org(db_session)
+        _, first = await _visit(db_session, org)
+        _, second = await _visit(db_session, org, cost=Decimal("80.00"))
+        service = ScreeningInvoiceService(db_session)
+        invoice = await _open_invoice(db_session, org)
+        await service.set_charges(invoice["id"], org, [first.id])
+
+        visit_query = service._visit_query
+
+        def _snapshot_query(organization_id):
+            # What the snapshot could see: no visit on any invoice yet.
+            return visit_query(organization_id).where(
+                ScreeningCharge.invoice_id.is_(None)
+            )
+
+        async def _snapshot_totals(organization_id, invoice_ids):
+            return {}
+
+        monkeypatch.setattr(service, "_visit_query", _snapshot_query)
+        monkeypatch.setattr(service, "_totals", _snapshot_totals)
+        matched = await service.set_charges(invoice["id"], org, [first.id, second.id])
+
+        assert sorted(v["id"] for v in matched["visits"]) == sorted(
+            [first.id, second.id]
+        )
+        assert (matched["visit_count"], matched["matched_total"]) == (
+            2,
+            Decimal("230.00"),
+        )
+        assert all(v["member_name"] != UNKNOWN_MEMBER for v in matched["visits"])
 
 
 @pytest.mark.integration

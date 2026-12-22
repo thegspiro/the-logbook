@@ -277,6 +277,76 @@ class ScreeningInvoiceService:
             "visits": [self._visit_row(*row) for row in rows],
         }
 
+    async def _current_detail(self, invoice: ScreeningInvoice) -> Dict[str, Any]:
+        """The invoice as it now stands, for the answer to a change.
+
+        Under REPEATABLE READ a plain SELECT answers from the snapshot the
+        request's sign-in read opened, before the invoice lock was taken. A
+        colleague who matched visits to this invoice in between is then
+        missing from :meth:`_detail`, and the page, which resets its ticks
+        from the answer, would drop those visits on the next save. So the
+        visits are read with a share lock, which reads the latest committed
+        rows; only ``screening_charges`` is locked, so the screening side,
+        which locks a record before the invoice, cannot deadlock with this.
+        """
+        org = invoice.organization_id
+        charges = list(
+            (
+                await self.db.execute(
+                    select(ScreeningCharge)
+                    .where(
+                        ScreeningCharge.organization_id == org,
+                        ScreeningCharge.invoice_id == invoice.id,
+                    )
+                    .order_by(ScreeningCharge.visit_date, ScreeningCharge.id)
+                    .with_for_update(read=True)
+                    .execution_options(populate_existing=True)
+                )
+            ).scalars()
+        )
+        names: Dict[str, Any] = {}
+        record_ids = {c.screening_record_id for c in charges}
+        if record_ids:
+            names = {
+                str(record_id): (user, prospect)
+                for record_id, user, prospect in (
+                    await self.db.execute(
+                        select(ScreeningRecord.id, User, ProspectiveMember)
+                        .outerjoin(
+                            User,
+                            and_(
+                                User.id == ScreeningRecord.user_id,
+                                User.organization_id == org,
+                            ),
+                        )
+                        .outerjoin(
+                            ProspectiveMember,
+                            and_(
+                                ProspectiveMember.id == ScreeningRecord.prospect_id,
+                                ProspectiveMember.organization_id == org,
+                            ),
+                        )
+                        .where(
+                            ScreeningRecord.organization_id == org,
+                            ScreeningRecord.id.in_(record_ids),
+                        )
+                    )
+                ).all()
+            }
+        costs = [c.cost for c in charges]
+        totals = {
+            "visit_count": len(costs),
+            "matched_total": sum((c for c in costs if c is not None), ZERO),
+            "unpriced_visits": sum(1 for c in costs if c is None),
+        }
+        return {
+            **self._invoice_row(invoice, totals),
+            "visits": [
+                self._visit_row(c, *names.get(str(c.screening_record_id), (None, None)))
+                for c in charges
+            ],
+        }
+
     # --- Writing ---
 
     async def _refuse_duplicate(
@@ -335,7 +405,7 @@ class ScreeningInvoiceService:
         self.db.add(invoice)
         await self._flush_unique(data.vendor_name, data.invoice_number)
         await self.db.refresh(invoice)
-        return await self._detail(invoice)
+        return await self._current_detail(invoice)
 
     async def update_invoice(
         self,
@@ -386,7 +456,7 @@ class ScreeningInvoiceService:
         apply_updates(invoice, changes, skip={"id", "organization_id"})
         await self._flush_unique(vendor, number)
         await self.db.refresh(invoice)
-        return await self._detail(invoice)
+        return await self._current_detail(invoice)
 
     async def _lock_visits(self, invoice: ScreeningInvoice) -> Dict[str, Any]:
         """Lock the invoice's visits before it is marked paid.
@@ -505,7 +575,7 @@ class ScreeningInvoiceService:
                 )
             charge.invoice_id = invoice.id
         await self.db.flush()
-        return await self._detail(invoice)
+        return await self._current_detail(invoice)
 
 
 async def frozen_by_paid_invoice(db: AsyncSession, charge: ScreeningCharge) -> bool:
