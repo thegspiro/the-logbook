@@ -21898,3 +21898,199 @@ runs 50 seconds with the end card. The handbook's list of what the history
 holds left out ordered and received purchase requests, approved expense
 reports and approved reimbursement requests, all shown Committed; it is
 corrected.]**
+
+---
+
+## SHORT 8KJ: Adding Steps to an Approval Chain
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Adding Steps to a Chain" and
+"Editing a Chain", Finance)
+**Audience:** Treasurers and approvals administrators
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › Settings › Approval Chains**. Tap
+**Large Purchase Approval** (Purchase Requests | Min: $2,500, 1 step): its
+description and its one step, **1 Chief approval**, Approval, Position: Fire
+Chief.]**
+
+> "To add a step to an approval chain, open Approval Chains in the finance
+> settings and tap the chain. Its steps are listed in order."
+
+**[0:08 — SCREEN: Tap **Add step**; the **Add step** dialog. **Step name**
+typed as Board notice; **Step type** reads **Approval** ("The request waits
+here until someone approves or denies it."), with **Approver type** (None,
+Position, Permission, Specific member, Email) and **Auto-approve under
+($)**.]**
+
+> "Tap Add step and name it. An approval step asks who approves it, and can
+> approve small amounts on its own."
+
+**[0:15 — SCREEN: **Step type** changed to **Notification**. The approver
+fields go; the hint reads "Marked as sent on the request’s approval timeline
+when the request reaches it, and does not hold the request up. It does not
+send an email."]**
+
+> "Change the step type to Notification. It marks the request's timeline and
+> does not hold it up. It does not send an email."
+
+**[0:22 — SCREEN: Tap **Add step**. The toast "Step added"; the chain now
+reads 2 steps: 1 Chief approval, 2 Board notice (Notification).]**
+
+> "Tap Add step. The new step goes to the end of the chain."
+
+**[0:26 — SCREEN: Tap **Move up** on Board notice. The order is now 1 Board
+notice, 2 Chief approval.]**
+
+> "Use the arrows to move it up. Now the Board is told first, and then the
+> Chief decides."
+
+**[0:32 — SCREEN: Tap the chain's pencil; **Edit chain**: **Name**,
+**Description**, and **Active** (ticked) with "Only active chains are used
+for newly submitted requests. Turning a chain off does not change requests
+already going through it." The description is rewritten to "Purchases of
+$2,500 or more: the Board is told, then the Chief decides."]**
+
+> "The pencil opens Edit chain, with the name, the description, and Active.
+> Turning a chain off does not change requests already going through it."
+
+**[0:40 — SCREEN: Tap **Save chain**. The toast "Chain saved"; the card
+shows the new description, still Min: $2,500, with the two steps in their
+new order.]**
+
+> "Then save it with the Save chain button. What it applies to, its category,
+> its amounts and the default flag are set when it is created."
+
+**Production:** new footage, on a phone. The page is
+`ApprovalChainsSettingsPage.tsx`, the step dialog `ApprovalStepDialog` and
+the chain dialog `ApprovalChainEditDialog`; the route and every chain and
+step write need **finance.configure_approvals** (the Treasurer's by
+default). A new step is numbered one past the chain's highest
+(`handleSaveStep`); the arrows swap neighbours and renumber only the steps
+whose place changes (`renumberSteps`, one `PUT` per step). The backend marks
+a notification step SENT once the request reaches it and sends nothing
+(`_advance_reachable_steps`), and SENT counts as done for the steps after it
+(`_PRIOR_STEP_SATISFIED`), so the notice does not hold up the Chief.
+`_validate_step_approver` skips a notification step, and the dialog drops the
+approver fields when one is chosen (`resolveFields`). The edit dialog sends
+only Name, Description and Active; the API's `ApprovalChainUpdate` would take
+the routing fields, but the screen does not offer them. 8IS covers creating
+a chain and 8JU what happens when no chain applies.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kj-chain-steps`). The
+department has **Everyday Purchase Approval** (default) and **Large Purchase
+Approval** (from $2,500, one step, Chief approval for the Fire Chief
+position); only the second is expanded. The Approver type list is shown at
+None and nothing is picked before the switch to Notification. Asserted:
+exactly four writes — `POST /finance/approval-chains/{id}/steps` with
+exactly `{step_order: 2, name: "Board notice", step_type: "notification",
+allow_self_approval: false}`; then `PUT .../steps/{board notice}` with
+`{step_order: 1}` and `PUT .../steps/{chief approval}` with `{step_order:
+2}`; then `PUT /finance/approval-chains/{id}` with exactly `{name,
+description, is_active: true}`; the toasts "Step added" and "Chain saved";
+that the approver fields leave the dialog for a notification step; that the
+end arrows are disabled after the move; that the edit dialog has no other
+field; no GET is left unmocked. The stand-in server applies the step and
+chain schemas' fields and limits, the approver check (skipped for a
+notification step and for an update that touches no approver field), the
+range check against the stored ends, lists chains by name and reports
+approver coverage for approval steps only. The last line first read "Tap
+Save chain", which was heard as "Tax Save chain" and then "Attack the Save
+Chain button"; it now reads "Then save it with the Save chain button" and
+scored 0.96, the other six lines 1.00. The short runs 53 seconds with the
+end card. The handbook's two sections matched the app.]**
+
+---
+
+## SHORT 8KK: Meeting a Reimbursement Request's Completion Deadline
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "The Completion Deadline",
+Finance)
+**Audience:** Members with an approved reimbursement request for a course
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the member's approved request **Fire officer one
+course** (**Approved**, RR-2026-0021 · Certification course); down to
+**Completion**: "Send the completion claim by Dec 31, 2026, or the approval
+lapses."]**
+
+> "Approved for a course? Under Completion, your request names the day to
+> send the completion claim by, or the approval lapses."
+
+**[0:08 — SCREEN: Up to **Ends** Dec 10, 2026 and **Approved**, then back to
+the deadline line.]**
+
+> "That day is when the course ends, plus the days your request type allows,
+> set when it was approved. Two weeks before it, you're emailed a reminder."
+
+**[0:17 — SCREEN: **Files**: **Certificate date** · the certificate PDF,
+**Completion proof**. In **Completion**, **Passed the course** set to Yes,
+**Certificate date** filled in; tap **Send completion claim**. Toast
+"Completion claim sent"; the section reads "Claimed …; waiting for the
+finance office to verify it." with the two answers, and the deadline line is
+gone.]**
+
+> "Answer the questions, with any proof under Files, and tap the Send
+> completion claim button before that day."
+
+**[0:27 — SCREEN: Two days after the deadline, the same request: "Your last
+claim was sent back:" with the finance office's reason, the answers kept,
+no deadline line, and **Send completion claim** offered again.]**
+
+> "Sent in time, the claim meets the deadline. If it's sent back for a fix,
+> you can correct it and send it again, even after the date."
+
+**[0:37 — SCREEN: Another request, **Swiftwater rescue technician course**,
+badge **Lapsed**; its **Completion** note: "This approval lapsed. No
+completion claim was sent by …, so what was set aside for it on the budget
+was released. Anything already paid stays paid."]**
+
+> "Miss the day, and the next morning a request shows Lapsed. Its budget hold
+> is released, and anything paid stays paid."
+
+**[0:44 — SCREEN: No **Send completion claim**, no **Cancel Request**, no
+**Attach a file**; back up to the **Lapsed** badge.]**
+
+> "A lapsed request can't be claimed or paid. File a new request instead."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**. The page is `ReimbursementRequestDetailPage.tsx` with
+`ReimbursementCompletionPanel.tsx`; the rules are
+`reimbursement_request_expiry.py` (`due_on_for`, `held_to_deadline`,
+`is_past_due`, `lapse`, `reminder_due`), `claim_completion` in
+`reimbursement_request_service.py` and `_detail` in
+`endpoints/reimbursement_requests.py`. The type's **Completion deadline
+(days)** is 21. 8JD covers verifying a claim and 8KB a lapsed request's
+payouts; 8JP is the expense-claim deadline, a different rule. No dollar
+figure or month is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kk-completion-deadline`).
+Filmed as planned. The reminder email ("Completion claim due soon") is only
+narrated, over the deadline line: the member's page does not show it. The
+sent-back claim and the clock moving two days past the deadline happen off
+camera, followed by a reload. The capture asserts exactly one write, `POST
+/finance/reimbursement-requests/{id}/completion` with exactly
+`{answers: [{label: "Passed the course", value: "yes"}, {label: "Certificate
+date", value: <end date>}]}`, and no GET left unmocked; the toast, the
+deadline line (end date plus 21 days) before the claim and its absence after
+it and on the sent-back request past the date, the sent-back note and the kept
+answers, the lapsed note naming the lapsed request's own deadline, and the
+lapsed request's lack of **Send completion claim**, **Cancel Request** and
+**Attach a file**. The stand-in server applies `open_to_claim`, `is_past_due`
+(held only until the first claim is sent), `read_answers` and
+`missing_proof`, and refuses a claim past a deadline the request is still
+held to. Names, schools and amounts are invented. "That day is the course
+end date plus…" scored 0.96 after six takes (heard "course and date"), and a
+shorter "…plus your request type's days, fixed at approval" 0.82 (heard
+"fix that approval"); the line now reads "That day is when the course ends,
+plus the days your request type allows, set when it was approved" and scored
+1.00, as did the other five. The short runs 53 seconds with the end card. The
+handbook section matched the app. Not filmed: between the deadline and the
+morning the request lapses (or for as long as a payment under way or a locked
+year holds it open), a member's page showed no **Completion** section at all,
+so nothing said why the claim was gone, and completion proof could still be
+attached or removed. Fixed the same day: the server now reports
+`completionPastDue`, the section says the last day has passed and the
+approval will lapse unless the finance office extends it, and proof is
+refused in that window.]**

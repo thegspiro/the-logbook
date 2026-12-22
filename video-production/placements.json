@@ -4560,6 +4560,26 @@
       "heading": "## Pages"
     }
   ],
+  "8kj-chain-steps": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Adding Steps to a Chain"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
+  "8kk-completion-deadline": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### The Completion Deadline"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

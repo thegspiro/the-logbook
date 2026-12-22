@@ -467,6 +467,8 @@ services.
 | 8kg | Reading the Dues Summary                                                               | Standalone    |
 | 8kh | Setting a Grant Line's QuickBooks Accounts                                             | Standalone    |
 | 8ki | Reading a Budget Line's Transactions                                                   | Standalone    |
+| 8kj | Adding Steps to an Approval Chain                                                      | Standalone    |
+| 8kk | Meeting a Reimbursement Request's Completion Deadline                                  | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
