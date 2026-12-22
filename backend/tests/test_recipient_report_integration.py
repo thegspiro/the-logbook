@@ -517,6 +517,14 @@ async def test_a_targeted_department_message_title_is_not_listed(
     to_some = await _department_message(
         db_session, org_id, "About your conduct", MessageTargetType.MEMBERS
     )
+    # Deleting a message marks it and keeps the row.
+    deleted = await _department_message(
+        db_session, org_id, "Sent by mistake", MessageTargetType.ALL
+    )
+    await db_session.execute(
+        text("UPDATE department_messages SET deleted_at = NOW() WHERE id = :id"),
+        {"id": deleted},
+    )
 
     def notice(subject, message_id):
         return NotificationLog(
@@ -534,6 +542,7 @@ async def test_a_targeted_department_message_title_is_not_listed(
         [
             notice("Station 2 closed Friday", to_all),
             notice("About your conduct", to_some),
+            notice("Sent by mistake", deleted),
             notice("No message recorded", None),
         ]
     )
@@ -542,7 +551,8 @@ async def test_a_targeted_department_message_title_is_not_listed(
     report = await _report(db_session, org_id, "in_app")
 
     row = _message(report, "department_message")
-    assert row["total"] == 3
+    assert row["total"] == 4
     assert row["subjects"] == [{"subject": "Station 2 closed Friday", "count": 1}]
-    assert row["withheld_subject_count"] == 2
+    assert row["withheld_subject_count"] == 3
+    assert "Sent by mistake" not in json.dumps(report, default=str)
     assert "About your conduct" not in json.dumps(report, default=str)

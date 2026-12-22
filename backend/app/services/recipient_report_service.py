@@ -773,6 +773,8 @@ class RecipientReportService:
                 DepartmentMessage.organization_id == organization_id,
                 DepartmentMessage.id.in_(message_ids),
                 DepartmentMessage.target_type == MessageTargetType.ALL,
+                # Deleting a message keeps its row and sets this.
+                DepartmentMessage.deleted_at.is_(None),
             )
         )
         return {str(message_id) for message_id in result.scalars()}
