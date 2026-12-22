@@ -211,14 +211,22 @@ takes a different path:
    server, as `scripts/screenshots/README.md` describes, and run its
    `bootstrap_demo.py`. If email is on, point `SMTP_HOST` at a local mail
    catcher and never at a real server.
-2. Run `demo/seed_inventory.py --stage people` and dump the database: that is
+2. Export the backend's `DB_*` settings, then run
+   `demo/seed_inventory.py --stage people` and dump the database: that is
    where Episode 2 starts. Then run it with `--stage storeroom` and dump it
    again, for the other fourteen. The department is invented and its dates are
    counted from today.
 3. Every guide changes the data it films, so restore its dump before each one
    and record one guide at a time, all on the same day.
-4. Run the capture with `VIDEO_RECORD_API=1` and `VIDEO_DRY_RUN=1`, which
-   writes `api.json` and the stills without needing the narration first.
+4. Run the capture alone, from `frontend/`. It writes `api.json` and the stills
+   without needing the narration first:
+
+   ```sh
+   VIDEO_RECORD_API=1 VIDEO_DRY_RUN=1 npx --no-install playwright test \
+     --config ../video-production/playwright.config.ts guides/<id>/capture.spec.ts
+   ```
+
+   Then unset both and render with `make-short.sh`, which refuses a dry run.
 
 The low stock email on screen is `lib/inventory-mail.json`, copied from that
 mail catcher.

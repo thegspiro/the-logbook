@@ -15,7 +15,8 @@ which is where Episode 2 begins. The second fills the storeroom for the rest.
 Everyone and everything here is invented, the makers and vendors included. What
 the API can do it does; the direct SQL updates only move timestamps into the
 past, which the API rightly refuses to do. They use the same DB_* environment
-variables the backend does.
+variables the backend does, which must be exported here even when the backend
+takes its own from a .env file.
 """
 
 import argparse
@@ -300,6 +301,17 @@ def ago(days: int) -> str:
 
 def ahead(days: int) -> str:
     return str(TODAY + timedelta(days=days))
+
+
+def check_database() -> None:
+    """Stop before the first API write if the direct updates could not follow."""
+    needed = ("DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME")
+    missing = [name for name in needed if name not in os.environ]
+    if missing:
+        raise SystemExit(
+            f"export {', '.join(missing)} first: the backend's own .env is not read"
+        )
+    database().close()
 
 
 def database():
@@ -798,6 +810,7 @@ def main() -> None:
     parser.add_argument("--base-url", default="http://localhost:3001")
     parser.add_argument("--stage", choices=["people", "storeroom"], required=True)
     args = parser.parse_args()
+    check_database()
     seeder = Seeder(args.base_url)
     stages = {
         "people": (seeder.people, seeder.rigs),

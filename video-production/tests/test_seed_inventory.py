@@ -3,6 +3,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "demo"))
 
 import seed_inventory as seed  # noqa: E402
@@ -46,3 +48,17 @@ def test_one_lot_is_already_out_of_date():
     expired = [lot[0] for row in seed.MEDICAL for lot in row[6] if lot[1] < 0]
 
     assert expired == ["TD-1010"]
+
+
+def test_missing_database_settings_stop_it_before_anything_is_created(monkeypatch):
+    """The API writes come first, and a second run would trip over them."""
+    for name in ("DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(sys, "argv", ["seed_inventory.py", "--stage", "people"])
+    signed_in = []
+    monkeypatch.setattr(seed, "Seeder", lambda url: signed_in.append(url))
+
+    with pytest.raises(SystemExit, match="DB_HOST, DB_USER, DB_PASSWORD, DB_NAME"):
+        seed.main()
+
+    assert signed_in == []
