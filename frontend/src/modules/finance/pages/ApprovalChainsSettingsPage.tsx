@@ -177,7 +177,7 @@ const ChainCard: React.FC<ChainCardProps> = ({
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="flex min-w-[14rem] flex-1 items-center gap-3 text-left"
+          className="touch:min-h-11 flex min-w-[14rem] flex-1 items-center gap-3 text-left"
           aria-expanded={expanded}
         >
           {expanded ? (
