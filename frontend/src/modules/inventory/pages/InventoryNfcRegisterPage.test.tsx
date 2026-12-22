@@ -183,6 +183,32 @@ describe('InventoryNfcRegisterPage', () => {
     expect(screen.getByText('2 selected')).toBeInTheDocument();
   });
 
+  // Marking every tag on the last page lost empties that page under an Active
+  // filter, and the page controls hide once one page is left.
+  it('goes back to the last page that still has tags when the one shown empties', async () => {
+    const user = userEvent.setup();
+    let changed = false;
+    service.bulkUpdateNfcTagStatus.mockImplementation(() => {
+      changed = true;
+      return Promise.resolve({ updated: [TAGS[0]], failed: [] });
+    });
+    service.getNfcRegister.mockImplementation((_filters: unknown, _limit: number, offset: number) => {
+      if (offset === 0)
+        return Promise.resolve({ items: [tag({ target_name: 'Helmet 40' })], total: changed ? 50 : 51 });
+      return Promise.resolve(changed ? { items: [], total: 50 } : { items: [TAGS[0]], total: 51 });
+    });
+    renderWithRouter(<InventoryNfcRegisterPage />);
+    await screen.findByText('Helmet 40');
+    await user.click(screen.getByRole('button', { name: /next page/i }));
+    await screen.findByText('Helmet 12');
+
+    await user.click(screen.getByRole('button', { name: 'Mark lost: tag …1180' }));
+
+    expect(await screen.findByText('Helmet 40')).toBeInTheDocument();
+    expect(service.getNfcRegister).toHaveBeenLastCalledWith(expect.anything(), 50, 0);
+    expect(screen.queryByText('No NFC tags linked yet')).not.toBeInTheDocument();
+  });
+
   it('asks before unlinking, and keeps the tag when told to', async () => {
     const user = userEvent.setup();
     renderWithRouter(<InventoryNfcRegisterPage />);

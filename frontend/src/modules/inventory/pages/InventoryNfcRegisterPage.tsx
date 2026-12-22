@@ -100,6 +100,12 @@ export const InventoryNfcRegisterPage: React.FC = () => {
     try {
       const data = await inventoryService.getNfcRegister(filters(), PAGE_SIZE, (page - 1) * PAGE_SIZE);
       if (seq !== requestSeq.current) return;
+      // A change can empty the page being shown, and one remaining page hides
+      // the page controls, so step back; the page change loads it.
+      if (data.items.length === 0 && data.total > 0 && page > 1) {
+        setPage(Math.min(page - 1, Math.ceil(data.total / PAGE_SIZE)));
+        return;
+      }
       setTags(data.items);
       setTotal(data.total);
     } catch (err: unknown) {
