@@ -564,6 +564,12 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
       // rule about not clearing what the form never showed.
       if (canStaff && volunteerSetupMinutes) data.default_volunteer_setup_minutes = volunteerSetupMinutes;
       else if (isEdit) data.default_volunteer_setup_minutes = null;
+    } else if (isRestricted && isEdit) {
+      // A restricted template takes no sheet whatever the vocabulary says,
+      // and the server refuses one, so a stored sheet is cleared even when
+      // the roles could not be read.
+      data.staffing_roles = null;
+      data.default_volunteer_setup_minutes = null;
     }
 
     // A caller that lets a failed save reject has its 422 shown on the field

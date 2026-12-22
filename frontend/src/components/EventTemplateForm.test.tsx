@@ -943,6 +943,32 @@ describe('EventTemplateForm restricted meeting', () => {
     expect(link).toHaveAccessibleDescription(/full https:\/\/ address/i);
   });
 
+  it('clears a stored sheet when restricting, even with the roles unreadable', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <EventTemplateForm
+        initialData={{
+          ...board,
+          event_type: 'public_education',
+          is_restricted: false,
+          audience_position_ids: [],
+          staffing_roles: [{ role: 'greeter', count: 2, essential: true }],
+          default_volunteer_setup_minutes: 30,
+        }}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />
+    );
+    await waitFor(() => expect(getStaffingVocabulary).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByLabelText(/only invited members/i));
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit)).toEqual(
+      expect.objectContaining({ is_restricted: true, staffing_roles: null, default_volunteer_setup_minutes: null })
+    );
+  });
+
   it('offers no signup sheet on a restricted outreach template', async () => {
     getStaffingVocabulary.mockResolvedValue({
       roles: [{ value: 'greeter', label: 'Greeter' }],
