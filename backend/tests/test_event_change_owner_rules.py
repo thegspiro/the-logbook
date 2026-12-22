@@ -48,7 +48,7 @@ async def _create(db, org, admin, start, **fields):
     )
 
 
-async def _series(db, org, admin, *, weeks=3, **fields):
+def _series_values(weeks=3, **fields):
     start = _next_week()
     values = {
         "title": "Weekly Drill",
@@ -61,7 +61,13 @@ async def _series(db, org, admin, *, weeks=3, **fields):
         "recurrence_end_date": start + timedelta(weeks=weeks - 1, hours=1),
     }
     values.update(fields)
-    events, error = await EventService(db).create_recurring_event(values, org, admin)
+    return values
+
+
+async def _series(db, org, admin, *, weeks=3, **fields):
+    events, error = await EventService(db).create_recurring_event(
+        _series_values(weeks, **fields), org, admin
+    )
     assert error is None
     await db.commit()
     return sorted(events, key=lambda e: e.start_datetime)
@@ -148,10 +154,12 @@ class TestTheDeadlineFollowsTheStart:
         with pytest.raises(ValueError, match="deadline must be before"):
             await service.update_event(event.id, org, late, admin)
         await db_session.rollback()
-        with pytest.raises(ValueError, match="deadline must be before"):
-            await _series(
-                db_session, org, admin, rsvp_deadline=start + timedelta(hours=1)
-            )
+        # Returned rather than raised, so the form gets the reason in a 400.
+        created, error = await service.create_recurring_event(
+            _series_values(rsvp_deadline=start + timedelta(hours=1)), org, admin
+        )
+        assert created == []
+        assert "deadline must be before" in error
         await db_session.rollback()
         events = await _series(db_session, org, admin)
         with pytest.raises(ValueError, match="deadline must be before"):
@@ -254,6 +262,18 @@ class TestOneNoticeForASeries:
         messages = {str(recipient): message for recipient, message in bells}
         assert "(title) on 2 dates" in messages[series.sam]
 
+    async def test_a_date_recorded_as_over_is_left_out(self, db_session, series):
+        """Ended early, so its scheduled end is still ahead."""
+        series.events[0].actual_end_time = datetime.now(timezone.utc) - timedelta(
+            hours=1
+        )
+        await db_session.commit()
+
+        _, bells, _ = await self._edit(db_session, series, EventUpdate(title="Drill"))
+
+        messages = {str(recipient): message for recipient, message in bells}
+        assert "(title) on 2 dates" in messages[series.sam]
+
     async def test_a_failed_bell_does_not_stop_the_email(self, db_session, series):
         with patch(
             "app.services.event_service.NotificationsService.log_notification",
@@ -348,6 +368,20 @@ class TestACorrectionOffTheEvent:
         )
 
         assert "5 hours" in error
+
+    async def test_with_no_check_out_it_is_measured_to_the_events_end(
+        self, db_session, meeting
+    ):
+        times = dict(override_check_in_at=meeting.start - timedelta(hours=3))
+        _, error = await self._correct(db_session, meeting, **times)
+        assert "5 hours for an event that ran 2 hours" in error
+
+        rsvp, error = await self._correct(
+            db_session,
+            meeting,
+            override_check_in_at=meeting.start + timedelta(minutes=30),
+        )
+        assert error is None
 
     async def test_times_within_the_event_save_at_once(self, db_session, meeting):
         rsvp, error = await self._correct(

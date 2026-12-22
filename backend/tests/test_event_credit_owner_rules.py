@@ -8,14 +8,16 @@
 
 from datetime import timedelta
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import select, true, update
 
+from app.core.event_audience import PRIVATE_MEETING_TITLE
 from app.models.admin_hours import AdminHoursEntry, AdminHoursEntryStatus
 from app.models.event import EventRSVP
 from app.schemas.event import EventCreate, EventUpdate, RSVPOverride
-from app.services.admin_hours_service import UNEARNED_NOTE
+from app.services.admin_hours_service import UNEARNED_NOTE, AdminHoursService
 from app.services.event_service import EventService
 from app.utils.volunteer_setup import credited_from
 from tests.test_event_training_credit_integration import (  # noqa: F401
@@ -118,6 +120,32 @@ class TestAdminHoursNoLongerEarned:
     ):
         await self._refinalize(db_session, credited, **change)
         assert await _entries(db_session, credited.member) == []
+
+    async def test_the_member_cannot_withdraw_one_sent_back(self, db_session, credited):
+        await self._approve(db_session, credited)
+        await self._refinalize(db_session, credited, minutes=0)
+        entry_id = await db_session.scalar(
+            select(AdminHoursEntry.id).where(AdminHoursEntry.user_id == credited.member)
+        )
+        with pytest.raises(ValueError, match="officer is reviewing"):
+            await AdminHoursService(db_session).withdraw_own_entry(
+                entry_id, credited.org, credited.member
+            )
+
+    async def test_a_private_meetings_title_is_hidden_and_the_note_is_not(
+        self, db_session, credited
+    ):
+        await self._approve(db_session, credited)
+        await self._refinalize(db_session, credited, minutes=0)
+        with patch(
+            "app.services.admin_hours_service.hidden_from_viewer",
+            return_value=true(),
+        ):
+            (entry,), _ = await AdminHoursService(db_session).list_all_entries(
+                credited.org
+            )
+        assert entry["description"] == f"{UNEARNED_NOTE} {PRIVATE_MEETING_TITLE}"
+        assert entry["source_event_name"] == PRIVATE_MEETING_TITLE
 
     @pytest.mark.parametrize(
         "change", [{"minutes": 0}, {"event_type": "social"}, {"event_type": "training"}]
@@ -230,6 +258,28 @@ class TestCreditRunsFromTheActualStart:
         )
         await db_session.refresh(rsvp)
         assert EventService.credited_minutes(event, rsvp, end) == 270
+
+    async def test_real_check_ins_before_the_old_start_stay_when_they_landed(
+        self, db_session, dept  # noqa: F811
+    ):
+        """The start was recorded late, then corrected to an earlier time."""
+        org, officer, member = dept
+        event_id, start, end = await _meeting(db_session, org, officer)
+        await self._start_at(db_session, event_id, org, start + timedelta(minutes=30))
+        # After the scheduled start, before the recorded one.
+        rsvp = await self._rsvp(
+            db_session,
+            event_id,
+            org,
+            member,
+            checked_in_at=start + timedelta(minutes=10),
+        )
+        event = await self._start_at(
+            db_session, event_id, org, start - timedelta(minutes=30)
+        )
+        await db_session.refresh(rsvp)
+        assert EventService._as_utc(rsvp.checked_in_at) == start + timedelta(minutes=10)
+        assert EventService.credited_minutes(event, rsvp, end) == 230
 
     async def test_a_late_tap_stays_late(self, db_session, dept):  # noqa: F811
         org, officer, member = dept

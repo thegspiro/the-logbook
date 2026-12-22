@@ -12851,7 +12851,7 @@ after). Training credit is withdrawn in the same case; admin hours are not.
 **The decision inside it:** whether an entry a supervisor already approved may
 be removed this way, or should go back to review.
 
-✅ **Owner decision 2026-12-16: re-finalizing withdraws admin hours no longer earned;** an approved entry goes back to Pending with a note. _(Built 2026-12-22.)_ `withdraw_unearned_event_entries` runs when attendance is finalized again: an entry an officer approved returns to Pending saying why; one nobody approved is removed. An entry already sent back is left alone.
+✅ **Owner decision 2026-12-16: re-finalizing withdraws admin hours no longer earned;** an approved entry goes back to Pending with a note. _(Built 2026-12-22.)_ `withdraw_unearned_event_entries` runs when attendance is finalized again: an entry an officer approved returns to Pending saying why; one nobody approved is removed. An entry already sent back is left alone, and its member cannot withdraw it: an officer settles it.
 
 ### EV2-8 — Changing an event's capacity and the waitlist
 
@@ -14559,7 +14559,7 @@ credit. An officer who checks a member in after the start is recorded at the
 scheduled start (owner decision, 2026-11-16), which (a) would also need to
 follow.
 
-✅ **Owner decision 2026-12-16: (a): credit runs from the recorded actual start; self check-outs, officer check-ins and the signup-sheet mirror are recomputed from it.** _(Built 2026-12-22.)_ `credit_start` in `volunteer_setup.py` is the one reading of it. Recording a later or earlier start moves the check-ins stored at the old one. A volunteer asked to set up early still counts from the time they were asked to arrive. Already finalized events are not re-credited.
+✅ **Owner decision 2026-12-16: (a): credit runs from the recorded actual start; self check-outs, officer check-ins and the signup-sheet mirror are recomputed from it.** _(Built 2026-12-22.)_ `credit_start` in `volunteer_setup.py` is the one reading of it. Recording a later or earlier start moves the check-ins stored exactly at the old one or at the scheduled start, which are the ones an officer recorded; a member's own tap keeps its time. A volunteer asked to set up early still counts from the time they were asked to arrive. Already finalized events are not re-credited.
 
 ### EV2-86 (LOW/MED) — The dashboard's "Check-in Rate" counts answers that cannot be check-ins
 

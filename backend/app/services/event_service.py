@@ -3091,7 +3091,7 @@ class EventService:
             .all()
             if not event.is_draft
             and not event.is_cancelled
-            and self._not_yet_ended(event)
+            and self._attendance_open(event)
         ]
         changed = {
             str(event.id): description
@@ -5032,6 +5032,13 @@ class EventService:
             moved = True
         return moved and self._may_admit(event)
 
+    @classmethod
+    def _attendance_open(cls, event: Event) -> bool:
+        """Whether the event is still to finish, by its recorded end if it has
+        one: a drill ended early is over, whatever its schedule says."""
+        ends = cls.effective_end(event)
+        return ends is not None and ends > datetime.now(dt_timezone.utc)
+
     @staticmethod
     def _not_yet_ended(event: Event) -> bool:
         end = event.end_datetime
@@ -5849,7 +5856,10 @@ class EventService:
         if (times_touched or chosen_minutes is not None) and not confirmed:
             # The time this request leaves alone is the one credited beside
             # the corrected one: the stored override, or the member's tap.
+            # With neither, credit runs to the event's end, so that is what is
+            # judged.
             tapped_out = getattr(rsvp, "checked_out_at", None)
+            event_end = self.effective_end(event)
             warning = await correction_warning(
                 self.db,
                 organization_id,
@@ -5858,9 +5868,9 @@ class EventService:
                 check_in or self._credited_tap_check_in_time(event, rsvp),
                 check_out
                 or (
-                    self.counted_check_out(tapped_out, self.effective_end(event))
+                    self.counted_check_out(tapped_out, event_end)
                     if tapped_out
-                    else None
+                    else event_end
                 ),
                 chosen_minutes,
             )
@@ -6493,9 +6503,10 @@ class EventService:
         Two values were written against the start known at the time. A
         check-out stored its minutes at the tap. An officer's check-in is
         stored at the start itself, so a start recorded earlier has to move it
-        back; a later one needs nothing, because crediting clamps it. An
-        officer's check-in is one at or before the old start that was not
-        flagged as an early tap (``early_check_in_minutes``). A volunteer's
+        back; a later one needs nothing, because crediting clamps it. Only a
+        check-in that is exactly the start it was stored against, the one
+        recorded before or the scheduled one, was written that way: any other
+        time is when somebody really checked in, and stays. A volunteer's
         times come from their signup sheet and are never moved.
 
         The caller holds the event's row lock and commits.
@@ -6516,14 +6527,15 @@ class EventService:
             .with_for_update()
             .execution_options(populate_existing=True)
         )
+        stored_against = {previous_start, self._as_utc(event.start_datetime)}
         for rsvp in rows.scalars().all():
             tapped_in = self._as_utc(rsvp.checked_in_at)
             if (
                 tapped_in is not None
-                and previous_start is not None
                 and not rsvp.is_volunteer
                 and rsvp.early_check_in_minutes is None
-                and started < tapped_in <= previous_start
+                and tapped_in in stored_against
+                and started < tapped_in
             ):
                 rsvp.checked_in_at = started
             minutes = self.tapped_minutes(event, rsvp, self.effective_end(event))
@@ -8974,7 +8986,10 @@ class EventService:
         # The deadline is entered against the series' start; each occurrence
         # keeps that same lead before its own start (see rsvp_deadline_at).
         rsvp_deadline = event_data.pop("rsvp_deadline", None)
-        refuse_late_rsvp_deadline(rsvp_deadline, event_data["start_datetime"])
+        try:
+            refuse_late_rsvp_deadline(rsvp_deadline, event_data["start_datetime"])
+        except ValueError as exc:
+            return [], str(exc)
         deadline_lead = (
             None
             if rsvp_deadline is None
