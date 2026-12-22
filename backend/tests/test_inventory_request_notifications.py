@@ -117,6 +117,13 @@ class TestNotices:
         notice = build_gear_request_notice(_gear(item_name="Boots\r\nBcc: x"), "S\nR")
         assert notice["subject"] == "New gear request from S R: Boots Bcc: x"
 
+    def test_the_email_cannot_be_scheduled_by_hand(self):
+        # There would be no request to describe: no member, item or link.
+        from app.models.email_template import EmailTemplateType
+        from app.services.email_template_service import is_never_scheduled
+
+        assert is_never_scheduled(EmailTemplateType.INVENTORY_REQUEST_SUBMITTED)
+
 
 # ---------------------------------------------------------------------------
 # Delivery, against the database

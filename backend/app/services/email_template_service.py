@@ -4405,6 +4405,8 @@ STATUS_LINK_TYPES: frozenset = frozenset(
 NEVER_SCHEDULED_TYPES: frozenset = STATUS_LINK_TYPES | {
     # The daily digest's member list is built by its own scheduled task.
     EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
+    # The member, item and link come from the request being announced.
+    EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
 }
 
 
