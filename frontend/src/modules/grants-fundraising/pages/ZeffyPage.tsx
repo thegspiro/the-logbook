@@ -32,6 +32,7 @@ import { ZeffyLinkDialog } from '../components/ZeffyLinkDialog';
 import { ZEFFY_STATE_COLORS, ZEFFY_STATE_LABELS, ZEFFY_TARGET_LABELS, zeffyMoney as money } from '../utils/labels';
 import { formatDate, formatDateTime } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
+import { isSafeExternalUrl } from '@/utils/safeUrl';
 import { useTimezone } from '@/hooks/useTimezone';
 import { useAuthStore } from '@/stores/authStore';
 import { useConfirm } from '@/contexts/ConfirmContext';
@@ -472,7 +473,21 @@ const ZeffyPage: React.FC = () => {
                       {payment.paidAt ? formatDateTime(payment.paidAt, tz) : '—'}
                     </td>
                     <td data-label="Payer" className="px-4 py-2">
-                      {payment.payerHidden ? 'Anonymous' : (payment.payerName ?? '—')}
+                      <div className="min-w-0">
+                        {payment.payerHidden ? 'Anonymous' : (payment.payerName ?? '—')}
+                        {!payment.payerHidden && payment.receiptUrl && isSafeExternalUrl(payment.receiptUrl) && (
+                          <a
+                            href={payment.receiptUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-theme-text-secondary touch-target-phone flex items-center gap-1 text-xs underline"
+                          >
+                            Receipt
+                            <span className="sr-only"> (opens in a new tab)</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
                     </td>
                     <td data-label="Zeffy campaign" className="px-4 py-2">
                       {payment.campaignTitle ?? payment.zeffyCampaignId ?? '—'}

@@ -5,6 +5,7 @@ Endpoints for tracking and retrieving analytics data.
 """
 
 import json
+import re
 from datetime import date, datetime, time, timezone
 from typing import Optional
 
@@ -42,6 +43,9 @@ SERVER_OWNED_EVENT_TYPES = frozenset(
 )
 
 
+_EVENT_TYPE_NAME = re.compile(r"[A-Za-z0-9._:-]+")
+
+
 class AnalyticsEventCreate(BaseModel):
     event_type: str = Field(
         default="unknown", max_length=50, description="Type of analytics event"
@@ -54,9 +58,14 @@ class AnalyticsEventCreate(BaseModel):
     @field_validator("event_type")
     @classmethod
     def _not_recorded_by_the_server(cls, value: str) -> str:
-        # Compared as MySQL's collation compares them, which ignores case and
-        # trailing spaces: "QR_SCAN " would otherwise still be counted.
-        if value.strip().lower() in SERVER_OWNED_EVENT_TYPES:
+        # MySQL's collation counts "QR_SCAN", "qr_scan " and "qr_scán" as
+        # qr_scan. Allowing only plain ASCII names leaves case as the one
+        # difference to compare away here.
+        if not _EVENT_TYPE_NAME.fullmatch(value):
+            raise ValueError(
+                "An event type may use only letters, digits, and . _ : or -"
+            )
+        if value.lower() in SERVER_OWNED_EVENT_TYPES:
             raise ValueError("Scans and check-ins are recorded by the server")
         return value
 

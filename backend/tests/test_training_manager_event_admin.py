@@ -377,6 +377,25 @@ class TestClosingAndReopeningAttendance:
             await _get_event(db_session, dept["meeting"])
         ).attendance_finalized_at is not None
 
+    @pytest.mark.parametrize(
+        ("event_key", "actor_key", "sees_path"),
+        [("meeting", "reopener", False), ("training", "training_manager", True)],
+    )
+    async def test_only_an_editor_is_given_the_storage_path(
+        self, db_session, dept, event_key, actor_key, sees_path
+    ):
+        event = await _get_event(db_session, dept[event_key])
+        event.attendance_finalized_at = datetime.now(timezone.utc)
+        event.attachments = [
+            {"id": "a1", "file_name": "sop.pdf", "file_path": "/app/uploads/sop.pdf"}
+        ]
+        await db_session.flush()
+
+        response = await _reopen(db_session, dept, event_key, actor_key)
+
+        assert response.attachments[0]["file_name"] == "sop.pdf"
+        assert ("file_path" in response.attachments[0]) is sees_path
+
     async def test_the_reopen_grant_still_reopens_any_event(self, db_session, dept):
         meeting = await _get_event(db_session, dept["meeting"])
         meeting.attendance_finalized_at = datetime.now(timezone.utc)

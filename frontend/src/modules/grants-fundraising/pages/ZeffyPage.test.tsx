@@ -412,11 +412,32 @@ describe('ZeffyPage — a fundraising manager', () => {
     expect(await screen.findByText(/Raised \$1,250\.00 CAD/)).toBeInTheDocument();
   });
 
-  it('names no payer for a gift shown as anonymous', async () => {
-    listPayments.mockResolvedValue({ items: [payment({ payerName: null, payerHidden: true })], total: 1 });
+  it('names no payer and links no receipt for a gift shown as anonymous', async () => {
+    listPayments.mockResolvedValue({
+      items: [payment({ payerName: null, payerHidden: true, receiptUrl: 'https://zeffy.example/r/1' })],
+      total: 1,
+    });
     renderWithRouter(<ZeffyPage />);
 
     expect(await within(await screen.findByRole('table')).findByText('Anonymous')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /receipt/i })).not.toBeInTheDocument();
+  });
+
+  it('links to the receipt Zeffy issued', async () => {
+    listPayments.mockResolvedValue({ items: [payment({ receiptUrl: 'https://zeffy.example/r/1' })], total: 1 });
+    renderWithRouter(<ZeffyPage />);
+
+    const link = await screen.findByRole('link', { name: /^receipt\s*\(opens in a new tab\)$/i });
+    expect(link).toHaveAttribute('href', 'https://zeffy.example/r/1');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('does not link a receipt address that is not a web address', async () => {
+    listPayments.mockResolvedValue({ items: [payment({ receiptUrl: 'javascript:alert(1)' })], total: 1 });
+    renderWithRouter(<ZeffyPage />);
+
+    expect(await within(await screen.findByRole('table')).findByText('Pat Donor')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /receipt/i })).not.toBeInTheDocument();
   });
 
   it('asks before unlinking', async () => {

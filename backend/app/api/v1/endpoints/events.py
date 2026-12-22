@@ -4094,7 +4094,11 @@ async def reopen_attendance(
         username=current_user.username,
     )
 
-    return _build_event_response(event)
+    # Reopening has its own permission, so the caller may not be able to edit
+    # the event, and only an editor is given where its files are stored.
+    response = _build_event_response(event)
+    response.attachments = _attachments_for(event, current_user)
+    return response
 
 
 @router.post("/{event_id}/end-event", response_model=EndEventResponse)

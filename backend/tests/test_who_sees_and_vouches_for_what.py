@@ -68,13 +68,21 @@ class TestOnlyTheServerRecordsCheckIns:
             "qr_scan",
             "check_in_success",
             "check_in_failure",
-            # MySQL compares these equal to the ones above.
+            # MySQL compares this equal to the one above.
             "QR_Scan",
-            "check_in_success ",
         ],
     )
     def test_a_posted_scan_or_check_in_is_refused(self, event_type):
         with pytest.raises(ValidationError, match="recorded by the server"):
+            analytics.AnalyticsEventCreate(event_type=event_type)
+
+    @pytest.mark.parametrize(
+        "event_type",
+        # MySQL also ignores accents, trailing spaces and zero-width characters.
+        ["check_in_success ", "qr_scán", "ｑｒ_scan", "qr\u200b_scan", ""],
+    )
+    def test_a_look_alike_name_is_refused(self, event_type):
+        with pytest.raises(ValidationError, match="may use only letters"):
             analytics.AnalyticsEventCreate(event_type=event_type)
 
     def test_other_events_are_still_accepted(self):
