@@ -91,6 +91,9 @@ export const FinanceAdminLayout: React.FC<{ children: React.ReactNode }> = ({ ch
         actions={actions}
         nav={<FinanceAdminNav areas={areas} activeAreaId={areaId} activeDestinationId={destinationId} />}
         refreshToken={frameToken}
+        // Reports are printed for the board; the hub's header, figures and
+        // queue are not part of the report.
+        printBodyOnly={pathname === '/finance/reports'}
       >
         <div
           id={`${FINANCE_ADMIN_AREA_ID_PREFIX}-panel-${areaId}`}

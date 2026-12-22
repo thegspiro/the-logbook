@@ -18,6 +18,9 @@ from app.models.finance import (
     BudgetAmendment,
     BudgetAmendmentStatus,
     BudgetCategory,
+    BudgetPlanningStage,
+    BudgetRequest,
+    BudgetRequestStatus,
     CheckRequest,
     CheckRequestStatus,
     DuesFrequency,
@@ -29,6 +32,12 @@ from app.models.finance import (
     PurchaseRequestStatus,
 )
 from app.services.admin_hub_service import MODULE_REGISTRY, AdminHubService
+from app.services.finance_service import FinanceService
+from tests.test_finance_approver_enforcement import (
+    _approval,
+    _make_member,
+    _pending_pr,
+)
 from tests.test_finance_budget_owners import _position, _user, _year
 
 pytestmark = pytest.mark.integration
@@ -163,6 +172,39 @@ class TestPendingApprovals:
         assert item.oldest_age_days == 5
         assert item.href == "/finance/approvals"
 
+    async def test_counts_only_what_this_approver_finds_on_approvals(self, db_session):
+        # The request waits on the Treasurer position. Another approver without
+        # override rights sees nothing for it on Approvals, so their queue must
+        # not send them there; the department-wide metric still counts it.
+        org_id = await _org(db_session)
+        requester = await _make_member(db_session, org_id, "finance.manage")
+        await _make_member(
+            db_session, org_id, "finance.view", "finance.approve", slug="treasurer"
+        )
+        officer = await _make_member(
+            db_session, org_id, "finance.view", "finance.manage", "finance.approve"
+        )
+        admin = await _make_member(
+            db_session,
+            org_id,
+            "finance.view",
+            "finance.manage",
+            "finance.approve",
+            "finance.configure_approvals",
+        )
+        await _pending_pr(
+            FinanceService(db_session),
+            org_id,
+            requester.id,
+            [_approval(approver_type="position", value="treasurer")],
+        )
+        await db_session.flush()
+
+        assert "finance_pending_approvals" not in await _queue(db_session, officer)
+        assert (await _metric(db_session, officer, "pending_approvals"))[0] == "1"
+        item = (await _queue(db_session, admin))["finance_pending_approvals"]
+        assert item.count == 1
+
     async def test_is_not_offered_to_an_officer_who_cannot_open_approvals(
         self, db_session
     ):
@@ -219,16 +261,19 @@ class TestQueue:
         )
         db_session.add(schedule)
         await db_session.flush()
-        for amount_paid in ("0.00", "0.00"):
+        future = datetime.now(timezone.utc) + timedelta(days=30)
+        # Two overdue bills for one member, and one not yet due, which is in
+        # neither the count nor the amount.
+        for due in (past, past, future):
             db_session.add(
                 MemberDues(
                     organization_id=org_id,
                     dues_schedule_id=schedule.id,
                     user_id=member.id,
                     amount_due=Decimal("100.00"),
-                    amount_paid=Decimal(amount_paid),
+                    amount_paid=Decimal("0.00"),
                     status=DuesStatus.PENDING,
-                    due_date=past,
+                    due_date=due,
                 )
             )
         await db_session.flush()
@@ -236,8 +281,41 @@ class TestQueue:
         item = (await _queue(db_session, treasurer))["finance_dues_overdue"]
 
         assert item.title == "1 member overdue on dues"
-        assert item.detail == "$200 outstanding"
+        assert item.detail == "$200 overdue"
         assert item.href == "/finance/dues"
+
+        # The dues page is finance.view's, which finance.manage does not imply.
+        manager = await _officer(db_session, org_id, ["finance.manage"])
+        assert "finance_dues_overdue" not in await _queue(db_session, manager)
+
+    async def test_budget_requests_only_while_they_can_still_be_decided(
+        self, db_session
+    ):
+        org_id = await _org(db_session)
+        treasurer = await _officer(db_session, org_id)
+        taking = _year(org_id, "FY 2027", FiscalYearStatus.DRAFT, treasurer.id, 2027)
+        moved_on = _year(org_id, "FY 2028", FiscalYearStatus.DRAFT, treasurer.id, 2028)
+        moved_on.planning_stage = BudgetPlanningStage.BOARD_REVIEW
+        db_session.add_all([taking, moved_on])
+        await db_session.flush()
+        for year in (taking, moved_on):
+            db_session.add(
+                BudgetRequest(
+                    organization_id=org_id,
+                    fiscal_year_id=year.id,
+                    requested_amount=Decimal("500.00"),
+                    status=BudgetRequestStatus.SUBMITTED,
+                    submitted_at=datetime.now(timezone.utc),
+                )
+            )
+        await db_session.flush()
+
+        item = (await _queue(db_session, treasurer))[
+            "finance_budget_requests_submitted"
+        ]
+
+        assert item.count == 1
+        assert item.href == "/finance/budget-requests/review"
 
     async def test_an_empty_department_needs_nothing(self, db_session):
         org_id = await _org(db_session)

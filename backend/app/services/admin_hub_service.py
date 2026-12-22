@@ -40,12 +40,17 @@ from app.models.event_request import EventRequest, EventRequestStatus
 from app.models.finance import (
     BudgetAmendment,
     BudgetAmendmentStatus,
+    BudgetPlanningStage,
     BudgetRequest,
     BudgetRequestStatus,
     CheckRequest,
     CheckRequestStatus,
+    DuesStatus,
     ExpenseReport,
     ExpenseReportStatus,
+    FiscalYear,
+    FiscalYearStatus,
+    MemberDues,
     PurchaseRequest,
     PurchaseRequestStatus,
 )
@@ -112,7 +117,11 @@ from app.schemas.medical_screening import ComplianceRosterRow
 from app.services.event_attendance_petition_service import (
     pending_petition_criteria,
 )
-from app.services.finance_service import FinanceService
+from app.services.finance_service import (
+    FinanceService,
+    effective_dues_status,
+    waived_portion,
+)
 from app.services.inventory_service import InventoryService
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.organization_service import OrganizationService
@@ -2351,6 +2360,82 @@ async def _finance_dues_collection(ctx: MetricContext) -> tuple[str, str]:
     )
 
 
+#: More than the Approvals page lists at once; the queue counts, it does not page.
+_FINANCE_APPROVALS_SCAN = 1000
+
+
+async def _finance_approvals_for(
+    ctx: MetricContext,
+) -> tuple[int, Optional[datetime]]:
+    """The requests this officer will find on Approvals, and the oldest's stamp.
+
+    Read through the page's own two lists rather than counted afresh: the
+    steps this officer can act on (every step, for an approvals admin) and the
+    requests waiting on a manual decision. A department-wide count would send
+    an approver to a page that, for them, is empty. The metric keeps the
+    department-wide figure.
+    """
+    service = FinanceService(ctx.db)
+    rows = [
+        *await service.get_pending_approvals(
+            ctx.user, ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
+        ),
+        *await service.get_unrouted_approvals(
+            ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
+        ),
+    ]
+    seen: set[tuple[str, str]] = set()
+    oldest: Optional[datetime] = None
+    for row in rows:
+        seen.add((str(row.get("entity_type")), str(row.get("entity_id"))))
+        submitted = _as_utc(row.get("submitted_at"))
+        if submitted is not None and (oldest is None or submitted < oldest):
+            oldest = submitted
+    return len(seen), oldest
+
+
+def _finance_requests_stage_years(organization_id: str):
+    """Fiscal years whose submitted budget requests can still be decided.
+
+    The rule `decide_request` enforces: a draft, unlocked year in the requests
+    stage, where a year with no stage recorded predates stages and is in it.
+    """
+    return select(FiscalYear.id).where(
+        FiscalYear.organization_id == organization_id,
+        FiscalYear.status == FiscalYearStatus.DRAFT,
+        FiscalYear.is_locked.is_(False),
+        (FiscalYear.planning_stage == BudgetPlanningStage.REQUESTS)
+        | FiscalYear.planning_stage.is_(None),
+    )
+
+
+async def _finance_overdue_dues(ctx: MetricContext) -> tuple[int, Decimal]:
+    """Members with dues past due, and what those overdue bills still owe.
+
+    The overdue test is the dues page's own (`effective_dues_status`), and the
+    balance sums the same bills, so a bill not yet due is in neither.
+    """
+    result = await ctx.db.execute(
+        select(MemberDues).where(MemberDues.organization_id == ctx.organization_id)
+    )
+    now = datetime.now(timezone.utc)
+    members: set[str] = set()
+    owed = Decimal("0.00")
+    for dues in result.scalars().all():
+        status = effective_dues_status(
+            dues.status, dues.due_date, dues.amount_paid, dues.amount_due, now
+        )
+        if status != DuesStatus.OVERDUE:
+            continue
+        members.add(dues.user_id)
+        owed += (
+            dues.amount_due
+            - dues.amount_paid
+            - waived_portion(dues.amount_due, dues.amount_paid, dues.status)
+        )
+    return len(members), owed
+
+
 async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
     items: list[AdminAttentionItem] = []
 
@@ -2358,7 +2443,7 @@ async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
     # `finance.manage` implies none of them, so an item is offered only to an
     # officer who can open the page it sends them to.
     if user_has_permission(ctx.user, "finance.approve"):
-        pending, oldest = await _finance_pending_requests(ctx)
+        pending, oldest = await _finance_approvals_for(ctx)
         if pending:
             age = _age_days(oldest, ctx.today, ctx.timezone_name)
             items.append(
@@ -2421,6 +2506,9 @@ async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
         BudgetRequest,
         BudgetRequest.organization_id == ctx.organization_id,
         BudgetRequest.status == BudgetRequestStatus.SUBMITTED,
+        BudgetRequest.fiscal_year_id.in_(
+            _finance_requests_stage_years(ctx.organization_id)
+        ),
         date_column=BudgetRequest.submitted_at,
     )
     if requests:
@@ -2450,20 +2538,21 @@ async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
 
     # Dues past their due date with money still owed. Counted by member, as
     # the dues page counts them, because a member is who the officer chases.
-    dues = await FinanceService(ctx.db).get_dues_summary(ctx.organization_id)
-    overdue = int(dues.get("members_overdue") or 0)
-    if overdue:
-        items.append(
-            AdminAttentionItem(
-                key="finance_dues_overdue",
-                title=f"{overdue} {_plural(overdue, 'member')} overdue on dues",
-                detail=f"{_fmt_money(dues.get('total_outstanding'))} outstanding",
-                action_label="Open dues",
-                href="/finance/dues",
-                severity="warning",
-                count=overdue,
+    # The dues page is `finance.view`'s, which `finance.manage` does not imply.
+    if user_has_permission(ctx.user, "finance.view"):
+        overdue, owed = await _finance_overdue_dues(ctx)
+        if overdue:
+            items.append(
+                AdminAttentionItem(
+                    key="finance_dues_overdue",
+                    title=f"{overdue} {_plural(overdue, 'member')} overdue on dues",
+                    detail=f"{_fmt_money(owed)} overdue",
+                    action_label="Open dues",
+                    href="/finance/dues",
+                    severity="warning",
+                    count=overdue,
+                )
             )
-        )
 
     return items
 

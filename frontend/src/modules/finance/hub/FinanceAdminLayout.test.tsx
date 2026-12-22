@@ -96,6 +96,23 @@ describe('FinanceAdminLayout', () => {
     expect(mockGetAdminHubSummary).not.toHaveBeenCalled();
   });
 
+  it('keeps the hub off a printed board report', async () => {
+    grant('finance.view', 'finance.manage');
+    renderAt('/finance/reports');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Finance Administration' })).toBeInTheDocument();
+    expect(screen.getByTestId('admin-hub-chrome')).toHaveClass('print:hidden');
+    expect(screen.getByTestId('admin-hub-body')).not.toHaveClass('print:hidden');
+  });
+
+  it('prints the hub on other pages, as every hub does', async () => {
+    grant('finance.view', 'finance.manage');
+    renderAt('/finance/dues');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Finance Administration' })).toBeInTheDocument();
+    expect(screen.getByTestId('admin-hub-chrome')).not.toHaveClass('print:hidden');
+  });
+
   it('leaves a member following their own requests on the page they had', () => {
     grant('finance.request');
     renderAt('/finance/approvals');

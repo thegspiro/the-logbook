@@ -109,8 +109,8 @@ const destinationFromCard = (card: FinanceHubCard): FinanceAdminDestination => (
  * The areas this viewer sees, each holding only the destinations they may open.
  *
  * `visibleCards` must already be filtered through the viewer's grants. The
- * Dashboard is `finance.view`'s, like its route, and Headline Metrics
- * `finance.manage`'s, the grant the metrics endpoints check. An area left
+ * Dashboard is `finance.view`'s, like its route, and Headline Metrics needs
+ * that and `finance.manage`, the grant the metrics endpoints check. An area left
  * with no destinations is dropped.
  */
 export function financeAdminAreasFor(
@@ -130,7 +130,9 @@ export function financeAdminAreasFor(
           path: '/finance',
         });
       }
-      if (canManage) {
+      // Both grants: the panel is drawn on the dashboard's route, which asks
+      // for `finance.view`, and its read and write ask for `finance.manage`.
+      if (canView && canManage) {
         destinations.push({
           id: 'metrics',
           label: 'Headline Metrics',

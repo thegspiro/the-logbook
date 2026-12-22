@@ -56,7 +56,7 @@ describe('finance admin areas', () => {
     ]);
   });
 
-  it('offers the dashboard to finance.view and Headline Metrics to finance.manage', () => {
+  it('offers the dashboard to finance.view and Headline Metrics only with finance.manage as well', () => {
     const overview = (canView: boolean, canManage: boolean) =>
       financeAdminAreasFor(FINANCE_HUB_CARDS, canView, canManage)
         .find((area) => area.id === 'overview')
@@ -65,6 +65,9 @@ describe('finance admin areas', () => {
     expect(overview(true, true)).toEqual(['dashboard', 'metrics']);
     expect(overview(true, false)).toEqual(['dashboard']);
     expect(overview(false, false)).toBeUndefined();
+    // The panel is drawn on the dashboard's route, which a manager without
+    // finance.view cannot open.
+    expect(overview(false, true)).toBeUndefined();
   });
 
   it('drops every area the viewer can open nothing in', () => {
