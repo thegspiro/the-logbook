@@ -40,6 +40,7 @@ services.
 | 22  | The Quartermaster's Guide — Getting Gear Out and Getting It Back        | Quartermasters, supply officers        | 22–27 min   |
 | 23  | The Inventory Manager's Guide — Know What You Own, and Where It Is      | Inventory managers, supply officers    | 19–23 min   |
 | 24  | The Membership Coordinator's Guide — From Application to Voted In       | Membership coordinators, officers      | 4 min       |
+| 26  | The Communications Guide — Say It Once, and Know They Got It            | Communications officers, secretaries   | 20–25 min   |
 
 > **Scripts 5 and 16 are one guide in two parts.** They were a single 26-minute
 > video; it was the longest thing in the series aimed at somebody with a job to do
@@ -78,6 +79,13 @@ services.
 > **Script 24 is one video, not a series.** It follows one applicant from the
 > public interest form through every stage of a pipeline to the membership vote
 > and her new member record, so a coordinator sees how the stages connect.
+
+> **Script 26 is a series of 16 short episodes about the communications tools.** The
+> map (1), department messages (2–4), who gets which notification (5–6), email
+> (7–10), forms (11–13), suggestion boxes, photos and short links (14–15), and the
+> routine (16). The Communications Officer position cannot open Forms, Email
+> Templates or Email settings on day one, so some episodes are filmed as the Chief
+> or the Secretary.
 
 ### Feature Deep Dives (Medium/Short-Form, focused on one subsystem)
 
