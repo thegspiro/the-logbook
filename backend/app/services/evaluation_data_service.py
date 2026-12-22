@@ -11,10 +11,10 @@ Wherever another screen already decides a figure, this module asks that
 screen's code rather than re-deriving it (CLAUDE.md pitfall #29): training
 compliance uses the dashboard's grading, training-session attendance the
 session-attendance requirement's tally, meeting attendance the voting
-check's tally, shift hours and calls the member's own hours page. Two
-sources have no existing calculation (events attended, skills tests
-passed); they apply the rules the neighbouring screens apply, named at
-each.
+check's tally, shift hours and calls the member's own hours page. A source
+with no existing calculation to ask (events attended, skills and knowledge
+tests passed, equipment checks, overdue property, positions held) applies
+the rule the neighbouring screen applies, named at each.
 
 A figure that cannot honestly be given is reported unavailable with a note,
 never as zero or 100%: an empty denominator is "nothing to measure", not a
@@ -76,6 +76,7 @@ from app.schemas.event_count_requirement import (
     EventCountProgress,
 )
 from app.services.admin_hours_service import AdminHoursService
+from app.services.attendance_waiver_service import WAIVER_ACTION_ORDER
 from app.services.call_tracking_service import CallTrackingService
 from app.services.community_engagement_service import event_type_label
 from app.services.evaluation_data_sources import DATA_SOURCES, DATA_SOURCES_BY_KEY
@@ -166,24 +167,6 @@ _WAIVER_ACTION_TEXT = {
     AttendanceWaiverAction.EXPIRED: "expired undecided",
     AttendanceWaiverAction.RESCHEDULED: "session rescheduled",
     AttendanceWaiverAction.MEMBER_CONFIRMED: "new date confirmed",
-}
-
-#: Where each action falls in a request's life, to order a log whose times
-#: tie: entries written before migration a4b23dbf1108 hold whole seconds. The
-#: request screens order it the same way
-#: (``attendance_waiver_service._ACTION_ORDER``).
-_WAIVER_ACTION_ORDER = {
-    AttendanceWaiverAction.SUBMITTED: 0,
-    AttendanceWaiverAction.WITHDRAWN: 1,
-    AttendanceWaiverAction.APPROVED: 1,
-    AttendanceWaiverAction.DENIED: 1,
-    AttendanceWaiverAction.CHIEF_OVERRIDE: 2,
-    AttendanceWaiverAction.VOIDED: 3,
-    AttendanceWaiverAction.INFO_REQUESTED: 1,
-    AttendanceWaiverAction.MEMBER_RESPONDED: 1,
-    AttendanceWaiverAction.RESCHEDULED: 1,
-    AttendanceWaiverAction.MEMBER_CONFIRMED: 1,
-    AttendanceWaiverAction.EXPIRED: 3,
 }
 
 
@@ -285,6 +268,10 @@ def first_full_month(day: date) -> date:
     return (day.replace(day=28) + timedelta(days=4)).replace(day=1)
 
 
+def _month_end(day: date) -> date:
+    return (day.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+
+
 def served_intervals(
     member: Any,
     periods: Sequence[MemberServicePeriod],
@@ -322,7 +309,11 @@ def compute_coverage(
             continue
         begin = max(first_full_month(start), period_start)
         finish = min(end, period_end) if end is not None else period_end
-        if begin <= finish:
+        # A stint counts once it holds one calendar month in full. ``begin``
+        # opens a month (or the period), so that month is the only candidate:
+        # a stint that ends inside it served no month of the period. A month
+        # the period itself cuts short is whole as far as the period runs.
+        if begin <= finish and finish >= min(_month_end(begin), period_end):
             clipped.append((begin, finish))
     if not clipped:
         return None
@@ -521,7 +512,7 @@ class EvaluationDataService:
         carries a ``note`` the evaluator and member read.
         """
         values: Dict[str, Dict[str, Any]] = {}
-        # Three sources read the same month totals; load them once.
+        # The shift sources read the same month totals; load them once.
         shift_cache: Dict[str, Dict[str, float]] = {}
         waiver_cache: Dict[AttendanceWaiverWorkflow, List[_WaiverRow]] = {}
         for key in keys:
@@ -1357,10 +1348,7 @@ class EvaluationDataService:
         for name, due in rows:
             if due is None:
                 continue
-            if due.tzinfo is None:
-                # MySQL hands back naive datetimes; every stored value is UTC.
-                due = due.replace(tzinfo=timezone.utc)
-            day = due.astimezone(tz).date()
+            day = _as_utc(due).astimezone(tz).date()
             lines.append(f"{name}, due {day:%b} {day.day}, {day.year}")
         return _value(len(lines), breakdown="; ".join(lines) or None)
 
@@ -1576,7 +1564,7 @@ class EvaluationDataService:
                     (action, str(actor_id) if actor_id else None, at)
                 )
             for steps in log.values():
-                steps.sort(key=lambda s: (_as_utc(s[2]), _WAIVER_ACTION_ORDER[s[0]]))
+                steps.sort(key=lambda s: (_as_utc(s[2]), WAIVER_ACTION_ORDER[s[0]]))
         names = await self._member_names(
             org_id,
             [row.decided_by for row in rows if row.decided_by]

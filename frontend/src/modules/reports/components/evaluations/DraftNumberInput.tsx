@@ -8,7 +8,7 @@
  * value that parses, and shows the stored value again when the box is left
  * empty or holding something that is not a number.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 type NativeProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'>;
 
@@ -28,10 +28,18 @@ export const DraftNumberInput: React.FC<DraftNumberInputProps> = ({
 }) => {
   const [text, setText] = useState(String(value));
 
-  // A change from elsewhere (a reload, a clamp) replaces the text; the value
-  // this box just committed does not, so "4." stays while "4.5" is typed.
+  const normalizeRef = useRef(normalize);
+  normalizeRef.current = normalize;
+
+  // A change from elsewhere (a reload) replaces the text; the value this box
+  // just committed does not, so "4." stays while "4.5" is typed. What was
+  // committed is the typed number after normalize, so the text is compared
+  // through it: a box that rounds must keep "12.6" while "12.67" is typed, or
+  // the next digit lands on the rounded 13 and reads 137.
   useEffect(() => {
-    setText((current) => (current.trim() !== '' && Number(current) === value ? current : String(value)));
+    setText((current) =>
+      current.trim() !== '' && normalizeRef.current(Number(current)) === value ? current : String(value)
+    );
   }, [value]);
 
   return (

@@ -102,6 +102,12 @@ describe('EvaluationForm goal review', () => {
     });
   });
 
+  it('writes the dates out when the earlier review belonged to no named period', () => {
+    render(<Harness initial={{ answers: {} }} copied={{ ...goals, period_name: null }} />);
+
+    expect(screen.getByText('Goals set in the review for Jan 1, 2025 – Dec 31, 2025.')).toBeInTheDocument();
+  });
+
   it('drops a rating for a goal no longer in the copy when another is rated', async () => {
     const user = userEvent.setup();
     render(

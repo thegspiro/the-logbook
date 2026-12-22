@@ -59,6 +59,9 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
   const isScale = SCALE_TOOLS.includes(item.tool);
   const isScored = SCORED_TOOLS.includes(item.tool);
   const isGoalReview = item.tool === EvaluationTool.GOAL_REVIEW;
+  // A written answer is its own text and a goal review takes a comment per
+  // goal, so neither draws the box this setting controls.
+  const hasCommentBox = !isGoalReview && item.tool !== EvaluationTool.NARRATIVE;
   const source = dataSources.find((s) => s.key === item.data_block?.source);
   const bands = item.data_block?.scoring_rule?.bands ?? [];
   const gaps = source ? scoringGaps(bands, source.unit) : [];
@@ -227,15 +230,15 @@ export const ItemEditor: React.FC<ItemEditorProps> = ({
               max={100}
               className="form-input"
               value={item.weight}
-              normalize={(n) => Math.max(0, Math.min(100, n))}
+              normalize={(n) => Math.max(0, Math.min(100, Math.round(n)))}
               onCommit={(weight) => onChange({ ...item, weight })}
             />
           </div>
         )}
-        {!isGoalReview && (
+        {hasCommentBox && (
           <div>
             <label htmlFor={`${id}-comment`} className="form-label">
-              Evaluator comment
+              Comment box
             </label>
             <select
               id={`${id}-comment`}
