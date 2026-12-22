@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-464 videos, 10 with a link.
+466 videos, 10 with a link.
 
 ## Generated so far
 
@@ -374,6 +374,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8jq-cancel-check-request-vertical.mp4`: Withdrawing or Cancelling a Check Request
 - [ ] `8jr-advance-for-member-vertical.mp4`: Raising a Cash Advance for a Member
 - [ ] `8js-edit-cancel-purchase-vertical.mp4`: Fixing or Withdrawing a Purchase Request
+- [ ] `8jt-quickbooks-export-vertical.mp4`: Exporting to QuickBooks
+- [ ] `8ju-no-chain-approval-vertical.mp4`: When No Approval Chain Applies
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
@@ -1534,6 +1536,12 @@ YouTube link; an empty one is still to upload.
 - `8js-edit-cancel-purchase-vertical.mp4`: Fixing or Withdrawing a Purchase Request
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Editing and Cancelling
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8jt-quickbooks-export-vertical.mp4`: Exporting to QuickBooks
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Running an Export
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › QuickBooks export
+- `8ju-no-chain-approval-vertical.mp4`: When No Approval Chain Applies
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › When No Approval Chain Applies
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
 - `8k-data-export-vertical.mp4`: Download Your Whole Record
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Personal Data Export
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data

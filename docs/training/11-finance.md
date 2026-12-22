@@ -1198,6 +1198,9 @@ approved once they have."_ and offers only **Deny**.
 
 ### When No Approval Chain Applies
 
+<!-- video: 8ju-no-chain-approval-vertical.mp4 -->
+<!-- /video -->
+
 A request submitted when no chain matches — or when the matching chain has no
 steps — waits in **Pending Approval** with no approval steps. Its detail page
 shows approvers a panel: _"No approval chain applies to this request. Approve or
@@ -3091,6 +3094,9 @@ An expense report is one entry with a debit and credit pair for each of its line
 An export is **refused** — with a message naming what to fix, and no file — when any transaction in the period has no budget line or grant line, when a grant line it uses is missing an account, when a category it uses is not **Ready**, or when the file would reach **1,000 rows**, QuickBooks Online's import limit. Each transaction is two rows, so that is about 499 transactions; a payment split between a grant line and a cover line (see [Covering a Grant Overrun](#covering-a-grant-overrun)) is two transactions, four rows. Export a shorter period, then the rest.
 
 ### Running an Export
+
+<!-- video: 8jt-quickbooks-export-vertical.mp4 -->
+<!-- /video -->
 
 On **Finance › QuickBooks Export**, under **Run an export**:
 

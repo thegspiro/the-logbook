@@ -219,6 +219,9 @@ only finance rights open.
 <!-- video: 8hx-stuck-approval-step-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ju-no-chain-approval-vertical.mp4 -->
+<!-- /video -->
+
 **Approval Chains** (`finance.configure_approvals`) defines who approves what, in
 order. A chain applies to one type — purchase requests, expense reports, check
 requests or reimbursement requests — and routes only that type: a purchase chain
@@ -679,6 +682,9 @@ budget category it compares with is set on **Finance Settings → Medical
 screening costs**. No member's name or result reaches Finance.
 
 ## QuickBooks export
+
+<!-- video: 8jt-quickbooks-export-vertical.mp4 -->
+<!-- /video -->
 
 **QuickBooks Export** (`finance.manage`) produces a QuickBooks Online
 **Journal Entries** import file. Paid purchase requests, issued checks, paid
