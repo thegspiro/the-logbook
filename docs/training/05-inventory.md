@@ -1951,6 +1951,9 @@ The exact messages, and a picture of the refused-camera banner, are in
 
 ## NFC Tags
 
+<!-- video: 23-inventory-16-phone.mp4 -->
+<!-- /video -->
+
 NFC tags are small stickers or fobs that a phone reads by touch. When a tag is
 linked to an item or a shelf, a tap finds exactly that item: no camera, no
 lighting and no lining up a barcode. **NFC tags are off until an administrator

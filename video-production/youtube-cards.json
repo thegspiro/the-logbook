@@ -219,6 +219,9 @@
     "23-inventory-15-routine": {
       "title": "Your Storeroom Routine",
       "shot": "week"
+    },
+    "23-inventory-16-phone": {
+      "shot": "away"
     }
   }
 }

@@ -215,7 +215,7 @@ takes a different path:
 2. Export the backend's `DB_*` settings, then run
    `demo/seed_inventory.py --stage people` and dump the database: that is
    where Episode 2 starts. Then run it with `--stage storeroom` and dump it
-   again, for the other fourteen. The department is invented and its dates are
+   again, for the other fifteen. The department is invented and its dates are
    counted from today.
 3. Every guide changes the data it films, so restore its dump before each one
    and record one guide at a time, all on the same day.
@@ -228,6 +228,12 @@ takes a different path:
    ```
 
    Then unset both and render with `make-short.sh`, which refuses a dry run.
+
+Episode 16 is worked from a phone. `lib/phone.ts` puts the application in a
+phone-width frame beside a drawing of the shelf, and stands in for the camera and
+the NFC reader, which the filming browser does not have. The drawn QR codes are
+decoys. Everything on the phone's screen is the application's own answer to what was
+"read".
 
 The low stock email on screen is `lib/inventory-mail.json`, copied from that
 mail catcher.

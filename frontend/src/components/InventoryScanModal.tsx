@@ -1079,7 +1079,10 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
                   <ScanSuccessFlash active={flashing} />
                 </div>
               ) : (
-                <div className={`relative overflow-hidden rounded-lg ${cameraActive ? '' : 'hidden'}`}>
+                // Never hidden: html5-qrcode sizes its video from this element as
+                // the camera starts, and a hidden one is 0px wide. It is empty,
+                // so it takes no room until then.
+                <div className="relative overflow-hidden rounded-lg">
                   <div id="inventory-scanner-viewport" className="w-full" />
                   {cameraActive && flashlightSupported && (
                     <FlashlightToggle on={flashlightOn} onToggle={toggleFlashlight} />
