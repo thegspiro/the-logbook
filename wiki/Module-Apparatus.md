@@ -15,6 +15,9 @@ operators and crew positions. It offers both a full module and a lightweight
 
 ### Full Apparatus Module
 
+<!-- video: 8hm-maintenance-due-vertical.mp4 -->
+<!-- /video -->
+
 - **Vehicle Management** — Complete CRUD for department apparatus (engines, ladders, rescues, ambulances, etc.), with configurable types and statuses. There are no per-department custom fields: the unused custom-field endpoints and stored values were removed on 2026-12-12 (#5182)
 - **Crew Positions** — Define crew positions per vehicle with minimum staffing requirements
 - **Maintenance Tracking** — Schedule and track vehicle maintenance, inspections, and repairs, with configurable maintenance types and service providers

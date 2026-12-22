@@ -327,6 +327,9 @@ records, and the two numbers match _(2026-11-05)_.
 
 ### Logging Maintenance
 
+<!-- video: 8hm-maintenance-due-vertical.mp4 -->
+<!-- /video -->
+
 You need one of these permissions: **Log and manage maintenance records**,
 **Edit apparatus records**, or **Full apparatus and fleet management**.
 Deleting a record needs full apparatus management.
