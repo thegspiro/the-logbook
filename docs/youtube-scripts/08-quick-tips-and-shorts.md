@@ -22479,3 +22479,204 @@ rounded to the cent, and that it is dated by its earliest trip whatever the
 order. Narration scored 1.00 on all six lines (the Save line, first written
 "Tap the Save draft button", was once heard as "Attack the Save draft" and
 now begins "Then"); the short runs 43 seconds with the end card.]**
+
+---
+
+## SHORT 8KP: Which Approval Chain a Request Uses
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Chain Resolution
+(Specificity)", Finance guide)
+**Audience:** Treasurers and approvals administrators setting up more than
+one chain
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › Settings › Approval Chains**, the chain
+list: **Everyday Purchases** (Purchase Requests, Default), **Expense Report
+Approval** (Expense Reports, Default), **Large Purchases** (Purchase Requests
+| Min: $2,500).]**
+
+> "When more than one approval chain could fit a request, the most specific
+> one wins. Here are this department's chains."
+
+**[0:07 — SCREEN: Large Purchases' Min: $2,500; tap **Training Purchases**
+open: "Purchases charged to the Training budget category, at any amount.",
+step 1 **Training officer review**, Position: Training Officer.]**
+
+> "Large Purchases starts at a minimum amount. Training Purchases is only for
+> the Training budget category."
+
+**[0:14 — SCREEN: The **Expense Report Approval** card, Expense Reports,
+Default.]**
+
+> "Only chains for the request's own type count, so the expense report chain
+> is never used for a purchase."
+
+**[0:23 — SCREEN: **New Purchase Request**: Title "Rescue rope kits",
+**Estimated Amount** 300, **Budget** "Supplies — $4,200.00 remaining". **Who
+will approve this**: _Everyday Purchases_, "Lieutenant review — waits on
+Lieutenant position".]**
+
+> "A small purchase on the Supplies line gets the default chain. It is under
+> the large chain's minimum, and outside the training chain's category."
+
+**[0:33 — SCREEN: Estimated Amount changed to 3200; the panel: _Large
+Purchases_, "Chief approval — waits on Fire Chief position".]**
+
+> "Make it a large request. Now the amount range fits, and an amount range
+> beats the default."
+
+**[0:38 — SCREEN: **Budget** changed to "Training — $6,500.00 remaining"; the
+panel: _Training Purchases_, "Training officer review — waits on Training
+Officer position"; below, "Draft saved at 10:00 AM" and **Save draft**.]**
+
+> "Charge it to Training instead. A category match beats an amount range, so
+> the training chain wins. Nothing is sent until you submit."
+
+**Production:** new footage, on a phone, as the Treasurer
+(`finance.view`, `finance.approve`, `finance.configure_approvals`,
+`finance.request`). The list is `ApprovalChainsSettingsPage.tsx`; its chain
+card shows the type, Min and Max, Default and Inactive, but not the budget
+category, so the Training chain's scope is read from its description. The
+panel is `ApprovalRoutePreview.tsx` on `PurchaseRequestFormPage`, the answer
+of `GET /finance/approval-chains/route-preview`
+(`FinanceService.preview_request_route`), which asks `_request_chain`, the
+same resolver submission uses: a purchase request takes its budget line's
+category, `resolve_approval_chain` keeps active chains of the request's type,
+and `pick_approval_chain` skips a chain whose range the amount is outside
+(both ends included) or whose category is another, then scores category +4,
+range +2, default +1, the higher minimum winning a tie. Dual approval is off,
+so the panel has no second-approver line. The form's autosave keeps a draft;
+nothing is submitted. 8IA shows the panel itself, 8IS creating a chain and
+8JU what happens when no chain applies.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kp-which-chain`). The planned
+closing shot on the draft's footer was cut to keep the short under 55
+seconds; its line ("Nothing is sent until you submit") was added to the last
+one, with the footer in view. The four chain cards are too tall to show
+together on a phone, so the list opens on three. Asserted: the cards' order
+and header text; the panel's text word for word at each stage; the preview
+asked with `purchase_request`, the amount (`300.00`, then `3200.00`) and the
+line on the form; exactly four writes, the draft's autosave — `POST
+/finance/purchase-requests` with exactly `{title, estimatedAmount: "300.00",
+priority: "medium", fiscalYearId}`, then `PUT
+/finance/purchase-requests/{id}` with every field the form owns after the
+Supplies line is chosen, after the amount changes and after the Training line
+is chosen; no submit; no GET left unmocked. The stand-in server applies the
+rules above, and the capture also checks it on the edges ($2,500.00 takes the
+range, $2,499.99 the default, no line skips the category chain, an expense
+report gets only its own chain, a check request with no chain is decided by
+hand). Names, lines and amounts are invented. The handbook's section did not
+say that points add up, that only active chains count, where a request's
+category comes from (and so that an expense report chain with a category
+never applies), the tie-break or that the list does not show a chain's
+category; added. Fixed the same day, after filming: a category is now refused
+on an expense report chain (the form no longer offers one), and each chain's
+card shows its category, so a re-render would show "Category: Training" on
+the Training Purchases card. Narration scored 1.00 on all six lines (the third line,
+first "never routes a purchase", was heard as "roads" and reworded); the
+short runs 51 seconds with the end card.]**
+
+---
+
+## SHORT 8KQ: Reading a Request's Approval Steps
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Approval Step Statuses",
+Finance guide)
+**Audience:** Every member who raises purchase requests, expense reports or
+check requests; approvers and treasurers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, a member's own purchase request, _Thermal imaging
+camera for Engine 3_, **Pending Approval**, $3,800.00. Scroll down to the
+**Approval Timeline** card.]**
+
+> "A request's own page shows every approval step, and where each one stands.
+> Scroll down to the Approval Timeline."
+
+**[0:07 — SCREEN: Four steps in chain order. _Lieutenant review_ reads
+**Approved**, with the time it was decided and the approver's note, "Matches
+the station’s replacement list."]**
+
+> "The first step, the lieutenant review, is Approved. It shows when it was
+> decided, and the note the approver left."
+
+**[0:15 — SCREEN: _Captain approval_ reads **Auto-Approved**, with no time and
+no note: its **Auto-approve under ($)** is $5,000.]**
+
+> "The captain's step is Auto-Approved, because the amount was under the limit
+> that step approves by itself."
+
+**[0:21 — SCREEN: _Board notice_, a notification step, reads **Sent**, with the
+time the lieutenant approved.]**
+
+> "The board notice reads Sent. A notification step sends no email, and does
+> not hold the request up."
+
+**[0:27 — SCREEN: _Chief approval_ reads **Pending**; above the steps, the
+panel "Waiting on **Fire Chief position**." with no buttons, since the member
+is not the Chief.]**
+
+> "The Chief's step is Pending. The panel above the timeline says it is
+> waiting on the Fire Chief position."
+
+**[0:34 — SCREEN: The member's other request, _Hydraulic rescue tool for
+Rescue 1_, $6,400.00, **Denied**, its **Denial Reason** "Not in this year’s
+plan. Raise it again with next year’s budget."; in the timeline _Lieutenant
+review_ **Approved** and _Captain approval_ **Denied**, with the same
+reason.]**
+
+> "This request was denied at the captain's step, with a reason. A denial
+> stops the chain."
+
+**[0:42 — SCREEN: _Board notice_ and _Chief approval_ both read **Skipped**,
+with no time.]**
+
+> "The steps after it were never reached, so they read Skipped."
+
+**Production:** new footage, on a phone, read-only, as the member who raised
+both requests (`finance.request` only). The page is
+`PurchaseRequestDetailPage.tsx` (the expense report and check request pages
+draw the same timeline); each step shows its name, a badge from
+`APPROVAL_STEP_LABELS` (Pending, Approved, Denied, Skipped, Auto-Approved,
+Sent), its `acted_at` and its notes. The panel is `ApprovalStepActions`, fed
+by `step_actor_flags`' `assignee_label` (`describe_assignee`) on the first
+pending step. The statuses are the backend's:
+`FinanceService.create_approval_records` marks an approval step
+**Auto-Approved** when the amount is under its `auto_approve_under` and
+leaves every other step Pending; `_advance_reachable_steps` marks a
+notification step **Sent** once every earlier step is Approved,
+Auto-Approved or Sent (`_PRIOR_STEP_SATISFIED`), and sends nothing; only the
+first pending step can be approved or denied; `deny_step` marks the step
+**Denied**, denies the request with its notes as the reason, and
+`_terminate_pending_steps` marks every other pending step **Skipped**.
+Cancelling a request (`cancel_purchase_request`, and the expense report,
+check request and reimbursement request equivalents) skips its pending steps
+the same way. Nothing else writes Skipped. 8KJ covers adding a notification
+step, 8IA the route a request will take, 8BT and 8HX who a step waits on.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kq-step-statuses`). Filmed as
+planned, with one chain, _Equipment Purchase Approval_: 1 Lieutenant review
+(Lieutenant position), 2 Captain approval (Captain position, Auto-approve
+under $5,000), 3 Board notice (notification), 4 Chief approval (Fire Chief
+position). The $3,800 request ran it to the Chief; the $6,400 request, over
+the captain's limit, was denied by the captain. The stand-in server does not
+state the statuses: it runs both requests through the rules above (creation,
+reaching a step, approve, deny) and the capture checks the result before
+filming — Approved, Auto-Approved, Sent, Pending, and Approved, Denied,
+Skipped, Skipped — and that a member without the step's position cannot
+decide it. Asserted: each step's name, order and badge on both pages; the
+approved and denied steps' notes and times, the Sent step's time equal to the
+lieutenant's approval, and no time on the auto-approved and skipped steps;
+"Waiting on Fire Chief position." with no Approve or Deny for this member;
+the **Denied** badge and **Denial Reason**; no write of any kind; no GET left
+unmocked. Names, vendors and amounts are invented. The handbook's table said
+Skipped meant "not required or conditions not met" (the backend writes it
+only when a denial or a cancellation closes the chain), that Sent meant the
+notification had been sent (nothing is sent), and that every Pending step
+was awaiting its approver (only the first is); corrected. The first line
+about the lieutenant, written with two possessives, was heard as "The
+lieutenants' review ... the approvers note" (0.86) and was reworded.
+Narration scored 1.00 on all seven lines; the short runs 50 seconds with the
+end card.]**

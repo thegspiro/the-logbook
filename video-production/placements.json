@@ -4620,6 +4620,26 @@
       "heading": "## Raising and approving a request"
     }
   ],
+  "8kp-which-chain": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Chain Resolution (Specificity)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
+  "8kq-step-statuses": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Approval Step Statuses"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

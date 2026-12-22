@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KQ",
+  "title": "Reading a Request's Approval Steps",
+  "callout": "Finance → Purchase Requests",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A request's own page shows every approval step, and where each one stands. Scroll down to the Approval Timeline.",
+      "caption": "Approval Timeline"
+    },
+    {
+      "id": "approved",
+      "say": "The first step, the lieutenant review, is Approved. It shows when it was decided, and the note the approver left.",
+      "caption": "Approved"
+    },
+    {
+      "id": "auto",
+      "say": "The captain's step is Auto-Approved, because the amount was under the limit that step approves by itself.",
+      "caption": "Auto-Approved: under $5,000"
+    },
+    {
+      "id": "sent",
+      "say": "The board notice reads Sent. A notification step sends no email, and does not hold the request up.",
+      "caption": "Sent: nothing is emailed"
+    },
+    {
+      "id": "pending",
+      "say": "The Chief's step is Pending. The panel above the timeline says it is waiting on the Fire Chief position.",
+      "caption": "Pending: Fire Chief position"
+    },
+    {
+      "id": "denied",
+      "say": "This request was denied at the captain's step, with a reason. A denial stops the chain.",
+      "caption": "Denied: the chain stops"
+    },
+    {
+      "id": "skipped",
+      "say": "The steps after it were never reached, so they read Skipped.",
+      "caption": "Skipped"
+    }
+  ]
+}

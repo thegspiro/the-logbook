@@ -473,6 +473,8 @@ services.
 | 8km | Sending Dues Payments to QuickBooks                                                    | Standalone    |
 | 8kn | Setting the Mileage Rate                                                               | Standalone    |
 | 8ko | Claiming Mileage with a Trip Log                                                       | Standalone    |
+| 8kp | Which Approval Chain a Request Uses                                                    | Standalone    |
+| 8kq | Reading a Request's Approval Steps                                                     | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
