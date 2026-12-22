@@ -26,7 +26,12 @@ from app.models.inventory import (
     InventoryLot,
     ItemType,
 )
-from app.models.training import BasicApparatus, Shift
+from app.models.training import (
+    BasicApparatus,
+    Shift,
+    ShiftTemplate,
+    ShiftTemplateEquipmentCheck,
+)
 from app.models.user import Organization, User
 from app.services.equipment_check_service import EquipmentCheckService
 from app.services.equipment_readiness_service import EquipmentReadinessService
@@ -117,7 +122,7 @@ async def rig(db_session, monkeypatch):
     )
 
 
-async def _shift(rig, apparatus_id):
+async def _shift(rig, apparatus_id, template_id=None):
     start = datetime.now(timezone.utc) - timedelta(hours=1)
     shift = Shift(
         organization_id=rig.org.id,
@@ -126,14 +131,15 @@ async def _shift(rig, apparatus_id):
         end_time=start + timedelta(hours=12),
         apparatus_id=apparatus_id,
         shift_officer_id=rig.officer.id,
+        template_id=template_id,
     )
     rig.db.add(shift)
     await rig.db.flush()
     return shift
 
 
-async def _count(rig, apparatus_id, quantity, seal=None):
-    shift = await _shift(rig, apparatus_id)
+async def _count(rig, apparatus_id, quantity, seal=None, template_id=None):
+    shift = await _shift(rig, apparatus_id, template_id)
     return await rig.checks.submit_check(
         shift.id,
         rig.org.id,
@@ -437,13 +443,51 @@ class TestTheSupplyScreens:
             apparatus_id=rig.e1,
         )
         inventory = await rig.checks.get_apparatus_inventory(rig.e1, rig.org.id)
-        assert [
-            i["quantity_on_truck"]
-            for c in inventory["compartments"]
-            for i in c["items"]
-        ] == [
-            7
-        ]  # the four it is meant to hold, never counted here, and the three
+        carried = [i for c in inventory["compartments"] for i in c["items"]]
+        # The four it is meant to hold, never counted here, and the three.
+        assert [i["quantity_on_truck"] for i in carried] == [7]
+
+    async def test_a_checklist_named_by_a_shift_reports_what_ran_out(self, rig):
+        """Counted at none, there is no stock to find the truck by; the shift
+        template that names the checklist is what says the truck carries it."""
+        day = ShiftTemplate(
+            organization_id=rig.org.id,
+            name="Day",
+            start_time_of_day="07:00",
+            end_time_of_day="19:00",
+            duration_hours=12,
+        )
+        rig.db.add_all(
+            [
+                day,
+                EquipmentCheckTemplate(
+                    organization_id=rig.org.id,
+                    name="E1 Only",
+                    check_timing="start_of_shift",
+                    apparatus_id=rig.e1,
+                    is_active=True,
+                ),
+            ]
+        )
+        await rig.db.flush()
+        link = ShiftTemplateEquipmentCheck(
+            organization_id=rig.org.id,
+            shift_template_id=day.id,
+            equipment_check_template_id=rig.checklist.id,
+        )
+        rig.db.add(link)
+        await rig.db.flush()
+        await _count(rig, rig.e1, 0, template_id=day.id)
+
+        async def carried():
+            trucks = await TruckStockService(rig.db).trucks_by_checklist(rig.org.id)
+            return set(trucks[rig.checklist.id])
+
+        assert await carried() == {rig.e1, rig.e2}
+        # Once nothing names it for this truck, an old zero is not a shortage.
+        await rig.db.delete(link)
+        await rig.db.flush()
+        assert await carried() == {rig.e2}
 
 
 class TestAShiftMovedToAnotherTruck:

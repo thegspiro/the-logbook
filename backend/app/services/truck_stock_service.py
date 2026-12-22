@@ -26,6 +26,7 @@ from app.models.apparatus import (
     CheckTemplateItem,
     EquipmentCheckTemplate,
 )
+from app.models.training import Shift, ShiftTemplateEquipmentCheck
 from app.services.equipment_readiness_service import EquipmentReadinessService
 
 _STOCK_FIELDS = frozenset(
@@ -391,10 +392,25 @@ class TruckStockService:
     ) -> List[Tuple[str, str]]:
         """(template id, apparatus id) for each truck stocked through one.
 
-        A checklist with a type needs a count or a lot, not just a row: a
-        truck that once answered it and now has its own would otherwise be
-        listed twice over with nothing aboard.
+        A checklist with a type needs something aboard, or a shift template
+        that names it for the truck, and not just a row: a truck that once
+        answered it and now has its own would otherwise be short for good of
+        everything it last counted at none.
         """
+        named_for_truck = (
+            select(Shift.id)
+            .join(
+                ShiftTemplateEquipmentCheck,
+                ShiftTemplateEquipmentCheck.shift_template_id == Shift.template_id,
+            )
+            .where(
+                Shift.organization_id == organization_id,
+                Shift.apparatus_id == CheckItemTruckStock.apparatus_id,
+                ShiftTemplateEquipmentCheck.equipment_check_template_id
+                == CheckTemplateCompartment.template_id,
+            )
+            .exists()
+        )
         rows = await self.db.execute(
             select(
                 CheckTemplateCompartment.template_id, CheckItemTruckStock.apparatus_id
@@ -419,6 +435,7 @@ class TruckStockService:
                     EquipmentCheckTemplate.apparatus_type == "",
                     CheckItemTruckStock.quantity_on_truck > 0,
                     CheckItemTruckStock.deployed_lots.any(),
+                    named_for_truck,
                 ),
             )
             .distinct()
