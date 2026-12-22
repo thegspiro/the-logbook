@@ -3587,6 +3587,8 @@ def _invoice_error(e: Exception) -> HTTPException:
         return e
     if isinstance(e, LookupError):
         return HTTPException(status_code=404, detail="Invoice not found")
+    if isinstance(e, PermissionError):
+        return HTTPException(status_code=403, detail=safe_error_detail(e))
     if isinstance(e, ValueError):
         return HTTPException(status_code=400, detail=safe_error_detail(e))
     return HTTPException(status_code=500, detail=safe_error_detail(e))
@@ -3741,12 +3743,17 @@ async def update_screening_invoice(
 
     **Requires permission: finance.manage or medical_screening.manage**
 
+    Marking it paid or open, its paid-on day, and any change to a paid
+    invoice need finance.manage; without it they are refused with 403.
     Once paid, the visits it covers are frozen: the screening side can no
     longer change their date, cost or payer, or delete them.
     """
     try:
         invoice = await ScreeningInvoiceService(db).update_invoice(
-            invoice_id, str(current_user.organization_id), data
+            invoice_id,
+            str(current_user.organization_id),
+            data,
+            may_settle=user_has_permission(current_user, "finance.manage"),
         )
         await _audit_invoice(
             db,

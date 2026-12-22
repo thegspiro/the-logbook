@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '@/test/utils';
+import { useAuthStore } from '@/stores/authStore';
 import type { ScreeningInvoice, ScreeningInvoiceDetail, ScreeningVisitCharge } from '../types';
 
 const mockList = vi.fn();
@@ -81,7 +82,13 @@ beforeEach(() => {
   mockList.mockResolvedValue([invoice]);
   mockGet.mockResolvedValue(detail());
   mockUnbilled.mockResolvedValue([john]);
+  grant('finance.manage');
 });
+
+function grant(...permissions: string[]) {
+  const granted = new Set(permissions);
+  useAuthStore.setState({ checkPermission: (permission: string) => granted.has(permission) });
+}
 
 async function openInvoice() {
   const user = userEvent.setup();
@@ -205,6 +212,15 @@ describe('ScreeningInvoicesPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Mark paid' }));
 
     expect(mockUpdate).toHaveBeenCalledWith('inv-1', { status: 'paid', paidOn: '2026-12-10' });
+  });
+
+  it('leaves recording the payment to finance staff', async () => {
+    grant('medical_screening.manage');
+    const { panel } = await openInvoice();
+
+    expect(within(panel).getByRole('button', { name: 'Save visits' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Mark paid' })).not.toBeInTheDocument();
+    expect(within(panel).getByText('Finance staff record when it is paid.')).toBeInTheDocument();
   });
 
   it("locks a paid invoice's visits", async () => {

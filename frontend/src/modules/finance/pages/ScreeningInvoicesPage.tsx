@@ -23,6 +23,7 @@ import { SkeletonPage } from '@/components/ux/Skeleton';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '@/hooks/useFieldErrors';
 import { useTimezone } from '@/hooks/useTimezone';
+import { useAuthStore } from '@/stores/authStore';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
@@ -232,6 +233,10 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
   const tz = useTimezone();
   const { confirm } = useConfirm();
   const isPaid = invoice.status === SCREENING_INVOICE_STATUS.PAID;
+  // The physicals coordinator records and matches invoices; recording the
+  // payment, or reopening a paid one, is finance staff's (the server
+  // refuses it otherwise).
+  const maySettle = useAuthStore((s) => s.checkPermission('finance.manage'));
   const [unbilled, setUnbilled] = useState<ScreeningVisitCharge[]>([]);
   const [visitsError, setVisitsError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(invoice.visits.map((v) => v.id)));
@@ -488,9 +493,11 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         {isPaid ? (
-          <button type="button" className="btn-secondary" onClick={() => void reopen()} disabled={saving}>
-            Mark open again
-          </button>
+          maySettle && (
+            <button type="button" className="btn-secondary" onClick={() => void reopen()} disabled={saving}>
+              Mark open again
+            </button>
+          )
         ) : (
           <>
             <div className="flex flex-wrap items-end gap-2">
@@ -501,24 +508,28 @@ const InvoiceDetail: React.FC<InvoiceDetailProps> = ({ invoice, onChanged, onDel
                 Delete invoice
               </button>
             </div>
-            <div className="flex flex-wrap items-end gap-2">
-              <div>
-                <label htmlFor="invoice-paid-on" className="form-label">
-                  Paid on
-                </label>
-                <input
-                  id="invoice-paid-on"
-                  type="date"
-                  className="form-input"
-                  value={paidOn}
-                  onChange={(e) => setPaidOn(e.target.value)}
-                  disabled={saving}
-                />
+            {maySettle ? (
+              <div className="flex flex-wrap items-end gap-2">
+                <div>
+                  <label htmlFor="invoice-paid-on" className="form-label">
+                    Paid on
+                  </label>
+                  <input
+                    id="invoice-paid-on"
+                    type="date"
+                    className="form-input"
+                    value={paidOn}
+                    onChange={(e) => setPaidOn(e.target.value)}
+                    disabled={saving}
+                  />
+                </div>
+                <button type="button" className="btn-secondary" onClick={() => void markPaid()} disabled={saving}>
+                  Mark paid
+                </button>
               </div>
-              <button type="button" className="btn-secondary" onClick={() => void markPaid()} disabled={saving}>
-                Mark paid
-              </button>
-            </div>
+            ) : (
+              <p className="text-theme-text-secondary text-sm">Finance staff record when it is paid.</p>
+            )}
           </>
         )}
       </div>

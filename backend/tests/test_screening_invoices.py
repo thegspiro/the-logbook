@@ -465,12 +465,70 @@ class TestAPaidVisitIsSettled:
             )
 
 
-def _caller(org):
-    return SimpleNamespace(id=_uid(), organization_id=org, username="treasurer")
+def _caller(org, *permissions):
+    return SimpleNamespace(
+        id=_uid(),
+        organization_id=org,
+        username="treasurer",
+        granted=set(permissions or ("finance.manage",)),
+    )
 
 
 @pytest.mark.integration
 class TestTheEndpoints:
+    @pytest.fixture(autouse=True)
+    def _grants(self, monkeypatch):
+        # The callers here are stand-ins without positions; read the
+        # permissions each one is given.
+        monkeypatch.setattr(
+            finance_ep, "user_has_permission", lambda user, p: p in user.granted
+        )
+
+    async def test_the_coordinator_cannot_settle_an_invoice(
+        self, db_session, monkeypatch
+    ):
+        # Owner decision pending (2026-12-22, recommended): the physicals
+        # coordinator records invoices and matches visits; only finance
+        # staff record that one was paid, or reopen or change a paid one.
+        org = await _org(db_session)
+        invoice = await _open_invoice(db_session, org)
+
+        async def _log(**kwargs):
+            return None
+
+        monkeypatch.setattr(finance_ep, "log_audit_event", _log)
+        coordinator = _caller(org, "medical_screening.manage")
+
+        edited = await finance_ep.update_screening_invoice(
+            invoice["id"],
+            ScreeningInvoiceUpdate(amount=Decimal("310.00")),
+            db=db_session,
+            current_user=coordinator,
+        )
+        with pytest.raises(HTTPException) as caught:
+            await finance_ep.update_screening_invoice(
+                invoice["id"],
+                ScreeningInvoiceUpdate(status="paid", paid_on=_today()),
+                db=db_session,
+                current_user=coordinator,
+            )
+        await finance_ep.update_screening_invoice(
+            invoice["id"],
+            ScreeningInvoiceUpdate(status="paid", paid_on=_today()),
+            db=db_session,
+            current_user=_caller(org),
+        )
+        with pytest.raises(HTTPException) as on_paid:
+            await finance_ep.update_screening_invoice(
+                invoice["id"],
+                ScreeningInvoiceUpdate(notes="Late fee"),
+                db=db_session,
+                current_user=coordinator,
+            )
+
+        assert edited["amount"] == Decimal("310.00")
+        assert (caught.value.status_code, on_paid.value.status_code) == (403, 403)
+
     async def test_listing_visits_is_audited(self, db_session, monkeypatch):
         org = await _org(db_session)
         record, _ = await _visit(db_session, org)
