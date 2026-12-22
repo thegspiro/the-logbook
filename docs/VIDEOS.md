@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-404 videos, 10 with a link.
+405 videos, 10 with a link.
 
 ## Generated so far
 
@@ -312,6 +312,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8hi-paypal-review-queue-vertical.mp4`: Working the Review Queue
 - [ ] `8hj-fuel-log-vertical.mp4`: A Late Fuel Receipt Never Rolls the Odometer Back
 - [ ] `8hk-sign-out-clears-vertical.mp4`: Signing Out on a Shared Station Clears Queued Work
+- [ ] `8hl-pledge-payments-vertical.mp4`: A Gift Toward a Pledge Updates the Pledge
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
@@ -1286,6 +1287,9 @@ YouTube link; an empty one is still to upload.
 - `8hk-sign-out-clears-vertical.mp4`: Signing Out on a Shared Station Clears Queued Work
   - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Signing Out Clears Queued Work
   - Placed in [Security-Authentication.md](../wiki/Security-Authentication.md) › Offline Queues Belong to the Member Who Queued Them
+- `8hl-pledge-payments-vertical.mp4`: A Gift Toward a Pledge Updates the Pledge
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Recording What Came In
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
 - `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Member Conveniences and Automation
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Subscribe to your shifts in your calendar

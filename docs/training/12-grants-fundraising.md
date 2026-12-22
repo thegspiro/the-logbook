@@ -1028,6 +1028,9 @@ and shows no rows from an earlier filter.
 
 ### Recording What Came In
 
+<!-- video: 8hl-pledge-payments-vertical.mp4 -->
+<!-- /video -->
+
 Record each payment as a donation and choose the pledge under **Pays toward a
 pledge**: the pledge's **Received**, **Remaining** and **Status** then follow
 on their own — Partly received while money is still owed, Fulfilled once paid

@@ -14840,3 +14840,92 @@ backend's roll-up, and the list reads $250.00 / $350.00 / Partly received,
 then $600.00 / $0.00 / Fulfilled; no GET is left unmocked. The donor, campaign
 and figures are invented. Every narration line scored 1.00; the short runs 51
 seconds with the end card.]**
+
+---
+
+## SHORT 8HM: Next Due Doesn't Schedule the Next Service
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Logging Maintenance",
+Apparatus & Facilities guide)
+**Audience:** Apparatus officers, driver/operators who log service
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Engine 3**'s page; the **Maintenance** tab, then
+**Add Record**.]**
+
+> "Engine 3 just had its oil changed. On its Maintenance tab, tap Add Record."
+
+**[0:05 — SCREEN: **Add Maintenance Record**: **Maintenance Type** set to
+**Oil Change**, **Mark as completed** ticked, **Completed Date** today.]**
+
+> "Choose Oil Change, tick Mark as completed, and set today's date."
+
+**[0:10 — SCREEN: **Vendor** filled in; **Next Due Date** set four weeks
+out, under the note "The Next Due fields are kept on this record. They do not
+add the next service to Maintenance Due; for that, add a separate record with
+a Due Date."; **Add Record**. The tab lists the oil change as **Completed**.]**
+
+> "Add the vendor, set the Next Due Date four weeks out, and tap the Add
+> Record button."
+
+**[0:19 — SCREEN: The fleet page: the **Maintenance Due** tile reads **0**
+("30 days, incl. overdue"). Tapped, it opens the list: "0 maintenance items
+due in the next 30 days or overdue", "No apparatus maintenance is due in the
+next 30 days."]**
+
+> "On the fleet page, the Maintenance Due tile shows zero. Open it: the next
+> oil change isn't there."
+
+**[0:26 — SCREEN: Back on Engine 3's **Maintenance** tab, **Add Record**:
+**Oil Change**, **Mark as completed** left unticked, **Due Date** four weeks
+out; **Add Record**. The tab lists it as **Pending**, "Due _date_".]**
+
+> "It needs a record of its own. Back on Engine 3, add another Oil Change,
+> unticked, with a Due Date."
+
+**[0:35 — SCREEN: The fleet page: **Maintenance Due** reads **1**; the list
+shows "1 maintenance item due in the next 30 days or overdue" and **Engine
+3**, **Oil Change**, with its due date.]**
+
+> "Now the Maintenance Due tile shows one: Engine 3's oil change."
+
+**[0:40 — SCREEN: Hold on the list.]**
+
+> "A record counts once its due date is within thirty days, or overdue."
+
+**Production:** new footage, on a phone. The dialog is
+`MaintenanceRecordModal.tsx`, opened from **Add Record** on `MaintenanceTab`
+(offered for `apparatus.maintenance`, `.edit` or `.manage`); it POSTs
+`/apparatus/maintenance`. The tile and its list are on `ApparatusListPage`
+(`/apparatus?maintenance=due`, `MaintenanceDueList.tsx`), shown only for
+`apparatus.manage`. Both count `ApparatusService.get_maintenance_due`
+(`days_ahead=30`, overdue included): records not completed whose `due_date`
+falls on or before today plus 30 days, or that are flagged overdue. Nothing
+there reads `next_due_date`, `next_due_mileage` or `next_due_hours`; the one
+reader of a Next Due Date is the NFPA tab, for NFPA-required types.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hm-maintenance-due`). Both dates
+are four weeks out so that the next oil change falls inside the 30-day window:
+the first time it is missing because Next Due is not read, not because it is
+too far off; at the seeded Oil Change interval of three months it would not
+be listed yet even as its own record. The planned "why" beat (back on the tab,
+the completed record) was folded into the second Add Record to keep the length
+down, and the form's note about Next Due is shown on screen rather than read
+out. The fleet page is reached in-app, not through the menu. Ladder 1's
+annual inspection, due in 75 days, and Engine 3's earlier brake inspection,
+completed with a Next Due Date 20 days out, sit in the data and are never
+listed. Asserted: the two `POST /apparatus/maintenance` bodies exactly —
+`{apparatusId, maintenanceTypeId, isCompleted: true, completedDate (the
+capture day), vendor: "Example Fleet Service", nextDueDate}`, then
+`{apparatusId, maintenanceTypeId, isCompleted: false, dueDate}` with no
+completion or next-due field; no other write; every
+`GET /apparatus/maintenance/due` asks `days_ahead=30&include_overdue=true`,
+and the stand-in server, applying the backend's rule, returned no rows the
+first time and only the new open record the last; the fleet summary's
+**Maintenance Due** is that same count; no GET is left unmocked. The
+handbook's "Viewing Maintenance" and "Logging Maintenance" now give the
+30-day window, that the tiles need full apparatus management, and the NFPA
+tab's use of Next Due Date. The units, make and vendor are invented.
+Narration scored 1.00 on six lines and 0.91 on the tile line ("Engine 3
+oil change"); the short runs 49 seconds with the end card.]**
