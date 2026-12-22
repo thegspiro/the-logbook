@@ -1266,6 +1266,21 @@ export const mapping = (
   notInEffectReason: null,
 });
 
+// ── The events page ─────────────────────────────────────────────────────────
+
+/**
+ * Switch the events page to its calendar, showing the month `offset` days out
+ * falls in. The calendar opens on the filming day's month, so an event a few
+ * days away is on the next page when a guide is filmed at a month end.
+ */
+export async function openCalendar(page: Page, offset: number): Promise<void> {
+  const main = page.getByRole('main');
+  await tap(page, main.getByRole('button', { name: 'Calendar view' }));
+  if (monthOf(offset) !== monthOf(0)) {
+    await tap(page, main.getByRole('button', { name: 'Next month' }));
+  }
+}
+
 // ── The event page ──────────────────────────────────────────────────────────
 
 /** Open an event's page and wait until it has drawn. */

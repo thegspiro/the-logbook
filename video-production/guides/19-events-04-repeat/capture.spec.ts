@@ -17,6 +17,7 @@ import {
   more,
   nextWeekday,
   on,
+  openCalendar,
   openEvent,
   scene,
   template,
@@ -96,8 +97,7 @@ test(`capture ${ID}`, async ({ page }) => {
     await shot(
       'series',
       async () => {
-        const calendar = main.getByRole('button', { name: 'Calendar view' });
-        await tap(page, calendar);
+        await openCalendar(page, TUESDAY);
         await main.getByText('Tuesday Work Night').first().waitFor();
       },
       () => openEvent(page, social)

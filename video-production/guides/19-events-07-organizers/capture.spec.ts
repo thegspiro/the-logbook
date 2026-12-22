@@ -17,6 +17,7 @@ import {
   nameOf,
   nextWeekday,
   on,
+  openCalendar,
   openEvent,
   scene,
   toast,
@@ -69,7 +70,7 @@ test(`capture ${ID}`, async ({ page }) => {
       'hook',
       async () => {
         await page.waitForTimeout(700);
-        await tap(page, main.getByRole('button', { name: 'Calendar view' }));
+        await openCalendar(page, SATURDAY);
         await centre(page, main.getByText('CPR Class').first());
       },
       () => openEvent(page, seats)
