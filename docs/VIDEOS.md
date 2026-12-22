@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-410 videos, 10 with a link.
+411 videos, 10 with a link.
 
 ## Generated so far
 
@@ -318,6 +318,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ho-retire-a-category-vertical.mp4`: Deleting a Budget Category That's in Use Retires It
 - [ ] `8hp-budget-amendment-vertical.mp4`: A Budget Amendment Needs a Second Officer
 - [ ] `8hq-propose-not-publish-vertical.mp4`: Proposing New Privacy Wording Doesn't Publish It
+- [ ] `8hs-application-stages-vertical.mp4`: Moving a Grant Application Along
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
@@ -1310,6 +1311,9 @@ YouTube link; an empty one is still to upload.
 - `8hq-propose-not-publish-vertical.mp4`: Proposing New Privacy Wording Doesn't Publish It
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Changing the wording (Officers)
   - Placed in [Module-Governance-Legal.md](../wiki/Module-Governance-Legal.md) › How a change reaches the public page
+- `8hs-application-stages-vertical.mp4`: Moving a Grant Application Along
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Moving an Application Between Stages
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Application lifecycle
 - `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Member Conveniences and Automation
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Subscribe to your shifts in your calendar

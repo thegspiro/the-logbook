@@ -286,6 +286,9 @@ logic is in `app/services/grant_service.py` and
 
 ## Application lifecycle
 
+<!-- video: 8hs-application-stages-vertical.mp4 -->
+<!-- /video -->
+
 `application_status` takes one of: `researching`, `preparing`,
 `internal_review`, `submitted`, `under_review`, `awarded`, `denied`, `active`,
 `reporting`, `closed`.

@@ -260,6 +260,9 @@ Applications move through 10 stages:
 
 ### Moving an Application Between Stages
 
+<!-- video: 8hs-application-stages-vertical.mp4 -->
+<!-- /video -->
+
 An application can only move to the stages that make sense next. The
 **Application Status** list on the edit form offers only those, plus the stage
 it is in now:
