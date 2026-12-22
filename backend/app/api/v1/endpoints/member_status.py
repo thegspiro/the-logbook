@@ -40,6 +40,7 @@ from app.services.admin_continuity_service import (
     assert_rank_change_retains_administrator,
     lock_administrator_continuity,
 )
+from app.services.history_member_sync import HistoryMemberSync
 from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     effective_separation_at,
@@ -363,6 +364,10 @@ async def change_member_status(
     """
     Change a member's status.
 
+    A member who leaves (dropped or retired) gets a draft past-member record
+    in History, linked to their account, when that module is on; one who
+    returns has the new period of service added to it.
+
     When the new status is `dropped_voluntary` or `dropped_involuntary`:
       1. A formal property-return report is generated listing all assigned items
       2. The report is saved to the Documents module (Reports folder)
@@ -461,6 +466,7 @@ async def change_member_status(
     service_credit = None
     today = await resolve_org_today(db, current_user.organization_id)
     separation_date = None
+    history_person_id = None
     if not is_separated(previous) and is_separated(new_status):
         separation_date = request.separation_date or today
         if separation_date > today:
@@ -475,6 +481,9 @@ async def change_member_status(
                 separation_date,
                 str(current_user.id),
                 officer_dated=request.separation_date is not None,
+            )
+            history_person_id = await HistoryMemberSync(db).member_left(
+                member, str(current_user.id)
             )
         except ValueError as e:
             raise HTTPException(
@@ -492,6 +501,9 @@ async def change_member_status(
                 str(current_user.id),
                 previous_service_end=request.previous_service_end,
                 today=today,
+            )
+            await HistoryMemberSync(db).member_returned(
+                member, request.rejoin_date or today, str(current_user.id)
             )
         except ValueError as e:
             raise HTTPException(
@@ -535,6 +547,7 @@ async def change_member_status(
                 if separation_date
                 else {}
             ),
+            **({"history_person_id": history_person_id} if history_person_id else {}),
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -897,7 +910,8 @@ async def undo_member_drop(
     Within a week of the drop's effective date, puts the member back in the status they should
     have (Active unless told otherwise) and reopens the service stint the drop
     closed, so their length of service runs on as if the drop had not
-    happened. Unlike a rejoin, no gap and no new stint are recorded. The
+    happened. Unlike a rejoin, no gap and no new stint are recorded. The History
+    record the drop started is removed, unless somebody has worked on it. The
     property return report and any departure clearance the drop created are
     left as they are, for the quartermaster to close.
 
@@ -926,6 +940,8 @@ async def undo_member_drop(
         )
 
     dropped_as = UserStatus(member.status)
+    # First, while the closed stint still holds the date the drop wrote.
+    await HistoryMemberSync(db).drop_undone(member, str(current_user.id))
     await MemberServiceHistoryService(db).undo_separation(member, dropped_as)
 
     member.status = restore

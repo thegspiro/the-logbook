@@ -223,6 +223,9 @@ export const HistoryPeoplePage: React.FC = () => {
                 </span>
               )}
               {canSeeDrafts && <PublicationBadge level={person.publication_level} />}
+              {person.added_on_departure && (
+                <span className="text-theme-text-secondary text-sm">Added when they left</span>
+              )}
             </li>
           ))}
         </ul>

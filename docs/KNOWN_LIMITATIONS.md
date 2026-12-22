@@ -2876,6 +2876,13 @@ an erasure request, a public-website question or a large upload knows it.
   erasure request against the account. A request that should reach the
   history record too has to be handled by the Historian by hand — editing or
   deleting the record (a published one is unpublished first).
+- **A member who leaves gets a history record automatically (owner decision,
+  2026-12-21).** So the rule above now covers every member who leaves while
+  History is on, not only those a Historian chose to record: anonymizing the
+  account leaves the draft, with the name and dates of service, for the
+  Historian to delete. Members who left before then, or while the module was
+  off, get no record, and later corrections to the account's Service History
+  are not carried across.
 - **"Public" is stored but not yet shown anywhere outside the app (owner
   decision: the public feed ships in phase 7).** Publishing to the public
   writes a cleared snapshot and the clearance list is enforced, but no public

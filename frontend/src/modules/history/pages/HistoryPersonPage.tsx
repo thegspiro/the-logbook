@@ -185,6 +185,13 @@ export const HistoryPersonPage: React.FC = () => {
         )}
       </div>
 
+      {full?.added_on_departure && (
+        <div className="alert-info mb-4 rounded-md p-3 text-sm">
+          Started automatically when this member left the department, from their name, badge number, rank and dates of
+          service. It stays a draft until someone publishes it.
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="card space-y-6 p-4">
           <PersonDetails person={person} />
