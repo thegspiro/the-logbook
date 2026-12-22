@@ -214,7 +214,7 @@ const EventCountRequirementsEditor: React.FC<Props> = ({ value, onChange, catego
               </p>
               <div className="flex flex-wrap gap-x-4" role="group" aria-labelledby={`${base}-kinds`}>
                 {EVENT_TYPES.map((type) => (
-                  <label key={type} className="mobile-touch-target flex items-center gap-2 text-sm">
+                  <label key={type} className="mobile-touch-target flex items-center justify-start gap-2 text-sm">
                     <input
                       type="checkbox"
                       className="form-checkbox"
@@ -225,7 +225,10 @@ const EventCountRequirementsEditor: React.FC<Props> = ({ value, onChange, catego
                   </label>
                 ))}
                 {categoryOptions(req).map((cat) => (
-                  <label key={`cat-${cat.value}`} className="mobile-touch-target flex items-center gap-2 text-sm">
+                  <label
+                    key={`cat-${cat.value}`}
+                    className="mobile-touch-target flex items-center justify-start gap-2 text-sm"
+                  >
                     <input
                       type="checkbox"
                       className="form-checkbox"
@@ -239,7 +242,7 @@ const EventCountRequirementsEditor: React.FC<Props> = ({ value, onChange, catego
               </div>
             </div>
 
-            <label className="mobile-touch-target mt-3 flex items-start gap-2 text-sm">
+            <label className="mobile-touch-target mt-3 flex items-start justify-start gap-2 text-sm">
               <input
                 type="checkbox"
                 className="form-checkbox mt-0.5"
