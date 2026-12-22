@@ -11926,7 +11926,7 @@ log but does not move the vehicle), or refuse a lower one outright. Either
 needs a way through for a replaced or corrected odometer, such as an officer
 override on the apparatus edit.
 
-✅ **Owner decision 2026-12-15: a status change also only ever raises the reading; lowering it takes an officer on the apparatus edit, with a reason, audited.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a status change also only ever raises the reading; lowering it takes an officer on the apparatus edit, with a reason, audited.** Built 2026-12-22 (#5583).
 
 ### AP2-14 — Re-activating a former member's operator record skips the current-member check
 
@@ -11940,7 +11940,7 @@ notes and dates on them can still be corrected.
 counts as a new certification, and so refuses a former member the way adding
 one does.
 
-✅ **Owner decision 2026-12-15: setting an operator record back to active or certified refuses a member who is not current, as adding one does.** Notes and dates stay editable. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: setting an operator record back to active or certified refuses a member who is not current, as adding one does.** Notes and dates stay editable. Built 2026-12-22 (#5583).
 
 ### AP2-15 — Apparatus custom-field definitions are stored and never read
 
@@ -12131,7 +12131,7 @@ service.
 **The decision:** one rule for both, most likely the board's (the flag clears
 only when every checklist's latest check is free of open findings).
 
-✅ **Owner decision 2026-12-15: the fleet board's rule for both: the flag clears only when every checklist's latest check is free of open findings.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the fleet board's rule for both: the flag clears only when every checklist's latest check is free of open findings.** Built 2026-12-22 (#5583).
 
 ### EC2-21 — Completing a check twice at once
 
@@ -13895,7 +13895,7 @@ the event's waitlist.
 **The decision:** whether a crew seat should count as a volunteer RSVP, and
 whether a released seat should be offered to the waitlist.
 
-✅ **Owner decision 2026-12-15: a seated crew member's RSVP counts as a volunteer RSVP, and a released seat is offered to the event's waitlist.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a seated crew member's RSVP counts as a volunteer RSVP, and a released seat is offered to the event's waitlist.** Built 2026-12-22 (#5583).
 
 ### AP2-23 — A member can hold seats on two overlapping nights
 
@@ -13905,7 +13905,7 @@ units at the same time on different events.
 **The decision:** whether overlapping crew seats should be refused, and whether
 an officer can override that.
 
-✅ **Owner decision 2026-12-15: overlapping crew seats are refused, with an officer override.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: overlapping crew seats are refused, with an officer override.** Built 2026-12-22 (#5583).
 
 ### AP2-24 — The RSVP screen does not know about crew seats
 
@@ -13915,7 +13915,7 @@ can end up counted twice.
 **The decision:** whether the RSVP screen should show the seat in place of
 asking.
 
-✅ **Owner decision 2026-12-15: the RSVP screen shows the member's seat in place of asking.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the RSVP screen shows the member's seat in place of asking.** Built 2026-12-22 (#5583).
 
 ### AP2-25 — A member can leave their seat after the night has ended
 
@@ -13925,7 +13925,7 @@ themselves from the record of who rode after the night is over.
 **The decision:** whether leaving should end at the night's start or end, the
 same as claiming.
 
-✅ **Owner decision 2026-12-15: leaving a seat closes at the night's start, the same as claiming.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: leaving a seat closes at the night's start, the same as claiming.** Built 2026-12-22 (#5583).
 
 ## Apparatus — Decisions From App Review B2 Pass 8 (2026-12-04)
 
@@ -13958,7 +13958,7 @@ that sets one up never receives a report (pitfall #19).
 **The decision:** build the scheduled sender, or retire the configs and their
 routes.
 
-✅ **Owner decision 2026-12-16: retire the apparatus report configs and their routes.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: retire the apparatus report configs and their routes.** Built 2026-12-22 (#5583). The unused table is still there; dropping it deletes data, so it waits for the owner.
 
 ### AP2-50 — Maintenance records and component notes are deleted with no trace
 
@@ -13979,7 +13979,7 @@ multi-select would mislabel a test print or drop a vehicle.
 **The decision:** have the preview return each item's id, a change to the
 shared label service and every module that prints labels.
 
-✅ **Owner decision 2026-12-16: the label preview returns each item's id, in the shared label service, for every module.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the label preview returns each item's id, in the shared label service, for every module.** Built 2026-12-22 (#5583).
 
 ## Facilities — Decisions From App Review B4 Pass 9 (2026-12-10)
 
@@ -16729,7 +16729,7 @@ empty fleet (EC2-31, EC2-34), but the role still cannot see the board.
 **The decision:** drop `scheduling.manage` from the routes and the card, or
 have the endpoints accept it.
 
-✅ **Owner decision 2026-12-15: drop `scheduling.manage` from the routes and the card;** `inventory.check_view` owns the board. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: drop `scheduling.manage` from the routes and the card;** `inventory.check_view` owns the board. Built 2026-12-22 (#5583).
 
 ### EC2-37 — Cloning a checklist copies one truck's identity onto another
 
@@ -16743,7 +16743,7 @@ date.
 configuration, and whether cloning a compartment inside one checklist does the
 same.
 
-✅ **Owner decision 2026-12-15: a clone clears the per-unit fields (serial, lot, expiry) and keeps only the configuration, compartment clones included.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a clone clears the per-unit fields (serial, lot, expiry) and keeps only the configuration, compartment clones included.** Built 2026-12-22 (#5583).
 
 ### EC2-38 — A used-up or corrected lot leaves a phantom expiry date
 
@@ -16780,7 +16780,7 @@ Submitting a check refuses anyone not assigned or confirmed.
 
 **The decision:** whether pending members should be reminded.
 
-✅ **Owner decision 2026-12-15: pending assignees are reminded; no-shows are not reminded or listed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: pending assignees are reminded; no-shows are not reminded or listed.** Built 2026-12-22 (#5583).
 
 ### EC2-41 — An edit hides the truck's stock from the supply officer
 
