@@ -44,6 +44,7 @@ from app.models.zeffy import (
     ZeffyPayment,
     ZeffyPaymentState,
 )
+from app.services.fundraising_service import FundraisingService
 from app.services.integration_services.zeffy_service import ZeffyRateLimited
 from app.services.zeffy_sync_service import (
     AWAITING_NO_SUGGESTION,
@@ -369,6 +370,36 @@ class TestCampaignDonations:
         assert row.state == ZeffyPaymentState.REVERSED
         await db_session.refresh(campaign)
         assert campaign.current_amount == Decimal("0.00")
+
+    async def test_a_hand_correction_stands_until_zeffys_figure_changes(
+        self, db_session, org
+    ):
+        # GF2-27, owner decision 2026-12-16.
+        org_id, _ = org
+        campaign = await _campaign(db_session, org_id)
+        await _link(
+            db_session, org_id, ZeffyLinkTarget.FUNDRAISING_CAMPAIGN, campaign.id
+        )
+        service = ZeffySyncService(db_session)
+        await service.record_payment(org_id, "pay_1", zeffy_payment())
+        (donation,) = await _donations(db_session, org_id)
+        await FundraisingService(db_session).update_donation(
+            donation.id, org_id, {"payment_status": PaymentStatus.REFUNDED}
+        )
+
+        row = await service.record_payment(org_id, "pay_1", zeffy_payment())
+
+        assert row is not None
+        assert row.state == ZeffyPaymentState.APPLIED
+        await db_session.refresh(donation)
+        assert donation.payment_status == PaymentStatus.REFUNDED
+
+        await service.record_payment(
+            org_id, "pay_1", zeffy_payment(refunds=refunded(2000))
+        )
+        await db_session.refresh(donation)
+        assert donation.payment_status == PaymentStatus.COMPLETED
+        assert donation.amount == Decimal("30.00")
 
     async def test_a_payment_deleted_in_zeffy_is_taken_back(self, db_session, org):
         org_id, _ = org

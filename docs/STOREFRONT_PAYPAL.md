@@ -150,8 +150,10 @@ Each entry offers:
   webhook ID the department configured.
 - An integration with no webhook ID rejects every delivery. This endpoint
   mutates payment state, so an unverifiable delivery is worth nothing.
-- Deliveries are replay-protected, and the PayPal capture ID is unique per
-  organization, so a redelivered notification can never pay an order twice.
+- The PayPal capture ID is unique per organization, so a redelivered
+  notification can never pay an order twice. A redelivery applies a payment
+  that was recorded but not applied, when the order still owes that amount
+  (2026-12-22, INT2-25; an earlier replay cache dropped such retries).
 - The endpoint is rate limited per IP and every delivery is audit-logged.
 - Matching, listing, applying, and dismissing are all scoped to the paying
   organization. A payment reported by one department's PayPal account cannot

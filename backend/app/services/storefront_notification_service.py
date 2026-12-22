@@ -102,6 +102,10 @@ from app.utils.storefront_payments import PayPalAccount, build_payment_options
 # coded fallback and its default template cannot drift apart.
 _HEADER_BLUE = ACCENT_BLUE
 
+# Not an EmailTemplateType: this notice has no editable template, so it always
+# takes the coded body. The value still names it in Message History.
+ADMIN_ORDER_CANCELLED = "storefront_order_cancelled_admin"
+
 # Which member email choice governs each notice. Notices absent here are
 # receipts for the member's own order (EmailKind.STORE_RECEIPTS), which are
 # required and so need no lookup.
@@ -112,6 +116,7 @@ _EMAIL_KIND_BY_TEMPLATE: Dict[str, EmailKind] = {
     "storefront_window_closed": EmailKind.STORE_ANNOUNCEMENTS,
     "storefront_vendor_order_placed": EmailKind.STORE_ANNOUNCEMENTS,
     "storefront_new_order_admin": EmailKind.MEMBERSHIP_ADMIN,
+    ADMIN_ORDER_CANCELLED: EmailKind.MEMBERSHIP_ADMIN,
 }
 _HEADER_GREEN = ACCENT_GREEN
 _HEADER_AMBER = ACCENT_AMBER
@@ -522,6 +527,7 @@ class StorefrontNotificationService:
         context: Optional[Dict[str, Any]] = None,
         header_color: str = _HEADER_BLUE,
         bcc: bool = False,
+        text_fallback: str = "",
     ) -> int:
         """Compose one notice and send it; returns successful send count.
 
@@ -534,7 +540,8 @@ class StorefrontNotificationService:
         The plain-text part is the default template's text body filled from
         the same *context* in both cases, unless an edited template carries a
         text body of its own; see ``email_templates_storefront`` for the
-        ``_text`` variables that make it a full copy of the HTML.
+        ``_text`` variables that make it a full copy of the HTML. A notice with
+        no template of its own supplies *text_fallback* instead.
         """
         addresses = [address for address in recipients if address]
         if not addresses:
@@ -559,7 +566,7 @@ class StorefrontNotificationService:
                     template=template,
                 ),
             )
-            or ""
+            or text_fallback
         )
         if template is not None:
             rendered_subject, html_body, rendered_text = (
@@ -809,6 +816,69 @@ class StorefrontNotificationService:
             body,
             "storefront_new_order_admin",
             context=context,
+        )
+
+    async def send_admin_order_cancelled(
+        self, order: StoreOrder, settings: Optional[StoreSettings]
+    ) -> int:
+        """Tell the store managers a member cancelled their own order.
+
+        Not behind ``notify_admins_on_order``: that switch is about new orders
+        coming in, and a member's cancellation changes what staff are about to
+        buy or hand over (owner decision, W67b-2).
+        """
+        summary = (
+            f"{order.customer_name or 'A member'} cancelled order "
+            f"{order.order_number}."
+        )
+        if self._capture is None:
+            from app.services.officer_alert_copies import add_in_app_copies
+
+            await add_in_app_copies(
+                self.db,
+                organization_id=str(order.organization_id),
+                recipient_ids=await self.get_admin_user_ids(order.organization_id),
+                category="storefront_admin",
+                subject=f"Store order {order.order_number} cancelled",
+                message=summary,
+                action_url="/inventory/admin/store?tab=orders",
+                metadata={"order_id": str(order.id)},
+                dedupe_key=f"{order.id}:cancelled",
+            )
+            await self.db.commit()
+        recipients = await self.get_admin_recipients(order.organization_id, settings)
+        if not recipients:
+            return 0
+        currency = (settings.currency if settings else None) or "USD"
+        reason_html = ""
+        if order.cancellation_reason:
+            reason_html = (
+                "<p><strong>Reason:</strong><br>"
+                f'<span style="white-space:pre-line;">'
+                f"{_html.escape(order.cancellation_reason)}</span></p>"
+            )
+        return await self._send(
+            await self._get_organization(order.organization_id),
+            recipients,
+            f"Store order {order.order_number} cancelled by the member",
+            "Store Order Cancelled",
+            f"<p>{_html.escape(summary)}</p>"
+            f"{self._items_table(order, currency)}{reason_html}",
+            ADMIN_ORDER_CANCELLED,
+            context=self._order_context(order, settings, currency),
+            header_color=_HEADER_RED,
+            text_fallback="\n\n".join(
+                part
+                for part in (
+                    summary,
+                    (
+                        f"Reason: {order.cancellation_reason}"
+                        if order.cancellation_reason
+                        else ""
+                    ),
+                )
+                if part
+            ),
         )
 
     async def send_order_update(
