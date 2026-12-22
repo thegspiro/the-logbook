@@ -320,9 +320,10 @@ The tab lists every record with its maintenance type, its date and a badge:
 - **Overdue**, when the due date has passed
 
 The fleet list's **Maintenance Due** tile counts open records whose due date
-is close or past. The dashboard's apparatus **Maintenance due** tile opens the
-fleet list filtered to exactly those records, and the two numbers match
-_(2026-11-05)_.
+is within the next 30 days or past; selecting it lists them. The tiles show
+only with **Full apparatus and fleet management**. The dashboard's apparatus
+**Maintenance due** tile opens the fleet list filtered to exactly those
+records, and the two numbers match _(2026-11-05)_.
 
 ### Logging Maintenance
 
@@ -350,10 +351,13 @@ Deleting a record needs full apparatus management.
   recorded as the person who completed it. Unticking **Mark as completed**
   later clears the completed date and who completed it.
 - For upcoming work, leave it unticked and set a **Due Date**. It then counts
-  toward **Maintenance Due** on the fleet page as the date gets close.
-- The **Next Due** fields (date, mileage, hours) are kept on the record only.
-  They do **not** add the next service to Maintenance Due. For that, add a
-  separate record with a Due Date.
+  toward **Maintenance Due** on the fleet page once the date is within 30
+  days, and stays there while it is overdue, until it is marked completed.
+- The **Next Due** fields (date, mileage, hours) are kept on the record. They
+  do **not** add the next service to Maintenance Due, however close the date.
+  For that, add a separate record, unticked, with a Due Date. (The one place
+  a Next Due Date is read is the **NFPA** tab, which takes a required test's
+  next due date from its last completed record; see NFPA Compliance below.)
 
 ![Apparatus maintenance tab with past records and the add-maintenance form](./images/06-04-apparatus-maintenance-tab.png)
 
