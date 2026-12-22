@@ -140,7 +140,7 @@
       "shot": "transfer"
     },
     "19-events-08-check-in": {
-      "title": "Get Check-In Ready",
+      "title": "Check-In Setup",
       "shot": "window"
     },
     "19-events-09-door": {
