@@ -241,7 +241,7 @@ GET    /grants/applications/{app_id}/notes              # List
 POST   /grants/applications/{app_id}/notes              # Add
 
 # Campaigns
-GET    /grants/campaigns                                # List (status)
+GET    /grants/campaigns                                # List (status, campaign_type)
 POST   /grants/campaigns                                # Create
 GET    /grants/campaigns/{campaign_id}                  # Get
 PUT    /grants/campaigns/{campaign_id}                  # Update
