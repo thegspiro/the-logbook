@@ -194,6 +194,29 @@ merge;** not re-notifying the user this tend either, since the blocker
 remains unchanged and was already surfaced at ~17:42 on 2026-12-21 — now
 roughly 18 hours ago.
 
+**Watchdog tend (2026-12-22, ~02:42 UTC):** Unchanged since the ~01:42 tend
+above. The dedicated `/loop 30m /security-review` session was again
+unreachable from this watchdog pickup, consistent with every prior pickup in
+this log. Merged `origin/main` in (eight intervening commits — training CSV
+row limits, a waiver-reminder delay, and three docs/video-script PRs; none
+touch Facilities' own files), head now `d703c54e`; the reviewed code is
+still unchanged since `4b6668c3bf`. Re-verified fresh: `mergeable: true`,
+`auto_merge: null`, zero unresolved review threads (`gh api
+.../pulls/5500/ccr/review_threads` → `[]`), only one open
+`claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5500 alone — the rotation has not forked), no new review comments
+beyond the routine automated reviewer bots that re-run on every push.
+`mergeable_state` read `blocked` rather than the usual `clean` at the moment
+of this check — the CI run on the prior head had not yet started (63 runs
+queued repo-wide at the time, only 2 in progress: this is runner-queue
+congestion across the whole repository, not a failure of this PR's own
+checks, which were not yet attempted). No conflicts, no CI failure, no new
+review activity — nothing for this iteration to fix. **Still needs a
+maintainer's direct merge;** not re-notifying the user this tend either,
+since the blocker remains unchanged and was already surfaced at ~17:42 on
+2026-12-21 — now roughly 19 hours ago.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 11, Inventory,
 pass 22, PR #5496, merged), preserved for history</summary>
