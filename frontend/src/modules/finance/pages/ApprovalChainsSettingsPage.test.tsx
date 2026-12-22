@@ -170,6 +170,15 @@ describe('ApprovalChainsSettingsPage', () => {
     useFinanceStore.setState({ approvalChains: [], budgetCategories: [], isLoading: false, error: null });
   });
 
+  it('names every request type a chain can route in the page description', async () => {
+    renderWithRouter(<ApprovalChainsSettingsPage />);
+    expect(
+      await screen.findByText(
+        'Set who approves purchase requests, expense reports, check requests and reimbursement requests'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('adds a step at the end of the chain with a snake_case payload, then re-fetches', async () => {
     const user = await openChainSteps();
     await user.click(screen.getByRole('button', { name: 'Add step' }));

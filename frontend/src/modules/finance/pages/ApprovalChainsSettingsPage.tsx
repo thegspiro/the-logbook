@@ -584,7 +584,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
       <div className="space-y-6">
         <AdminPageHeader
           title="Approval Chains"
-          description="Set who approves purchase requests, expense reports, and check requests"
+          description="Set who approves purchase requests, expense reports, check requests and reimbursement requests"
         />
         <SkeletonPage rows={4} showStats={false} />
       </div>
@@ -596,7 +596,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
       {/* The trail's "Settings" crumb is the way back to Finance Settings. */}
       <AdminPageHeader
         title="Approval Chains"
-        description="Set who approves purchase requests, expense reports, and check requests"
+        description="Set who approves purchase requests, expense reports, check requests and reimbursement requests"
         actions={
           // Not while the chains failed to load: a chain added beside ones that
           // cannot be seen is the duplicate default chain FIN2-31 guards against.

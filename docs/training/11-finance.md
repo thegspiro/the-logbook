@@ -736,7 +736,7 @@ The budget summary provides an aggregate view across all budgets in a fiscal yea
 
 Open **Finance > Settings > Approval Chains** to configure approval workflows.
 
-Approval chains define the sequence of approvals and notifications that purchase requests, expense reports, and check requests must pass through. Each chain is a series of ordered steps that are executed sequentially when a request is submitted.
+Approval chains define the sequence of approvals and notifications that purchase requests, expense reports, check requests and reimbursement requests must pass through. Each chain is a series of ordered steps that are executed sequentially when a request is submitted.
 
 ### How Approval Chains Work
 
