@@ -4142,6 +4142,26 @@
       "heading": "## Cash advances and reimbursing a purchase"
     }
   ],
+  "8iu-check-request": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating a Check Request"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Enabling it"
+    }
+  ],
+  "8iv-cash-advance": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Asking for an Advance (members)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

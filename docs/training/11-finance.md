@@ -1518,16 +1518,16 @@ Check requests are used when the department needs to issue a check to a payee --
 ### Check Request Workflow
 
 ```
-Draft → Submitted → Pending Approval → Approved → Issued
-                          │                         │
-                        Denied                    Voided
+Draft → Pending Approval → Approved → Issued
+              │                         │
+            Denied                    Voided
 (Cancelled is possible before the check is issued)
 ```
 
 | Status               | Description                                                                | Budget Impact                                              |
 | -------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | **Draft**            | Request is being prepared.                                                 | None                                                       |
-| **Submitted**        | Request has entered the approval chain.                                    | None                                                       |
+| **Submitted**        | Never left on a request: submitting moves it on to **Pending Approval**.   | None                                                       |
 | **Pending Approval** | Request is waiting for approver action.                                    | None                                                       |
 | **Approved**         | All approval steps are complete. The check can be issued.                  | None                                                       |
 | **Issued**           | The check has been written and issued. Check number and date are recorded. | **Amount is added to budget spent**                        |
@@ -1557,9 +1557,10 @@ Check request numbers are made automatically in the form **CK-YYYY-0001**, where
 | **Payee Address**   | No       | Mailing address for the payee                                                                        |
 | **Memo**            | No       | Memo line for the check (max 500 characters)                                                         |
 | **Purpose**         | No       | Internal description of why the check is needed                                                      |
-| **Notes**           | No       | Additional notes for approvers                                                                       |
 
-4. Select **Save draft**. It is saved as a **Draft**; open it and select **Submit for Approval**.
+4. Select **Save draft**. The request is saved as a **Draft** and opens, with
+   its number; select **Submit for Approval**. The form's **Who will approve
+   this** panel shows, before you save, the approvers it will wait on.
 
 _(2026-12-01)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Before, the box read **No budget linked** but the request was still saved on the old year's line. If you changed the year on a check request before then, open it and check its **Budget**.
 
@@ -2016,7 +2017,7 @@ When you have spent the money, create an expense report as usual and choose the 
 - If you spent **less**, hand the rest back to the Treasurer, who records it.
 - You can split an advance over several reports. Once it is fully accounted for, a further report against it is refused; submit it as an ordinary reimbursement.
 
-The advance's own page (open the check request) shows **Accounting for this advance**: what was advanced, what your reports cover, what you returned, what is outstanding and the date it is due by. Under the quarterly-statement method it also lists the **Quarterly statements**: each quarter's date, the date to account for it by, when it was emailed and what it listed, and the next one coming.
+Once its check is issued, the advance's own page (open the check request) shows **Accounting for this advance**: what was advanced, what your reports cover, what you returned, what is outstanding and the date it is due by. Under the quarterly-statement method it also lists the **Quarterly statements**: each quarter's date, the date to account for it by, when it was emailed and what it listed, and the next one coming.
 
 ### Recording Returned Cash (Treasurer)
 

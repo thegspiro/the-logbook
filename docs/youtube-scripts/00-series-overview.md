@@ -392,6 +392,8 @@ services.
 | 8ir | Creating a Fiscal Year                                                                 | Standalone    |
 | 8is | Creating an Approval Chain                                                             | Standalone    |
 | 8it | Creating an Expense Report                                                             | Standalone    |
+| 8iu | Creating a Check Request                                                               | Standalone    |
+| 8iv | Asking for a Cash Advance                                                              | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

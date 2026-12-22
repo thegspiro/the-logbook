@@ -17846,3 +17846,195 @@ straight to Pending Approval) and that the lines' budget categories choose
 the chain (the total alone does). All were corrected with this short.
 Narration scored 1.00 on all eight lines; the short runs 49 seconds with the
 end card.]**
+
+---
+
+## SHORT 8IU: Creating a Check Request
+
+**Length:** 38 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Check Request"
+and "Check Request Workflow", Finance)
+**Audience:** Every member
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **My Check Requests**, empty. Tap **New Check
+Request**.]**
+
+> "Need the department to pay a vendor by check? In Check Requests, tap New
+> Check Request."
+
+**[0:05 — SCREEN: **New Check Request**: **Payee Name** typed as "Example
+Pump Service Co."; **Payee Address** "1200 Example Way, Oakville, IL
+60000".]**
+
+> "Enter the payee, who the check is made out to, and their mailing address."
+
+**[0:10 — SCREEN: **Amount** 385.00; **Fiscal Year** changed from "Select
+fiscal year" to FY 2026; **Budget** changed from "No budget linked" to
+**Apparatus Maintenance**.]**
+
+> "Enter the amount, choose the fiscal year, and then the budget line it
+> comes out of."
+
+**[0:15 — SCREEN: **Who will approve this**: "Check Requests", **Treasurer
+Approval** — waits on Treasurer position.]**
+
+> "The form shows who will approve it before you send it: here, the
+> Treasurer."
+
+**[0:20 — SCREEN: **Purpose** "Annual pump service test on Engine 2";
+**Memo** "Invoice 4471".]**
+
+> "Say what the check is for under Purpose, and add a memo for the check's
+> memo line."
+
+**[0:25 — SCREEN: Tap **Save draft**. The toast "Check request created"; the
+request's page: Example Pump Service Co., **Draft**, CK-2026-0007, $385.00,
+**Submit for Approval**.]**
+
+> "Then tap the Save draft button. The request opens as a Draft, with its
+> number."
+
+**[0:29 — SCREEN: Tap **Submit for Approval**. The toast "Check request
+submitted for approval"; the badge reads **Pending Approval**; under
+**Approval Timeline**, "Waiting on Treasurer position." and **Treasurer
+Approval**, **Pending**.]**
+
+> "Now tap the Submit for Approval button. The request waits on the
+> Treasurer."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request** (a baseline member grant). The pages are
+`CheckRequestsPage.tsx`, `CheckRequestFormPage.tsx` with
+`ApprovalRoutePreview`, and `CheckRequestDetailPage.tsx`. The form names no
+fiscal year until one is chosen, and its **Budget** list is that year's lines
+(`GET /finance/budgets/options`). `FinanceService.create_check_request`
+checks that the year and the line are the department's, that the line's
+category still takes charges and that the year is not locked, and numbers
+the request CK-(the year the fiscal year starts)-NNNN. `submit_check_request`
+takes only a draft and, through `_route_check_request`, leaves it **Pending
+Approval** with the chain's steps; the chain is chosen by the amount and the
+budget line.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8iu-check-request`). The fiscal
+year is the capture day's calendar year. The department's one check-request
+chain, "Check Requests", has a single step, Treasurer Approval, waiting on
+the Treasurer position. No fund, grant line or cash advance is used, and no
+invoice is attached: submitting does not need one, only issuing the check
+does (see 8II). Asserted: no year preselected; the Budget list and the
+route panel word for word; exactly two writes, in order — `POST
+/finance/check-requests` with exactly `{payeeName, amount: "385.00",
+fiscalYearId, payeeAddress, memo, purpose, budgetId}`, and `POST
+.../submit` with no body; the route preview asked for a `check_request` at
+385.00 with the chosen line; the toasts, the Draft and Pending Approval
+badges, the request number and "Waiting on Treasurer position."; no GET is
+left unmocked. The stand-in server applies `CheckRequestCreate`'s fields and
+limits and the create and submit rules above. The handbook's "Creating a
+Check Request" listed a **Notes** box the form does not have and said to
+open the saved draft (the app opens it); its "Check Request Workflow" gave
+**Submitted** as a status a request waits in (submitting moves it straight
+on to Pending Approval). Both were corrected with this short. Narration
+scored 1.00 on all seven lines; the short runs 38 seconds with the end
+card.]**
+
+---
+
+## SHORT 8IV: Asking for a Cash Advance
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Asking for an Advance
+(members)" and "Accounting for an Advance (members)", Finance)
+**Audience:** Every member
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **My Check Requests**, empty. Tap **New Check
+Request**.]**
+
+> "Need money before a conference? In Check Requests, tap New Check
+> Request."
+
+**[0:05 — SCREEN: **New Check Request**. Tick **This is a cash advance to
+me**; **Payee Name** fills with the member's name, and the **Budget**,
+restricted fund and grant pickers leave the form.]**
+
+> "Tick This is a cash advance to me. Your name goes in as the payee, and the
+> budget box goes away."
+
+**[0:11 — SCREEN: The note under the box: "Money paid to you before an
+expense, such as for travel. Within 120 days of the check, submit an expense
+report against it and return anything not spent. Until you do, it may count
+as taxable pay and you cannot request another advance."]**
+
+> "The note says the deal: within 120 days of the check, submit an expense
+> report against it and return anything not spent."
+
+**[0:19 — SCREEN: **Amount** 650; **Fiscal Year** FY 2026; **Purpose**
+"Registration and two nights of lodging for the regional fire instructors
+conference". **Who will approve this**: Check Requests, Treasurer Approval —
+waits on Treasurer position.]**
+
+> "Enter the amount, pick the fiscal year, and say what the money is for."
+
+**[0:28 — SCREEN: Tap **Save draft**. The toast "Check request created"; the
+request's page: the member's name, **Draft**, **Cash advance**,
+CK-2026-0044, $650.00.]**
+
+> "Tap the Save draft button. It opens as a Draft, marked as an advance."
+
+**[0:33 — SCREEN: Tap **Submit for Approval**. The toast "Check request
+submitted for approval"; **Pending Approval**; under **Approval Timeline**,
+"Waiting on Treasurer position." and **Treasurer Approval**, **Pending**.]**
+
+> "Then tap Submit for Approval. It waits on the Treasurer, like any check."
+
+**[0:40 — SCREEN: Days later, the same page: **Issued**, **Check Number**
+2214, **Check Date**; below, **Accounting for this advance**: Advanced
+$650.00, Accounted for by reports $0.00, Returned $0.00, Outstanding $650.00,
+and "Due by 4/27/2027: submit expense reports against it, or return what was
+not spent."]**
+
+> "Once the check is issued, this page shows what you still owe on the
+> advance, and the date it is due by."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**. The pages are `CheckRequestsPage.tsx`,
+`CheckRequestFormPage.tsx` and `CheckRequestDetailPage.tsx` with
+`AdvancePanel`. The box reads **This is a cash advance to me** for a member
+and **This is a cash advance** (with **Advance for**) for the finance
+office. Ticking it fills the payee with the member's legal name (`full_name`)
+and drops the budget, fund and grant pickers: `create_check_request` refuses
+an advance that names any of them (`_refuse_advance_charges`), because the
+expense report that accounts for it is what charges the budget. The hint's
+wording follows the department's deadline method (`GET /finance/settings`,
+`advanceDeadlineHint`). Submitting refuses a member with an overdue advance
+(`assert_no_overdue`); the form warns beforehand, naming it. An advance needs
+no receipt to be issued (`check_request_needs_receipt`). The **Accounting for
+this advance** panel appears only once the check is issued; its deadline is
+`AdvanceBalance.due_at`, 120 days after the check on the fixed-date method.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8iv-cash-advance`). The member
+is the invented Jordan Ellery; the department uses the fixed-date method and
+one check-request chain, "Check Requests", whose single step, Treasurer
+Approval, waits on the Treasurer position. The fiscal year is the capture
+day's calendar year. The removal of the budget box is told, not shown: on a
+phone the box sits a screen below the tick box. The last shot is six days
+on: off camera, after the submit shot's hold, the request is made approved
+and issued as check 2214 (by other officers), the browser's clock moves to
+that day and the page is reloaded, so the due date is the check date plus
+120 days (4/27/2027 on a 2026-12-22 capture; it moves with the capture day).
+Asserted: the payee filled with the legal name; the Budget, fund, grant and
+Advance for pickers absent; the hint word for word; no overdue warning; the
+approval route asked for by amount alone (no budget line); exactly two writes
+— `POST /finance/check-requests` with exactly `{payeeName: "Jordan Ellery",
+amount: "650.00", fiscalYearId, purpose, isAdvance: true}` and `POST
+.../submit` with no body; the toasts, the Draft, Cash advance, Pending
+Approval and Issued badges, no receipt asked for, the panel's four figures,
+the due line word for word and no **Record returned cash** for the member; no
+GET is left unmocked. The stand-in server applies `CheckRequestCreate`'s
+limits, the refusal of an advance for someone else without finance.manage,
+`_refuse_advance_charges`, the fiscal-year check and the submit rules. The
+handbook's "Accounting for an Advance" did not say the panel appears only
+once the check is issued; that was corrected with this short. Narration
+scored 1.00 on six lines and 0.95 on the tick-box line (the transcriber
+hears "this as a cash advance"); the short runs 51 seconds with the end
+card.]**
