@@ -62,6 +62,7 @@ from app.models.training import (
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
 from app.schemas.enum_validation import validate_enum_value
 from app.schemas.training import (
+    MAX_TRAINING_CSV_ROWS,
     BulkTrainingRecordCreate,
     BulkTrainingRecordResult,
     CertAlertSettings,
@@ -3287,6 +3288,9 @@ def _csv_lines(text: str) -> Iterator[str]:
 def _read_csv_rows(text: str) -> tuple[list[str], Iterator[dict[str, str]]]:
     """A CSV upload's headers, and its rows once the whole file has read.
 
+    A file over ``MAX_TRAINING_CSV_ROWS`` data rows is refused here, before
+    any row is matched (owner decision 2026-12-20).
+
     The csv reader raises ``csv.Error`` mid-iteration on a malformed file,
     most often a cell over its 131,072-character field limit. A first pass
     reads every row and keeps none, so that error is one 400 before anything
@@ -3304,6 +3308,16 @@ def _read_csv_rows(text: str) -> tuple[list[str], Iterator[dict[str, str]]]:
             # rows it yields, so a blank line is not a data row here either.
             if row:
                 data_rows += 1
+                if data_rows > MAX_TRAINING_CSV_ROWS:
+                    raise HTTPException(
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                        detail=(
+                            f"The CSV file has more than "
+                            f"{MAX_TRAINING_CSV_ROWS:,} rows. Split it into "
+                            f"files of {MAX_TRAINING_CSV_ROWS:,} rows or fewer "
+                            "and import each one."
+                        ),
+                    )
     except csv.Error as exc:
         # Counted in records, not lines: a quoted cell can span lines, and
         # the reader's line count is not advanced for the line that failed.
