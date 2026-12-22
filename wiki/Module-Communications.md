@@ -980,7 +980,9 @@ it cannot disagree with what was actually sent.
   need no permission beyond `settings.manage` (owner decision, 2026-12-14),
   but only categories whose subject is fixed wording, a count or a date list
   them (owner decision, 2026-12-18), along with those that carry an event's
-  or a department message's title (owner decision, 2026-12-22). A category whose subject can name a
+  or a department message's title (owner decision, 2026-12-22). A restricted
+  event's title, and that of a message not sent to everyone, is left out and
+  counted. A category whose subject can name a
   member or quote a record shows its count, recipients and positions with
   "Subject lines are not shown for this notification…" in place of the list.
 - **Two views.** _By message_ lists each message with how many were sent, the

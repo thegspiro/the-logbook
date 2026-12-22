@@ -36,6 +36,7 @@ const report = (overrides: Partial<RecipientReport> = {}): RecipientReport => ({
       label: 'Shift Decline Notice',
       sensitive: false,
       subjects_hidden: false,
+      withheld_subject_count: 0,
       total: 300,
       member_count: 2,
       non_member_count: 4,
@@ -52,6 +53,7 @@ const report = (overrides: Partial<RecipientReport> = {}): RecipientReport => ({
       label: 'Member Dropped',
       sensitive: false,
       subjects_hidden: false,
+      withheld_subject_count: 0,
       total: 14,
       member_count: 1,
       non_member_count: 0,
@@ -65,6 +67,7 @@ const report = (overrides: Partial<RecipientReport> = {}): RecipientReport => ({
       label: 'Evaluation Overdue',
       sensitive: true,
       subjects_hidden: false,
+      withheld_subject_count: 0,
       total: 7,
       member_count: 0,
       non_member_count: 0,
@@ -160,6 +163,24 @@ describe('RecipientsPanel', () => {
     expect(screen.queryByRole('button', { name: /Evaluation Overdue/ })).not.toBeInTheDocument();
     expect(
       screen.getByText('Recipients are not shown for evaluation, medical screening, leave and waiver messages.')
+    ).toBeInTheDocument();
+  });
+
+  it('says how many subject lines were left out for a restricted event or a targeted message', async () => {
+    const messages = report().messages.map((m) => ({
+      ...m,
+      withheld_subject_count: m.key === 'shift_decline' ? 3 : 0,
+    }));
+    mockRecipients.mockResolvedValue(report({ messages }));
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(await screen.findByRole('button', { name: /Shift Decline Notice/ }));
+
+    expect(
+      screen.getByText(
+        '3 subject lines are not shown: they belong to a restricted event or to a message that was not sent to everyone.'
+      )
     ).toBeInTheDocument();
   });
 

@@ -414,3 +414,135 @@ async def test_in_app_notifications_are_grouped_by_category(
     # settings.manage alone shows the subject lines of a safe category (owner
     # decision, 2026-12-14): no second permission is consulted.
     assert "subjects_withheld" not in report
+
+
+async def _event(db: AsyncSession, org_id: str, title: str, restricted: bool) -> str:
+    from app.models.event import Event
+
+    event_id = _uid()
+    db.add(
+        Event(
+            id=event_id,
+            organization_id=org_id,
+            title=title,
+            start_datetime=_ago(days=-2),
+            end_datetime=_ago(days=-2, hours=-1),
+            is_restricted=restricted,
+        )
+    )
+    await db.flush()
+    return event_id
+
+
+async def _department_message(
+    db: AsyncSession, org_id: str, title: str, target_type
+) -> str:
+    from app.models.notification import DepartmentMessage
+
+    message_id = _uid()
+    db.add(
+        DepartmentMessage(
+            id=message_id,
+            organization_id=org_id,
+            title=title,
+            body="Body",
+            target_type=target_type,
+        )
+    )
+    await db.flush()
+    return message_id
+
+
+async def test_a_restricted_event_title_is_not_listed(db_session: AsyncSession):
+    """Event titles are listed (owner decision, 2026-12-22), but a restricted
+    event's title is for its audience only, and a row that names no event the
+    report can find is withheld too."""
+    org_id = await _org(db_session)
+    other_org = await _org(db_session)
+    chief, _ = await _member(db_session, org_id, "Rivera")
+    open_event = await _event(db_session, org_id, "Live burn drill", False)
+    closed_event = await _event(db_session, org_id, "Disciplinary hearing", True)
+    # An open event in another department must not vouch for a row here.
+    foreign_event = await _event(db_session, other_org, "Elsewhere", False)
+
+    def reminder(subject, action_url=None, metadata=None):
+        return NotificationLog(
+            id=_uid(),
+            organization_id=org_id,
+            recipient_id=chief,
+            channel=NotificationChannel.IN_APP,
+            category="event_reminder",
+            subject=subject,
+            action_url=action_url,
+            notification_metadata=metadata,
+            sent_at=_ago(days=1),
+        )
+
+    db_session.add_all(
+        [
+            reminder("Reminder: Live burn drill", f"/events/{open_event}"),
+            reminder("Reminder: Live burn drill", metadata={"event_id": open_event}),
+            reminder("Reminder: Disciplinary hearing", f"/events/{closed_event}"),
+            reminder(
+                "Reminder: Disciplinary hearing", metadata={"event_id": closed_event}
+            ),
+            reminder("Reminder: Elsewhere", f"/events/{foreign_event}"),
+            reminder("Reminder: No link"),
+        ]
+    )
+    await db_session.flush()
+
+    report = await _report(db_session, org_id, "in_app")
+
+    row = _message(report, "event_reminder")
+    assert row["total"] == 6
+    assert row["subjects"] == [{"subject": "Reminder: Live burn drill", "count": 2}]
+    assert row["withheld_subject_count"] == 4
+    assert row["subjects_hidden"] is False
+    # Who received it is still reported: only the title is held back.
+    assert [r["user_id"] for r in row["recipients"]] == [chief]
+    assert "Disciplinary hearing" not in json.dumps(report, default=str)
+
+
+async def test_a_targeted_department_message_title_is_not_listed(
+    db_session: AsyncSession,
+):
+    from app.models.notification import MessageTargetType
+
+    org_id = await _org(db_session)
+    chief, _ = await _member(db_session, org_id, "Rivera")
+    to_all = await _department_message(
+        db_session, org_id, "Station 2 closed Friday", MessageTargetType.ALL
+    )
+    to_some = await _department_message(
+        db_session, org_id, "About your conduct", MessageTargetType.MEMBERS
+    )
+
+    def notice(subject, message_id):
+        return NotificationLog(
+            id=_uid(),
+            organization_id=org_id,
+            recipient_id=chief,
+            channel=NotificationChannel.IN_APP,
+            category="department_message",
+            subject=subject,
+            department_message_id=message_id,
+            sent_at=_ago(days=1),
+        )
+
+    db_session.add_all(
+        [
+            notice("Station 2 closed Friday", to_all),
+            notice("About your conduct", to_some),
+            notice("No message recorded", None),
+        ]
+    )
+    await db_session.flush()
+
+    report = await _report(db_session, org_id, "in_app")
+
+    row = _message(report, "department_message")
+    assert row["total"] == 3
+    assert row["subjects"] == [{"subject": "Station 2 closed Friday", "count": 1}]
+    assert row["withheld_subject_count"] == 2
+    assert "About your conduct" not in json.dumps(report, default=str)

@@ -23,6 +23,7 @@ Owner decisions of 2026-12-11 this module implements:
   (``member_position_terms``), not because they hold it today.
 """
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -37,8 +38,14 @@ from app.models.email_template import (
     MessageHistory,
     MessageHistoryStatus,
 )
+from app.models.event import Event
 from app.models.member_position_term import MemberPositionTerm
-from app.models.notification import NotificationChannel, NotificationLog
+from app.models.notification import (
+    DepartmentMessage,
+    MessageTargetType,
+    NotificationChannel,
+    NotificationLog,
+)
 from app.models.user import Organization, User
 from app.services.retention_service import RetentionService
 from app.utils.member_names import format_display_name
@@ -132,10 +139,16 @@ SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
         "shift_validation",
         "storefront_admin",
         "weather_alert",
-        # The title of an event or of a department message. Somebody typed
-        # it, so it is not fixed wording; the owner chose to show these
-        # (2026-12-22).
-        "department_message",
+    }
+)
+
+# Categories whose subject carries an event's title. Somebody typed it, so it
+# is not fixed wording; the owner chose to show these (2026-12-22), except
+# for a restricted event, whose title only its audience, organizers and
+# event managers may read. Each row is therefore checked against its event,
+# and one whose event cannot be found, or is restricted, lists no subject.
+EVENT_TITLE_CATEGORIES: frozenset[str] = frozenset(
+    {
         "event_headcount",
         "event_reminder",
         "event_transfer",
@@ -145,6 +158,30 @@ SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
         "series_end_reminder",
     }
 )
+
+# The same for a department message's title: listed when the message went to
+# the whole department, not when it was addressed to chosen roles, statuses
+# or members.
+DEPARTMENT_MESSAGE_CATEGORY = "department_message"
+
+SUBJECT_SAFE_CATEGORIES = (
+    SUBJECT_SAFE_CATEGORIES | EVENT_TITLE_CATEGORIES | {DEPARTMENT_MESSAGE_CATEGORY}
+)
+
+# Every writer of an event notification links its row to "/events/<id>"; some
+# also record the id in the row's metadata, which is read first.
+_EVENT_URL = re.compile(r"/events/([0-9a-fA-F-]{36})(?:[/?#]|$)")
+
+
+def event_id_of(action_url: Optional[str], metadata: Any) -> Optional[str]:
+    """The event an in-app notification is about, if its row says."""
+    if isinstance(metadata, dict):
+        recorded = metadata.get("event_id")
+        if isinstance(recorded, str) and recorded:
+            return recorded
+    match = _EVENT_URL.search(action_url or "")
+    return match.group(1) if match else None
+
 
 # Read and found to carry a name, a title or a record's text, or built where
 # the wording could not be followed to one fixed form. Listing a category here
@@ -207,6 +244,9 @@ class Delivery:
     user_id: Optional[str]
     sent_at: datetime
     subject: Optional[str] = None
+    # True where the category lists its subjects but this row's was left
+    # out: its event is restricted, or its message was not for everyone.
+    subject_withheld: bool = False
 
 
 @dataclass(frozen=True)
@@ -244,6 +284,7 @@ class _MessageAcc:
     members: dict[str, _Tally] = field(default_factory=lambda: defaultdict(_Tally))
     positions: dict[str, int] = field(default_factory=lambda: defaultdict(int))
     subjects: dict[str, int] = field(default_factory=lambda: defaultdict(int))
+    withheld_subjects: int = 0
 
 
 @dataclass
@@ -313,7 +354,9 @@ def build_recipient_report(
         if sensitive:
             hidden_total += 1
             continue
-        if delivery.subject and shows_subjects(delivery.key):
+        if delivery.subject_withheld:
+            acc.withheld_subjects += 1
+        elif delivery.subject and shows_subjects(delivery.key):
             acc.subjects[delivery.subject] += 1
         acc.members[delivery.user_id].add(delivery.sent_at)
         for term in terms_by_user.get(delivery.user_id, ()):
@@ -354,6 +397,7 @@ def build_recipient_report(
                 "subjects_hidden": channel == "in_app"
                 and not sensitive
                 and not shows_subjects(key),
+                "withheld_subject_count": acc.withheld_subjects,
                 "total": acc.total.count,
                 "member_count": len(acc.members),
                 "non_member_count": acc.non_member_count,
@@ -653,18 +697,82 @@ class RecipientReportService:
                 NotificationLog.recipient_id,
                 NotificationLog.subject,
                 NotificationLog.sent_at,
+                NotificationLog.action_url,
+                NotificationLog.notification_metadata,
+                NotificationLog.department_message_id,
             ).where(
                 NotificationLog.organization_id == organization_id,
                 NotificationLog.channel == NotificationChannel.IN_APP,
                 NotificationLog.sent_at >= since,
             )
         )
-        return [
-            Delivery(
-                key=row.category or UNTYPED_KEY,
-                user_id=row.recipient_id if row.recipient_id in member_ids else None,
-                sent_at=_utc(row.sent_at),
-                subject=row.subject,
+        rows = result.all()
+
+        event_ids: dict[int, Optional[str]] = {}
+        message_ids: set[str] = set()
+        for index, row in enumerate(rows):
+            if row.category in EVENT_TITLE_CATEGORIES:
+                event_ids[index] = event_id_of(
+                    row.action_url, row.notification_metadata
+                )
+            elif row.category == DEPARTMENT_MESSAGE_CATEGORY:
+                if row.department_message_id:
+                    message_ids.add(row.department_message_id)
+        open_events = await self._unrestricted_event_ids(
+            organization_id, {eid for eid in event_ids.values() if eid}
+        )
+        open_messages = await self._department_wide_message_ids(
+            organization_id, message_ids
+        )
+
+        deliveries: list[Delivery] = []
+        for index, row in enumerate(rows):
+            # A title is listed only when its record is found and is open to
+            # the department: a row that names no event, or a deleted one,
+            # is withheld rather than guessed at.
+            if row.category in EVENT_TITLE_CATEGORIES:
+                withheld = event_ids[index] not in open_events
+            elif row.category == DEPARTMENT_MESSAGE_CATEGORY:
+                withheld = row.department_message_id not in open_messages
+            else:
+                withheld = False
+            deliveries.append(
+                Delivery(
+                    key=row.category or UNTYPED_KEY,
+                    user_id=(
+                        row.recipient_id if row.recipient_id in member_ids else None
+                    ),
+                    sent_at=_utc(row.sent_at),
+                    subject=None if withheld else row.subject,
+                    subject_withheld=withheld and bool(row.subject),
+                )
             )
-            for row in result.all()
-        ]
+        return deliveries
+
+    async def _unrestricted_event_ids(
+        self, organization_id: str, event_ids: set[str]
+    ) -> set[str]:
+        if not event_ids:
+            return set()
+        result = await self.db.execute(
+            select(Event.id).where(
+                Event.organization_id == organization_id,
+                Event.id.in_(event_ids),
+                Event.is_restricted.is_(False),
+            )
+        )
+        return {str(event_id) for event_id in result.scalars()}
+
+    async def _department_wide_message_ids(
+        self, organization_id: str, message_ids: set[str]
+    ) -> set[str]:
+        if not message_ids:
+            return set()
+        result = await self.db.execute(
+            select(DepartmentMessage.id).where(
+                DepartmentMessage.organization_id == organization_id,
+                DepartmentMessage.id.in_(message_ids),
+                DepartmentMessage.target_type == MessageTargetType.ALL,
+            )
+        )
+        return {str(message_id) for message_id in result.scalars()}

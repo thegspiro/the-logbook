@@ -442,7 +442,14 @@ What the report does and does not count, settled in review on 2026-12-11:
   decision (2026-12-22):** subjects that are an event's title
   (`event_reminder`, `event_validation`, `series_end_reminder` and the like)
   and a department message's title, though a person types them. Between
-  2026-12-18 and that decision they were hidden.
+  2026-12-18 and that decision they were hidden. **A restricted event's
+  title is not listed**, nor is the title of a department message addressed
+  to chosen roles, statuses or members: each notification is checked against
+  its event or message, and one whose record is restricted, targeted,
+  deleted or not named on the row is counted in a note ("3 subject lines are
+  not shown…") in place of its title. Recipients are still listed. An event
+  restricted after its reminder went out is withheld too, because the check
+  reads the event as it is now.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming
