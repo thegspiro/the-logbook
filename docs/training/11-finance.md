@@ -2125,8 +2125,13 @@ later does not change a fee already added.
 
 1. Open **Finance > Dues**.
 2. Select **New schedule**.
-3. Enter the name, the amount per member, the frequency and the due date, and optionally the grace period, a late fee, the fiscal year, the membership types it applies to, and notes.
-4. Select **Create schedule**. The new schedule is selected; it has billed nobody yet.
+3. Enter the name, the amount per member, the frequency (Annual unless you
+   change it) and the due date, and check the grace period, which starts at
+   30 days. Optionally add a late fee, the fiscal year, the membership types
+   it applies to, and notes. _(Corrected 2026-12-22: this guide listed the
+   grace period as optional; it is required, filled in with 30.)_
+4. Select **Create schedule**. The new schedule is selected, and it is active,
+   so **Generate dues** is ready; it has billed nobody yet.
 
 To change a schedule, select it and select **Edit schedule**. Changes affect dues generated afterwards only; dues already generated keep their amount and due date. Untick **Active** to retire a schedule — it stays in the list, marked inactive, and can be reactivated.
 

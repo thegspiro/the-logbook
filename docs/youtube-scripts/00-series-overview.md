@@ -383,6 +383,7 @@ services.
 | 8ii | Issuing a Check                                                                        | Standalone    |
 | 8ij | Adding a Grant Opportunity                                                             | Standalone    |
 | 8ik | Voiding an Issued Check                                                                | Standalone    |
+| 8il | Creating a Dues Schedule                                                               | Standalone    |
 | 8im | Recording a Donation                                                                   | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |

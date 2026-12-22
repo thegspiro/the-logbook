@@ -17033,6 +17033,107 @@ the end card.]**
 
 ---
 
+## SHORT 8IL: Creating a Dues Schedule
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Dues Schedule",
+Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**: Expected and Collected
+$480.00; under **Dues Schedule**, this year's **Annual Dues (Annual)** and
+last year's **(Annual, inactive)**. Tap **New schedule**; the **New dues
+schedule** form opens: "What each member owes and when. Saving bills nobody
+yet: use Generate dues to create a dues record for every member it applies
+to."]**
+
+> "Before anyone is billed, the Treasurer sets up a dues schedule. In Finance,
+> under Dues, tap New schedule."
+
+**[0:06 — SCREEN: **Name** "2027 Annual Dues"; **Amount per member** 125;
+**Frequency** stays on **Annual**.]**
+
+> "Name it, and enter the amount each member owes. Frequency is only a label.
+> Nothing bills again on its own."
+
+**[0:14 — SCREEN: **Due date** 01/31/2027; **Grace period (days)** already
+30, with its hint; **Late fee (optional)** 10.]**
+
+> "Set the due date. Once the thirty-day grace period ends, anything still
+> unpaid gets the late fee, here $10."
+
+**[0:22 — SCREEN: **Fiscal year (optional)** set to **FY 2027**, with "The
+due date must fall within it…"; under **Applies to** ("Choose none to bill
+every active member."), tick **Probationary**, **Active Member** and
+**Senior Member**; **Life Member** stays clear.]**
+
+> "Pick the fiscal year. The due date has to fall inside it. This department
+> doesn't bill life members, so tick the other three types."
+
+**[0:30 — SCREEN: Tap **Create schedule**: the toast "Dues schedule created —
+generate dues to bill members"; the form closes and **2027 Annual Dues** is
+selected; the cards read $0.00.]**
+
+> "Now tap the Create schedule button. The new schedule is selected, and
+> nobody has been billed yet."
+
+**[0:40 — SCREEN: The schedule list: **2027 Annual Dues (Annual)** first,
+then **2026 Annual Dues (Annual)** and **2025 Annual Dues (Annual,
+inactive)**; "$125.00 per member, due 1/31/2027", **Generate dues** and
+**Edit schedule**.]**
+
+> "It's listed as active, with the amount per member and the due date, so
+> Generate dues is ready when you are."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `DuesManagementPage.tsx`; **New schedule**
+shows to a `finance.manage` holder and opens `DuesScheduleDialog`. **Name**,
+**Amount per member**, **Frequency**, **Due date** and **Grace period
+(days)** are required (the grace period starts at 30); the form refuses a
+blank name, an amount of zero or less or above $9,999,999,999.99, a grace
+period that is not a whole number from 0 to 3650, and a negative late fee.
+The fiscal-year picker lists `GET /finance/fiscal-years/options`, the
+**Applies to** boxes `GET /finance/dues-schedules/membership-type-options`
+(the department's membership tiers). A new schedule has no **Active** box: it
+is created active. **Create schedule** sends `POST /finance/dues-schedules`
+with the due date as midnight in the department's zone, the amount and fee to
+two places, and blank optional fields left out; the endpoint requires
+`finance.manage`. `DuesScheduleCreate` refuses an amount not above zero, an
+unknown frequency and a negative grace period or fee;
+`FinanceService.create_dues_schedule` refuses another department's fiscal
+year and a due date outside the chosen year ("The due date (…) is outside FY
+… Choose a due date within the fiscal year, or a different fiscal year."),
+cleans the membership types, and puts the schedule's terms in effect from
+the save. Frequency is stored but never read: nothing generates dues on a
+timer. Not filmed: generating dues (SHORT 8IF), a refused due date, and
+**Edit schedule**'s **Active** box.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8il-dues-schedule`). The year in
+the schedule's name, its due date and the fiscal year follow the render
+date: next year's 31 January, next year's draft fiscal year (the picker also
+offers this year's active one). The page already holds this year's schedule
+($120, four members paid, so the cards read $480.00) and last year's,
+retired. The plan said the amount aloud; the voice's "$125" was heard as
+"$1,125", so the line names the amount and the caption shows it. Asserted:
+the form's description and no Active box; Frequency's four options with
+Annual chosen and the grace period at 30; the fiscal-year options None, next
+year, this year; exactly one write, `POST /finance/dues-schedules`, with the
+body `{name, amount: "125.00", frequency: "annual", dueDate: <local midnight
+of 31 January>, gracePeriodDays: 30, lateFeeAmount: "10.00", fiscalYearId,
+appliesToMembershipTypes: ["probationary", "active", "senior"]}`, and nothing
+sent before Create schedule; the toast; the new schedule selected, listed
+first and not marked inactive, "$125.00 per member, due" the date, Generate
+dues enabled with no "Reactivate" title; its dues list empty and Expected
+$0.00; no GET is left unmocked. The stand-in server applies
+`DuesScheduleCreate`'s bounds and `create_dues_schedule`'s fiscal-year and
+membership-type rules. The handbook called the grace period optional; it was
+corrected with this short. Names and amounts are invented. Narration scored
+1.00 on five lines and 0.96 on the fourth; the short runs 50 seconds with
+the end card.]**
+
+---
+
 ## SHORT 8IM: Recording a Donation
 
 **Length:** 47 seconds
