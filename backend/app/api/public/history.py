@@ -53,6 +53,7 @@ from app.services.history_article_export import (
     render_article_pdf,
 )
 from app.services.history_public_service import (
+    TIMELINE_KINDS,
     TYPE_APPARATUS,
     TYPE_ARTICLES,
     TYPE_DOCUMENTS,
@@ -144,10 +145,17 @@ async def _logged(
 
 
 async def _records(
-    db: AsyncSession, api_key: PublicPortalAPIKey, kind: Optional[str]
+    db: AsyncSession,
+    api_key: PublicPortalAPIKey,
+    kind: Optional[str],
+    *,
+    record_id: Optional[str] = None,
+    whole: tuple[str, ...] = (),
 ) -> tuple[HistoryPublicService, PublicRecords]:
-    """The department's public records, once the portal, the History module
-    and (when *kind* is named) that part's switch are all on."""
+    """The public records a route needs, once the portal, the History module
+    and (when *kind* is named) that part's switch are all on: one record and
+    what its page links to when *record_id* is given, every record of the
+    kinds in *whole*, and otherwise none, for a list, which pages in SQL."""
     organization_id = str(api_key.organization_id)
     config = await db.scalar(
         select(PublicPortalConfig).where(
@@ -160,7 +168,11 @@ async def _records(
     if not await _history_on(db, organization_id):
         raise _not_found()
     service = HistoryPublicService(db)
-    records = await service.records(organization_id)
+    records = (
+        await service.records(organization_id, whole)
+        if record_id is None or kind is None
+        else await service.records_for(organization_id, kind, record_id)
+    )
     if kind is not None and not service.is_on(records.settings, kind):
         raise _not_found()
     return service, records
@@ -217,7 +229,7 @@ async def get_person(
 ) -> dict[str, Any]:
     """One person's public record."""
     async with _logged(request, api_key, db):
-        service, records = await _records(db, api_key, TYPE_PEOPLE)
+        service, records = await _records(db, api_key, TYPE_PEOPLE, record_id=member_id)
         view = service.person_view(_found(records.people.get(member_id)))
     return view
 
@@ -262,7 +274,7 @@ async def get_photo(
 ) -> dict[str, Any]:
     """One public photo, recording or film."""
     async with _logged(request, api_key, db):
-        service, records = await _records(db, api_key, TYPE_PHOTOS)
+        service, records = await _records(db, api_key, TYPE_PHOTOS, record_id=media_id)
         view = service.media_view(_found(records.media.get(media_id)))
     return view
 
@@ -292,7 +304,9 @@ async def get_document(
 ) -> dict[str, Any]:
     """One public document."""
     async with _logged(request, api_key, db):
-        service, records = await _records(db, api_key, TYPE_DOCUMENTS)
+        service, records = await _records(
+            db, api_key, TYPE_DOCUMENTS, record_id=document_id
+        )
         view = service.document_view(_found(records.documents.get(document_id)))
     return view
 
@@ -322,7 +336,7 @@ async def get_event(
 ) -> dict[str, Any]:
     """One public event, with the public photos and documents it links to."""
     async with _logged(request, api_key, db):
-        service, records = await _records(db, api_key, TYPE_EVENTS)
+        service, records = await _records(db, api_key, TYPE_EVENTS, record_id=event_id)
         view = service.event_view(_found(records.events.get(event_id)), records)
     return view
 
@@ -353,7 +367,9 @@ async def get_apparatus(
 ) -> dict[str, Any]:
     """One public apparatus."""
     async with _logged(request, api_key, db):
-        service, records = await _records(db, api_key, TYPE_APPARATUS)
+        service, records = await _records(
+            db, api_key, TYPE_APPARATUS, record_id=apparatus_id
+        )
         view = service.apparatus_view(
             _found(records.apparatus.get(apparatus_id)), records
         )
@@ -387,7 +403,9 @@ async def get_station(
     """One public station, with its names over time and the public events,
     apparatus, photos, documents and articles at it."""
     async with _logged(request, api_key, db):
-        service, records = await _records(db, api_key, TYPE_STATIONS)
+        service, records = await _records(
+            db, api_key, TYPE_STATIONS, record_id=station_id
+        )
         view = await service.station_view(
             _found(records.stations.get(station_id)), records
         )
@@ -419,7 +437,9 @@ async def get_article(
     """One public article: its text, its public photos, the public records it
     links to, and a link to its PDF."""
     async with _logged(request, api_key, db):
-        service, records = await _records(db, api_key, TYPE_ARTICLES)
+        service, records = await _records(
+            db, api_key, TYPE_ARTICLES, record_id=article_id
+        )
         view = await service.article_view(
             _found(records.articles.get(article_id)), records
         )
@@ -434,7 +454,9 @@ async def get_timeline_decades(
 ) -> dict[str, Any]:
     """The decades the public timeline has entries in, with how many."""
     async with _logged(request, api_key, db):
-        service, records = await _records(db, api_key, TYPE_TIMELINE)
+        service, records = await _records(
+            db, api_key, TYPE_TIMELINE, whole=TIMELINE_KINDS
+        )
         items = await service.decades(records)
     return {"items": items}
 
@@ -448,7 +470,9 @@ async def get_timeline(
 ) -> dict[str, Any]:
     """One decade of the public timeline, oldest first."""
     async with _logged(request, api_key, db):
-        service, records = await _records(db, api_key, TYPE_TIMELINE)
+        service, records = await _records(
+            db, api_key, TYPE_TIMELINE, whole=TIMELINE_KINDS
+        )
         items = await service.timeline(records, decade)
     return {"decade": decade, "items": items}
 
@@ -463,7 +487,7 @@ async def get_today(
     the department's own calendar. On a quiet day, the next seven days'
     anniversaries (``mode`` ``week``); with none of those, ``mode`` ``none``."""
     async with _logged(request, api_key, db):
-        service, records = await _records(db, api_key, TYPE_TODAY)
+        service, records = await _records(db, api_key, TYPE_TODAY, whole=TIMELINE_KINDS)
         today = await resolve_org_today(db, str(api_key.organization_id))
         answer = await service.today(records, today)
     return answer
@@ -619,7 +643,7 @@ async def get_widget_today(
         or not await _portal_open(db, settings.organization_id)
     ):
         raise _not_found()
-    records = await service.records(settings.organization_id)
+    records = await service.records(settings.organization_id, TIMELINE_KINDS)
     today = await resolve_org_today(db, settings.organization_id)
     answer = await service.today(records, today)
     organization = (

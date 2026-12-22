@@ -66,6 +66,7 @@ from app.services import branding_service
 from app.services import history_public_links as history_links
 from app.services import public_site_history as history_pages
 from app.services.history_public_service import (
+    TIMELINE_KINDS,
     TYPE_ARTICLES,
     TYPE_DOCUMENTS,
     TYPE_HONOR_ROLL,
@@ -1177,10 +1178,19 @@ _FILE_PARTS = {
 
 
 async def _history_records(
-    db: AsyncSession, site: _Site
+    db: AsyncSession,
+    site: _Site,
+    whole: tuple[str, ...] = (),
+    one: Optional[tuple[str, str]] = None,
 ) -> tuple[HistoryPublicService, PublicRecords]:
+    """The records a page needs: every one of the kinds in *whole*, or *one*
+    (its kind and id) with what its page links to. A list needs neither; it
+    pages in SQL."""
     service = HistoryPublicService(db)
-    return service, await service.records(str(site.org.id))
+    organization_id = str(site.org.id)
+    if one is not None:
+        return service, await service.records_for(organization_id, *one)
+    return service, await service.records(organization_id, whole)
 
 
 @_page("/history")
@@ -1195,7 +1205,7 @@ async def history(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     context = await _context(request, db, site, "history")
     today = None
     if TYPE_TODAY in site.history:
-        service, records = await _history_records(db, site)
+        service, records = await _history_records(db, site, TIMELINE_KINDS)
         today = await history_pages.today_view(
             service, records, await resolve_org_today(db, site.org.id)
         )
@@ -1228,7 +1238,7 @@ async def history_timeline(
         return await _not_found(request, db, site)
     if TYPE_TIMELINE not in site.history:
         return await _not_found(request, db, site)
-    service, records = await _history_records(db, site)
+    service, records = await _history_records(db, site, TIMELINE_KINDS)
     timeline = await history_pages.timeline_view(service, records, decade)
     if timeline is None:
         return await _not_found(request, db, site)
@@ -1321,7 +1331,7 @@ async def history_person(
         return _bare_not_found()
     if TYPE_PEOPLE not in site.history:
         return await _not_found(request, db, site)
-    service, records = await _history_records(db, site)
+    service, records = await _history_records(db, site, one=(TYPE_PEOPLE, member_id))
     person = history_pages.person_view(service, records, member_id)
     if person is None:
         return await _not_found(request, db, site)
@@ -1436,7 +1446,7 @@ async def history_record(
     kind, label = history_pages.SECTION_BY_SLUG.get(section, (None, ""))
     if kind is None or kind not in site.history:
         return await _not_found(request, db, site)
-    service, records = await _history_records(db, site)
+    service, records = await _history_records(db, site, one=(kind, record_id))
     record = await history_pages.section_record(
         service, records, kind, record_id, scheduling_timezone(site.org)
     )
@@ -1552,10 +1562,9 @@ async def sitemap(db: AsyncSession = Depends(get_db)) -> Response:
         paths.extend(f"/minutes/{copy.id}" for copy in copies)
     paths.extend(path for key, _, path in _HISTORY_PARTS if key in site.history)
     if site.history:
-        _, records = await _history_records(db, site)
-        if TYPE_PEOPLE in site.history:
-            paths.extend(history_pages.people_paths(records))
-        paths.extend(history_pages.section_paths(records))
+        service, records = await _history_records(db, site)
+        paths.extend(await history_pages.people_paths(service, records))
+        paths.extend(await history_pages.section_paths(service, records))
     urls = "".join(
         f"<url><loc>{xml_escape(site.row.public_url + path)}</loc></url>"
         for path in paths
