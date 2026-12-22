@@ -12886,7 +12886,7 @@ check-in also makes a "going" RSVP on a full event without a capacity check.
 **The decision:** whether self check-in needs a rotating code, a location, or
 an officer's confirmation, and whether it should respect capacity.
 
-✅ **Owner decision 2026-12-16: self check-in uses a rotating QR code, and capacity is respected.** The rotating code is built 2026-12-22 (#PRNUM); capacity is built in #5587.
+✅ **Owner decision 2026-12-16: self check-in uses a rotating QR code, and capacity is respected.** The rotating code is built 2026-12-22 (#5597); capacity is built in #5587.
 
 What the code does and does not prove, as built:
 
