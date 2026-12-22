@@ -14757,3 +14757,86 @@ owned by the member, before sign-out, and the queue is empty after; their
 replays posted exactly the queued bodies; `POST /auth/logout` ran once; one
 toast, with the app's exact text; no GET is left unmocked. Every narration
 line scored 0.96 or better; the short runs 46 seconds with the end card.]**
+
+---
+
+## SHORT 8HL: A Gift Toward a Pledge Updates the Pledge
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Recording What Came In",
+Grants & Fundraising)
+**Audience:** Fundraising officers, treasurers and anyone who records gifts
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Grants & Fundraising → Pledges**: one pledge
+from Marisol Quint to the Thermal Camera Fund, **Pledged** $600.00,
+**Received** $0.00, **Remaining** $600.00, **Status** Pending.]**
+
+> "A donor pledged $600 to the thermal camera fund. It reads Pending, with
+> nothing received yet."
+
+**[0:07 — SCREEN: **More** → **Donations** → **Record Donation**; **Amount**
+250 typed (**Payment status** stays Completed), **Campaign** set to Thermal
+Camera Fund.]**
+
+> "When the first check comes in, open Donations and tap Record Donation.
+> Enter $250, and choose the campaign it was given to."
+
+**[0:16 — SCREEN: **Donor** set to Marisol Quint; **Pays toward a pledge**
+appears beneath it with its hint, and the $600.00 pledge is picked; **Record
+donation**; "Donation recorded".]**
+
+> "Choose the donor. Under Pays toward a pledge, pick the $600 pledge, and
+> record the donation."
+
+**[0:23 — SCREEN: **More** → **Pledges**: **Received** $250.00,
+**Remaining** $350.00, **Status** Partly received.]**
+
+> "Back on Pledges, $250 is received, $350 remains, and the status reads
+> Partly received."
+
+**[0:33 — SCREEN: **Record Donation** again for the same donor and campaign:
+**Amount** 350, the same pledge picked, **Record donation**.]**
+
+> "When the rest comes in, record $350 more, and pick the same pledge again."
+
+**[0:40 — SCREEN: **More** → **Pledges**: **Received** $600.00,
+**Remaining** $0.00, **Status** Fulfilled.]**
+
+> "Open Pledges again. It reads Fulfilled, with nothing remaining, and its due
+> date reminders stop."
+
+**Production:** new footage. The form is `DonationFormPage.tsx`: **Pays toward
+a pledge (optional)** shows once a donor with an open pledge (Pending, Partly
+received or Overdue) is chosen, lists each as "$600.00 pledged Nov 30, 2026,
+$0.00 received" (its pledge date), and sends `pledgeId` in
+`POST /grants/donations`. The roll-up is `FundraisingService.create_donation`
+→ `_check_pledge_link` (the donor's own open pledge only) and
+`_move_pledge`: a completed gift's amount is added to
+`fulfilled_amount`, and `pledge_status_after` makes the pledge `partial`
+(labelled **Partly received**) while money is owed and `fulfilled` once it is
+paid in full; a Cancelled pledge stays Cancelled and an Overdue one stays
+Overdue until paid in full. `_pledge_reminders` in
+`grant_reminder_notifications.py` reminds only Pending, Partly received and
+Overdue pledges with money outstanding, and emails fundraising managers, never
+the donor. Needs **fundraising.manage**.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hl-pledge-payments`). The
+pledge list's columns are **Received** and **Remaining**; "Amount received so
+far" is the label in the pledge's own edit dialog. The status reads **Partly
+received** (`PLEDGE_STATUS_LABELS`), not "Partial", which the handbook said in
+two places and was corrected with this short, along with its troubleshooting
+row claiming pledge statuses are set by hand only. On a phone the picker's
+chosen option is cut off after the date, so the narration does not read the
+"$250.00 received" it carries the second time. The second gift's form is
+reached by a cut to Record Donation opened with `?donorId=` and
+`?campaignId=`, which preselect both, so the menu route is shown once; the
+donor-never-emailed point did not fit the length and is left to the handbook.
+Asserted: two `POST /grants/donations` bodies, exactly `{amount: "250.00" then
+"350.00", donationDate (midnight Central on the capture day), paymentMethod:
+"check", paymentStatus: "completed", donorId, campaignId, pledgeId,
+isAnonymous: false, taxDeductible: true}`; the stand-in server applies the
+backend's roll-up, and the list reads $250.00 / $350.00 / Partly received,
+then $600.00 / $0.00 / Fulfilled; no GET is left unmocked. The donor, campaign
+and figures are invented. Every narration line scored 1.00; the short runs 51
+seconds with the end card.]**

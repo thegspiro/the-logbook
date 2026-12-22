@@ -3792,6 +3792,16 @@
       "heading": "### Offline Queues Belong to the Member Who Queued Them"
     }
   ],
+  "8hl-pledge-payments": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Recording What Came In"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Key Features"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
