@@ -720,10 +720,17 @@ nobody new.
 - **Being checked in makes the answer Going** _(2026-12-15, #5302, EV2-83)_.
   `check_in_attendee`, `self_check_in`, `manager_add_attendee` with
   `checked_in` and an override that sets a check-in time call
-  `_mark_present`, so a Maybe, Not going or waitlisted member who came is
+  `mark_present`, so a Maybe, Not going or waitlisted member who came is
   counted in the checked-in count and the attendance rate's denominator. A
-  waitlisted member checked in becomes Going even on a full event; the
-  owner's questions on that are open under EV2-83.
+  waitlisted member checked in becomes Going even on a full event.
+- **A check-in at a full event takes no seat** _(2026-12-22, EV2-83, migration
+  `f3a8d15c7e42`)_. `mark_present` runs under the event's row lock and sets
+  `event_rsvps.present_without_seat` when the member does not fit, dropping
+  their guests; `rsvp_seats` counts such a row as zero. The answer and guest
+  count it replaced are kept in `answer_before_check_in` and
+  `guests_before_check_in`, which `postpone_event` restores before it runs
+  `admit_from_waitlist`. Members checked in before the migration keep their
+  seats.
 
 ### Who's going
 

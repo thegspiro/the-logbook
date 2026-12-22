@@ -375,6 +375,11 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                           {effectiveCheckIn && <span>In: {formatTime(effectiveCheckIn, timezone)}</span>}
                           {effectiveCheckOut && <span>Out: {formatTime(effectiveCheckOut, timezone)}</span>}
                           {effectiveDuration != null && <span>Duration: {effectiveDuration} min</span>}
+                          {rsvp.present_without_seat && (
+                            <span title="The event was full when they checked in. They are credited, and take no seat.">
+                              No seat
+                            </span>
+                          )}
                           {rsvp.override_check_in_at && (
                             <span className="text-[10px] text-amber-500">(times edited)</span>
                           )}

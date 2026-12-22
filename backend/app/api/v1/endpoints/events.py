@@ -759,6 +759,7 @@ def _build_rsvp_response(rsvp, user=None, event=None) -> RSVPResponse:
         checked_in=rsvp.checked_in,
         checked_in_at=rsvp.checked_in_at,
         checked_out_at=rsvp.checked_out_at,
+        present_without_seat=bool(getattr(rsvp, "present_without_seat", False)),
         attendance_duration_minutes=rsvp.attendance_duration_minutes,
         early_check_in_minutes=rsvp.early_check_in_minutes,
         credited_check_in_at=(

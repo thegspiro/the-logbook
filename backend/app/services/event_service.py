@@ -353,18 +353,96 @@ def rsvp_seats(rsvp: Any) -> int:
 
     One for the member and one per guest — except a volunteer, who is crew
     rather than audience (owner decision, 2026-11-21) and takes no seat of
-    their own; their guests still do. ``rsvp_seats_sql`` is the same rule for
-    a query, and every seat count — the RSVP path, waitlist promotion, the
+    their own; their guests still do. A member checked in after the event
+    filled up is there without a seat (EV2-83). ``rsvp_seats_sql`` is the same
+    rule for a query, and every seat count — the RSVP path, waitlist promotion, the
     list card, the detail page and the stats — goes through one or the other
     (pitfall #29).
     """
+    if getattr(rsvp, "present_without_seat", False) is True:
+        return 0
     member = 0 if getattr(rsvp, "is_volunteer", False) else 1
     return member + (rsvp.guest_count or 0)
 
 
 def rsvp_seats_sql() -> Any:
     """``rsvp_seats`` as a column expression, for a SUM over going RSVPs."""
-    return EventRSVP.guest_count + case((EventRSVP.is_volunteer.is_(True), 0), else_=1)
+    return case(
+        (EventRSVP.present_without_seat.is_(True), 0),
+        (EventRSVP.is_volunteer.is_(True), EventRSVP.guest_count),
+        else_=EventRSVP.guest_count + 1,
+    )
+
+
+async def mark_present(
+    db: AsyncSession,
+    event: Any,
+    rsvp: EventRSVP,
+    earlier: Optional[RSVPStatus],
+) -> None:
+    """A member who is checked in is Going, whatever they answered before.
+
+    Finalize credits every checked-in row. The event's checked-in count reads
+    Going rows only, and the attendance rate divides every check-in by the
+    Going answers, so a Maybe or a waitlisted member who came was left out of
+    the first and pushed the second past 100%. The signup-sheet mirror sets
+    the same answer for its crew.
+
+    ``earlier`` is what they had answered, or None for no answer at all. It is
+    kept so a postponement can restore it (owner decision 2026-12-16, EV2-83).
+    Somebody who held no seat takes one only if there is room: at a full event
+    they are recorded as present without a seat, and guests that do not fit
+    are dropped. The caller holds the event's row lock.
+    """
+    rsvp.status = RSVPStatus.GOING
+    if earlier == RSVPStatus.GOING or getattr(rsvp, "is_volunteer", False):
+        return
+    if earlier is not None:
+        rsvp.answer_before_check_in = RSVPStatus(earlier).value
+        rsvp.guests_before_check_in = rsvp.guest_count or 0
+    if not event.max_attendees:
+        return
+    # A locking read, as every count that decides a seat (pitfall #27), and
+    # without a flush first, which would count this member's own row.
+    with db.no_autoflush:
+        occupied = await db.scalar(
+            select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
+            .where(EventRSVP.event_id == str(event.id))
+            .where(EventRSVP.status == RSVPStatus.GOING)
+            .where(EventRSVP.user_id != str(rsvp.user_id))
+            .where(rsvp_holds_seat(locking=True))
+            .with_for_update()
+        )
+    room = event.max_attendees - int(occupied or 0)
+    if room < 1 + (rsvp.guest_count or 0):
+        rsvp.guest_count = 0
+    rsvp.present_without_seat = room < 1
+
+
+def restore_earlier_answer(rsvp: EventRSVP) -> bool:
+    """Undo what ``mark_present`` did to an answer, for a postponement.
+
+    A member who had not answered stays Going, as the only answer there is;
+    if they came to a full event they wait for a seat at the new date like
+    anybody else. A volunteer's row says they hold a role on the signup sheet,
+    which a postponement keeps. Returns whether the answer changed.
+    """
+    before = rsvp.answer_before_check_in
+    guests = rsvp.guests_before_check_in
+    seatless = rsvp.present_without_seat
+    rsvp.answer_before_check_in = None
+    rsvp.guests_before_check_in = None
+    rsvp.present_without_seat = False
+    if rsvp.is_volunteer:
+        return False
+    if before is not None:
+        rsvp.status = RSVPStatus(before)
+        rsvp.guest_count = guests or 0
+        return True
+    if seatless:
+        rsvp.status = RSVPStatus.WAITLISTED
+        return True
+    return False
 
 
 def resolve_attendee_visibility(
@@ -2694,6 +2772,10 @@ class EventService:
             rsvp.override_duration_minutes = None
             rsvp.overridden_by = None
             rsvp.overridden_at = None
+        # Told below whatever they go back to: they came on the first date.
+        notify_ids = members_to_tell_of_a_change(event.rsvps)
+        # A member the check-in made Going goes back to what they had said.
+        restored = [restore_earlier_answer(rsvp) for rsvp in event.rsvps]
         guests = (
             (
                 await self.db.execute(
@@ -2745,7 +2827,6 @@ class EventService:
             event.updated_by = str(postponed_by)
         event.updated_at = now
 
-        notify_ids = members_to_tell_of_a_change(event.rsvps)
         # A postponement is never a correction of a held session: it did not
         # happen, so its waiver approvals always reopen (owner decision
         # 2026-11-30).
@@ -2764,6 +2845,10 @@ class EventService:
         await self._reverse_pipeline_after_commit(pending_reversals, organization_id)
         await self._send_waiver_notices(waiver_notices, organization_id)
         await self._retry_moved_sheet_waitlists()
+        if any(restored) and event.max_attendees:
+            # Seats taken at the door are free again for the new date.
+            await self.admit_from_waitlist(event.id, organization_id)
+            await self.db.refresh(event)
 
         if send_notifications and notify_ids:
             await self._notify_postponement(
@@ -4344,6 +4429,11 @@ class EventService:
             else 0
         )
 
+        seatless = (
+            existing_rsvp is not None
+            and getattr(existing_rsvp, "present_without_seat", False) is True
+        )
+
         old_status: Any = None
         if existing_rsvp:
             # Capture old status before updating
@@ -4364,6 +4454,9 @@ class EventService:
             for field, value in rsvp_data.model_dump(exclude_unset=True).items():
                 setattr(existing_rsvp, field, value)
             existing_rsvp.updated_at = datetime.now(dt_timezone.utc)
+            # Their own answer now, so nothing older is left to restore.
+            existing_rsvp.answer_before_check_in = None
+            existing_rsvp.guests_before_check_in = None
             rsvp = existing_rsvp
         else:
             # Create new RSVP
@@ -4473,8 +4566,15 @@ class EventService:
                     )
                 queue_jump = earlier_result.first() is not None
 
+            if existing_rsvp is not None and seatless:
+                # Checked in when there was no room. They are in the building,
+                # so an edit never sends them to the waitlist: they take a
+                # seat if one is free now, and stay without one if not.
+                rsvp.present_without_seat = not would_fit
+                if not would_fit:
+                    rsvp.guest_count = 0
             # A volunteer's guests were checked against the room above.
-            if (not would_fit or queue_jump) and not volunteer:
+            elif (not would_fit or queue_jump) and not volunteer:
                 # Auto-waitlist instead of rejecting
                 rsvp.status = RSVPStatus.WAITLISTED
                 # The queue is ordered on responded_at, here and in
@@ -5530,6 +5630,7 @@ class EventService:
 
         was_update = existing_rsvp is not None
         new_status = RSVPStatus(status)
+        earlier = existing_rsvp.status if existing_rsvp is not None else None
         was_going = False
         # A member recorded as present is made Going below whatever answer
         # was sent, so that answer gives up nothing.
@@ -5585,8 +5686,8 @@ class EventService:
 
         if rsvp.checked_in:
             # Whatever answer was sent with it: a member recorded as present
-            # is Going (see _mark_present).
-            self._mark_present(rsvp)
+            # is Going (see mark_present).
+            await mark_present(self.db, event, rsvp, earlier)
             # As check_in_attendee: the placeholder a self check-in starts
             # (W80-14). It skips a member who already holds the record.
             await self.db.flush()
@@ -5771,7 +5872,7 @@ class EventService:
         # If overriding check-in time, also mark as checked in
         if override_fields.get("override_check_in_at"):
             rsvp.checked_in = True
-            self._mark_present(rsvp)
+            await mark_present(self.db, event, rsvp, rsvp.status)
             if not rsvp.checked_in_at:
                 rsvp.checked_in_at = override_fields["override_check_in_at"]
 
@@ -6112,6 +6213,7 @@ class EventService:
             .where(EventRSVP.user_id == str(user_id))
         )
         rsvp = rsvp_result.scalar_one_or_none()
+        earlier = rsvp.status if rsvp else None
 
         if not rsvp:
             # Auto-create RSVP when checking in
@@ -6129,7 +6231,7 @@ class EventService:
             return None, "Already checked in"
 
         rsvp.checked_in = True
-        self._mark_present(rsvp)
+        await mark_present(self.db, event, rsvp, earlier)
         # An officer checking a member in is vouching for their attendance, so
         # credit runs from the event's start even when the officer works
         # through the list after the event began (owner decision, 2026-11-16).
@@ -7402,18 +7504,6 @@ class EventService:
         flag: bool = event.event_type == EventType.TRAINING
         return flag
 
-    @staticmethod
-    def _mark_present(rsvp: EventRSVP) -> None:
-        """A member who is checked in is Going, whatever they answered before.
-
-        Finalize credits every checked-in row. The event's checked-in count
-        reads Going rows only, and the attendance rate divides every check-in
-        by the Going answers, so a Maybe or a waitlisted member who came was
-        left out of the first and pushed the second past 100%. An approved
-        attendance request and the signup-sheet mirror set the same answer.
-        """
-        rsvp.status = RSVPStatus.GOING
-
     @classmethod
     def effective_end(cls, event: Event) -> Optional[datetime]:
         """When the event's attendance stops counting: the recorded actual end,
@@ -7936,6 +8026,7 @@ class EventService:
             .where(EventRSVP.user_id == str(user_id))
         )
         rsvp = rsvp_result.scalar_one_or_none()
+        earlier = rsvp.status if rsvp else None
 
         if not rsvp:
             if is_checkout:
@@ -7984,7 +8075,7 @@ class EventService:
             return rsvp, "ALREADY_CHECKED_IN", None
 
         rsvp.checked_in = True
-        self._mark_present(rsvp)
+        await mark_present(self.db, event, rsvp, earlier)
         rsvp.checked_in_at = now
         # Record how far ahead of the scheduled start this landed, so the
         # event's manager is shown who tapped in early instead of having to

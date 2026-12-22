@@ -1786,6 +1786,7 @@ async def _scheduling_pending_requests(ctx: MetricContext) -> tuple[str, str]:
         ShiftSwapRequest,
         ShiftSwapRequest.organization_id == ctx.organization_id,
         ShiftSwapRequest.status == SwapRequestStatus.PENDING,
+        ~ShiftSwapRequest.awaiting_target,
         date_column=ShiftSwapRequest.created_at,
     )
     time_off, oldest_time_off = await _count_and_oldest(
@@ -1848,6 +1849,7 @@ async def _scheduling_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
         ShiftSwapRequest,
         ShiftSwapRequest.organization_id == ctx.organization_id,
         ShiftSwapRequest.status == SwapRequestStatus.PENDING,
+        ~ShiftSwapRequest.awaiting_target,
         date_column=ShiftSwapRequest.created_at,
     )
     if swap_count:

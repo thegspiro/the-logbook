@@ -3597,6 +3597,7 @@ async def list_swap_requests(
     only sees their own; the flag matters for an officer, whose org-wide page
     can push their own pending offer past the page limit — the board asks the
     question "what is waiting on me", not "what is outstanding anywhere".
+    An exchange joins the org-wide page once its named colleague accepts it.
     """
     service = SchedulingService(db)
     swap_status = None
@@ -3613,6 +3614,7 @@ async def list_swap_requests(
             status=swap_status,
             skip=pagination.skip,
             limit=pagination.limit,
+            viewer_id=current_user.id,
         )
     else:
         requests, total = await service.get_swap_requests_for_user(
@@ -3806,7 +3808,7 @@ async def respond_to_swap_offer(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Accept or decline a seat a colleague offered you.
+    """Accept or decline a seat, or an exchange, a colleague offered you.
 
     Member self-service, and deliberately not the manager review above: that
     one refuses participants by design. Accepting a one-way offer grants no
@@ -3814,6 +3816,8 @@ async def respond_to_swap_offer(
     signing up, in one step, both already unprivileged. Without it a targeted
     offer cannot complete at all: manager review reads a set target as "there
     must be a shift coming back" and rejects an offer that has none.
+
+    Accepting an exchange moves nobody: it sends the request to an officer.
     """
     service = SchedulingService(db)
     try:

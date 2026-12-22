@@ -23,12 +23,15 @@ from sqlalchemy import (
     Time,
     TypeDecorator,
     UniqueConstraint,
+    and_,
     event,
 )
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select, text, update
 from sqlalchemy.dialects import mysql
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
+from sqlalchemy.sql import ColumnElement
 from sqlalchemy.sql import false as sa_false
 from sqlalchemy.sql import func
 from sqlalchemy.sql import true as sa_true
@@ -5215,6 +5218,11 @@ class ShiftSwapRequest(Base):
     target_user_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # When the named colleague agreed to a two-way exchange. Until then the
+    # request is between the two members and has not reached an officer.
+    target_accepted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     status: Mapped[SwapRequestStatus] = mapped_column(
         Enum(SwapRequestStatus, values_callable=lambda x: [e.value for e in x]),
@@ -5244,6 +5252,27 @@ class ShiftSwapRequest(Base):
         Index("idx_swap_req_user", "requesting_user_id"),
         Index("idx_swap_req_status", "status"),
     )
+
+    @hybrid_property
+    def awaiting_target(self) -> bool:
+        """A two-way exchange its named colleague has not agreed to yet (owner
+        decision 2026-12-16, SCH2-87). Officers neither see nor decide it."""
+        return bool(
+            self.status == SwapRequestStatus.PENDING
+            and self.target_user_id
+            and self.requesting_shift_id
+            and self.target_accepted_at is None
+        )
+
+    @awaiting_target.inplace.expression
+    @classmethod
+    def _awaiting_target_expression(cls) -> ColumnElement[bool]:
+        return and_(
+            cls.status == SwapRequestStatus.PENDING,
+            cls.target_user_id.isnot(None),
+            cls.requesting_shift_id.isnot(None),
+            cls.target_accepted_at.is_(None),
+        )
 
     def __repr__(self):
         return (

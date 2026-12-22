@@ -625,6 +625,21 @@ class EventRSVP(Base):
     is_volunteer: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
+    # A check-in makes the member Going (EV2-83, owner decision 2026-12-16).
+    # The RSVPStatus value it replaced, so a postponement can put it back;
+    # NULL when they were Going already or had not answered.
+    # ``guests_before_check_in`` is the party that answer carried.
+    answer_before_check_in: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True
+    )
+    guests_before_check_in: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
+    # Checked in when the event had no room for them: Going and credited, but
+    # taking no seat against ``max_attendees``. See ``rsvp_seats``.
+    present_without_seat: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
     notes: Mapped[Optional[str]] = mapped_column(
         Text, nullable=True
     )  # Special requests, dietary restrictions, etc.

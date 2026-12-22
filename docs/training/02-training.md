@@ -5555,6 +5555,13 @@ evaluation stops crediting the program; restoring the shift gives the credit
 back. If the member deletes the entry, the evaluation stays on record but no
 longer credits anything.
 
+**Changes after submitting** _(2026-12-22)_. A submitted evaluation can still be
+corrected by the shift's officer or a training officer. Each change is listed
+under **Changes since it was submitted**, with who made it, when, and each
+answer before and after. The member it is about sees the same list. Saving
+without changing an answer adds nothing. Changes made before this update were
+not recorded.
+
 ## Manual Shift Report Entry
 
 **Who can do this:** training officers.

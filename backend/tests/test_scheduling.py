@@ -2800,6 +2800,11 @@ class TestSwapRequests:
                 "target_user_id": user2_id,
             },
         )
+        # The named colleague agrees before an officer can decide (SCH2-87).
+        _, err = await svc.respond_to_swap_offer(
+            uuid.UUID(swap.id), org_id, user2_id, accept=True
+        )
+        assert err is None
 
         reviewed, err = await svc.review_swap_request(
             uuid.UUID(swap.id),

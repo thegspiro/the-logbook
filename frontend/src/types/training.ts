@@ -3701,6 +3701,13 @@ export interface ShiftEvaluationRoster {
   requirements: ShiftEvaluationRequirement[];
 }
 
+/** One change made to an evaluation after it was submitted. */
+export interface ShiftEvaluationChange {
+  changed_at: string;
+  changed_by_name: string | null;
+  differences: { label: string; before: string; after: string }[];
+}
+
 export interface ShiftEvaluationDetail {
   id: string;
   member_id: string;
@@ -3735,6 +3742,8 @@ export interface ShiftEvaluationDetail {
   low_rating_count: number;
   submitted_at: string | null;
   updated_at: string | null;
+  /** Every change since it was submitted, newest first. */
+  changes?: ShiftEvaluationChange[];
 }
 
 export interface ShiftEvaluationFormResponse {

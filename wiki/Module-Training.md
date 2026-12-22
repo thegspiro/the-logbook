@@ -1334,6 +1334,11 @@ and `calls` stays fed by shift reports only, so nothing is counted twice. The
 shared table is `EVALUATION_REQUIREMENT_TARGETS` in
 `app/services/shift_evaluation_rules.py`.
 
+- **Every change to a submitted evaluation is kept** (2026-12-22, SCH2-42,
+  migration `f3a8d15c7e42`). `ShiftEvaluationService._save` locks the row and
+  writes the replaced answers to `shift_evaluation_versions` (encrypted) with
+  the person and time; `evaluation_changes` turns them into the before-and-after
+  list on the detail response.
 - **Frozen at shift end** (#4312, migration `611204dcf8d1`). After a department
   shift ends, `ShiftEvaluationService._requirements` stores each crew member's
   requirements in `shifts.evaluation_requirements` (nullable JSON, NULL = not

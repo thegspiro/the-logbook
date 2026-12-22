@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.models.event import RSVPStatus
 from app.schemas.event import RSVPOverride
 from app.services.event_service import EventService
 
@@ -15,6 +16,7 @@ async def test_individual_override_calculates_duration_without_changing_event_ti
     actual_end = datetime(2030, 4, 15, 20, 0, tzinfo=timezone.utc)
     event = SimpleNamespace(actual_start_time=actual_start, actual_end_time=actual_end)
     rsvp = SimpleNamespace(
+        status=RSVPStatus.GOING,
         override_check_in_at=None,
         override_check_out_at=None,
         override_duration_minutes=None,
@@ -94,6 +96,7 @@ async def _override(
 
 def _overridden_rsvp(duration: int | None, **times) -> SimpleNamespace:
     return SimpleNamespace(
+        status=RSVPStatus.GOING,
         override_check_in_at=times.get("check_in", _IN),
         override_check_out_at=times.get("check_out", _OUT),
         override_duration_minutes=duration,
@@ -163,6 +166,7 @@ class TestClearingAnOverrideTime:
 
 def _tapped_rsvp(tap_in: datetime, tap_out: datetime | None) -> SimpleNamespace:
     return SimpleNamespace(
+        status=RSVPStatus.GOING,
         override_check_in_at=None,
         override_check_out_at=None,
         override_duration_minutes=None,
@@ -248,6 +252,7 @@ class TestApprovedMinutesSurviveACorrection:
 
     def _approved(self, minutes: int) -> SimpleNamespace:
         return SimpleNamespace(
+            status=RSVPStatus.GOING,
             override_check_in_at=_at(18, 10),
             override_check_out_at=_at(19, 15),
             override_duration_minutes=minutes,

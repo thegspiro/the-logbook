@@ -635,6 +635,8 @@ export interface RSVP {
   checked_in: boolean;
   checked_in_at?: string | undefined;
   checked_out_at?: string | undefined;
+  /** Checked in once the event was full: present, but not in a seat. */
+  present_without_seat?: boolean;
   attendance_duration_minutes?: number | undefined;
   /**
    * Minutes this member's self check-in preceded the scheduled start, or

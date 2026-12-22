@@ -758,6 +758,12 @@ an arrival time an officer enters). Before, the old answer stayed, so you were
 credited hours but left out of the event's checked-in count, and the
 attendance rate could read over 100%.
 
+**Checking in when the event is full** _(2026-12-22)_. You are checked in and
+credited as usual, but without a seat, and any guests on your answer are
+dropped. If you fit but your guests do not, you keep the seat and only the
+guests are dropped. The attendance list marks a member without a seat **No
+seat**, and the waitlist keeps its place for any seat that opens.
+
 On a **Training** event linked to a training session that writes records, the
 confirmation adds a **Training Record** notice: _"Your attendance will be
 added to your training record when the event's attendance is finalized."_ On
@@ -2978,6 +2984,10 @@ What happens:
   guest check-ins are cleared, and the admin hours and training credit they
   produced are removed, so attendance starts afresh at the new time. If anyone
   is checked in, the dialog says how many will need to check in again.
+- _(2026-12-22)_ A member whose answer became **Going** only because they
+  checked in gets their earlier answer back, such as **Maybe** or **Not Going**.
+  Any seat that frees goes to the waitlist. A member who had never answered
+  stays **Going**, or joins the waitlist if they had no seat.
 - Reminders go out again for the new time.
 - _(2026-12-15)_ An **RSVP deadline** moves with the event and keeps the same
   lead before the start: a deadline the evening before stays the evening
@@ -5933,7 +5943,7 @@ Scheduled Date: October 7, 9:00 AM
 
 | Scenario                                | What happens                                                                          |
 | --------------------------------------- | ------------------------------------------------------------------------------------- |
-| Check-in without an RSVP                | You are recorded as **Going** and checked in. So is a member who answered **Maybe** or **Not Going**, or was waitlisted (2026-12-15) |
+| Check-in without an RSVP                | You are recorded as **Going** and checked in. So is a member who answered **Maybe** or **Not Going**, or was waitlisted (2026-12-15). When the event is full you are checked in without a seat (2026-12-22) |
 | Scanning again while checked in         | The page offers **Check Out of This Event**                                           |
 | Check-out without a check-in            | "Cannot check out without checking in first."                                         |
 | Checking out twice                      | "You have already checked out of this event."                                         |

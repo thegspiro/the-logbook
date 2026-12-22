@@ -14537,7 +14537,7 @@ who checks themselves in at a full event is recorded as Going today, with no
 capacity check. Refuse it, record the member as present without a seat, or
 keep it as it is.
 
-✅ **Owner decision 2026-12-16: check-in keeps meaning Going (#5302); a waitlisted member who checks in at a full event is present without a seat, and their guests are dropped; a postponement restores the earlier answer; a self check-in with no RSVP at a full event is present without a seat.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: check-in keeps meaning Going (#5302); a waitlisted member who checks in at a full event is present without a seat, and their guests are dropped; a postponement restores the earlier answer; a self check-in with no RSVP at a full event is present without a seat.** _(Built 2026-12-22.)_ One rule, `mark_present`, covers every way of checking in, so a Maybe or Not going member, an officer's check-in and an approved attendance request follow it too. A member who fits when their guests do not is seated and the guests are dropped. After a postponement a member who had never answered stays Going, or joins the waitlist if they had no seat, and any freed seat goes to the waitlist.
 
 ### EV2-84 (MED) — A recorded actual start time does not change anyone's credit
 
@@ -15689,7 +15689,7 @@ can be replaced and attributed to the officer with no trace.
 **The decision:** whether a submitted evaluation is final, editable with a
 history, or editable only by its author.
 
-✅ **Owner decision 2026-12-15: a submitted evaluation stays editable, and every change is kept with its author and shown.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a submitted evaluation stays editable, and every change is kept with its author and shown.** _(Built 2026-12-22.)_ `ShiftEvaluationVersion` holds the answers each change replaced, who changed them and when. Everyone who may open the evaluation, the evaluated member included, sees the list. A save that alters nothing adds no entry, a draft keeps none, and changes made before 2026-12-22 were not recorded.
 
 ### SCH2-43 (LOW) — A report's hours and calls follow different rules
 
@@ -15948,7 +15948,7 @@ officer or the requester outside the system.
 - leave it with the officer, and change the notice to say an officer will
   decide and whom to speak to.
 
-✅ **Owner decision 2026-12-16: the named colleague accepts first, and only then does the request reach an officer; declining closes it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the named colleague accepts first, and only then does the request reach an officer; declining closes it.** _(Built 2026-12-22.)_ Until the colleague accepts, officers do not see the request in their queue or counts and cannot approve or deny it. The colleague may still decline after accepting, until an officer decides. Accepting is refused once either seat has changed hands.
 
 ### SCH2-90 (LOW) — A shift cancelled after members checked in leaves their hours pending for good
 

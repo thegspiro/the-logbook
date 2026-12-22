@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**470 tables · 7117 columns · 1556 foreign keys**
+**471 tables · 7129 columns · 1559 foreign keys**
 
 ---
 
@@ -276,7 +276,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_attendance_petitions`](#event_attendance_petitions) | `EventAttendancePetition` | 14 | A member's request to be recorded as present at an event that is over. |
 | [`event_audience_entries`](#event_audience_entries) | `EventAudienceEntry` | 8 | One position, added member or removed member on a restricted event. |
 | [`event_external_attendees`](#event_external_attendees) | `EventExternalAttendee` | 18 | External (non-member) attendee at an event. |
-| [`event_rsvps`](#event_rsvps) | `EventRSVP` | 22 | Event RSVP model for tracking attendance |
+| [`event_rsvps`](#event_rsvps) | `EventRSVP` | 25 | Event RSVP model for tracking attendance |
 | [`event_templates`](#event_templates) | `EventTemplate` | 33 | Event Template model for reusable event configurations |
 | [`events`](#events) | `Event` | 72 | Event model for managing department events |
 | [`rsvp_history`](#rsvp_history) | `RSVPHistory` | 9 | RSVP History model for tracking RSVP status changes. |
@@ -815,6 +815,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`shift_evaluation_links`](#shift_evaluation_links) | `ShiftEvaluationLink` | 19 | A no-login link an outside preceptor fills one evaluation out through. |
 | [`shift_evaluation_templates`](#shift_evaluation_templates) | `ShiftEvaluationTemplate` | 21 | One evaluation form a department has defined. |
+| [`shift_evaluation_versions`](#shift_evaluation_versions) | `ShiftEvaluationVersion` | 8 | What a submitted evaluation said before somebody saved over it. |
 | [`shift_evaluations`](#shift_evaluations) | `ShiftEvaluation` | 29 | One member's evaluation for one shift, filled out on a template. |
 
 ### Shift_History_Import
@@ -948,7 +949,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`shift_pattern_occurrences`](#shift_pattern_occurrences) | `ShiftPatternOccurrence` | 7 | One row per occurrence a pattern has generated: the durable key that stops |
 | [`shift_patterns`](#shift_patterns) | `ShiftPattern` | 17 | Recurring shift pattern for automatic schedule generation. |
 | [`shift_pre_work_sessions`](#shift_pre_work_sessions) | `ShiftPreWorkSession` | 15 | Time a member spent preparing for a shift before its check-in opened. |
-| [`shift_swap_requests`](#shift_swap_requests) | `ShiftSwapRequest` | 13 | Request to swap shifts between two members. |
+| [`shift_swap_requests`](#shift_swap_requests) | `ShiftSwapRequest` | 14 | Request to swap shifts between two members. |
 | [`shift_template_equipment_checks`](#shift_template_equipment_checks) | `ShiftTemplateEquipmentCheck` | 7 | One equipment checklist a shift template puts on the shifts it creates. |
 | [`shift_templates`](#shift_templates) | `ShiftTemplate` | 19 | Reusable shift template for quick shift creation. |
 | [`shift_time_off`](#shift_time_off) | `ShiftTimeOff` | 12 | Member request for time off / unavailability. |
@@ -4121,6 +4122,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `status` | ENUM(`going`, `not_going`, `maybe`, `waitlisted`) | no |  | `going` |  |
 | `guest_count` | INTEGER | no |  | `0` |  |
 | `is_volunteer` | BOOL | no |  | `0` |  |
+| `answer_before_check_in` | VARCHAR(20) | yes |  |  |  |
+| `guests_before_check_in` | INTEGER | yes |  |  |  |
+| `present_without_seat` | BOOL | no |  | `0` |  |
 | `notes` | TEXT | yes |  |  |  |
 | `dietary_restrictions` | TEXT | yes |  |  |  |
 | `accessibility_needs` | TEXT | yes |  |  |  |
@@ -11993,6 +11997,31 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_shift_evaluation_template_org_name` (`organization_id`, `name`)
 
+### `shift_evaluation_versions`
+
+**ShiftEvaluationVersion** · `app/models/shift_evaluation.py`
+
+> What a submitted evaluation said before somebody saved over it. A submitted evaluation stays editable, and every change is kept with its author and shown (owner decision 2026-12-15, SCH2-42). One row per change: the answers it replaced, and who replaced them and when. The form itself is not kept, because a submitted evaluation never changes form.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `evaluation_id` | VARCHAR(36) | no | FK |  | → `shift_evaluations.id` ON DELETE CASCADE |
+| `number` | INTEGER | no |  |  |  |
+| `changed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `changed_by_name` | VARCHAR(200) | yes |  |  |  |
+| `changed_at` | DATETIME | no |  |  |  |
+| `replaced` | TEXT | no |  |  |  |
+
+**Indexes**
+
+- `idx_shift_evaluation_version_org` (`organization_id`)
+
+**Constraints**
+
+- UNIQUE `uq_shift_evaluation_version_number` (`evaluation_id`, `number`)
+
 ### `shift_evaluations`
 
 **ShiftEvaluation** · `app/models/shift_evaluation.py`
@@ -14237,6 +14266,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `offering_shift_id` | VARCHAR(36) | no | FK |  | → `shifts.id` ON DELETE CASCADE |
 | `requesting_shift_id` | VARCHAR(36) | yes | FK |  | → `shifts.id` ON DELETE SET NULL |
 | `target_user_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `target_accepted_at` | DATETIME | yes |  |  |  |
 | `status` | ENUM(`pending`, `approved`, `denied`, `cancelled`) | no | IDX | `pending` |  |
 | `reason` | TEXT | yes |  |  |  |
 | `reviewed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -15662,7 +15692,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (545 references)
+### → `users` (546 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16113,6 +16143,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `shift_evaluation_links` | `member_id` | CASCADE | no |
 | `shift_evaluation_templates` | `created_by` | SET NULL | yes |
 | `shift_evaluation_templates` | `updated_by` | SET NULL | yes |
+| `shift_evaluation_versions` | `changed_by` | SET NULL | yes |
 | `shift_evaluations` | `evaluator_id` | SET NULL | yes |
 | `shift_evaluations` | `member_id` | CASCADE | no |
 | `shift_history_import_mappings` | `updated_by` | SET NULL | yes |
@@ -16212,7 +16243,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (378 references)
+### → `organizations` (379 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16525,6 +16556,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `shift_equipment_checks` | `organization_id` | CASCADE | no |
 | `shift_evaluation_links` | `organization_id` | CASCADE | no |
 | `shift_evaluation_templates` | `organization_id` | CASCADE | no |
+| `shift_evaluation_versions` | `organization_id` | CASCADE | no |
 | `shift_evaluations` | `organization_id` | CASCADE | no |
 | `shift_history_import_mappings` | `organization_id` | CASCADE | no |
 | `shift_history_imports` | `organization_id` | CASCADE | no |
@@ -17661,6 +17693,13 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `shift_equipment_check_items` | `check_id` | CASCADE | no |
 | `shift_equipment_check_seals` | `check_id` | CASCADE | no |
 
+### → `shift_evaluations` (2 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `shift_evaluation_links` | `evaluation_id` | SET NULL | yes |
+| `shift_evaluation_versions` | `evaluation_id` | CASCADE | no |
+
 ### → `skill_templates` (2 references)
 
 | From table | Column | On delete | Nullable |
@@ -18052,12 +18091,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `apparatus_operators` | `completion_credit_id` | CASCADE | yes |
-
-### → `shift_evaluations` (1 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `shift_evaluation_links` | `evaluation_id` | SET NULL | yes |
 
 ### → `shift_history_imports` (1 references)
 

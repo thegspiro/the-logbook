@@ -523,6 +523,14 @@ refuses participants). It completes a one-way targeted offer: accepting is
 the offerer withdrawing and the accepter signing up, in one step. Approved
 time off is rechecked at acceptance.
 
+**The named member answers an exchange first** _(2026-12-22, SCH2-87,
+migration `f3a8d15c7e42`)_. The same accept-or-decline route takes a two-way
+exchange: accepting sets `shift_swap_requests.target_accepted_at` and leaves the
+request pending; declining denies it. `ShiftSwapRequest.awaiting_target` is the
+one reading of "not answered yet", in Python and SQL; the officer list, the admin
+hub counts and `POST /swap-requests/{id}/review` all leave those requests out.
+Exchanges pending when the migration ran also wait for their colleague.
+
 **Two-way exchanges.** `GET /shifts/{id}/exchange-candidates` lists only pairs
 where both members are cleared for the seat they would take, and answers
 `409` when the caller holds no seat on the shift. `POST

@@ -428,6 +428,9 @@ def _roster_deadline_from(shift: Any, settings: Dict[str, Any]) -> Optional[date
 MEMBER_SHIFT_WINDOW_DAYS = 366
 
 
+#: The Requests tab, opened on its swaps.
+SWAP_REQUESTS_URL = "/scheduling?tab=requests&requestView=swaps"
+
 #: The subject of the notice a member gets when the waiting list seats them.
 #: Also how ``_waitlist_seat_email_allowed`` finds the earlier ones.
 WAITLIST_SEAT_SUBJECT = "A seat opened up for you"
@@ -1312,6 +1315,7 @@ class SchedulingService:
         result = []
         for sr in swap_requests:
             d = self._orm_to_dict(sr)
+            d["awaiting_target"] = sr.awaiting_target
             d["requesting_user_name"] = (
                 name_map.get(str(sr.requesting_user_id))
                 if sr.requesting_user_id
@@ -8540,20 +8544,34 @@ class SchedulingService:
             # shift officer's review, so asking them to "review and respond"
             # would send them to an Approve that is not offered (W33-4).
             wording = await shift_wording(self.db, offering_shift)
-            message = (
-                (
+            action_url = f"/scheduling?shift={swap_request.offering_shift_id}"
+            if self._is_open_swap(swap_request):
+                message = (
                     f"{req_name} has asked for cover for "
                     f"{wording.dated(shift_date_str)}. "
                     f"Members cleared for the seat can pick it up from "
                     f"their Requests tab; it stays theirs until one does."
                 )
-                if self._is_open_swap(swap_request)
-                else (
+            elif swap_request.target_user_id and swap_request.requesting_shift_id:
+                wanted = await self.get_shift_by_id(
+                    swap_request.requesting_shift_id, organization_id
+                )
+                wanted_date = _notice_date(
+                    wanted.shift_date if wanted else None, "unknown date"
+                )
+                message = (
+                    f"{req_name} asks to exchange {wording.dated(shift_date_str)} "
+                    f"for yours on {wanted_date}. Accept or decline it on "
+                    f"your Requests tab. If you accept, an officer decides; "
+                    f"if you decline, the request is closed."
+                )
+                action_url = SWAP_REQUESTS_URL
+            else:
+                message = (
                     f"{req_name} has requested a {wording.swap} "
                     f"for {wording.dated(shift_date_str)}. "
                     f"Please review and respond."
                 )
-            )
 
             await self._send_notification(
                 recipient_ids=recipient_ids,
@@ -8561,11 +8579,91 @@ class SchedulingService:
                 message=message,
                 category="shift_swap",
                 organization_id=organization_id,
-                action_url=f"/scheduling?shift={swap_request.offering_shift_id}",
+                action_url=action_url,
             )
 
         except Exception as e:
             logger.warning("Swap request notification failed: {}", e)
+
+    async def _notify_exchange_accepted(
+        self, swap_request: ShiftSwapRequest, organization_id: UUID | str
+    ) -> None:
+        """Both members agree to an exchange: ask the officers to decide it,
+        and tell the member who proposed it.
+
+        The officers are the ones a dropped seat is reported to: the shift's
+        own officer and the department's coverage positions."""
+        try:
+            participants = {
+                str(swap_request.requesting_user_id),
+                str(swap_request.target_user_id),
+            }
+            names = await self._get_user_name_map(sorted(participants))
+            requester = names.get(str(swap_request.requesting_user_id)) or "A member"
+            colleague = names.get(str(swap_request.target_user_id)) or "a colleague"
+            offered = await self.get_shift_by_id(
+                swap_request.offering_shift_id, organization_id
+            )
+            wanted = (
+                await self.get_shift_by_id(
+                    swap_request.requesting_shift_id, organization_id
+                )
+                if swap_request.requesting_shift_id
+                else None
+            )
+            wording = await shift_wording(self.db, offered)
+            offered_date = _notice_date(
+                offered.shift_date if offered else None, "unknown date"
+            )
+            wanted_date = _notice_date(
+                wanted.shift_date if wanted else None, "unknown date"
+            )
+
+            org = (
+                await self.db.execute(
+                    select(Organization).where(Organization.id == str(organization_id))
+                )
+            ).scalar_one_or_none()
+            sched_cfg = ((org.settings if org else None) or {}).get("scheduling", {})
+            officers = {
+                str(shift.shift_officer_id)
+                for shift in (offered, wanted)
+                if shift is not None and shift.shift_officer_id
+            }
+            roles = sched_cfg.get(
+                "notify_roles", SchedulingNotificationSettings().notify_roles
+            )
+            if isinstance(roles, list):
+                officers |= await current_holder_ids(self.db, organization_id, roles)
+            officers -= participants
+
+            if officers:
+                await self._send_notification(
+                    recipient_ids=officers,
+                    subject=f"{wording.swap_title} Request",
+                    message=(
+                        f"{requester} and {colleague} have agreed to exchange "
+                        f"{wording.dated(offered_date)} and {wanted_date}. "
+                        f"Approve or deny it on the Requests tab."
+                    ),
+                    category="shift_swap",
+                    organization_id=organization_id,
+                    action_url=SWAP_REQUESTS_URL,
+                )
+            await self._send_notification(
+                recipient_ids={str(swap_request.requesting_user_id)},
+                subject=f"{colleague} accepted your {wording.swap}",
+                message=(
+                    f"{colleague} agreed to exchange {wording.dated(offered_date)} "
+                    f"for {wanted_date}. An officer decides it next; both "
+                    f"rosters stay as they are until then."
+                ),
+                category="shift_swap",
+                organization_id=organization_id,
+                action_url=SWAP_REQUESTS_URL,
+            )
+        except Exception as e:
+            logger.warning("Accepted exchange notification failed: {}", e)
 
     async def _notify_swap_reviewed(
         self,
@@ -9102,8 +9200,15 @@ class SchedulingService:
         user_id: UUID | str | None = None,
         skip: int = 0,
         limit: int = 50,
+        *,
+        viewer_id: UUID | str | None = None,
     ) -> Tuple[List[ShiftSwapRequest], int]:
-        """Get swap requests with optional filtering and pagination"""
+        """Get swap requests with optional filtering and pagination.
+
+        Without ``user_id`` this is the officers' list, which an exchange
+        joins only once its named colleague has accepted it. ``viewer_id``
+        keeps the officer's own exchanges on it either way.
+        """
         query = select(ShiftSwapRequest).where(
             ShiftSwapRequest.organization_id == str(organization_id)
         )
@@ -9116,6 +9221,17 @@ class SchedulingService:
                     ShiftSwapRequest.requesting_user_id == user_id,
                     ShiftSwapRequest.target_user_id == user_id,
                 )
+            )
+        else:
+            reached_officers = ~ShiftSwapRequest.awaiting_target
+            query = query.where(
+                or_(
+                    reached_officers,
+                    ShiftSwapRequest.requesting_user_id == str(viewer_id),
+                    ShiftSwapRequest.target_user_id == str(viewer_id),
+                )
+                if viewer_id
+                else reached_officers
             )
 
         # Count
@@ -9246,8 +9362,8 @@ class SchedulingService:
             waive_eligibility = False
 
             # Enforce separation of duties before mutating either the request
-            # or its assignments. Participant acceptance, if added later, must
-            # remain distinct from this manager approval workflow.
+            # or its assignments. A colleague's own acceptance is
+            # respond_to_swap_offer, and stays distinct from this approval.
             if str(reviewer_id) == str(swap_request.requesting_user_id):
                 return await reject("Requesters cannot review their own swap requests")
             if swap_request.target_user_id and str(reviewer_id) == str(
@@ -9255,6 +9371,11 @@ class SchedulingService:
             ):
                 return await reject(
                     "Target participants cannot officer-review swap requests"
+                )
+            if swap_request.awaiting_target:
+                return await reject(
+                    "The member named in this exchange has not accepted it yet. "
+                    "It can be approved or denied once they do."
                 )
 
             if status == SwapRequestStatus.APPROVED:
@@ -9596,13 +9717,15 @@ class SchedulingService:
         """The member an offer was made to accepts or declines it themselves.
 
         Deliberately distinct from ``review_swap_request``, which is the
-        manager workflow and refuses participants by design. This one is
-        limited to a **one-way targeted offer** — a member handing their own
-        seat to a named colleague, with no shift coming back — and grants no
-        authority anybody lacked: accepting is exactly equivalent to the
+        manager workflow and refuses participants by design. For a **one-way
+        targeted offer** — a member handing their own seat to a named
+        colleague, with no shift coming back — accepting completes it, and
+        grants no authority anybody lacked: it is exactly equivalent to the
         offerer withdrawing and the accepter signing up, both of which are
         already unprivileged self-service. A two-way exchange moves two
-        rosters and stays with the manager review that exists for it.
+        rosters, so accepting one moves nobody: it sends the request on to
+        the manager review, and declining closes it (owner decision
+        2026-12-16, SCH2-87).
 
         A duty officer can also complete an offer of this shape through
         ``review_swap_request``, which hands the seat over the same way; this
@@ -9633,10 +9756,39 @@ class SchedulingService:
                 return await reject("This offer was not made to you")
             if swap_request.status != SwapRequestStatus.PENDING:
                 return await reject("This offer is no longer open")
-            if swap_request.requesting_shift_id:
-                return await reject(
-                    "A two-way swap has to be reviewed by a duty officer."
+            if swap_request.requesting_shift_id and accept:
+                if swap_request.target_accepted_at is not None:
+                    return await reject("You already accepted this exchange")
+                offered = await self.get_shift_by_id(
+                    swap_request.offering_shift_id, organization_id
                 )
+                wanted = await self.get_shift_by_id(
+                    swap_request.requesting_shift_id, organization_id
+                )
+                if (
+                    offered is None
+                    or wanted is None
+                    or ShiftStatus.CANCELLED in (offered.status, wanted.status)
+                    or await self._exchange_request_error(
+                        organization_id,
+                        swap_request.requesting_user_id,
+                        offered,
+                        responder_id,
+                        swap_request.requesting_shift_id,
+                    )
+                ):
+                    return await reject(
+                        "This exchange can no longer go ahead: one of the "
+                        "seats has changed since it was asked for. Decline it "
+                        "to close it."
+                    )
+                swap_request.target_accepted_at = datetime.now(timezone.utc)
+                await self.db.commit()
+                await self.db.refresh(swap_request)
+                await self._notify_exchange_accepted(swap_request, organization_id)
+                await self.db.commit()
+                await self._reload_if_expired(swap_request)
+                return swap_request, None
 
             if not accept:
                 swap_request.status = SwapRequestStatus.DENIED

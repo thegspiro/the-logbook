@@ -1082,6 +1082,9 @@ class RSVPResponse(RSVPBase, UTCResponseBase):
     checked_in: bool = False
     checked_in_at: Optional[datetime] = None
     checked_out_at: Optional[datetime] = None
+    # Checked in after the event filled up: present and credited, and not
+    # counted against max_attendees.
+    present_without_seat: bool = False
 
     dietary_restrictions: Optional[str] = None
     accessibility_needs: Optional[str] = None

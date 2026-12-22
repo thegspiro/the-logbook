@@ -292,14 +292,6 @@ class TestWhoMayAnswer:
         )
         assert error == "This offer is no longer open"
 
-    async def test_a_two_way_swap_still_goes_to_a_duty_officer(self):
-        # It moves two rosters; the manager workflow exists for exactly that.
-        service = _service(_offer(requesting_shift_id="shift-2"), _shift())
-        _result, error = await service.respond_to_swap_offer(
-            "sw1", ORG, TARGET, accept=True
-        )
-        assert "duty officer" in (error or "")
-
     async def test_a_missing_offer_is_reported(self):
         service = _service(None)
         _result, error = await service.respond_to_swap_offer(

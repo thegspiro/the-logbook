@@ -382,6 +382,10 @@ not only those in the seat's position _(2026-10-24)_.
   members qualified for yours. A driver can trade with another driver seat,
   but not with a firefighter who isn't cleared to drive. Giving your shift away
   without taking one back is not an exchange, so this limit doesn't apply.
+- **The other member answers first** _(2026-12-22)_. They select **Accept** or
+  **Decline** on the **Requests** tab. Officers see the exchange only once they
+  accept. Declining closes it, and they can still decline after accepting,
+  until an officer decides.
 - An exchange is refused when you submit it if it names a seat the other
   member doesn't hold, or a training seat. If nothing qualifies, the list says
   _"No upcoming seat you could exchange for. Both members must be qualified
@@ -1695,7 +1699,7 @@ on the board. See
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | **Open Swap**                               | The first cleared member picks it up. An officer cannot approve it, because there is nobody to move the seat to. An officer can **Deny** it, or assign cover from the shift | "→ Open to any member cleared for the seat"                                |
 | **Specific Shift**                          | An officer approves it. You move to the shift you chose                                                                   | The shift you asked for                                                    |
-| **Exchange With a Member**                  | An officer approves it. The two of you trade seats                                                                        | The other member's shift                                                   |
+| **Exchange With a Member**                  | The other member accepts, then an officer approves it. The two of you trade seats                                         | The other member's shift                                                   |
 | **Offer to a named member** (from the board) | That member accepts or declines it themselves, or an officer approves it, which hands them the seat                       | "→ Offered to _name_", then "→ Taken by _name_" once approved              |
 
 When a swap is approved or picked up, The Logbook updates the assignments
@@ -5732,7 +5736,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | Generated shifts do not appear on the calendar                       | Move the calendar to the dates you generated. Also see "Some dates got no shift" under [Edge Cases](#edge-cases)                                                                                |
 | The platoon rotation seems a day off                                 | Platoon A starts on the pattern's **Start Date**, then B the next day, then C. If the wrong platoon is on day 1, the pattern's start date is wrong. Delete the pattern (its shifts stay), and create it again with the right start date |
 | A staffing warning on a fully staffed shift                          | A member whose assignment is still pending does not count toward staffing. Check every member on the crew is assigned or confirmed                                                            |
-| A swap request is stuck on pending                                   | It depends on the kind. An open swap waits for an eligible member to pick it up. A Specific Shift or exchange waits for an officer. An offer to a named member waits for that member or an officer. See [Shift Swap Requests](#shift-swap-requests) |
+| A swap request is stuck on pending                                   | It depends on the kind. An open swap waits for an eligible member to pick it up. A Specific Shift waits for an officer. An exchange waits for the other member to accept, then for an officer. An offer to a named member waits for that member or an officer. See [Shift Swap Requests](#shift-swap-requests) |
 | A swap is still pending after the member left the shift              | It should not be. Removing, declining, reassigning or cancelling the seat cancels its swaps and tells both members. Refresh the page                                                           |
 | Scheduling screens show old information                              | Since 2026-10-24, a change made in the shift panel also refreshes **My Shifts** and **Open Shifts**, and the board's "today" follows your department's calendar day, moving over at midnight on a tablet left open. Since 2026-11-27 the **Today** button and the day the schedule opens on use the department's day too, not the device's clock, and stepping quickly through weeks or months no longer leaves one month's shifts under another month's heading. If something still looks stale, refresh the page |
 | A shift's date reads a day early or late                             | Fixed on 2026-10-24: shift, leave and pattern dates now show as the calendar day they were set for, whatever time zone the device is in                                                       |
@@ -5885,8 +5889,8 @@ FF Nguyen's April 10 shift (A Platoon):
    under **Exchange With**.
 3. He gives a reason and selects **Submit Request**.
 
-Capt. Reilly sees it on the **Requests** tab and selects **Approve**. FF
-Nguyen does not need to accept it; an exchange is decided by an officer. The
+FF Nguyen gets a notice, opens the **Requests** tab and selects **Accept**. Only
+then does Capt. Reilly see the exchange there, and select **Approve**. The
 Logbook updates both shifts:
 
 - April 8: FF Nguyen works, instead of FF Brooks.
@@ -5975,8 +5979,9 @@ have moved, been renamed or work differently.
 - **Open Shifts lists only shifts with a seat you are cleared for.** Officers
   who manage schedules still see every gap.
 - **An Open Swap is picked up by an eligible member**, not approved by an
-  officer. Two-way swaps (**Specific Shift**, **Exchange With a Member**) are
-  decided by an officer only.
+  officer. A **Specific Shift** swap is decided by an officer only. An
+  **Exchange With a Member** needs the other member's **Accept** first, then an
+  officer's approval _(2026-12-22)_.
 - **EVOC blocks an uncertified driver** unless a chief approves an exception or
   the department turns off **Enforce EVOC for drivers**. Assignments that went
   through before may now be refused.
