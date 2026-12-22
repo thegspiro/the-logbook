@@ -15637,7 +15637,7 @@ treat a blank URL as "keep the saved one", as it does for the chat webhooks.
 **The decision:** encrypt the generic webhook URL (a migration and a settings
 change), or keep showing it to the administrators who can already change it.
 
-✅ **Owner decision 2026-12-16: encrypt the generic webhook URL (with a migration of stored rows); a blank URL on save keeps the saved one.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: encrypt the generic webhook URL (with a migration of stored rows); a blank URL on save keeps the saved one.** Built 2026-12-22 (#5577).
 
 ## Integrations — Decisions From App Review B12 Pass 8 (2026-12-05)
 

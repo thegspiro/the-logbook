@@ -360,6 +360,38 @@ describe('IntegrationsPage', () => {
     });
   });
 
+  it('keeps the saved Generic Webhook address when Settings is saved with the box blank', async () => {
+    const user = userEvent.setup();
+    const webhook = {
+      ...(mockIntegrations[0] ?? {}),
+      id: 'wh-1',
+      integration_type: 'generic-webhook',
+      name: 'Generic Webhooks',
+      category: 'Automation',
+      status: 'connected',
+      enabled: true,
+      config: { event_types: ['shift.created'] },
+    };
+    mockGetIntegrations.mockResolvedValue([webhook]);
+    mockUpdateIntegration.mockResolvedValue(webhook);
+
+    renderPage();
+    await screen.findByText('Generic Webhooks');
+    await user.click(within(screen.getByTestId('integration-card-generic-webhook')).getByText('Settings'));
+
+    const address = screen.getByLabelText('Webhook URL');
+    expect(address).toHaveValue('');
+    expect(address).toHaveAccessibleDescription(/Leave it blank to keep the saved address/);
+    await user.click(screen.getByRole('checkbox', { name: /A training record is added/ }));
+    await user.click(screen.getByTestId('settings-submit'));
+
+    expect(mockUpdateIntegration).toHaveBeenCalledWith('wh-1', {
+      url: '',
+      secret: '',
+      event_types: ['shift.created', 'training.recorded'],
+    });
+  });
+
   it('connects NWS Weather Alerts with the channels the department chose', async () => {
     const user = userEvent.setup();
     mockConnectIntegration.mockResolvedValue({ ...mockIntegrations[1], status: 'connected', enabled: true });

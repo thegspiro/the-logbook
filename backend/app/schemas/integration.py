@@ -666,6 +666,9 @@ INTEGRATION_CONFIG_SCHEMAS: Dict[str, type[BaseModel]] = {
 # Fields in config that contain secrets and should be stored encrypted
 SECRET_CONFIG_KEYS = frozenset(
     {
+        # The generic webhook's address; the chat ones are "webhook_url". It
+        # often carries the receiving system's token (INT2-43).
+        "url",
         "webhook_url",
         "secret",
         "refresh_token",

@@ -248,12 +248,13 @@ class TestConnectNeedsADestination:
             )
         assert response.status_code == 200
 
-    async def test_clearing_the_generic_webhook_url_on_a_connected_one_is_refused(
+    async def test_the_generic_webhook_url_is_encrypted_and_never_returned(
         self, db_session: AsyncSession, user: User
     ) -> None:
+        """INT2-43: a blank address on save keeps the saved one."""
         row = await _row(db_session, user, "generic-webhook")
         async with _client(db_session, user) as client:
-            await client.post(
+            connected = await client.post(
                 f"/integrations/{row.id}/connect",
                 json={"config": {"url": "https://example.org/hook"}},
             )
@@ -264,10 +265,56 @@ class TestConnectNeedsADestination:
                 f"/integrations/{row.id}",
                 json={"config": {"event_types": ["shift.created"]}},
             )
-        assert blank.status_code == 422
-        assert other.status_code == 200
+            listed = await client.get("/integrations")
+        for response in (connected, blank, other, listed):
+            assert response.status_code == 200
+            assert "example.org/hook" not in response.text
         await db_session.refresh(row)
-        assert (row.config or {}).get("url") == "https://example.org/hook"
+        assert "url" not in (row.config or {})
+        assert (row.config or {})["event_types"] == ["shift.created"]
+        assert row.get_secret("url") == "https://example.org/hook"
+
+    async def test_an_address_the_migration_could_not_move_is_masked(
+        self, db_session: AsyncSession, user: User
+    ) -> None:
+        row = await _row(db_session, user, "generic-webhook")
+        row.config = {"url": "https://example.org/hook"}
+        await db_session.commit()
+        async with _client(db_session, user) as client:
+            listed = await client.get("/integrations")
+        assert listed.status_code == 200
+        assert "example.org/hook" not in listed.text
+
+    async def test_an_address_the_migration_could_not_move_can_be_kept_or_replaced(
+        self, db_session: AsyncSession, user: User
+    ) -> None:
+        row = await _row(db_session, user, "generic-webhook")
+        row.config = {"url": "https://example.org/hook"}
+        row.encrypted_config = "unreadable"
+        row.status = "connected"
+        row.enabled = True
+        await db_session.commit()
+        async with _client(db_session, user) as client:
+            events = await client.patch(
+                f"/integrations/{row.id}",
+                json={"config": {"url": "", "event_types": ["shift.created"]}},
+            )
+            assert events.status_code == 200, events.text
+            await db_session.refresh(row)
+            assert row.config == {
+                "url": "https://example.org/hook",
+                "event_types": ["shift.created"],
+            }
+            assert row.encrypted_config == "unreadable"
+
+            replaced = await client.patch(
+                f"/integrations/{row.id}",
+                json={"config": {"url": "https://example.org/new"}},
+            )
+        assert replaced.status_code == 200, replaced.text
+        await db_session.refresh(row)
+        assert row.config == {"event_types": ["shift.created"]}
+        assert row.get_secret("url") == "https://example.org/new"
 
 
 class TestLifecycleAuditRowsCarryTheCaller:

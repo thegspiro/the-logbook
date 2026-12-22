@@ -1476,14 +1476,10 @@ A generic webhook sends signed messages to a web address that you choose.
 | **Secret**            | Optional. Lets the receiving system check a message is genuine |
 | **Send these events** | Which events to send. Leave all unticked to send every one     |
 
-> **Check it yourself (INT2-43): the Webhook URL is shown
-> back in full.** Unlike a Slack, Discord or Teams address, which is stored
-> encrypted and never shown again, a generic webhook's **Webhook URL** is shown
-> to everyone who can manage integrations. If your receiving system puts a
-> token in the address, treat everyone with that permission as holding it.
-> The owner decided on 2026-12-16 that it will be stored encrypted, and
-> that leaving the box blank on save will keep the saved address; that is not
-> built yet.
+> **The Webhook URL is never shown back** _(2026-12-22)_. It is stored
+> encrypted, like a Slack, Discord or Teams address, because it often carries
+> the receiving system's token. In **Settings** the box is empty: leave it
+> blank to keep the saved address, or type a new one to replace it.
 
 The Logbook sends a message when one of these happens. They are the same
 events Slack, Discord and Teams are told about:
@@ -1495,7 +1491,8 @@ events Slack, Discord and Teams are told about:
 | A training record is added | `training.recorded` | A completed training record is added _(2026-11-26; scheduled ones no longer send)_ |
 
 **Test** sends one `test.ping` message, so you can check your system receives
-it before anything real happens. A webhook connected before 2026-10-29 has no
+it before anything real happens. To change the events later, choose
+**Settings** on the card _(2026-12-22)_; you no longer have to disconnect. A webhook connected before 2026-10-29 has no
 events ticked, so it is sent all of them.
 
 ### When delivery fails
