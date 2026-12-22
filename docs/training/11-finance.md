@@ -2669,7 +2669,7 @@ enough.
 **One payment that differs.** On a purchase request or check request, or on a
 line of an expense report, a finance manager can change the
 classification for that payment alone — the gloves bought as raffle prizes
-from the gear line, say. Choosing _Category's class_ puts it back. Finance
+from the gear line, say. Choosing _Use the category's class_ puts it back. Finance
 viewers see the class; members filing requests do not.
 
 **The report.** **Functional expenses** lists a period's payments under each
