@@ -362,8 +362,12 @@ export const medicalSuppliesService = {
     return response.data;
   },
 
-  async getItemLots(itemId: string): Promise<InventoryLot[]> {
-    const response = await api.get<InventoryLot[]>(`/medical-supplies/items/${itemId}/lots`);
+  /** `fresh` reads past the client cache: after a conflict, the cached count is the one just refused. */
+  async getItemLots(itemId: string, options?: { fresh?: boolean }): Promise<InventoryLot[]> {
+    const url = `/medical-supplies/items/${itemId}/lots`;
+    const response = options?.fresh
+      ? await api.get<InventoryLot[]>(url, { _skipCache: true })
+      : await api.get<InventoryLot[]>(url);
     return response.data;
   },
 

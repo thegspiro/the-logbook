@@ -252,8 +252,61 @@ class TestAStandaloneCheck:
         with pytest.raises(ValueError, match="Answer every required item.*SCBA"):
             await _standalone(db_session, rig, _line(rig["light"], "pass"))
 
+    async def test_an_expired_required_item_left_out_is_refused(self, db_session, rig):
+        """Only submitted lines are scored, so it would be recorded nowhere."""
+        scba = await db_session.get(CheckTemplateItem, rig["scba"])
+        scba.has_expiration = True
+        scba.expiration_date = date(2020, 1, 1)
+        await db_session.commit()
+
+        with pytest.raises(ValueError, match="Answer every required item.*SCBA"):
+            await _standalone(db_session, rig, _line(rig["light"], "pass"))
+
 
 class TestARequiredItem:
+    @pytest.mark.parametrize(
+        ("par", "found", "verdict"),
+        [(4, 0, "fail"), (None, 0, "fail"), (4, 1, "pass"), (0, 0, "pass")],
+    )
+    async def test_a_count_of_none_is_a_failure(
+        self, db_session, rig, par, found, verdict
+    ):
+        """No minimum is set, and zero is how a crew says it is missing."""
+        scba = await db_session.get(CheckTemplateItem, rig["scba"])
+        scba.check_type = "count"
+        scba.expected_quantity = par
+        await db_session.commit()
+        lines = (
+            {**_line(rig["scba"], "not_checked"), "quantity_found": found},
+            _line(rig["light"], "not_checked"),
+        )
+        if verdict == "pass":
+            lines[0]["status"] = "pass"
+
+        check = await _submit(db_session, rig, *lines)
+        assert check.overall_status == "incomplete"
+
+        check = await _submit(
+            db_session,
+            rig,
+            {**_line(rig["scba"], "not_checked"), "quantity_found": found},
+            _line(rig["light"], "pass"),
+        )
+        assert check.overall_status == verdict
+
+    async def test_a_count_of_none_cannot_be_filed_as_a_pass(self, db_session, rig):
+        scba = await db_session.get(CheckTemplateItem, rig["scba"])
+        scba.check_type = "count"
+        await db_session.commit()
+
+        with pytest.raises(ValueError, match="contradicts"):
+            await _submit(
+                db_session,
+                rig,
+                {**_line(rig["scba"], "pass"), "quantity_found": 0},
+                _line(rig["light"], "pass"),
+            )
+
     @pytest.mark.parametrize("status", ["not_checked", "not_applicable"])
     async def test_it_must_be_answered(self, db_session, rig, status):
         with pytest.raises(ValueError, match="Answer every required item.*SCBA"):

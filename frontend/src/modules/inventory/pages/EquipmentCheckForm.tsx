@@ -1393,7 +1393,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       for (const item of items) {
         const existing = next[item.id];
         const par = targetQuantity(item);
-        const floor = passFloor(item.requiredQuantity, item.criticalMinimumQuantity);
+        const floor = passFloor(item);
         const shown = existing?.quantityFound;
         const patch: Partial<ItemResult> = { status: 'pass' };
         if (item.checkType === 'count' && (par != null || floor != null)) {
@@ -2337,7 +2337,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       case 'count': {
         // Par sets the restock; Min to Pass (or Critical Min) sets the verdict.
         const par = targetQuantity(item);
-        const floor = passFloor(item.requiredQuantity, item.criticalMinimumQuantity);
+        const floor = passFloor(item);
         const criticalMin = item.criticalMinimumQuantity;
         const currentQty = result?.quantityFound ?? 0;
         const isAtPar = par == null || currentQty >= par;

@@ -85,7 +85,7 @@ function toItemSpec(item: CheckTemplateItem, source: SweepSource): CheckItemSpec
   const last = source.lastResults?.[item.id];
   const isCount = normalizeCheckType(item.checkType) === CheckType.COUNT;
   const parValue = par(item);
-  const floorValue = passFloor(item.requiredQuantity, item.criticalMinimumQuantity);
+  const floorValue = passFloor(item);
   const carriedValue = isCount ? carried(item, source.lastResults) : undefined;
   // The soonest date *aboard*, not the position's column: a position holding
   // three boxes holds three dates and the truck is exposed by its oldest.

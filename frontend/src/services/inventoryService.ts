@@ -702,12 +702,15 @@ export const inventoryService = {
     chargeStatus: string,
     chargeAmount?: number,
     /** Required to change a charge already applied; kept in the audit log. */
-    reason?: string
+    reason?: string,
+    /** The applied charge as shown; the server refuses (409) if it has changed. */
+    expectedAmount?: number
   ): Promise<ItemIssuance> {
     const response = await api.put<ItemIssuance>(`/inventory/issuances/${issuanceId}/charge`, {
       charge_status: chargeStatus,
       charge_amount: chargeAmount,
       reason,
+      expected_amount: expectedAmount,
     });
     return response.data;
   },
@@ -1305,6 +1308,9 @@ export const inventoryService = {
   async getCharges(chargeStatus?: string): Promise<ChargeManagementResponse> {
     const response = await api.get<ChargeManagementResponse>('/inventory/charges', {
       params: chargeStatus ? { charge_status: chargeStatus } : undefined,
+      // What a member owes is changed by other officers, and a charge that
+      // changed underneath is re-read right after the refusal says so.
+      _skipCache: true,
     });
     // "No charges" is a statement about what members owe, so an unreadable
     // body must surface as a failed load rather than an empty ledger.
@@ -1576,8 +1582,12 @@ export const inventoryService = {
   },
 
   // Stock lots (ready replacement stock: lot # + expiration + quantity)
-  async getItemLots(itemId: string): Promise<InventoryLot[]> {
-    const response = await api.get<InventoryLot[]>(`/inventory/items/${itemId}/lots`);
+  /** `fresh` reads past the client cache: after a conflict, the cached count is the one just refused. */
+  async getItemLots(itemId: string, options?: { fresh?: boolean }): Promise<InventoryLot[]> {
+    const url = `/inventory/items/${itemId}/lots`;
+    const response = options?.fresh
+      ? await api.get<InventoryLot[]>(url, { _skipCache: true })
+      : await api.get<InventoryLot[]>(url);
     return asArray(response.data);
   },
 

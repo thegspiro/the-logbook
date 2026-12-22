@@ -3443,6 +3443,10 @@ and they answer two different questions:
 | **Min to Pass**  | A count below it fails the item, shown as **Below minimum (_N_) — fails**                    |
 | **Critical Min** | A count below it fails the item even when Min to Pass is blank, shows a red **CRITICAL — below minimum** warning, and alerts leadership in the failure email |
 
+_(2026-12-22)_ A **required** count with neither number set fails at zero, because
+a count of zero is how a crew says a required item is missing. A line whose par
+is 0 is the exception.
+
 For example, with par 10 and Min to Pass 6, a count of 8 passes and asks for 2
 more; a count of 5 fails. With only a par of 10 set, a count of 3 still passes
 and asks for 7. A count exactly at a minimum is not below it, and a count that

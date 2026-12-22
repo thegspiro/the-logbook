@@ -957,7 +957,9 @@ The notice appears on **Inventory Administration → Return Requests**, and as a
 5. If the gear is poor, damaged or out of service, choose a **Safety
    follow-up**:
    - **Maintenance**
-   - **Charge review** (pool items only)
+   - **Charge review** (pool items only). It is refused while an applied
+     charge is still on the same issuance. Reverse that charge first, then
+     charge for everything that came back together.
    - **Write-off review** (tracked items only)
    - **Automatic** lets The Logbook pick. For an out-of-service pool return it
      picks Maintenance.
@@ -1001,7 +1003,9 @@ no way to start a charge for a tracked item, or for a loss with nothing returned
 **Apply Charge** needs an amount greater than $0. An applied charge cannot be
 edited. _(2026-12-22)_ If it was a mistake, someone with **Manage gear, uniforms
 and equipment** can select **Reverse charge** and give a reason. The charge goes
-back to pending, and the reason is recorded in the audit log.
+back to pending, and the reason is recorded in the audit log. If another officer
+changed the charge while you had it open, nothing is reversed and the current
+amount is shown.
 
 For a pool item, the cost is based on the item's replacement cost (or its
 purchase price if no replacement cost is set) on the day it was issued. Later

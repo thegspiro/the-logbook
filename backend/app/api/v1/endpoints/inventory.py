@@ -209,6 +209,7 @@ from app.services.equipment_request_notifications import (
 )
 from app.services.inventory_service import (
     InventoryService,
+    IssuanceChargeChangedError,
     LotHoldsUnitsError,
     LotQuantityChangedError,
     LotReceivedAgainstReorderError,
@@ -6723,20 +6724,27 @@ async def update_issuance_charge(
 
     Set charge_status to "charged" to bill the member, or "waived" to forgive.
     A charge needs an amount. Changing one already applied, including back to
-    "pending", needs a reason, which the audit log keeps.
+    "pending", needs a reason, which the audit log keeps, and the amount that
+    was on screen; if the charge has changed since, the answer is 409.
 
     **Authentication required**
     **Requires permission: inventory.manage**
     """
     service = InventoryService(db)
-    success, error = await service.update_issuance_charge(
-        issuance_id=issuance_id,
-        organization_id=current_user.organization_id,
-        charge_status=data.charge_status,
-        charge_amount=data.charge_amount,
-        reason=data.reason,
-        actor=current_user,
-    )
+    try:
+        success, error = await service.update_issuance_charge(
+            issuance_id=issuance_id,
+            organization_id=current_user.organization_id,
+            charge_status=data.charge_status,
+            charge_amount=data.charge_amount,
+            reason=data.reason,
+            expected_amount=data.expected_amount,
+            actor=current_user,
+        )
+    except IssuanceChargeChangedError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
+        )
 
     if not success:
         raise HTTPException(

@@ -561,6 +561,16 @@ class LotQuantityChangedError(ValueError):
         )
 
 
+class IssuanceChargeChangedError(ValueError):
+    """The applied charge is not the one the officer was looking at (a 409)."""
+
+    def __init__(self, current: Decimal) -> None:
+        super().__init__(
+            f"This charge changed to ${current:,.2f} while you had it open. "
+            "Nothing was saved. Check the current charge and try again."
+        )
+
+
 class LotReceivedAgainstReorderError(ValueError):
     """A stock lot is the record of a reorder's receipt and cannot be deleted.
 
@@ -587,12 +597,20 @@ class StorageAreaNotEmptyError(ValueError):
     route catches it first to answer 409.
     """
 
-    def __init__(self, item_count: int, child_count: int) -> None:
+    def __init__(
+        self, item_count: int, child_count: int, missing_count: int = 0
+    ) -> None:
         self.item_count = item_count
         self.child_count = child_count
+        self.missing_count = missing_count
         parts = []
         if item_count:
             parts.append(f"{item_count} item{'' if item_count == 1 else 's'}")
+        if missing_count:
+            parts.append(
+                f"{missing_count} lost or stolen item"
+                f"{'' if missing_count == 1 else 's'}"
+            )
         if child_count:
             parts.append(f"{child_count} nested area{'' if child_count == 1 else 's'}")
         super().__init__(
@@ -8846,6 +8864,7 @@ class InventoryService:
         charge_amount: Optional[Decimal] = None,
         *,
         reason: Optional[str] = None,
+        expected_amount: Optional[Decimal] = None,
         actor: User,
     ) -> Tuple[bool, Optional[str]]:
         """Set what a member is charged for an issuance, and audit it.
@@ -8853,6 +8872,11 @@ class InventoryService:
         An applied charge may be reversed or corrected, with a reason (INV2-63,
         owner decision 2026-12-16). The reason and the figures it replaced are
         kept in the audit log, written in the same transaction as the change.
+
+        ``expected_amount`` is the applied charge the officer was shown. If the
+        charge is another amount by now, nothing is saved and
+        ``IssuanceChargeChangedError`` is raised: the reason was given for the
+        charge on screen, not for the one that replaced it.
         """
         try:
             # Locked so the "was it already applied" check below is made on the
@@ -8892,6 +8916,10 @@ class InventoryService:
             reason = (reason or "").strip() or None
             if was_applied and not reason:
                 return False, "Give a reason for changing a charge already applied"
+            if was_applied and old_amount is not None and expected_amount is None:
+                return False, "Send the amount of the charge being changed"
+            if was_applied and old_amount is not None and expected_amount != old_amount:
+                raise IssuanceChargeChangedError(old_amount)
 
             issuance.charge_status = new_status
             # Only a charge carries an amount: a waived or reversed one that
@@ -9299,6 +9327,7 @@ class InventoryService:
                             ItemIssuance.is_returned.is_(False),
                         )
                         .with_for_update()
+                        .execution_options(populate_existing=True)
                     )
                 ).scalar_one_or_none()
                 if not issuance:
@@ -9433,6 +9462,14 @@ class InventoryService:
         elif chosen == "charge_review":
             if req.return_type != ReturnRequestType.ISSUANCE or issuance is None:
                 raise ValueError("Charge review is only available for pool issuances")
+            # One issuance carries one charge. Reopening an applied one from
+            # here would take it back with no reason and no audit entry
+            # (INV2-63), and leaving it would lose this return's review.
+            if issuance.charge_status == ChargeStatus.CHARGED:
+                raise ValueError(
+                    "A charge is already applied to this issuance. Reverse it "
+                    "under Charges first, then send this return to charge review."
+                )
             issuance.charge_status = ChargeStatus.PENDING
         if follow:
             self.db.add(follow)
@@ -9489,6 +9526,7 @@ class InventoryService:
                             ItemIssuance.user_id == str(req.requester_id),
                         )
                         .with_for_update()
+                        .execution_options(populate_existing=True)
                     )
                 ).scalar_one_or_none()
 
@@ -10703,8 +10741,10 @@ class InventoryService:
         """Deactivate (soft-delete) a storage area, or None if not in the org.
 
         Raises ``StorageAreaNotEmptyError`` while active items are stored in it
-        or active areas are nested under it — the same two counts the storage
-        areas page shows, so the server refuses exactly what the page does.
+        or active areas are nested under it, the two counts the storage areas
+        page shows. A lost or stolen item recorded there blocks it too, and is
+        named separately because the page does not list it: when it is found it
+        comes back with this area on it.
         """
         area = (
             await self.db.execute(
@@ -10726,6 +10766,16 @@ class InventoryService:
             )
             or 0
         )
+        missing_count = (
+            await self.db.scalar(
+                select(func.count(InventoryItem.id))
+                .where(InventoryItem.organization_id == organization_id)
+                .where(InventoryItem.storage_area_id == area.id)
+                .where(InventoryItem.active.is_(False))
+                .where(InventoryItem.is_findable)
+            )
+            or 0
+        )
         child_count = (
             await self.db.scalar(
                 select(func.count(StorageArea.id))
@@ -10735,8 +10785,8 @@ class InventoryService:
             )
             or 0
         )
-        if item_count or child_count:
-            raise StorageAreaNotEmptyError(item_count, child_count)
+        if item_count or child_count or missing_count:
+            raise StorageAreaNotEmptyError(item_count, child_count, missing_count)
 
         area.is_active = False
         await self.db.commit()
