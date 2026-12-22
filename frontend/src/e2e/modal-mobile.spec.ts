@@ -59,4 +59,19 @@ test.describe('shared modal mobile regression', () => {
       await expect(submit).toBeInViewport();
     });
   }
+
+  // Each row centred its radio and text together, so Going, Not Going and
+  // Maybe started at three different places down the dialog.
+  test('the RSVP choices line up down the left edge on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page);
+    await openLongEventDialog(page);
+
+    const choices = page.getByRole('group', { name: 'Your Response' });
+    const radios = choices.getByRole('radio');
+    await expect(radios).toHaveCount(3);
+    const edge = await choices.evaluate((el) => el.getBoundingClientRect().left);
+    const lefts = await radios.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().left));
+    for (const left of lefts) expect(Math.abs(left - edge), `radios at ${lefts.join(', ')}`).toBeLessThanOrEqual(4);
+  });
 });

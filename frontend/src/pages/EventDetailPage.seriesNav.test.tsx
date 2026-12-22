@@ -125,7 +125,7 @@ const mockAuthState = {
 };
 vi.mock('../stores/authStore', () => ({
   useAuthStore: vi.fn((selector?: (state: Record<string, unknown>) => unknown) =>
-    selector ? selector(mockAuthState as unknown as Record<string, unknown>) : mockAuthState
+    selector ? selector(mockAuthState) : mockAuthState
   ),
 }));
 

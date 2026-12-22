@@ -23,13 +23,14 @@ import type {
 } from '../../types/event';
 import { eventRequestService, eventService, locationsService } from '../../services/api';
 import { configuredRoleNeeds, sheetPayload } from '../../utils/outreachRoles';
-import { EventType as EventTypeEnum } from '../../constants/enums';
+import { EventType as EventTypeEnum, isCurrentMember } from '../../constants/enums';
 import type { Location } from '../../services/api';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { useTimezone } from '../../hooks/useTimezone';
 import { useAuthStore } from '../../stores/authStore';
 import { formatForDateTimeInput, localToUTC } from '../../utils/dateFormatting';
 import { useOrganizerOptions } from '../../hooks/useOrganizerOptions';
+import { useAudiencePositions } from '../../hooks/useAudiencePositions';
 import { mapServerFieldErrors } from '../../utils/serverFieldErrors';
 import { asArray } from '../../utils/asArray';
 import { buildingNotInName } from '../../utils/locationLabel';
@@ -84,6 +85,9 @@ export const useEventFormModel = ({
   const tz = useTimezone();
   const currentUserId = useAuthStore((state) => state.user?.id);
   const organizerOptions = useOrganizerOptions(showOrganizerPickers);
+  // Only an event manager changes who a restricted event is for; anyone else
+  // saving the form leaves its restriction and audience as stored.
+  const canChangeAudience = useAuthStore((state) => state.checkPermission('events.manage'));
   const [organizerId, setOrganizerId] = useState('');
   const [alternateId, setAlternateId] = useState('');
 
@@ -313,7 +317,16 @@ export const useEventFormModel = ({
   const staffingLoaded = outreachRoles.length > 0;
   // A new event of a type that can open a sheet. A recurring series opens
   // none: each occurrence's sheet is opened from its own page.
-  const canPlanStaffing = !editingEventId && staffingLoaded && staffableTypes.includes(formData.event_type);
+  // A restricted event takes no signup sheet: the sheet's shift is on the
+  // schedule every member sees, and the server refuses it.
+  const canPlanStaffing =
+    !editingEventId && staffingLoaded && staffableTypes.includes(formData.event_type) && !formData.is_restricted;
+  // Loaded once the event is first restricted, and only for whoever may change it.
+  const audienceShown = canChangeAudience && Boolean(formData.is_restricted);
+  const audiencePositions = useAudiencePositions(audienceShown);
+  const audienceMembers = useOrganizerOptions(audienceShown, isCurrentMember);
+  const isVirtual = formData.attendance_mode === 'virtual';
+  const offersMeetingLink = formData.attendance_mode === 'virtual' || formData.attendance_mode === 'hybrid';
   const seriesSkipsStaffing = Boolean(isRecurring && onSubmitRecurring);
   // The volunteer setup time (owner decision, 2026-12-17): on a new event or
   // an existing one, of a type that can have a signup sheet. Not on a series
@@ -650,6 +663,10 @@ export const useEventFormModel = ({
     if (formData.is_mandatory && mandatoryScope === 'some' && !formData.mandatory_membership_types?.length) {
       invalid.mandatory_membership_types = 'Select at least one member type, or choose All members.';
     }
+    const link = formData.virtual_meeting_url?.trim() || '';
+    if (offersMeetingLink && link && !/^https:\/\/\S+$/i.test(link)) {
+      invalid.virtual_meeting_url = 'Enter the meeting link as a full https:// address.';
+    }
     return invalid;
   };
 
@@ -701,9 +718,13 @@ export const useEventFormModel = ({
     // pitfall #1). Only an event ID means edit mode: templates prefill too.
     const cleared = editingEventId ? null : undefined;
 
-    // Clear location fields based on mode. On an edit, switching between a
-    // listed location and "Other" must clear the one no longer in use.
-    if (locationMode === 'select') {
+    // A virtual meeting books no room (owner decision, 2026-12-19): the
+    // server refuses one with a location, so the hidden fields go with it.
+    if (submitData.attendance_mode === 'virtual') {
+      submitData.location_id = cleared;
+      submitData.location = cleared;
+      submitData.location_details = cleared;
+    } else if (locationMode === 'select') {
       submitData.location = cleared;
     } else {
       submitData.location_id = cleared;
@@ -726,6 +747,28 @@ export const useEventFormModel = ({
     if (!submitData.location_details) submitData.location_details = cleared;
     if (!submitData.rsvp_deadline) submitData.rsvp_deadline = cleared;
     if (!submitData.custom_category) submitData.custom_category = cleared;
+    // The link only where the mode uses one; an in-person meeting keeps none.
+    submitData.virtual_meeting_url =
+      (submitData.attendance_mode !== 'in_person' && submitData.virtual_meeting_url?.trim()) || cleared;
+    if (!canChangeAudience) {
+      // Left out, an edit keeps the stored restriction and audience; the
+      // server refuses a change from anyone without events.manage.
+      delete submitData.is_restricted;
+      delete submitData.audience_position_ids;
+      delete submitData.audience_added_member_ids;
+      delete submitData.audience_removed_member_ids;
+    } else if (!submitData.is_restricted) {
+      // An open event has no audience. An edit sends empty lists so one
+      // stored while it was restricted does not come back with the switch.
+      const none = editingEventId ? [] : undefined;
+      submitData.audience_position_ids = none;
+      submitData.audience_added_member_ids = none;
+      submitData.audience_removed_member_ids = none;
+    } else {
+      submitData.audience_position_ids = submitData.audience_position_ids ?? [];
+      submitData.audience_added_member_ids = submitData.audience_added_member_ids ?? [];
+      submitData.audience_removed_member_ids = submitData.audience_removed_member_ids ?? [];
+    }
     // All members is no member types. An edit sends the empty list, which
     // clears types saved before; a create leaves the key out.
     if (mandatoryForEveryone) submitData.mandatory_membership_types = editingEventId ? [] : undefined;
@@ -852,6 +895,13 @@ export const useEventFormModel = ({
     tz,
     currentUserId,
     organizerOptions,
+    // Restricted audience and how members attend
+    canChangeAudience,
+    audienceShown,
+    audiencePositions,
+    audienceMembers,
+    isVirtual,
+    offersMeetingLink,
     // Volunteer signup sheet (new outreach events)
     outreachRoles,
     canPlanStaffing,
