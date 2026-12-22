@@ -1416,6 +1416,15 @@ export const followUpFormService = {
     );
     return { ...response.data, answers: asArray(response.data.answers) };
   },
+
+  /** A file or signature given on a follow-up form, by the same rules. */
+  async getInterviewAnswerFile(applicantId: string, requestId: string, fieldId: string): Promise<Blob> {
+    const response = await api.get<Blob>(
+      `/prospective-members/prospects/${applicantId}/interview/follow-up-forms/${requestId}/answers/${fieldId}/file`,
+      { responseType: 'blob', timeout: 0 }
+    );
+    return response.data;
+  },
 };
 
 export const assignmentService = {

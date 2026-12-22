@@ -366,6 +366,15 @@ def _stub_a_submission_with_an_integration(service):
     form = SimpleNamespace(
         id="form-1", integration_type="event_request", integrations=[]
     )
+    # Read first for file questions, which this form has none of.
+    service.get_form_by_slug = AsyncMock(
+        return_value=SimpleNamespace(
+            fields=[],
+            organization_id="org-1",
+            require_authentication=False,
+            allow_multiple_submissions=True,
+        )
+    )
     service._create_public_submission = AsyncMock(return_value=(submission, form, None))
     service._lock_submission = AsyncMock(return_value=submission)
     service._process_integrations = AsyncMock()

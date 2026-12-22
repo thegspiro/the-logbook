@@ -549,6 +549,7 @@ class FileStorageService:
         *,
         upload_kind: str,
         user: Any,
+        organization_id: Any = None,
     ) -> tuple[str, str]:
         """Inspect and malware-scan bytes that will not be written to disk
         (re-encoded images, parsed imports). Returns ``(mime, extension)``."""
@@ -559,6 +560,7 @@ class FileStorageService:
             upload_kind=upload_kind,
             detected_mime=detected,
             user=user,
+            organization_id=organization_id,
         )
         return detected, extension
 
@@ -570,6 +572,7 @@ class FileStorageService:
         *,
         upload_kind: str,
         user: Any,
+        organization_id: Any = None,
     ) -> tuple[bytes, Optional[str]]:
         """The bytes to store and the name to store them under: a HEIC photo
         converted to a JPEG named ``.jpg``; a JPEG, PNG, WebP or GIF without
@@ -596,6 +599,7 @@ class FileStorageService:
             upload_kind=upload_kind,
             detected_mime=detected,
             user=user,
+            organization_id=organization_id,
         )
         if detected in HEIC_TYPES:
             # In a child process: libheif is native code a crafted file can
@@ -633,6 +637,7 @@ class FileStorageService:
             rules,
             upload_kind=upload_kind or area.value,
             user=user,
+            organization_id=organization_id,
         )
         name = f"{uuid.uuid4().hex}{extension}"
         path = await write_file(
@@ -654,6 +659,7 @@ class FileStorageService:
         rules: FileRules,
         upload_kind: str,
         user: Any,
+        organization_id: Any = None,
     ) -> PreparedUpload:
         """Read *upload* and make it ready to store: a HEIC converted to a
         JPEG, a JPEG, PNG, WebP or GIF without its metadata, anything else as
@@ -669,6 +675,7 @@ class FileStorageService:
             rules,
             upload_kind=upload_kind,
             user=user,
+            organization_id=organization_id,
         )
         # The rules less HEIC, as the waiver path stores under: a HEIC that
         # somehow skipped conversion is refused rather than kept.
@@ -715,7 +722,11 @@ class FileStorageService:
         calls those two itself, preparing before the lock."""
         if drop_photo_metadata:
             prepared = await self.prepare_upload(
-                upload, rules=rules, upload_kind=upload_kind or area.value, user=user
+                upload,
+                rules=rules,
+                upload_kind=upload_kind or area.value,
+                user=user,
+                organization_id=organization_id,
             )
             return await self.store_prepared(
                 prepared,

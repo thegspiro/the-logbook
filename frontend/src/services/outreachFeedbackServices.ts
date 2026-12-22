@@ -38,7 +38,12 @@ export const outreachFeedbackService = {
   },
   /** Send the requester's answers; one response per request, final once sent. */
   async sendPublicFeedback(token: string, data: Record<string, string>): Promise<FeedbackSent> {
-    const response = await api.post<FeedbackSent>(`/event-requests/status/${token}/feedback`, { data });
+    const response = await api.post<FeedbackSent>(
+      `/event-requests/status/${token}/feedback`,
+      { data },
+      // An answer can be a 10 MB file, scanned before the reply.
+      { timeout: 0 }
+    );
     return response.data;
   },
   /** The feedback left on one request, or null when none was sent (events.manage). */

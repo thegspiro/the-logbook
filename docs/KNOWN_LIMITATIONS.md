@@ -561,6 +561,7 @@ Left open:
   | Apparatus photos and documents                                             | `apparatus.py`, through `module_documents.store_as_document` |
   | Facility photos and documents                                              | `facilities.py` `_store_facility_file`, the same             |
   | Finance receipts (purchase, check and expense requests)                    | `finance.py` `_store_receipt`, the same                      |
+  | Files and signatures sent with a form                                      | `form_files.py` `store`, the same                            |
 
   **New behaviour on these paths: a JPEG or PNG whose structure cannot be
   read is refused** with the waiver path's 400 ("We couldn't read this photo.
@@ -1702,10 +1703,10 @@ the guide must be revisited when it is made.
   described it as working. It cannot be completed, it is Required by default,
   and it is still offered as a Quick Preset. The guides give the two ways
   round it.
-- **Signature and File Upload questions** (FORM2-4). Guide 07 listed both as
-  ordinary field types and its worked example had a driver sign with a
-  finger. On the form's link both are plain text boxes, so any existing form
-  with a Signature question has been collecting typed text.
+- **Signature and File Upload questions** (FORM2-4, built in #PR4N). Guide 07
+  listed both as ordinary field types and its worked example had a driver sign
+  with a finger. On the form's link both were plain text boxes, so any form
+  with a Signature question collected typed text until then.
 - **A message sent "By status" to Leave or Inactive** (MSG2-13). Guide 07
   offered both as examples; they reach nobody.
 
@@ -12276,7 +12277,7 @@ starter template includes a file question.
 answer) or stop offering file and signature questions. Raising the cap would
 put 10 MB answers in a JSON column.
 
-✅ **Owner decision 2026-12-16: store uploads and signatures as documents, with a link in the answer.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: store uploads and signatures as documents, with a link in the answer.** Built in #PR4N: each is filed in the **Form Uploads** folder, and a sensitive question's in a folder only `sensitive_answers.view` opens. A file or signature is not kept with a follow-up form's saved draft, and the outreach feedback screen shows its name only; open it from the form's submissions.
 
 ### FORM2-5 — Answers are shown HTML-escaped
 

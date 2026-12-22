@@ -77,12 +77,13 @@ async def store_as_document(
     db: AsyncSession,
     upload: PreparedUpload,
     *,
-    user: User,
+    user: Optional[User],
     folder: DocumentFolder,
     name: str,
     source_type: str,
     source_id: str,
     description: Optional[str] = None,
+    organization_id: Optional[str] = None,
 ) -> Document:
     """Store *upload*, made by :func:`prepare_document_upload`, and add a
     ``Document`` for it in *folder*.
@@ -91,8 +92,14 @@ async def store_as_document(
     transaction. If that transaction fails before it commits, the caller
     removes the file with :func:`discard_file`; never after, when the
     committed rows link it.
+
+    An upload with nobody signed in (a public form) passes ``user=None`` and
+    its *organization_id*.
     """
-    organization_id = str(user.organization_id)
+    if organization_id is None:
+        if user is None:
+            raise ValueError("A document needs a user or an organization")
+        organization_id = str(user.organization_id)
     # Chosen before the write so the file is filed under its own document
     # (<org>/documents/<document_id>/).
     document_id = generate_uuid()
@@ -115,7 +122,7 @@ async def store_as_document(
         file_type=stored.mime_type,
         source_type=source_type,
         source_id=str(source_id),
-        uploaded_by=str(user.id),
+        uploaded_by=str(user.id) if user is not None else None,
     )
     db.add(document)
     try:

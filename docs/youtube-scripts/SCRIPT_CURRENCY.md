@@ -820,8 +820,8 @@ summary strip.
 - **07 Secretary.** The Treasurer note on dues could add that Total Waived
   counts only the unpaid part and that dues read Overdue on the due date
   (#4750). Admin Hours could add the clock-out cap (#4745). Forms could warn
-  that Signature and File Upload questions are not reliable yet (FORM2-4,
-  open). Messages could add that an edit does not re-send (#4736).
+  that Signature and File Upload questions store a document (FORM2-4, built in
+  #PR4N). Messages could add that an edit does not re-send (#4736).
 
 ## 2026-11-26 pass
 

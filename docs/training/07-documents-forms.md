@@ -135,6 +135,7 @@ to document managers in general. Only a full administrator sees every folder.
 | Finance (and Receipts)                                                                                         | Members who can view, manage or approve finance. A member opens their own receipt from the request itself                                                                                                                                                                                       |
 | Member Separations                                                                                             | Officers who can manage members. Property-return reports are filed here, because each names a departed member, the reason and their home address                                                                                                                                                |
 | Member Files                                                                                                   | Each member sees only their own folder                                                                                                                                                                                                                                                          |
+| Form Uploads _(2026-12-22)_ | Members who can manage forms. Files and signatures sent with a form; those given to a sensitive question need **sensitive_answers.view** |
 | History _(2026-11-14)_                                                                                         | Members who can manage History. Filled through History, which catalogues each document; see below                                                                                                                                                                                               |
 
 **When a member is erased** _(2026-11-23)_, anonymizing or permanently
@@ -441,17 +442,23 @@ are:
 - **Multi-Select** shows as tick boxes on the form's link _(2026-11-27; before,
   it was a text box, and the answer was refused unless the option values were
   typed exactly)_.
-- **File Upload** and **Signature** cannot be relied on yet. On the form's link
-  each shows as a plain text box. In **Preview & Submit** they show a file box
-  and a signature pad, but the answer is stored as text and capped at 5,000
-  characters, so most drawn signatures and any file over about 3.5 KB are
-  refused with _"Value for '…' exceeds maximum length of 5000 characters"_,
-  though the file box says "Max file size: 10 MB". Do not make either one
-  required. The owner decided on 2026-12-16 that uploads and signatures will
-  be stored as documents with a link in the answer; that is not built yet
-  (FORM2-4 in `docs/KNOWN_LIMITATIONS.md`). _(2026-12-05)_ A file over 10 MB is no longer
-  dropped without a word: the field says, for example, "scan.pdf is 12.4 MB.
-  Files can be up to 10.0 MB."
+- **File Upload** and **Signature** store a document _(2026-12-22)_. Both work
+  on the form's link, in **Preview & Submit**, on an applicant's follow-up form
+  and on the outreach feedback form, and either can be required. Before, most
+  files and signatures were refused, and the form's link showed a plain text
+  box.
+  - A file can be a PDF, Word, Excel, text, CSV or image file of up to 10 MB,
+    and everything sent with one form can be up to about 40 MB. A larger file is
+    refused with, for example, "scan.pdf is 12.4 MB. Files can be up to
+    10.0 MB."
+  - The file goes to the **Form Uploads** folder in Documents and the answer
+    links to it. A file or signature given to a
+    [sensitive question](#sensitive-fields-2026-10-26) goes to a folder inside
+    it that only members with **sensitive_answers.view** can open.
+  - On an applicant's follow-up form, files and signatures are not kept with
+    the saved draft. They are sent when the applicant selects **Submit**.
+  - Deleting the submission deletes its files. A form's file cannot be deleted
+    or moved from Documents, because the submission still points to it.
 
 **Date, Time and Date & Time answers are checked** _(2026-12-05)_. An answer
 must be a real date or time in the shape the pickers send, so "next Tuesday",
@@ -876,6 +883,9 @@ who can manage events. See
 5. Answers to [sensitive fields](#sensitive-fields-2026-10-26) appear under a
    lock icon for members who may read them; anyone else sees the _Restricted_
    note instead.
+6. A **File Upload** answer shows the file's name, and a **Signature** answer
+   shows **Signed** _(2026-12-22)_. Select either to download it. The CSV holds
+   the same words, not the file.
 
 ![Form submissions table listing responses with their timestamps](./images/07-07-form-submissions.png)
 
@@ -1837,8 +1847,9 @@ field: each submission records who sent it.
 | 12  | **Radio Buttons**  | Overall Condition    | Yes      | Options: Ready for Service, Minor Issues (note below), Out of Service (notify officer immediately)                                                                      |
 | 13  | **Text Area**      | Deficiencies / Notes | Yes      | Help text: "Describe any issues found during inspection. Include location and severity." Conditional Visibility: Overall Condition **Does not equal** Ready for Service |
 
-She leaves the paper form's signature line out. Each submission already
-records who sent it, and a **Signature** question cannot be relied on yet (see
+She leaves the paper form's signature line out, because each submission
+already records who sent it. A form filled in by people without an account
+could ask for one with a **Signature** question (see
 [Adding Fields](#adding-fields)).
 
 > **Tip.** The condition on field 13 keeps the form short for routine checks.

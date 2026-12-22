@@ -1317,6 +1317,9 @@ class FollowUpAnswer(BaseModel):
     field_id: str
     label: str
     answer: Optional[str] = None
+    # The answer is a file or signature, downloaded through the interview
+    # route's ``/answers/{field_id}/file``.
+    has_file: bool = False
     is_sensitive: bool = False
     withheld: bool = False
 

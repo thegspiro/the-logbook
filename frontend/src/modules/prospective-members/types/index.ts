@@ -470,6 +470,8 @@ export interface FollowUpAnswer {
   field_id: string;
   label: string;
   answer?: string | null | undefined;
+  /** The answer is a file or signature that can be downloaded. */
+  has_file?: boolean | undefined;
   is_sensitive: boolean;
   withheld: boolean;
 }
