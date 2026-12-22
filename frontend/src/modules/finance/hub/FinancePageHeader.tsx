@@ -33,7 +33,7 @@ export const FinancePageHeader: React.FC<FinancePageHeaderProps> = ({ keepDescri
         <div className="text-theme-text-secondary max-w-3xl min-w-0 grow-[999] basis-64 text-sm">{hubNote}</div>
       ) : null}
       {props.actions ? (
-        <div className="page-header-actions flex grow flex-wrap items-center gap-2 sm:shrink-0 sm:grow-0 sm:justify-end">
+        <div className="page-header-actions flex max-w-full grow flex-wrap items-center gap-2 sm:shrink-0 sm:grow-0 sm:justify-end">
           {props.actions}
         </div>
       ) : null}
