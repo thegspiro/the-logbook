@@ -39,6 +39,9 @@ person `settings.manage` and carry on.
 
 ## How a change reaches the public page
 
+<!-- video: 8hq-propose-not-publish-vertical.mp4 -->
+<!-- /video -->
+
 1. Someone with `legal.propose` opens **Governance → Legal Documents** and
    clicks **Propose a revision**. A draft is **not public**.
 2. They record a **change note** — the bylaw, SOP, statute or counsel note

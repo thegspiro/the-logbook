@@ -349,6 +349,9 @@ your information is never sold and never used for advertising.
 
 ### Changing the wording (Officers)
 
+<!-- video: 8hq-propose-not-publish-vertical.mp4 -->
+<!-- /video -->
+
 > **Required Permission:** "View legal documents and propose revisions" to read
 > and propose; "Publish legal document revisions to the public pages" to
 > publish.
