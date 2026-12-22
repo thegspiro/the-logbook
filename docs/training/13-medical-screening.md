@@ -398,8 +398,9 @@ deactivate or delete like any other. It starts:
 A requirement can say what each visit costs the department, so the treasurer
 can forecast the year's screening costs (see
 [Screening Costs](./11-finance.md#screening-costs)). The **Cost** section of
-the requirement form says _"Finance uses these prices to forecast screening
-costs. Nothing is charged from them yet."_
+the requirement form says _"Each visit takes its price from here when it is recorded, and
+Finance uses the prices to forecast screening costs. No one is billed from
+them."_
 
 | Field                               | What it means                                                                                                                                   |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -419,14 +420,14 @@ costs. Nothing is charged from them yet."_
   visit takes place, its price is copied onto that visit's **Visit cost**, so
   a later price change does not rewrite what a past visit cost. See
   [What Each Visit Cost](#what-each-visit-cost).
-- The note still says _"Nothing is charged from them yet."_ It means nothing
-  is billed or paid from The Logbook. Each visit that has taken place now has
-  a recorded cost taken from these prices.
+- _"No one is billed from them"_ means nothing is billed or paid from The
+  Logbook. Each visit that has taken place has a recorded cost taken from
+  these prices.
 
 A priced requirement shows a line on the **Requirements** tab, such as
 _"Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."_
 
-![Cost section of the screening requirement form: the note that Finance uses these prices to forecast screening costs and nothing is charged from them yet, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly](./images/13-51-requirement-cost-section.png)
+![Cost section of the screening requirement form: the note under the heading, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly](./images/13-51-requirement-cost-section.png)
 
 ---
 
@@ -805,12 +806,12 @@ visit the clinic billed.
 Open such a record with the pencil button. Below the record's fields, a
 **Visit cost** box shows:
 
-| Part                    | What it means                                                                                                                                                                                                                                                  |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The first line          | _"Priced at $150.00 when the visit was recorded."_, or _"Nothing priced this visit when it was recorded."_ when the linked requirement had no price, or no requirement was linked. Then: _"Finance sees the member, the date and the cost, never the result."_ |
-| **This visit's cost**   | Optional. A different figure for this one visit, such as a clinic invoice that differs from the price. _"Leave blank to use the price."_                                                                                                                       |
-| **Who paid the clinic** | **The department paid the clinic** (the default) or **The member paid, to be reimbursed**. The department bears the cost either way                                                                                                                            |
-| **Save cost**           | Saves these two fields. It reads _"Cost saved: $175.00."_ when done                                                                                                                                                                                            |
+| Part                    | What it means                                                                                                                                                                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The first line          | _"Priced at $150.00 when the visit was recorded."_, or _"Nothing priced this visit when it was recorded."_ when the linked requirement had no price, or no requirement was linked. Then: _"Finance counts this cost in its screening forecast. It never sees the result."_ |
+| **This visit's cost**   | Optional. A different figure for this one visit, such as a clinic invoice that differs from the price. _"Leave blank to use the price."_                                                                                                                                   |
+| **Who paid the clinic** | **The department paid the clinic** (the default) or **The member paid, to be reimbursed**. The department bears the cost either way                                                                                                                                        |
+| **Save cost**           | Saves these two fields. It reads _"Cost saved: $175.00."_ when done                                                                                                                                                                                                        |
 
 > **Screenshot needed**: `13-52-record-visit-cost` — at 1280px, the Edit
 > Screening Record dialog for a Passed physical, scrolled to the **Visit

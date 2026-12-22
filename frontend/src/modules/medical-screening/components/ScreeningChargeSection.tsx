@@ -109,7 +109,7 @@ export const ScreeningChargeSection: React.FC<ScreeningChargeSectionProps> = ({ 
             ? `Priced at ${formatCurrency(price)} when the visit was recorded.`
             : 'Nothing priced this visit when it was recorded.'
           : 'Not recorded yet. Saving takes the price from the linked requirement.'}{' '}
-        Finance sees the member, the date and the cost, never the result.
+        Finance counts this cost in its screening forecast. It never sees the result.
       </p>
       <FormField
         label="This visit's cost"

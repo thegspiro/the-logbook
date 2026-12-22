@@ -538,10 +538,11 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               how it came out. */}
           <fieldset className="border-theme-surface-border space-y-3 rounded-lg border p-3">
             <legend className="text-theme-text-primary px-1 text-sm font-medium">Cost</legend>
-            {/* Pitfall #19: the finance forecast reads these prices, but nothing
-                charges from them yet, so the form says which. */}
+            {/* Pitfall #19: says what reads these prices. No finance list of
+                charges per member is planned (owner decision 2026-12-22). */}
             <p className="text-theme-text-muted text-xs">
-              Finance uses these prices to forecast screening costs. Nothing is charged from them yet.
+              Each visit takes its price from here when it is recorded, and Finance uses the prices to forecast
+              screening costs. No one is billed from them.
             </p>
             <FormField
               label="Cost per visit"
