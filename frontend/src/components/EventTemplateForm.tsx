@@ -26,7 +26,8 @@ import { StaffingRolesEditor } from './staffing/StaffingRolesEditor';
 import { VolunteerSetupSelect } from './staffing/VolunteerSetupSelect';
 import { useRanks } from '../hooks/useRanks';
 import { FIELD_ERROR_CLASS, FormField } from './ux/FormField';
-import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
+import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
+import { firstRefused, saveExceptRefused } from '../utils/saveExceptRefused';
 import { useTrainingLinkageData } from '../hooks/useTrainingLinkageData';
 import { useAudiencePositions } from '../hooks/useAudiencePositions';
 import {
@@ -51,7 +52,12 @@ import {
 
 interface EventTemplateFormProps {
   initialData?: EventTemplate | undefined;
-  onSubmit: (data: EventTemplateCreate) => void | Promise<void>;
+  /**
+   * A create always sends a whole template. An edit may leave out a field the
+   * form or the server refused, and then passes `keepOpen`: the rest saved,
+   * and the dialog stays open with that field flagged.
+   */
+  onSubmit: (data: Partial<EventTemplateCreate>, options?: { keepOpen?: boolean }) => void | Promise<void>;
   onCancel: () => void;
   isSubmitting?: boolean;
   submitLabel?: string;
@@ -118,6 +124,14 @@ const TEMPLATE_FIELDS: FieldSpecs<TemplateField> = {
   virtual_meeting_url: { id: TEMPLATE_MEETING_LINK_ID, label: 'Meeting Link' },
   audience_position_ids: { id: TEMPLATE_POSITION_FIRST_ID, label: 'Limit to these positions' },
 } as FieldSpecs<TemplateField>;
+
+const TEMPLATE_FIELD_ORDER = Object.keys(TEMPLATE_FIELDS) as TemplateField[];
+
+// The request keys each field writes, so a refused field's keys are left out
+// of an edit. Every training detail travels in the one training_details object,
+// sent whole, so a refusal in any of them keeps the stored details.
+const templatePayloadKeys = (field: TemplateField): readonly string[] =>
+  (TEMPLATE_TRAINING_FIELDS as readonly string[]).includes(field) ? ['training_details'] : [field];
 
 /**
  * The refusals the backend's EventTemplateTrainingDetails makes, checked here
@@ -378,6 +392,7 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
   const [showReminderSection, setShowReminderSection] = useState(!!initialData?.send_reminders);
 
   const fieldErrors = useFieldErrors(TEMPLATE_FIELDS);
+  const [savedExcept, setSavedExcept] = useState<TemplateField | null>(null);
 
   // A restricted meeting (owner decisions 2026-12-19): the template keeps
   // the positions invited and how members attend, never individual members.
@@ -466,9 +481,13 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     if (attendanceMode !== 'in_person' && link && !/^https:\/\/\S+$/i.test(link)) {
       problems.virtual_meeting_url = 'Enter the meeting link as a full https:// address.';
     }
+    const isEdit = initialData !== undefined;
     fieldErrors.setFormError(null);
     fieldErrors.setErrors(problems);
-    if (Object.keys(problems).length > 0) {
+    setSavedExcept(null);
+    // A create saves nothing until every refusal is fixed: a template created
+    // without the refused value would leave the flag on a dialog that closed.
+    if (!isEdit && Object.keys(problems).length > 0) {
       fieldErrors.focusFirst(problems);
       return;
     }
@@ -500,7 +519,6 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     // A create omits blank optional fields; an edit sends them as null, because
     // an omitted key means "leave alone" on the update path and a cleared field
     // came back unchanged after Save (workflow review W21, CLAUDE.md pitfall 1).
-    const isEdit = initialData !== undefined;
     const trimmedDescription = description.trim();
     if (trimmedDescription) data.description = trimmedDescription;
     else if (isEdit) data.description = null;
@@ -575,7 +593,30 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     // A caller that lets a failed save reject has its 422 shown on the field
     // it names, and anything else inside the form rather than lost.
     try {
-      await onSubmit(data);
+      if (!isEdit) {
+        await onSubmit(data);
+        return;
+      }
+      // The owner's single-save rule (2026-11-05, docs/KNOWN_LIMITATIONS.md
+      // "Forms — Save With an Error"): an edit saves every field it can, and
+      // a refused one keeps its stored value, flagged until it is fixed.
+      const payload: Record<string, unknown> = { ...data };
+      const sentKeys = Object.keys(payload).length;
+      const { refused } = await saveExceptRefused<TemplateField, void>({
+        payload,
+        refused: problems,
+        keysFor: templatePayloadKeys,
+        send: async (body) => {
+          const partial: Partial<EventTemplateCreate> = body;
+          await (Object.keys(body).length < sentKeys ? onSubmit(partial, { keepOpen: true }) : onSubmit(partial));
+        },
+        place: (err) => placeApiError(TEMPLATE_FIELDS, err),
+      });
+      const held = firstRefused(TEMPLATE_FIELD_ORDER, refused);
+      if (held === undefined) return;
+      fieldErrors.setErrors(refused);
+      fieldErrors.focusFirst(refused);
+      setSavedExcept(held);
     } catch (err: unknown) {
       fieldErrors.focusFirst(fieldErrors.setFromApiError(err, 'Could not save the template. Try again.'));
     }
@@ -1085,6 +1126,13 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
           </div>
         )}
       </div>
+
+      {savedExcept && (
+        <p role="status" className="text-theme-text-secondary text-sm">
+          Template saved, except {TEMPLATE_FIELDS[savedExcept].label.toLowerCase()}. Fix the flagged field and save
+          again to change it.
+        </p>
+      )}
 
       {/* Form Actions */}
       <div className="border-theme-surface-border flex justify-end gap-3 border-t pt-4">

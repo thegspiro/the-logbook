@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockGetTemplates = vi.fn();
@@ -116,6 +116,33 @@ describe('EventTemplatesPage failed save', () => {
     expect(
       await within(dialog).findByRole('textbox', { name: /^Template Name/, description: 'Value is too long.' })
     ).toHaveFocus();
+  });
+});
+
+// The owner's single-save rule: an edit with a refused field saves the rest,
+// and the dialog stays open on the flagged field instead of closing over it.
+describe('EventTemplatesPage edit saved around a refused field', () => {
+  beforeEach(() => {
+    mockGetTemplates.mockReset();
+    // Not a training template, which would read the Course Library.
+    mockGetTemplates.mockResolvedValue([{ ...active, event_type: 'business_meeting' }]);
+    mockUpdateTemplate.mockResolvedValue(active);
+    vi.mocked(toast.success).mockClear();
+  });
+
+  it('keeps the dialog open on the blank name, with the rest saved', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<EventTemplatesPage />);
+    await user.click(await screen.findByRole('button', { name: 'Edit Monthly Drill' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.clear(within(dialog).getByRole('textbox', { name: /^Template Name/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Update Template' }));
+
+    await waitFor(() => expect(mockUpdateTemplate).toHaveBeenCalledTimes(1));
+    expect(mockUpdateTemplate.mock.calls[0]?.[1]).not.toHaveProperty('name');
+    expect(await within(dialog).findByText(/Template saved, except template name/)).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });
 

@@ -92,14 +92,22 @@ export const EventTemplatesPage: React.FC = () => {
     setShowForm(true);
   };
 
-  const handleFormSubmit = async (data: EventTemplateCreate) => {
+  const handleFormSubmit = async (data: Partial<EventTemplateCreate>, options?: { keepOpen?: boolean }) => {
     setIsSubmitting(true);
     try {
       if (editingTemplate) {
         await eventService.updateTemplate(editingTemplate.id, data);
+        if (options?.keepOpen) {
+          // Saved with a refused field left out: the dialog stays open on it,
+          // and the list behind it shows what did save.
+          void fetchTemplates();
+          return;
+        }
         toast.success('Template updated');
       } else {
-        await eventService.createTemplate(data);
+        // The form sends a create only whole, with its name.
+        if (data.name === undefined) return;
+        await eventService.createTemplate({ ...data, name: data.name });
         toast.success('Template created');
       }
       setShowForm(false);

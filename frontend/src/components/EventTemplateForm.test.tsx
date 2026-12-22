@@ -619,7 +619,9 @@ describe('EventTemplateForm training details', () => {
     );
   });
 
-  it('names a library choice with no course under Course, and does not save', async () => {
+  // An edit saves the rest and keeps the stored training details (owner
+  // single-save rule, 2026-11-05); only a create refuses outright.
+  it('names a library choice with no course under Course, and saves the rest without the details', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
     render(
@@ -632,7 +634,9 @@ describe('EventTemplateForm training details', () => {
     expect(screen.getByLabelText(/^Course/, { selector: 'select' })).toHaveAccessibleDescription(
       'Choose a course from the Course Library.'
     );
-    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('training_details');
+    expect(onSubmit.mock.calls[0]?.[1]).toEqual({ keepOpen: true });
   });
 
   it("puts a 422 on a training detail's field", async () => {
@@ -912,8 +916,14 @@ describe('EventTemplateForm restricted meeting', () => {
     await user.type(link, 'meet.example.org/board');
     await user.click(screen.getByRole('button', { name: 'Save Template' }));
 
-    expect(onSubmit).not.toHaveBeenCalled();
     expect(link).toHaveAccessibleDescription(/full https:\/\/ address/i);
+    // An edit saves the rest and keeps the stored link, flagged until fixed.
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('virtual_meeting_url');
+    expect(onSubmit.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ name: 'Board meeting' }));
+    expect(onSubmit.mock.calls[0]?.[1]).toEqual({ keepOpen: true });
+    expect(await screen.findByText('Template saved, except meeting link.', { exact: false })).toBeInTheDocument();
+    expect(screen.getByLabelText('Meeting Link')).toHaveValue('meet.example.org/board');
   });
 
   it('drops the link when the meeting goes in person', async () => {
@@ -938,7 +948,8 @@ describe('EventTemplateForm restricted meeting', () => {
     await user.type(link, 'http://meet.example.org');
     await user.click(screen.getByRole('button', { name: 'Save Template' }));
 
-    expect(onSubmit).not.toHaveBeenCalled();
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('virtual_meeting_url');
     expect(link).toHaveAttribute('aria-invalid', 'true');
     expect(link).toHaveAccessibleDescription(/full https:\/\/ address/i);
   });
@@ -1035,5 +1046,90 @@ describe('EventTemplateForm audience rank mirrors', () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect((onSubmit.mock.calls[0]?.[0] as EventTemplateCreate).audience_position_ids).toEqual(['pos-trustee']);
+  });
+});
+
+// Owner single-save rule (2026-11-05, docs/KNOWN_LIMITATIONS.md "Forms —
+// Save With an Error"): an edit saves every field it can and keeps the
+// refused one flagged; a create saves nothing until it is fixed.
+describe('EventTemplateForm saves an edit around a refused field', () => {
+  const stored: EventTemplate = {
+    id: 'tpl-1',
+    organization_id: 'org-1',
+    name: 'Drill night',
+    description: 'Weekly',
+    event_type: 'business_meeting',
+    requires_rsvp: false,
+    is_mandatory: false,
+    allow_guests: false,
+    require_checkout: false,
+    send_reminders: false,
+    reminder_target: 'none',
+    reminder_schedule: [],
+    is_active: true,
+    created_at: '',
+    updated_at: '',
+  };
+
+  it('saves the rest of an edit with the name left blank', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={stored} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await user.clear(screen.getByRole('textbox', { name: 'Template Name' }));
+    await user.clear(screen.getByLabelText('Description'));
+    await user.type(screen.getByLabelText('Description'), 'Monthly');
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    const body: unknown = onSubmit.mock.calls[0]?.[0];
+    const options: unknown = onSubmit.mock.calls[0]?.[1];
+    expect(body).not.toHaveProperty('name');
+    expect(body).toEqual(expect.objectContaining({ description: 'Monthly' }));
+    expect(options).toEqual({ keepOpen: true });
+    const name = screen.getByRole('textbox', { name: 'Template Name' });
+    expect(name).toHaveAccessibleDescription('Enter a name for the template.');
+    expect(name).toHaveFocus();
+    expect(screen.getByText('Template saved, except template name.', { exact: false })).toBeInTheDocument();
+  });
+
+  it('closes normally when nothing was refused', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={stored} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[1]).toBeUndefined();
+  });
+
+  it('resends an edit without a field the server refused', async () => {
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValueOnce({
+        response: { status: 422, data: { detail: [{ loc: ['body', 'description'], msg: 'Too long' }] } },
+      })
+      .mockResolvedValueOnce(undefined);
+    const user = userEvent.setup();
+    render(<EventTemplateForm initialData={stored} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+    expect(onSubmit.mock.calls[1]?.[0]).not.toHaveProperty('description');
+    expect(onSubmit.mock.calls[1]?.[0]).toEqual(expect.objectContaining({ name: 'Drill night' }));
+    expect(onSubmit.mock.calls[1]?.[1]).toEqual({ keepOpen: true });
+    expect(await screen.findByLabelText('Description')).toHaveAccessibleDescription('Too long.');
+  });
+
+  it('still saves nothing on a create with a refused field', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await user.type(screen.getByRole('textbox', { name: 'Template Name' }), 'Board');
+    await user.click(screen.getByLabelText('Virtual'));
+    await user.type(screen.getByLabelText('Meeting Link'), 'meet.example.org');
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(screen.getByLabelText('Meeting Link')).toHaveAccessibleDescription(/full https:\/\/ address/i);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
