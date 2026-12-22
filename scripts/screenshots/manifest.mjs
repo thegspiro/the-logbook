@@ -21475,13 +21475,12 @@ export const SHOTS = [
     line: 298,
     anchor:
       "Screenshot of a campaign detail page showing '2026 Equipment Fund' with progress",
-    alt: "Fundraising campaign detail with the goal progress bar and donations",
+    alt: "Fundraising campaigns, each card with its goal progress bar",
     route: "/grants/campaigns",
-    prepare: openFirstFromApi(
-      "/grants/campaigns",
-      (id) => `/grants/campaigns/${id}`,
-      "campaigns",
-    ),
+    // There is no campaign detail route: a campaign is a card on this page.
+    // The shot once opened /grants/campaigns/<id> and photographed Page not
+    // found, so it asserts the page's own subtitle.
+    expect: "Track each campaign's progress toward its goal",
     fullPage: true,
   },
 

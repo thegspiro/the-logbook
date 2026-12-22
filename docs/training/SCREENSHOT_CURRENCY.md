@@ -1,5 +1,23 @@
 # Screenshot currency
 
+## Captured 2026-12-22: `12-09-campaign-detail`
+
+The image was a picture of **Page not found**. Its shot opened
+`/grants/campaigns/<id>`, and there is no campaign detail route: a campaign is a
+card on **Fundraising Campaigns**. The shot now photographs `/grants/campaigns`
+and asserts the page's subtitle, so it has left
+`landing_assertion_baseline.txt`. The id and file name are unchanged.
+
+Taken on a demo department on `main` at `dddaad767b`, with malware scanning on,
+by `capture.mjs --only 12-09` after `seed_demo_data.py`, and checked by eye. It
+shows three campaign cards, each with its progress bar, pencil and bin (#5179),
+**Marked for the public website** with the `/support/…` line (#5083) and
+**Public website** (#4949), so the Check rows for `12-09` in the December 4 – 5,
+9 – 10 and 12 – 13 queues are closed, as is the older "Campaigns page subtitle
+changed" row. The alt text now reads "Fundraising
+campaigns, each card with its goal progress bar", in the guide and in
+`manifest.mjs`. `audit_images.py` reports no new findings.
+
 ## Captured 2026-12-18: every open Create row with a placeholder
 
 All 41 `> **Screenshot needed**` placeholders in the guides are filled; the

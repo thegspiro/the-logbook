@@ -651,7 +651,7 @@ Making a campaign unrestricted asks first: "Payments will no longer be charged
 to it, and it will leave the Restricted funds report. Only do this if its donors
 did not give for a stated purpose."
 
-![Fundraising campaign detail with the goal progress bar and donations](./images/12-09-campaign-detail.png)
+![Fundraising campaigns, each card with its goal progress bar](./images/12-09-campaign-detail.png)
 
 ### Removing a campaign entered by mistake _(2026-12-12)_
 
