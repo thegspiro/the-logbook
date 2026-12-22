@@ -40,7 +40,6 @@ from app.utils.hours import (
     hours_from_minutes,
     meets_required_hours,
     split_minutes_by_percentage,
-    sum_minutes_to_quarter,
 )
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -1337,16 +1336,10 @@ class AdminHoursService:
         if end_date:
             base_filter = and_(base_filter, AdminHoursEntry.clock_in_at <= end_date)
 
-        # Total
         total_result = await self.db.execute(
-            select(
-                func.coalesce(func.sum(AdminHoursEntry.duration_minutes), 0),
-                func.count(AdminHoursEntry.id),
-            ).where(base_filter)
+            select(func.count(AdminHoursEntry.id)).where(base_filter)
         )
-        row = total_result.one()
-        total_minutes = row[0]
-        total_entries = row[1]
+        total_entries = total_result.scalar() or 0
 
         # Approved-only totals
         approved_filter = and_(
@@ -1354,24 +1347,25 @@ class AdminHoursService:
             AdminHoursEntry.status == AdminHoursEntryStatus.APPROVED,
         )
         approved_result = await self.db.execute(
-            select(
-                func.coalesce(func.sum(AdminHoursEntry.duration_minutes), 0),
-                func.count(AdminHoursEntry.id),
-            ).where(approved_filter)
+            select(func.count(AdminHoursEntry.id)).where(approved_filter)
         )
-        approved_row = approved_result.one()
-        approved_minutes = int(approved_row[0] or 0)
-        approved_entries = approved_row[1]
+        approved_entries = approved_result.scalar() or 0
 
-        pending_minutes = int(total_minutes or 0) - approved_minutes
         pending_entries = total_entries - approved_entries
 
-        # By category
+        # By category and status. Every hours figure on the summary is built
+        # from these cells, each rounded to the quarter once: a category row
+        # is its approved cell plus its pending one, Approved and Needs
+        # review are their columns, and the total is all of them. Rounding
+        # each figure from its own raw minutes let them disagree, either the
+        # total with the rows under it (8, 8 and 8 minutes read 0.25 each
+        # and totalled 0.5) or Approved with the total it is part of.
         category_result = await self.db.execute(
             select(
                 AdminHoursCategory.id,
                 AdminHoursCategory.name,
                 AdminHoursCategory.color,
+                AdminHoursEntry.status,
                 func.coalesce(func.sum(AdminHoursEntry.duration_minutes), 0),
                 func.count(AdminHoursEntry.id),
             )
@@ -1384,32 +1378,47 @@ class AdminHoursService:
                 AdminHoursCategory.id,
                 AdminHoursCategory.name,
                 AdminHoursCategory.color,
+                AdminHoursEntry.status,
             )
         )
-        category_rows = category_result.all()
-        by_category = [
-            {
-                "category_id": cat_id,
-                "category_name": cat_name,
-                "category_color": cat_color,
-                "total_minutes": int(cat_minutes or 0),
-                "total_hours": hours_from_minutes(cat_minutes),
-                "entry_count": cat_count,
-            }
-            for cat_id, cat_name, cat_color, cat_minutes, cat_count in category_rows
-        ]
+        categories: Dict[str, Dict[str, Any]] = {}
+        approved_hours = 0.0
+        pending_hours = 0.0
+        for (
+            cat_id,
+            cat_name,
+            cat_color,
+            entry_status,
+            cell_minutes,
+            cell_count,
+        ) in category_result.all():
+            cell_hours = hours_from_minutes(cell_minutes)
+            if entry_status == AdminHoursEntryStatus.APPROVED:
+                approved_hours += cell_hours
+            else:
+                pending_hours += cell_hours
+            row = categories.setdefault(
+                cat_id,
+                {
+                    "category_id": cat_id,
+                    "category_name": cat_name,
+                    "category_color": cat_color,
+                    "total_minutes": 0,
+                    "total_hours": 0.0,
+                    "entry_count": 0,
+                },
+            )
+            row["total_minutes"] += int(cell_minutes or 0)
+            row["total_hours"] += cell_hours
+            row["entry_count"] += cell_count
+        by_category = list(categories.values())
 
         return {
-            # The category rows are printed beside this total, so it is the
-            # sum of them as shown, not the raw minutes rounded once: 8, 8
-            # and 8 minutes read 0.25 each and must not total 0.5.
-            "total_hours": sum_minutes_to_quarter(
-                int(row[3] or 0) for row in category_rows
-            ),
+            "total_hours": approved_hours + pending_hours,
             "total_entries": total_entries,
-            "approved_hours": hours_from_minutes(approved_minutes),
+            "approved_hours": approved_hours,
             "approved_entries": approved_entries,
-            "pending_hours": hours_from_minutes(pending_minutes),
+            "pending_hours": pending_hours,
             "pending_entries": pending_entries,
             "by_category": by_category,
             "period_start": start_date,
@@ -2769,7 +2778,9 @@ class AdminHoursService:
                     if best_profile.at_risk_threshold_override is not None
                     else config.at_risk_threshold
                 )
-                if pct < at_risk_threshold:
+                # A share exactly on the threshold is at risk, not below it:
+                # 7.25 of 25 is 29%, and as a float 28.999999999999996.
+                if pct < at_risk_threshold - 1e-9:
                     status = "non_compliant"
                 else:
                     status = "at_risk"

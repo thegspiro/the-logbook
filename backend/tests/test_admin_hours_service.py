@@ -1637,30 +1637,95 @@ class TestAtRiskShareIsOfTheHoursShown:
         assert results[0]["status"] == "at_risk"
 
 
-class TestSummaryTotalMatchesItsRows:
-    async def test_total_is_the_sum_of_the_category_rows_as_shown(self):
-        calls = []
+class TestSummaryFiguresAgree:
+    """Every hours figure on the summary is built from the same rounded
+    category-by-status cells, so the total, its status parts and its category
+    rows cannot disagree."""
 
+    async def _summary(self, cells):
         async def execute(stmt, *_a, **_kw):
-            calls.append(stmt)
             result = MagicMock()
-            result.one.return_value = (24, 3)
-            result.all.return_value = [
-                ("cat-1", "Meetings", None, 8, 1),
-                ("cat-2", "Fundraising", None, 8, 1),
-                ("cat-3", "Station duty", None, 8, 1),
-            ]
+            result.scalar.return_value = len(cells)
+            result.all.return_value = cells
             return result
 
         db = MagicMock()
         db.execute = execute
-        summary = await AdminHoursService(db).get_summary("org-1")
+        return await AdminHoursService(db).get_summary("org-1")
+
+    async def test_total_is_the_sum_of_the_category_rows_as_shown(self):
+        approved = AdminHoursEntryStatus.APPROVED
+        summary = await self._summary(
+            [
+                ("cat-1", "Meetings", None, approved, 8, 1),
+                ("cat-2", "Fundraising", None, approved, 8, 1),
+                ("cat-3", "Station duty", None, approved, 8, 1),
+            ]
+        )
         assert [row["total_hours"] for row in summary["by_category"]] == [
             0.25,
             0.25,
             0.25,
         ]
         assert summary["total_hours"] == 0.75
+
+    async def test_approved_never_exceeds_the_total_it_is_part_of(self):
+        # Two approved 37-minute entries: 0.5 each, 1.0 counted. Rounded on
+        # their own, the 74 approved minutes read 1.25.
+        approved = AdminHoursEntryStatus.APPROVED
+        summary = await self._summary(
+            [
+                ("cat-1", "Fundraising", None, approved, 37, 1),
+                ("cat-2", "Station duty", None, approved, 37, 1),
+            ]
+        )
+        assert summary["total_hours"] == 1.0
+        assert summary["approved_hours"] == 1.0
+        assert summary["pending_hours"] == 0.0
+
+    async def test_a_category_row_is_its_approved_and_pending_parts(self):
+        summary = await self._summary(
+            [
+                ("cat-1", "Meetings", None, AdminHoursEntryStatus.APPROVED, 37, 1),
+                ("cat-1", "Meetings", None, AdminHoursEntryStatus.PENDING, 37, 1),
+            ]
+        )
+        (row,) = summary["by_category"]
+        assert row["total_minutes"] == 74
+        assert row["entry_count"] == 2
+        assert row["total_hours"] == 1.0
+        assert summary["approved_hours"] + summary["pending_hours"] == 1.0
+        assert summary["total_hours"] == 1.0
+
+
+class TestAtRiskShareExactlyOnTheThreshold:
+    async def test_a_share_on_the_threshold_is_at_risk(self):
+        # 7.25 of 25 is 29%; as a float it is 28.999999999999996.
+        config = SimpleNamespace(
+            organization_id="org-1",
+            at_risk_threshold=29,
+            profiles=[_compliance_profile("annual", None)],
+        )
+        config.profiles[0].admin_hours_requirements[0]["required_hours"] = 25
+        calls = []
+
+        async def execute(stmt, *_a, **_kw):
+            calls.append(stmt)
+            if len(calls) == 1:
+                return _one(_compliance_user())
+            if len(calls) == 2:
+                return _config_result(config)
+            if len(calls) == 3:
+                return _one(_compliance_category())
+            return MagicMock(scalar=MagicMock(return_value=7 * 60 + 17))
+
+        db = MagicMock()
+        db.execute = execute
+        results = await AdminHoursService(db).get_user_hours_compliance(
+            organization_id="org-1", user_id="user-1", year=2026
+        )
+        assert results[0]["logged_hours"] == 7.25
+        assert results[0]["status"] == "at_risk"
 
 
 class TestQuarterlyComplianceRequestedYear:

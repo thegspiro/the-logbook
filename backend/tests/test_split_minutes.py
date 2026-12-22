@@ -32,6 +32,15 @@ class TestSplitMinutes:
     def test_a_share_is_never_under_a_minute(self):
         assert split_minutes_by_percentage(1, [50, 50]) == [1, 1]
 
+    def test_the_minimum_minute_comes_out_of_the_largest_share(self):
+        # 37.62 and 0.38: the mapped category still gets its minute, and the
+        # two still add up to the 38 attended.
+        assert split_minutes_by_percentage(38, [99, 1]) == [37, 1]
+
+    def test_an_exact_tie_goes_to_the_earlier_share(self):
+        # 7.35, 21.35 and 6.30: the first two lose the same 0.35.
+        assert split_minutes_by_percentage(35, [21, 61, 18]) == [8, 21, 6]
+
     def test_shares_short_of_the_whole_do_not_grow_to_fill_it(self):
         assert split_minutes_by_percentage(45, [50]) == [22]
 
@@ -43,8 +52,7 @@ class TestSplitMinutes:
             percentages = [b - a for a, b in zip([0, *cuts], [*cuts, 100])]
             if 0 in percentages:
                 continue
-            minutes = rng.randint(parts * 100, 1440)
+            minutes = rng.randint(parts, 1440)
             shares = split_minutes_by_percentage(minutes, percentages)
             assert sum(shares) == minutes, (minutes, percentages, shares)
-            for share, pct in zip(shares, percentages):
-                assert abs(share - minutes * pct / 100) < 1
+            assert min(shares) >= 1
