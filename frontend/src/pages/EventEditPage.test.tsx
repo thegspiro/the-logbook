@@ -28,6 +28,8 @@ vi.mock('../services/api', () => ({
     // Installed per test in the top-level beforeEach, so a block that adds
     // categories cannot leave them behind for the next one (pitfall #28).
     getVisibleEventTypesWithCategories: vi.fn(),
+    // The positions a restricted meeting's audience is picked from.
+    getFallbackPositionOptions: vi.fn().mockResolvedValue([{ id: 'pos-board', name: 'Board of Directors' }]),
   },
   // Which event types can have a signup sheet, and so a volunteer setup
   // time. Unset (the form then offers none) except in the block that reads it.
@@ -526,6 +528,24 @@ describe('EventEditPage', () => {
 
       expect(payload).toEqual({ title: 'Monday Drill' });
       expect(eventService.updateEvent).not.toHaveBeenCalled();
+    });
+
+    it("says what each choice does to a restricted meeting's invitations", async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...occurrence,
+        is_restricted: true,
+        audience_position_ids: ['pos-board'],
+      });
+      renderWithRouter(<EventEditPage />);
+
+      expect(await screen.findByText(/who is invited: this event only changes this date/i)).toBeInTheDocument();
+    });
+
+    it('says nothing about invitations on an open series', async () => {
+      renderWithRouter(<EventEditPage />);
+
+      expect(await screen.findByLabelText(/this and all future events/i)).toBeInTheDocument();
+      expect(screen.queryByText(/who is invited/i)).not.toBeInTheDocument();
     });
 
     it('sends the times together when the start moves', async () => {

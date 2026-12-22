@@ -344,5 +344,3 @@ export const TemplatePreviewPanel: React.FC<TemplatePreviewPanelProps> = ({
     </div>
   );
 };
-
-export default TemplatePreviewPanel;

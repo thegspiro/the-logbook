@@ -139,7 +139,7 @@ const WRAPPERS = new Set([
 ]);
 
 /** Components that draw the administration header for whatever they wrap. */
-const HEADER_LAYOUTS = new Set(['InventoryAdminLayout', 'SchedulingAdminLayout']);
+const HEADER_LAYOUTS = new Set(['InventoryAdminLayout', 'SchedulingAdminLayout', 'FinanceAdminLayout']);
 
 /**
  * Each of these in a page's source means it draws the shared header. The last
@@ -153,6 +153,10 @@ const HEADER_MARKERS: ((source: string) => boolean)[] = [
   (source) => /<AdminHubFrame\b/.test(source),
   (source) => /<InventoryAdminLayout\b/.test(source),
   (source) => /<SchedulingAdminLayout\b/.test(source),
+  (source) => /<FinanceAdminLayout\b/.test(source),
+  // Finance's pages draw `AdminPageHeader` through this, which steps aside
+  // inside the hub and draws the shared header everywhere else.
+  (source) => /<FinancePageHeader\b/.test(source),
   (source) => /<SettingsLayout\b/.test(source) && /\beyebrow=/.test(source),
   (source) => /<\w+PageHeader\b/.test(source) && /\badminHeader\b/.test(source),
 ];
@@ -200,7 +204,9 @@ const inScope = (routePath: string): boolean =>
  */
 const sectionHeaderTags = (source: string): { name: string; admin: boolean }[] =>
   [...source.matchAll(/<(\w+PageHeader)\b/g)]
-    .filter((match) => match[1] !== 'AdminPageHeader')
+    // `FinancePageHeader` is not a section header: it is `AdminPageHeader`,
+    // or nothing beyond the page's actions inside Finance Administration.
+    .filter((match) => match[1] !== 'AdminPageHeader' && match[1] !== 'FinancePageHeader')
     .map((match) => {
       let depth = 0;
       let end = match.index;

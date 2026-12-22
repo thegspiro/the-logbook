@@ -69,6 +69,34 @@ describe('templateToInitialTraining', () => {
 });
 
 describe('templateToInitialData', () => {
+  it("carries a restricted template's positions, attendance mode and link", () => {
+    const data = templateToInitialData(
+      template({
+        is_restricted: true,
+        audience_position_ids: ['pos-trustee'],
+        attendance_mode: 'hybrid',
+        virtual_meeting_url: 'https://meet.example.org/board',
+      }),
+      'UTC'
+    );
+    expect(data).toEqual(
+      expect.objectContaining({
+        is_restricted: true,
+        audience_position_ids: ['pos-trustee'],
+        attendance_mode: 'hybrid',
+        virtual_meeting_url: 'https://meet.example.org/board',
+      })
+    );
+  });
+
+  it('opens an older template as an open, in-person meeting', () => {
+    const data = templateToInitialData(template(), 'UTC');
+    expect(data).toEqual(
+      expect.objectContaining({ is_restricted: false, audience_position_ids: [], attendance_mode: 'in_person' })
+    );
+    expect(data.virtual_meeting_url).toBeUndefined();
+  });
+
   it("carries an outreach template's signup sheet, as copies", () => {
     const roles = [
       { role: 'tour_guide', count: 2 },

@@ -569,5 +569,36 @@ describe('EvaluationsPage', () => {
       await waitFor(() => expect(draftOptions).toHaveBeenCalled());
       await waitFor(() => expect(screen.queryByRole('region', { name: 'Getting started' })).not.toBeInTheDocument());
     });
+
+    // Who may conduct is read from the drafting options, which only a manager
+    // can load. A viewer who cannot load them is not shown a step that would
+    // never complete, and the checklist can finish without it.
+    it('leaves out who conducts for a viewer who cannot see it, and still goes away', async () => {
+      granted = new Set(['evaluations.configure']);
+      listPeriods.mockResolvedValue([]);
+      const view = renderWithRouter(<EvaluationsPage />);
+
+      const section = await checklist();
+      expect(within(section).getByText('1 of 3 done. This goes away once every step is done.')).toBeInTheDocument();
+      expect(within(section).queryByText('Choose who conducts evaluations')).not.toBeInTheDocument();
+      view.unmount();
+
+      listPeriods.mockResolvedValue([period({ evaluations_count: 4 })]);
+      renderWithRouter(<EvaluationsPage />);
+
+      await screen.findByRole('heading', { name: 'Operational Annual' });
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'Getting started' })).not.toBeInTheDocument());
+      expect(draftOptions).not.toHaveBeenCalled();
+    });
+
+    it('says nobody can be chosen when no one holds the permission', async () => {
+      listPeriods.mockResolvedValue([period()]);
+      renderWithRouter(<EvaluationsPage />);
+
+      const section = await checklist();
+      expect(
+        await within(section).findByText(/Until then, nobody can be chosen as an evaluator\./)
+      ).toBeInTheDocument();
+    });
   });
 });
