@@ -5,7 +5,8 @@
   "private": true,
   "workspaces": [
     "backend",
-    "frontend"
+    "frontend",
+    "infrastructure/aws"
   ],
   "scripts": {
     "prepare": "if command -v husky >/dev/null 2>&1; then husky; fi",
