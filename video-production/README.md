@@ -194,6 +194,35 @@ title) and closes on an end card that keeps its right half empty for YouTube's
 end screen, and is held for its last 5 seconds: add two "next video" elements
 and Subscribe there in YouTube Studio, over those 5 seconds. A short's 9:16 end card stays centred, since Shorts have no end screen.
 
+### Recorded inventory guides
+
+Most guides answer the app's API calls by hand, in the capture. The Inventory
+Manager guides (`23-inventory-*`) cross too many screens that read each other's
+work for that, so theirs were recorded once from a real backend and are kept
+beside the capture as `api.json`. `lib/recorder.ts` writes a recording and
+`lib/replay.ts` plays it back, with the browser's date set to the moment it was
+made, so rendering one needs no backend. A call the recording does not hold
+fails the capture and is named in the error.
+
+To record them again, when a screen starts asking for something new or a capture
+takes a different path:
+
+1. Bring up a throwaway database, a backend on port 3001 and the frontend's dev
+   server, as `scripts/screenshots/README.md` describes, and run its
+   `bootstrap_demo.py`. If email is on, point `SMTP_HOST` at a local mail
+   catcher and never at a real server.
+2. Run `demo/seed_inventory.py --stage people` and dump the database: that is
+   where Episode 2 starts. Then run it with `--stage storeroom` and dump it
+   again, for the other fourteen. The department is invented and its dates are
+   counted from today.
+3. Every guide changes the data it films, so restore its dump before each one
+   and record one guide at a time, all on the same day.
+4. Run the capture with `VIDEO_RECORD_API=1` and `VIDEO_DRY_RUN=1`, which
+   writes `api.json` and the stills without needing the narration first.
+
+The low stock email on screen is `lib/inventory-mail.json`, copied from that
+mail catcher.
+
 ## Thumbnails and playlist covers
 
 YouTube shows a thumbnail beside every guide and a cover on every playlist.

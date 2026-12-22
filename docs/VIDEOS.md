@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-378 videos, 10 with a link.
+393 videos, 10 with a link.
 
 ## Generated so far
 
@@ -408,6 +408,21 @@ YouTube link; an empty one is still to upload.
 - [ ] `16-training-06-wrap-up.mp4`: What to Watch Next
 - [ ] `16-training-07-knowledge-tests.mp4`: Online Knowledge Tests
 - [ ] `16-training-08-test-records.mp4`: Test Records
+- [ ] `23-inventory-01-job.mp4`: Your Job in the Storeroom
+- [ ] `23-inventory-02-setup.mp4`: Set Up in the Right Order
+- [ ] `23-inventory-03-record.mp4`: One Record or a Count?
+- [ ] `23-inventory-04-sizes.mp4`: One Shirt, Sixteen Sizes
+- [ ] `23-inventory-05-import.mp4`: Bring In the Old Spreadsheet
+- [ ] `23-inventory-06-labels.mp4`: Label Everything
+- [ ] `23-inventory-07-places.mp4`: A Place for Everything
+- [ ] `23-inventory-08-count.mp4`: Count a Shelf Without Losing a Weekend
+- [ ] `23-inventory-09-low.mp4`: Know Before You Run Out
+- [ ] `23-inventory-10-order.mp4`: Order It Once
+- [ ] `23-inventory-11-delivery.mp4`: The Delivery's Here
+- [ ] `23-inventory-12-expiry.mp4`: Expiry Dates, Trucks and Recalls
+- [ ] `23-inventory-13-inspect.mp4`: Inspections and Repairs
+- [ ] `23-inventory-14-letgo.mp4`: Let It Go
+- [ ] `23-inventory-15-routine.mp4`: Your Weekly, Monthly and Yearly Routine
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -1570,3 +1585,43 @@ YouTube link; an empty one is still to upload.
 - `16-training-08-test-records.mp4`: Test Records
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Where to find it
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Test History
+
+## The Inventory Manager's Guide (`23-inventory-manager-guide.md`)
+
+- `23-inventory-01-job.mp4`: Your Job in the Storeroom
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Inventory Administration Hub
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Low stock emails
+- `23-inventory-02-setup.mp4`: Set Up in the Right Order
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › First-Run Setup
+- `23-inventory-03-record.mp4`: One Record or a Count?
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Individual vs Pool Items
+- `23-inventory-04-sizes.mp4`: One Shirt, Sixteen Sizes
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Generating sizes and styles
+- `23-inventory-05-import.mp4`: Bring In the Old Spreadsheet
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › CSV Import
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Adding many catalog items at once
+- `23-inventory-06-labels.mp4`: Label Everything
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Label Printing
+- `23-inventory-07-places.mp4`: A Place for Everything
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Storage Areas
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Putting items away by scanning
+- `23-inventory-08-count.mp4`: Count a Shelf Without Losing a Weekend
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Checking a bag, box or bin
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Items not seen
+- `23-inventory-09-low.mp4`: Know Before You Run Out
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Low Stock Alerts
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Setting Reorder Points
+- `23-inventory-10-order.mp4`: Order It Once
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Reorder Requests
+- `23-inventory-11-delivery.mp4`: The Delivery's Here
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Dated Stock Lots and Receiving
+- `23-inventory-12-expiry.mp4`: Expiry Dates, Trucks and Recalls
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Medical Supplies
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Recalling a lot
+- `23-inventory-13-inspect.mp4`: Inspections and Repairs
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Maintenance Tracking
+- `23-inventory-14-letgo.mp4`: Let It Go
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Taking an item out of service
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Write-Off Requests
+- `23-inventory-15-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Inventory Overview

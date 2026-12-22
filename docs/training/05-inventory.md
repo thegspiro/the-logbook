@@ -73,6 +73,9 @@ thing.
 
 ## Inventory Overview
 
+<!-- video: 23-inventory-15-routine.mp4 -->
+<!-- /video -->
+
 Members and quartermasters use different screens:
 
 | Screen                        | Who uses it                              | What it is for                                                                                                |
@@ -150,6 +153,9 @@ open, the items could not be sorted at all.
 ---
 
 ## First-Run Setup
+
+<!-- video: 23-inventory-02-setup.mp4 -->
+<!-- /video -->
 
 A new quartermaster meets an ordering problem the screens do not explain: **an
 item depends on three other records that must exist first.**
@@ -333,6 +339,9 @@ every screen, for example **One Size** and **3XL**.
 
 ### Taking an item out of service
 
+<!-- video: 23-inventory-14-letgo.mp4 -->
+<!-- /video -->
+
 Use **Retire**. The edit form does not let you switch an item off or set it to
 retired. **Retire** refuses an item that is assigned, on loan, or (for counted
 stock) still issued to someone, and it checks who holds the item at the moment
@@ -370,6 +379,9 @@ department has.
 ---
 
 ## Individual vs Pool Items
+
+<!-- video: 23-inventory-03-record.mp4 -->
+<!-- /video -->
 
 Every item is tracked one of two ways:
 
@@ -467,6 +479,9 @@ group by its new name.
 ![The Rename product window for Structural Coat: renames it on every size and variant while the size, colour and style part of each name stays, with Product name, Cancel and Rename](./images/05-149-rename-product-dialog.png)
 
 ### Generating sizes and styles
+
+<!-- video: 23-inventory-04-sizes.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -1338,10 +1353,16 @@ allowance for that category. Only pool items in the category count.
 
 ## Reorder Requests
 
+<!-- video: 23-inventory-10-order.mp4 -->
+<!-- /video -->
+
 When stock runs low, a reorder request tracks the purchase from request to
 delivery.
 
 ### Setting Reorder Points
+
+<!-- video: 23-inventory-09-low.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -1413,6 +1434,9 @@ they can be issued at once.
 
 ## Low Stock Alerts
 
+<!-- video: 23-inventory-09-low.mp4 -->
+<!-- /video -->
+
 Pool items with a reorder point warn you when stock is low.
 
 **On the administration page.** **Waiting for action** on **Inventory
@@ -1433,6 +1457,9 @@ pool item with 4 on hand and a reorder point of 5 could read 0 alerts.
 ![Inventory dashboard with low-stock, maintenance, and assignment alert cards](./images/05-02-inventory-dashboard.png)
 
 ### Low stock emails
+
+<!-- video: 23-inventory-01-job.mp4 -->
+<!-- /video -->
 
 Once a day, each department's low-stock items are emailed as a table. The email
 says the items are **at or below** the reorder point. Each row shows the item
@@ -1487,6 +1514,9 @@ at the reorder queue and a medical-only officer at Medical Supplies.
 ---
 
 ## Dated Stock Lots and Receiving
+
+<!-- video: 23-inventory-11-delivery.mp4 -->
+<!-- /video -->
 
 Consumables such as gauze, saline, medications and batteries are not one flat
 count. They arrive in batches with expiration dates. Which batch a unit came
@@ -1549,6 +1579,9 @@ delivery would be worse: you could not tell which lines landed, and entering it
 again would count some twice.
 
 ### Adding many catalog items at once
+
+<!-- video: 23-inventory-05-import.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -1613,6 +1646,9 @@ rigs to visit. For the opposite question ("what is expiring on my trucks?"), use
 ---
 
 ## CSV Import
+
+<!-- video: 23-inventory-05-import.mp4 -->
+<!-- /video -->
 
 You can add many items at once from a spreadsheet saved as a CSV file.
 
@@ -1693,6 +1729,9 @@ names the field and its limit.
 
 ## Storage Areas
 
+<!-- video: 23-inventory-07-places.mp4 -->
+<!-- /video -->
+
 Storage areas are the racks, shelves, bins and cabinets inside each room. Open
 them from **Inventory Administration → Storage Areas**. Areas can sit inside
 each other: a rack holds shelves, a shelf holds boxes.
@@ -1747,6 +1786,9 @@ partial code never pulls shelves into item results.
 <!-- video: 8bf-put-away-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 23-inventory-07-places.mp4 -->
+<!-- /video -->
+
 Needs the **Manage gear, uniforms and equipment** permission.
 
 **Put away** on **Storage Areas** files a batch of items onto one shelf:
@@ -1768,6 +1810,9 @@ barcode yet gets one when its label prints.
 ![Put away on Storage Areas after scanning the Quartermaster Shelving label and two item barcodes: Filing onto Quartermaster Shelving (SA-000003), the two items listed with remove buttons, and File 2 items on Quartermaster Shelving](./images/05-105-put-away-panel.png)
 
 ### Checking a bag, box or bin
+
+<!-- video: 23-inventory-08-count.mp4 -->
+<!-- /video -->
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
@@ -2174,6 +2219,9 @@ The page only appears while NFC tags are turned on.
 <!-- video: 8bg-not-seen-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 23-inventory-08-count.mp4 -->
+<!-- /video -->
+
 Needs the **Manage gear, uniforms and equipment** permission.
 
 **Item dates and Unassign** _(2026-11-05)_. A date you change on an item (purchase,
@@ -2200,6 +2248,9 @@ This report works whether or not NFC tags are turned on.
 ---
 
 ## Label Printing
+
+<!-- video: 23-inventory-06-labels.mp4 -->
+<!-- /video -->
 
 Print barcode labels to stick on equipment.
 
@@ -2672,6 +2723,9 @@ any fault or warning the printer reported.
 
 ## Maintenance Tracking
 
+<!-- video: 23-inventory-13-inspect.mp4 -->
+<!-- /video -->
+
 Keep track of inspections, repairs and other work on equipment.
 
 ### Viewing Maintenance Due
@@ -2809,6 +2863,9 @@ inspection in April, as the standard requires.
 ---
 
 ## Write-Off Requests
+
+<!-- video: 23-inventory-14-letgo.mp4 -->
+<!-- /video -->
 
 A write-off takes an item that is lost, stolen, damaged beyond repair or
 obsolete out of active inventory, after an officer approves it.
@@ -3160,6 +3217,9 @@ members are over their issuance allowance**. Then:
 ---
 
 ## Inventory Administration Hub
+
+<!-- video: 23-inventory-01-job.mp4 -->
+<!-- /video -->
 
 The **Inventory Administration** page links to every inventory tool. It is
 described as "Gear, uniforms and EMS supplies — stock, issuance, and what needs
@@ -3737,6 +3797,9 @@ item picker and **Catalog Links** allow for this:
 
 ## Medical Supplies
 
+<!-- video: 23-inventory-12-expiry.mp4 -->
+<!-- /video -->
+
 Medical supplies (EMS stock) have their own page, **Medical Supplies**, reached
 from the **EMS Supplies** card on **Inventory Administration**. They are kept
 off the main item list.
@@ -3892,6 +3955,9 @@ drops an area that belongs to another one. The old free text stays as a
 ![The medical supply form for Bag Valve Mask, with its also-called names, Size Adult, the Station 1 room and the EMS Supply Cabinet shelf as its storage area](./images/05-90-medical-supply-form.png)
 
 ### Recalling a lot
+
+<!-- video: 23-inventory-12-expiry.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who manage medical supplies (or gear). Anyone who
 can view medical supplies can look a lot up.

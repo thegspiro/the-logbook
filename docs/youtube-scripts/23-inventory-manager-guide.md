@@ -147,7 +147,7 @@ no inventory, where the hub also shows the **Finish inventory setup** prompt.]**
 
 **[SCREEN: A portable radio on the left, a box of exam gloves on the right.]**
 
-> "Before you add anything, ask one question. Do I care which one it is? You care which radio it is. Number twelve has the bad battery. You don't care which pair of gloves it is. You care how many are left."
+> "Before you add anything, ask one question. Do I care which one it is? You care which radio it is. Number seven has the bad battery. You don't care which pair of gloves it is. You care how many are left."
 
 ### INDIVIDUAL (0:15 – 0:30)
 
@@ -203,7 +203,7 @@ assigned or has stock issued.]**
 
 **[SCREEN: Catalog → Variant Groups → Uniform Polo Shirt. The Stock Matrix, with a red zero in one cell.]**
 
-> "They're kept together as one variant group. Open it, and you get a grid with sizes down the side and colors across the top. Green means you have some. A red zero means you're out of extra-larges again."
+> "They're kept together as one variant group, like this T-shirt. Open it, and you get a grid with sizes down the side and colors across the top. Green means you have some. A red zero means you're out of extra-larges again."
 
 ### ADD A SIZE LATER (0:55 – 1:10)
 
@@ -274,7 +274,7 @@ the whole list. A quantity on a line is written `name | quantity | unit`.]**
 
 **[SCREEN: The print page → Settings. Label sizes, then Barcode Style: Code 128 and QR code. The preview.]**
 
-> "Open Settings, and choose the label you actually have in the printer. Striped barcodes are fine for most things. On a tiny square tag, use a QR code instead, because the stripes won't fit."
+> "Open Settings, and choose the label you actually have in the printer. Regular barcodes are fine for most things. On a tiny square tag, use a QR code instead, because the stripes won't fit."
 
 **[SCREEN: The Before you print window for a 2" x 1" roll.]**
 
@@ -458,7 +458,9 @@ Stock Threshold**. Only Pool items show a Reorder Point.]**
 
 > "Then it moves in steps. Approve says yes. Mark ordered says somebody really placed the order, with the vendor and the purchase order number. The Logbook doesn't send it to the vendor for you. You still have to call, or click."
 
-> "Always fill in the expected delivery date. If the box is late, it shows up under Waiting for action, and you can chase it before anybody asks."
+**[SCREEN: A pending request → Edit → Expected Delivery.]**
+
+> "Always fill in the expected delivery date, and do it before the request is approved, because you can't add it after. If the box is late, it shows up under Waiting for action, and you can chase it before anybody asks."
 
 ### THE MONEY (1:15 – 1:25)
 
@@ -487,9 +489,9 @@ arrives as Pending. Finance is an optional module.]**
 
 > "If there's a reorder request, open it, and choose Receive stock. Enter what really came, where you're putting it, and what it cost. If only half showed up, enter half. The rest stays open, so you don't forget about it."
 
-**[SCREEN: The item's Stock Lots tab. Edit the new lot. Expiration Date. Save.]**
+**[SCREEN: Medical Supplies → All supplies → the item's lots. Edit the new lot. Expires. Save.]**
 
-> "This screen doesn't ask for an expiration date. So if what you received expires, open the item's Stock Lots tab next, and add the date to the new lot."
+> "This screen doesn't ask for an expiration date. So if it's a medical supply that expires, open its lots on the Medical Supplies page next, and add the date to the new one."
 
 ### IF YOU DIDN'T (0:40 – 1:05)
 
@@ -508,7 +510,9 @@ arrives as Pending. Finance is an optional module.]**
 > "Then put it on the shelf, with the oldest dates in front."
 
 **[PRODUCTION NOTE — 2026-12-21. Receiving more than was ordered asks for **Confirm
-intentional over-receipt**. Either route turns an item counted by quantity into one kept
+intentional over-receipt**. A lot's date can be edited only from **Medical
+Supplies**; an item page's **Stock Lots** tab changes a lot's count and has no edit for
+its date, so take in anything else that expires with **Receive Stock**. Either route turns an item counted by quantity into one kept
 in lots, carrying the old count over as a lot. Short 8AC shows Receive Stock alone. A
 retried Receive Stock after a timeout can record the delivery twice; check the item's
 lots before sending it again.]**
@@ -535,7 +539,7 @@ lots before sending it again.]**
 
 **[SCREEN: Overview → EMS Supplies. The Medical Supplies page, Expiring stock tab, Look ahead set to 90 days.]**
 
-> "Medical supplies have a page of their own. From the overview, open EMS Supplies. The Expiring stock tab shows the shelf and the trucks together, and you can look ahead thirty, sixty or ninety days."
+> "Medical supplies have a page of their own. The Expiring stock tab shows the shelf and the trucks together, and you can look ahead thirty, sixty or ninety days."
 
 > "Your department may have an EMS supply officer who owns this page. If so, let them. Two people swapping the same saline helps nobody."
 
@@ -547,7 +551,7 @@ lots before sending it again.]**
 
 **[SCREEN: The Recalled lots panel, "Still to pull".]**
 
-> "Now go get it. Recalled lots shows how many are still out there. When it says zero, you're done."
+> "Now go get it. The list of recalled lots shows how many are still out there. When it says zero, you're done."
 
 **[CALLOUT: "Find it. Recall it. Go pull it."]**
 
