@@ -158,14 +158,15 @@ heard right once and "Sked-yool" four times, so 8H's line speaks the second.
 When a respelling is not enough, give the sounds themselves in double square
 brackets, in the phonetic letters the voice is built on. The voice reads British
 letters with an American accent, so `ɑː` comes out with an R in it ("Nadia" was
-heard as "Najar") and `ɒ` is the plain American "ah". Use these in `speak` for
-new lines:
+heard as "Najar") and `ɒ` is the plain American "ah". Punctuation right
+after the brackets is lost, and its pause with it, so put it inside, before a
+space: `[[lˈɒɡ bˌʊk. ]] Install it free`. Use these in `speak` for new lines:
 
 | Word        | In `speak`          | Without it, heard as |
 | ----------- | ------------------- | -------------------- |
 | The Logbook | `The [[lˈɒɡ bˌʊk]]` | "the logo"           |
 | Nadia       | `[[nˈɒ diːə]]`      | "Najar"              |
-| Nadia's     | `[[nˈɒ diːəz]]`     | the same             |
+| Nadia's     | `[[nˈɒdiːʌz]]`      | the same             |
 
 To see what a capture sends while it runs, set `VIDEO_DEBUG=1`: the 8E
 capture logs each request that changes something and each console error.

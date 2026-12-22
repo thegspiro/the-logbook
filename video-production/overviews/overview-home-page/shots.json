@@ -76,7 +76,7 @@
         "Every piece of issued gear shows who has it.",
         "This coat is Nadia's, and its repairs and inspections are listed below."
       ],
-      "speak": "Every piece of issued gear shows who has it. This coat is [[nˈɒ diːəz]], and its repairs and inspections are listed below."
+      "speak": "Every piece of issued gear shows who has it. This coat is [[nˈɒdiːʌz, ]] and its repairs and inspections are listed below."
     },
     {
       "id": "s10",
@@ -120,7 +120,7 @@
         "Install it free, or ask for help setting it up, at the logbook dot U S."
       ],
       "write": [["the logbook dot U S", "thelogbook.us"]],
-      "speak": "The [[lˈɒɡ bˌʊk]]. Install it free, or ask for help setting it up, at the [[lˈɒɡ bˌʊk]] dot U S."
+      "speak": "The [[lˈɒɡ bˌʊk. ]] Install it free, or ask for help setting it up, at the [[lˈɒɡ bˌʊk]] dot U S."
     }
   ]
 }
