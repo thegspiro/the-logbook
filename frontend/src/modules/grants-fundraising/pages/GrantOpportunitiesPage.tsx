@@ -326,6 +326,11 @@ export const GrantOpportunitiesPage: React.FC = () => {
                         {urgency.label}
                       </span>
                     )}
+                    {opp.deadlineDate && urgency.label === 'Expired' && (
+                      <span className="bg-theme-surface-secondary text-theme-text-secondary rounded px-1.5 py-0.5 text-xs font-medium">
+                        Expired
+                      </span>
+                    )}
                   </div>
 
                   {/* Match Required */}
