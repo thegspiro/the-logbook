@@ -113,9 +113,17 @@ async def test_settings_save_during_two_factor_setup_does_not_wait_on_the_email(
     real_send = EmailService.send_email
 
     async def save_settings() -> None:
-        async with database_manager.engine.begin() as conn:
+        async with database_manager.engine.connect() as conn:
             await conn.execute(text("SET SESSION innodb_lock_wait_timeout = 3"))
-            await conn.execute(text(_LOCK_ORG), {"o": member.org_id})
+            try:
+                await conn.execute(text(_LOCK_ORG), {"o": member.org_id})
+            finally:
+                await conn.rollback()
+                # The connection goes back to the pool, and a later test that
+                # drew it would give up on its own locks after three seconds.
+                await conn.execute(
+                    text("SET SESSION innodb_lock_wait_timeout = DEFAULT")
+                )
 
     async def send_behind_a_save(self, *args, **kwargs):
         nonlocal save
