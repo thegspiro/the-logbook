@@ -17,7 +17,8 @@ them. Changing a zoom, a caption or a pause never needs the app again.
 | `timing.py`   | finds when each word is said                                          |
 | `stage.js`    | the picture at any moment: camera, drawn scenes, captions             |
 | `render.mjs`  | draws stills, the thumbnail and every frame                           |
-| `finish.py`   | joins frames, narration (−14 LUFS) and captions into the MP4 and SRT  |
+| `music.py`    | writes and plays the background music, timed to the scenes            |
+| `finish.py`   | joins frames, narration, music (−14 LUFS) and captions into MP4, SRT  |
 
 Everything lands in `video-production/build/overviews/overview-home-page/`.
 
@@ -70,6 +71,20 @@ cd overviews/overview-home-page
 node render.mjs still 20 60          # look at any moment first
 node render.mjs thumbnail
 node render.mjs plan
+../../build/.venv/bin/python music.py ../../$B
 node render.mjs frames 3
 ../../build/.venv/bin/python finish.py ../../$B
 ```
+
+## Music
+
+The tune is written in `music.py` for this video, so it can go on YouTube and the
+website with no license to buy, no credit to give and no one else's recording for
+a copyright check to match. FluidSynth plays it on the FluidR3 instruments, which
+are MIT licensed: `apt install fluidsynth fluid-soundfont-gm`, or pass another
+`.sf2` file as the second argument.
+
+It follows `plan.json`: the band comes in with the logo, thins out under the
+drill, returns for "your department owns all of it", and ends on a struck chord.
+Run it again after anything changes the timing. `MUSIC_BELOW` in `finish.py` sets
+how loud it is; at 6 the speech check began to mishear words, at 8 it did not.
