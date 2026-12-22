@@ -12024,7 +12024,7 @@ shelf rule. A lot that expired yesterday is in the list but not in the count.
 
 **The decision:** which rule both should use.
 
-✅ **Owner decision 2026-12-16: both use the list's rule (expired and expiring, under the shelf rule), with recalled lots shown separately.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: both use the list's rule (expired and expiring, under the shelf rule), with recalled lots shown separately.** Built 2026-12-22 (#5595).
 
 ## Meetings & Minutes — Decisions From App Review B6 Pass 6 (2026-11-26)
 
@@ -13116,7 +13116,7 @@ then refuses.
 **The decision:** whether the picker offers every folder the member may write
 to (a searchable tree), or only where they are.
 
-✅ **Owner decision 2026-12-16: offer every folder the member may write to, searchable.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: offer every folder the member may write to, searchable.** Built 2026-12-22 (#5595).
 
 ### DOC2-16 — An owner-only folder nobody can reopen
 
@@ -13128,7 +13128,7 @@ not offer owner-only folders, but the API creates them.
 **The decision:** whether a full administrator may change an owner-only
 folder's access, or reassign its owner.
 
-✅ **Owner decision 2026-12-16: a full administrator may reassign an owner-only folder's owner.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: a full administrator may reassign an owner-only folder's owner.** Built 2026-12-22 (#5595).
 
 ## Department Messages — Decisions From App Review B10 Pass 6 (2026-11-26)
 
@@ -13821,7 +13821,7 @@ transfer the item and quarantine it.
 **The decision:** what counts as "already has one" for bulk issue, and whether
 open reorders reduce the shortfall.
 
-✅ **Owner decision 2026-12-16: "already has one" means any open issuance in the target category, and pending or ordered reorders reduce the shortfall.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: "already has one" means any open issuance in the target category, and pending or ordered reorders reduce the shortfall.** Built 2026-12-22 (#5595).
 
 ### INV2-29 — The inventory summary disagrees with its screens
 
@@ -13833,7 +13833,7 @@ open reorders reduce the shortfall.
 
 **The decision:** which windows and populations the summary should report.
 
-✅ **Owner decision 2026-12-16: match the screens: the Maintenance page's 90-day window with no double count, and value from lots or quantity as each item is stocked, medical stock by permission.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: match the screens: the Maintenance page's 90-day window with no double count, and value from lots or quantity as each item is stocked, medical stock by permission.** Built 2026-12-22 (#5595).
 
 ### INV2-30 — The maintenance lists show medical items to `inventory.view`
 
@@ -13998,7 +13998,7 @@ uses it (pitfall #19).
 **The decision:** remove the field from the create and update schemas, or
 validate each entry as a facility file reference. Either changes the API.
 
-✅ **Owner decision 2026-12-16: remove the attachments field from the maintenance and inspection schemas.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: remove the attachments field from the maintenance and inspection schemas.** Built 2026-12-22 (#5595).
 
 ### FAC2-51 — A create-only role can issue access keys and codes
 
@@ -14030,7 +14030,7 @@ role fails (FAC-30).
 **The decision:** delete the backing file through a facility-authorized path,
 or accept the 403 for those roles.
 
-✅ **Owner decision 2026-12-16: removing a file the facility uploaded, and that nothing else links, deletes the backing document through a path authorized by `facilities.delete`.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: removing a file the facility uploaded, and that nothing else links, deletes the backing document through a path authorized by `facilities.delete`.** Built 2026-12-22 (#5595).
 
 ### FAC2-25 — A facility file cannot be opened from the facility page
 
@@ -14041,7 +14041,7 @@ uploaded blueprint can be reached only through the Documents module.
 **The decision:** expose `document_id` and link through the documents
 download, or add a facilities file route.
 
-✅ **Owner decision 2026-12-16: responses include `document_id`, and the facility page links through the documents download.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: responses include `document_id`, and the facility page links through the documents download.** Built 2026-12-22 (#5595).
 
 ### FAC2-26 — No date pair is validated
 
@@ -14053,7 +14053,7 @@ dates are already inverted, unless the check covers only the fields sent.
 
 **The decision:** whether to validate them, and how to treat existing rows.
 
-✅ **Owner decision 2026-12-16: validate all thirteen pairs on create, and on update only for the fields sent.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: validate all thirteen pairs on create, and on update only for the fields sent.** Built 2026-12-22 (#5595).
 
 ### FAC2-27 — Inactive types and statuses are accepted on create
 
@@ -14063,7 +14063,7 @@ filter `is_active`, so a create can use a retired value.
 **The decision:** refuse an inactive id on create, and on update only when the
 id changes, so records that keep a retired type stay editable.
 
-✅ **Owner decision 2026-12-16: refuse an inactive id on create, and on update only when the id changes.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: refuse an inactive id on create, and on update only when the id changes.** Built 2026-12-22 (#5595).
 
 ### FAC2-28 — A record created already complete stamps no completer
 
@@ -14074,7 +14074,7 @@ entering the record is not the person who did the work.
 **The decision:** what `completed_by` means for an entry recorded after the
 fact.
 
-✅ **Owner decision 2026-12-16: completed-by is the person the entrant names, defaulting to the entrant; the completed date defaults to today.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: completed-by is the person the entrant names, defaulting to the entrant; the completed date defaults to today.** Built 2026-12-22 (#5595).
 
 ## Documents — Decisions From App Review B8 Pass 7 (2026-11-30)
 
@@ -14089,7 +14089,7 @@ the operator has only a traceback.
 **The decision:** whether to give it its own coded error, and log which
 document failed.
 
-✅ **Owner decision 2026-12-16: a coded error, with the document id logged.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: a coded error, with the document id logged.** Built 2026-12-22 (#5595).
 
 ### DOC2-25 — Folder colours are used as CSS classes
 
@@ -14102,7 +14102,7 @@ shades are low-contrast on light surfaces.
 **The decision:** map a known set of colours in the frontend, or drop folder
 colours.
 
-✅ **Owner decision 2026-12-16: map a fixed set of colours in the frontend.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: map a fixed set of colours in the frontend.** Built 2026-12-22 (#5595).
 
 ## Documents — Decisions From App Review B8 Pass 8 (2026-12-05)
 
@@ -16964,7 +16964,7 @@ out the same way.
 ones, whether missed dates should show as overdue, and whether compliance
 checklists get a completion flow.
 
-✅ **Owner decision 2026-12-16: the newest inspection of a type supersedes earlier ones, a missed date shows as overdue, and compliance checklists get a completion flow.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: the newest inspection of a type supersedes earlier ones, a missed date shows as overdue, and compliance checklists get a completion flow.** Built 2026-12-22 (#5595).
 
 ### FAC2-12 — Maintenance intervals and system test frequencies are stored, never read
 
@@ -16975,7 +16975,7 @@ a system's maintenance does not update the system's last-serviced date.
 **The decision:** build recurrence (and the due-test report), or label the
 fields as reference only.
 
-✅ **Owner decision 2026-12-16: label the fields "reference only" for 1.0;** recurrence and the due-test report come after. Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: label the fields "reference only" for 1.0;** recurrence and the due-test report come after. Built 2026-12-22 (#5595).
 
 ### FAC2-13 — Renaming or archiving a facility leaves its rooms' locations stale
 
@@ -16987,7 +16987,7 @@ Storage pickers.
 **The decision:** whether facility changes should carry through to room
 Locations, and whether archiving should deactivate them.
 
-✅ **Owner decision 2026-12-16: a facility's rename or address change carries through to its rooms' Locations, and archiving deactivates them.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: a facility's rename or address change carries through to its rooms' Locations, and archiving deactivates them.** Built 2026-12-22 (#5595).
 
 ## Inventory — Decisions From App Review B3 Pass 9 (2026-12-10)
 
@@ -17007,7 +17007,7 @@ until the quartermaster picks an item for it, or be offered for a pick at
 issue time. Refusing it outright would make every kit built with such lines
 impossible to issue.
 
-✅ **Owner decision 2026-12-16: the quartermaster is asked to pick an item for such a line at issue time, and the kit cannot finish until every required line is picked.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: the quartermaster is asked to pick an item for such a line at issue time, and the kit cannot finish until every required line is picked.** Built 2026-12-22 (#5595).
 
 ### INV2-62 — The per-category allowance can be exceeded by two issues at once
 
