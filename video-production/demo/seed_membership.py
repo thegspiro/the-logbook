@@ -18,7 +18,10 @@ Then run the capture with VIDEO_RECORD_API=1 and VIDEO_DRY_RUN=1, which writes
 api.json beside it. Email must be on, with SMTP_HOST pointing at a local mail
 catcher and never at a real server: the welcome email on screen is
 lib/membership-mail.json, copied from there with its link's address replaced by
-an example one. Record in the evening, or the screens carry whatever hour it is.
+an example one. Record a few minutes before seven in the evening: Maya signs in
+at a meeting that starts at seven, on the recording's own clock. If you
+fake that clock, fake the database server's too, or the board counts her days
+in a stage wrongly.
 
 Everyone here is invented. What the API can do it does; the direct SQL only
 moves timestamps into the past and places the applicants in the background of
@@ -70,9 +73,11 @@ MEMBERS = [
 APPLICANT = "maya.brooks@example.org"
 FORM_SLUG = "0ac5111eb00c"
 STATUS_LINK = "demo-status-link-1"
+#: As long as a real one, which is all the page checks before looking it up.
+GUEST_LINK = "guest-guest-guest-guest-guest-guest-guest-1"
 PIPELINE = "New Member Pipeline"
 FORM = "Membership Interest Form"
-MEETING = "Monthly Business Meeting"
+MEETING = "New Member Outreach"
 ELECTION = "Membership Vote: New Applicants"
 
 #: Name, email, stage index, days on that stage. Only ever seen on the board.
@@ -110,17 +115,17 @@ def stages(form_id: str) -> list[dict[str, Any]]:
                 ),
                 "include_faq_link": False,
                 "include_next_meeting": True,
-                "next_meeting_event_type": "business_meeting",
+                "next_meeting_event_type": "recruitment",
                 "include_status_tracker": True,
             },
         },
         {
-            "name": "Business Meeting",
+            "name": "New Member Outreach",
             "step_type": "meeting",
-            "description": "Attend one business meeting and meet the members.",
+            "description": "Come to an outreach meeting and meet the members.",
             "config": {
-                "meeting_type": "business_meeting",
-                "linked_event_type": "business_meeting",
+                "meeting_type": "informational",
+                "linked_event_type": "recruitment",
                 "auto_advance": True,
             },
         },
@@ -130,6 +135,7 @@ def stages(form_id: str) -> list[dict[str, Any]]:
             "description": "Photo ID and a completed background check.",
             "config": {
                 "required_document_types": ["Photo ID", "Background Check"],
+                "applicant_document_types": ["Photo ID"],
                 "allow_multiple": True,
                 "auto_advance": False,
             },
@@ -244,8 +250,8 @@ class Story:
             "/events",
             {
                 "title": MEETING,
-                "description": "Monthly business meeting. Guests welcome.",
-                "event_type": "business_meeting",
+                "description": "Meet the members and see the station.",
+                "event_type": "recruitment",
                 "location": "Station 1, Training Room",
                 "start_datetime": iso(evening(7)),
                 "end_datetime": iso(evening(7) + timedelta(hours=2)),
@@ -452,34 +458,33 @@ class Story:
                 (STATUS_LINK, self.applicant()),
             )
 
-    def meeting_held(self) -> None:
-        """Eight days on: Maya signed in at last night's meeting."""
+    def meeting_night(self) -> None:
+        """A week on, the night of the meeting, with its guest code at the door."""
         prospect_id = self.applicant()
         secretary = self.signed_in(SECRETARY)
         event_id = self.meeting_id(secretary)
         with database() as connection, connection.cursor() as cursor:
             self._age(cursor, prospect_id, timedelta(days=7))
-            # The guest page only takes a sign-in while the meeting is on.
-            started = datetime.now(timezone.utc) - timedelta(minutes=20)
             cursor.execute(
                 "UPDATE events SET start_datetime = %s, end_datetime = %s WHERE id = %s",
                 (
-                    started.replace(tzinfo=None),
-                    (started + timedelta(hours=2)).replace(tzinfo=None),
+                    evening(0).astimezone(timezone.utc).replace(tzinfo=None),
+                    (evening(0) + timedelta(hours=2))
+                    .astimezone(timezone.utc)
+                    .replace(tzinfo=None),
                     event_id,
                 ),
             )
-        token = secretary.post(f"/events/{event_id}/guest-check-in-link", {})[
-            "guest_token"
-        ]
-        door = Api(self.base_url)
-        door.api = f"{door.public_api}/event-guest/{token}"
-        found = door.post("/guest-lookup", {"email": APPLICANT})
-        door.post("/guest-confirm", {"confirm_token": found["confirm_token"]})
+        secretary.post(f"/events/{event_id}/guest-check-in-link", {})
         with database() as connection, connection.cursor() as cursor:
-            since = started - evening(-1).astimezone(timezone.utc)
-            self._age(cursor, prospect_id, since)
-            self._age_meeting(cursor, since)
+            # The real link is a live credential; this one is readable.
+            cursor.execute(
+                "UPDATE events SET guest_check_in_token = %s WHERE id = %s",
+                (GUEST_LINK, event_id),
+            )
+
+    def morning_after(self) -> None:
+        self.pass_days(1)
 
     def meeting_id(self, api: Api) -> str:
         events = items(api.get("/events?limit=100"), "events")
@@ -580,7 +585,8 @@ def main() -> None:
     names = [
         "seed",
         "plain_status_link",
-        "meeting_held",
+        "meeting_night",
+        "morning_after",
         "meeting_finalized",
         "paperwork_due",
         "first_interview",

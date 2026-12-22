@@ -39,7 +39,7 @@ services.
 | 18  | The Historian's Guide — Keeping the Department's Story                  | Historians, clearance reviewers        | 24–29 min   |
 | 22  | The Quartermaster's Guide — Getting Gear Out and Getting It Back        | Quartermasters, supply officers        | 22–27 min   |
 | 23  | The Inventory Manager's Guide — Know What You Own, and Where It Is      | Inventory managers, supply officers    | 19–23 min   |
-| 24  | The Membership Coordinator's Guide — From Application to Voted In       | Membership coordinators, officers      | 4 min       |
+| 24  | The Membership Coordinator's Guide — From Application to Voted In       | Membership coordinators, officers      | 5 min       |
 | 26  | The Communications Guide — Say It Once, and Know They Got It            | Communications officers, secretaries   | 20–25 min   |
 
 > **Scripts 5 and 16 are one guide in two parts.** They were a single 26-minute

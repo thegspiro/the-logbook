@@ -1,7 +1,7 @@
 # Script 24: The Membership Coordinator's Guide — From Application to Voted In
 
 **Video Type:** Role-Based Guide (one video)
-**Estimated Length:** about 4 minutes
+**Estimated Length:** about 5 minutes
 **Target Audience:** Membership coordinators, and the officers who sign, run the vote and welcome new members
 **Roles Covered:** Membership Coordinator, with short turns as the Fire Chief, the Secretary, a voting member and the applicant
 **Chapters:** 1 (Episode 1)
@@ -20,12 +20,20 @@
 > - Filmed as `24-membership-01-journey`. The screens answer from a recording of
 >   the real application over an invented department.
 >   `video-production/demo/seed_membership.py` builds that department and plays the
->   people who act off screen: the guest check-in, the secretary finalizing the
->   meeting, Captain Webb's interview, the President's signature and the other
->   voters.
+>   people who act off screen: the secretary finalizing the meeting, Captain
+>   Webb's interview, the President's signature and the other voters.
 > - The coordinator holds the built-in Membership Coordinator position with nothing
 >   added. It cannot sign for an officer, open an election or finalize a meeting, so
 >   those shots are signed in as somebody else, and the narration says who.
+> - Record it a few minutes before seven in the evening on the recording's own
+>   clock, with the database on the same clock. Maya checks in while the meeting's
+>   check-in window is open, and a database on another clock puts the wrong dates
+>   on her card.
+> - Both QR codes on screen are decoys. The sign beside Maya's phone is drawn; the
+>   phone's screen is the real page at phone width.
+> - Applicants uploading their own documents needs the pull request that added
+>   **Applicant can upload** to the document stage. Do not publish the video before
+>   that is in a release.
 > - The supporting statement is on the ballot only since the fix in the same pull
 >   request as this script. Before it, voters saw a stock sentence.
 > - The applicant's status link must stay an invented one. A real link opens a real
@@ -48,9 +56,9 @@
 **[SCREEN: Pipeline Settings; scroll the seven stages.]**
 
 > "The path she takes is your pipeline, and you lay it out in Pipeline Settings.
-> This department has seven stages: the application, a welcome email, a business
-> meeting, paperwork, an interview, officer sign-off, and the membership vote.
-> Yours can have more or fewer, in any order."
+> This department has seven stages: the application, a welcome email, a New
+> Member Outreach meeting, paperwork, an interview, officer sign-off, and the
+> membership vote. Yours can have more or fewer, in any order."
 
 ### THE APPLICATION
 
@@ -69,20 +77,20 @@ Maya.]**
 the Track Your Application button.]**
 
 > "The form does two things on its own. It finishes the application stage, and
-> that sends the welcome email. The email tells Maya when the next business
-> meeting is, and it has a link to her own status page."
+> that sends the welcome email. The email tells Maya when the next New Member
+> Outreach meeting is, and it has a link to her own status page."
 
 **[SCREEN: The public Application Status page.]**
 
 > "That page needs no sign-in. It shows the stages she has finished, the one she
 > is on now, and the meeting to come to next."
 
-### THE BUSINESS MEETING
+### NEW MEMBER OUTREACH
 
 **[SCREEN: Back on the board, signed in as the coordinator. Ring Maya's card
-under Business Meeting.]**
+under New Member Outreach.]**
 
-> "On your board, Maya is already waiting at the business meeting stage, and you
+> "On your board, Maya is already waiting at New Member Outreach, and you
 > haven't typed a thing."
 
 **[SCREEN: Open the card. Under Assigned choose Marcus Webb, Interviewer, and
@@ -92,11 +100,25 @@ press Assign.]**
 > Make Captain Webb an interviewer. He is emailed a link, and he can open Maya's
 > application without seeing the rest of the pipeline."
 
-**[SCREEN: A week later. Press Advance; the message says the meeting's
-attendance has not been finalized.]**
+**[SCREEN: The secretary, on the event's QR code page. Hold on the member code,
+then scroll to Guest Check-In and ring its code.]**
 
-> "A week later, Maya came to the meeting and signed in. But Advance still says
-> no. A sign-in at the door is not final until the meeting's attendance has been
+> "On the night of the meeting, the secretary opens the event's QR code page.
+> Members have their own code. The one below it is for guests, and needs no
+> account."
+
+**[SCREEN: Maya's phone beside the sign at the door. Enter the email address,
+press Yes, check me in, and hold on the confirmation.]**
+
+> "Maya scans it with her phone, and enters the email address from her
+> application. The Logbook asks if it's her. She taps yes, and she's checked
+> in."
+
+**[SCREEN: The next day, on Maya's card. Press Advance; the message says the
+meeting's attendance has not been finalized.]**
+
+> "The next day, her sign-in is on her application. But Advance still says no. A
+> sign-in at the door is not final until the meeting's attendance has been
 > finalized."
 
 **[SCREEN: The board again. Ring Maya's card, now under Paperwork.]**
@@ -105,12 +127,25 @@ attendance has not been finalized.]**
 
 ### PAPERWORK
 
-**[SCREEN: Upload the photo ID and then the background check, each with its own
-button.]**
+**[SCREEN: Pipeline Settings. Edit the Paperwork stage and ring Applicant can
+upload beside Photo ID.]**
 
 > "The paperwork stage lists the documents you need. Here, that is a photo ID
-> and a background check. Upload each one with its own button, so it is filed as
-> the right thing."
+> and a background check. Either of you can send them in. Tick Applicant can
+> upload, beside each one that Maya can send herself."
+
+**[SCREEN: Maya's status page on her phone. Press Upload beside Photo ID and
+hold on Received.]**
+
+> "Maya opens her status page on her phone, and there's an Upload button for her
+> photo ID. She picks the file, and the page says it was received."
+
+**[SCREEN: Maya's card. Ring From the applicant, then upload the background
+check with its own button.]**
+
+> "On her card, the photo ID is already there, marked as coming from her. The
+> background check comes back to the department, so you upload that one. You can
+> also upload anything an applicant hands you on paper."
 
 **[SCREEN: Press Advance.]**
 
@@ -118,12 +153,18 @@ button.]**
 
 ### THE INTERVIEW
 
+**[SCREEN: Pipeline Settings. Edit the Interview stage and ring Required Number
+of Interviews, set to 2.]**
+
+> "How many interviews it takes is up to you. In Pipeline Settings, edit the
+> interview stage, and set the required number. Here, it's two, so nobody moves
+> on after just one."
+
 **[SCREEN: Press Interview, then New Interview. Write the notes and choose
 Recommend.]**
 
-> "This stage needs two interviews, and Captain Webb has already filed his.
-> Press Interview to add yours. Write down what you talked about, and choose
-> your recommendation."
+> "Captain Webb has already filed his interview with Maya. Press Interview to
+> add yours. Write down what you talked about, and choose your recommendation."
 
 **[SCREEN: Submit Interview, go back to the card, press Advance.]**
 
@@ -156,8 +197,8 @@ press Mark Ready for Ballot.]**
 **[SCREEN: The secretary, on the election's Ballot tab. Open Pending Member
 Applications and press Add to Ballot.]**
 
-> "From here, the secretary takes over. In the election for tonight's meeting,
-> she opens Pending Member Applications, and adds Maya to the ballot."
+> "From here, the secretary takes over. In the election for tonight's business
+> meeting, she opens Pending Member Applications, and adds Maya to the ballot."
 
 **[SCREEN: A member's ballot, with the statement on it. Choose Approve, cast the
 ballot, and show the receipt.]**

@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-import type { Locator, Page } from "@playwright/test";
+import type { FrameLocator, Locator, Page } from "@playwright/test";
 
 import mail from "./membership-mail.json";
 import { DEV_SERVER, VIDEO_ROOT, holdStill, settle } from "./recorder";
@@ -99,6 +99,51 @@ export async function inbox(page: Page, whose: string): Promise<void> {
   await page.goto(`${DEV_SERVER}/demo-inbox`);
   await page.waitForTimeout(500);
   await page.unroute("**/demo-inbox");
+}
+
+/** A phone at phone width with a real page on its screen, and what stands beside it. */
+async function phoneScene(
+  page: Page,
+  path: string,
+  beside: string,
+): Promise<FrameLocator> {
+  const body = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Phone</title><style>
+    *{box-sizing:border-box}body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;gap:90px;font:20px Inter,system-ui,sans-serif;color:#0f172a;background:linear-gradient(160deg,#f1f5f9,#cbd5e1)}
+    #sign{width:460px;padding:34px;text-align:center;background:#fff;border-top:14px solid #991b1b;border-radius:12px;box-shadow:0 14px 36px rgba(15,23,42,.22)}
+    h1{margin:0;font-size:34px;letter-spacing:-.02em}#sign p{margin:8px 0 22px;color:#334155}#sign b{display:block;margin-top:18px;font-size:26px}
+    #phone{padding:13px;border-radius:48px;background:#0b1220;box-shadow:0 18px 50px rgba(15,23,42,.45)}
+    #glass{width:410px;height:760px;border-radius:36px;overflow:hidden;background:#fff}iframe{display:block;width:100%;height:100%;border:0}
+    </style></head><body>${beside}
+    <div id="phone"><div id="glass"><iframe title="Phone" src="${escapeHtml(path)}"></iframe></div></div></body></html>`;
+  await page.route("**/demo-phone", (route) =>
+    route.fulfill({ contentType: "text/html", body }),
+  );
+  await page.goto(`${DEV_SERVER}/demo-phone`);
+  await page.unroute("**/demo-phone");
+  return page.frameLocator("iframe");
+}
+
+/** Show `path` on the applicant's own phone. Off camera. */
+export const handset = (page: Page, path: string): Promise<FrameLocator> =>
+  phoneScene(page, path, "");
+
+/**
+ * Show `path` on a guest's phone, beside the sign at the door it was scanned
+ * from. The sign and its code are drawn, and the caller swaps in a decoy for
+ * the code. Off camera.
+ */
+export async function guestPhone(
+  page: Page,
+  path: string,
+  sign: { title: string; where: string },
+): Promise<{ phone: FrameLocator; code: Locator }> {
+  const phone = await phoneScene(
+    page,
+    path,
+    `<div id="sign"><h1>${escapeHtml(sign.title)}</h1><p>${escapeHtml(sign.where)}</p>
+    <div id="code"><svg width="300" height="300"></svg></div><b>Guests: scan to check in</b></div>`,
+  );
+  return { phone, code: page.locator("#code") };
 }
 
 /** Draw a ring around what is being named, until the next ring or `null`. */

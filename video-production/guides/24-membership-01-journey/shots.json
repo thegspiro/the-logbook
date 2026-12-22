@@ -10,7 +10,10 @@
     "sub": "Free & Open Source",
     "url": "TheLogbook.us/help"
   },
-  "screen": { "width": 1180, "height": 820 },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
   "shots": [
     {
       "id": "hook",
@@ -19,7 +22,7 @@
     },
     {
       "id": "path",
-      "say": "The path she takes is your pipeline, and you lay it out in Pipeline Settings. This department has seven stages: the application, a welcome email, a business meeting, paperwork, an interview, officer sign-off, and the membership vote. Yours can have more or fewer, in any order."
+      "say": "The path she takes is your pipeline, and you lay it out in Pipeline Settings. This department has seven stages: the application, a welcome email, a New Member Outreach meeting, paperwork, an interview, officer sign-off, and the membership vote. Yours can have more or fewer, in any order."
     },
     {
       "id": "form",
@@ -32,7 +35,7 @@
     },
     {
       "id": "email",
-      "say": "The form does two things on its own. It finishes the application stage, and that sends the welcome email. The email tells Maya when the next business meeting is, and it has a link to her own status page."
+      "say": "The form does two things on its own. It finishes the application stage, and that sends the welcome email. The email tells Maya when the next New Member Outreach meeting is, and it has a link to her own status page."
     },
     {
       "id": "status",
@@ -40,34 +43,54 @@
     },
     {
       "id": "arrive",
-      "section": "The business meeting",
-      "say": "On your board, Maya is already waiting at the business meeting stage, and you haven't typed a thing."
+      "section": "New Member Outreach",
+      "say": "On your board, Maya is already waiting at New Member Outreach, and you haven't typed a thing."
     },
     {
       "id": "assign",
       "say": "Open her card to see what is on file, and to assign the people who will help. Make Captain Webb an interviewer. He is emailed a link, and he can open Maya's application without seeing the rest of the pipeline."
     },
     {
+      "id": "guestCode",
+      "say": "On the night of the meeting, the secretary opens the event's QR code page. Members have their own code. The one below it is for guests, and needs no account."
+    },
+    {
+      "id": "scan",
+      "say": "Maya scans it with her phone, and enters the email address from her application. The Logbook asks if it's her. She taps yes, and she's checked in."
+    },
+    {
       "id": "refused",
-      "say": "A week later, Maya came to the meeting and signed in. But Advance still says no. A sign-in at the door is not final until the meeting's attendance has been finalized."
+      "say": "The next day, her sign-in is on her application. But Advance still says no. A sign-in at the door is not final until the meeting's attendance has been finalized."
     },
     {
       "id": "finalized",
       "say": "Once the secretary finalizes it, Maya moves on to paperwork by herself."
     },
     {
-      "id": "paperwork",
+      "id": "paperworkSetting",
       "section": "Paperwork",
-      "say": "The paperwork stage lists the documents you need. Here, that is a photo ID and a background check. Upload each one with its own button, so it is filed as the right thing."
+      "say": "The paperwork stage lists the documents you need. Here, that is a photo ID and a background check. Either of you can send them in. Tick Applicant can upload, beside each one that Maya can send herself."
+    },
+    {
+      "id": "applicantUpload",
+      "say": "Maya opens her status page on her phone, and there's an Upload button for her photo ID. She picks the file, and the page says it was received."
+    },
+    {
+      "id": "paperwork",
+      "say": "On her card, the photo ID is already there, marked as coming from her. The background check comes back to the department, so you upload that one. You can also upload anything an applicant hands you on paper."
     },
     {
       "id": "paperworkDone",
       "say": "Both are ticked. Press Advance, and Maya is ready for her interview."
     },
     {
-      "id": "interview",
+      "id": "interviewSetting",
       "section": "The interview",
-      "say": "This stage needs two interviews, and Captain Webb has already filed his. Press Interview to add yours. Write down what you talked about, and choose your recommendation."
+      "say": "How many interviews it takes is up to you. In Pipeline Settings, edit the interview stage, and set the required number. Here, it's two, so nobody moves on after just one."
+    },
+    {
+      "id": "interview",
+      "say": "Captain Webb has already filed his interview with Maya. Press Interview to add yours. Write down what you talked about, and choose your recommendation."
     },
     {
       "id": "interviewDone",
@@ -89,7 +112,7 @@
     },
     {
       "id": "ballot",
-      "say": "From here, the secretary takes over. In the election for tonight's meeting, she opens Pending Member Applications, and adds Maya to the ballot."
+      "say": "From here, the secretary takes over. In the election for tonight's business meeting, she opens Pending Member Applications, and adds Maya to the ballot."
     },
     {
       "id": "vote",

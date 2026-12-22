@@ -1,7 +1,20 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type FrameLocator, type Locator } from '@playwright/test';
 
-import { CHIEF, COORDINATOR, MEMBER, SECRETARY, beat, inbox, meanwhile, open, ring, type } from '../../lib/membership';
-import { SCALE, centre, choose, decoyOrigin, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import {
+  CHIEF,
+  COORDINATOR,
+  MEMBER,
+  SECRETARY,
+  beat,
+  guestPhone,
+  handset,
+  inbox,
+  meanwhile,
+  open,
+  ring,
+  type,
+} from '../../lib/membership';
+import { SCALE, centre, choose, decoyOrigin, decoyQr, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import { department } from '../../lib/replay';
 
 /**
@@ -14,13 +27,15 @@ import { department } from '../../lib/replay';
  * the shots, and for recording it again.
  *
  * Most of it is Nora Whitfield, with the Membership Coordinator position
- * exactly as a new department gets it. The Chief signs, the secretary runs the
- * ballot and one member votes, because the coordinator can do none of those.
+ * exactly as a new department gets it. The Chief signs, the secretary shows the
+ * guest code and runs the ballot, and one member votes, because the coordinator
+ * can do none of those.
  */
 
 const ID = '24-membership-01-journey';
 const PIPELINE = '/prospective-members';
 const NAME = 'Maya Brooks';
+const MEETING = 'New Member Outreach';
 const EMAIL = 'maya.brooks@example.org';
 
 const STATEMENT =
@@ -56,10 +71,24 @@ test('capture 24-membership-01-journey', async ({ page }) => {
   const drawer = page.getByRole('dialog').filter({ hasText: NAME }).first();
   const button = (within: Locator, name: string) => within.getByRole('button', { name, exact: true });
   const card = main.getByText(NAME).first();
+  const memberCode = main.getByTestId('member-qr-section');
+  const guestCode = main.getByTestId('guest-qr-card');
+  // Application, email, meeting, paperwork, interview: the fifth stage.
+  const editStage = (index: number) => main.getByRole('button', { name: 'Edit stage' }).nth(index);
+  const [editPaperwork, editInterview] = [editStage(3), editStage(4)];
+  let phone: FrameLocator;
 
   const board = async () => {
     await open(page, PIPELINE);
-    await main.getByText('Business Meeting').first().waitFor();
+    await main.getByText(MEETING).first().waitFor();
+  };
+  /** Pipeline Settings, stopped at one stage of Maya's pipeline. Off camera. */
+  const pipelineSettings = async (stage: Locator) => {
+    await open(page, `${PIPELINE}/settings`);
+    await main.getByRole('button').filter({ hasText: 'New Member Pipeline' }).first().click();
+    await main.getByText('Membership Vote').first().waitFor();
+    await centre(page, stage);
+    await settle(page);
   };
   /** The board with Maya's card open. Off camera. */
   const openCard = async () => {
@@ -102,7 +131,7 @@ test('capture 24-membership-01-journey', async ({ page }) => {
       async () => {
         await beat(page, 5);
         // The strip at the top names every stage too: `last` is the card.
-        for (const stage of ['Business Meeting', 'Interview', 'Membership Vote']) {
+        for (const stage of [MEETING, 'Interview', 'Membership Vote']) {
           await centre(page, main.getByText(stage, { exact: true }).last());
           await beat(page, 2);
         }
@@ -146,7 +175,7 @@ test('capture 24-membership-01-journey', async ({ page }) => {
       async () => {
         const email = page.frameLocator('iframe');
         await beat(page, 6);
-        await ring(page, email.getByText('Monthly Business Meeting').first());
+        await ring(page, email.getByText(MEETING).first());
         await beat(page, 3.5);
         await ring(page, email.getByRole('link').first());
       },
@@ -165,7 +194,7 @@ test('capture 24-membership-01-journey', async ({ page }) => {
       }
     );
 
-    // ── The business meeting ──
+    // ── New Member Outreach ──
     await shot('arrive', async () => {
       await centre(page, card);
       await ring(page, card);
@@ -184,7 +213,54 @@ test('capture 24-membership-01-journey', async ({ page }) => {
         await drawer.getByRole('button', { name: 'Remove Marcus Webb as interviewer' }).waitFor();
       },
       async () => {
-        await meanwhile(page, 'meeting_held');
+        await meanwhile(page, 'meeting_night');
+        await answers.signInAs(SECRETARY);
+        await open(page, '/events');
+        await main.getByRole('heading', { name: MEETING }).first().click();
+        await page.waitForURL(/\/events\/[\w-]+$/);
+        await open(page, `${new URL(page.url()).pathname}/qr-code`);
+        await decoyQr(memberCode.locator('.qr-container'));
+        await decoyQr(guestCode.locator('.qr-container'));
+        await settle(page);
+      }
+    );
+    await shot(
+      'guestCode',
+      async () => {
+        await centre(page, memberCode.locator('.qr-container'));
+        await beat(page, 5);
+        await centre(page, guestCode.locator('.qr-container'));
+        await beat(page, 1);
+        await ring(page, guestCode.locator('.qr-container'));
+      },
+      async () => {
+        await answers.signInAs(null);
+        const door = await guestPhone(page, '/event-guest/guest-guest-guest-guest-guest-guest-guest-1', {
+          title: MEETING,
+          where: 'Station 1, Training Room',
+        });
+        phone = door.phone;
+        await decoyQr(door.code);
+        await phone.getByLabel(/^Email/).waitFor();
+        await settle(page);
+      }
+    );
+    await shot(
+      'scan',
+      async () => {
+        await beat(page, 2);
+        const email = phone.getByLabel(/^Email/);
+        await tap(page, email);
+        await type(email, EMAIL);
+        await email.press('Enter');
+        await phone.getByRole('heading', { name: 'Is this you, Maya B.?' }).waitFor();
+        await beat(page, 2);
+        await tap(page, phone.getByRole('button', { name: 'Yes, check me in' }));
+        await phone.getByRole('heading', { name: "You're signed in, Maya B.!" }).waitFor();
+      },
+      async () => {
+        await meanwhile(page, 'morning_after');
+        await answers.signInAs(COORDINATOR);
         await openCard();
       }
     );
@@ -218,23 +294,65 @@ test('capture 24-membership-01-journey', async ({ page }) => {
       },
       async () => {
         await meanwhile(page, 'paperwork_due');
-        await openCard();
+        await pipelineSettings(editPaperwork);
       }
     );
 
     // ── Paperwork ──
-    const upload = async (kind: string, file: string) => {
+    const pick = async (from: Locator, file: string) => {
       const chooser = page.waitForEvent('filechooser');
-      await tap(page, drawer.getByRole('button', { name: `Upload the ${kind} document` }));
+      await tap(page, from);
       await (await chooser).setFiles(scan(file));
-      await drawer.getByRole('button', { name: `Replace the ${kind} document` }).waitFor();
     };
+    await shot(
+      'paperworkSetting',
+      async () => {
+        await beat(page, 1);
+        await tap(page, editPaperwork);
+        const photo = page.getByLabel('Applicant can upload document type 1');
+        await expect(photo).toBeChecked();
+        await expect(page.getByLabel('Applicant can upload document type 2')).not.toBeChecked();
+        await centre(page, photo);
+        await beat(page, 6);
+        await ring(page, page.locator('label').filter({ has: photo }));
+      },
+      async () => {
+        await answers.signInAs(null);
+        phone = await handset(page, '/application-status/demo-status-link-1');
+        await phone.getByText('Upload Your Documents').waitFor();
+        await settle(page);
+      }
+    );
+    await shot(
+      'applicantUpload',
+      async () => {
+        await beat(page, 1.5);
+        const upload = phone.getByRole('button', {
+          name: 'Upload your Photo ID',
+        });
+        await centre(page, upload);
+        await beat(page, 2);
+        await pick(upload, 'maya-brooks-photo-id.pdf');
+        await phone.getByText('Received', { exact: true }).waitFor();
+        await ring(page, null);
+      },
+      async () => {
+        await answers.signInAs(COORDINATOR);
+        await openCard();
+        await centre(page, drawer.getByText('This step needs each of these before it can advance:'));
+      }
+    );
     await shot('paperwork', async () => {
-      await centre(page, drawer.getByText('This step needs each of these before it can advance:'));
-      await beat(page, 6);
-      await upload('Photo ID', 'maya-brooks-photo-id.pdf');
-      await beat(page, 1);
-      await upload('Background Check', 'maya-brooks-background-check.pdf');
+      await ring(page, drawer.getByText('From the applicant', { exact: false }).first());
+      await beat(page, 5);
+      await ring(page, null);
+      await pick(
+        drawer.getByRole('button', {
+          name: 'Upload the Background Check document',
+        }),
+        'maya-brooks-background-check.pdf'
+      );
+      await drawer.getByRole('button', { name: 'Replace the Background Check document' }).waitFor();
     });
     await shot(
       'paperworkDone',
@@ -243,13 +361,29 @@ test('capture 24-membership-01-journey', async ({ page }) => {
         await advance();
       },
       async () => {
+        await pipelineSettings(editInterview);
+      }
+    );
+
+    // ── The interview ──
+    await shot(
+      'interviewSetting',
+      async () => {
+        await beat(page, 3);
+        await tap(page, editInterview);
+        const required = page.getByLabel('Required Number of Interviews');
+        await expect(required).toHaveValue('2');
+        await centre(page, required);
+        await beat(page, 1.5);
+        await ring(page, required);
+      },
+      async () => {
         await meanwhile(page, 'first_interview');
         await openCard();
         await centre(page, drawer.getByText('Interview Requirement').first());
       }
     );
 
-    // ── The interview ──
     await shot('interview', async () => {
       await beat(page, 4);
       await tap(page, button(drawer, 'Interview'));
