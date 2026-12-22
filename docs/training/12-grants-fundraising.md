@@ -157,6 +157,9 @@ Retiring one keeps it under **Show retired**; it is not added back.
 
 ### Adding an Opportunity
 
+<!-- video: 8ij-grant-opportunity-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 1. Select **Add Opportunity**. The form is titled **Add Grant Opportunity**.

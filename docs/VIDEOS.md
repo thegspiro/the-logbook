@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-429 videos, 10 with a link.
+430 videos, 10 with a link.
 
 ## Generated so far
 
@@ -337,6 +337,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ig-create-budget-vertical.mp4`: Creating a Budget Line
 - [ ] `8ih-budget-category-vertical.mp4`: Creating a Budget Category
 - [ ] `8ii-issue-check-vertical.mp4`: Issuing a Check
+- [ ] `8ij-grant-opportunity-vertical.mp4`: Adding a Grant Opportunity
 - [ ] `8ik-void-check-vertical.mp4`: Voiding an Issued Check
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
@@ -1386,6 +1387,9 @@ YouTube link; an empty one is still to upload.
 - `8ii-issue-check-vertical.mp4`: Issuing a Check
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Issuing a Check
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8ij-grant-opportunity-vertical.mp4`: Adding a Grant Opportunity
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Adding an Opportunity
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
 - `8ik-void-check-vertical.mp4`: Voiding an Issued Check
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Voiding an Issued Check
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
