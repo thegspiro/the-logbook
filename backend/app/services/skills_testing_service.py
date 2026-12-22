@@ -1009,19 +1009,19 @@ async def another_pass_credits_requirement(
     """
     from sqlalchemy import select
 
-    from app.models.skills_testing import SkillTest, SkillTestResult, SkillTestStatus
+    from app.models import skills_testing as models
 
     found = await db.execute(
-        select(SkillTest.id)
+        select(models.SkillTest.id)
         .where(
-            SkillTest.organization_id == str(test.organization_id),
-            SkillTest.candidate_id == str(test.candidate_id),
-            SkillTest.requirement_id == str(requirement_id),
-            SkillTest.id != str(test.id),
-            SkillTest.is_practice.is_(False),
-            SkillTest.status == SkillTestStatus.COMPLETED.value,
-            SkillTest.result == SkillTestResult.PASS.value,
-            SkillTest.validated_at.isnot(None),
+            models.SkillTest.organization_id == str(test.organization_id),
+            models.SkillTest.candidate_id == str(test.candidate_id),
+            models.SkillTest.requirement_id == str(requirement_id),
+            models.SkillTest.id != str(test.id),
+            models.SkillTest.is_practice.is_(False),
+            models.SkillTest.status == models.SkillTestStatus.COMPLETED.value,
+            models.SkillTest.result == models.SkillTestResult.PASS.value,
+            models.SkillTest.validated_at.isnot(None),
         )
         .limit(1)
     )
