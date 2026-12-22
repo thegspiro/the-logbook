@@ -3962,6 +3962,16 @@
       "heading": "## Permissions"
     }
   ],
+  "8ic-waive-dues": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Waiving Dues"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
   "8id-fundraising-event": [
     {
       "file": "docs/training/12-grants-fundraising.md",

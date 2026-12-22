@@ -16264,6 +16264,88 @@ on the other four; the short runs 51 seconds with the end card.]**
 
 ---
 
+## SHORT 8IC: Waiving a Member's Dues
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Waiving Dues", Finance)
+**Audience:** Treasurers and Finance managers; members
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**: the **Expected**,
+**Collected**, **Outstanding** and **Collection Rate** cards.]**
+
+> "The board agreed to waive a member's dues this year. Here's how the
+> Treasurer records it."
+
+**[0:05 — SCREEN: Down the list to Riya Patel's annual dues, **Overdue**,
+**Amount Paid** $0.00, with **Record payment** and **Waive**.]**
+
+> "Open Finance, then Dues, and find the member. The Waive button shows only
+> on dues still owing, and only with the Finance manager permission. You
+> can't waive your own."
+
+**[0:15 — SCREEN: **Waive** opens the **Waive dues** dialog. **Waive dues**
+pressed with the **Reason** empty: "Reason is required." The reason is typed:
+"Hardship waiver for this year, approved by the board."]**
+
+> "Tap the Waive button. A reason is required, and the member will read it, so
+> write it for them."
+
+**[0:22 — SCREEN: **Waive dues**; the toast "Dues waived"; Riya's row reads
+**Waived** with only **Reverse waiver**; up to the cards, **Outstanding**
+down from $225.00 to $75.00.]**
+
+> "Confirm the waiver. The member's status is now Waived, and Outstanding
+> falls by the amount forgiven."
+
+**[0:28 — SCREEN: Casey Morgan's dues, waived after $60.00 was paid:
+**Amount Paid** $60.00, **Waived**, **Reverse waiver** and no **Record
+payment**.]**
+
+> "A partly paid charge keeps what was paid, and only the rest is waived. No
+> payment can be recorded until the waiver is reversed."
+
+**[0:39 — SCREEN: Riya's own phone, **Finance → My Dues**: "You are paid
+up.", the **Annual Membership Dues** card marked **Waived**, **Still owed**
+$0.00, and "Waived: Hardship waiver for this year, approved by the board."]**
+
+> "On My Dues, the member sees Waived, nothing still owed, and the reason you
+> gave."
+
+**Production:** new footage, on a phone. The page is `DuesManagementPage.tsx`;
+**Waive** and **Record payment** show only to a holder of **finance.manage**
+and only on Pending, Partial and Overdue dues. The dialog is a `PromptDialog`
+(label **Reason**, hint "Kept on the dues record.", buttons **Keep owing** and
+**Waive dues**) and sends nothing while the reason is blank.
+`POST /finance/dues/{id}/waive` requires **finance.manage** and a non-empty
+`reason`; `FinanceService.waive_dues` refuses the officer's own dues
+(separation of duties) and dues already waived, and records who waived them,
+when and why. Payments already made stay; `get_dues_summary` counts only the
+unpaid part as waived (`waived_portion`). `list_my_dues` returns a zero
+balance for waived dues, no late-fee warning, and the reason while the record
+is Waived.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ic-waive-dues`). The partly
+paid case is shown on a second member already waived, not by waiving one on
+camera: the dialog says the member "will no longer owe" the full amount due
+($150.00) even when part is paid, which would contradict the narration (see
+the report with this short). The Outstanding card is the summary's
+expected less collected less waived; Collected stays $285.00 and the
+Collection Rate 47.5%, as waived dues stay in the expected figure. The switch
+to Riya's phone is a reload, made off camera. Asserted: the blank save's
+"Reason is required." with nothing sent; one `POST …/waive` body, exactly
+`{reason: "Hardship waiver for this year, approved by the board."}`; no
+other write; the dialog's text and hint, the toast, the row's status and
+buttons before and after, the cards before and after, Casey's row, and My
+Dues' status, reason, Still owed and "You are paid up."; no GET is left
+unmocked. The stand-in server applies the own-dues and already-waived
+refusals, the Overdue derivation, `waived_portion` and `list_my_dues`' rules.
+Names and figures are invented. Narration scored 1.00 on four lines, 0.97 on
+the second and 0.95 on the third; the short runs 49 seconds with the end
+card.]**
+
+---
+
 ## SHORT 8ID: Adding a Fundraising Event
 
 **Length:** 51 seconds

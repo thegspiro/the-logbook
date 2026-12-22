@@ -374,6 +374,7 @@ services.
 | 8hz | My Budgets for Line Owners                                                             | Standalone    |
 | 8ia | Who Will Approve This                                                                  | Standalone    |
 | 8ib | Recording Outside Spending on a Grant                                                  | Standalone    |
+| 8ic | Waiving a Member's Dues                                                                | Standalone    |
 | 8id | Adding a Fundraising Event                                                             | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |

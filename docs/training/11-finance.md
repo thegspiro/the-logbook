@@ -2218,12 +2218,20 @@ bounced.
 
 To waive a member's dues:
 
-1. Find the member's dues record (it must still be owing).
+1. Find the member's dues record (it must still be owing: **Pending**,
+   **Partial** or **Overdue**).
 2. Select **Waive**.
 3. Enter a **reason** for the waiver (required).
 4. Select **Waive dues**.
 
 The record is marked **Waived**, with who waived it, when, and the reason. You cannot waive your own dues; the request is refused and the message says so.
+
+The member sees the reason. Their **My Dues** page shows the record as
+**Waived**, nothing still owed, and "Waived:" followed by your reason, so
+write it for them to read.
+
+Money already paid on a **Partial** record stays paid and stays in
+**Collected**; only the unpaid rest counts as waived.
 
 Dues can be waived only once. If another officer waived them first, yours is
 refused with "These dues are already waived." The first waiver keeps its
