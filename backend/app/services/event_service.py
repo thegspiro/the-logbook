@@ -5574,11 +5574,12 @@ class EventService:
         """Why an officer may not put this member on the event, or None."""
         if event.is_cancelled:
             return "Cannot add attendees to a cancelled event"
-        user = await self.db.scalar(
+        result = await self.db.execute(
             select(User)
             .where(User.id == str(user_id))
             .where(User.organization_id == str(organization_id))
         )
+        user = result.scalar_one_or_none()
         if not user:
             return "User not found in organization"
         if not await may_attend_events(self.db, user):
