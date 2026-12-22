@@ -351,7 +351,7 @@ The router is mounted at `/api/v1/minutes-records` and is gated on
 | `POST`   | `/api/v1/minutes-records/{id}/submit`               | `minutes.manage` | Submit a draft or rejected record for approval                                                                |
 | `POST`   | `/api/v1/minutes-records/{id}/approve`              | `minutes.manage` | Approve (not by the submitter)                                                                                |
 | `POST`   | `/api/v1/minutes-records/{id}/reject`               | `minutes.manage` | Reject with a reason                                                                                          |
-| `POST`   | `/api/v1/minutes-records/{id}/reopen`               | `minutes.manage` | Return approved minutes to draft for a correction, with a reason (audit-logged)                               |
+| `POST`   | `/api/v1/minutes-records/{id}/reopen`               | `minutes.manage` | Return approved minutes, and the meeting they approved, for correction, with a reason (audit-logged)          |
 | `POST`   | `/api/v1/minutes-records/{id}/publish`              | `minutes.manage` | Publish approved minutes to Documents                                                                         |
 | `GET`    | `/api/v1/minutes-records/templates`                 | `minutes.view`   | List templates                                                                                                |
 | `POST`   | `/api/v1/minutes-records/templates`                 | `minutes.manage` | Create template                                                                                               |
@@ -383,6 +383,16 @@ readable in Documents, but the reopen stamps its `under_correction_since`
 (resolved in-org through `published_document_id`) and the Documents screen
 shows a "Being corrected" notice on it until the minutes are re-approved and
 re-published over it _(2026-10-12, owner decision)_.
+
+**An approved meeting's attendance is locked too** _(#PRNUM, MM6-19)_. Adding,
+changing or removing an attendee of an approved meeting is refused. Reopening
+its minutes returns the meeting to pending approval, so the roll can be
+corrected; approving them again approves it anew. A meeting approved without
+minutes is reopened by `POST /api/v1/meetings/{id}/reopen` (`meetings.manage`,
+the same `reason`, audited as `meeting_reopened`). A meeting under correction
+still cannot be deleted. Attendance waivers are still accepted. Adding an
+action item to approved minutes is also refused _(MM6-18)_.
+
 Meeting records themselves are a separate router at `/api/v1/meetings`.
 
 ### List Response Counts _(2026-08-17)_
@@ -1477,7 +1487,7 @@ Found driving workflow review W51 (`docs/workflow-review/W51-minutes.md`):
 | W51-6 The submitter was offered Approve                                     | Replaced by the "Waiting for another officer to approve" notice; Reject stays as a withdraw                                                                                                                                                                                                                                                                                                                                                                      |
 | W51-7 Meetings list                                                         | Dates read "Thu, Oct 1, 2026 at 7:00 PM" instead of `2026-10-01` / `19:00`; the create dialog is a named modal dialog; **Start Recording** stays disabled without the required date; the card's icon buttons have `aria-label`s naming the meeting and are 44px on phones                                                                                                                                                                                        |
 | W51-8 (flagged) Minutes already created from meetings keep the shifted date | A backfill could recompute from `meeting_id`, but cannot tell a date a secretary corrected by hand from a shifted one — owner decision, `docs/KNOWN_LIMITATIONS.md`                                                                                                                                                                                                                                                                                              |
-| W51-9 A meeting's own status badge never moved                              | **Fixed 2026-11-03.** Approving minutes now approves the meeting they record (`MinuteService._approve_linked_meeting`): same approver and moment; an already-approved meeting keeps its stamp; recalling the minutes leaves the meeting approved. Migration `6b81e95d4157` approves meetings whose minutes were already approved                                                                                                                                 |
+| W51-9 A meeting's own status badge never moved                              | **Fixed 2026-11-03.** Approving minutes now approves the meeting they record (`MinuteService._approve_linked_meeting`): same approver and moment; an already-approved meeting keeps its stamp; reopening the minutes returns the meeting to pending approval (#PRNUM). Migration `6b81e95d4157` approves meetings whose minutes were already approved                                                                                                            |
 
 Related, 2026-09-26: a meeting created from an event copied its date and times
 from the event's UTC timestamp, so a 7 PM Eastern meeting read 11 PM and one

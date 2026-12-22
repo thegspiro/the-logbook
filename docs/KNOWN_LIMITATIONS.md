@@ -1712,6 +1712,7 @@ the guide must be revisited when it is made.
 **Left as written, on purpose.** Guides 01 and 15 still say an applicant who
 was not elected cannot advance. MP2-19 records that a new election package
 lets them through; the guides state the intended rule until that is decided.
+(Built in #PRNUM: only a new, decided ballot supersedes a "not elected" vote.)
 
 **Not settled by this pass.** `wiki/Module-Inventory.md` says My Checklists
 and the fleet board both treat an overnight shift's check as overdue only once
@@ -12044,7 +12045,7 @@ the live record.
 correction. Or keep items added after approval out of the snapshot, as
 follow-ups rather than part of what was adopted.
 
-✅ **Owner decision 2026-12-16: no action item is added to approved minutes;** a late item goes through a reopen. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: no action item is added to approved minutes;** a late item goes through a reopen. Built in #PRNUM.
 
 ### MM6-19 — How is an approved meeting's attendance corrected?
 
@@ -12058,7 +12059,7 @@ un-approve one.
 the correction path is (an un-approve action with a reason, or an audited
 attendance correction).
 
-✅ **Owner decision 2026-12-16: attendance on approved minutes is locked;** a correction is a reopen with a stated reason, audited. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: attendance on approved minutes is locked;** a correction is a reopen with a stated reason, audited. Built in #PRNUM.
 
 ### MM6-20 — When is the quorum result settled?
 
@@ -13242,7 +13243,7 @@ applicant can then be advanced or converted.
 **The decision:** whether a decided vote can be superseded only by a new
 ballot, or a new package must say it is for a new vote and record why.
 
-✅ **Owner decision 2026-12-16: only a new, decided ballot supersedes a "not elected" vote;** a new package alone does not pass the gate. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: only a new, decided ballot supersedes a "not elected" vote;** a new package alone does not pass the gate. Built in #PRNUM.
 
 ### MP2-20 — What does an interview panel require?
 
@@ -13254,7 +13255,7 @@ template reads "require two interviews with positive recommendations".
 **The decision:** distinct interviewers or not, and whether every
 recommendation must qualify or just one. The template's wording should follow.
 
-✅ **Owner decision 2026-12-16: count distinct interviewers, and each counted interview needs a positive recommendation.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: count distinct interviewers, and each counted interview needs a positive recommendation.** Built in #PRNUM.
 
 ### MP2-21 — The medical screening panel shows nothing
 
@@ -13291,7 +13292,7 @@ stage's entry effects.
 
 **The decision:** each of the four.
 
-✅ **Owner decision 2026-12-16: (1) a withdrawn or rejected applicant is pulled from the ballot before voting opens, and once it is open is left out of the tally; (2) moving back clears approvals and checklist ticks for the stage moved to and every later stage; (3) one member, one required approval position; (4) a same-name match is a warning an officer can override, and the message is corrected.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: (1) a withdrawn or rejected applicant is pulled from the ballot before voting opens, and once it is open is left out of the tally; (2) moving back clears approvals and checklist ticks for the stage moved to and every later stage; (3) one member, one required approval position; (4) a same-name match is a warning an officer can override, and the message is corrected.** Built in #PRNUM.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 6 (2026-11-30)
 
@@ -14274,7 +14275,7 @@ archived form refuses submissions, so a stage using it stops working.
 
 **The decision:** refuse it, as delete does, or warn and allow it.
 
-✅ **Owner decision 2026-12-16: refuse it, as delete does.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse it, as delete does.** Built in #PRNUM.
 
 ### FORM2-39 (LOW) — Reprocessing an equipment assignment can assign the item again
 
@@ -14287,7 +14288,7 @@ old submission creates a new assignment and sends another notice
 **The decision:** keep a previous successful result on reprocess, as FORM2-10
 did for event requests, or refuse to reprocess a successful assignment.
 
-✅ **Owner decision 2026-12-16: refuse to reprocess a successful assignment.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse to reprocess a successful assignment.** Built in #PRNUM.
 
 ## Orgs, Roles & Users — Decisions From App Review B21 Pass 7 (2026-12-01)
 
@@ -14358,7 +14359,7 @@ the hourly task finish what it finds (the application stays held in effect).
 Or release the applicant and flag them for a coordinator. Either way the hold
 column gains a value, so this is not a review fix.
 
-✅ **Owner decision 2026-12-16: keep a "starting" marker until the start commits, and the hourly task finishes what it finds.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: keep a "starting" marker until the start commits, and the hourly task finishes what it finds.** Built in #PRNUM.
 
 ### MP2-47 — Closed recruitment and the form's application path disagree
 
@@ -14375,7 +14376,7 @@ recruitment is closed or let through like an officer's entry, and whether a
 submission that loses the race is refused (409) or kept and shown to a
 coordinator.
 
-✅ **Owner decision 2026-12-16: refuse signed-in applications while recruitment is closed; a submission that loses the race is kept and shown to a coordinator.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse signed-in applications while recruitment is closed; a submission that loses the race is kept and shown to a coordinator.** Built in #PRNUM.
 
 ### MP2-48 — Saving a stale pause screen pauses recruitment again
 
@@ -14390,7 +14391,7 @@ with 409 when the pipeline's state differs, so that the screen reloads.
 Alternatively, split "edit the pause" from "start a pause". Either is an API
 change.
 
-✅ **Owner decision 2026-12-16: the pause request sends the expected state; a mismatch is a 409 and the screen reloads.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the pause request sends the expected state; a mismatch is a 409 and the screen reloads.** Built in #PRNUM.
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 7 (2026-11-30)
 
@@ -16492,7 +16493,7 @@ attendance-required items:
 
 **The decision:** re-check links live, or correct the documented rule.
 
-✅ **Owner decision 2026-12-16: links re-check eligibility live,** matching the in-app vote and the 2026-11-13 rule. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: links re-check eligibility live,** matching the in-app vote and the 2026-11-13 rule. Built in #PRNUM.
 
 ### ELEC2-31 — A retried paper-ballot request records the batch twice
 
@@ -16516,7 +16517,7 @@ agree.
 **The decision:** whether to correct the count for such elections, which would
 change the quorum outcome they display.
 
-✅ **Owner decision 2026-12-16: correct the count to respect tier attendance.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: correct the count to respect tier attendance.** Built in #PRNUM.
 
 ## Elections — Decisions From App Review B5 Pass 9 (2026-12-05)
 
@@ -16535,7 +16536,7 @@ meeting rules a tied motion fails.
 the election's tie policy. That changes the outcome of every tied motion, so
 it is not made here.
 
-✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Partly built 2026-12-16 (#5368): under the default co-winners policy a tied Yes/No item now has no winner, and the results screen, close email and certified PDF read it as failed. Whether every other tie policy also fails a tied motion has not been checked against this decision (documentation pass of 2026-12-17).
+✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Built for the default co-winners policy 2026-12-16 (#5368), and for every other tie policy in #PRNUM.
 
 ### ELEC2-41 — What a motion reads when quorum was not met
 
@@ -16546,7 +16547,7 @@ agrees with the membership-package status.
 **The decision:** keep "Motion failed", or say "No valid vote" for an item
 decided by no quorum.
 
-✅ **Owner decision 2026-12-16: a motion decided by no quorum reads "No valid vote (quorum not met)".** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a motion decided by no quorum reads "No valid vote (quorum not met)".** Built in #PRNUM.
 
 ## Elections — Decisions From App Review B5 Pass 9 (2026-12-10)
 
@@ -16571,7 +16572,7 @@ attestation counter on the batch row, which needs a migration.
 **The decision:** which of the two, and whether a stuck batch should be
 re-evaluated when it is listed.
 
-✅ **Owner decision 2026-12-16: a locking read of the attestation count (every writer already holds the election and batch locks in the same order), and a stuck pending batch is re-evaluated when listed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a locking read of the attestation count (every writer already holds the election and batch locks in the same order), and a stuck pending batch is re-evaluated when listed.** Built in #PRNUM.
 
 ### ELEC2-48 (LOW) — Two nominations of the same member can both be stored
 
@@ -16600,7 +16601,7 @@ already voted never saw the name.
 open ballot as removal does, or whether officers rely on it to add a late
 candidate.
 
-✅ **Owner decision 2026-12-16: Add Candidate is refused once the slate is frozen or voting is open,** as removal is. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Add Candidate is refused once the slate is frozen or voting is open,** as removal is. Built in #PRNUM.
 
 ### ELEC2-50 (MED) — A merge chain stored before the ELEC2-42 fix still loses votes
 
@@ -16924,7 +16925,7 @@ races, or the race is reported as unverifiable without it.
 failed quorum leads to a runoff, and whether a post-close correction should
 re-run either step.
 
-✅ **Owner decision 2026-12-16: a runoff only for a tie or no majority (with runoffs on); none for unfilled seats or a failed quorum; a void after close re-runs the runoff check and the package sync.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a runoff only for a tie or no majority (with runoffs on); none for unfilled seats or a failed quorum; a void after close re-runs the runoff check and the package sync.** Built in #PRNUM.
 
 ### ELEC2-21 — What should a ranked-choice result show?
 
