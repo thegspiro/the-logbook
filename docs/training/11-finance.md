@@ -1089,7 +1089,10 @@ approved only once two different people have approved it.
   (the "Full settings and admin management" permission) enters a whole-dollar
   amount — many departments use
   $1,000 — and clicks **Save**, or clicks **Turn off**. Finance officers can
-  read the rule but not change it, because it applies to them.
+  read the rule but not change it, because it applies to them. Under **By
+  request type** the administrator can give one kind of request its own
+  threshold, or turn the rule off for it, and clicks **Save request types**;
+  a type left on **Same as above** follows the department's amount.
 - **What happens.** The first approval — a chain step, or **Approve** on a
   request no chain applies to — does not complete the request. It stays
   **Pending Approval**, and its page shows _"This request needs a second
@@ -1098,10 +1101,17 @@ approved only once two different people have approved it.
   by two different people completes as before.
 - **Who can give the second approval.** Any approver except
   the person who submitted the request and anyone who has already approved it
-  — they see only **Deny**. Approving the same request twice is refused.
+  — they see only **Deny**. Approving the same request twice is refused. Under
+  **Who gives the second approval** the administrator can name an office
+  (**Second approval from**, then **Save second approver**); one of the two
+  approvers must then hold that position, and a second approval from anyone
+  else is refused: _"The second approval on this request must come from the
+  {position} position."_
 - **Finding them.** Held requests are listed on the **Approvals** screen under
-  _Waiting for a decision on their own page_, marked _A second approver_.
-  Nobody is emailed when a request is waiting for its second approval.
+  _Waiting for a decision on their own page_, marked _A second approver_. The
+  first time a request is held, the members who could give the second
+  approval are emailed _"Second approval needed: {title} ({amount})"_, under
+  the optional _Finance duties_ email kind.
 - The budget is committed (encumbered) once, when the request is fully
   approved.
 

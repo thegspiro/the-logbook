@@ -15564,3 +15564,93 @@ the figures before and after; no GET is left unmocked. The stand-in server
 applies the service's rules above. Names and amounts are invented. Narration
 scored 1.00 on six lines and 0.93 on the President's line ("here" heard as
 "hear"); the short runs 50 seconds with the end card.]**
+
+---
+
+## SHORT 8HT: Large Requests Need Two Approvers
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Large Requests Need Two
+Approvers", Finance guide)
+**Audience:** Treasurers, chiefs and other finance approvers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance > Settings > Approval Chains**; the card
+_Second approver for large requests_: "Requests of $1,000.00 or more need two
+different approvers."]**
+
+> "A large purchase can need two approvers. In the finance settings, under
+> Approval Chains, this department set the line at one thousand dollars."
+
+**[0:09 — SCREEN: **Approvals**, the section _Waiting for a decision on their
+own page_: "Thermal imaging camera for Engine 2", Purchase request, $2,400.00,
+Needs "An approver (no chain applies)". Tap it; the request reads **Pending
+Approval**.]**
+
+> "On the Approvals screen, the Treasurer opens a twenty-four hundred dollar
+> request for a thermal imaging camera."
+
+**[0:15 — SCREEN: Tap **Approve**; the **Approve request** dialog ("The
+request will be marked approved."), tap **Approve**; the toast "Approval
+recorded".]**
+
+> "Tap Approve, and then Approve again in the dialog."
+
+**[0:20 — SCREEN: Still **Pending Approval**. The panel: "This request needs a
+second approval from someone who has not approved it yet." and "You gave the
+first approval, so someone else has to give the second. You can still deny
+it.", with **Deny** only.]**
+
+> "It is still Pending Approval. It needs a second approval from someone else,
+> so the Treasurer is offered only Deny."
+
+**[0:29 — SCREEN: Signed in as the Chief, **Approvals**: the same request,
+Needs "A second approver".]**
+
+> "Now the Chief signs in. On the Approvals screen, the request needs a second
+> approver."
+
+**[0:35 — SCREEN: The Chief opens it, taps **Approve**, then **Approve** in
+the dialog.]**
+
+> "The Chief opens it, taps Approve, and confirms."
+
+**[0:42 — SCREEN: The request reads **Approved**, with the time it was
+approved.]**
+
+> "Two different people have approved it, so now it is Approved."
+
+**Production:** new footage, on a phone. The rule is the department's
+`finance.dual_approval_threshold` (whole dollars), read by
+`FinanceSettings.threshold_for` and shown by `DualApprovalSettingsCard` from
+`GET /finance/settings`; only `settings.manage` can change it. The request has
+no approval chain, so it is decided on its own page by `ManualApprovalPanel`
+(`POST /finance/approvals/manual/purchase_request/{id}/approve`,
+`finance.approve`). `FinanceService.manual_approve` refuses the requester
+(`assert_different_person`) and anyone who has already approved it; at or
+over the threshold `_held_for_second_approver` records `first_approved_by` and
+leaves the request pending until two different people have approved it.
+`GET /finance/approvals/unrouted` lists it, `awaitingSecondApproval` marking
+the second approval.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ht-two-approvers`). The
+Treasurer holds `finance.view`, `finance.approve`,
+`finance.configure_approvals` and `finance.request`; the Chief
+`finance.view`, `finance.approve` and `finance.request`. No office is named
+for the second approval ("Any finance approver other than the first may give
+the second approval."), and only check requests have a chain. The switch of
+officer is a cut after the Treasurer's held request is shown. The requester's
+own bar on approving is not filmed: the line saying so was cut to bring the
+short under 50 seconds. Asserted: the card's rule, its read-only line, its
+purchase-request row and its office line; both panel messages and both
+toasts word for word; the Treasurer offered **Deny** and no **Approve** after
+the first approval; the unrouted row's _Needs_ before and after; exactly two
+writes, both `POST …/manual/purchase_request/{id}/approve` with the body `{}`
+(no note), the first sent as the Treasurer and the second as the Chief; no GET
+is left unmocked. The stand-in server applies `manual_approve`'s rules above.
+The handbook said nobody is emailed while a request waits for its second
+approval; the members who could give it are emailed _"Second approval needed:
+{title} ({amount})"_ under _Finance duties_ (`notify_second_approval_needed`).
+It also left out the thresholds by request type and the named office;
+corrected. Names and amounts are invented. Narration scored 1.00 on all seven
+lines; the short runs 50 seconds with the end card.]**

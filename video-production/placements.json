@@ -3872,6 +3872,16 @@
       "heading": "## Closing the year"
     }
   ],
+  "8ht-two-approvers": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Large Requests Need Two Approvers"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Rules set by a settings administrator"
+    }
+  ],
   "8hu-reverse-amendment": [
     {
       "file": "docs/training/11-finance.md",
