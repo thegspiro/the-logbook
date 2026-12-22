@@ -3230,8 +3230,12 @@ class StorefrontService:
                 "cancel it and arrange a refund."
             )
 
+        # Units already handed over are with the member. If they come back, the
+        # quartermaster adds them to the count.
+        handed_over = order.status == StoreOrderStatus.FULFILLED
         self._mark_order_cancelled(order, organization_id, actor_id, reason)
-        await self._restock_orders(organization_id, [order.id])
+        if not handed_over:
+            await self._restock_orders(organization_id, [order.id])
         await self.db.commit()
 
         refreshed = await self.get_order(order_id, organization_id, reload=True)

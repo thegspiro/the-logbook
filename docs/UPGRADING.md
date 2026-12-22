@@ -2088,7 +2088,7 @@ should not have to discover by being surprised.
 ### Stock keys, payments over approval and scheduled sends (2026-12-22)
 
 Nothing blocks a restart (#5578). Migration `a1d7e40c95b2` adds columns to
-six tables and creates two, `inventory_stock_requests` and
+seven tables and creates two, `inventory_stock_requests` and
 `equipment_check_template_revisions`. It drops two foreign keys on equipment
 check results. No existing row is changed.
 

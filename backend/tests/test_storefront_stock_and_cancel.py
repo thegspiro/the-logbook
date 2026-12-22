@@ -205,6 +205,17 @@ class TestStockIsUnitsOnHand:
 
         assert await _on_hand(db_session, store) == (5, 2, 4)
 
+    async def test_cancelling_an_order_already_handed_over_returns_nothing(
+        self, db_session, store
+    ):
+        order = await _buy(store, store.medium, 2)
+        order.status = StoreOrderStatus.FULFILLED
+        await db_session.flush()
+
+        await store.service.cancel_order(order.id, store.org_id, None)
+
+        assert await _on_hand(db_session, store) == (3, 0, None)
+
     async def test_an_edit_that_leaves_the_count_out_does_not_change_it(
         self, db_session, store
     ):

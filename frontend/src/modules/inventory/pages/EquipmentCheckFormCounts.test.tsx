@@ -706,6 +706,21 @@ describe('EquipmentCheckForm quantity seeding', () => {
     });
   });
 
+  it('does not pass a carried zero on a required line with no par', async () => {
+    const user = userEvent.setup();
+    render({ requiredQuantity: undefined, expectedQuantity: undefined, isRequired: true, quantityOnTruck: 0 });
+    await screen.findByDisplayValue('0');
+
+    await user.click(screen.getByRole('button', { name: /Set all items in .* to par/ }));
+
+    await user.click(screen.getByRole('button', { name: 'Submit Report' }));
+
+    // The server fails that zero, and refuses a check that calls it a pass.
+    await waitFor(() => expect(mockSubmitCheck).toHaveBeenCalledOnce());
+    const [, payload] = mockSubmitCheck.mock.calls[0] as [string, { items: { status: string }[] }];
+    expect(payload.items.map((i) => i.status)).toEqual(['fail']);
+  });
+
   it('does not interrupt a compartment already at par', async () => {
     const user = userEvent.setup();
     render({ requiredQuantity: 24, expectedQuantity: 24, quantityOnTruck: 24 });

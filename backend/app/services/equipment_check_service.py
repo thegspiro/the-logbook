@@ -380,8 +380,10 @@ class EquipmentCheckService:
             linked = await self._linked_check_template_ids(
                 str(shift.template_id), organization_id
             )
-            if checklist.id in linked:
-                return True
+            # The officer's list is the whole answer, as it is for published
+            # checklists: the apparatus is only asked when it names none.
+            if linked:
+                return checklist.id in linked
         if not shift.apparatus_id:
             return False
         ref = await resolve_apparatus_ref(self.db, shift.apparatus_id, organization_id)
@@ -418,16 +420,23 @@ class EquipmentCheckService:
         if loaded is None:
             return template
         checklist, _ = loaded
-        # Seen by whoever could have started it. ``is_active`` in the kept
-        # content is always true, so only the positions are left to check.
+        # Seen by whoever could have started it, whatever the checklist is
+        # open to now, and by the member whose own part-saved check is on it.
+        # ``is_active`` in the kept content is always true, so only the
+        # positions are left to check.
         positions = set(checklist.assigned_positions or [])
         if (
-            template is None
-            and visible_positions is not None
+            visible_positions is not None
             and positions
             and not positions & visible_positions
+            and not (
+                submitter_user_id
+                and await self._owns_incomplete_check(
+                    submitter_user_id, template_id, organization_id, content_revision
+                )
+            )
         ):
-            return None
+            return template
         return checklist
 
     def __init__(self, db: AsyncSession):
@@ -769,25 +778,31 @@ class EquipmentCheckService:
         )
 
     async def _owns_incomplete_check(
-        self, user_id: str, template_id: str, organization_id: str
+        self,
+        user_id: str,
+        template_id: str,
+        organization_id: str,
+        content_revision: Optional[int] = None,
     ) -> bool:
-        """Whether this user has a part-finished check against this template.
+        """Whether this user has a part-finished check against this template,
+        or against one version of it when ``content_revision`` is given.
 
         Incomplete checks reference the template via
         ``ShiftEquipmentCheck.template_id``; ownership is ``checked_by``. Used
         to keep the check form loadable for a resume even after the template
         fell out of the caller's normal visibility (see ``get_template``).
         """
-        result = await self.db.execute(
-            select(ShiftEquipmentCheck.id)
-            .where(
-                ShiftEquipmentCheck.template_id == template_id,
-                ShiftEquipmentCheck.organization_id == organization_id,
-                ShiftEquipmentCheck.checked_by == user_id,
-                ShiftEquipmentCheck.overall_status == "incomplete",
-            )
-            .limit(1)
+        query = select(ShiftEquipmentCheck.id).where(
+            ShiftEquipmentCheck.template_id == template_id,
+            ShiftEquipmentCheck.organization_id == organization_id,
+            ShiftEquipmentCheck.checked_by == user_id,
+            ShiftEquipmentCheck.overall_status == "incomplete",
         )
+        if content_revision is not None:
+            query = query.where(
+                ShiftEquipmentCheck.template_revision == content_revision
+            )
+        result = await self.db.execute(query.limit(1))
         return result.scalars().first() is not None
 
     async def get_user_check_positions(

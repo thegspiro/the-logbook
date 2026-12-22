@@ -137,6 +137,52 @@ export async function startedDraftRevision(
   }
 }
 
+export interface StartedDraft {
+  /** `standalone` for a check that belongs to no shift. */
+  shiftId: string;
+  templateId: string;
+  updatedAt: number;
+}
+
+interface DraftAnswers {
+  results?: Record<string, { status?: string }>;
+  seals?: Record<string, { confirmed?: boolean }>;
+  overallNotes?: string;
+}
+
+/** Opening a checklist saves its carried counts, which nobody has checked yet. */
+function hasAnswers(contents: DraftAnswers | null | undefined): boolean {
+  return (
+    Object.values(contents?.results ?? {}).some((r) => r.status != null && r.status !== 'not_checked') ||
+    Object.values(contents?.seals ?? {}).some((s) => s.confirmed) ||
+    Boolean(contents?.overallNotes?.trim())
+  );
+}
+
+/** The checks this member has answered part of on this device, newest first. */
+export async function listStartedDrafts(
+  owner: Pick<EquipmentCheckDraftIdentity, 'organizationId' | 'userId'>,
+  now = Date.now()
+): Promise<StartedDraft[]> {
+  const db = await openOfflineDb();
+  const drafts = await new Promise<EquipmentCheckDraft<DraftAnswers>[]>((resolve, reject) => {
+    const request = db
+      .transaction(STORE_EQUIPMENT_CHECK_DRAFTS, 'readonly')
+      .objectStore(STORE_EQUIPMENT_CHECK_DRAFTS)
+      .getAll();
+    request.onerror = () => reject(request.error ?? new Error('Failed to list equipment-check drafts'));
+    request.onsuccess = () => resolve(request.result as EquipmentCheckDraft<DraftAnswers>[]);
+  });
+  const newest = new Map<string, StartedDraft>();
+  for (const draft of drafts.sort((a, b) => b.updatedAt - a.updatedAt)) {
+    const mine = draft.organizationId === owner.organizationId && draft.userId === owner.userId;
+    const key = `${draft.shiftId}|${draft.templateId}`;
+    if (!mine || draft.expiresAt <= now || newest.has(key) || !hasAnswers(draft.contents)) continue;
+    newest.set(key, { shiftId: draft.shiftId, templateId: draft.templateId, updatedAt: draft.updatedAt });
+  }
+  return [...newest.values()];
+}
+
 /**
  * Discard this member's work on this checklist — every revision of it.
  *

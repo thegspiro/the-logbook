@@ -1456,7 +1456,16 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           const patch: Partial<ItemResult> = { status: 'pass' };
           if (item.checkType === 'count') {
             const required = targetQuantity(item);
-            if (required != null) patch.quantityFound = required;
+            const floor = passFloor(item);
+            if (required != null) {
+              patch.quantityFound = required;
+            } else if (floor != null) {
+              // No par to raise it to, so the shown count is judged as it
+              // stands, and with none shown the crew still has to count.
+              const shown = existing?.quantityFound;
+              if (shown == null) continue;
+              patch.status = shown < floor ? 'fail' : 'pass';
+            }
           }
           next[item.id] = { status: 'not_checked', ...existing, ...patch };
         }
@@ -1477,6 +1486,15 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   // Tamper seals
   // --------------------------------------------------------------------------
 
+  /** A count with a bar to meet and no earlier number to judge it by. */
+  const needsFirstCount = useCallback(
+    (item: CheckTemplateItem) =>
+      (targetQuantity(item) != null || passFloor(item) != null) &&
+      item.quantityOnTruck == null &&
+      lastCheckData?.[item.id]?.quantity_found == null,
+    [lastCheckData]
+  );
+
   /**
    * Positions an intact seal can answer for.
    *
@@ -1484,6 +1502,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
    * all settled by the seal. A date on a box inside it is not: it passes while
    * the bag sits shut, which is exactly why the crew still has to read it.
    * Readings — a cylinder's pressure — move the same way.
+   *
+   * Nor can it answer for a count nobody has carried forward: the seal says
+   * "as last counted", and there is no last count. That row stays in view.
    */
   const sealClearableIn = useCallback(
     (compartment: CheckTemplateCompartment) =>
@@ -1494,9 +1515,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           // count": `level` is excluded because a pressure reading moves while
           // the bag sits shut, and an expiring item is excluded whatever its
           // type, because a seal proves unchanged, not full.
-          (item.checkType === 'function' || item.checkType === 'count')
+          (item.checkType === 'function' || (item.checkType === 'count' && !needsFirstCount(item)))
       ),
-    [checkableIn]
+    [checkableIn, needsFirstCount]
   );
 
   /** True while the seal is standing in for this compartment's contents count. */

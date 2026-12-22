@@ -27,13 +27,19 @@ import type {
 } from '../../../modules/inventory/types/equipmentCheck';
 import { describeCount, isChecklistSubmitted } from '../../../modules/inventory/types/equipmentCheck';
 import type { ActiveChecklistRecord } from '../services/equipmentCheckApi';
-import { calendarDaysFromToday, formatDate, formatTime, toLocalISODate } from '../../../utils/dateFormatting';
+import {
+  calendarDaysFromToday,
+  formatDate,
+  formatDateTime,
+  formatTime,
+  toLocalISODate,
+} from '../../../utils/dateFormatting';
 import { dayHeading } from '../utils/dayHeading';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { useAuthStore } from '../../../stores/authStore';
 import { lazyWithRetry } from '../../../utils/lazyWithRetry';
-import { startedDraftRevision } from '../../../utils/equipmentCheckDrafts';
+import { listStartedDrafts, startedDraftRevision, type StartedDraft } from '../../../utils/equipmentCheckDrafts';
 import { crewVisibleTemplates } from './equipmentCheckTemplates';
 
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -46,6 +52,11 @@ const EquipmentCheckForm = lazyWithRetry(() => import('./EquipmentCheckForm'));
 // ---------------------------------------------------------------------------
 
 type ActiveChecklist = ActiveChecklistRecord;
+
+/** A check answered in part on this device whose checklist is not listed. */
+interface UnlistedDraft extends StartedDraft {
+  template: EquipmentCheckTemplate;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -240,6 +251,71 @@ export const MyChecklistsPage: React.FC = () => {
     void fetchActiveChecklists();
   }, [fetchActiveChecklists]);
 
+  // A check already begun, here or saved part-way on the server, reopens on the
+  // checklist version it began on: an edit made since does not change its
+  // questions (owner decision 2026-12-15). The device's draft wins, because it
+  // holds answers the server has not seen.
+  const loadChecklist = useCallback(
+    async (templateId: string, shiftId: string | null, savedRevision?: number | null) => {
+      const draftRevision = user
+        ? await startedDraftRevision({
+            organizationId: user.organization_id,
+            userId: user.id,
+            shiftId: shiftId ?? 'standalone',
+            templateId,
+          })
+        : undefined;
+      return equipmentCheckService.getEquipmentCheckTemplate(templateId, draftRevision ?? savedRevision ?? undefined);
+    },
+    [user]
+  );
+
+  // The list above holds published checklists only, so a check begun on this
+  // device drops out of it while an officer is editing the checklist. It still
+  // reopens and files on the version it began on, and needs a way back in.
+  const [unlistedDrafts, setUnlistedDrafts] = useState<UnlistedDraft[]>([]);
+
+  useEffect(() => {
+    if (loading || activeLoadFailed || !user) return;
+    let cancelled = false;
+    const find = async (): Promise<UnlistedDraft[]> => {
+      const listed = new Set(activeChecklists.map((c) => `${c.shiftId}|${c.templateId}`));
+      const drafts = await listStartedDrafts({ organizationId: user.organization_id, userId: user.id });
+      const found = await Promise.all(
+        drafts
+          .filter((draft) => !listed.has(`${draft.shiftId}|${draft.templateId}`))
+          .map(async (draft) => {
+            const shiftId = draft.shiftId === 'standalone' ? null : draft.shiftId;
+            try {
+              return { ...draft, template: await loadChecklist(draft.templateId, shiftId) };
+            } catch {
+              // The checklist is gone, or no longer this member's to fill.
+              return null;
+            }
+          })
+      );
+      return found.filter((draft): draft is UnlistedDraft => draft !== null);
+    };
+    find()
+      .then((drafts) => {
+        if (!cancelled) setUnlistedDrafts(drafts);
+      })
+      .catch(() => {
+        // The device store cannot be read, so there is nothing to offer.
+        if (!cancelled) setUnlistedDrafts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeChecklists, activeLoadFailed, loadChecklist, loading, user]);
+
+  const handleContinueDraft = (draft: UnlistedDraft) => {
+    setActiveTemplate(draft.template);
+    setActiveShiftId(draft.shiftId === 'standalone' ? null : draft.shiftId);
+    setActiveCheckId(null);
+    setActiveShiftContext(undefined);
+  };
+
   // History is filtered client-side, so it is fetched once when the panel
   // opens — not on every keystroke in the search box.
   useEffect(() => {
@@ -294,25 +370,6 @@ export const MyChecklistsPage: React.FC = () => {
   // ------------------------------------------------------------------
   // Handlers
   // ------------------------------------------------------------------
-
-  // A check already begun, here or saved part-way on the server, reopens on the
-  // checklist version it began on: an edit made since does not change its
-  // questions (owner decision 2026-12-15). The device's draft wins, because it
-  // holds answers the server has not seen.
-  const loadChecklist = useCallback(
-    async (templateId: string, shiftId: string | null, savedRevision?: number | null) => {
-      const draftRevision = user
-        ? await startedDraftRevision({
-            organizationId: user.organization_id,
-            userId: user.id,
-            shiftId: shiftId ?? 'standalone',
-            templateId,
-          })
-        : undefined;
-      return equipmentCheckService.getEquipmentCheckTemplate(templateId, draftRevision ?? savedRevision ?? undefined);
-    },
-    [user]
-  );
 
   const handleStartCheck = useCallback(
     async (checklist: ActiveChecklist) => {
@@ -750,6 +807,33 @@ export const MyChecklistsPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      {unlistedDrafts.length > 0 && (
+        <section aria-labelledby="unfinished-heading">
+          <h2 id="unfinished-heading" className="text-theme-text-primary mb-1 text-base font-semibold">
+            Unfinished on this device
+          </h2>
+          <ul className="border-theme-surface-border bg-theme-surface divide-theme-surface-border divide-y overflow-hidden rounded-lg border">
+            {unlistedDrafts.map((draft) => (
+              <li key={`${draft.shiftId}-${draft.templateId}`} className="flex items-center gap-3 px-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-theme-text-primary text-sm font-semibold break-words">{draft.template.name}</p>
+                  <p className="text-theme-text-secondary mt-0.5 text-xs">
+                    Last answered {formatDateTime(new Date(draft.updatedAt), timezone)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleContinueDraft(draft)}
+                  className="touch:min-h-11 shrink-0 rounded-lg bg-red-800 px-3 py-1.5 text-xs font-medium whitespace-nowrap text-white transition-colors hover:bg-red-900"
+                >
+                  Continue checklist
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* ============================================================= */}
       {/* Completed-checklist history, by day                            */}

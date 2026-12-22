@@ -5,6 +5,7 @@ import {
   clearAllEquipmentCheckDrafts,
   deleteEquipmentCheckDraft,
   EQUIPMENT_CHECK_DRAFT_RETENTION_MS,
+  listStartedDrafts,
   loadEquipmentCheckDraft,
   saveEquipmentCheckDraft,
   startedDraftRevision,
@@ -27,6 +28,27 @@ describe('equipment-check drafts', () => {
       request.onsuccess = () => resolve();
       request.onerror = () => resolve();
     });
+  });
+
+  it("lists this member's answered checks, newest first and once each", async () => {
+    const owner = { organizationId: 'org-a', userId: 'user-a' };
+    const passed = { results: { i1: { status: 'pass' } } };
+    await saveEquipmentCheckDraft(base, passed, 1_000);
+    await saveEquipmentCheckDraft({ ...base, templateRevision: 'revision-b' }, passed, 2_000);
+    await saveEquipmentCheckDraft({ ...base, shiftId: 'standalone' }, { seals: { c1: { confirmed: true } } }, 3_000);
+    // Opened, with only the carried counts in it.
+    await saveEquipmentCheckDraft(
+      { ...base, shiftId: 'opened' },
+      { results: { i1: { status: 'not_checked' } } },
+      4_000
+    );
+    await saveEquipmentCheckDraft({ ...base, userId: 'user-b', shiftId: 'theirs' }, passed, 5_000);
+
+    expect(await listStartedDrafts(owner, 6_000)).toEqual([
+      { shiftId: 'standalone', templateId: 'template-a', updatedAt: 3_000 },
+      { shiftId: 'shift-a', templateId: 'template-a', updatedAt: 2_000 },
+    ]);
+    expect(await listStartedDrafts(owner, 3_001 + EQUIPMENT_CHECK_DRAFT_RETENTION_MS)).toEqual([]);
   });
 
   it('reports a deletion that did not commit', async () => {

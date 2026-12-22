@@ -226,6 +226,31 @@ class TestAShiftCheck:
         with pytest.raises(ValueError, match="not applicable"):
             await _submit(db_session, dept, started_on)
 
+    async def test_a_shift_that_names_other_checklists_refuses_it(
+        self, db_session, dept, monkeypatch
+    ):
+        """The rig matches, but the officer said which checklists it carries."""
+        started_on = await _revision(db_session, dept)
+        await dept.service.delete_item(dept.helmet_id, dept.org_id)
+
+        async def named(*_args):
+            return ["another-checklist"]
+
+        monkeypatch.setattr(dept.service, "_linked_check_template_ids", named)
+        started = await dept.service._started_checklist(
+            dept.template_id, dept.org_id, started_on
+        )
+        shift = SimpleNamespace(template_id="shift-tmpl", apparatus_id=dept.engine.id)
+
+        async def applies():
+            return await dept.service._started_checklist_applies(
+                started, shift, dept.org_id, None
+            )
+
+        assert await applies() is False
+        shift.template_id = None
+        assert await applies() is True
+
 
 class TestPublishing:
     async def test_an_edit_saved_meanwhile_is_not_published_unseen(
@@ -339,3 +364,38 @@ class TestReadingAnEarlierVersion:
 
         assert await read("officer") is None
         assert (await read("driver")).content_revision == started_on
+
+    async def test_opening_it_to_everyone_does_not_open_the_old_version(
+        self, db_session, dept
+    ):
+        await dept.service.update_template(
+            dept.template_id, dept.org_id, {"assigned_positions": ["driver"]}
+        )
+        await _publish(db_session, dept.service, dept.template_id, dept.org_id)
+        reserved = await _revision(db_session, dept)
+        saved = await _submit(
+            db_session, dept, reserved, items=_answers(dept, helmet="not_checked")
+        )
+        assert saved.overall_status == "incomplete"
+        await dept.service.delete_item(dept.helmet_id, dept.org_id)
+        await dept.service.update_template(
+            dept.template_id, dept.org_id, {"assigned_positions": []}
+        )
+        await _publish(db_session, dept.service, dept.template_id, dept.org_id)
+        now = await _revision(db_session, dept)
+        db_session.expire_all()
+
+        async def read(position, user_id=None):
+            found = await dept.service.get_template_revision(
+                dept.template_id,
+                dept.org_id,
+                reserved,
+                visible_positions={position},
+                submitter_user_id=user_id,
+            )
+            return found.content_revision
+
+        assert await read("officer") == now
+        assert await read("driver") == reserved
+        # Their own part-saved check still opens on the version it began on.
+        assert await read("officer", dept.user_id) == reserved

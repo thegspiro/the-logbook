@@ -3611,7 +3611,9 @@ through**, you finish the version you started. It opens with the same questions
 you were answering, and it can be filed even though the checklist is off the
 shift until the officer publishes it again. A check saved offline is filed the
 same way when you reconnect. What is on the truck, such as lots and dates, is
-always today's.
+always today's. While the checklist is off the shift, answers saved on your
+device are listed under **Unfinished on this device**: select **Continue
+checklist** there to finish it.
 
 ![My Equipment Checklists — a part-answered check with its progress and Continue checklist button, a finished one reading Passed, and the untouched ones offering Open checklist](./images/03-99-checklists-resume.png)
 

@@ -142,6 +142,33 @@ describe('EquipmentCheckForm tamper seals', () => {
     expect(payload.items[0]?.quantity_found).not.toBe(6);
   });
 
+  // A line made required after the last count has no number for the seal to
+  // stand behind. Hiding it left a check that could not be filed.
+  it('leaves a required count nobody has carried forward in view', async () => {
+    const user = userEvent.setup();
+    const template = sealedTemplate();
+    const flashlight = {
+      id: 'ti-2',
+      compartmentId: 'bag-1',
+      name: 'Flashlight',
+      sortOrder: 1,
+      checkType: 'count',
+      isRequired: true,
+      hasExpiration: false,
+      expirationWarningDays: 30,
+    };
+    const withLine = {
+      ...template,
+      compartments: template.compartments.map((bag) => ({ ...bag, items: [...bag.items, flashlight] })),
+    };
+    renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={withLine as never} />);
+
+    await user.click(await screen.findByRole('button', { name: /Seal intact — clear 1 check/ }));
+
+    expect(screen.getByText('Flashlight')).toBeInTheDocument();
+    expect(screen.queryByText('Morphine 10mg')).not.toBeInTheDocument();
+  });
+
   // Status still comes from the number, so a carried shortfall files as a
   // failure rather than being quietly passed by the seal.
   it('files a carried shortfall as a failure, not a pass', async () => {
