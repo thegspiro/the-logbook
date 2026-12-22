@@ -21,6 +21,8 @@ from uuid import UUID
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.utils.edit_window import as_utc
+
 if TYPE_CHECKING:
     from app.models.skills_testing import SkillTemplate, SkillTest
 
@@ -997,35 +999,31 @@ async def apply_test_pass_to_pipeline(
         logger.error(f"Failed to apply skills-test pipeline progress: {e}")
 
 
-async def another_pass_credits_requirement(
-    db: AsyncSession, test: SkillTest, requirement_id: str
-) -> bool:
-    """Whether a different validated pass still credits this requirement.
+async def _latest_standing_pass(
+    db: AsyncSession, voided: SkillTest, requirement_id: str
+) -> datetime | None:
+    """When the newest validated pass other than *voided* was validated.
 
-    Asked when *test* is voided: the requirement stays met while another
-    official, validated, non-voided pass by the same member stands (owner
-    decision CS6-9). Call it after the void has committed, so that of two
-    passes voided at once the later one sees neither.
+    Read after the void has committed, so that of two passes voided at once
+    the later one sees neither.
     """
-    from sqlalchemy import select
+    from sqlalchemy import func, select
 
     from app.models import skills_testing as models
 
-    found = await db.execute(
-        select(models.SkillTest.id)
-        .where(
-            models.SkillTest.organization_id == str(test.organization_id),
-            models.SkillTest.candidate_id == str(test.candidate_id),
+    latest = await db.execute(
+        select(func.max(models.SkillTest.validated_at)).where(
+            models.SkillTest.organization_id == str(voided.organization_id),
+            models.SkillTest.candidate_id == str(voided.candidate_id),
             models.SkillTest.requirement_id == str(requirement_id),
-            models.SkillTest.id != str(test.id),
+            models.SkillTest.id != str(voided.id),
             models.SkillTest.is_practice.is_(False),
             models.SkillTest.status == models.SkillTestStatus.COMPLETED.value,
             models.SkillTest.result == models.SkillTestResult.PASS.value,
             models.SkillTest.validated_at.isnot(None),
         )
-        .limit(1)
     )
-    return found.first() is not None
+    return as_utc(latest.scalar_one_or_none())
 
 
 async def revert_test_pass_from_pipeline(
@@ -1033,6 +1031,7 @@ async def revert_test_pass_from_pipeline(
     candidate_id: str,
     requirement_id: str,
     organization_id: UUID | str,
+    voided_test: SkillTest | None = None,
 ) -> None:
     """Release the requirement a now-voided passing test had credited.
 
@@ -1051,10 +1050,16 @@ async def revert_test_pass_from_pipeline(
     member never earned. ``WAIVED`` is deliberately left alone: a waiver is an
     officer's own decision, not something this test granted.
 
+    With ``voided_test``, a requirement stays met while another official,
+    validated pass by the member stands (owner decision CS6-9), if that pass
+    was validated in the enrollment's current cycle. One from before a
+    recertification reset earned the cycle that reset ended, not this one.
+
     Runs after the void has committed; failures are logged, never surfaced,
     since the void itself is already saved.
     """
     from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
 
     from app.models.training import (
         EnrollmentStatus,
@@ -1068,6 +1073,7 @@ async def revert_test_pass_from_pipeline(
     try:
         rows = await db.execute(
             select(RequirementProgress)
+            .options(selectinload(RequirementProgress.enrollment))
             .join(
                 ProgramEnrollment,
                 RequirementProgress.enrollment_id == ProgramEnrollment.id,
@@ -1088,8 +1094,20 @@ async def revert_test_pass_from_pipeline(
         if not progress_rows:
             return
 
+        latest_pass = (
+            await _latest_standing_pass(db, voided_test, requirement_id)
+            if voided_test is not None
+            else None
+        )
         service = TrainingProgramService(db)
         for progress in progress_rows:
+            if latest_pass is not None:
+                enrollment = progress.enrollment
+                cycle_start = as_utc(
+                    enrollment.cycle_started_at or enrollment.enrolled_at
+                )
+                if cycle_start is None or latest_pass >= cycle_start:
+                    continue
             _, error = await service.update_requirement_progress(
                 progress_id=progress.id,
                 organization_id=organization_id,

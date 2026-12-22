@@ -55,7 +55,11 @@ from app.services.training_compliance import (
     tally_standing,
 )
 from app.services.training_waiver_service import fetch_org_waivers
-from app.utils.certification_currency import certificate_clause, newest_per_card
+from app.utils.certification_currency import (
+    certificate_clause,
+    is_certificate,
+    newest_per_card,
+)
 from app.utils.hours import (
     hours_from_minutes,
     meets_required_hours,
@@ -1242,7 +1246,7 @@ class AnnualComplianceReportService:
 
             # The member's current certificates (active vs expired): one a
             # renewal replaced is neither.
-            certs = [r for r in newest_per_card(user_records) if r.certification_number]
+            certs = [r for r in newest_per_card(user_records) if is_certificate(r)]
             expired = sum(
                 1
                 for r in certs

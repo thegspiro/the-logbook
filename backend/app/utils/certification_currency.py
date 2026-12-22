@@ -5,7 +5,8 @@ expiration date. A screen that lists every dated record therefore reports a
 renewed card as expired for good. Owner decision 2026-12-15 (NOTIF2-13): a
 later completed record replaces an earlier one when both are for the same
 course, or, where either has no course linked, both carry the same course
-name. Alerts, reports and My Training all read that rule from here, as a SQL
+name. Only a certificate (:func:`is_certificate`) replaces one: a class with
+the same name leaves the card, and its expiration, where it was. Alerts, reports and My Training all read that rule from here, as a SQL
 clause (:func:`not_renewed`) or over loaded records
 (:func:`newest_per_card`), so a count on one screen and the list it links to
 agree (pitfall #29).
@@ -23,7 +24,7 @@ from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
 _NO_DATE = date(1000, 1, 1)
 
 
-def certificate_clause() -> ColumnElement[bool]:
+def certificate_clause(record: Any = TrainingRecord) -> ColumnElement[bool]:
     """True for a record that is a certificate rather than an ordinary class.
 
     A certificate number, an expiration date or the certification training
@@ -32,11 +33,11 @@ def certificate_clause() -> ColumnElement[bool]:
     """
     return or_(
         and_(
-            TrainingRecord.certification_number.isnot(None),
-            TrainingRecord.certification_number != "",
+            record.certification_number.isnot(None),
+            record.certification_number != "",
         ),
-        TrainingRecord.expiration_date.isnot(None),
-        TrainingRecord.training_type == TrainingType.CERTIFICATION,
+        record.expiration_date.isnot(None),
+        record.training_type == TrainingType.CERTIFICATION,
     )
 
 
@@ -90,6 +91,7 @@ def not_renewed() -> ColumnElement[bool]:
             newer.user_id == TrainingRecord.user_id,
             newer.id != TrainingRecord.id,
             newer.status == TrainingStatus.COMPLETED,
+            or_(certificate_clause(newer), not_(certificate_clause())),
             later,
             _same_card(newer),
         )
@@ -115,31 +117,37 @@ def newest_per_card(records: Iterable[Any]) -> List[Any]:
     left out cannot replace the record it renews.
     """
     completed = [r for r in records if r.status == TrainingStatus.COMPLETED]
-    _Best = Dict[Tuple[str, str], Tuple[date, date, str]]
+    _Key = Tuple[bool, str, str]
+    _Best = Dict[_Key, Tuple[date, date, str]]
     by_course: _Best = {}
     by_name: _Best = {}
     by_name_unlinked: _Best = {}
 
-    def _keep(best: _Best, key: Tuple[str, str], record: Any) -> None:
+    def _keep(best: _Best, key: _Key, record: Any) -> None:
         best[key] = max(best.get(key, _rank(record)), _rank(record))
 
     for record in completed:
         member = str(record.user_id)
-        name_key = (member, _card_name(record))
-        _keep(by_name, name_key, record)
-        if record.course_id:
-            _keep(by_course, (member, str(record.course_id)), record)
-        else:
-            _keep(by_name_unlinked, name_key, record)
+        name = _card_name(record)
+        # Kept twice for a certificate: only certificates can replace one, so
+        # it is compared within the True group and everything else in False.
+        for certificates_only in (False, True) if is_certificate(record) else (False,):
+            _keep(by_name, (certificates_only, member, name), record)
+            if record.course_id:
+                course_key = (certificates_only, member, str(record.course_id))
+                _keep(by_course, course_key, record)
+            else:
+                _keep(by_name_unlinked, (certificates_only, member, name), record)
 
     def _is_current(record: Any) -> bool:
         member = str(record.user_id)
-        name_key = (member, _card_name(record))
+        group = is_certificate(record)
+        name_key = (group, member, _card_name(record))
         rank = _rank(record)
         if not record.course_id:
             return by_name[name_key] <= rank
         renewal: Optional[Tuple[date, date, str]] = by_name_unlinked.get(name_key)
-        return by_course[(member, str(record.course_id))] <= rank and (
+        return by_course[(group, member, str(record.course_id))] <= rank and (
             renewal is None or renewal <= rank
         )
 

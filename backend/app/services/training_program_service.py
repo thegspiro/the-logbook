@@ -9,7 +9,7 @@ import calendar
 import copy
 import html
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -100,6 +100,7 @@ from app.services.training_compliance import (
     load_graded_records,
     load_held_sessions,
     load_knowledge_test_attempts,
+    load_tier_exemptions,
     member_join_date,
     recency_cutoff,
 )
@@ -3742,6 +3743,7 @@ class TrainingProgramService:
                 self.db, str(org_id), list(requirements.values())
             )
             waivers_by_user = await fetch_org_waivers(self.db, org_id)
+            tier_exemptions = await load_tier_exemptions(self.db, org_id)
 
             for row in org_rows:
                 enrollment = by_enrollment[str(row.enrollment_id)]
@@ -3762,6 +3764,13 @@ class TrainingProgramService:
                     held_sessions=held_sessions,
                     knowledge_test_attempts=kt_attempts_by_user.get(str(member.id), {}),
                 )
+                if tier_exemptions.exempts(member, requirement):
+                    # The compliance screens grade the member on nothing here
+                    # (TR2-6), so the program asks nothing of them either.
+                    # Decided on every sync: a tier change brings it back.
+                    ev = replace(
+                        ev, status=TrainingStatus.COMPLETED.value, excused=True
+                    )
                 status, value, pct = compliance_projection(ev)
                 if (
                     row.status == status
@@ -4462,6 +4471,7 @@ class TrainingProgramService:
         acting_user_id: UUID | str | None = None,
         can_manage: bool = False,
         restate: bool = False,
+        keep_enrollment_completion: bool = False,
     ) -> Tuple[Optional[RequirementProgress], Optional[str]]:
         """Idempotently apply source-backed progress to a requirement.
 
@@ -4633,7 +4643,9 @@ class TrainingProgramService:
             # must accrue even while the requirement is gated. Source-backed
             # sign-offs remain subject to the same lock as manual sign-offs.
             enforce_prerequisites=mark_completed,
-            keep_enrollment_completion=restated_from_completed,
+            keep_enrollment_completion=(
+                restated_from_completed or keep_enrollment_completion
+            ),
         )
         if restated_from_completed and result[0] is not None:
             # A correction that left the member below the target reopens the
@@ -5693,6 +5705,21 @@ class TrainingProgramService:
             .execution_options(populate_existing=True)
         )
 
+    async def _member_is_current(self, user_id: Any) -> bool:
+        """Whether the enrolled member is on the roster today.
+
+        The sweeps leave a departed member's enrollment as it stood; opening
+        its page must not reset or expire it either.
+        """
+        found = await self.db.execute(
+            select(User.id).where(
+                User.id == str(user_id),
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.deleted_at.is_(None),
+            )
+        )
+        return found.scalar_one_or_none() is not None
+
     async def auto_reset_if_due(
         self, enrollment: ProgramEnrollment, today: Optional[date] = None
     ) -> bool:
@@ -5706,6 +5733,8 @@ class TrainingProgramService:
         if today is None:
             today = await resolve_org_today(self.db, enrollment.organization_id)
         if reset_date > today:
+            return False
+        if not await self._member_is_current(enrollment.user_id):
             return False
         # Due on the copy loaded earlier: confirm it on the row as committed,
         # under its lock, before resetting it (TR2-29).
@@ -5782,6 +5811,8 @@ class TrainingProgramService:
         if today is None:
             today = await resolve_org_today(self.db, enrollment.organization_id)
         if not self._is_overdue(enrollment, today):
+            return False
+        if not await self._member_is_current(enrollment.user_id):
             return False
         return await self._expire_enrollment(enrollment, today)
 

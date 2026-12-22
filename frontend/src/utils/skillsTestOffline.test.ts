@@ -25,6 +25,7 @@ import {
   enqueueSkillsUpdate,
   getCachedSkillTest,
   getOwnSkillsPending,
+  holdSkillsUpdate,
   listOwnSkillsPending,
   mergeUpdates,
   mintTestId,
@@ -196,6 +197,45 @@ describe('skillsTestOffline', () => {
     const kept = await getOwnSkillsPending('t1');
     expect(kept?.update?.elapsed_seconds).toBe(2);
     expect(kept?.baseVersion).toBe(4);
+  });
+
+  describe('marks queued behind a save whose answer was never heard', () => {
+    const held = () =>
+      holdSkillsUpdate({ id: 't1', label: 'SCBA', version: 3 }, { section_results: section(false) }, [section(true)]);
+    const answers = (current: SkillTest) =>
+      fakeAxios(({ method, body }) => {
+        if (method === 'get') return current;
+        return (body as { expected_version?: number }).expected_version === current.version
+          ? test({ version: (current.version ?? 0) + 1 })
+          : httpError(409, 'This test changed');
+      });
+
+    it('are sent against that save when it had landed', async () => {
+      await held();
+      // The server fills in the fields the device leaves out.
+      const landed = [
+        { section_id: 's1', notes: null, criteria_results: [{ criterion_id: 'c1', passed: true, score: null }] },
+      ] as unknown as SkillTest['section_results'];
+      const { axios, calls } = answers(test({ version: 4, section_results: landed }));
+
+      const result = await drainSkillsQueue(axios);
+
+      expect(result.failed).toEqual([]);
+      expect(calls[calls.length - 1]?.body).toEqual({ section_results: section(false), expected_version: 4 });
+      expect(await skillsPendingCount()).toBe(0);
+    });
+
+    it('are kept, not sent, when somebody else has marked the test', async () => {
+      await held();
+      const theirs = [{ section_id: 's1', criteria_results: [{ criterion_id: 'c2', passed: true }] }];
+      const { axios, calls } = answers(test({ version: 4, section_results: theirs }));
+
+      const result = await drainSkillsQueue(axios);
+
+      expect(result.failed).toHaveLength(1);
+      expect(calls.filter((c) => c.method === 'put')).toHaveLength(1);
+      expect((await getOwnSkillsPending('t1'))?.update?.section_results).toEqual(section(false));
+    });
   });
 
   it('records the version a sent save produced, for the screen’s next save', async () => {

@@ -159,6 +159,46 @@ describe('skillsTestingStore offline', () => {
     });
   });
 
+  it('queues the marks on screen, not the older copy a failed save carried', async () => {
+    useSkillsTestingStore.setState({ currentTest: liveTest() });
+    let fail: (err: Error) => void = () => undefined;
+    updateTest.mockReturnValueOnce(new Promise<SkillTest>((_, reject) => (fail = reject)));
+    const saving = useSkillsTestingStore.getState().updateTest('t1', { section_results: [], expected_version: 4 });
+    await vi.waitFor(() => expect(updateTest).toHaveBeenCalledTimes(1));
+
+    useSkillsTestingStore.setState({ currentTest: { ...liveTest(), section_results: scored } });
+    fail(networkError());
+    await saving;
+
+    expect(useSkillsTestingStore.getState().currentTest?.section_results).toEqual(scored);
+    expect((await getOwnSkillsPending('t1'))?.update?.section_results).toEqual(scored);
+  });
+
+  it('holds marks on the device at once, and sends them only after the save on its way', async () => {
+    useSkillsTestingStore.setState({ currentTest: liveTest() });
+    const announced = vi.fn();
+    window.addEventListener('skills-offline-queued', announced);
+    let settle: () => void = () => undefined;
+    const inFlight = new Promise<void>((resolve) => (settle = resolve));
+
+    const holding = useSkillsTestingStore
+      .getState()
+      .holdSaveBehind(liveTest(), { section_results: scored, expected_version: 4 }, [[]], inFlight);
+    await vi.waitFor(async () =>
+      expect(await getOwnSkillsPending('t1')).toMatchObject({
+        update: { section_results: scored },
+        baseVersion: 4,
+        sentScoring: [[]],
+      })
+    );
+    expect(announced).not.toHaveBeenCalled();
+
+    settle();
+    await holding;
+    window.removeEventListener('skills-offline-queued', announced);
+    expect(announced).toHaveBeenCalledTimes(1);
+  });
+
   it('a refusal from the server is not queued', async () => {
     useSkillsTestingStore.setState({ currentTest: liveTest() });
     updateTest.mockRejectedValueOnce(
