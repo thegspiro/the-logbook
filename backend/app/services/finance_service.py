@@ -10,7 +10,7 @@ import copy
 import html
 import io
 import secrets
-from collections.abc import AsyncIterator, Iterable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -20,6 +20,7 @@ from loguru import logger
 from sqlalchemy import (
     ColumnElement,
     Integer,
+    Select,
     String,
     and_,
     case,
@@ -1387,10 +1388,8 @@ class FinanceService:
         issued, and reimbursement requests awaiting a decision or approved
         with a stage still unpaid (owner decision 2026-12-22: once the year
         is locked, an approved one could be neither paid nor cancelled, and
-        its hold would stay). A request turns ``paid`` with its last stage, so
-        every approved one has a stage left; its amount here is what is left
-        to pay. Drafts
-        are not open items: they moved no money, and once the year is locked
+        its hold would stay). An approved one's amount here is what is left to
+        pay. Drafts are not open items: they moved no money, and once the year is locked
         nothing submits them.
 
         ``for_lock``: read the blocking items with NOWAIT locking reads, for
@@ -1488,12 +1487,21 @@ class FinanceService:
                 )
                 .order_by(number)
             )
-            paid = (
-                await self._paid_stage_totals([row[0] for row in rows], org_id)
+            left_to_pay = (
+                await self._unpaid_stage_totals([row[0] for row in rows], org_id, _rows)
                 if model is ReimbursementRequest
                 else {}
             )
             for row in rows:
+                if (
+                    model is ReimbursementRequest
+                    and row[3] == ReimbursementRequestStatus.APPROVED
+                    and row[0] not in left_to_pay
+                ):
+                    # Every stage is paid and nothing is held: it waits only
+                    # for its completion claim, which can be verified after
+                    # the lock.
+                    continue
                 items.append(
                     {
                         "kind": kind,
@@ -1501,7 +1509,7 @@ class FinanceService:
                         "number": row[1],
                         "description": row[2],
                         "status": getattr(row[3], "value", row[3]),
-                        "amount": row[4] - paid[row[0]] if row[0] in paid else row[4],
+                        "amount": left_to_pay.get(row[0], row[4]),
                         "blocks_lock": True,
                     }
                 )
@@ -1551,26 +1559,30 @@ class FinanceService:
         items.extend(await self._outstanding_advance_items(fy.id, org_id))
         return items
 
-    async def _paid_stage_totals(
-        self, request_ids: list[str], org_id: str
+    async def _unpaid_stage_totals(
+        self,
+        request_ids: list[str],
+        org_id: str,
+        read_rows: Callable[[Select], Awaitable[list]],
     ) -> dict[str, Decimal]:
-        """What the paid stages of each reimbursement request come to, for
-        those with one paid."""
+        """What the unpaid stages of each reimbursement request come to, for
+        those with one unpaid. ``read_rows`` is the caller's own read, so a
+        check issued or voided since the lock's snapshot is seen."""
         if not request_ids:
             return {}
-        rows = await self.db.execute(
+        totals: dict[str, Decimal] = {}
+        for request_id, amount in await read_rows(
             select(
                 ReimbursementRequestPayout.request_id,
-                func.sum(ReimbursementRequestPayout.amount),
-            )
-            .where(
+                ReimbursementRequestPayout.amount,
+            ).where(
                 ReimbursementRequestPayout.organization_id == org_id,
                 ReimbursementRequestPayout.request_id.in_(request_ids),
-                ReimbursementRequestPayout.paid_at.is_not(None),
+                ReimbursementRequestPayout.paid_at.is_(None),
             )
-            .group_by(ReimbursementRequestPayout.request_id)
-        )
-        return {str(request_id): Decimal(total) for request_id, total in rows.all()}
+        ):
+            totals[request_id] = totals.get(request_id, Decimal(0)) + Decimal(amount)
+        return totals
 
     async def _outstanding_advance_items(self, fy_id: str, org_id: str) -> list[dict]:
         """The year's issued advances not yet fully accounted for, oldest

@@ -591,12 +591,12 @@ saved station or platoon that no longer exists is dropped on read.
 
 **The lists a tile opens** _(2026-12-22)_ take the tile's filters as
 `station_id`, `platoon`, `special_operations` and `horizon_days` (1 to 93, from
-the department's today): `GET /scheduling/swap-requests`, `GET
-/scheduling/time-off` and the `my-reports`, `by-officer`, `pending-review`,
+the department's today): `GET /scheduling/shifts/open`, `GET
+/scheduling/swap-requests`, `GET /scheduling/time-off` and the `my-reports`, `by-officer`, `pending-review`,
 `flagged` and `drafts` lists under `/training/shift-reports`. The rule is
 `app/services/shift_scope.py`, which also gives the tiles their window. The
-calendar and Open Shifts filter the shifts they already hold with the same rule
-in `modules/scheduling/utils/staffingTileFilter.ts`.
+calendar filters the week or month it already holds with the same rule in
+`modules/scheduling/utils/staffingTileFilter.ts`.
 
 **Member shift history** _(2026-11-20, #4394)_. `my-shift-history` and
 `members/{id}/shift-history` take `?year=` and return `MemberShiftHistoryResponse`:

@@ -456,8 +456,10 @@ A label above the list says what it is filtered to, such as **Filtered to
 Station 2, next 14 days**, and **Clear** removes it. The days are counted from
 today, today included. On each tab:
 
-- **Schedule** and **Open Shifts** show only the shifts that match. Outreach
-  events are left off the calendar while it is filtered.
+- **Schedule** and **Open Shifts** show only the shifts that match. Cancelled
+  shifts and outreach events are left off the calendar while it is filtered.
+  **Open Shifts** includes a shift that began yesterday and is still running.
+  **Today's Staffing** opens the schedule on today alone.
 - **Requests** shows swaps that give up or ask for a matching shift. Time off is
   kept when it overlaps those days and, with a station or platoon chosen, when
   the member is rostered on a matching shift in the dates asked for.

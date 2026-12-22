@@ -102,6 +102,11 @@ describe('shiftMatchesTileFilter', () => {
     );
   });
 
+  it('leaves out a cancelled shift, as the tiles do', () => {
+    expect(matches({ status: 'cancelled' }, { horizonDays: 7 })).toBe(false);
+    expect(matches({ status: 'scheduled' }, { horizonDays: 7 })).toBe(true);
+  });
+
   it('counts a shift with no end time from its start', () => {
     expect(matches({ end_time: null }, { horizonDays: 7 })).toBe(true);
     expect(matches({ start_time: '2026-08-19T23:00:00Z', end_time: null }, { horizonDays: 7 })).toBe(false);

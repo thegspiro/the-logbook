@@ -1031,11 +1031,14 @@ async def get_open_shifts(
     start_date: str | None = None,
     end_date: str | None = None,
     apparatus_id: str | None = None,
+    shift_scope: ShiftScopeParams = ShiftScope(),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
-    Get upcoming shifts (optionally filtered by date range and apparatus).
+    Get upcoming shifts, optionally filtered by date range, apparatus and the
+    dashboard staffing tiles' filters (station, platoon, special operations,
+    days from today).
 
     For a member, "open" means a seat *they* can claim — a shift whose only
     empty seats are positions they are not cleared for is not listed. A holder
@@ -1084,6 +1087,7 @@ async def get_open_shifts(
     # refused at signup with a message about a race that had not happened.
     # `scheduling.manage` keeps the department-wide view it has always had:
     # this tab is also how a scheduling admin finds the gaps.
+    bound_scope = await shift_scope.bind(db, current_user.organization_id)
     if user_has_permission(current_user, "scheduling.manage"):
         shifts_list = await service.get_open_shifts(
             current_user.organization_id,
@@ -1092,6 +1096,7 @@ async def get_open_shifts(
             apparatus_id=apparatus_id,
             exclude_user_id=str(current_user.id),
             outreach_end_date=outreach_end,
+            scope=bound_scope,
         )
     else:
         shifts_list = await service.get_claimable_shifts(
@@ -1101,6 +1106,7 @@ async def get_open_shifts(
             end,
             apparatus_id=apparatus_id,
             outreach_end_date=outreach_end,
+            scope=bound_scope,
         )
 
     return await _enrich_shifts(service, current_user.organization_id, shifts_list)

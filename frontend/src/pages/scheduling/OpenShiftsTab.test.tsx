@@ -663,10 +663,15 @@ describe('OpenShiftsTab opened by a dashboard staffing tile', () => {
     mockPermissions.granted = new Set();
     mockGetEligiblePositions.mockResolvedValue({ positions: [], is_excluded: false });
     mockGetOpenShifts.mockReset();
-    mockGetOpenShifts.mockResolvedValue([
-      { ...mockShifts[0], station_id: '2' },
-      { ...mockShifts[1], station_id: '1', apparatus_unit_number: 'T9' },
-    ]);
+    // The server applies the filter, before its cap on how many it reads.
+    mockGetOpenShifts.mockImplementation((params: { station_id?: string }) =>
+      Promise.resolve(
+        [
+          { ...mockShifts[0], station_id: '2' },
+          { ...mockShifts[1], station_id: '1', apparatus_unit_number: 'T9' },
+        ].filter((shift) => !params.station_id || shift.station_id === params.station_id)
+      )
+    );
     window.history.replaceState({}, '', '/scheduling?tab=open-shifts&station_id=2&horizon_days=14');
   });
   afterEach(() => {
@@ -683,6 +688,8 @@ describe('OpenShiftsTab opened by a dashboard staffing tile', () => {
     expect(mockGetOpenShifts).toHaveBeenCalledWith({
       start_date: undefined,
       end_date: addCalendarDays(getTodayLocalDate('America/New_York'), 13),
+      station_id: '2',
+      horizon_days: 14,
     });
 
     await user.click(screen.getByRole('button', { name: 'Clear filter' }));

@@ -20,6 +20,7 @@ from app.models.training import (
     Shift,
     ShiftAssignment,
     ShiftCompletionReport,
+    ShiftStatus,
     ShiftSwapRequest,
     ShiftTimeOff,
 )
@@ -95,7 +96,9 @@ class BoundShiftScope:
 
     def shift_criteria(self) -> list[ColumnElement[bool]]:
         criteria: list[ColumnElement[bool]] = [
-            Shift.organization_id == self.organization_id
+            Shift.organization_id == self.organization_id,
+            # The tiles leave a cancelled shift out of every figure.
+            Shift.status == ShiftStatus.SCHEDULED.value,
         ]
         if self.window:
             criteria.append(shift_in_window(*self.window))

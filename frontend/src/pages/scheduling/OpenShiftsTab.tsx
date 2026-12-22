@@ -28,7 +28,7 @@ import {
 } from '../../modules/scheduling/utils/shiftBoard';
 import { FilteredToChip } from '../../modules/scheduling/components/FilteredToChip';
 import { useStaffingTileFilter } from '../../modules/scheduling/hooks/useStaffingTileFilter';
-import { shiftMatchesTileFilter, staffingTileLastDay } from '../../modules/scheduling/utils/staffingTileFilter';
+import { staffingTileParams, staffingTileLastDay } from '../../modules/scheduling/utils/staffingTileFilter';
 import { useSignupWindow } from '../../modules/scheduling/hooks/useSignupWindow';
 
 interface OpenShiftsTabProps {
@@ -158,9 +158,10 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
           : await schedulingService.getOpenShifts({
               start_date: dateFilter || undefined,
               ...(lastDay ? { end_date: lastDay } : {}),
+              ...staffingTileParams(tileFilter),
             });
       if (ticket !== loadSeq.current) return;
-      setShifts(tileFilter ? data.filter((shift) => shiftMatchesTileFilter(shift, tileFilter, today, tz)) : data);
+      setShifts(data);
       setLoadFailed(false);
     } catch (err) {
       if (ticket !== loadSeq.current) return;

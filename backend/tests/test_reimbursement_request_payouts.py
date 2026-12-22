@@ -554,6 +554,44 @@ class TestLockingTheYear:
             )
         ]
 
+    async def test_a_request_waiting_only_for_its_completion_does_not_block(
+        self, db_session, dept
+    ):
+        """Every stage is paid and nothing is held, so the lock strands
+        nothing: the claim can still be verified afterwards."""
+        filed = await _approved(
+            db_session,
+            dept,
+            stages=[
+                {
+                    "label": "Tuition",
+                    "share": "100",
+                    "after": "approval",
+                    "payee": "vendor",
+                }
+            ],
+        )
+        check_id = await _vendor_check(db_session, dept, filed["id"], 1)
+        await FinanceService(db_session).issue_check(
+            check_id, dept["org_id"], "1001", acted_by=dept["deputy"].id
+        )
+        request = await _reread(db_session, ReimbursementRequest, filed["id"])
+        assert request.status == ReimbursementRequestStatus.APPROVED
+        await self._closing(db_session, dept)
+
+        assert (await self._lock(db_session, dept)).is_locked is True
+
+        request = await _reread(db_session, ReimbursementRequest, filed["id"])
+        request.completion_state = CompletionState.CLAIMED
+        request.completion_claimed_by = dept["alice"].id
+        request.completion_claim_number = 1
+        await db_session.flush()
+        await ReimbursementRequestService(db_session).verify_completion(
+            filed["id"], dept["org_id"], dept["treasurer"].id, 1
+        )
+        request = await _reread(db_session, ReimbursementRequest, filed["id"])
+        assert request.status == ReimbursementRequestStatus.PAID
+
     async def test_a_request_paid_in_full_does_not_block_the_lock(
         self, db_session, dept
     ):

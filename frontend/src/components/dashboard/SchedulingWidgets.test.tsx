@@ -74,6 +74,19 @@ describe('SchedulingWidgets', () => {
     expect(getWidgetSummary).toHaveBeenCalledTimes(1);
   });
 
+  it('opens Today’s Staffing on today alone, and the other tiles on their window', async () => {
+    getWidgetPreferences.mockResolvedValue({ widgets: { today_staffing: { horizon_days: 30, station_id: '2' } } });
+    const user = userEvent.setup();
+    renderWidget();
+
+    await user.click(await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.'));
+    expect(new URLSearchParams(window.location.search).get('horizon_days')).toBe('1');
+    expect(new URLSearchParams(window.location.search).get('station_id')).toBe('2');
+
+    await user.click(screen.getByLabelText('Open Slots: 3. View filtered schedule.'));
+    expect(new URLSearchParams(window.location.search).get('horizon_days')).toBe('14');
+  });
+
   it('requests one summary for each distinct saved filter set', async () => {
     getWidgetPreferences.mockResolvedValue({
       widgets: {

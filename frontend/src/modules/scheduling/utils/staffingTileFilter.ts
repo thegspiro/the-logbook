@@ -2,10 +2,10 @@
  * The filters a Scheduling Operations dashboard tile carries to the tab it
  * opens: station, platoon, special operations and how many days it counted.
  *
- * The tab lists what the tile counted (owner decision 2026-12-22). The paged
- * and capped lists are filtered by the server (`app/services/shift_scope.py`);
- * the calendar and Open Shifts hold their shifts already and use
- * `shiftMatchesTileFilter`, which is the same rule.
+ * The tab lists what the tile counted (owner decision 2026-12-22). The lists are
+ * filtered by the server (`app/services/shift_scope.py`); the calendar holds
+ * its week or month already and uses `shiftMatchesTileFilter`, which is the
+ * same rule.
  */
 
 import { addCalendarDays, localToUTC } from '../../../utils/dateFormatting';
@@ -84,6 +84,8 @@ export const shiftMatchesTileFilter = (
   today: string,
   timezone: string
 ): boolean => {
+  // The tiles leave a cancelled shift out of every figure.
+  if (shift.status === 'cancelled') return false;
   if (filter.stationId && shift.station_id !== filter.stationId) return false;
   if (filter.platoon && shift.platoon !== filter.platoon) return false;
   if (filter.specialOperations && !isSpecialOperation(shift)) return false;

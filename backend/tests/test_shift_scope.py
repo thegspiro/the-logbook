@@ -1,9 +1,8 @@
 """The lists a dashboard staffing tile opens hold the shifts it counted.
 
 Owner decision 2026-12-22: each destination tab honours the tile's station,
-platoon, special-operations and horizon filters. The scheduling tab and Open
-Shifts filter shifts they already hold; the paged and capped lists tested here
-are filtered by the server.
+platoon, special-operations and horizon filters. The calendar filters
+the shifts it already holds; the lists tested here are filtered by the server.
 """
 
 import uuid
@@ -13,13 +12,14 @@ from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.api.dependencies import ShiftScopeParams
 from app.models.training import (
     Shift,
     ShiftAssignment,
     ShiftCompletionReport,
+    ShiftStatus,
     ShiftSwapRequest,
     ShiftTimeOff,
 )
@@ -296,3 +296,61 @@ async def test_a_tile_counts_an_open_ended_shift(db_session, dept):
     )
 
     assert summary["open_slots"] == 2
+
+
+@pytest.mark.integration
+class TestOpenShifts:
+    @staticmethod
+    async def _candidates(db, dept, first=0, max_candidates=500, **filters):
+        scope = await ShiftScope(**filters).bind(db, dept.org)
+        # 5 AM in New York on the department's today.
+        now = datetime.combine(dept.today, time(10), tzinfo=timezone.utc)
+        rows = await SchedulingService(db)._open_shift_candidates(
+            dept.org,
+            dept.today + timedelta(days=first),
+            dept.today + timedelta(days=6),
+            max_candidates=max_candidates,
+            now=now,
+            scope=scope,
+        )
+        return {row.id for row in rows}
+
+    async def test_last_nights_shift_still_running_is_listed(self, db_session, dept):
+        """The tile counts it, so its tab lists it, though it is dated
+        yesterday."""
+        overnight = await _shift(db_session, dept, -1, hours=20)
+        over = await _shift(db_session, dept, -1, hours=4)
+        coming = await _shift(db_session, dept, 2)
+
+        assert await self._candidates(db_session, dept, horizon_days=7) == {
+            overnight.id,
+            coming.id,
+        }
+        assert over.id not in await self._candidates(db_session, dept, horizon_days=7)
+
+    async def test_a_later_from_date_is_kept(self, db_session, dept):
+        await _shift(db_session, dept, 0, hours=30)
+        coming = await _shift(db_session, dept, 2)
+
+        listed = await self._candidates(db_session, dept, first=1, horizon_days=7)
+
+        assert listed == {coming.id}
+
+    async def test_the_station_is_applied_before_the_cap(self, db_session, dept):
+        for _ in range(2):
+            await _shift(db_session, dept, 1, station_id="1")
+        wanted = await _shift(db_session, dept, 3, station_id="2")
+
+        listed = await self._candidates(
+            db_session, dept, max_candidates=2, station_id="2", horizon_days=7
+        )
+
+        assert listed == {wanted.id}
+
+    async def test_a_cancelled_shift_is_out_of_scope(self, db_session, dept):
+        cancelled = await _shift(
+            db_session, dept, 1, status=ShiftStatus.CANCELLED.value
+        )
+        scope = await ShiftScope(horizon_days=7).bind(db_session, dept.org)
+        rows = await db_session.execute(select(Shift.id).where(*scope.shift_criteria()))
+        assert cancelled.id not in set(rows.scalars())

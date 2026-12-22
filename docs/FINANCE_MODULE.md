@@ -1223,7 +1223,8 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
     lock back until its last stage is paid or it is cancelled or lapses
     _(2026-12-22)_: in a locked year its stages could not be paid
     (`require_year_accepts` in the payout endpoints) nor a held one
-    cancelled.
+    cancelled. One with every stage paid, waiting only for its completion
+    claim, is not an open item: the claim can be verified after the lock.
 - **Completion claim** (`app/services/reimbursement_request_completion.py`,
   migration `243018e18e8f`; owner decisions 2026-12-16). A type's
   `completion_questions` are `[{label, kind: yes_no | number | date,
