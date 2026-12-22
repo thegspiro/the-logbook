@@ -430,6 +430,34 @@ class TestRefreshTokenRotation:
         assert row.get_secret("webhook_secret") == "new-secret"
         assert row.get_secret("refresh_token") == "fresh-refresh"
 
+    @pytest.mark.parametrize("change", ["client_id", "environment"])
+    async def test_a_grant_is_not_stored_beside_another_connected_app(
+        self, db_session, connected, salesforce, change
+    ):
+        row, store = connected
+        admin = await _admin(db_session, row.organization_id)
+        query, nonce = await _start(db_session, admin)
+        await db_session.commit()
+        exchange = oauth.exchange_code_for_tokens
+
+        async def app_changed_during_exchange(*args, **kwargs):
+            tokens = await exchange(*args, **kwargs)
+            async with store._session_factory() as other:
+                saved = await other.get(Integration, row.id)
+                if change == "client_id":
+                    saved.set_secret("client_id", "another-app")
+                else:
+                    saved.config = {**saved.config, "environment": "sandbox"}
+                await other.commit()
+            return tokens
+
+        with patch.object(
+            oauth, "exchange_code_for_tokens", app_changed_during_exchange
+        ):
+            location = await _callback(db_session, query["state"], nonce)
+        assert "salesforce_error=settings_changed" in location
+        assert await store.current() == "r1"
+
     async def test_saving_settings_keeps_a_token_rotated_meanwhile(
         self, db_session, connected
     ):

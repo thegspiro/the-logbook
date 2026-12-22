@@ -391,6 +391,7 @@ const isActivation = (integrationType: string): boolean => ACTIVATION_TYPES.has(
 const SALESFORCE_CONNECT_ERRORS: Record<string, string> = {
   access_denied: 'Salesforce sign-in was cancelled or refused. Connect again to retry.',
   invalid_state: 'The sign-in took too long or was finished in another browser. Connect again to retry.',
+  settings_changed: 'The Salesforce settings were changed during the sign-in. Connect again to use the new ones.',
   expired_state: 'The sign-in took too long. Connect again to retry.',
   not_authorized: 'Your access to manage integrations changed before the sign-in finished, so nothing was connected.',
 };

@@ -64,6 +64,11 @@ def get_client_credentials(integration: Integration) -> tuple[str, str]:
     return client_id, client_secret
 
 
+def signs_in_through(integration: Integration) -> tuple[str, str, str]:
+    """The Connected App and Salesforce environment a grant would belong to."""
+    return (*get_client_credentials(integration), _environment(integration))
+
+
 def begin(
     integration: Integration, *, user_id: str, redirect_uri: str
 ) -> tuple[str, str]:

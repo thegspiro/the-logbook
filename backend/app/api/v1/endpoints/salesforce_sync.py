@@ -598,6 +598,7 @@ async def salesforce_oauth_callback(
         return _connect_result_redirect(str(exc))
     integration = attempt.integration
 
+    signed_in_through = oauth.signs_in_through(integration)
     try:
         tokens = await oauth.exchange_code_for_tokens(
             integration,
@@ -618,6 +619,10 @@ async def salesforce_oauth_callback(
     if locked is None:
         return _connect_result_redirect("integration_not_found")
     integration = locked
+    if oauth.signs_in_through(integration) != signed_in_through:
+        # Salesforce refreshes a grant only for the app it was issued to.
+        await db.rollback()
+        return _connect_result_redirect("settings_changed")
     integration.set_secret("refresh_token", tokens["refresh_token"])
     access_token = tokens.get("access_token")
     if access_token:
