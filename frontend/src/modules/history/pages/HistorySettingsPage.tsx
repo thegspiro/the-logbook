@@ -325,7 +325,7 @@ export const HistorySettingsPage: React.FC = () => {
                 {title.is_retired ? ' · retired' : ''}
               </span>
               {canEditTitles ? (
-                <label className="touch-target-phone flex items-center gap-2 text-sm">
+                <label className="touch-target-phone flex items-center justify-start gap-2 text-sm">
                   <input
                     type="checkbox"
                     className="form-checkbox"
