@@ -433,12 +433,22 @@ let screencast: { cdp: CDPSession; options: ReturnType<typeof screencastOptions>
  * see. The time still passes, so do it while a shot holds for its narration.
  */
 export async function offCamera(act: () => Promise<void>): Promise<void> {
+  await whilePaused(act);
+}
+
+/**
+ * `offCamera`, with `resuming` called just before the recording restarts. The
+ * first new frame can arrive before the restart is acknowledged, so anything
+ * that decides how frames are timed has to be settled by then.
+ */
+async function whilePaused(act: () => Promise<void>, resuming?: () => void): Promise<void> {
   if (!screencast) throw new Error('offCamera is for use inside recordShots');
   const { cdp, options } = screencast;
   await cdp.send('Page.stopScreencast');
   try {
     await act();
   } finally {
+    resuming?.();
     await cdp.send('Page.startScreencast', options);
   }
 }
@@ -548,8 +558,9 @@ export async function recordShots(
     await refuseOrigin('by the end of its hold');
     if (then) {
       const from = Date.now();
-      await offCamera(then);
-      skipped += (Date.now() - from) / 1000;
+      await whilePaused(then, () => {
+        skipped += (Date.now() - from) / 1000;
+      });
     }
   };
 
