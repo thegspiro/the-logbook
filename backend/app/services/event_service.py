@@ -8126,9 +8126,7 @@ class EventService:
                 {AudienceEntryKind.POSITION: positions}, organization_id
             )
             data["audience_position_ids"] = positions or None
-        if not restricted and (
-            current is None or "is_restricted" in data or current.audience_position_ids
-        ):
+        if not restricted:
             data["audience_position_ids"] = None
         refuse_planned_signups(restricted, resulting("staffing_roles"))
         mode = resulting("attendance_mode", AttendanceMode.IN_PERSON.value)

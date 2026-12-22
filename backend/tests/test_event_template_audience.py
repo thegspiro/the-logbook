@@ -265,6 +265,17 @@ class TestEditingATemplate:
         assert response.json()["audience_position_ids"] == []
         assert (await bench.stored(template_id)).audience_position_ids is None
 
+    async def test_positions_sent_alone_to_an_open_template_are_not_kept(
+        self, bench: _Bench
+    ) -> None:
+        trustee = await bench.position()
+        created = await bench.create()
+        template_id = created.json()["id"]
+        response = await bench.patch(template_id, {"audience_position_ids": [trustee]})
+        assert response.status_code == 200, response.text
+        assert response.json()["audience_position_ids"] == []
+        assert (await bench.stored(template_id)).audience_position_ids is None
+
     async def test_a_rename_keeps_the_audience(self, bench: _Bench) -> None:
         trustee = await bench.position()
         created = await bench.create(
