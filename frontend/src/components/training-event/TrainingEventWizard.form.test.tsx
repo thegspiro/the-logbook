@@ -30,7 +30,8 @@ vi.mock('../../hooks/useTrainingLinkageData', () => ({
 vi.mock('../../hooks/useRanks', () => ({ useRanks: () => ({ formatRank: (rank: string) => rank }) }));
 vi.mock('../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('../../stores/authStore', () => ({
-  useAuthStore: (selector: (state: { user: { id: string } }) => unknown) => selector({ user: { id: 'me' } }),
+  useAuthStore: (selector: (state: { user: { id: string }; checkPermission: (p: string) => boolean }) => unknown) =>
+    selector({ user: { id: 'me' }, checkPermission: () => false }),
 }));
 const toastError = vi.hoisted(() => vi.fn());
 const toastDismiss = vi.hoisted(() => vi.fn());

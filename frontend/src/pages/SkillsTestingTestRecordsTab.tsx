@@ -627,7 +627,7 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
           action a selection across those could mean. */}
       {pendingOnly && selectableTests.length > 0 && (
         <div className="card mb-3 flex flex-wrap items-center justify-between gap-3 p-3">
-          <label className="mobile-touch-target flex cursor-pointer items-center gap-2 text-sm">
+          <label className="mobile-touch-target flex cursor-pointer items-center justify-start gap-2 text-sm">
             <input
               type="checkbox"
               checked={allSelected}

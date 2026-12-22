@@ -192,7 +192,7 @@ async def screening_cost_forecast(
             "due_amount": ZERO,
         }
     )
-    by_requirement: Dict[str, Dict[str, Any]] = {}
+    by_requirement: Dict[Tuple[str, str], Dict[str, Any]] = {}
     unpriced = 0
     for visit in visits:
         requirement, cost = visit.requirement, visit.cost
@@ -217,34 +217,23 @@ async def screening_cost_forecast(
             # Listed by month for planning; next year's money, so not in the
             # requirement totals that add up to this year's.
             continue
-        # A visit linked to no requirement has a cost only from its charge:
-        # the officer's figure, or a requirement deleted since. It goes in a
-        # row of its own per billing cadence, so the rows still add up to the
-        # year's total.
-        unlinked_cadence = str(getattr(cadence, "value", cadence) or "per_visit")
+        # A row is a requirement and the cadence its visits are billed by:
+        # a held visit keeps the terms it was charged under, so after a
+        # requirement changes cadence its old and new visits are billed
+        # differently, and one row could not name both. A visit linked to no
+        # requirement has a cost only from its charge (the officer's figure,
+        # or a requirement deleted since) and goes in a row of its own per
+        # cadence, so the rows still add up to the year's total.
+        row_cadence = str(getattr(cadence, "value", cadence) or "per_visit")
         row = by_requirement.setdefault(
-            str(requirement.id) if requirement else f"unlinked:{unlinked_cadence}",
-            (
-                {
-                    "requirement_id": str(requirement.id),
-                    "name": requirement.name,
-                    "billing_cadence": getattr(
-                        requirement.billing_cadence,
-                        "value",
-                        requirement.billing_cadence,
-                    ),
-                    "visits": 0,
-                    "amount": ZERO,
-                }
-                if requirement
-                else {
-                    "requirement_id": "",
-                    "name": UNLINKED_NAME,
-                    "billing_cadence": unlinked_cadence,
-                    "visits": 0,
-                    "amount": ZERO,
-                }
-            ),
+            (str(requirement.id) if requirement else "", row_cadence),
+            {
+                "requirement_id": str(requirement.id) if requirement else "",
+                "name": requirement.name if requirement else UNLINKED_NAME,
+                "billing_cadence": row_cadence,
+                "visits": 0,
+                "amount": ZERO,
+            },
         )
         row["visits"] += 1
         row["amount"] += cost
@@ -303,6 +292,10 @@ async def screening_cost_forecast(
                 {**row, "amount": _money(row["amount"])}
                 for row in by_requirement.values()
             ),
-            key=lambda r: (r["name"].casefold(), r["requirement_id"]),
+            key=lambda r: (
+                r["name"].casefold(),
+                r["requirement_id"],
+                r["billing_cadence"],
+            ),
         ),
     }

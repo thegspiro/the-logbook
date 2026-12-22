@@ -9,7 +9,7 @@ readers never carry one.
 
 import json
 import uuid
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -46,6 +46,32 @@ def as_viewer(caller):
         yield
     finally:
         reset_event_viewer(token)
+
+
+@asynccontextmanager
+async def _statements(db_session):
+    """The SQL the session sends while the block runs, lower-cased."""
+    from sqlalchemy import event as sa_event
+
+    sent: list[str] = []
+
+    def record(conn, cursor, statement, *_):
+        sent.append(" ".join(statement.split()).lower())
+
+    conn = (await db_session.connection()).sync_connection
+    sa_event.listen(conn, "before_cursor_execute", record)
+    try:
+        yield sent
+    finally:
+        sa_event.remove(conn, "before_cursor_execute", record)
+
+
+def _locked_audience_read(sent):
+    return any(
+        "from event_audience_entries" in s
+        and ("lock in share mode" in s or "for share" in s)
+        for s in sent
+    )
 
 
 def _caller(org_id, user_id, permissions=("events.view",)):
@@ -1868,6 +1894,32 @@ class TestAdminHoursHideRestrictedTitles:
         assert PRIVATE_MEETING_TITLE in text
         assert OPEN_DRILL in text
 
+    async def test_a_member_taken_out_of_the_audience_sees_no_title_in_their_own_hours(
+        self, db_session, department
+    ):
+        from app.core.event_audience import PRIVATE_MEETING_TITLE
+        from app.services.admin_hours_service import AdminHoursService
+
+        await _board_hours(db_session, department)
+        trustee = department.people["trustee"]
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.MEMBER_REMOVED.value,
+                user_id=trustee,
+            )
+        )
+        await db_session.flush()
+
+        with as_viewer(_caller(department.org_id, trustee)):
+            entries, _ = await AdminHoursService(db_session).list_my_entries(
+                trustee, department.org_id
+            )
+
+        assert BOARD_MEETING not in {e["description"] for e in entries}
+        assert PRIVATE_MEETING_TITLE in {e["description"] for e in entries}
+
 
 class TestHeldSessionsIgnoreWhoIsReading:
     async def test_an_outsider_counts_the_same_held_sessions(
@@ -2565,3 +2617,1676 @@ class TestOfficerAttendanceScreensIgnoreWhoIsReading:
 
         assert unseen == [BOARD_MEETING, OPEN_DRILL]
         assert read_by_outsider == [OPEN_DRILL, PRIVATE_MEETING_TITLE]
+
+
+class TestOnlyEventManagersChangeTheAudience:
+    """A training manager admitted to edit a Training event without
+    events.manage may not open a private meeting, or change who it is for."""
+
+    def _service(self, db_session):
+        service = EventService(db_session)
+        service.may_change_audience = False
+        return service
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"is_restricted": False},
+            {"audience_position_ids": []},
+            {"audience_removed_member_ids": []},
+        ],
+    )
+    async def test_a_change_is_refused(self, db_session, department, change):
+        from app.services.event_service import AUDIENCE_CHANGE_REFUSAL
+
+        with pytest.raises(ValueError, match=AUDIENCE_CHANGE_REFUSAL):
+            await self._service(db_session).update_event(
+                department.restricted_id,
+                department.org_id,
+                EventUpdate(**change),
+                department.people["manager"],
+                defer_commit=True,
+            )
+
+    async def test_the_form_restating_what_is_stored_is_saved(
+        self, db_session, department
+    ):
+        people = department.people
+        saved = await self._service(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                title="Board meeting (moved)",
+                is_restricted=True,
+                audience_position_ids=[uuid.UUID(department.board)],
+                audience_added_member_ids=[uuid.UUID(people["guest"])],
+                audience_removed_member_ids=[uuid.UUID(people["recused"])],
+            ),
+            people["manager"],
+            defer_commit=True,
+        )
+
+        assert saved is not None
+        assert saved.title == "Board meeting (moved)"
+
+    async def test_the_stored_lists_are_read_under_lock(self, db_session, department):
+        # An events manager's change committed after this transaction's first
+        # read is missing from its snapshot; a restatement compared with the
+        # snapshot would pass and put the old lists back (pitfall #27).
+        people = department.people
+        async with _statements(db_session) as sent:
+            await self._service(db_session).update_event(
+                department.restricted_id,
+                department.org_id,
+                EventUpdate(
+                    audience_position_ids=[uuid.UUID(department.board)],
+                    audience_added_member_ids=[uuid.UUID(people["guest"])],
+                    audience_removed_member_ids=[uuid.UUID(people["recused"])],
+                ),
+                people["manager"],
+                defer_commit=True,
+            )
+
+        assert _locked_audience_read(sent)
+
+
+class TestSeriesEditsReachEveryDate:
+    async def test_an_edit_that_would_skip_a_private_date_is_refused(
+        self, db_session, department
+    ):
+        service = EventService(db_session)
+        events, error = await service.create_recurring_event(
+            {
+                "title": "Weekly drill",
+                "event_type": "business_meeting",
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=2),
+                "recurrence_pattern": "weekly",
+                "recurrence_end_date": department.start + timedelta(days=14),
+            },
+            department.org_id,
+            department.people["manager"],
+        )
+        assert error is None
+        assert len(events) == 3
+        await db_session.execute(
+            text("UPDATE events SET is_restricted = 1 WHERE id = :id"),
+            {"id": str(events[1].id)},
+        )
+
+        with as_viewer(_caller(department.org_id, department.people["outsider"])):
+            with pytest.raises(PermissionError, match="dates you cannot see"):
+                await service.update_future_events(
+                    events[0].id,
+                    department.org_id,
+                    EventUpdate(description="Bring gloves"),
+                    department.people["outsider"],
+                )
+
+    async def test_the_private_dates_are_read_under_lock(self, db_session, department):
+        # A date made private after the editor's first read is still public
+        # in the transaction's snapshot, so the check reads each date's
+        # audience with a locking read, as it stands now (pitfall #27).
+        service = EventService(db_session)
+        events, error = await service.create_recurring_event(
+            {
+                "title": "Weekly drill",
+                "event_type": "business_meeting",
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=2),
+                "recurrence_pattern": "weekly",
+                "recurrence_end_date": department.start + timedelta(days=14),
+            },
+            department.org_id,
+            department.people["manager"],
+        )
+        assert error is None
+        await db_session.execute(
+            text("UPDATE events SET is_restricted = 1 WHERE id = :id"),
+            {"id": str(events[1].id)},
+        )
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=str(events[1].id),
+                kind=AudienceEntryKind.MEMBER_ADDED.value,
+                user_id=department.people["outsider"],
+            )
+        )
+        await db_session.flush()
+
+        async with _statements(db_session) as sent:
+            with as_viewer(_caller(department.org_id, department.people["outsider"])):
+                await service.update_future_events(
+                    events[0].id,
+                    department.org_id,
+                    EventUpdate(description="Bring gloves"),
+                    department.people["outsider"],
+                )
+
+        assert _locked_audience_read(sent)
+
+
+class TestCohortChangesReachThePrivateEvent:
+    def _board_class(self, department):
+        from app.models.training import CohortClassStatus, CourseCohortClass
+
+        start = department.start
+        return CourseCohortClass(
+            id=_uid(),
+            organization_id=department.org_id,
+            cohort_id=_uid(),
+            sequence=1,
+            title=BOARD_MEETING,
+            scheduled_start=start,
+            scheduled_end=start + timedelta(hours=1),
+            event_id=department.restricted_id,
+            status=CohortClassStatus.SCHEDULED,
+            counts_toward_certification=True,
+            created_at=start,
+        )
+
+    @pytest.mark.parametrize("change", ["reschedule", "cancel"])
+    async def test_an_outsider_is_refused_before_anything_changes(
+        self, db_session, department, monkeypatch, change
+    ):
+        from app.schemas.course_cohort import CohortClassReschedule
+        from app.services.course_cohort_service import (
+            PRIVATE_CLASS_REFUSAL,
+            CourseCohortService,
+        )
+
+        board_class = self._board_class(department)
+
+        async def _get(*_args, **_kwargs):
+            return board_class
+
+        monkeypatch.setattr(CourseCohortService, "_get_cohort_class", _get)
+        service = CourseCohortService(db_session)
+        later = department.start + timedelta(days=1)
+        outsider = department.people["outsider"]
+
+        if change == "reschedule":
+            attempt = service.reschedule_class(
+                board_class.id,
+                CohortClassReschedule(
+                    scheduled_start=later,
+                    scheduled_end=later + timedelta(hours=1),
+                ),
+                department.org_id,
+                outsider,
+            )
+        else:
+            attempt = service.cancel_class(
+                board_class.id, "Snow", department.org_id, outsider
+            )
+        with as_viewer(_caller(department.org_id, outsider)):
+            with pytest.raises(ValueError, match=PRIVATE_CLASS_REFUSAL):
+                await attempt
+
+        assert board_class.scheduled_start == department.start
+        assert board_class.cancellation_reason is None
+
+    async def test_a_private_class_has_no_make_up(
+        self, db_session, department, monkeypatch
+    ):
+        from app.schemas.course_cohort import CohortMakeupCreate
+        from app.services.course_cohort_service import (
+            PRIVATE_MAKEUP_REFUSAL,
+            CourseCohortService,
+        )
+
+        board_class = self._board_class(department)
+        board_class.class_course_id = _uid()
+
+        async def _cohort(*_args, **_kwargs):
+            return SimpleNamespace(id=board_class.cohort_id)
+
+        async def _missed(*_args, **_kwargs):
+            return (
+                SimpleNamespace(user_id=department.people["guest"]),
+                board_class,
+                None,
+            )
+
+        async def _never(*_args, **_kwargs):
+            raise AssertionError("no make-up class may be written")
+
+        monkeypatch.setattr(CourseCohortService, "get_cohort", _cohort)
+        monkeypatch.setattr(CourseCohortService, "_missed_class_for_decision", _missed)
+        monkeypatch.setattr(CourseCohortService, "_insert_ad_hoc_class", _never)
+        later = department.start + timedelta(days=3)
+
+        with pytest.raises(ValueError, match=PRIVATE_MAKEUP_REFUSAL):
+            await CourseCohortService(db_session).schedule_makeup_class(
+                uuid.UUID(board_class.cohort_id),
+                uuid.UUID(department.people["guest"]),
+                uuid.UUID(board_class.id),
+                CohortMakeupCreate(
+                    scheduled_start=later, scheduled_end=later + timedelta(hours=1)
+                ),
+                department.org_id,
+                department.people["manager"],
+            )
+
+
+class TestApplicantsStayOffPrivateMeetings:
+    async def _open_event_with_applicant(self, db_session, department):
+        from app.models.membership_pipeline import (
+            ProspectEventLink,
+            ProspectiveMember,
+            ProspectStatus,
+        )
+
+        drill = (
+            await db_session.execute(
+                select(Event).where(
+                    Event.organization_id == department.org_id,
+                    Event.title == OPEN_DRILL,
+                )
+            )
+        ).scalar_one()
+        prospect = ProspectiveMember(
+            id=_uid(),
+            organization_id=department.org_id,
+            first_name="Pat",
+            last_name="Applicant",
+            email=f"{_uid()[:10]}@applicant.test",
+            status=ProspectStatus.ACTIVE,
+        )
+        db_session.add(prospect)
+        await db_session.flush()
+        db_session.add(
+            ProspectEventLink(
+                prospect_id=prospect.id,
+                event_id=drill.id,
+                notes=f"Checked in at {OPEN_DRILL} by staff",
+            )
+        )
+        await db_session.flush()
+        return drill
+
+    async def test_an_event_an_applicant_attended_cannot_be_made_private(
+        self, db_session, department
+    ):
+        from app.services.event_audience_service import APPLICANT_LINKS_REFUSAL
+
+        drill = await self._open_event_with_applicant(db_session, department)
+
+        with pytest.raises(ValueError, match="Prospective members are linked"):
+            await EventService(db_session).update_event(
+                drill.id,
+                department.org_id,
+                EventUpdate(is_restricted=True),
+                department.people["manager"],
+                defer_commit=True,
+            )
+        assert APPLICANT_LINKS_REFUSAL.startswith("Prospective members are linked")
+
+    async def test_the_applicant_links_are_read_under_lock(
+        self, db_session, department
+    ):
+        drill = (
+            await db_session.execute(
+                select(Event).where(
+                    Event.organization_id == department.org_id,
+                    Event.title == OPEN_DRILL,
+                )
+            )
+        ).scalar_one()
+
+        async with _statements(db_session) as sent:
+            await EventService(db_session).update_event(
+                drill.id,
+                department.org_id,
+                EventUpdate(is_restricted=True),
+                department.people["manager"],
+                defer_commit=True,
+            )
+
+        assert any(
+            "from prospect_event_links" in s
+            and ("lock in share mode" in s or "for share" in s)
+            for s in sent
+        )
+
+    async def test_a_guest_signing_in_to_a_private_meeting_opens_no_applicant(
+        self, db_session, department
+    ):
+        from app.models.membership_pipeline import ProspectiveMember
+        from app.services.guest_check_in_service import GuestCheckInService
+
+        event = await _restricted_event(db_session, department)
+        event.allow_guest_check_in = True
+        event.guest_check_in_creates_prospect = True
+        await db_session.flush()
+
+        attendee, error, created, _ = await GuestCheckInService(
+            db_session
+        ).check_in_guest(
+            event, department.org_id, "Pat", "Guest", email="pat@guest.test"
+        )
+
+        assert error is None
+        assert attendee is not None
+        assert created is False
+        assert (
+            await db_session.execute(
+                select(ProspectiveMember.id).where(
+                    ProspectiveMember.organization_id == department.org_id
+                )
+            )
+        ).first() is None
+
+
+class TestAnalyticsKeepToTheAudience:
+    """Check-in analytics name the event and who scanned in."""
+
+    async def _scans(self, db_session, department):
+        from app.models.analytics import AnalyticsEvent
+
+        for event_id in (department.restricted_id, None):
+            db_session.add(
+                AnalyticsEvent(
+                    organization_id=department.org_id,
+                    event_type="check_in_success",
+                    event_id=event_id,
+                    user_id=department.people["trustee"],
+                )
+            )
+        await db_session.flush()
+
+    async def _exported(self, db_session, department, who):
+        from app.api.v1.endpoints.analytics import export_analytics
+
+        caller = _caller(department.org_id, department.people[who], ["analytics.view"])
+        with as_viewer(caller):
+            result = await export_analytics(
+                event_id=None, db=db_session, current_user=caller
+            )
+        return sorted(str(e["event_id"]) for e in result["events"])
+
+    async def test_an_outsider_exports_no_rows_for_the_meeting(
+        self, db_session, department
+    ):
+        await self._scans(db_session, department)
+        assert await self._exported(db_session, department, "outsider") == ["None"]
+
+    async def test_the_audience_exports_them(self, db_session, department):
+        await self._scans(db_session, department)
+        assert await self._exported(db_session, department, "trustee") == sorted(
+            ["None", department.restricted_id]
+        )
+
+
+class TestMinutesOfTwoPrivateMeetings:
+    """Minutes can name one event and a meeting record of another; a sender
+    with no viewer must keep to the members of both audiences."""
+
+    async def _minutes(self, db_session, department):
+        from datetime import date
+
+        from app.models.meeting import Meeting, MeetingType
+        from app.models.minute import MeetingMinutes
+
+        officers = await EventService(db_session).create_event(
+            _event_payload(
+                "Officers' meeting",
+                department.start + timedelta(days=2),
+                is_restricted=True,
+                audience_position_ids=[uuid.UUID(department.other)],
+                audience_added_member_ids=[uuid.UUID(department.people["trustee"])],
+            ),
+            department.org_id,
+            department.people["manager"],
+            defer_commit=True,
+        )
+        record = Meeting(
+            organization_id=department.org_id,
+            title="Officers' meeting",
+            meeting_type=MeetingType.BUSINESS,
+            meeting_date=date(2026, 12, 1),
+            event_id=str(officers.id),
+        )
+        db_session.add(record)
+        await db_session.flush()
+        minutes = MeetingMinutes(
+            organization_id=department.org_id,
+            title="Joint notes",
+            meeting_date=department.start,
+            event_id=department.restricted_id,
+            meeting_id=record.id,
+        )
+        db_session.add(minutes)
+        await db_session.flush()
+        return minutes
+
+    async def test_a_scheduled_check_needs_both_audiences(self, db_session, department):
+        from app.services.event_audience_service import AudienceCheck
+
+        minutes = await self._minutes(db_session, department)
+        check = AudienceCheck(db_session)
+        # The trustee is in both; the guest only in the board's; the
+        # outsider only in the officers'.
+        assert await check.minutes(minutes, department.people["trustee"])
+        assert not await check.minutes(minutes, department.people["guest"])
+        assert not await check.minutes(minutes, department.people["outsider"])
+
+    async def test_assignee_mail_keeps_to_both_audiences(self, db_session, department):
+        from app.services.minutes_notifications import _within_audience
+
+        minutes = await self._minutes(db_session, department)
+        members = [
+            SimpleNamespace(id=department.people[who])
+            for who in ("trustee", "guest", "outsider")
+        ]
+        kept = await _within_audience(db_session, minutes, members)
+        assert [str(m.id) for m in kept] == [department.people["trustee"]]
+
+
+class TestOnlyTheAudienceHoldsSeats:
+    """A member who left the audience cannot open the meeting to give their
+    seat back, so their Going answer no longer takes a place."""
+
+    async def _full_with_an_outsider(self, db_session, department):
+        from app.models.event import EventRSVP, RSVPStatus
+
+        await db_session.execute(
+            text("UPDATE events SET max_attendees = 1 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+        db_session.add(
+            EventRSVP(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                user_id=department.people["outsider"],
+                status=RSVPStatus.GOING,
+            )
+        )
+        await db_session.flush()
+
+    async def test_a_member_of_the_audience_gets_the_seat(self, db_session, department):
+        from app.models.event import RSVPStatus
+        from app.schemas.event import RSVPCreate
+
+        await self._full_with_an_outsider(db_session, department)
+        rsvp, error = await EventService(db_session).create_or_update_rsvp(
+            department.restricted_id,
+            department.people["trustee"],
+            RSVPCreate(status="going"),
+            department.org_id,
+        )
+
+        assert error is None
+        assert rsvp.status == RSVPStatus.GOING
+
+    async def test_the_seat_count_reads_the_audience_under_lock(
+        self, db_session, department
+    ):
+        from app.schemas.event import RSVPCreate
+
+        # The count's own lock does not reach its nested audience checks: a
+        # member put back in the audience since this transaction's first read
+        # would be left out of the count, and a second member let in.
+        await self._full_with_an_outsider(db_session, department)
+        async with _statements(db_session) as sent:
+            await EventService(db_session).create_or_update_rsvp(
+                department.restricted_id,
+                department.people["trustee"],
+                RSVPCreate(status="going"),
+                department.org_id,
+            )
+
+        counts = [s for s in sent if s.startswith("select coalesce(sum(")]
+        assert counts
+        assert all(
+            "from event_audience_entries" in s
+            and s.count("lock in share mode") + s.count("for share") >= 3
+            for s in counts
+        )
+
+    async def test_each_answer_is_checked_against_its_own_member(
+        self, db_session, department
+    ):
+        from app.models.event import EventRSVP, RSVPStatus
+
+        await db_session.execute(
+            text("UPDATE events SET max_attendees = 4 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+        # Trustee (by position), guest (added), outsider (not in it) and
+        # the recused trustee (removed): two of the four hold seats.
+        for who in ("trustee", "guest", "outsider", "recused"):
+            db_session.add(
+                EventRSVP(
+                    organization_id=department.org_id,
+                    event_id=department.restricted_id,
+                    user_id=department.people[who],
+                    status=RSVPStatus.GOING,
+                )
+            )
+        await db_session.flush()
+
+        stats = await EventService(db_session).get_event_stats(
+            uuid.UUID(department.restricted_id), department.org_id
+        )
+
+        assert stats.capacity_percentage == 50
+
+    async def test_the_stats_count_only_audience_seats(self, db_session, department):
+        await self._full_with_an_outsider(db_session, department)
+        stats = await EventService(db_session).get_event_stats(
+            uuid.UUID(department.restricted_id), department.org_id
+        )
+
+        assert stats.capacity_percentage == 0
+
+
+class TestRestrictedTrainingKeepsItsCourseName:
+    async def test_a_rename_reaches_the_session_after_restricting(
+        self, db_session, department
+    ):
+        from app.models.training import TrainingSession, TrainingType
+
+        service = EventService(db_session)
+        drill = await service.create_event(
+            EventCreate(
+                title="Drill",
+                event_type="training",
+                start_datetime=department.start + timedelta(days=3),
+                end_datetime=department.start + timedelta(days=3, hours=2),
+            ),
+            department.org_id,
+            department.people["manager"],
+            defer_commit=True,
+        )
+        db_session.add(
+            TrainingSession(
+                organization_id=department.org_id,
+                event_id=str(drill.id),
+                course_name="Drill",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                credit_hours=2,
+                created_by=department.people["manager"],
+            )
+        )
+        await db_session.flush()
+
+        editor = _caller(department.org_id, department.people["organizer"])
+        with as_viewer(editor):
+            await service.update_event(
+                drill.id,
+                department.org_id,
+                EventUpdate(
+                    title="Board Drill",
+                    is_restricted=True,
+                    audience_position_ids=[uuid.UUID(department.board)],
+                ),
+                department.people["organizer"],
+                defer_commit=True,
+            )
+
+        name = (
+            await db_session.execute(
+                select(TrainingSession.course_name).where(
+                    TrainingSession.event_id == str(drill.id)
+                )
+            )
+        ).scalar_one()
+        assert name == "Board Drill"
+
+
+class TestResponsesCarryTheAudience:
+    async def test_a_new_series_reports_its_audience(self, db_session, department):
+        from app.core.event_audience import audience_fields
+
+        events, error = await EventService(db_session).create_recurring_event(
+            {
+                "title": "Monthly board",
+                "event_type": "business_meeting",
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=2),
+                "recurrence_pattern": "weekly",
+                "recurrence_end_date": department.start + timedelta(days=20),
+                "is_restricted": True,
+                "audience_position_ids": [uuid.UUID(department.board)],
+            },
+            department.org_id,
+            department.people["manager"],
+        )
+
+        assert error is None
+        assert [audience_fields(e).get("audience_position_ids") for e in events] == [
+            [department.board]
+        ] * len(events)
+
+    async def test_an_edit_that_admits_from_the_waitlist_reports_its_audience(
+        self, db_session, department
+    ):
+        from app.core.event_audience import audience_fields
+        from app.models.event import EventRSVP, RSVPStatus
+
+        await db_session.execute(
+            text("UPDATE events SET max_attendees = 1 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+        for who, status in (
+            ("trustee", RSVPStatus.GOING),
+            ("guest", RSVPStatus.WAITLISTED),
+        ):
+            db_session.add(
+                EventRSVP(
+                    organization_id=department.org_id,
+                    event_id=department.restricted_id,
+                    user_id=department.people[who],
+                    status=status,
+                )
+            )
+        await db_session.flush()
+
+        event = await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(max_attendees=2),
+            department.people["manager"],
+        )
+
+        assert audience_fields(event)["audience_position_ids"] == [department.board]
+
+
+class TestAudienceEditsMoveSeats:
+    async def _going(self, db_session, department, cap, answers):
+        from app.models.event import EventRSVP
+
+        await db_session.execute(
+            text("UPDATE events SET max_attendees = :cap WHERE id = :id"),
+            {"cap": cap, "id": department.restricted_id},
+        )
+        earlier = datetime.now(timezone.utc) - timedelta(hours=2)
+        for minutes, (who, status, *extra) in enumerate(answers):
+            db_session.add(
+                EventRSVP(
+                    organization_id=department.org_id,
+                    event_id=department.restricted_id,
+                    user_id=department.people[who],
+                    status=status,
+                    responded_at=earlier + timedelta(minutes=minutes),
+                    **(extra[0] if extra else {}),
+                )
+            )
+        await db_session.flush()
+
+    async def _statuses(self, db_session, department):
+        from app.models.event import EventRSVP
+
+        rows = (
+            await db_session.execute(
+                select(EventRSVP.user_id, EventRSVP.status)
+                .where(EventRSVP.event_id == department.restricted_id)
+                .execution_options(populate_existing=True)
+            )
+        ).all()
+        names = {v: k for k, v in department.people.items()}
+        return {names[str(u)]: getattr(s, "value", s) for u, s in rows}
+
+    async def test_a_member_brought_back_waits_when_the_seat_was_taken(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # The recused trustee answered first, then lost the seat to the
+        # trustee when they were taken out of the meeting.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("recused", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(audience_removed_member_ids=[]),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "waitlisted",
+            "trustee": "going",
+        }
+
+    async def test_a_volunteer_brought_back_keeps_their_answer(
+        self, db_session, department
+    ):
+        from app.models.event import EventRSVP, RSVPStatus
+
+        # A volunteer takes no seat, so making room never means sending
+        # one to the waiting list, nor restamping their answer.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [
+                ("guest", RSVPStatus.WAITLISTED, {"guest_count": 2}),
+                ("trustee", RSVPStatus.GOING),
+                ("outsider", RSVPStatus.GOING),
+                ("recused", RSVPStatus.GOING, {"is_volunteer": True}),
+            ],
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                audience_added_member_ids=[
+                    uuid.UUID(department.people["guest"]),
+                    uuid.UUID(department.people["outsider"]),
+                ],
+                audience_removed_member_ids=[],
+            ),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "guest": "waitlisted",
+            "trustee": "going",
+            "outsider": "waitlisted",
+            "recused": "going",
+        }
+        answered = (
+            await db_session.execute(
+                select(EventRSVP.responded_at).where(
+                    EventRSVP.event_id == department.restricted_id,
+                    EventRSVP.user_id == department.people["recused"],
+                )
+            )
+        ).scalar_one()
+        assert answered.replace(tzinfo=None) < datetime.now(timezone.utc).replace(
+            tzinfo=None
+        ) - timedelta(hours=1)
+
+    async def test_taking_a_member_out_admits_the_next_in_line(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("trustee", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                audience_removed_member_ids=[
+                    uuid.UUID(department.people["recused"]),
+                    uuid.UUID(department.people["trustee"]),
+                ]
+            ),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "trustee": "going",
+            "guest": "going",
+        }
+
+    async def test_someone_outside_the_audience_cannot_say_they_are_coming(
+        self, db_session, department
+    ):
+        from app.schemas.event import RSVPCreate
+        from app.services.event_service import OUTSIDE_AUDIENCE_RSVP
+
+        rsvp, error = await EventService(db_session).create_or_update_rsvp(
+            department.restricted_id,
+            department.people["manager"],
+            RSVPCreate(status="going"),
+            department.org_id,
+        )
+
+        assert rsvp is None
+        assert error == OUTSIDE_AUDIENCE_RSVP
+
+    async def test_who_may_answer_is_read_under_lock(self, db_session, department):
+        from app.schemas.event import RSVPCreate
+
+        async with _statements(db_session) as sent:
+            await EventService(db_session).create_or_update_rsvp(
+                department.restricted_id,
+                department.people["manager"],
+                RSVPCreate(status="going"),
+                department.org_id,
+            )
+
+        assert any(
+            s.startswith("select event_audience_entries.kind")
+            and ("lock in share mode" in s or "for share" in s)
+            for s in sent
+        )
+
+    async def test_a_closed_roster_is_left_as_it_is(self, db_session, department):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("recused", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        await db_session.execute(
+            text("UPDATE events SET attendance_finalized_at = NOW() WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(audience_removed_member_ids=[]),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "going",
+            "trustee": "going",
+        }
+
+    async def test_a_member_already_checked_in_stays_going(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("recused", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        await db_session.execute(
+            text(
+                "UPDATE event_rsvps SET checked_in = 1 "
+                "WHERE event_id = :e AND user_id = :u"
+            ),
+            {"e": department.restricted_id, "u": department.people["recused"]},
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(audience_removed_member_ids=[]),
+            department.people["manager"],
+        )
+
+        assert (await self._statuses(db_session, department))["recused"] == "going"
+
+    async def test_a_party_too_big_for_the_new_cap_does_not_hold_up_a_smaller_one(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            4,
+            [("recused", RSVPStatus.GOING), ("outsider", RSVPStatus.GOING)],
+        )
+        await db_session.execute(
+            text(
+                "UPDATE event_rsvps SET guest_count = 2 "
+                "WHERE event_id = :e AND user_id = :u"
+            ),
+            {"e": department.restricted_id, "u": department.people["recused"]},
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                max_attendees=2,
+                audience_removed_member_ids=[],
+                audience_added_member_ids=[
+                    uuid.UUID(department.people["guest"]),
+                    uuid.UUID(department.people["outsider"]),
+                ],
+            ),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "waitlisted",
+            "outsider": "going",
+        }
+
+    async def test_a_member_sent_to_the_waitlist_queues_behind_those_waiting(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # Original answers, oldest first: the recused trustee's party of
+        # three, the outsider, the guest (already waiting), the trustee.
+        await self._going(
+            db_session,
+            department,
+            4,
+            [
+                ("recused", RSVPStatus.GOING),
+                ("outsider", RSVPStatus.GOING),
+                ("guest", RSVPStatus.WAITLISTED),
+                ("trustee", RSVPStatus.GOING),
+            ],
+        )
+        await db_session.execute(
+            text(
+                "UPDATE event_rsvps SET guest_count = 2 "
+                "WHERE event_id = :e AND user_id = :u"
+            ),
+            {"e": department.restricted_id, "u": department.people["recused"]},
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(
+                max_attendees=2,
+                audience_removed_member_ids=[],
+                audience_added_member_ids=[
+                    uuid.UUID(department.people["guest"]),
+                    uuid.UUID(department.people["outsider"]),
+                ],
+            ),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "waitlisted",
+            "outsider": "waitlisted",
+            "guest": "going",
+            "trustee": "going",
+        }
+
+    async def test_handing_over_the_meeting_settles_seats(self, db_session, department):
+        from app.models.event import RSVPStatus
+        from app.models.user import User
+        from app.services.event_organizer_service import EventOrganizerService
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("recused", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        actor = await db_session.get(User, department.people["organizer"])
+
+        await EventOrganizerService(db_session).transfer(
+            department.restricted_id,
+            actor,
+            department.people["recused"],
+            None,
+            "this",
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "waitlisted",
+            "trustee": "going",
+        }
+
+    async def _hand_over_as_the_organizer(self, db_session, department, to="guest"):
+        from app.models.user import User
+        from app.services.event_organizer_service import EventOrganizerService
+
+        actor = await db_session.get(User, department.people["organizer"])
+        with as_viewer(_caller(department.org_id, department.people["organizer"])):
+            await EventOrganizerService(db_session).transfer(
+                department.restricted_id,
+                actor,
+                department.people[to],
+                None,
+                "this",
+            )
+
+    async def test_a_handover_that_frees_a_seat_admits_the_next_in_line(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("organizer", RSVPStatus.GOING), ("trustee", RSVPStatus.WAITLISTED)],
+        )
+
+        await self._hand_over_as_the_organizer(db_session, department)
+
+        assert (await self._statuses(db_session, department))["trustee"] == "going"
+
+    async def test_a_handover_counts_the_new_organizers_seat(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # The outgoing organizer can no longer open the meeting once it is
+        # handed over, but the seat count is a fact about the room, not
+        # about who is asking: the new organizer, invited only by the role,
+        # still takes one of the two seats.
+        await self._going(
+            db_session,
+            department,
+            2,
+            [
+                ("organizer", RSVPStatus.GOING),
+                ("outsider", RSVPStatus.GOING),
+                ("trustee", RSVPStatus.WAITLISTED),
+                ("guest", RSVPStatus.WAITLISTED),
+            ],
+        )
+
+        await self._hand_over_as_the_organizer(db_session, department, to="outsider")
+
+        statuses = await self._statuses(db_session, department)
+        assert (statuses["trustee"], statuses["guest"]) == ("going", "waitlisted")
+
+    async def test_a_cancelled_meeting_confirms_nobody(self, db_session, department):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("organizer", RSVPStatus.GOING), ("trustee", RSVPStatus.WAITLISTED)],
+        )
+        await db_session.execute(
+            text("UPDATE events SET is_cancelled = 1 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+
+        await self._hand_over_as_the_organizer(db_session, department)
+
+        assert (await self._statuses(db_session, department))["trustee"] == "waitlisted"
+
+    async def _give_the_outsider_the_board_seat(self, db_session, department):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.user import Position, User
+
+        outsider = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["outsider"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        outsider.positions.append(await db_session.get(Position, department.board))
+        await db_session.flush()
+        await EventService(db_session).settle_seats_after_position_changes()
+
+    async def _take_the_trustees_board_seat(self, db_session, department):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.user import User
+
+        trustee = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["trustee"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        trustee.positions = [
+            p for p in trustee.positions if str(p.id) != department.board
+        ]
+        await db_session.flush()
+
+    async def test_giving_up_a_position_admits_the_next_in_line(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("trustee", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+
+        await self._take_the_trustees_board_seat(db_session, department)
+        admitted = await EventService(db_session).settle_seats_after_position_changes()
+
+        assert admitted == 1
+        assert (await self._statuses(db_session, department))["guest"] == "going"
+
+    async def test_a_position_change_locks_nothing_at_its_flush(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import RSVPStatus
+        from app.models.user import Position, User
+
+        # A role edit holds the administrator check's locks on member rows by
+        # the time it flushes; a meeting or RSVP lock taken there would invert
+        # an RSVP's meeting-then-profile order. Seats are settled after the
+        # commit instead.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("trustee", RSVPStatus.GOING), ("outsider", RSVPStatus.GOING)],
+        )
+        users = {
+            u.id: u
+            for u in (
+                await db_session.execute(
+                    select(User)
+                    .where(
+                        User.id.in_(
+                            [
+                                department.people["trustee"],
+                                department.people["outsider"],
+                            ]
+                        )
+                    )
+                    .options(selectinload(User.positions))
+                )
+            ).scalars()
+        }
+        board = await db_session.get(Position, department.board)
+
+        async with _statements(db_session) as sent:
+            users[department.people["outsider"]].positions.append(board)
+            trustee = users[department.people["trustee"]]
+            trustee.positions = [p for p in trustee.positions if p.id != board.id]
+            await db_session.flush()
+
+        assert not [s for s in sent if "for update" in s or "share mode" in s]
+
+    async def test_settling_locks_the_meeting_before_its_answers(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import RSVPStatus
+        from app.models.user import Position, User
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        outsider = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["outsider"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        outsider.positions.append(await db_session.get(Position, department.board))
+        await db_session.flush()
+
+        async with _statements(db_session) as sent:
+            await EventService(db_session).settle_seats_after_position_changes()
+
+        locked = [s for s in sent if s.endswith("for update")]
+        assert locked
+        assert locked[0].startswith("select events.")
+        assert "lock in share mode" in locked[1] or "for share" in locked[1]
+
+    async def test_giving_up_a_position_frees_nothing_without_a_seat(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("guest", RSVPStatus.GOING), ("trustee", RSVPStatus.WAITLISTED)],
+        )
+
+        await self._take_the_trustees_board_seat(db_session, department)
+
+        assert await EventService(db_session).settle_seats_after_position_changes() == 0
+
+    async def test_taking_up_a_position_waits_when_the_seat_was_taken(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+
+        await self._give_the_outsider_the_board_seat(db_session, department)
+
+        assert await self._statuses(db_session, department) == {
+            "outsider": "waitlisted",
+            "trustee": "going",
+        }
+
+    async def test_taking_up_a_position_leaves_a_volunteer_going(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # The meeting is already over its cap; a volunteer joining the
+        # audience takes no seat, so sending them to wait frees nothing.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [
+                ("trustee", RSVPStatus.GOING),
+                ("guest", RSVPStatus.GOING),
+                ("outsider", RSVPStatus.GOING, {"is_volunteer": True}),
+            ],
+        )
+
+        await self._give_the_outsider_the_board_seat(db_session, department)
+
+        assert (await self._statuses(db_session, department))["outsider"] == "going"
+
+    async def test_taking_up_a_position_waits_on_a_draft_too(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        # Publishing a draft does not recount the roster, so a seat that
+        # comes back while the meeting is a draft is settled then.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        await db_session.execute(
+            text("UPDATE events SET is_draft = 1 WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+
+        await self._give_the_outsider_the_board_seat(db_session, department)
+
+        assert await self._statuses(db_session, department) == {
+            "outsider": "waitlisted",
+            "trustee": "going",
+        }
+
+    async def test_taking_up_a_position_keeps_a_seat_that_fits(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            2,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+
+        await self._give_the_outsider_the_board_seat(db_session, department)
+
+        assert await self._statuses(db_session, department) == {
+            "outsider": "going",
+            "trustee": "going",
+        }
+
+    async def test_swapping_one_invited_position_for_another_is_still_settled(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
+        from app.models.user import Position, User
+
+        # The flush reads whether an answer held a seat from the request's
+        # first snapshot, which can predate another transaction filling the
+        # seat. Here the meeting is over its cap when the trustee trades one
+        # invited position for another; settling must still count them.
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.POSITION.value,
+                position_id=department.other,
+            )
+        )
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("guest", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        trustee = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["trustee"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        trustee.positions = [
+            p for p in trustee.positions if str(p.id) != department.board
+        ] + [await db_session.get(Position, department.other)]
+        await db_session.flush()
+        await EventService(db_session).settle_seats_after_position_changes()
+
+        statuses = await self._statuses(db_session, department)
+        assert statuses["guest"] == "going"
+        assert statuses["trustee"] == "waitlisted"
+
+    async def test_taking_up_a_position_finds_meetings_invited_since(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
+        from app.models.user import Position, User
+
+        # An edit inviting the position can commit after the grant's first
+        # read; the grant's flush would not see it, so the meetings are found
+        # when the seats are settled.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        outsider = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["outsider"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        clerk = await _insert_position(db_session, department.org_id, "Clerk")
+        outsider.positions.append(await db_session.get(Position, clerk))
+        await db_session.flush()
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.POSITION.value,
+                position_id=clerk,
+            )
+        )
+        await db_session.flush()
+
+        await EventService(db_session).settle_seats_after_position_changes()
+
+        assert await self._statuses(db_session, department) == {
+            "outsider": "waitlisted",
+            "trustee": "going",
+        }
+
+    async def test_an_audience_edit_counts_party_sizes_changed_since_loading(
+        self, db_session, department
+    ):
+        from app.models.event import EventRSVP, RSVPStatus
+
+        # The recused trustee answered first; the trustee's party grew to two
+        # after this request had loaded the answers.
+        await self._going(
+            db_session,
+            department,
+            2,
+            [("recused", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        loaded = (
+            await db_session.execute(
+                select(EventRSVP).where(EventRSVP.event_id == department.restricted_id)
+            )
+        ).scalars()
+        assert [r.guest_count or 0 for r in loaded] == [0, 0]
+        await db_session.execute(
+            text(
+                "UPDATE event_rsvps SET guest_count = 1 "
+                "WHERE event_id = :id AND user_id = :who"
+            ),
+            {"id": department.restricted_id, "who": department.people["trustee"]},
+        )
+
+        await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(audience_removed_member_ids=[]),
+            department.people["manager"],
+        )
+
+        assert await self._statuses(db_session, department) == {
+            "recused": "waitlisted",
+            "trustee": "going",
+        }
+
+    async def test_a_position_for_a_member_already_counted_moves_nobody(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import RSVPStatus
+        from app.models.user import Position, User
+
+        # The cap was lowered under two confirmed members; the guest, invited
+        # by name, then takes up the invited position. Their seat counted all
+        # along, so nothing came back to settle.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("trustee", RSVPStatus.GOING), ("guest", RSVPStatus.GOING)],
+        )
+        guest = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["guest"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        guest.positions.append(await db_session.get(Position, department.board))
+        await db_session.flush()
+        await EventService(db_session).settle_seats_after_position_changes()
+
+        assert await self._statuses(db_session, department) == {
+            "trustee": "going",
+            "guest": "going",
+        }
+
+    async def test_deleting_an_invited_position_admits_the_next_in_line(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
+        from app.services.role_service import role_service
+
+        clerk = await _insert_position(db_session, department.org_id, "Clerk")
+        await _hold(db_session, department.people["outsider"], clerk)
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.POSITION.value,
+                position_id=clerk,
+            )
+        )
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+
+        # The administrator check is not what this is about, and the fixture
+        # has no member holding members.manage.
+        with patch(
+            "app.services.role_service.assert_role_change_retains_administrator",
+            AsyncMock(),
+        ):
+            await role_service.delete_role(
+                db_session, clerk, department.org_id, department.people["manager"]
+            )
+
+        assert (await self._statuses(db_session, department))["guest"] == "going"
+
+    async def test_a_departure_settles_a_meeting_whose_invitation_went_since(
+        self, db_session, department
+    ):
+        from sqlalchemy import delete
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
+        from app.models.user import User
+
+        # The outsider holds the seat through the clerk position and gives it
+        # up; an edit then drops the clerk invitation before the seats are
+        # settled. The meeting the change reached is still settled.
+        clerk = await _insert_position(db_session, department.org_id, "Clerk")
+        await _hold(db_session, department.people["outsider"], clerk)
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.POSITION.value,
+                position_id=clerk,
+            )
+        )
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+        outsider = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["outsider"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        outsider.positions = [p for p in outsider.positions if str(p.id) != clerk]
+        await db_session.flush()
+        await db_session.execute(
+            delete(EventAudienceEntry).where(EventAudienceEntry.position_id == clerk)
+        )
+
+        await EventService(db_session).settle_seats_after_position_changes()
+
+        assert (await self._statuses(db_session, department))["guest"] == "going"
+
+    async def test_promotion_reads_the_audience_under_lock(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(db_session, department, 1, [("guest", RSVPStatus.WAITLISTED)])
+
+        async with _statements(db_session) as sent:
+            await EventService(db_session).promote_from_waitlist(
+                department.restricted_id, department.org_id, include_restricted=True
+            )
+
+        # The audience list itself, not only the seat count's checks.
+        assert any(
+            s.startswith("select event_audience_entries.kind")
+            and ("lock in share mode" in s or "for share" in s)
+            for s in sent
+        )
+
+    async def _end_the_meeting(self, db_session, department):
+        now = datetime.now(timezone.utc)
+        await db_session.execute(
+            text(
+                "UPDATE events SET start_datetime = :start, end_datetime = :end "
+                "WHERE id = :id"
+            ),
+            {
+                "start": now - timedelta(hours=3),
+                "end": now - timedelta(hours=1),
+                "id": department.restricted_id,
+            },
+        )
+
+    async def test_a_returning_seat_at_a_meeting_that_has_ended_stays(
+        self, db_session, department
+    ):
+        from sqlalchemy.orm import selectinload
+
+        from app.models.event import RSVPStatus
+        from app.models.user import Position, User
+
+        # The change reached the meeting before it ended; by the time the
+        # seats are settled it is over, and nobody is sent to wait.
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("outsider", RSVPStatus.GOING), ("trustee", RSVPStatus.GOING)],
+        )
+        outsider = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == department.people["outsider"])
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        outsider.positions.append(await db_session.get(Position, department.board))
+        await db_session.flush()
+        await self._end_the_meeting(db_session, department)
+
+        await EventService(db_session).settle_seats_after_position_changes()
+
+        assert (await self._statuses(db_session, department))["outsider"] == "going"
+
+    async def test_a_freed_seat_at_a_meeting_that_has_ended_admits_nobody(
+        self, db_session, department
+    ):
+        from app.models.event import RSVPStatus
+
+        await self._going(
+            db_session,
+            department,
+            1,
+            [("trustee", RSVPStatus.GOING), ("guest", RSVPStatus.WAITLISTED)],
+        )
+        await self._take_the_trustees_board_seat(db_session, department)
+        await self._end_the_meeting(db_session, department)
+
+        assert await EventService(db_session).settle_seats_after_position_changes() == 0
+        assert (await self._statuses(db_session, department))["guest"] == "waitlisted"
+
+    async def test_deleting_a_position_locks_its_meetings_first(
+        self, db_session, department
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.models.event import AudienceEntryKind, EventAudienceEntry
+        from app.services.role_service import role_service
+
+        clerk = await _insert_position(db_session, department.org_id, "Clerk")
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.POSITION.value,
+                position_id=clerk,
+            )
+        )
+        await db_session.flush()
+
+        with patch(
+            "app.services.role_service.assert_role_change_retains_administrator",
+            AsyncMock(),
+        ):
+            async with _statements(db_session) as sent:
+                await role_service.delete_role(
+                    db_session, clerk, department.org_id, department.people["manager"]
+                )
+
+        locked = [s for s in sent if "for update" in s or "share mode" in s]
+        assert locked
+        assert locked[0].startswith("select events.")
+        deleting = next(i for i, s in enumerate(sent) if s.startswith("delete"))
+        assert sent.index(locked[0]) < deleting

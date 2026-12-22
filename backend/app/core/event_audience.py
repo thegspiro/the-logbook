@@ -32,16 +32,24 @@ so a restricted event never leaves the department.
 from __future__ import annotations
 
 import contextvars
-from typing import Any, Optional
+from datetime import datetime, timezone
+from typing import Any, Optional, Sequence
 
-from sqlalchemy import ColumnElement, and_, event, exists, func
+from sqlalchemy import ColumnElement, Select, and_, event, exists, func
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import literal, or_
+from sqlalchemy import literal, or_, select
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
+from app.models.analytics import AnalyticsEvent
 from app.models.attendance_waiver import AttendanceWaiverRequest
 from app.models.document import Document, DocumentFolder
-from app.models.event import AudienceEntryKind, Event, EventAudienceEntry
+from app.models.event import (
+    AudienceEntryKind,
+    Event,
+    EventAudienceEntry,
+    EventRSVP,
+    RSVPStatus,
+)
 from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
 from app.models.minute import (
     ActionItem,
@@ -56,7 +64,7 @@ from app.models.minute import (
     Motion,
 )
 from app.models.training import CourseCohortClass
-from app.models.user import user_positions
+from app.models.user import Position, User, user_positions
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 EVENT_MANAGER_PERMISSION = "events.manage"
@@ -119,8 +127,9 @@ def reset_event_viewer(token: contextvars.Token[Optional[EventViewer]]) -> None:
     _viewer.reset(token)
 
 
-def audience_clause(entity: Any, user_id: str) -> ColumnElement[bool]:
-    """``entity`` (``Event`` or an alias of it) is visible to ``user_id``.
+def audience_clause(entity: Any, user_id: Any) -> ColumnElement[bool]:
+    """``entity`` (``Event`` or an alias of it) is visible to ``user_id``,
+    a member's id or a column holding one.
 
     Mirrors the numbered order in the module docstring; event managers never
     reach this clause.
@@ -156,6 +165,85 @@ def linked_event_visible(event_id: Any, user_id: str) -> ColumnElement[bool]:
     return or_(
         event_id.is_(None),
         exists().where(linked.id == event_id, audience_clause(linked, user_id)),
+    )
+
+
+def rsvp_holds_seat(
+    *, locking: bool = False, ignoring_positions: Sequence[str] = ()
+) -> ColumnElement[bool]:
+    """An RSVP whose member is in its event's audience, so its seats count
+    against the cap.
+
+    A member who leaves a restricted meeting's audience (out of office, or
+    removed from the date) can no longer open the event to give their seat
+    back, and promotion already passes them over. Their Going row stays as
+    the record of their answer, but holding a seat it cannot use kept the
+    next member of the audience on the waitlist for it. Every seat count
+    goes through this, so admission, promotion and the capacity shown agree.
+
+    ``locking`` makes each check a locking read, for a count that decides
+    admission. A locking clause on the outer count does not reach a nested
+    subquery, which would otherwise answer from the transaction's first
+    snapshot and miss an audience change committed since (pitfall #27).
+
+    ``ignoring_positions`` asks whether the seat would count without those
+    positions' invitations: whether a member who just took them up held it
+    already.
+    """
+    # Spelled out rather than built from audience_clause: that clause nests
+    # its EXISTS checks inside the event's, and SQLAlchemy correlates a
+    # subquery only to the SELECT directly around it. The RSVP's user_id
+    # would then be read from a fresh, uncorrelated event_rsvps in each
+    # check, matching any RSVP holder instead of this one.
+    #
+    # The event is read as a plain table, not an ORM alias: a seat count is a
+    # fact about the room, whoever is asking, and the session's audience rule
+    # filters every ORM Event alias by the viewer. Under a viewer outside the
+    # audience (an organizer who just handed the meeting over) the check
+    # would find no event, and the host's seat would go uncounted.
+    member = EventRSVP.user_id
+    entries = EventAudienceEntry
+    linked = Event.__table__.alias()
+
+    def any_row(*criteria: Any) -> Any:
+        check = select(literal(1)).where(*criteria).correlate(EventRSVP)
+        if locking:
+            check = check.with_for_update(read=True)
+        return check.exists()
+
+    open_or_hosted = any_row(
+        linked.c.id == EventRSVP.event_id,
+        or_(
+            linked.c.is_restricted.is_(False),
+            linked.c.organizer_id == member,
+            linked.c.alternate_organizer_id == member,
+        ),
+    )
+
+    def listed(kind: AudienceEntryKind) -> Any:
+        return any_row(
+            entries.event_id == EventRSVP.event_id,
+            entries.kind == kind.value,
+            entries.user_id == member,
+        )
+
+    by_position = any_row(
+        entries.event_id == EventRSVP.event_id,
+        entries.kind == AudienceEntryKind.POSITION.value,
+        entries.position_id == user_positions.c.position_id,
+        user_positions.c.user_id == member,
+        *(
+            [entries.position_id.not_in(list(ignoring_positions))]
+            if ignoring_positions
+            else []
+        ),
+    )
+    return or_(
+        open_or_hosted,
+        and_(
+            ~listed(AudienceEntryKind.MEMBER_REMOVED),
+            or_(by_position, listed(AudienceEntryKind.MEMBER_ADDED)),
+        ),
     )
 
 
@@ -277,6 +365,14 @@ def viewer_is_limited() -> bool:
     """Whether a viewer is set who may not see every event."""
     viewer = _viewer.get()
     return viewer is not None and not viewer.sees_all
+
+
+def limited_viewer_id() -> Optional[str]:
+    """The current viewer's member id, when they may not see every event."""
+    viewer = _viewer.get()
+    if viewer is None or viewer.sees_all:
+        return None
+    return str(viewer.user_id)
 
 
 def hidden_from_viewer(event_id: Any) -> ColumnElement[bool]:
@@ -403,6 +499,13 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
             lambda cls: linked_event_visible(cls.event_id, user_id),
             include_aliases=True,
         ),
+        # Check-in analytics name the event and the member who scanned in,
+        # which is the attendance an outsider may not read.
+        with_loader_criteria(
+            AnalyticsEvent,
+            lambda cls: linked_event_visible(cls.event_id, user_id),
+            include_aliases=True,
+        ),
         # An event's attachment folder is named after it and holds its
         # files: the folder and everything filed in it follow the event.
         with_loader_criteria(
@@ -427,3 +530,165 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
             include_aliases=True,
         ),
     )
+
+
+# A member who takes up a position becomes the audience of every private
+# meeting it is invited to, and an old Going answer of theirs counts as a seat
+# again (rsvp_holds_seat); one who gives a position up leaves those meetings
+# and frees their seat. Positions change on many paths, none of which knows
+# about meetings, so the flush notes which positions changed hands, the way
+# app/models/member_position_term keeps the position history.
+#
+# The flush notes them, with the meetings they reach as the request sees
+# them, and locks nothing. It runs inside whatever the caller has already
+# locked (the administrator check's member rows and continuity lock), and a
+# meeting lock taken there inverts the order an RSVP takes (meeting, then
+# RSVP, then the member's profile), which deadlocks. Its plain reads answer
+# from the request's first snapshot, so they are only candidates: the meetings
+# are found again and settled after the commit, in a transaction of its own
+# that locks each one first
+# (EventService.settle_seats_after_position_changes): a returning answer keeps
+# its seat when it fits and otherwise waits behind those confirmed since; a
+# freed seat goes to the next in line.
+_POSITIONS_BEFORE = "event_audience_positions_before_flush"
+POSITIONS_GAINED = "event_audience_positions_gained"
+POSITIONS_LOST = "event_audience_positions_lost"
+SEATS_RETURNING_BEFORE = "event_audience_seats_returning_before_change"
+SEATS_FREED_BEFORE = "event_audience_seats_freed_before_change"
+
+
+def _position_changes(
+    session: Session,
+) -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:
+    gained: set[tuple[str, str]] = set()
+    lost: set[tuple[str, str]] = set()
+    for obj in list(session.new) + list(session.dirty):
+        if isinstance(obj, User):
+            history = sa_inspect(obj).attrs.positions.history
+            pairs = [(obj, p, True) for p in history.added]
+            pairs += [(obj, p, False) for p in history.deleted]
+        elif isinstance(obj, Position):
+            history = sa_inspect(obj).attrs.users.history
+            pairs = [(m, obj, True) for m in history.added]
+            pairs += [(m, obj, False) for m in history.deleted]
+        else:
+            continue
+        for member, position, added in pairs:
+            if member is None or position is None:
+                continue
+            if member.id is None or position.id is None:
+                continue
+            (gained if added else lost).add((str(member.id), str(position.id)))
+    return gained, lost
+
+
+def answers_reached(
+    user_id: str, position_id: str, *, departing: bool
+) -> Select[str, str, str]:
+    """Going answers, on open capped private meetings, of a member gaining or
+    giving up a position those meetings are invited by.
+
+    A draft is left out only for a departure, whose freed seat is filled with
+    a notice about a meeting nobody can open yet. A returning seat is settled
+    on a draft too: publishing does not recount the roster.
+    """
+    query = (
+        select(EventRSVP.id, EventRSVP.event_id, Event.organization_id)
+        .join(Event, Event.id == EventRSVP.event_id)
+        .where(
+            EventRSVP.user_id == user_id,
+            EventRSVP.status == RSVPStatus.GOING,
+            EventRSVP.checked_in.is_not(True),
+            # A volunteer with no guests takes no seat to give back.
+            or_(EventRSVP.is_volunteer.is_not(True), EventRSVP.guest_count > 0),
+            Event.is_restricted.is_(True),
+            Event.is_cancelled.is_not(True),
+            Event.attendance_finalized_at.is_(None),
+            Event.max_attendees > 0,
+            Event.end_datetime > datetime.now(timezone.utc),
+            exists().where(
+                EventAudienceEntry.event_id == Event.id,
+                EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
+                EventAudienceEntry.position_id == position_id,
+            ),
+        )
+        .execution_options(**{INCLUDE_RESTRICTED: True})
+    )
+    if departing:
+        query = query.where(Event.is_draft.is_not(True))
+    return query
+
+
+def meetings_inviting_position(position_id: str) -> Select[str, str]:
+    """Open, capped, published private meetings a position is invited to.
+
+    Read before a position is deleted: its invitations go with it, and the
+    seats they held are given out once the deletion commits.
+    """
+    return (
+        select(Event.id, Event.organization_id)
+        .where(
+            Event.is_restricted.is_(True),
+            Event.is_cancelled.is_not(True),
+            Event.is_draft.is_not(True),
+            Event.attendance_finalized_at.is_(None),
+            Event.max_attendees > 0,
+            Event.end_datetime > datetime.now(timezone.utc),
+            exists().where(
+                EventAudienceEntry.event_id == Event.id,
+                EventAudienceEntry.kind == AudienceEntryKind.POSITION.value,
+                EventAudienceEntry.position_id == position_id,
+            ),
+        )
+        .execution_options(**{INCLUDE_RESTRICTED: True})
+    )
+
+
+@event.listens_for(Session, "before_flush")
+def _note_positions_before_flush(
+    session: Session, flush_context: Any, instances: Any
+) -> None:
+    gained, lost = _position_changes(session)
+    if not gained and not lost:
+        return
+    # Plain reads, which lock nothing: the meetings the change reaches as the
+    # request sees them before it. Settling unions them with a fresh read
+    # after the commit and recounts each under its lock, so a stale answer
+    # here costs a read there, never a wrong seat.
+    connection = session.connection()
+    returning: set[tuple[str, str, str]] = set()
+    freed: set[tuple[str, str]] = set()
+    for changes, departing in ((gained, False), (lost, True)):
+        for user_id, position_id in changes:
+            query = answers_reached(user_id, position_id, departing=departing)
+            for rsvp_id, event_id, organization_id in connection.execute(query):
+                if departing:
+                    freed.add((str(event_id), str(organization_id)))
+                else:
+                    returning.add((str(rsvp_id), str(event_id), str(organization_id)))
+    session.info[_POSITIONS_BEFORE] = (gained, lost, returning, freed)
+
+
+@event.listens_for(Session, "after_flush")
+def _note_positions_flushed(session: Session, flush_context: Any) -> None:
+    noted = session.info.pop(_POSITIONS_BEFORE, None)
+    if not noted:
+        return
+    gained, lost, returning, freed = noted
+    session.info.setdefault(POSITIONS_GAINED, set()).update(gained)
+    session.info.setdefault(POSITIONS_LOST, set()).update(lost)
+    session.info.setdefault(SEATS_RETURNING_BEFORE, set()).update(returning)
+    session.info.setdefault(SEATS_FREED_BEFORE, set()).update(freed)
+
+
+@event.listens_for(Session, "after_soft_rollback")
+def _forget_noted_positions(session: Session, previous_transaction: Any) -> None:
+    # A rolled-back position change moved no seat.
+    for key in (
+        POSITIONS_GAINED,
+        POSITIONS_LOST,
+        SEATS_RETURNING_BEFORE,
+        SEATS_FREED_BEFORE,
+        _POSITIONS_BEFORE,
+    ):
+        session.info.pop(key, None)

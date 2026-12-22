@@ -646,7 +646,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
 
     await shot('add', async () => {
       await tap(page, main.getByRole('button', { name: 'Add Member', exact: true }));
-      await page.waitForURL(/\/members\/admin\?tab=add$/);
+      await page.waitForURL(/\/members\/add$/);
       const first = main.locator('#add-firstName');
       await first.waitFor();
       await settle(page);

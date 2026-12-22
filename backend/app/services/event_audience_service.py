@@ -72,6 +72,10 @@ SIGNUPS_REFUSAL = (
     "A restricted event cannot take volunteer signups: its signup sheet "
     "would be on the schedule every member sees."
 )
+APPLICANT_LINKS_REFUSAL = (
+    "Prospective members are linked to this event, so it cannot be made "
+    "private: their records name it for every applicant reviewer."
+)
 NOT_IN_AUDIENCE = "That member is not in this meeting's audience. Add them to it first."
 MINUTES_PUBLISH_REFUSAL = (
     "Minutes of a restricted meeting cannot be published yet: the library "
@@ -219,9 +223,44 @@ class EventAudienceService:
             ):
                 raise ValueError(SIGNUPS_REFUSAL)
 
+    async def refuse_applicant_links(self, events: Sequence[Event]) -> None:
+        """Refuse restricting any of ``events`` once an applicant is linked to
+        it. Guest check-in copied the event's title onto the applicant's
+        record and its event link, which applicant reviewers outside the
+        audience read; a private meeting takes no guest applicants."""
+        from app.models.membership_pipeline import ProspectEventLink
+
+        ids = [str(e.id) for e in events]
+        if not ids:
+            return
+        linked = (
+            await self.db.execute(
+                select(ProspectEventLink.id)
+                .where(ProspectEventLink.event_id.in_(ids))
+                .limit(1)
+                # A locking read under the event lock guest check-in also
+                # takes: a plain one answers from the request's first
+                # snapshot and can miss a link committed since (pitfall #27).
+                .with_for_update(read=True)
+            )
+        ).first()
+        if linked is not None:
+            raise ValueError(APPLICANT_LINKS_REFUSAL)
+
     async def restricted_event_of_minutes(self, minutes: Any) -> Optional[Event]:
-        """The restricted event *minutes* belong to, directly or through
-        their meeting record, or None when they belong to no restricted one."""
+        """A restricted event *minutes* belong to, directly or through their
+        meeting record, or None when they belong to no restricted one."""
+        events = await self.restricted_events_of_minutes(minutes)
+        return events[0] if events else None
+
+    async def restricted_events_of_minutes(self, minutes: Any) -> list[Event]:
+        """Every restricted event *minutes* belong to, directly or through
+        their meeting record.
+
+        Minutes can name one event and a meeting record of another. The
+        session-wide rule hides them from anyone outside either audience, so
+        a sender with no viewer must keep to the members of all of them.
+        """
         from app.core.event_audience import INCLUDE_RESTRICTED
         from app.models.meeting import Meeting
 
@@ -238,18 +277,21 @@ class EventAudienceService:
                 .scalars()
                 .all()
             )
-        ids = [str(e) for e in event_ids if e]
+        ids = sorted({str(e) for e in event_ids if e})
         if not ids:
-            return None
-        return (
-            await self.db.execute(
-                select(Event)
-                .where(Event.id.in_(ids), Event.is_restricted.is_(True))
-                .order_by(Event.id)
-                .limit(1)
-                .execution_options(**{INCLUDE_RESTRICTED: True})
+            return []
+        return list(
+            (
+                await self.db.execute(
+                    select(Event)
+                    .where(Event.id.in_(ids), Event.is_restricted.is_(True))
+                    .order_by(Event.id)
+                    .execution_options(**{INCLUDE_RESTRICTED: True})
+                )
             )
-        ).scalar_one_or_none()
+            .scalars()
+            .all()
+        )
 
     async def refuse_orphaning(self, events: Sequence[Event]) -> None:
         """Refuse to delete a restricted event that still has a meeting
@@ -285,7 +327,9 @@ class EventAudienceService:
             if found.first() is not None:
                 raise ValueError(ORPHANING_REFUSAL)
 
-    async def member_ids(self, event: Event) -> Optional[set[str]]:
+    async def member_ids(
+        self, event: Event, *, locking: bool = False
+    ) -> Optional[set[str]]:
         """The members a restricted ``event`` is for, or None when it is not
         restricted.
 
@@ -296,18 +340,21 @@ class EventAudienceService:
         ``audience_clause``: the organizer and alternate always, holders of
         the event's positions and added members unless removed. Event
         managers see the event but are not its audience.
+
+        ``locking`` reads the lists as they stand now rather than as the
+        transaction's first snapshot saw them (pitfall #27), for a decision
+        taken under the event's row lock.
         """
         if not event.is_restricted:
             return None
-        rows = (
-            await self.db.execute(
-                select(
-                    EventAudienceEntry.kind,
-                    EventAudienceEntry.position_id,
-                    EventAudienceEntry.user_id,
-                ).where(EventAudienceEntry.event_id == str(event.id))
-            )
-        ).all()
+        entries_query = select(
+            EventAudienceEntry.kind,
+            EventAudienceEntry.position_id,
+            EventAudienceEntry.user_id,
+        ).where(EventAudienceEntry.event_id == str(event.id))
+        if locking:
+            entries_query = entries_query.with_for_update(read=True)
+        rows = (await self.db.execute(entries_query)).all()
         position_ids = {
             str(r.position_id)
             for r in rows
@@ -325,13 +372,16 @@ class EventAudienceService:
         }
         holders: set[str] = set()
         if position_ids:
+            holders_query = select(user_positions.c.user_id).where(
+                user_positions.c.position_id.in_(position_ids)
+            )
             holders = {
                 str(uid)
                 for uid in (
                     await self.db.execute(
-                        select(user_positions.c.user_id).where(
-                            user_positions.c.position_id.in_(position_ids)
-                        )
+                        holders_query.with_for_update(read=True)
+                        if locking
+                        else holders_query
                     )
                 ).scalars()
             }
@@ -383,13 +433,15 @@ class AudienceCheck:
 
     def __init__(self, db: AsyncSession):
         self._service = EventAudienceService(db)
-        self._events: dict[tuple[str, str], Optional[Event]] = {}
+        self._events: dict[tuple[str, str], list[Event]] = {}
         self._audiences: dict[str, Optional[set[str]]] = {}
 
     async def minutes(self, minutes: Any, user_id: Any) -> bool:
         key = ("minutes", str(minutes.id))
         if key not in self._events:
-            self._events[key] = await self._service.restricted_event_of_minutes(minutes)
+            self._events[key] = await self._service.restricted_events_of_minutes(
+                minutes
+            )
         return await self._allows(self._events[key], user_id)
 
     async def meeting(self, meeting_id: Any, user_id: Any) -> bool:
@@ -397,19 +449,20 @@ class AudienceCheck:
             return True
         key = ("meeting", str(meeting_id))
         if key not in self._events:
-            self._events[key] = await self._service.restricted_event_of_minutes(
+            self._events[key] = await self._service.restricted_events_of_minutes(
                 SimpleNamespace(event_id=None, meeting_id=meeting_id)
             )
         return await self._allows(self._events[key], user_id)
 
-    async def _allows(self, event: Optional[Event], user_id: Any) -> bool:
-        if event is None:
-            return True
-        key = str(event.id)
-        if key not in self._audiences:
-            self._audiences[key] = await self._service.member_ids(event)
-        audience = self._audiences[key]
-        return audience is None or str(user_id) in audience
+    async def _allows(self, events: Sequence[Event], user_id: Any) -> bool:
+        for event in events:
+            key = str(event.id)
+            if key not in self._audiences:
+                self._audiences[key] = await self._service.member_ids(event)
+            audience = self._audiences[key]
+            if audience is not None and str(user_id) not in audience:
+                return False
+        return True
 
 
 async def hidden_event_ids(db: AsyncSession, event_ids: Iterable[Any]) -> set[str]:

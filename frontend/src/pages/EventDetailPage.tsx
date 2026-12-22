@@ -54,6 +54,7 @@ import {
   EllipsisVertical,
   Lock,
   MapPin,
+  Video,
   Pencil,
   QrCode,
   Repeat,
@@ -1834,6 +1835,30 @@ export const EventDetailPage: React.FC = () => {
                           </div>
                         </div>
                       )}
+
+                      {/* The link reaches only a viewer who sees the whole event; the
+                          API leaves it off for everyone else. An https address only,
+                          so a stored value can never become a javascript: link. */}
+                      {event.attendance_mode !== 'in_person' &&
+                        event.virtual_meeting_url &&
+                        /^https:\/\//i.test(event.virtual_meeting_url) && (
+                          <div className="flex items-start">
+                            <Video className="text-theme-text-muted mr-3 h-5 w-5 shrink-0" aria-hidden="true" />
+                            <div className="min-w-0">
+                              <p className="text-theme-text-secondary text-sm font-medium">
+                                {event.attendance_mode === 'hybrid' ? 'Join online or in person' : 'Virtual meeting'}
+                              </p>
+                              <a
+                                href={event.virtual_meeting_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="touch:min-h-11 inline-flex items-center text-sm break-all text-red-700 hover:text-red-800 dark:text-red-400"
+                              >
+                                Join the meeting
+                              </a>
+                            </div>
+                          </div>
+                        )}
 
                       {/* Who to hand a discrepancy back to, and the way to hand the
                           event itself to someone else. Any officer holding

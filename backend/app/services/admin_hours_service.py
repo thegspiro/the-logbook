@@ -806,6 +806,7 @@ class AdminHoursService:
                 Approver.last_name,
                 Approver.preferred_name,
                 Event.title,
+                hidden_from_viewer(AdminHoursEntry.source_event_id),
             )
             .join(
                 AdminHoursCategory,
@@ -847,6 +848,11 @@ class AdminHoursService:
             d = self._entry_to_dict(
                 entry, cat_name, cat_color, source_event_name=event_title
             )
+            if row[7]:
+                # A member taken out of a private meeting's audience keeps the
+                # hours, as the list of everyone's does, but not its title.
+                d["description"] = PRIVATE_MEETING_TITLE
+                d["source_event_name"] = PRIVATE_MEETING_TITLE
             if approver_first and approver_last:
                 d["approver_name"] = format_display_name(
                     approver_first, approver_last, approver_preferred
