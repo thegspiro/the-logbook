@@ -90,7 +90,9 @@ export const FinanceAdminLayout: React.FC<{ children: React.ReactNode }> = ({ ch
         description="Budgets, spending, dues and what needs a decision today"
         actions={actions}
         nav={<FinanceAdminNav areas={areas} activeAreaId={areaId} activeDestinationId={destinationId} />}
-        refreshToken={frameToken}
+        // Also on every page change, as Inventory's hub does, so work done on
+        // one page is counted when the officer moves to the next.
+        refreshToken={`${pathname}:${String(frameToken)}`}
         // Reports are printed for the board; the hub's header, figures and
         // queue are not part of the report.
         printBodyOnly={pathname === '/finance/reports'}

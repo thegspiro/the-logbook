@@ -6,7 +6,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
 const mockCheckPermission = vi.fn();
@@ -94,6 +95,18 @@ describe('FinanceAdminLayout', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Finance Administration' })).toBeInTheDocument();
     expect(mockGetAdminHubSummary).not.toHaveBeenCalled();
+  });
+
+  it('reloads the figures when the officer moves to another page', async () => {
+    grant('finance.view', 'finance.manage');
+    const user = userEvent.setup();
+    renderAt('/finance/dues');
+    await screen.findByRole('heading', { level: 1, name: 'Finance Administration' });
+    expect(mockGetAdminHubSummary).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('tab', { name: /Budgets/ }));
+
+    await waitFor(() => expect(mockGetAdminHubSummary).toHaveBeenCalledTimes(2));
   });
 
   it('keeps the hub off a printed board report', async () => {
