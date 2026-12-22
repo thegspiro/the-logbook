@@ -92,6 +92,39 @@ guard (`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`,
 filtered to `claude/security-review-` heads) was re-run immediately before
 pushing and found no other open `claude/security-review-*` PR.
 
+**Watchdog tend (2026-12-22, ~08:47 UTC):** The dedicated
+`/loop 30m /security-review` session was unreachable from this watchdog
+pickup, consistent with every prior pickup in this log. Re-verified fresh:
+only one open `claude/security-review-*` PR (`gh api
+"repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered,
+confirms #5551 alone — the rotation has not forked), `mergeable: true`,
+`mergeable_state: blocked`, `auto_merge: null`, zero unresolved review
+threads (`gh api .../pulls/5551/ccr/review_threads` → `[]`). One issue
+comment since the PR opened: the routine Codex review/security-review
+pass, `has_any_findings: false` — no action needed. `mergeable_state`
+reads `blocked` rather than `clean` for the same reason as the Facilities
+tends above: the CI run on this head (`2e9a4efb`, queued since ~08:06 UTC,
+now 41 minutes) has not started a single one of its 12 jobs —
+`Backend Unit Tests`, `Migration Chain`, `Backend Lint`, `Changed Areas`
+and both `Frontend Tests` shards all still `queued`, and so are
+`Build docs site`, `Trivy dependency scan`, `Gitleaks`, `Generate SBOM`,
+`Claude review` and `Docs Link Check` — nothing on this head has even
+started, which the Facilities tends did not see. Repo-wide, 68 runs are
+queued against 1 `in_progress`, the same runner-queue congestion already
+surfaced to the user on 2026-12-21 for PR #5500 (and tended without
+re-notifying at ~02:42 and ~03:42 the next day for the same reason), now
+affecting this feature's PR instead — not a new condition, not a failure
+of this PR's own checks, and not something a code push fixes. `origin/main`
+gained 8 commits since this branch was cut, all dependabot dependency
+bumps (`opentelemetry-*`, an npm minor/patch group) with no overlap with
+this feature's files; GitHub's own `mergeable: true` confirms no textual
+conflict, so per Step 0's conflict rule (merge in only on an actual
+conflict) this tend did not merge `main` in. No conflicts, no CI failure,
+no new review activity — nothing for this iteration to fix. **Still needs
+the CI backlog to drain, or a maintainer's direct merge once it does;**
+not notifying the user this tend, since the blocker is the same
+already-reported runner congestion, not a new one.
+
 <details>
 <summary>Superseded — prior Open PR notes (Feature 12, Facilities,
 pass 22, PR #5500, merged), preserved for history</summary>
