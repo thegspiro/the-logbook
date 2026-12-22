@@ -14602,3 +14602,72 @@ number: it asks for one (placeholder "Order number, e.g. ORD-2026-0042") and
 the server looks the number up in the department's orders. The short still
 shows the matched case; a re-shoot could type a number into the No order found
 card instead.]**
+
+---
+
+## SHORT 8HK: Signing Out on a Shared Station Clears Queued Work
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Signing Out Clears Queued
+Work", Mobile & PWA guide); a companion to Short 8BR
+**Audience:** Members who use a shared station computer
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the menu opened from **More**; at its foot,
+**Offline · 2 pending**.]**
+
+> "On a shared station computer, logging out deletes work that hasn't been
+> sent. With no signal, the menu shows two items waiting."
+
+**[0:08 — SCREEN: The connection returns; the menu's foot now reads **2
+pending sync — retry**.]**
+
+> "A drill and an RSVP. Signal is back, but the server hasn't taken them yet,
+> so the menu says two pending sync, retry."
+
+**[0:17 — SCREEN: **Logout**, then **Confirm Logout** → **Logout**.]**
+
+> "Log out now: tap the log out button, and confirm it."
+
+**[0:24 — SCREEN: The sign-in page, with the notice at the top: "2 unsent
+items were cleared from this device at sign-out to protect your privacy on a
+shared computer. Re-enter them after signing back in."]**
+
+> "The sign-in page says two unsent items were cleared from this device, to
+> protect your privacy. Re-enter them after signing back in."
+
+**[0:32 — SCREEN: Hold on the sign-in page.]**
+
+> "So before you log out, tap retry, and wait until it says Synced. Only
+> unsent skills evaluations ask first, and offer Stay signed in."
+
+**Production:** new footage, on a phone. The clean-up is
+`purgeLocalMemberData` (`frontend/src/utils/purgeLocalMemberData.ts`), run by
+`logout()` in `frontend/src/stores/authStore.ts`; it counts the unsent
+equipment checks, shift reports, skills evaluations and generic queue items
+(training submissions, RSVPs, NFC put-aways, shelf audits) it discards, and
+`LoginPage` shows the count once as a toast. The menu's pill is in
+`SideNavigation.tsx`. The skills-evaluation exception is `useSkillsLogoutGuard`
+(**Sign out and delete** / **Stay signed in**). Needs no permission beyond
+signing in.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hk-sign-out-clears`), on the
+phone viewport: the side menu is where the pending count lives, and a phone
+shows it as well as a station terminal would. The button is **Logout** and its
+dialog **Confirm Logout** (the handbook said **Sign Out**, and was corrected
+with this short). The notice is a toast on the sign-in page, shown for about
+eight seconds, not a line in the page. The two items are queued off camera
+through the app's own services with the device offline
+(`trainingSubmissionService.createSubmission` and
+`eventService.createOrUpdateRSVP`, exactly as the Submit Training form and the
+RSVP button queue them), so the short opens on the menu rather than on the
+form. To keep them unsent once signal returns, the server answers their
+replays with **502**: a 5xx is not a strike against a queued item, and the API
+client retries only a 503. The dev server's StrictMode is switched off for the
+capture, because in development it runs the sign-in page's notice effect twice
+and shows two identical toasts; a production build shows one. The skills
+exception is said, not shown. Asserted: both items are in the device's queue,
+owned by the member, before sign-out, and the queue is empty after; their
+replays posted exactly the queued bodies; `POST /auth/logout` ran once; one
+toast, with the app's exact text; no GET is left unmocked. Every narration
+line scored 0.96 or better; the short runs 46 seconds with the end card.]**

@@ -3772,6 +3772,16 @@
       "heading": "## Payment Outcomes"
     }
   ],
+  "8hk-sign-out-clears": [
+    {
+      "file": "docs/training/10-mobile-pwa.md",
+      "heading": "### Signing Out Clears Queued Work"
+    },
+    {
+      "file": "wiki/Security-Authentication.md",
+      "heading": "### Offline Queues Belong to the Member Who Queued Them"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

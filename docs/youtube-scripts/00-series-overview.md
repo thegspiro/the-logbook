@@ -355,6 +355,7 @@ services.
 | 8hg | Quick Add                                                                              | Standalone    |
 | 8hh | Unlocking a Retake                                                                     | Standalone    |
 | 8hi | Working the Review Queue                                                               | Standalone    |
+| 8hk | Signing Out on a Shared Station Clears Queued Work                                     | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
