@@ -57,12 +57,14 @@ const PRIORITY_OPTIONS: { value: string; label: string }[] = [
   { value: GrantPriority.CRITICAL, label: 'Critical' },
 ];
 
+// The server's ReportingFrequencyLiteral (schemas/grant.py): each value sets a
+// period the award's performance-report tasks are counted in, so there is no
+// "Other". A schedule outside these is kept with Add Task.
 const REPORTING_FREQUENCY_OPTIONS: { value: string; label: string }[] = [
   { value: 'quarterly', label: 'Quarterly' },
   { value: 'semi_annual', label: 'Semi-Annual' },
   { value: 'annual', label: 'Annual' },
   { value: 'monthly', label: 'Monthly' },
-  { value: 'other', label: 'Other' },
 ];
 
 interface FormData {
