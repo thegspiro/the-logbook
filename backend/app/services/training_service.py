@@ -39,6 +39,7 @@ from app.services.training_waiver_service import (
     total_months_in_period,
 )
 from app.utils.certification_currency import (
+    current_certificate,
     is_certificate,
     newest_per_card,
     not_renewed,
@@ -762,11 +763,12 @@ class TrainingService:
 
         # ---- CERTIFICATION ----
         elif req_type == RequirementType.CERTIFICATION.value:
-            matching = [r for r in completed if certification_record_matches(req, r)]
+            latest = current_certificate(
+                r for r in completed if certification_record_matches(req, r)
+            )
             base_required = 1
             adjusted_required = 1
-            if matching:
-                latest = max(matching, key=lambda r: r.completion_date or date.min)
+            if latest is not None:
                 certificate_expiry = latest.expiration_date
                 if latest.expiration_date and latest.expiration_date < real_today:
                     cert_expired = True

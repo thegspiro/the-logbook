@@ -12,7 +12,7 @@ restates it.
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -498,6 +498,37 @@ class TestFlaggingWithdrawsCredit:
         assert progress.status.value == requirement_after
         # A correction never takes a completed program back.
         assert org.enrollment.status == EnrollmentStatus.COMPLETED
+
+    @pytest.mark.parametrize("finished", [True, False])
+    async def test_a_new_cycle_is_not_credited_with_the_old_ones_report(
+        self, db_session, org, finished
+    ):
+        """A recertification reset reuses the progress row the flag named."""
+        progress = await _requirement(
+            db_session,
+            org,
+            name="Ride time",
+            requirement_type=RequirementType.HOURS,
+            required_hours=12,
+        )
+        svc, report = await _approved_report(db_session, org, hours_on_shift=12)
+        await self._review(svc, org, report, "flagged")
+        org.enrollment.cycle_started_at = datetime.now(timezone.utc) + timedelta(
+            seconds=5
+        )
+        progress.progress_value = 12 if finished else 3
+        progress.status = (
+            RequirementProgressStatus.COMPLETED
+            if finished
+            else RequirementProgressStatus.IN_PROGRESS
+        )
+        await db_session.flush()
+
+        await self._review(svc, org, report, "approved")
+
+        await db_session.refresh(progress)
+        assert progress.progress_value == (12 if finished else 3)
+        assert await _ledger(db_session, report.id) == {}
 
     async def test_a_requirement_still_met_gets_its_credit_back(self, db_session, org):
         progress = await _requirement(

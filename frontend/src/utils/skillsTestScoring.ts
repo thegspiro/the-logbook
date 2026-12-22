@@ -5,6 +5,12 @@
 
 import type { CriterionResult, SectionResult } from '../types/skillsTesting';
 
+/** What one save sent, for recognising it later in what the server holds. */
+export interface SentScoring {
+  section_results: SectionResult[];
+  elapsed_seconds?: number | undefined;
+}
+
 /** Two recordings of the same step, compared on everything that is a score. */
 function sameCriterionResult(a: CriterionResult, b: CriterionResult): boolean {
   return (
@@ -47,4 +53,9 @@ export function localScoringCoversServer(
     }
   }
   return true;
+}
+
+/** The same results in both, whatever order or empty fields they came with. */
+export function sameScoring(a: SectionResult[], b: SectionResult[]): boolean {
+  return localScoringCoversServer(a, b) && localScoringCoversServer(b, a);
 }
