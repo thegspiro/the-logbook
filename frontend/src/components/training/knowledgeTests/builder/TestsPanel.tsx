@@ -124,7 +124,8 @@ export function TestsPanel() {
                       <span className="badge bg-theme-surface-secondary text-theme-text-secondary">{test.status}</span>
                     </div>
                     <p className="text-theme-text-secondary text-sm">
-                      {test.active_question_count} active questions · {test.attempt_count} attempts · pass at{' '}
+                      {test.active_question_count} active question{test.active_question_count === 1 ? '' : 's'} ·{' '}
+                      {test.attempt_count} attempt{test.attempt_count === 1 ? '' : 's'} · pass at{' '}
                       {test.effective_passing_score}%
                     </p>
                     {test.requirements.length > 0 && (

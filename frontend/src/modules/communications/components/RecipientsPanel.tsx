@@ -113,6 +113,8 @@ const SettingsLinks: React.FC<{ links: SettingsLink[] }> = ({ links }) =>
     </p>
   );
 
+const countMembers = (count: number): string => `${formatNumber(count)} ${count === 1 ? 'member' : 'members'}`;
+
 const RecipientsPanel: React.FC<RecipientsPanelProps> = ({ templates }) => {
   const tz = useTimezone();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -186,7 +188,7 @@ const RecipientsPanel: React.FC<RecipientsPanelProps> = ({ templates }) => {
           <span className="text-theme-text-primary block font-medium break-words">{message.label}</span>
           <span className="text-theme-text-secondary block text-sm">
             {formatNumber(message.total)} sent
-            {!message.sensitive && ` to ${formatNumber(message.member_count)} members`}
+            {!message.sensitive && ` to ${countMembers(message.member_count)}`}
             {message.last_sent_at && `, last on ${formatShortDateTime(message.last_sent_at, tz)}`}
           </span>
           <CountBar value={message.total} max={maxMessageTotal} />
@@ -433,8 +435,8 @@ const RecipientsPanel: React.FC<RecipientsPanelProps> = ({ templates }) => {
             <strong className="text-theme-text-primary">
               {formatNumber(report.total)} {noun}
             </strong>{' '}
-            reached <strong className="text-theme-text-primary">{formatNumber(report.member_count)} members</strong>{' '}
-            between {formatDate(report.since, tz)} and {formatDate(report.until, tz)}
+            reached <strong className="text-theme-text-primary">{countMembers(report.member_count)}</strong> between{' '}
+            {formatDate(report.since, tz)} and {formatDate(report.until, tz)}
             {report.non_member_count > 0 &&
               `, and ${formatNumber(report.non_member_count)} went to addresses that are not members`}
             . Counts come from the delivery log, so a message that was not sent in this period is not listed
