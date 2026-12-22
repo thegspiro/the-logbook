@@ -1329,6 +1329,9 @@ The request now links to the report, and the report links back. Once the report 
 
 ### Editing and Cancelling
 
+<!-- video: 8js-edit-cancel-purchase-vertical.mp4 -->
+<!-- /video -->
+
 - **Editing** _(corrected 2026-12-22)_: only a **Draft** can be edited, by the
   member who raised it: open it and select **Edit**. The form saves a draft
   as you type (_"Draft saved at …"_), and **Save Changes** opens the request
@@ -2126,6 +2129,9 @@ It is approved and issued like any check. The Treasurer cannot issue a check to 
 > **Hint:** You cannot submit a new advance while one of yours is **past its deadline and not fully accounted for**. The form warns you, naming it. Reimbursements and other requests are not affected.
 
 ### Raising an Advance for a Member (Treasurer)
+
+<!-- video: 8jr-advance-for-member-vertical.mp4 -->
+<!-- /video -->
 
 The finance office can raise an advance on a member's behalf — for example, for a member who is travelling and cannot fill in the form.
 
