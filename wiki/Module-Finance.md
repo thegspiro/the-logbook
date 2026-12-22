@@ -381,6 +381,9 @@ that you do not own yourself.
 <!-- video: 8iy-reimbursement-type-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8ja-decide-reimbursement-vertical.mp4 -->
+<!-- /video -->
+
 Approval asked for **before** a member spends, to be paid back later — EMT
 school tuition, say. Numbered `RR-2026-0001`.
 
@@ -460,6 +463,9 @@ records (received − spent − committed), shown on the request forms and in
 <!-- /video -->
 
 <!-- video: 8iz-next-year-request-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jb-adopt-fiscal-year-vertical.mp4 -->
 <!-- /video -->
 
 Next year is built in a **draft** fiscal year, which moves through stages on

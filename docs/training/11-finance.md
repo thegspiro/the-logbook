@@ -223,6 +223,9 @@ as typed. _(2026-11-27)_ The server now refuses it too, on create and on edit:
 
 ### Adopting and Starting a Fiscal Year
 
+<!-- video: 8jb-adopt-fiscal-year-vertical.mp4 -->
+<!-- /video -->
+
 Adopting the budget and starting the year are separate steps. The board usually adopts next year's budget before the year begins; the year becomes spendable when you start it.
 
 **Record the board's adoption:**
@@ -1990,6 +1993,9 @@ you have the page open, your decision is refused: reload the request and
 review the new claim.
 
 ### Deciding a Reimbursement Request (approvers)
+
+<!-- video: 8ja-decide-reimbursement-vertical.mp4 -->
+<!-- /video -->
 
 A submitted request goes to the type's approval chain, else to the department's
 chain for reimbursement requests at its amount; with no chain it waits to be
