@@ -345,7 +345,8 @@ async def list_fiscal_year_options(
         require_permission("finance.request", "finance.view", "finance.manage")
     ),
 ):
-    """Active and draft fiscal years, for the request forms' picker.
+    """Draft, active and closing fiscal years (every year not yet locked),
+    for the request forms' picker.
 
     **Requires permission: finance.request, finance.view or finance.manage**
 

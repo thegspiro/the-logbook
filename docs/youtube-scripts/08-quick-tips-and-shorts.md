@@ -22680,3 +22680,202 @@ about the lieutenant, written with two possessives, was heard as "The
 lieutenants' review ... the approvers note" (0.86) and was reworded.
 Narration scored 1.00 on all seven lines; the short runs 50 seconds with the
 end card.]**
+
+---
+
+## SHORT 8KR: Reading the Budgets Page
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Budget Summary" and "Category
+Hierarchy", Finance)
+**Audience:** Treasurers, board members and anyone with finance view access
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Budgets**. The **Fiscal year** picker
+reads FY 2026 (Active), though last year's closed FY 2025 is listed first;
+**All stations**.]**
+
+> "Want this year's budget at a glance? Open Finance, then Budgets. It opens
+> on the active fiscal year."
+
+**[0:07 — SCREEN: The four cards: **Total Budgeted** $40,200, **Total Spent**
+$23,897, **Encumbered** $2,490, **Remaining** $13,813.]**
+
+> "At the top are four totals: budgeted, spent, encumbered, and remaining."
+
+**[0:12 — SCREEN: **Remaining** held.]**
+
+> "Encumbered is approved spending not yet paid. Remaining is the budget, less
+> what is spent and what is encumbered."
+
+**[0:19 — SCREEN: The **Fuel** line as a card: Department-wide, Fleet Officer
+(from category), Budgeted $18,000, Spent $15,421, Encumbered $940, Remaining
+$1,639; the bar reads **91% used** and **Near limit**.]**
+
+> "Each line below shows the same figures. Its percent used counts encumbered
+> as well as spent, and past ninety percent, it says Near limit."
+
+**[0:28 — SCREEN: **Public Education**: Budgeted $0, Remaining $0, **0%
+used**.]**
+
+> "A line with nothing budgeted reads zero percent used."
+
+**[0:31 — SCREEN: **Quartermaster**, then its indented sub-lines **Station
+Boots** and **Officer Brass**, then the **Quartermaster total** row: $11,700,
+$4,605, $570, $6,525.]**
+
+> "Sub-category lines sit beneath their top-level category, with a total row
+> for the group."
+
+**[0:39 — SCREEN: The **Total** row at the foot, the same four figures as the
+cards; then **Station** set to Station 2: the cards read $3,000, $900, $0,
+$2,100 and one line is left, Course Fees under a **Training total**.]**
+
+> "The total at the foot matches the figures at the top. Pick a station, and
+> both count only its lines."
+
+**Production:** new footage, on a phone, as a member with **finance.view**
+(no **finance.manage**, so no **Add budget line**). The page is
+`BudgetsPage.tsx` at `/finance/budgets`: it picks the active fiscal year
+(else the first listed), reads `GET /finance/budgets?fiscal_year_id=&limit=1000`
+(`FinanceService.list_budget_details`) and sums the cards, the **Total** row
+and each group's total itself from the lines shown, so the **Station** filter
+(applied on the page, with no new request) narrows all of them. **Remaining**
+is budgeted less spent less encumbered; a line's bar is spent plus encumbered
+over budgeted, 0 when nothing is budgeted, **Near limit** past 90% and **Over
+budget** past 100%. `groupBudgetsByCategoryTree` orders lines by the category
+tree (sort order, then name), groups them under their top-level category,
+indents a sub-category's line, and adds a "_category_ total" row only to a
+group holding a sub-line. 8KI covers one line's transactions, 8HZ My Budgets,
+8IG and 8IH creating lines and categories, 8JL budget vs actual. No dollar
+figure is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kr-budget-totals`). Filmed as
+planned. The plan's "Percent Used" summary figure is not on the page: the
+cards are **Total Budgeted**, **Total Spent**, **Encumbered** and
+**Remaining**, and the percent is each line's "% used" bar, so the narration
+says that. The page sums the lines itself rather than reading the budget
+summary endpoint; the stand-in serves that endpoint too, built as
+`get_budget_summary` builds it, and the capture checks it reports the same
+year totals the cards show ($40,200.00, $23,896.75, $2,490.00, $13,813.25;
+65.64%). Every name and amount is invented: eight lines, Fuel; Quartermaster
+with Station Boots and Officer Brass; Training's Course Fees at Station 1 and
+at Station 2, and Travel; and Public Education at $0. Asserted: the active
+year chosen over the closed one listed first; the cards and the **Total** row
+for the year and for Station 2; Fuel's figures, "91% used" and **Near
+limit** (spent alone would be 86%); Quartermaster's "46% used"; Public
+Education's "0% used"; the rows in tree order with the Quartermaster and
+Training totals and none for Fuel or Public Education; one read of the lines,
+`{fiscal_year_id, limit: 1000}`, the station chosen on the page; no write of
+any kind; no GET left unmocked. On a phone the table reflows into cards, so a
+sub-line's indent shows as its **Category** label set in. With a station
+chosen, a single sub-line still closes with its group's total row. The
+handbook's "Budget Summary" described the API's summary, labels and
+**Percent Used** included, as if it were a page; corrected to say what the
+Budgets page shows and where the API's figure is read. Narration scored 1.00
+on five lines and 0.94 on two: the hook (heard "Walk this year's budget")
+and "A line with nothing budgeted…" (heard "0% used"). The short runs 50
+seconds with the end card.]**
+
+---
+
+## SHORT 8KS: What a Fiscal Year's Status Lets You Do
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "Fiscal Year Statuses",
+Finance guide)
+**Audience:** Every member who raises purchase requests, expense reports,
+check requests or reimbursement requests
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, a member holding only **finance.request**, on
+**New Purchase Request**. **Fiscal Year** reads "{this year} (Active)"; its
+list opens in place: "Select fiscal year", "{next year}", "{this year}
+(Active)", "{last year} (Closing)". The year before last is not there.]**
+
+> "Every request is filed in a fiscal year, and its status decides what you
+> can do. The form lists the years open to requests."
+
+**[0:09 — SCREEN: Pick "{next year}", listed by its name alone. **Budget**
+offers that year's lines; pick **Training**. Type the title "Pump operator
+course tuition" and an amount.]**
+
+> "Next year is a Draft, still being set up. You can already file for it,
+> such as a course next year."
+
+**[0:16 — SCREEN: Tap **Save draft**: the toast "Purchase request saved as a
+draft" and the request, **Draft**, numbered for next year. Tap **Submit for
+Approval**: the toast "Purchase request submitted for approval" and the badge
+**Pending Approval**.]**
+
+> "Save the draft, and submit it for approval. It goes to its approvers like
+> any other request."
+
+**[0:22 — SCREEN: A new request. Pick "{last year} (Closing)", then **Hose &
+Appliances**, the title "Late hose testing invoice" and an amount.]**
+
+> "Last year is Closing, in its year-end close. The form marks it Closing, and
+> it still takes late requests."
+
+**[0:30 — SCREEN: **Save draft**, then **Submit for Approval**; the request,
+numbered in last year's series, reads **Pending Approval**.]**
+
+> "Save and submit this one as well. It must be decided, and paid or
+> cancelled, before the year is locked."
+
+**[0:37 — SCREEN: **Back to Purchase Requests**. **My Purchase Requests**
+lists both new requests, an older paid one, and _Replacement SCBA facepiece
+lenses_, a **Draft** in the year before last. Open it.]**
+
+> "The year before that is Closed, locked for good, so the form no longer
+> offers it. This old draft was left in it."
+
+**[0:44 — SCREEN: Tap **Submit for Approval**. The red banner "{year before
+last} is locked; its records can no longer change."; the request stays a
+**Draft**.]**
+
+> "Try to submit it for approval, and it is refused. A locked year's records
+> can no longer change."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**. The pages are `PurchaseRequestFormPage.tsx`,
+`PurchaseRequestDetailPage.tsx` and `PurchaseRequestsPage.tsx`; the year list
+is `GET /finance/fiscal-years/options` (`list_fiscal_year_options`: unlocked
+draft, active and closing years), labelled by `fiscalYearOptionLabel`. What a
+request may do in each year is `require_year_accepts` in `finance_service.py`:
+only a locked year refuses, on create, edit, submit, cancel and payment. A
+closing year is stored as `closed` and not locked; **Closed** on the settings
+page means locked. The officer-side steps (creating, adopting, starting,
+closing and locking a year) are 8IR, 8JB and 8HR; next year's budget requests
+are 8IZ and 8KD.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ks-year-statuses`). The member
+is the invented Morgan Ellery. The department's fiscal year begins on the
+first of the month two months before the capture month (October on a December
+capture), so on a 2026-12-22 capture the years are FY 2027-2028 (draft, in the
+**Taking requests** stage), FY 2026-2027 (active), FY 2025-2026 (closing) and
+FY 2024-2025 (locked). The requests are PR-2027-0001 "Pump operator course
+tuition" (Training) and PR-2025-0048 "Late hose testing invoice" (Hose &
+Appliances, last year's numbering having reached 0047); the old draft is
+PR-2024-0063, created while its year was still open. No vendor is typed, to
+keep the short under 55 seconds; the plan's order holds. The year list is
+shown by opening the native picker in place, as 8JK does. Asserted: exactly
+five writes, in order — `POST /finance/purchase-requests` with exactly
+`{title, estimatedAmount: "650.00", priority: "medium", fiscalYearId,
+budgetId}` for next year, its `POST …/submit` with no body, the same create
+for last year ("1180.00"), its submit, and the refused submit of the old
+draft — and no PUT; the year list's four entries in order and the locked
+year's absence; each form's year and line; the toasts, badges and request
+numbers; the refusal's text, and the old draft still **Draft**; no GET left
+unmocked. The stand-in applies `PurchaseRequestCreate`,
+`_validate_finance_fks`, the open-category check, `require_year_accepts`,
+`_generate_request_number` (the start year of the request's fiscal year) and
+`submit_purchase_request` (the year check before the Draft check), routing
+into a one-step Captain review. A draft left in a year when it is locked can
+never be submitted, edited or withdrawn: locking does not count drafts as
+open items, and every write on the draft is then refused, so it stays on the
+member's list as **Draft** for good (reported, not changed). The handbook's
+**Closed** row called a locked year's data read-only, though a line's notes,
+station and owner can still be edited; corrected, with a dated note on how the
+request forms label each year. Narration scored 1.00 on all seven lines; the
+short runs 55 seconds with the end card.]**

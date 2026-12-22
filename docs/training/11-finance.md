@@ -162,7 +162,7 @@ Open **Finance** to view the department-wide financial dashboard.
 
 The dashboard provides a high-level summary of your department's financial health:
 
-- **Budget Health** -- **Total Budgeted**, **Spent**, **Encumbered** and **Remaining**, and the percent used, across all budgets in the active fiscal year
+- **Budget Health** -- **Total Budgeted**, and **Spent**, **Encumbered** and **Remaining** each as an amount and a percent of Total Budgeted, across all budgets in the active fiscal year
 - **Pending Approvals** -- How many requests across the department are waiting on an approval step. For an approver, the card opens the [Approvals](#approving-and-denying-requests) screen
 - **Pending Purchase Requests**, **Pending Expense Reports**, **Pending Check Requests** and **Pending Reimbursement Requests** -- how many of each are waiting for approval
 - **Dues Collection** -- the percentage of expected dues collected
@@ -195,7 +195,12 @@ A fiscal year defines the accounting period for your department. All budgets, pu
 | **Draft**   | Being set up. Lines are added and edited; from Board review on, an amount changes only by a confirmed amendment. Members can already file requests for it, such as a new course. |
 | **Active**  | The fiscal year is open for business. Requests can be submitted, budgets track spending, and approval workflows run. Only one fiscal year can be active at a time.               |
 | **Closing** | The year is in its year-end close. Late requests can still be filed and submitted; everything submitted must be decided, and paid or cancelled, before the year is locked.       |
-| **Closed**  | The year is locked. Nothing can be filed, paid or changed in it. Its data is read-only for reporting purposes.                                                                   |
+| **Closed**  | The year is locked. Nothing can be filed, paid or changed in it, apart from a budget line's notes, station and owner; the request forms no longer offer it.                      |
+
+_(2026-12-22)_ The request forms list a draft year by its name alone, the
+active year with **(Active)** on the purchase request and expense report
+forms, and a closing year with **(Closing)**. A draft request still in a year
+when it is locked can no longer be submitted, edited or withdrawn.
 
 ### Creating a Fiscal Year
 
@@ -779,13 +784,24 @@ Select any budget in the list (or, as an owner, on **My Budgets**) to open its d
 
 ### Budget Summary
 
-The budget summary provides an aggregate view across all budgets in a fiscal year:
+The **Budgets** page opens on the active fiscal year and sums the lines it
+shows into four cards:
 
-- **Total Budgeted** -- Sum of all budget line items
-- **Total Spent** -- Sum of all paid amounts across all budgets
-- **Total Encumbered** -- Sum of all approved-but-unpaid amounts
-- **Total Remaining** -- Total Budgeted less Total Spent and Total Encumbered
-- **Percent Used** -- Total Spent plus Total Encumbered, as a percentage of Total Budgeted, to two decimal places. It reads 0% when nothing is budgeted.
+- **Total Budgeted** -- the lines' budgeted amounts
+- **Total Spent** -- what has been paid from them
+- **Encumbered** -- what is approved but not yet paid
+- **Remaining** -- Total Budgeted less Total Spent and Encumbered
+
+Choosing a **Station** narrows the cards, the lines and the **Total** row at
+the foot to that station's lines. Each line's bar shows its **% used**: spent
+plus encumbered as a share of its budget. It reads 0% when nothing is
+budgeted, _Near limit_ past 90% and _Over budget_ past 100%.
+
+The summary the API reports for a whole fiscal year
+(`GET /finance/budgets/summary`, which the dashboard's Budget Health reads)
+has the same four totals and a **Percent Used**: Total Spent plus Total
+Encumbered, as a percentage of Total Budgeted, to two decimal places. It reads
+0% when nothing is budgeted.
 
 > **Hint:** Watch the **Remaining** column. A member can still submit a request
 > against a line that is nearly empty, but approving it is refused with

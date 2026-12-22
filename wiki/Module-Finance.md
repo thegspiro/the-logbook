@@ -110,8 +110,9 @@ request).
 <!-- video: 8jk-restrict-category-lines-vertical.mp4 -->
 <!-- /video -->
 
-1. **Finance Settings → New Fiscal Year.** A year is a **draft**, **active** or
-   **closed**; only one may be active at a time. The Create Fiscal Year dialog
+1. **Finance Settings → New Fiscal Year.** A year is a **draft**, **active**,
+   **closing** (in its year-end close, still taking late requests) or **closed**
+   (locked); only one may be active at a time. The Create Fiscal Year dialog
    refuses an end date before the start date on the field _(2026-11-16)_, and
    the API refuses it on create and update _(2026-11-27)_. Overlapping years
    are still accepted.

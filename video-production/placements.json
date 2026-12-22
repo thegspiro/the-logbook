@@ -4640,6 +4640,26 @@
       "heading": "### Approval chains"
     }
   ],
+  "8kr-budget-totals": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Budget Summary"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Pages"
+    }
+  ],
+  "8ks-year-statuses": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Fiscal Year Statuses"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Closing the year"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
