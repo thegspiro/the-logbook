@@ -2121,6 +2121,9 @@ later does not change a fee already added.
 
 ### Creating a Dues Schedule
 
+<!-- video: 8il-dues-schedule-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** finance manager
 
 1. Open **Finance > Dues**.
