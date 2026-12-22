@@ -7,7 +7,7 @@ including automatic pipeline requirement progress updates.
 
 import copy
 from datetime import date, datetime, timezone
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from loguru import logger
@@ -1308,15 +1308,7 @@ class ShiftCompletionService:
         if method != "shift_signoffs":
             return []
 
-        demonstrated = [
-            s
-            for s in (skills_observed or [])
-            if (
-                s.get("demonstrated")
-                if isinstance(s, dict)
-                else getattr(s, "demonstrated", False)
-            )
-        ]
+        demonstrated = self._demonstrated(skills_observed)
         matched = await self._record_skill_checkoffs(
             organization_id, trainee_id, officer_id, demonstrated, report_id
         )
@@ -1330,6 +1322,18 @@ class ShiftCompletionService:
                 organization_id, trainee_id, report_id, set(listed.values())
             )
         return matched
+
+    @staticmethod
+    def _demonstrated(skills_observed: Optional[list]) -> list:
+        return [
+            s
+            for s in (skills_observed or [])
+            if (
+                s.get("demonstrated")
+                if isinstance(s, dict)
+                else getattr(s, "demonstrated", False)
+            )
+        ]
 
     @staticmethod
     def _skill_names(skills: list) -> List[str]:
@@ -1348,11 +1352,17 @@ class ShiftCompletionService:
         trainee_id: str,
         report_id: str,
         keep_skill_ids: set,
+        pending_only: bool = False,
     ) -> None:
-        """Delete this report's sign-offs for skills it no longer lists."""
+        """Delete this report's sign-offs for skills it no longer lists.
+
+        ``pending_only`` keeps the ones an evaluator has already decided.
+        """
         for checkoff in await self._report_checkoffs(
             organization_id, trainee_id, report_id
         ):
+            if pending_only and checkoff.status != PENDING:
+                continue
             if str(checkoff.skill_evaluation_id) not in keep_skill_ids:
                 await self.db.delete(checkoff)
 
@@ -1599,6 +1609,7 @@ class ShiftCompletionService:
         matched_skill_ids: Optional[List[str]] = None,
         source_id: Optional[str] = None,
         prior_entries: Optional[list] = None,
+        restored_progress_ids: Optional[set] = None,
     ) -> list:
         """
         Find active enrollment requirements for the trainee and
@@ -1620,6 +1631,11 @@ class ShiftCompletionService:
         An entry with no ledger row was credited before the ledger existed
         (or is a linked requirement that keeps no ledger): its units cannot be
         measured, so it is left alone rather than credited a second time.
+
+        ``restored_progress_ids`` are the requirements a flag took this
+        report's credit off (see ``_credit_a_flag_withdrew``). They have no
+        ledger row now, so without this an enrollment or requirement that was
+        already complete would be passed over and never get its credit back.
         """
         requirements_progressed = []
         credited_units: Dict[str, float] = {}
@@ -1658,13 +1674,15 @@ class ShiftCompletionService:
 
         # Find active enrollments for this trainee, and any this report
         # already credited (its credit may have completed one).
+        restored = set(restored_progress_ids or ())
+        revisited = list(set(credited_units) | restored)
         enrollment_open = ProgramEnrollment.status == EnrollmentStatus.ACTIVE
-        if credited_units:
+        if revisited:
             enrollment_open = or_(
                 enrollment_open,
                 ProgramEnrollment.id.in_(
                     select(RequirementProgress.enrollment_id).where(
-                        RequirementProgress.id.in_(list(credited_units))
+                        RequirementProgress.id.in_(revisited)
                     )
                 ),
             )
@@ -1704,7 +1722,7 @@ class ShiftCompletionService:
                                 RequirementProgressStatus.IN_PROGRESS,
                             ]
                         ),
-                        RequirementProgress.id.in_(list(credited_units)),
+                        RequirementProgress.id.in_(revisited),
                     ),
                 )
             )
@@ -1822,8 +1840,16 @@ class ShiftCompletionService:
                                 progress_notes=notes if notes else None,
                                 # A completed requirement being restated keeps
                                 # its status; only a fresh credit starts one.
-                                mark_in_progress=not has_credit,
+                                mark_in_progress=not has_credit
+                                and progress.status
+                                in (
+                                    RequirementProgressStatus.NOT_STARTED,
+                                    RequirementProgressStatus.IN_PROGRESS,
+                                ),
                                 restate=True,
+                                keep_enrollment_completion=(
+                                    str(progress.id) in restored
+                                ),
                             )
                         )
                     else:
@@ -2101,6 +2127,8 @@ class ShiftCompletionService:
 
         if content_changed:
             await self._return_edited_report_to_review(report, organization_id)
+        if "skills_observed" in changed_fields:
+            await self._drop_unlisted_pending_signoffs(report)
 
         # Training credit is earned only when an officer releases the report.
         # Pending review is still provisional and may be flagged or corrected.
@@ -2274,9 +2302,46 @@ class ShiftCompletionService:
             matched_skill_ids=matched_skill_ids,
             source_id=str(report.id),
             prior_entries=report.requirements_progressed,
+            restored_progress_ids=self._credit_a_flag_withdrew(report),
         )
         if requirements_progressed or report.requirements_progressed:
             report.requirements_progressed = requirements_progressed or None
+
+    @staticmethod
+    def _credit_a_flag_withdrew(report: ShiftCompletionReport) -> set:
+        """Progress ids flagging took credit off since the last approval."""
+        history = [e for e in (report.review_history or []) if isinstance(e, dict)]
+        # review_report records its decision before it credits, so the last
+        # entry is the approval being carried out.
+        if history and history[-1].get("status") == "approved":
+            history.pop()
+        withdrawn: set = set()
+        for entry in reversed(history):
+            if entry.get("status") == "approved":
+                break
+            withdrawn.update(str(pid) for pid in entry.get("credit_withdrawn") or [])
+        return withdrawn
+
+    async def _drop_unlisted_pending_signoffs(
+        self, report: ShiftCompletionReport
+    ) -> None:
+        """Remove sign-offs still waiting for a skill the report no longer lists.
+
+        Otherwise a named evaluator could confirm, and raise the trainee's
+        competency on, a skill the filing officer has withdrawn. Decided
+        sign-offs stay: they are somebody's answer.
+        """
+        listed = await self._resolve_skill_evaluations(
+            report.organization_id,
+            self._skill_names(self._demonstrated(report.skills_observed)),
+        )
+        await self._remove_stale_report_checkoffs(
+            report.organization_id,
+            str(report.trainee_id),
+            str(report.id),
+            set(listed.values()),
+            pending_only=True,
+        )
 
     async def shift_unit_labels(
         self, shift_ids: set[str], organization_id: UUID | str
@@ -2560,6 +2625,8 @@ class ShiftCompletionService:
             for field in redact_fields:
                 if field in REDACTABLE_FIELDS and hasattr(report, field):
                     setattr(report, field, None)
+            if "skills_observed" in redact_fields:
+                await self._drop_unlisted_pending_signoffs(report)
 
         now = datetime.now(timezone.utc)
         report.review_status = review_status
@@ -2568,13 +2635,17 @@ class ShiftCompletionService:
         if reviewer_notes:
             report.reviewer_notes = reviewer_notes
 
-        history_entry = {
+        history_entry: Dict[str, Any] = {
             "status": review_status,
             "reviewer_id": reviewer_id,
             "reviewer_name": reviewer_name,
             "notes": reviewer_notes,
             "timestamp": now.isoformat(),
         }
+        if was_released and review_status == "flagged":
+            # What the next approval has to give back, complete or not.
+            withdrawn = await self._report_credit_units(str(report.id))
+            history_entry["credit_withdrawn"] = sorted(withdrawn)
         existing_history = copy.deepcopy(report.review_history or [])
         existing_history.append(history_entry)
         report.review_history = existing_history

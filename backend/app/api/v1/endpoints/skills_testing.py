@@ -76,7 +76,6 @@ from app.services.skills_testing_service import (
     AttemptLimitReached,
     _find_criterion_result,
     _find_section_result,
-    another_pass_credits_requirement,
     apply_test_pass_to_pipeline,
     assert_attempts_remaining,
     build_score_breakdown,
@@ -3460,17 +3459,14 @@ async def void_test(
 
     # Release the pipeline requirement this pass had credited. After the commit
     # because the progress updater commits internally, mirroring the apply path
-    # in complete_test. Another validated pass keeps the requirement met.
-    if credited_requirement and await another_pass_credits_requirement(
-        db, test, credited_requirement
-    ):
-        credited_requirement = None
+    # in complete_test. Another pass validated this cycle keeps it met.
     if credited_requirement:
         await revert_test_pass_from_pipeline(
             db=db,
             candidate_id=test.candidate_id,
             requirement_id=credited_requirement,
             organization_id=current_user.organization_id,
+            voided_test=test,
         )
 
     template_result = await db.execute(

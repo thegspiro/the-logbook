@@ -12368,7 +12368,7 @@ compliance screens already treat a renewal as replacing the old certificate.
 **The decision:** how two records count as the same certificate (the same
 course, or the same course name), so the alerts follow the compliance rule.
 
-✅ **Owner decision 2026-12-15: a later record supersedes an earlier one when it is for the same course, or, without a course, has the same course name,** and the superseded record's alerts stop. _(Built 2026-12-22.)_ The rule is `not_renewed` / `newest_per_card` in `certification_currency.py`, read by the alerts, the expiring list, the admin hub, My Training and every report. "Later" is the later completion date, as the compliance grader picks its record. A record linked to a course and one with no course match on the course name; two different courses of one name are two certificates.
+✅ **Owner decision 2026-12-15: a later record supersedes an earlier one when it is for the same course, or, without a course, has the same course name,** and the superseded record's alerts stop. _(Built 2026-12-22.)_ The rule is `not_renewed` / `newest_per_card` in `certification_currency.py`, read by the alerts, the expiring list, the admin hub, My Training and every report. "Later" is the later completion date, as the compliance grader picks its record. A record linked to a course and one with no course match on the course name; two different courses of one name are two certificates. Only a certificate (a record with a certificate number, an expiration date or the Certification type) replaces a certificate. A later class of the same name with none of these leaves the certificate, and its alerts, in place until the new card is recorded.
 
 ### NOTIF2-14 — Which notifications reach the lock screen
 
@@ -12782,7 +12782,7 @@ compliance at all") does not hold. The report's check also swallows any error.
 **The decision:** apply the exemption where members are graded, or remove it
 from the report and the settings screen.
 
-✅ **Owner decision 2026-12-15: apply the tier exemption everywhere members are graded.** _(Built 2026-12-22.)_ `ComplianceGrading.for_member` applies it, so the matrix, dashboard, profile card, My Training and the reports agree. A member exempt from everything reads Not applicable. A tier that is exempt is also left out when an event's "Mandatory for" is filled from its requirements.
+✅ **Owner decision 2026-12-15: apply the tier exemption everywhere members are graded.** _(Built 2026-12-22.)_ `ComplianceGrading.for_member` applies it, so the matrix, dashboard, profile card, My Training and the reports agree. A member exempt from everything reads Not applicable. A department requirement linked into a program reads complete there for an exempt member, and goes back to their real progress if their tier changes. A tier that is exempt is also left out when an event's "Mandatory for" is filled from its requirements.
 
 ### TR2-7 — Auto-approved self-reports can satisfy requirements
 
