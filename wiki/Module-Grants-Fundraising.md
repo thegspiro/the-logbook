@@ -313,6 +313,9 @@ reporting, closed), defined once in `APPLICATION_STATUS_GROUPS`.
 
 ### Auto-generated compliance tasks
 
+<!-- video: 8hn-award-creates-tasks-vertical.mp4 -->
+<!-- /video -->
+
 The first time an application becomes `awarded`, the service creates (once —
 guarded by the application's `compliance_tasks_generated` flag):
 

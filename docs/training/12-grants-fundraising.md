@@ -484,6 +484,9 @@ click no longer records it twice.
 
 ### Tasks created when a grant is awarded
 
+<!-- video: 8hn-award-creates-tasks-vertical.mp4 -->
+<!-- /video -->
+
 The first time an application moves to **Awarded**, The Logbook creates its
 compliance tasks for you:
 
