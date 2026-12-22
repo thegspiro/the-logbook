@@ -93,10 +93,12 @@ class ScreeningInvoiceService:
         user: Optional[User],
         prospect: Optional[ProspectiveMember],
     ) -> Dict[str, Any]:
+        prospect_id = None
         if user is not None:
             name, member_id = user.full_name, str(user.id)
         elif prospect is not None:
             name, member_id = prospect.full_name, None
+            prospect_id = str(prospect.id)
         else:
             name, member_id = UNKNOWN_MEMBER, None
         payer = charge.paid_by
@@ -108,6 +110,8 @@ class ScreeningInvoiceService:
             "cost": charge.cost,
             "paid_by": getattr(payer, "value", payer),
             "invoice_id": charge.invoice_id,
+            # For the read's audit entry only; the response leaves it out.
+            "prospect_id": prospect_id,
         }
 
     async def list_visits(

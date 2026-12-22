@@ -3568,6 +3568,20 @@ async def _audit_invoice(
     )
 
 
+def _visit_subjects(visits: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """The members and prospects a response names, for its audit entry.
+
+    Named at the time of the read: which visits an invoice covers can change
+    later, so the invoice's id alone does not say whose visits were shown.
+    """
+    return {
+        "subject_user_ids": sorted({v["member_id"] for v in visits if v["member_id"]}),
+        "subject_prospect_ids": sorted(
+            {v["prospect_id"] for v in visits if v.get("prospect_id")}
+        ),
+    }
+
+
 def _invoice_error(e: Exception) -> HTTPException:
     if isinstance(e, HTTPException):
         return e
@@ -3608,7 +3622,13 @@ async def list_screening_visits(
             db,
             current_user,
             "visits_viewed",
-            {"unbilled": unbilled, "count": len(rows)},
+            {
+                "unbilled": unbilled,
+                "start": start.isoformat() if start else None,
+                "end": end.isoformat() if end else None,
+                "count": len(rows),
+                **_visit_subjects(rows),
+            },
         )
         await db.commit()
         return rows
@@ -3692,7 +3712,12 @@ async def get_screening_invoice(
         )
         if invoice is None:
             raise LookupError("Invoice not found")
-        await _audit_invoice(db, current_user, "viewed", {"invoice_id": invoice_id})
+        await _audit_invoice(
+            db,
+            current_user,
+            "viewed",
+            {"invoice_id": invoice_id, **_visit_subjects(invoice["visits"])},
+        )
         await db.commit()
         return invoice
     except Exception as e:
@@ -3729,6 +3754,7 @@ async def update_screening_invoice(
             {
                 "invoice_id": invoice_id,
                 "fields": sorted(data.model_dump(exclude_unset=True)),
+                **_visit_subjects(invoice["visits"]),
             },
         )
         await db.commit()
@@ -3763,7 +3789,11 @@ async def set_screening_invoice_visits(
             db,
             current_user,
             "visits_set",
-            {"invoice_id": invoice_id, "visit_count": invoice["visit_count"]},
+            {
+                "invoice_id": invoice_id,
+                "visit_count": invoice["visit_count"],
+                **_visit_subjects(invoice["visits"]),
+            },
         )
         await db.commit()
         return invoice

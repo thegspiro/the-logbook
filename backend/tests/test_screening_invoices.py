@@ -30,6 +30,7 @@ from app.schemas.finance import (
     ScreeningInvoiceChargesUpdate,
     ScreeningInvoiceCreate,
     ScreeningInvoiceUpdate,
+    ScreeningVisitChargeResponse,
 )
 from app.schemas.medical_screening import (
     ScreeningChargeUpdate,
@@ -138,6 +139,17 @@ class TestTheVisitList:
             "cost": Decimal("150.00"),
             "paid_by": "department",
             "invoice_id": None,
+            "prospect_id": None,
+        }
+        # The prospect id is for the audit entry; the response drops it.
+        assert set(ScreeningVisitChargeResponse.model_validate(row).model_dump()) == {
+            "id",
+            "member_id",
+            "member_name",
+            "visit_date",
+            "cost",
+            "paid_by",
+            "invoice_id",
         }
 
     async def test_unbilled_leaves_out_invoiced_and_member_paid_visits(
@@ -459,7 +471,7 @@ def _caller(org):
 class TestTheEndpoints:
     async def test_listing_visits_is_audited(self, db_session, monkeypatch):
         org = await _org(db_session)
-        await _visit(db_session, org)
+        record, _ = await _visit(db_session, org)
         logged = []
 
         async def _log(**kwargs):
@@ -479,8 +491,46 @@ class TestTheEndpoints:
         assert logged == [
             (
                 "finance.screening_invoice_visits_viewed",
-                {"unbilled": True, "count": 1},
+                {
+                    "unbilled": True,
+                    "start": None,
+                    "end": None,
+                    "count": 1,
+                    "subject_user_ids": [str(record.user_id)],
+                    "subject_prospect_ids": [],
+                },
             )
+        ]
+        assert "prospect_id" not in ScreeningVisitChargeResponse.model_fields
+
+    async def test_opening_an_invoice_names_whose_visits_it_showed(
+        self, db_session, monkeypatch
+    ):
+        # The invoice's visits can change later, so its id alone cannot say
+        # afterwards whose screening dates were on the screen.
+        org = await _org(db_session)
+        record, visit = await _visit(db_session, org)
+        invoice = await _open_invoice(db_session, org)
+        await ScreeningInvoiceService(db_session).set_charges(
+            invoice["id"], org, [visit.id]
+        )
+        logged = []
+
+        async def _log(**kwargs):
+            logged.append(kwargs["event_data"])
+
+        monkeypatch.setattr(finance_ep, "log_audit_event", _log)
+
+        await finance_ep.get_screening_invoice(
+            invoice["id"], db=db_session, current_user=_caller(org)
+        )
+
+        assert logged == [
+            {
+                "invoice_id": invoice["id"],
+                "subject_user_ids": [str(record.user_id)],
+                "subject_prospect_ids": [],
+            }
         ]
 
     async def test_another_departments_invoice_is_a_404(self, db_session):
