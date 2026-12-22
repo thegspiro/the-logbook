@@ -18846,3 +18846,192 @@ stand-in server applies `_claimed`, `verify_completion`, `return_completion`,
 `stage_state`, `_payout_views` and `close_if_settled`. Names, the school and
 amounts are invented. Narration scored 1.00 on all six lines; the short runs
 47 seconds with the end card.]**
+
+---
+
+## SHORT 8JE: After a Purchase Request Is Approved
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Progressing a Purchase Request
+After Approval", Finance guide)
+**Audience:** Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as the Treasurer. The Small Tools budget line:
+**Budgeted** $4,000, **Spent** $1,250, **Committed** $500, **Remaining**
+$2,250; its **Transaction History** lists the approved purchase request,
+**Committed** $500.00.]**
+
+> "This budget line has $500 committed for an approved purchase request. None
+> of it is spent yet."
+
+**[0:07 — SCREEN: The request, "Two rechargeable scene lights", badged
+**Approved**, **Estimated Amount** $500.00, **Vendor** Example Lighting
+Supply, with **Mark Ordered** and **Cancel Request**.]**
+
+> "Open the request. Two scene lights from Example Lighting Supply, approved
+> for $500."
+
+**[0:13 — SCREEN: Tap **Mark Ordered**; no confirmation, the toast "Marked as
+ordered", the badge **Ordered** and an **Ordered** date and time.]**
+
+> "When the order goes in, tap Mark Ordered. The request reads Ordered, with the
+> time recorded."
+
+**[0:19 — SCREEN: Tap **Mark Received**; "Marked as received", the badge
+**Received**, and **Mark Paid** enabled, the invoice under **Receipt**.]**
+
+> "When the lights arrive, tap Mark Received. Mark Paid is offered once it is
+> received, with the receipt on file."
+
+**[0:26 — SCREEN: Tap **Mark Paid**. The **Mark paid** dialog: "PR-{year}-0047
+was approved for $500.00. Enter what the invoice or receipt actually came
+to…", **Amount paid** starting at 500.00. Enter 470 and tap **Mark
+paid**.]**
+
+> "Tap Mark Paid. Enter what the invoice came to, $470, and tap the Mark paid
+> button."
+
+**[0:32 — SCREEN: The toast "PR-{year}-0047 marked paid"; the badge **Paid**,
+**Amount Paid** $470.00 and **Difference from Approved** "$30.00 under".]**
+
+> "The request reads Paid. It shows the amount paid, and that it came in $30
+> under what was approved."
+
+**[0:39 — SCREEN: Back on the budget line: **Spent** $1,720, **Committed** $0,
+**Remaining** $2,280; the request is listed as **Spent** $470.00.]**
+
+> "On the budget line, the $500 commitment is released and only $470 is spent,
+> so $30 goes back to Remaining."
+
+**Production:** new footage, on a phone, as the Treasurer (**finance.view**,
+**finance.manage**; the request was raised by someone else). The pages are
+`PurchaseRequestDetailPage` with `MarkPaidDialog`, and `BudgetDetailPage` with
+`BudgetTransactionList`. `POST /finance/purchase-requests/{id}/mark-ordered`
+and `/mark-received` take no body and run `mark_pr_ordered` (only Approved) and
+`mark_pr_received` (only Ordered). `/mark-paid` takes `actual_amount` as a
+query parameter (more than zero, two decimals) and runs `mark_pr_paid`: not the
+requester (`assert_different_person`), Approved, Ordered or Received, an
+uploaded receipt (`ReceiptRequiredError`), then one `_mutate_budget` that
+releases the whole estimate and spends what was paid, refused with
+_"Insufficient available budget"_ past the amount budgeted.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8je-purchase-fulfilment`). The
+plan had **Mark as Received** as optional; it is not on the screen. The
+buttons read **Mark Ordered**, **Mark Received** and **Mark Paid**, none asks
+for confirmation, and `PurchaseRequestDetailPage` offers **Mark Paid** only
+while the request is **Received** (`canMarkPaid`), although `mark_pr_paid`
+accepts Approved and Ordered as well. So the short takes every step, and the
+amount paid is asked every time rather than optionally. The handbook section
+said otherwise on all three counts and was corrected, with its edge-case row
+and the worked example's labels; `wiki/Module-Finance.md` matches the code.
+The invoice was uploaded before the short opens, so **Mark Paid** is enabled;
+the disabled state is not shown. Asserted: exactly three writes, in order —
+`mark-ordered` and `mark-received` with no body and no query, and `mark-paid`
+with the query `{"actual_amount": "470.00"}` and no body — all by the
+Treasurer; the three toasts, the badges, the dialog's text and starting
+amount, **Amount Paid** and **Difference from Approved**, the line's figures
+before and after and its top transaction row; no GET is left unmocked. The
+stand-in server applies the three service methods, the query rule and the
+schema's `paid_difference`. Names, the vendor and amounts are invented.
+Narration scored 1.00 on all seven lines; the short runs 52 seconds with the
+end card.]**
+
+---
+
+## SHORT 8JF: Paying an Expense Report by Check
+
+**Length:** 44 seconds
+**Extracted From:** Standalone (the handbook's "Paying a Report by Check",
+Finance guide)
+**Audience:** Finance managers, Treasurers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as a finance manager who is not the member. An
+approved expense report, "Pump operator course", ER-2026-0027, badged
+**Approved**, with **Pay by Check**, **Mark Paid** and **Cancel Report**.]**
+
+> "To pay a member back by check, open their approved expense report. You
+> need to be a finance manager."
+
+**[0:06 — SCREEN: **Total Amount** $840.00; under **Accounts for cash
+advance**: "$300.00 of this report is covered by the advance; the rest is
+reimbursed"; then the **Line Items**.]**
+
+> "Here, a cash advance already covered part of the report. The rest is still
+> owed to the member."
+
+**[0:12 — SCREEN: Tap **Pay by Check**. The **Pay by check** dialog: "This
+raises a check request for $540.00, payable to the member who filed
+ER-2026-0027, and sends it through the check approval chain. Once it is
+approved, issuing the check marks this report paid."]**
+
+> "Tap Pay by Check. The check is for what the report still owes: the total,
+> less the advance."
+
+**[0:18 — SCREEN: **Mailing address** (optional) typed on two lines; **Memo**
+(optional), whose placeholder reads "Reimbursement ER-2026-0027", typed. Tap
+**Request check**; the toast "Check request CK-2026-0052 sent for
+approval".]**
+
+> "Add a mailing address and a memo if you want them, then tap Request check."
+
+**[0:23 — SCREEN: The new check request: **Alexandra Lindqvist**, **Pending
+Approval**, CK-2026-0052; **Amount** $540.00, **Payee** Alexandra Lindqvist,
+**Reimburses** ER-2026-0027; **Payee Address** on its two lines, **Purpose** "Reimbursement
+for expense report ER-2026-0027: Pump operator course", **Memo**; the
+**Approval Timeline** "Waiting on Fire Chief position."]**
+
+> "The new check request is made out to the member, by their legal name. It
+> goes through your check approval chain."
+
+**[0:33 — SCREEN: Tap **Reimburses** ER-2026-0027. The report, still
+**Approved**, now shows **Reimbursement check** CK-2026-0052 (awaiting
+approval), and no **Pay by Check**, **Mark Paid** or **Cancel Report**.]**
+
+> "Back on the report, Pay by Check and Mark Paid are gone while the check is
+> open. Issuing it marks the report paid."
+
+**Production:** new footage, on a phone, as a finance manager
+(**finance.manage**; the member is someone else). The pages are
+`ExpenseReportDetailPage.tsx` with `PayByCheckDialog.tsx`, and
+`CheckRequestDetailPage.tsx`. `POST
+/finance/expense-reports/{id}/reimbursement-check` takes
+`ReimbursementCheckCreate` (`payeeAddress` up to 1,000 characters, `memo` up
+to 500, both optional) and runs `request_reimbursement_check`: only an
+approved report; no second live check (`live_check_for_report`, else _"Check
+request … is already paying this report."_); something owed (`amount_owed`:
+the total less `advance_applied`, else _"The cash advance covers this whole
+report, so there is nothing to pay by check. Mark it paid instead."_); the
+payee the member's first and last name (`format_legal_name`); the memo
+defaulting to "Reimbursement {report number}"; then `_route_check_request`
+into the check-request chain. Issuing the check settles the report
+(`issue_check` → `_settle_report`, paid by "check" on the check's date).
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jf-pay-report-by-check`). The
+member is the invented Alexandra Lindqvist; her report has three lines
+(tuition $450.00, lodging $327.00, meals $63.00, all on the Training line,
+each with its receipt) and accounts for a cash advance that covered $300.00,
+so the check is for $540.00. The address is 100 Example Street, Oakville, IL
+60000, and the memo "Pump operator course, tuition and lodging". The button
+is **Mark Paid**, not the handbook's "Mark as Paid", and **Cancel Report**
+disappears with it while the check is open; the handbook section was
+corrected to say both, and that issuing the check marks the report paid by
+check on the check's date (it had said "with the check's number", which the
+report does not carry). The check-request page printed a two-line address
+on one line when this was first filmed; that was fixed (c8af87b82f,
+`whitespace-pre-line`) and the short re-rendered, so the address now shows
+on its two lines. The check approval chain here is one **Chief Approval**
+step, waiting on the Fire Chief position. Asserted: exactly one write,
+`POST .../reimbursement-check` with exactly `{payeeAddress: "100 Example
+Street\nOakville, IL 60000", memo: "Pump operator course, tuition and
+lodging"}`; the three header buttons before and none after; the dialog's
+text and the memo's placeholder; the toast; the check request's badge,
+number, amount, payee, link, address (its rendered text keeping the line
+break, under `white-space: pre-line`), purpose and memo, no receipt warning,
+and the waiting step; the report's **Reimbursement check** line after; no
+GET is left unmocked. The stand-in server applies
+`ReimbursementCheckCreate`'s limits, the endpoint's **finance.manage** and
+`request_reimbursement_check`'s refusals and defaults. Names, the address and
+amounts are invented. Narration scored 1.00 on all six lines; the short runs
+44 seconds with the end card.]**

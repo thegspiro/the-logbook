@@ -1278,15 +1278,24 @@ Open a purchase request to see its detail page. It shows:
 
 ### Progressing a Purchase Request After Approval
 
-**Required Permission:** finance manager
+**Required Permission:** finance manager. The member who raised the request
+cannot mark it paid, even with that permission; someone else must.
 
-Once approved, officers can progress the request through the fulfillment stages:
+Once approved, the finance office progresses the request from its detail page,
+one step at a time. Each button appears only at its step, and none asks for
+confirmation:
 
-1. Select **Mark as Ordered** when the item has been ordered from the vendor. The date and time are recorded.
-2. Select **Mark as Received** when the item arrives at the department. The date and time are recorded.
-3. Select **Mark as Paid** when payment has been made. At this point, you can optionally enter the **actual amount** paid (if it differs from the estimate). The actual amount is what gets recorded as spent against the budget.
+1. Select **Mark Ordered** when the item has been ordered from the vendor. The request reads **Ordered**, and the date and time are recorded.
+2. Select **Mark Received** when the item arrives at the department. The request reads **Received**, and the date and time are recorded.
+3. Select **Mark Paid** when payment has been made. It stays disabled, with
+   _"Attach the receipt or invoice below before marking this request paid"_
+   beside it, until a receipt is uploaded to the request. The **Mark paid**
+   dialog asks for the **Amount paid**, starting at the estimate: enter what
+   the invoice or receipt actually came to, and select **Mark paid**. The
+   request reads **Paid**, with **Amount Paid** and **Difference from
+   Approved** (such as _"$30.00 under"_).
 
-> **Hint:** If the actual amount differs from the estimated amount, the budget adjusts automatically. For example, if $500 was encumbered but the actual payment was $475, only $475 moves to "spent" and the full $500 encumbrance is released (the $25 difference returns to the available balance). Payment can also be recorded directly from the Approved or Ordered status -- the Received step is optional.
+> **Hint:** The amount paid is what the budget line spends. The whole estimate the approval committed is released, so a difference either way lands on the line. For example, if $500 was encumbered but the actual payment was $470, only $470 moves to **Spent**, **Committed** drops by the full $500, and the $30 difference returns to **Remaining**. On the request's page **Mark Paid** is offered only once the request is **Received** _(as of 2026-12-22)_; the API also accepts a payment from Approved or Ordered.
 
 ### Paying Yourself Back for a Purchase
 
@@ -1315,7 +1324,7 @@ The request now links to the report, and the report links back. Once the report 
 | Submitting without a budget selected                                 | The request enters the approval workflow but no encumbrance is tracked. Approvers should verify the funding source manually                                        |
 | Actual amount exceeds estimated amount                               | Permitted up to what the budget has left once the estimate's encumbrance is released; beyond that, marking it paid is refused with _Insufficient available budget_ |
 | Cancelling an approved request                                       | The committed amount is released back to the budget's available balance                                                                                            |
-| Marking as paid from Approved status (skipping Ordered and Received) | Permitted -- the system allows direct transition from Approved to Paid                                                                                             |
+| Marking as paid from Approved status (skipping Ordered and Received) | Not offered on the request's page, where **Mark Paid** appears only once it is Received. The API accepts it from Approved or Ordered                               |
 | Request with no matching approval chain                              | The request moves to Pending Approval with no approval steps. An approver decides it from its detail page                                                          |
 | Editing a submitted request                                          | Permitted while in Submitted status (before approval flow begins). Not permitted once in Pending Approval or later                                                 |
 | Purchase request linked to an apparatus or facility                  | The linkage is informational -- it helps officers categorize spending by asset but does not affect the approval or budget logic                                    |
@@ -1472,9 +1481,10 @@ The report — receipts included — can be read by the member who submitted it,
 Once an expense report is approved:
 
 1. Open the report detail page.
-2. Select **Mark as Paid**.
-3. Optionally enter the **payment method** (e.g., "check #1234", "direct deposit", "petty cash").
-4. Confirm the payment.
+2. Select **Mark Paid**.
+3. Confirm with **Mark as paid**. The screen asks for nothing else: no payment
+   method is recorded this way. To pay by check, use **Pay by Check** instead
+   (below), which records the check.
 
 Each line's amount is recorded as spent against the budget that line names.
 
@@ -1490,9 +1500,9 @@ To send the member a check rather than recording a payment made some other way:
 2. Select **Pay by Check**.
 3. Optionally enter a mailing address and a memo, then select **Request check**.
 
-This creates a check request made out to the member's legal name, for what the report still owes them (the total, less anything a cash advance already covered). It goes through the department's check-request approval chain like any other check. Once it is approved, [issue it](#issuing-a-check) as usual; issuing it marks the report **Paid** with the check's number and date, and closes the purchase request the report claims back, if any.
+This creates a check request made out to the member's legal name, for what the report still owes them (the total, less anything a cash advance already covered). It goes through the department's check-request approval chain like any other check. Once it is approved, [issue it](#issuing-a-check) as usual; issuing it marks the report **Paid**, dated by the check and paid by check, and closes the purchase request the report claims back, if any.
 
-While a check is paying a report, neither **Pay by Check** nor **Mark as Paid** is offered. If the check is denied, the report waits for payment again.
+While a check is paying a report, neither **Pay by Check**, **Mark Paid** nor **Cancel Report** is offered; the report names the check under **Reimbursement check**, with where it stands. If the check is denied or cancelled, the report waits for payment again.
 
 > **Hint:** A reimbursement check is not charged to a budget line itself; the report's lines are. In the payments register and the QuickBooks export, the report appears once, dated by the check and showing its number.
 
@@ -2955,9 +2965,9 @@ At the June board meeting the board adopts FY 2027, and the Treasurer clicks **R
 4. The $350 request matches the "Small Purchases" chain (up to $499.99) -- only Captain approval is needed.
 5. The captain cannot approve their own request. A Position step sends no email, so the other captain sees it on **Finance > Approvals**.
 6. The other captain approves it there. The request moves to **Approved** and $350 is **encumbered** against the Tools budget.
-7. The captain orders the couplings, and the Treasurer selects **Mark as Ordered**.
-8. When the couplings arrive, the Treasurer selects **Mark as Received**.
-9. The Treasurer pays the invoice and selects **Mark as Paid** with actual amount $342.50.
+7. The captain orders the couplings, and the Treasurer selects **Mark Ordered**.
+8. When the couplings arrive, the Treasurer selects **Mark Received**.
+9. With the invoice uploaded to the request, the Treasurer pays it, selects **Mark Paid** and enters **Amount paid** $342.50.
 10. The $350 encumbrance is released. $342.50 moves to **spent** in the Tools budget. The $7.50 difference returns to the available balance.
 
 **A firefighter attended a conference and needs reimbursement ($979):**
@@ -2970,7 +2980,7 @@ At the June board meeting the board adopts FY 2027, and the Treasurer clicks **R
    - Mileage 200 miles at $0.67: $134 (type: Mileage, budget: Training > Travel)
 3. Attaches a receipt to each line (the trip log for the mileage) and selects **Submit for Approval** (total: $979).
 4. The report matches the "Training Expenses" chain -- Training Officer approves, then Chief approves.
-5. The Treasurer selects **Mark as Paid** with payment method "Check #4521". Each line item's amount is added to its linked budget's spent total.
+5. The Treasurer selects **Mark Paid** and confirms. Each line item's amount is added to its linked budget's spent total.
 
 **The department needs to pay a vendor invoice ($2,340):**
 

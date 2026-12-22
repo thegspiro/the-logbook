@@ -4246,6 +4246,26 @@
       "heading": "## Reimbursement requests"
     }
   ],
+  "8je-purchase-fulfilment": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Progressing a Purchase Request After Approval"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "8jf-pay-report-by-check": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Paying a Report by Check"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

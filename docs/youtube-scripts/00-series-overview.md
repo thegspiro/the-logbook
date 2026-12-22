@@ -402,6 +402,8 @@ services.
 | 8jb | Adopting and Starting a Fiscal Year                                                    | Standalone    |
 | 8jc | Confirming a Budget Amendment                                                          | Standalone    |
 | 8jd | Verifying a Completion Claim                                                           | Standalone    |
+| 8je | After a Purchase Request Is Approved                                                   | Standalone    |
+| 8jf | Paying an Expense Report by Check                                                      | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |
