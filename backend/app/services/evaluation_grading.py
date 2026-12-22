@@ -34,6 +34,7 @@ from app.schemas.evaluation import (
     TemplateDefinition,
     TemplateItem,
 )
+from app.utils.rounding import round_half_up
 
 _LABELS = {level.value: level.label for level in OVERALL_LEVELS}
 _LOW, _HIGH = 1.0, 5.0
@@ -68,7 +69,7 @@ def _weighted(pairs: Weighted) -> Optional[float]:
     total = sum(weight for weight, _ in pairs)
     if not total:
         return None
-    return round(sum(weight * value for weight, value in pairs) / total, 1)
+    return round_half_up(sum(weight * value for weight, value in pairs) / total, 1)
 
 
 def _result(

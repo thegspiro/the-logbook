@@ -25,7 +25,7 @@ and ``duration_minutes`` on an attendance row keep what actually happened.
 """
 
 import math
-from typing import Iterable, Optional
+from typing import Iterable, List, Optional, Sequence
 
 #: The reporting increment for logged time.
 QUARTER_HOUR = 0.25
@@ -127,3 +127,26 @@ def round_hours_exact(hours: Optional[float]) -> float:
     if not math.isfinite(value):
         return 0.0
     return round(value, 2)
+
+
+def split_minutes_by_percentage(
+    minutes: int, percentages: Sequence[float]
+) -> List[int]:
+    """Whole-minute shares of a session split between categories.
+
+    Cutting each share down to a whole minute on its own loses the odd
+    minute: 45 minutes split 50/50 credited 22 and 22. The shares are cut
+    down together instead and the minutes left over go to the shares that
+    lost the largest fraction, earliest first on a tie, so they add up to the
+    session (45 gives 23 and 22). The percentages need not total 100; the
+    shares then add up to that percentage of the session, cut to a whole
+    minute. A share is never less than one minute, as before: a category the
+    department mapped is credited something for any attendance.
+    """
+    exact = [minutes * float(pct) / 100.0 for pct in percentages]
+    shares = [int(math.floor(value + 1e-9)) for value in exact]
+    left = int(math.floor(sum(exact) + 1e-9)) - sum(shares)
+    by_loss = sorted(range(len(exact)), key=lambda i: (shares[i] - exact[i], i))
+    for index in by_loss[: max(left, 0)]:
+        shares[index] += 1
+    return [max(1, share) for share in shares]

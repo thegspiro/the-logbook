@@ -36,7 +36,12 @@ from app.utils.admin_hours_settings import (
     resync_growth_needs_review,
 )
 from app.utils.csv_export import SafeCsvChunks, collect_csv
-from app.utils.hours import hours_from_minutes, meets_required_hours
+from app.utils.hours import (
+    hours_from_minutes,
+    meets_required_hours,
+    split_minutes_by_percentage,
+    sum_minutes_to_quarter,
+)
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import (
@@ -1381,6 +1386,7 @@ class AdminHoursService:
                 AdminHoursCategory.color,
             )
         )
+        category_rows = category_result.all()
         by_category = [
             {
                 "category_id": cat_id,
@@ -1390,11 +1396,16 @@ class AdminHoursService:
                 "total_hours": hours_from_minutes(cat_minutes),
                 "entry_count": cat_count,
             }
-            for cat_id, cat_name, cat_color, cat_minutes, cat_count in category_result.all()
+            for cat_id, cat_name, cat_color, cat_minutes, cat_count in category_rows
         ]
 
         return {
-            "total_hours": hours_from_minutes(total_minutes),
+            # The category rows are printed beside this total, so it is the
+            # sum of them as shown, not the raw minutes rounded once: 8, 8
+            # and 8 minutes read 0.25 each and must not total 0.5.
+            "total_hours": sum_minutes_to_quarter(
+                int(row[3] or 0) for row in category_rows
+            ),
             "total_entries": total_entries,
             "approved_hours": hours_from_minutes(approved_minutes),
             "approved_entries": approved_entries,
@@ -2427,8 +2438,12 @@ class AdminHoursService:
         # Read only when an approved entry actually grows, for the same reason.
         growth_percent: Optional[int] = None
 
+        shares = split_minutes_by_percentage(
+            duration_minutes, [percentage for _cid, percentage, _cat in mappings]
+        )
+
         created_count = 0
-        for category_id, percentage, category in mappings:
+        for (category_id, _percentage, category), share in zip(mappings, shares):
             # Skip if entry already exists for this RSVP + category (idempotent)
             existing = await self.db.execute(
                 select(AdminHoursEntry).where(
@@ -2446,7 +2461,7 @@ class AdminHoursService:
                     != AdminHoursEntryMethod.EVENT_ATTENDANCE
                 ):
                     continue
-                new_minutes = max(1, int(duration_minutes * percentage / 100))
+                new_minutes = share
                 # A correction keeps the officer's decision (that is why the
                 # entry is updated in place), unless it grew the session past
                 # the department's threshold into a length the category would
@@ -2487,7 +2502,7 @@ class AdminHoursService:
                 created_count += 1
                 continue
 
-            proportional_minutes = max(1, int(duration_minutes * percentage / 100))
+            proportional_minutes = share
 
             status = self._determine_post_clockout_status(
                 category, proportional_minutes
@@ -2739,7 +2754,9 @@ class AdminHoursService:
 
             status = "compliant"
             if not meets_required_hours(raw_hours, required_hours):
-                pct = (raw_hours / required_hours * 100) if required_hours else 0
+                # Of the figure shown, like the bar itself: 7 h 22 m against
+                # 10 reads 7.25 on the card and is graded as 72.5%, not 73.7%.
+                pct = (logged_hours / required_hours * 100) if required_hours else 0
                 # `or` treats a deliberate override of 0 the same as "no
                 # override" and silently falls through to the org default —
                 # the schema explicitly allows 0 (see

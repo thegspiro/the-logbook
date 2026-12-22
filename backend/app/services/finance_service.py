@@ -13,7 +13,7 @@ import secrets
 from collections.abc import AsyncIterator, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, NoReturn, Optional, Union
 
 from loguru import logger
@@ -248,6 +248,18 @@ _GRANT_PAYABLE_STATUSES: dict[str, frozenset[str]] = {
     KIND_CHECK: frozenset({"approved"}),
     KIND_EXPENSE: frozenset({"approved"}),
 }
+
+
+def budget_percent_used(used: Decimal, budget: Decimal) -> float:
+    """Share of a budget spent or committed, to one decimal, halves up.
+
+    One definition for the line list, the fiscal-year summary and the
+    budget-vs-actual report, which printed the same budget as 62.5, 62.45 and
+    62.449999 between them. Rounded as a ``Decimal`` because ``round()`` on
+    the float sends an exact half either way (0.25 gives 0.2).
+    """
+    share = (used / budget * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return float(share)
 
 
 def _status_value(status: Any) -> str:
@@ -2263,7 +2275,7 @@ class FinanceService:
             )
             data["amount_remaining"] = budgeted - used
             data["percent_used"] = (
-                round(float(used / budgeted * 100), 1) if budgeted > 0 else 0.0
+                budget_percent_used(used, budgeted) if budgeted > 0 else 0.0
             )
             rows.append(data)
         return rows
@@ -3372,7 +3384,10 @@ class FinanceService:
         # beside it count it: spending alone read 20% used beside a budget
         # only half left.
         percent_used = (
-            ((total_spent + total_encumbered) / total_budgeted * 100)
+            budget_percent_used(
+                Decimal(total_spent or 0) + Decimal(total_encumbered or 0),
+                Decimal(total_budgeted),
+            )
             if total_budgeted > 0
             else 0
         )
@@ -3381,7 +3396,7 @@ class FinanceService:
             "total_spent": total_spent,
             "total_encumbered": total_encumbered,
             "total_remaining": total_remaining,
-            "percent_used": round(float(percent_used), 2),
+            "percent_used": percent_used,
             "category_breakdown": [],
         }
 

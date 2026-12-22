@@ -127,7 +127,7 @@ from app.services.suspension_policy import (
 )
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.event_queries import published_event_clause
-from app.utils.hours import sum_minutes_to_quarter
+from app.utils.hours import split_minutes_by_percentage, sum_minutes_to_quarter
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
 from app.utils.org_scoping import is_in_org
@@ -1456,8 +1456,9 @@ class EventService:
         # event promised 0.9 (printed as 1 hour) and credited 0.75.
         duration_minutes = int(duration_hours * 60)
         credited = sum_minutes_to_quarter(
-            max(1, int(duration_minutes * percentage / 100))
-            for percentage, _ in matched
+            split_minutes_by_percentage(
+                duration_minutes, [percentage for percentage, _ in matched]
+            )
         )
         if credited <= 0:
             return None, None

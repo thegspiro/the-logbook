@@ -1962,7 +1962,7 @@ async def member_check_out(
             detail=error or "Unable to check out",
         )
     enriched = await service.enrich_attendance_records([result])
-    enriched[0]["check_out_capped"] = bool(getattr(result, "check_out_capped", False))
+    enriched[0]["check_out_capped"] = result.check_out_capped
     return enriched[0]
 
 

@@ -23,6 +23,7 @@ import math
 from typing import Any, Optional
 
 from app.services.knowledge_test_questions import MANUAL_TYPES, is_single_choice
+from app.utils.rounding import round_half_up
 
 AUTO = "auto"
 PENDING = "pending"
@@ -257,7 +258,7 @@ def totals(results: dict[str, dict]) -> tuple[float, float]:
 
 
 def score_percent(earned: float, possible: float) -> float:
-    return round(earned / possible * 100, 2) if possible else 0.0
+    return round_half_up(earned / possible * 100, 2) if possible else 0.0
 
 
 def apply_officer_grade(

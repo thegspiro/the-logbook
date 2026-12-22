@@ -1627,6 +1627,42 @@ class TestAtRiskThresholdOverrideZero:
         assert results[0]["status"] == "non_compliant"
 
 
+class TestAtRiskShareIsOfTheHoursShown:
+    """The at-risk share is of the quarter-hour figure the card prints, like
+    the bar beside it: 7 h 24 m against 10 shows 7.5, which is 75%."""
+
+    async def test_hours_shown_at_the_threshold_read_at_risk(self):
+        results = await _run_compliance(year=2026, logged_minutes=7 * 60 + 24)
+        assert results[0]["logged_hours"] == 7.5
+        assert results[0]["status"] == "at_risk"
+
+
+class TestSummaryTotalMatchesItsRows:
+    async def test_total_is_the_sum_of_the_category_rows_as_shown(self):
+        calls = []
+
+        async def execute(stmt, *_a, **_kw):
+            calls.append(stmt)
+            result = MagicMock()
+            result.one.return_value = (24, 3)
+            result.all.return_value = [
+                ("cat-1", "Meetings", None, 8, 1),
+                ("cat-2", "Fundraising", None, 8, 1),
+                ("cat-3", "Station duty", None, 8, 1),
+            ]
+            return result
+
+        db = MagicMock()
+        db.execute = execute
+        summary = await AdminHoursService(db).get_summary("org-1")
+        assert [row["total_hours"] for row in summary["by_category"]] == [
+            0.25,
+            0.25,
+            0.25,
+        ]
+        assert summary["total_hours"] == 0.75
+
+
 class TestQuarterlyComplianceRequestedYear:
     """Codex finding (pass-3 review): a quarterly requirement discarded the
     endpoint's `year` argument and built its bounds from

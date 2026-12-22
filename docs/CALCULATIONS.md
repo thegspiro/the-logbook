@@ -589,6 +589,14 @@ by `frontend/src/utils/hoursFormatting.ts`.
   two decimals so that it rounds to the same quarter as the attendance
   minutes it summarizes; one decimal turned 8 minutes into 0.1 hours, which
   shows as 0 where the minutes show 0.25.
+- **A session split between categories keeps every minute.** An event or
+  activity mapped to more than one hours category is divided in whole
+  minutes, and the minutes left over go to the shares cut hardest, so the
+  shares add up to the session: 45 minutes at 50/50 is 23 and 22, not 22 and 22. Code: `split_minutes_by_percentage` in
+  [`hours.py`](../backend/app/utils/hours.py).
+- **The admin hours summary total is the sum of its category rows as
+  shown**, and a member's at-risk share of an admin hours requirement is of
+  the quarter-hour figure on the card, like the bar beside it.
 
 ---
 
@@ -628,6 +636,11 @@ scores. When the template sets `require_all_critical`, a failed critical
 step fails the evaluation whatever the score; without it, the score alone
 decides. Code:
 [`skills_testing_service.py`](../backend/app/services/skills_testing_service.py).
+
+**Rounding.** Evaluation grades, knowledge test scores and skills test scores
+round a half up (`round_half_up` in
+[`rounding.py`](../backend/app/utils/rounding.py)): a mean of 4.35 reads 4.4,
+as it does worked by hand. Python's own `round()` sends 4.35 to 4.3.
 
 **Exceptions.** Both compare the **rounded** score to the passing mark, by
 the owner's rule that bars compare the figure shown. Deductions cannot push a score below zero; they
@@ -684,6 +697,10 @@ collect the rate reads 0. A record paid in full cannot be waived. Code:
 remaining = budget − spent − committed (encumbered)
 % used    = (spent + committed) / budget × 100, 1 decimal
 ```
+
+One definition, `budget_percent_used`, serves the line list, the fiscal-year
+summary and the budget-vs-actual report, so one budget reads the same on all
+three. A half rounds up.
 
 Code: `list_my_budgets` in
 [`finance_service.py`](../backend/app/services/finance_service.py) (My
@@ -850,3 +867,17 @@ awaiting the owner:
    (see Elections above).
 2. **Empty sets** return different values in different modules (table
    above).
+3. **Ranked choice, exhausted ballots and the `runoff` last-place rule**
+   _(found 2026-12-22)_. The majority bar is half of all ballots, so a
+   candidate with more than half of the ballots still counting, but not of
+   all ballots, has not won yet. Under `earlier_rounds` and `eliminate_all`
+   the count goes on and elects that candidate. Under `runoff`, a tie for
+   last place among the others stops the count first and sends the field to
+   a runoff. 12 ballots, A 5, B 2, C 2, 3 exhausted: A is elected under the
+   first two rules and faces a runoff under the third. This follows the
+   rules as written; whether it is what a department expects is the owner's
+   call.
+
+The election count is checked against a second count written separately, on
+thousands of random races, by
+[`test_election_count_cross_check.py`](../backend/tests/test_election_count_cross_check.py).
