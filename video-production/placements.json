@@ -3822,6 +3822,16 @@
       "heading": "### Auto-generated compliance tasks"
     }
   ],
+  "8ho-retire-a-category": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Retiring a Category"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Setting up the year"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

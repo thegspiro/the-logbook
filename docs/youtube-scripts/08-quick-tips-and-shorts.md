@@ -15021,3 +15021,85 @@ date; no GET is left unmocked. The real list is not sorted (the
 order the tasks are created. The grant, funder and opportunity are invented.
 Every narration line scored 1.00; the short runs 49 seconds with the end
 card.]**
+
+---
+
+## SHORT 8HO: Deleting a Budget Category That's in Use Retires It
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "Retiring a Category", Finance
+guide)
+**Audience:** Treasurers, finance officers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, the **Budget Categories**
+card: **Fuel**, **Pancake Breakfast**, **Station Supplies**, **Turnout
+Gear**. Tap the delete button beside **Fuel**.]**
+
+> "Fuel has budget lines this year. In Finance Settings, under Budget
+> Categories, tap the delete button beside Fuel."
+
+**[0:08 — SCREEN: **Delete Category**: "Delete "Fuel"? If budget lines in any
+fiscal year, budget requests or approval chains use it, it is deactivated
+instead of deleted: they keep it, and new budget lines can't choose it.
+Otherwise it is deleted, which can't be undone." Tap **Delete**.]**
+
+> "The confirmation says a category that budget lines use is deactivated
+> instead of deleted. Tap Delete."
+
+**[0:15 — SCREEN: The toast: "Fuel is still used by budget lines, budget
+requests or approval chains, so it was deactivated instead of deleted. Those
+keep it; new budget lines can't use it." **Fuel** now carries an
+**Inactive** badge.]**
+
+> "The message says Fuel was deactivated instead of deleted, and the list now
+> marks it Inactive."
+
+**[0:21 — SCREEN: Delete **Pancake Breakfast**, confirm; "Category deleted",
+and it leaves the list.]**
+
+> "A category nothing uses, like Pancake Breakfast, is deleted outright."
+
+**[0:28 — SCREEN: **New Purchase Request**; the **Budget** picker, opened:
+"No budget linked", **Station Supplies**, **Turnout Gear** — no Fuel.]**
+
+> "On a new purchase request, the Budget list no longer offers the Fuel line."
+
+**[0:36 — SCREEN: **Edit Purchase Request** for the draft "Diesel for the
+spring pump drills"; its **Budget** picker lists "Fuel — $8,579.50 remaining
+(inactive category)", selected.]**
+
+> "A draft already on Fuel still shows its line, marked inactive category, but
+> it can't be submitted on it."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`, `finance.request`). The page is `FiscalYearSettingsPage`
+(`/finance/settings`); its delete is `DELETE /finance/budget-categories/{id}`,
+which answers 204 either way and says `X-Delete-Outcome: deleted` or
+`deactivated` (`app/utils/delete_outcome.py`).
+`FinanceService.delete_budget_category` deactivates when
+`budget_category_in_use` finds a budget line in any fiscal year, an approval
+chain or a budget request naming the category. The request forms' picker is
+`selectableBudgetOptions` / `budgetOptionLabel` (`useRequestFormOptions.ts`),
+fed by `list_budget_options`' `category_active`; the server refuses a new
+charge, a move onto the line, or a submit on it
+(`_assert_budget_open_for_new_charges`).
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ho-retire-a-category`). The
+contrast with an unused category fitted and is kept. The pickers are shown
+as an opened list, with the type stepped down so the longest label fits the
+phone's width (a listbox row does not wrap). The draft is opened with a fresh
+load between the two forms, off camera. Asserted: the confirmation and both
+toasts word for word; exactly two writes, `DELETE
+/finance/budget-categories/cat-fuel` and `.../cat-pancake-breakfast`, with no
+body, and no draft saved by either form; the stand-in server applies
+`budget_category_in_use` (Fuel has a line, Pancake Breakfast nothing) and its
+budget options carry `categoryActive` from the category; the new form offers
+exactly No budget linked, Station Supplies and Turnout Gear, the draft's form
+those plus "Fuel — $8,579.50 remaining (inactive category)"; no GET is left
+unmocked. The handbook's "Retiring a Category" said "requests" for budget
+requests and that the confirmation says which outcome happened (it explains
+both; the toast says which); both corrected, with the Inactive badge and the
+draft's picker added. The categories, lines and draft are invented.
+Narration scored 1.00 on five lines and 0.92 on the draft line ("in active
+category"); the short runs 47 seconds with the end card.]**

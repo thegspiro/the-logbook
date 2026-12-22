@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HO",
+  "title": "Deleting a Budget Category That's in Use Retires It",
+  "callout": "Finance Settings → Budget Categories",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Fuel has budget lines this year. In Finance Settings, under Budget Categories, tap the delete button beside Fuel.",
+      "caption": "Budget Categories → Delete Fuel"
+    },
+    {
+      "id": "confirm",
+      "say": "The confirmation says a category that budget lines use is deactivated instead of deleted. Tap Delete.",
+      "caption": "In use: deactivated, not deleted"
+    },
+    {
+      "id": "inactive",
+      "say": "The message says Fuel was deactivated instead of deleted, and the list now marks it Inactive.",
+      "caption": "Fuel: Inactive"
+    },
+    {
+      "id": "unused",
+      "say": "A category nothing uses, like Pancake Breakfast, is deleted outright.",
+      "caption": "Unused: deleted"
+    },
+    {
+      "id": "new",
+      "say": "On a new purchase request, the Budget list no longer offers the Fuel line.",
+      "caption": "New requests can't choose Fuel"
+    },
+    {
+      "id": "draft",
+      "say": "A draft already on Fuel still shows its line, marked inactive category, but it can't be submitted on it.",
+      "caption": "Fuel (inactive category)"
+    }
+  ]
+}
