@@ -2685,6 +2685,11 @@ notifications sent to you. Its **channel filter** narrows the list:
 | Email  | Only emails                          |
 | In-App | Only in-app notifications (the bell) |
 
+An email is listed for every member it was sent or copied to. If your email
+address changes later, the emails you were already sent stay in your log.
+Medical screening notices are left out on purpose, as they are from the
+department's email history.
+
 Text messages are not recorded in the Send Log, so there is no text-message
 filter.
 

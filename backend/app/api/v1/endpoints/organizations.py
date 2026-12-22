@@ -1286,6 +1286,7 @@ async def get_setup_checklist(
     """
     from app.models.apparatus import Apparatus
     from app.models.document import Document, DocumentStatus
+    from app.models.email_template import MessageHistory, MessageHistoryStatus
     from app.models.event import Event
     from app.models.forms import Form
     from app.models.inventory import MEDICAL_ITEM_TYPES, InventoryCategory
@@ -1525,15 +1526,27 @@ async def get_setup_checklist(
     # never arrives. Count messages the mailer confirmed it delivered.
     delivered_email_count = (
         await db.execute(
-            select(func.count())
-            .select_from(NotificationLog)
-            .where(
-                NotificationLog.organization_id == org_id,
-                NotificationLog.channel == NotificationChannel.EMAIL,
-                NotificationLog.delivered == True,  # noqa: E712
+            select(func.sum(MessageHistory.recipient_count)).where(
+                MessageHistory.organization_id == org_id,
+                MessageHistory.status == MessageHistoryStatus.SENT,
             )
         )
     ).scalar() or 0
+    if not delivered_email_count:
+        # The email history is cleared after 90 days by default, and reminder
+        # rows in the notification log are kept. A quiet quarter must not
+        # reopen a step the department has finished.
+        delivered_email_count = (
+            await db.execute(
+                select(func.count())
+                .select_from(NotificationLog)
+                .where(
+                    NotificationLog.organization_id == org_id,
+                    NotificationLog.channel == NotificationChannel.EMAIL,
+                    NotificationLog.delivered.is_(True),
+                )
+            )
+        ).scalar() or 0
 
     # Get organization settings for email/module info
     org_service = OrganizationService(db)
