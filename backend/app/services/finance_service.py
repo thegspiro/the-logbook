@@ -4498,16 +4498,8 @@ class FinanceService:
         # unguarded: withdrawing your own request is not a conflict. An
         # approvals-admin override does not lift this: the override answers
         # "who is named on the step", never "may you sign your own request".
-        assert_different_person(
-            approver_id,
-            await self._entity_creator_id(record.entity_type, record.entity_id, org_id),
-            action="approve",
-            record=record.entity_type.value.replace("_", " "),
-        )
-        assert_not_raiser(
-            approver_id,
-            await self._entity_raiser_id(record.entity_type, record.entity_id, org_id),
-            action="approve",
+        await self._assert_may_approve(
+            approver_id, record.entity_type, record.entity_id, org_id
         )
 
         await self._take_late_acknowledgement(
@@ -5054,6 +5046,46 @@ class FinanceService:
             a["grant_warnings"] = grant_over.get(a["entity_id"], [])
         return approvals
 
+    async def _assert_may_approve(
+        self,
+        approver_id: str,
+        entity_type: ApprovalEntityType,
+        entity_id: str,
+        org_id: str,
+    ) -> None:
+        """The separation-of-duties refusals approve_step and manual_approve
+        share: nobody approves their own request, and the officer who raised
+        a cash advance for a member does not approve it either. Denial is not
+        guarded (withdrawing your own request is no conflict)."""
+        assert_different_person(
+            approver_id,
+            await self._entity_creator_id(entity_type, entity_id, org_id),
+            action="approve",
+            record=entity_type.value.replace("_", " "),
+        )
+        assert_not_raiser(
+            approver_id,
+            await self._entity_raiser_id(entity_type, entity_id, org_id),
+            action="approve",
+        )
+
+    async def approve_refusal(
+        self,
+        user: User,
+        entity_type: ApprovalEntityType,
+        entity_id: str,
+        org_id: str,
+    ) -> Optional[str]:
+        """Why approving this request would refuse ``user`` on separation of
+        duties, or None. Runs ``_assert_may_approve`` itself, so a detail page
+        that hides Approve on this answer agrees with the refusal word for
+        word (CLAUDE.md pitfall #29)."""
+        try:
+            await self._assert_may_approve(str(user.id), entity_type, entity_id, org_id)
+        except SeparationOfDutiesError as e:
+            return str(e)
+        return None
+
     async def step_actor_flags(
         self, user: User, records: list[ApprovalStepRecord], org_id: str
     ) -> dict[str, dict]:
@@ -5067,8 +5099,13 @@ class FinanceService:
         ``finance.approve`` (owner decision 2026-11-01), and an unassigned step
         matches only holders of it. ``requires_override`` needs the override
         holder, who must hold ``finance.approve`` as well (``may_override``).
-        Separation of duties is not folded in: it depends on the request, and
-        the approve endpoint still refuses the requester with its own message.
+        Separation of duties is folded in as ``approve_refusal`` on the step
+        the viewer may act on: the message approve_step would refuse them with
+        as the requester, or as the officer who raised a cash advance for the
+        member (``approve_refusal``, which runs the same check). ``can_act``
+        and ``requires_override`` stay the match, because deny is still open
+        to both -- a requester may withdraw their own request -- so a page
+        offers Deny and withholds only Approve.
         """
         directory = ApproverDirectory(self.db, org_id)
         current = next(
@@ -5084,11 +5121,16 @@ class FinanceService:
                 "assignee_label": await describe_assignee(step, directory),
                 "can_act": False,
                 "requires_override": False,
+                "approve_refusal": None,
             }
             if record is current and step.step_type == ApprovalStepType.APPROVAL:
                 matched = await user_matches_step(self.db, user, step, org_id)
                 entry["can_act"] = matched
                 entry["requires_override"] = not matched and admin
+                if matched or admin:
+                    entry["approve_refusal"] = await self.approve_refusal(
+                        user, record.entity_type, record.entity_id, org_id
+                    )
             flags[str(record.id)] = entry
         return flags
 
@@ -5318,17 +5360,7 @@ class FinanceService:
             )
         # Same separation-of-duties control as approve_step (FIN-4): holding
         # finance.approve does not let a treasurer approve their own request.
-        assert_different_person(
-            approver_id,
-            await self._entity_creator_id(entity_type, entity_id, org_id),
-            action="approve",
-            record=entity_type.value.replace("_", " "),
-        )
-        assert_not_raiser(
-            approver_id,
-            await self._entity_raiser_id(entity_type, entity_id, org_id),
-            action="approve",
-        )
+        await self._assert_may_approve(approver_id, entity_type, entity_id, org_id)
         # A request held for a second approver cannot be completed by someone
         # who has already approved it, through its chain or here.
         people = await self._approvers_so_far(entity_type, entity, org_id)
@@ -9051,6 +9083,41 @@ class FinanceService:
         await self.db.refresh(cr, ["updated_at"])
         return cr
 
+    @staticmethod
+    def assert_may_issue(
+        acted_by: Optional[str], requested_by: Optional[str], raised_by: Optional[str]
+    ) -> None:
+        """SoD (FIN-4): the person who issues a check is neither its requester
+        nor the officer who raised it for a member. Shared with the detail
+        response's ``can_issue``, so the page offers Issue Check only to
+        someone this does not refuse."""
+        assert_different_person(
+            acted_by, requested_by, action="issue", record="check request"
+        )
+        assert_not_raiser(acted_by, raised_by, action="issue")
+
+    async def member_labels(self, org_id: str, user_ids: list[str]) -> dict[str, str]:
+        """Display names for members of this department, by id; an id that
+        is not one is left out."""
+        wanted = {str(u) for u in user_ids if u}
+        if not wanted:
+            return {}
+        rows = await self.db.execute(
+            select(
+                User.id,
+                User.first_name,
+                User.last_name,
+                User.preferred_name,
+                User.username,
+            ).where(User.id.in_(wanted), User.organization_id == org_id)
+        )
+        labels: dict[str, str] = {}
+        for user_id, first, last, preferred, username in rows:
+            label = _user_label(first, last, preferred, username)
+            if label:
+                labels[str(user_id)] = label
+        return labels
+
     async def issue_check(
         self,
         cr_id: str,
@@ -9075,11 +9142,7 @@ class FinanceService:
         cr: CheckRequest | None = result.scalar_one_or_none()
         if not cr:
             raise ValueError("Check request not found")
-        # SoD (FIN-4): the person who issues the check must not be the requester.
-        assert_different_person(
-            acted_by, cr.requested_by, action="issue", record="check request"
-        )
-        assert_not_raiser(acted_by, cr.raised_by, action="issue")
+        self.assert_may_issue(acted_by, cr.requested_by, cr.raised_by)
         if cr.status != CheckRequestStatus.APPROVED:
             raise ValueError("Only approved requests can have checks issued")
         await self.require_year_accepts(cr.fiscal_year_id, org_id)
@@ -9439,16 +9502,11 @@ class FinanceService:
         if balance is None:
             raise FinanceEntityNotFoundError("Cash advance not found")
         cr, member = (await self._advance_rows(org_id, [advance_id]))[advance_id]
-        raiser_name = None
-        if cr.raised_by:
-            raiser = await self.db.execute(
-                select(
-                    User.first_name, User.last_name, User.preferred_name, User.username
-                ).where(User.id == cr.raised_by, User.organization_id == org_id)
-            )
-            row = raiser.one_or_none()
-            if row is not None:
-                raiser_name = format_display_name(row[0], row[1], row[2]) or row[3]
+        raiser_name = (
+            (await self.member_labels(org_id, [cr.raised_by])).get(str(cr.raised_by))
+            if cr.raised_by
+            else None
+        )
         reports = await self.db.execute(
             select(ExpenseReport)
             .where(

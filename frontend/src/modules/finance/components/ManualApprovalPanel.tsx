@@ -49,8 +49,12 @@ interface ManualApprovalPanelProps {
   coverPending?: boolean | undefined;
   /** The cover line's name, for saying whom the request waits on. */
   coverBudgetName?: string | null | undefined;
-  /** Who raised the request. They cannot approve it (the backend refuses too). */
-  requesterId: string;
+  /**
+   * The detail response's `approveRefusal`: why approving would refuse the
+   * viewer on separation of duties (their own request, or a cash advance they
+   * raised for a member), in the backend's words. Deny stays open to them.
+   */
+  approveRefusal?: string | null | undefined;
   /** Called after a decision is recorded, to reload the request. */
   onDecided: () => void;
 }
@@ -66,7 +70,7 @@ export const ManualApprovalPanel: React.FC<ManualApprovalPanelProps> = ({
   awaitingLateAcknowledgement = false,
   coverPending = false,
   coverBudgetName,
-  requesterId,
+  approveRefusal,
   onDecided,
 }) => {
   const checkPermission = useAuthStore((s) => s.checkPermission);
@@ -83,7 +87,7 @@ export const ManualApprovalPanel: React.FC<ManualApprovalPanelProps> = ({
     return null;
   }
 
-  const isRequester = Boolean(userId) && userId === requesterId;
+  const refused = Boolean(approveRefusal);
   // Covers a first approval given here; one given through a chain step is
   // refused by the backend in the same words.
   const approvedAlready = Boolean(userId) && userId === firstApprovedBy;
@@ -137,15 +141,13 @@ export const ManualApprovalPanel: React.FC<ManualApprovalPanelProps> = ({
                 You gave the first approval, so someone else has to give the second. You can still deny it.
               </p>
             )}
-            {isRequester && !coverPending && (
-              <p className="text-theme-text-secondary mt-1 text-sm">
-                You submitted this request, so someone else has to approve it. You can still deny it.
-              </p>
+            {refused && !approvedAlready && !coverPending && (
+              <p className="text-theme-text-secondary mt-1 text-sm">{approveRefusal} You can still deny it.</p>
             )}
           </div>
         </div>
         <div className="split-row-aside flex flex-wrap items-center gap-2">
-          {!isRequester && !approvedAlready && !coverPending && (
+          {!refused && !approvedAlready && !coverPending && (
             <button
               type="button"
               disabled={saving}

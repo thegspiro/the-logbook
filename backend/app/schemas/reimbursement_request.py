@@ -564,6 +564,9 @@ class ReimbursementRequestResponse(UTCResponseBase):
     other_requests_this_year: list[MemberYearRequestResponse] = []
     approval_steps: list[ApprovalStepRecordResponse] = []
     awaiting_second_approval: bool = False
+    # Why approving would refuse the viewer on separation of duties, or null
+    # (FinanceService.approve_refusal).
+    approve_refusal: Optional[str] = None
     # The type's questions as they stand, for the claim form.
     completion_questions: list[dict] = []
     # Questions that need proof and have no file yet.

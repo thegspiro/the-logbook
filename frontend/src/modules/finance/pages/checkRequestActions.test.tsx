@@ -79,6 +79,9 @@ const renderPage = (status: string, extra: Record<string, unknown> = {}) => {
       receiptFileUrl: '/api/v1/finance/check-requests/cr-1/receipt',
       receiptRequired: true,
       approvalSteps: [],
+      // Whether the viewer may issue it is the backend's answer (canIssue);
+      // these tests are about the dialog, so the server says yes.
+      canIssue: status === 'approved',
       createdAt: '2026-10-14T16:52:00Z',
       updatedAt: '2026-10-14T16:52:00Z',
       ...extra,
@@ -151,6 +154,37 @@ describe('Issuing and voiding a check (W65)', () => {
 
     await waitFor(() => expect(voidCheck).toHaveBeenCalledWith('cr-1'));
     await waitFor(() => expect(toastError).toHaveBeenCalledWith(expect.stringContaining('Only issued checks')));
+  });
+});
+
+describe('What the page offers is what the server decided (pitfall #29)', () => {
+  beforeEach(() => {
+    for (const mock of [issue, voidCheck, fetchCheckRequest, toastError, toastSuccess]) mock.mockReset();
+  });
+
+  it('offers no Issue Check on an approved request the server says this viewer may not issue', () => {
+    // The officer who raised this advance for a member: issue_check refuses them.
+    renderPage('approved', { isAdvance: true, requestedBy: 'u-alice', raisedBy: 'u-treasurer', canIssue: false });
+
+    expect(screen.queryByRole('button', { name: 'Issue Check' })).not.toBeInTheDocument();
+  });
+
+  it('names who raised an advance for whom while it still waits for approval', () => {
+    renderPage('pending_approval', {
+      isAdvance: true,
+      requestedBy: 'u-alice',
+      raisedBy: 'u-treasurer',
+      raisedByName: 'Tess Treasurer',
+      advanceHolderName: 'Alice Member',
+    });
+
+    expect(screen.getByText('Raised by Tess Treasurer for Alice Member, who holds the advance.')).toBeInTheDocument();
+  });
+
+  it('names no raiser on an advance the member raised themselves', () => {
+    renderPage('pending_approval', { isAdvance: true, raisedBy: null });
+
+    expect(screen.queryByText(/Raised by/)).not.toBeInTheDocument();
   });
 });
 

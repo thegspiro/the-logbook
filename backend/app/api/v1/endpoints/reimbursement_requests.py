@@ -322,6 +322,9 @@ async def _detail(
     payload.awaiting_second_approval = finance.is_awaiting_second_approval(
         ENTITY, request, records
     )
+    payload.approve_refusal = await finance.approve_refusal(
+        viewer, ENTITY, request.id, org_id
+    )
     # A suspended member reads their own requests but changes nothing:
     # get_current_user refuses every change they try (owner decision
     # 2026-12-18), so none is offered.

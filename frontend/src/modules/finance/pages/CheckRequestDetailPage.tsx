@@ -19,6 +19,7 @@ import { GrantLineItem, GrantWarningsNotice } from '../components/GrantWarningsN
 import { toastGrantWarnings } from '../utils/grantWarnings';
 import { ManualApprovalPanel } from '../components/ManualApprovalPanel';
 import { AdvancePanel } from '../components/AdvancePanel';
+import { AdvanceRaisedByNote } from '../components/AdvanceRaisedByNote';
 import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { ReceiptControl } from '../components/ReceiptControl';
 import { Skeleton } from '@/components/ux/Skeleton';
@@ -240,11 +241,12 @@ const CheckRequestDetailPage: React.FC = () => {
     );
   }
 
-  // Submitting is the requester's action (or the finance office's); issuing
-  // and voiding are finance.manage alone, and only an issued check can be
-  // voided (FinanceService.void_check).
+  // Submitting is the requester's action (or the finance office's); voiding is
+  // finance.manage alone, and only an issued check can be voided
+  // (FinanceService.void_check). Issuing is the backend's `canIssue`: it also
+  // refuses the requester and the officer who raised an advance for a member.
   const canSubmit = cr.status === CheckRequestStatus.DRAFT && access.canActAsRequester(cr.requestedBy);
-  const canIssue = access.canManage && cr.status === CheckRequestStatus.APPROVED;
+  const canIssue = cr.canIssue === true;
   // No check without the receipt or invoice on file, an advance's and a
   // reimbursement check's aside (owner decision 2026-11-01). Whether this one
   // needs one is the server's `receiptRequired`, the rule issue_check applies.
@@ -304,6 +306,12 @@ const CheckRequestDetailPage: React.FC = () => {
               )}
             </div>
             <p className="text-theme-text-secondary mt-1 text-sm">{cr.requestNumber}</p>
+            {/* Once issued, the advance's own panel below says it. */}
+            {cr.isAdvance && cr.raisedBy && cr.status !== CheckRequestStatus.ISSUED && (
+              <div className="mt-1">
+                <AdvanceRaisedByNote raisedByName={cr.raisedByName} holderName={cr.advanceHolderName} />
+              </div>
+            )}
           </div>
           <div className="page-header-actions flex flex-wrap items-center gap-2">
             {canSubmit && (
@@ -507,7 +515,7 @@ const CheckRequestDetailPage: React.FC = () => {
         firstApprovedBy={cr.firstApprovedBy}
         coverPending={cr.coverApproval?.status === 'pending'}
         coverBudgetName={cr.coverBudgetName}
-        requesterId={cr.requestedBy}
+        approveRefusal={cr.approveRefusal}
         onDecided={() => void fetchCheckRequest(cr.id)}
       />
 

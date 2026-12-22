@@ -249,6 +249,7 @@ from app.services.screening_cost_forecast import (
     screening_cost_forecast,
     set_chosen_category,
 )
+from app.services.separation_of_duties import SeparationOfDutiesError
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
 from app.utils.csv_export import SafeCsvWriter
@@ -4167,6 +4168,32 @@ def _with_payment_warnings(schema, paid, viewer: User):
     return redact_grant_figures(viewer, payload)
 
 
+async def _with_check_viewer_fields(
+    service, payload: CheckRequestResponse, org_id: str, viewer: User
+) -> None:
+    """Whether the viewer may issue the check, and who raised an advance for
+    whom. Issuing is decided by the rule issue_check enforces
+    (``assert_may_issue``), not re-derived on the page (pitfall #29)."""
+    try:
+        service.assert_may_issue(
+            str(viewer.id), payload.requested_by, payload.raised_by
+        )
+        refused = False
+    except SeparationOfDutiesError:
+        refused = True
+    payload.can_issue = (
+        user_has_permission(viewer, "finance.manage")
+        and payload.status == CheckRequestStatus.APPROVED
+        and not refused
+    )
+    if payload.raised_by:
+        names = await service.member_labels(
+            org_id, [payload.raised_by, payload.requested_by]
+        )
+        payload.raised_by_name = names.get(str(payload.raised_by))
+        payload.advance_holder_name = names.get(str(payload.requested_by))
+
+
 async def _with_approval_steps(
     service, payload, entity_type, entity_id, org_id, viewer: User
 ):
@@ -4198,6 +4225,11 @@ async def _with_approval_steps(
     payload.awaiting_second_approval = service.is_awaiting_second_approval(
         entity_type, payload, records
     )
+    payload.approve_refusal = await service.approve_refusal(
+        viewer, entity_type, entity_id, org_id
+    )
+    if entity_type == ApprovalEntityType.CHECK_REQUEST:
+        await _with_check_viewer_fields(service, payload, org_id, viewer)
     classifier = await FunctionalClassifier.load(service.db, org_id)
 
     def effective(

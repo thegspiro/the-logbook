@@ -725,7 +725,7 @@ const ExpenseReportDetailPage: React.FC = () => {
         firstApprovedBy={er.firstApprovedBy}
         lateLineCount={er.lateLineCount}
         awaitingLateAcknowledgement={er.awaitingLateAcknowledgement}
-        requesterId={er.submittedBy}
+        approveRefusal={er.approveRefusal}
         onDecided={() => void fetchExpenseReport(er.id)}
       />
 
