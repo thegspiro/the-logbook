@@ -1444,9 +1444,16 @@ const IntegrationsPage: React.FC = () => {
                 type="url"
                 value={genericWebhookUrl}
                 onChange={(e) => setGenericWebhookUrl(e.target.value)}
-                placeholder="https://example.com/webhook"
+                placeholder={editingSettings ? 'Leave blank to keep the saved address' : 'https://example.com/webhook'}
+                aria-describedby="webhook-url-hint"
                 className={inputClass}
               />
+              <p id="webhook-url-hint" className="text-theme-text-muted mt-1 text-xs">
+                Stored encrypted and never shown again.
+                {editingSettings
+                  ? ' Leave it blank to keep the saved address.'
+                  : ' When connecting again after a disconnect, leave it blank to keep the saved address.'}
+              </p>
             </div>
             <div>
               <label htmlFor="webhook-secret" className={labelClass}>
@@ -1462,6 +1469,7 @@ const IntegrationsPage: React.FC = () => {
               />
               <p className="text-theme-text-muted mt-1 text-xs">
                 If set, each request is signed with HMAC-SHA256 in the X-Webhook-Signature header.
+                {editingSettings && ' Leave it blank to keep the saved secret, if one was entered.'}
               </p>
             </div>
             <fieldset>
@@ -2757,6 +2765,7 @@ const IntegrationsPage: React.FC = () => {
                     <>
                       {(integration.integration_type === 'claude-mcp' ||
                         integration.integration_type === 'ical' ||
+                        integration.integration_type === 'generic-webhook' ||
                         integration.integration_type === 'zeffy' ||
                         integration.integration_type === 'paypal' ||
                         integration.integration_type === 'calcom' ||

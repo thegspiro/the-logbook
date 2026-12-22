@@ -601,6 +601,13 @@ def _stored_config_for_validation(integration: Integration) -> dict[str, Any]:
             # change what the pass publishes, so it is left out of the merge:
             # the stored value stays until an administrator replaces it.
             stored.pop("event_types_to_sync", None)
+    schema_cls = INTEGRATION_CONFIG_SCHEMAS.get(integration.integration_type)
+    for name, field in schema_cls.model_fields.items() if schema_cls else ():
+        # A required secret is stored, but not in this config. Blank is how a
+        # request says "keep it", so a change to another setting need not
+        # send the webhook address again.
+        if field.is_required() and name not in stored and integration.get_secret(name):
+            stored[name] = ""
     return stored
 
 
@@ -622,7 +629,7 @@ def _sanitize_config(config: dict[str, Any] | None) -> dict[str, Any]:
         # (INT2-9).
         if isinstance(v, bool) or k in _NOT_SECRET_CONFIG_KEYS:
             sanitized[k] = v
-        elif _SECRET_KEY_PATTERN.search(k) and v:
+        elif (k in SECRET_CONFIG_KEYS or _SECRET_KEY_PATTERN.search(k)) and v:
             sanitized[k] = "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
         else:
             sanitized[k] = v
@@ -924,27 +931,19 @@ _DESTINATION_KEYS = {
 def _require_destination(integration: Integration, config: dict[str, Any]) -> None:
     """Refuse to leave a chat or webhook integration connected with nowhere to post.
 
-    The config schemas type the URL as a plain ``str``, so ``""`` satisfies
+    Every one of these addresses is stored encrypted. The config schemas type the URL as a plain ``str``, so ``""`` satisfies
     them. A blank secret means "keep the stored one", but on a first connect
     there is none, which produced a green "connected" badge on an integration
     whose every send fails with "No webhook URL configured". A reconnect after
     a disconnect still works with a blank secret, because disconnecting keeps
-    it. The generic webhook's ``url`` is public config, so a blank there is the
-    value, not a request to keep: it overwrites the stored one in the merge.
+    it.
     """
     key = _DESTINATION_KEYS.get(integration.integration_type)
     if key is None:
         return
     supplied = config.get(key)
-    if key in SECRET_CONFIG_KEYS:
-        effective = (supplied.strip() if isinstance(supplied, str) else "") or (
-            integration.get_secret(key) or ""
-        )
-    elif key in config:
-        effective = supplied.strip() if isinstance(supplied, str) else ""
-    else:
-        effective = (integration.config or {}).get(key) or ""
-    if not effective:
+    supplied = supplied.strip() if isinstance(supplied, str) else ""
+    if not supplied and not integration.get_secret(key):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Enter the webhook URL for {integration.name}",
