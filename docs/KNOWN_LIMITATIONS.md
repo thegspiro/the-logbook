@@ -17085,3 +17085,34 @@ behaviour itself is a choice.
 should count toward its campaign's total and the fundraising figures, or stay
 on the event as now, with takings recorded separately as donations when they
 should count.
+
+## Finance — Found While Filming the Finance Shorts, Awaiting an Owner Decision (2026-12-22)
+
+Each was found by checking a short's narration against the code. None was
+changed, because each is a choice about behaviour rather than a mistake in
+it.
+
+- **When a purchase request can be marked paid.** The detail page offers
+  **Mark Paid** only once a request is **Received**
+  (`canMarkPaid` in `PurchaseRequestDetailPage.tsx`), but
+  `FinanceService.mark_pr_paid` also accepts **Approved** and **Ordered**, as
+  a prepaid order would need. The handbook and short 8JE describe the screen.
+  Decide whether the screen should offer payment from Approved and Ordered, or
+  the server should require Received.
+- **A retired dues schedule still charges late fees and sends reminders.**
+  Clearing **Active** stops the schedule generating dues, but neither
+  `dues_terms.apply_late_fees` nor `dues_reminders.send_dues_reminders` checks
+  `is_active`, so dues already generated from it still get the late fee and
+  the dues emails. The dialog and handbook now say retiring stops new billing
+  only. Decide whether retiring should also stop those.
+- **A cash advance's payee can be edited, and nothing on the server ties it to
+  the holder.** The advance form leaves **Payee Name** editable. Decide whether
+  to lock it to the member the advance is for.
+- **An approver who holds only `finance.approve` sees a breadcrumb they cannot
+  follow.** A reimbursement request's page reads Finance › Reimbursement
+  Requests, a list that needs `finance.request`, `finance.view` or
+  `finance.manage`.
+- **"Send to the board" says nothing can change while a budget is before the
+  board**, but `add_budget_amendment` has no stage check, so an amendment can
+  still be entered and confirmed. Decide whether board review should block
+  amendments, or the confirmation should stop saying so.
