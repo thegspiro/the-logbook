@@ -19,7 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
-from typing import Awaitable, Callable, Optional, Sequence
+from typing import Any, Awaitable, Callable, Optional, Sequence
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from loguru import logger
@@ -2369,29 +2369,57 @@ async def _finance_approvals_for(
 ) -> tuple[int, Optional[datetime]]:
     """The requests this officer will find on Approvals, and the oldest's stamp.
 
-    Read through the page's own two lists rather than counted afresh: the
-    steps this officer can act on (every step, for an approvals admin) and the
-    requests waiting on a manual decision. A department-wide count would send
-    an approver to a page that, for them, is empty. The metric keeps the
+    Read through the page's own lists rather than counted afresh: the steps
+    this officer can act on (every step, for an approvals admin), the
+    requests waiting on a manual decision, and the grant covers waiting on
+    a budget line they own. A department-wide count would send an approver
+    to a page that, for them, is empty. The metric keeps the
     department-wide figure.
+
+    Covers need their own read: cover routing leaves a request with no chain
+    step, and the unrouted list skips it while its cover is pending. The
+    first two lists need finance.approve; a finance.request line owner sees
+    only covers.
     """
     service = FinanceService(ctx.db)
-    rows = [
-        *await service.get_pending_approvals(
-            ctx.user, ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
-        ),
-        *await service.get_unrouted_approvals(
-            ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
-        ),
-    ]
+    stamped: list[tuple[str, str, Optional[datetime]]] = []
+    if user_has_permission(ctx.user, "finance.approve"):
+        for row in (
+            *await service.get_pending_approvals(
+                ctx.user, ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
+            ),
+            *await service.get_unrouted_approvals(
+                ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
+            ),
+        ):
+            stamped.append(
+                (
+                    _enum_text(row.get("entity_type")),
+                    str(row.get("entity_id")),
+                    _as_utc(row.get("submitted_at")),
+                )
+            )
+    for cover in await service.pending_cover_approvals(ctx.organization_id, ctx.user):
+        stamped.append(
+            (
+                _enum_text(cover.entity_type),
+                str(cover.entity_id),
+                _as_utc(cover.created_at),
+            )
+        )
     seen: set[tuple[str, str]] = set()
     oldest: Optional[datetime] = None
-    for row in rows:
-        seen.add((str(row.get("entity_type")), str(row.get("entity_id"))))
-        submitted = _as_utc(row.get("submitted_at"))
+    for entity_type, entity_id, submitted in stamped:
+        seen.add((entity_type, entity_id))
         if submitted is not None and (oldest is None or submitted < oldest):
             oldest = submitted
     return len(seen), oldest
+
+
+def _enum_text(value: Any) -> str:
+    # One list hands back the enum and another its value; str() of a
+    # (str, Enum) member is "Class.NAME", so the two would never match.
+    return str(getattr(value, "value", value))
 
 
 def _finance_requests_stage_years(organization_id: str):
@@ -2442,7 +2470,11 @@ async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
     # Each item links to a page with its own gate, and the hub's
     # `finance.manage` implies none of them, so an item is offered only to an
     # officer who can open the page it sends them to.
-    if user_has_permission(ctx.user, "finance.approve"):
+    # The Approvals route's own gate: a finance.request holder reaches it to
+    # decide covers on the budget lines they own.
+    if user_has_permission(ctx.user, "finance.approve") or user_has_permission(
+        ctx.user, "finance.request"
+    ):
         pending, oldest = await _finance_approvals_for(ctx)
         if pending:
             age = _age_days(oldest, ctx.today, ctx.timezone_name)

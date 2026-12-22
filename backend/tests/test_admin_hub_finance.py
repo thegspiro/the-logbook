@@ -33,6 +33,7 @@ from app.models.finance import (
 )
 from app.services.admin_hub_service import MODULE_REGISTRY, AdminHubService
 from app.services.finance_service import FinanceService
+from tests import test_grant_cover_approval as cover_approval
 from tests.test_finance_approver_enforcement import (
     _approval,
     _make_member,
@@ -41,6 +42,11 @@ from tests.test_finance_approver_enforcement import (
 from tests.test_finance_budget_owners import _position, _user, _year
 
 pytestmark = pytest.mark.integration
+
+# Shared, not copied: the cover tests' department, its line owner and its
+# approvals administrator.
+env = cover_approval.env
+people = cover_approval.people
 
 TREASURER = ["finance.view", "finance.manage", "finance.approve"]
 
@@ -219,6 +225,36 @@ class TestPendingApprovals:
         await db_session.flush()
 
         assert "finance_pending_approvals" not in await _queue(db_session, manager)
+
+
+class TestGrantCoverReminders:
+    """A cover holds a request with no chain step, so only the cover list has it."""
+
+    async def test_the_line_owner_is_told_about_a_cover_waiting_on_them(
+        self, db_session, env, people
+    ):
+        await cover_approval._submit(db_session, env)
+
+        item = (await _queue(db_session, people["owner"]))["finance_pending_approvals"]
+        assert item.count == 1
+        assert item.href == "/finance/approvals"
+
+    async def test_a_member_who_owns_no_line_is_told_nothing(
+        self, db_session, env, people
+    ):
+        await cover_approval._submit(db_session, env)
+
+        assert "finance_pending_approvals" not in await _queue(
+            db_session, people["bystander"]
+        )
+
+    async def test_an_approvals_admin_counts_the_request_once(
+        self, db_session, env, people
+    ):
+        await cover_approval._submit(db_session, env)
+
+        item = (await _queue(db_session, people["admin"]))["finance_pending_approvals"]
+        assert item.count == 1
 
 
 class TestQueue:
