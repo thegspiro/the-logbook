@@ -958,6 +958,9 @@ gift is dated the day it was given.
 
 ### Creating a Donation Record
 
+<!-- video: 8im-record-donation-vertical.mp4 -->
+<!-- /video -->
+
 1. Select **Grants & Fundraising → Donations**, then **Record Donation** (shown
    only to officers who can manage fundraising).
 2. Fill in:

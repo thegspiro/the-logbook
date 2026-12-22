@@ -29,6 +29,9 @@ organization as well as on the permissions below.
 <!-- video: 8ij-grant-opportunity-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8im-record-donation-vertical.mp4 -->
+<!-- /video -->
+
 - **Grant opportunity library** — funding programs the department may apply
   to (agency, award range, match requirement, deadline type and date, category,
   federal program code), searchable and filterable by category and
