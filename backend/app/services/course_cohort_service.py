@@ -2246,7 +2246,7 @@ class CourseCohortService:
 
         classes = []
         for cohort_class, class_course_name in class_rows:
-            total, checked_in = (
+            rsvp_total, rsvp_checked_in = (
                 rsvp_counts.get(cohort_class.event_id or "", (0, 0))
                 if include_member_data
                 else (None, None)
@@ -2255,8 +2255,8 @@ class CourseCohortService:
                 {
                     "row": cohort_class,
                     "class_course_name": class_course_name,
-                    "rsvp_count": total,
-                    "checked_in_count": checked_in,
+                    "rsvp_count": rsvp_total,
+                    "checked_in_count": rsvp_checked_in,
                 }
             )
 
