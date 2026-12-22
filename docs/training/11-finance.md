@@ -281,6 +281,9 @@ A locked year's badge reads **Closed**, and its row shows _"Locked {date} · {no
 
 ### Planning Next Year (Treasurer)
 
+<!-- video: 8kd-plan-next-year-vertical.mp4 -->
+<!-- /video -->
+
 Next year's budget is built in a **Draft** fiscal year. As a finance manager, open **Finance > Settings**; under a draft year you will find two controls while it is **Taking requests** (they are hidden once it moves on to review).
 
 **1. Start from last year.** Rather than adding every line by hand:
@@ -3171,6 +3174,9 @@ Intuit's requirements for a journal-entry import. They are also listed at the bo
 > so a payment recorded on an evening is booked on that day in QuickBooks.
 
 ### Export History
+
+<!-- video: 8ke-export-history-vertical.mp4 -->
+<!-- /video -->
 
 **Finance › QuickBooks Export** lists every export run under **Export history**, newest first, 25 at a time (**Show older exports** loads the next 25):
 

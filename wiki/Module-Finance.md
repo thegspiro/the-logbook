@@ -547,6 +547,9 @@ records (received − spent − committed), shown on the request forms and in
 <!-- video: 8jb-adopt-fiscal-year-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8kd-plan-next-year-vertical.mp4 -->
+<!-- /video -->
+
 Next year is built in a **draft** fiscal year, which moves through stages on
 **Finance Settings**:
 
@@ -712,6 +715,9 @@ screening costs**. No member's name or result reaches Finance.
 <!-- /video -->
 
 <!-- video: 8kc-chart-of-accounts-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ke-export-history-vertical.mp4 -->
 <!-- /video -->
 
 **QuickBooks Export** (`finance.manage`) produces a QuickBooks Online
