@@ -750,6 +750,15 @@ def _assert_vote_stage_config(step_type: Any, config: Any) -> None:
         _vote_stage_percentage(config.get("victory_percentage"))
 
 
+def _stage_entry_time() -> datetime:
+    """Now, to the whole second.
+
+    MySQL rounds a DATETIME to the nearest second, so the raw time could be
+    stored up to half a second ahead and read back as -1 days in stage.
+    """
+    return datetime.now(timezone.utc).replace(microsecond=0)
+
+
 class MembershipPipelineService:
     """Service for membership pipeline management"""
 
@@ -1397,20 +1406,11 @@ class MembershipPipelineService:
                 # drawer filters out of the history entirely — so the progress
                 # track disagreed with the Current Stage panel either way.
                 if fallback_step is not None:
-                    row = progress_by_prospect.get(str(prospect.id))
-                    if row is None:
-                        self.db.add(
-                            ProspectStepProgress(
-                                id=generate_uuid(),
-                                prospect_id=prospect.id,
-                                step_id=fallback_step.id,
-                                status=StepProgressStatus.IN_PROGRESS,
-                            )
-                        )
-                    else:
-                        row.status = StepProgressStatus.IN_PROGRESS
-                        row.completed_at = None
-                        row.completed_by = None
+                    self._mark_stage_entered(
+                        prospect,
+                        fallback_step,
+                        progress_by_prospect.get(str(prospect.id)),
+                    )
                     await self.ensure_election_package_on_entry(prospect, fallback_step)
                     await self._send_follow_up_on_entry(prospect, fallback_step)
                     await self._notify_case_managers_on_entry(prospect, fallback_step)
@@ -1812,7 +1812,7 @@ class MembershipPipelineService:
         if prospect.current_step_id and prospect.step_progress:
             for sp in prospect.step_progress:
                 if sp.step_id == prospect.current_step_id:
-                    stage_entered_at = sp.created_at
+                    stage_entered_at = sp.entered_at
                     break
         if stage_entered_at is None:
             stage_entered_at = prospect.created_at
@@ -3671,19 +3671,7 @@ class MembershipPipelineService:
             (p for p in prospect.step_progress if str(p.step_id) == str(step.id)),
             None,
         )
-        if progress is None:
-            self.db.add(
-                ProspectStepProgress(
-                    id=generate_uuid(),
-                    prospect_id=prospect.id,
-                    step_id=step.id,
-                    status=StepProgressStatus.IN_PROGRESS,
-                )
-            )
-        else:
-            progress.status = StepProgressStatus.IN_PROGRESS
-            progress.completed_at = None
-            progress.completed_by = None
+        self._mark_stage_entered(prospect, step, progress)
 
         await self.ensure_election_package_on_entry(prospect, step, assigned_by)
         await self._send_follow_up_on_entry(prospect, step)
@@ -4323,30 +4311,18 @@ class MembershipPipelineService:
             current_progress.status = StepProgressStatus.PENDING
             current_progress.completed_at = None
             current_progress.completed_by = None
+            current_progress.entered_at = None
 
-        # Reset the previous step's progress to in_progress
+        # Reopening the previous step un-completes it. Without this the stage
+        # the applicant is *currently sitting on* kept its completion stamp, so
+        # the drawer counted it in "N of 6 stages completed" and drew it
+        # with a green tick — an applicant at stage four reading as four
+        # stages done, and a Back click that visibly changed nothing.
         prev_progress = next(
             (p for p in prospect.step_progress if str(p.step_id) == str(prev_step.id)),
             None,
         )
-        if prev_progress:
-            prev_progress.status = StepProgressStatus.IN_PROGRESS
-            # Reopening a step un-completes it. Without this the stage the
-            # applicant is *currently sitting on* kept its completion stamp, so
-            # the drawer counted it in "N of 6 stages completed" and drew it
-            # with a green tick — an applicant at stage four reading as four
-            # stages done, and a Back click that visibly changed nothing.
-            prev_progress.completed_at = None
-            prev_progress.completed_by = None
-        else:
-            self.db.add(
-                ProspectStepProgress(
-                    id=generate_uuid(),
-                    prospect_id=prospect_id,
-                    step_id=prev_step.id,
-                    status=StepProgressStatus.IN_PROGRESS,
-                )
-            )
+        self._mark_stage_entered(prospect, prev_step, prev_progress)
 
         await self.ensure_election_package_on_entry(prospect, prev_step, regressed_by)
         await self._send_follow_up_on_entry(prospect, prev_step)
@@ -4399,7 +4375,8 @@ class MembershipPipelineService:
             next_step = sorted_steps[current_idx + 1]
             prospect.current_step_id = next_step.id
 
-            # Mark next step as in_progress
+            # A stage added to the pipeline after this applicant applied has no
+            # progress row yet, so arriving on it is what creates one.
             next_progress = next(
                 (
                     p
@@ -4408,8 +4385,7 @@ class MembershipPipelineService:
                 ),
                 None,
             )
-            if next_progress:
-                next_progress.status = StepProgressStatus.IN_PROGRESS
+            self._mark_stage_entered(prospect, next_step, next_progress)
 
             # Auto-link event if the new step requires meeting attendance
             await self._auto_link_event_for_step(prospect, next_step)
@@ -6525,6 +6501,32 @@ class MembershipPipelineService:
         step = result.scalars().first()
         return step.id if step else None
 
+    def _mark_stage_entered(
+        self,
+        prospect: ProspectiveMember,
+        step: MembershipPipelineStep,
+        progress: Optional[ProspectStepProgress],
+    ) -> None:
+        """Record that ``prospect`` has just moved onto ``step``.
+
+        Every move to another stage goes through here, so the stage they
+        land on always reads as in progress, with no completion left over from
+        an earlier visit, and is dated from this arrival.
+
+        ``progress`` is the existing row for the stage, if there is one. It is
+        the caller's to look up: ``delete_step`` moves many applicants at once
+        and does not have their ``step_progress`` loaded.
+        """
+        if progress is None:
+            progress = ProspectStepProgress(
+                id=generate_uuid(), prospect_id=prospect.id, step_id=step.id
+            )
+            self.db.add(progress)
+        progress.status = StepProgressStatus.IN_PROGRESS
+        progress.completed_at = None
+        progress.completed_by = None
+        progress.entered_at = _stage_entry_time()
+
     async def _initialize_step_progress(
         self, prospect_id: str, pipeline_id: str, first_step_id: Optional[str]
     ):
@@ -6538,16 +6540,17 @@ class MembershipPipelineService:
         steps = result.scalars().all()
 
         for step in steps:
-            status = (
-                StepProgressStatus.IN_PROGRESS
-                if str(step.id) == str(first_step_id)
-                else StepProgressStatus.PENDING
-            )
+            is_first = str(step.id) == str(first_step_id)
             progress = ProspectStepProgress(
                 id=generate_uuid(),
                 prospect_id=prospect_id,
                 step_id=step.id,
-                status=status,
+                status=(
+                    StepProgressStatus.IN_PROGRESS
+                    if is_first
+                    else StepProgressStatus.PENDING
+                ),
+                entered_at=_stage_entry_time() if is_first else None,
             )
             self.db.add(progress)
 

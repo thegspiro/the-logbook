@@ -561,6 +561,7 @@ class StepProgressResponse(UTCResponseBase):
     prospect_id: UUID
     step_id: UUID
     status: str
+    entered_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
     completed_by: Optional[UUID] = None
     notes: Optional[str] = None

@@ -346,7 +346,7 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
         stage_name: sp.step?.name ?? '',
         stage_type: stageType,
         status: sp.status,
-        entered_at: sp.created_at,
+        entered_at: sp.entered_at || undefined,
         completed_at: sp.completed_at || undefined,
         completed_by: sp.completed_by || undefined,
         notes: sp.notes || undefined,
@@ -387,7 +387,7 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
     total_stages: (data.step_progress || []).length,
     stage_entered_at:
       (data.step_progress || []).find((sp: BackendStepProgressResponse) => sp.step_id === data.current_step_id)
-        ?.created_at ?? data.created_at,
+        ?.entered_at || undefined,
     target_membership_type: mapDesiredMembershipType(data.desired_membership_type),
     form_submission_id: data.form_submission_id || undefined,
     status: extractStatus(data.status) as Applicant['status'],
