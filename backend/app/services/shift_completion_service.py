@@ -560,7 +560,10 @@ class ShiftCompletionService:
                 # now is seen and one still to come waits for this report.
                 finalized = await self.db.scalar(
                     select(Shift.is_finalized)
-                    .where(Shift.id == shift_id)
+                    .where(
+                        Shift.id == shift_id,
+                        Shift.organization_id == str(organization_id),
+                    )
                     .with_for_update(read=True)
                 )
                 if finalized:
