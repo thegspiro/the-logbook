@@ -19451,3 +19451,201 @@ write of any kind; no GET is left unmocked. The stand-in server applies
 366-day refusals, the calendar-day window, the rows, the sort and the total).
 Narration scored 1.00 on all six lines; the short runs 52 seconds with the
 end card.]**
+
+---
+
+## SHORT 8JK: Who Can Charge a Category's Lines
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Who Can Charge a Category's
+Lines", Finance)
+**Audience:** Treasurers and budget owners setting up categories; members
+wondering why a line is missing from the Budget list
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, the **Budget Categories**
+card: Quartermaster with Uniform shirts and Officer brass beneath it, then
+Station Supplies and Training, each reading "Anyone can charge". Tap the
+pencil beside **Officer brass**.]**
+
+> "Only the quartermaster and the captains should charge the Officer brass
+> line. In Finance Settings, tap the edit button beside Officer brass."
+
+**[0:08 — SCREEN: **Edit Budget Category**, scrolled to **Who can charge these
+lines**: "Same as the parent category", with the hint "Quartermaster is open
+to anyone who submits requests, so these lines are too." Choose **Only the
+owner and the positions chosen below**.]**
+
+> "Who can charge these lines follows the parent category, Quartermaster,
+> which is open to anyone. Choose Only the owner and the positions chosen
+> below."
+
+**[0:17 — SCREEN: **Also allow these positions** appears with a checkbox per
+position, none ticked. Tick **Captain**, then tap **Save**.]**
+
+> "The quartermaster owns this category, so they can always charge it. Under
+> Also allow these positions, tick Captain, then tap Save."
+
+**[0:26 — SCREEN: The toast "Category saved"; Officer brass now reads
+"Restricted to the owner and chosen positions", Uniform shirts still "Anyone
+can charge".]**
+
+> "Category saved. Officer brass is now restricted to the owner and chosen
+> positions. The Uniform shirts line stays open."
+
+**[0:36 — SCREEN: A firefighter's phone, **New Purchase Request**, the
+**Budget** list opened in place: No budget linked, Quartermaster › Uniform
+shirts, Station Supplies, Training.]**
+
+> "Now a firefighter starts a new purchase request. The Budget list offers
+> Uniform shirts, but not Officer brass."
+
+**[0:44 — SCREEN: Hold on the list.]**
+
+> "A request that names a restricted line anyway is refused. The treasurer can
+> still charge any line."
+
+**Production:** new footage, on a phone. The Treasurer (`finance.manage`)
+edits the category in `FiscalYearSettingsPage.tsx`'s `CategoryModal` (the
+pencil's label is "Edit Officer brass"), whose `ChargeAccessFields` offers
+"Same as the parent category" (on a top-level category, "Anyone who submits
+requests (default)"), **Anyone who submits requests** and **Only the owner and
+the positions chosen below**, the last revealing **Also allow these
+positions**. **Save** sends `PUT /finance/budget-categories/{id}` with every
+field the dialog owns plus `chargeAccess` and `chargePositionIds`
+(`update_budget_category`: the named positions must be the department's own);
+the list's summary is the response's `effectiveChargeAccess`. The member's
+picker is `GET /finance/budgets/options` (`list_budget_options`), which leaves
+out a restricted line unless the caller holds one of its named positions, the
+line's owner or the owner of its category or any above it
+(`finance_budget_access.CategoryTree.rule`, `ChargeRule.allows`), and lists
+every line for `finance.manage`; `assert_may_charge` refuses a request write
+that names such a line ("This budget line is restricted. Choose another line or
+ask the line's owner to give your position access."). Not filmed: the owner's
+own **Who can charge your lines** card on **My Budgets**; the refusal message.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jk-restrict-category-lines`).
+The open sub-line is **Uniform shirts**, not the handbook's **Boot
+reimbursement**: across six takes each the voice's "Boot" was heard as
+"both", "hooped" and worse. The firefighter is a reload signed in as another
+member (`finance.request`, the Firefighter position only), done off camera
+after the save's line, so the short has a three-second still there. The
+**Who can charge these lines** box shows its choice cut short ("Only the owner
+and the position…"), as the native select draws it on a phone. The refusal is
+said, not shown. Every name and amount is invented. Asserted: the four rows'
+charge summaries before the save and after it; the select's three choices, the
+inherit hint and the restricted hint word for word; no position ticked
+beforehand; exactly one write, `PUT /finance/budget-categories/<Officer
+brass>` with the body `{name, description, ownerPositionId, qbAccountName:
+null, functionalClass: null, parentCategoryId, chargeAccess: "restricted",
+chargePositionIds: [Captain]}`; the toast; the firefighter's options exactly;
+no draft saved; no GET left unmocked. The stand-in server applies
+`update_budget_category`'s checks with `exclude_unset` updates,
+`_category_row`'s effective rule, and `list_budget_options`' filter and path
+labels for whoever is signed in. The handbook named the owner's control
+**Edit** (it is a pencil) and said nothing of where the Treasurer's dialog is
+or that the inherit choice reads differently on a top-level category; the
+section is corrected. Narration scored 1.00 on the first three lines and the last, 0.95 on the fourth
+("uniformed shirts") and 0.94 on the fifth (the same); the short runs 54
+seconds with the end card.]**
+
+---
+
+## SHORT 8JL: Budget vs Actual for a Board Meeting
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Running budget vs actual for a
+meeting" and "Board Reports", Finance)
+**Audience:** Treasurers and finance viewers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance reports**, open on the **Budget vs
+actual** tab: **Fiscal year** reads FY 2026 (the active year), **Through**
+reads today.]**
+
+> "Board meeting coming up? Open Finance, then Reports. Budget vs actual opens
+> on the active fiscal year."
+
+**[0:07 — SCREEN: "FY 2026, through Dec 22, 2026"; the Apparatus Repairs card:
+Original $6,000.00, Amendments $500.00, Budget $6,500.00, Spent $4,300.00,
+**Committed** $350.00, Remaining $1,850.00, Used 71.5%.]**
+
+> "It starts through today, so it shows Committed: approved spending not yet
+> paid, which comes off what remains."
+
+**[0:15 — SCREEN: Set **Through** to the last day of last month; the subtitle
+reads "FY 2026, through Nov 30, 2026".]**
+
+> "For the meeting, set Through to the last day of last month."
+
+**[0:19 — SCREEN: The cards again, without Committed: Apparatus Repairs, Spent
+$4,180.00, Remaining $2,320.00, Used 64.3%; Fuel, Spent $3,615.00.]**
+
+> "Each line shows its original budget, amendments, the budget, what was
+> spent, what remains, and the percent used."
+
+**[0:28 — SCREEN: The Training card: Original $3,000.00, **Amendments
+$0.00**, Budget $3,000.00 — its $400.00 amendment was confirmed this
+morning.]**
+
+> "Spent counts payments dated through that day. An amendment counts from the
+> day it was confirmed, so this one, confirmed since, is left out."
+
+**[0:36 — SCREEN: **Total**, then the note beneath: "… Commitments are shown
+only on a report through today, because they are not recorded by date."]**
+
+> "So a report through a past date reads the same whenever it is run.
+> Committed is left out, because commitments are not recorded by date."
+
+**[0:44 — SCREEN: Tap **Download CSV**, beside **Print**.]**
+
+> "Download the CSV for the board packet, or print it."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`).
+The page is `FinanceReportsPage.tsx` at `/finance/reports`, whose first tab
+(`REPORTS`) is `BudgetVsActual`: the **Fiscal year** select starts on the
+active year (else the first), **Through** (`report-as-of`) on today in the
+department's time zone. It reads `GET
+/finance/reports/budget-vs-actual?fiscal_year_id=&as_of=` (`finance.view`),
+built by `FinanceReportService.budget_vs_actual`: **Original** is the line's
+amount less every confirmed amendment, **Amendments** those confirmed
+(`decided_at`, else `created_at`) by the end of the day, **Spent** the
+payments dated through it (a voided check counts until the day it was
+voided), and **Committed** (the line's encumbered amount) only when the date
+is today; **Remaining** is budget less spent less committed, **Used** spent
+plus committed over the budget. Columns, as the table names them: **Budget
+line**, **Original**, **Amendments**, **Budget**, **Spent**, **Committed**
+(today only), **Remaining**, **Used**, and a **Total** row. **Download CSV**
+asks the same endpoint with `format=csv` and saves
+`budget-vs-actual_<year>_<date>.csv`; **Print** is the browser's print. Not
+filmed: the print dialog; a line's "The line's running total reads …" hint.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jl-budget-vs-actual`). The
+narration names no month; the captions, the subtitle and the note on screen
+show the render's own dates (filmed with today Dec 22, through Nov 30). The
+plan's "Budgeted" column does not exist: the table has **Original**,
+**Amendments** and **Budget**, and the narration uses those. Every name and
+amount is invented: four lines (Apparatus Repairs, Fuel, Hose & Nozzles,
+Training); Apparatus Repairs' $500.00 amendment confirmed last month, and
+Training's $400.00 confirmed this morning; a $300.00 Fuel amendment still
+awaiting confirmation, counted on neither report; a $480.00 Apparatus Repairs
+check written last month and voided this morning, so it is in Spent through
+last month and not today; and this month's $600.00 and $215.00 payments.
+**Print** is shown, not pressed, so no print dialog opens. Asserted: the
+active year chosen; the opening query `{fiscal_year_id, as_of: <today>}`;
+every cell of the Apparatus Repairs and Training cards and the totals through
+today, with **Committed**; the query `{fiscal_year_id, as_of: <last day of
+last month>}`; every cell of all four cards and the totals through that day,
+with no **Committed** header; the note's text; the CSV request
+`{fiscal_year_id, format: csv, as_of: <last day of last month>}`, the file's
+name and its exact content; no write of any kind; no GET left unmocked. The
+stand-in server applies `budget_vs_actual`'s rules (422 without a fiscal year
+or with another format, 404 for another year, today when `as_of` is omitted,
+the department's calendar day, the amendment, payment, void and Committed
+rules above) and the endpoint's CSV header, rows, Total row and filename.
+The handbook said a report through March 31, run in April, "reads the same as
+one run on March 31 would have"; only **Spent** and **Amendments** do, since
+the one run on the day also takes **Committed** off **Remaining** and counts
+it in **Used**, and the section was corrected with this short. Narration
+scored 1.00 on all seven lines; the short runs 52 seconds with the
+end card.]**

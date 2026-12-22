@@ -426,11 +426,11 @@ sub-lines under their top-level category, with a subtotal.
 
 A category can say who may pick its budget lines on a purchase request, check request or expense report. A Quartermaster category might hold an open **Boot reimbursement** line that everyone can use and an **Officer brass** line kept for the Quartermaster and the positions they choose.
 
-In the category's settings, **Who can charge these lines** has three choices:
+In the category's settings (the pencil beside it under **Finance > Settings > Budget Categories** opens **Edit Budget Category**), **Who can charge these lines** has three choices:
 
 | Choice                                            | What it means                                                                                                                            |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Same as the parent category                       | The parent's rule, positions included. A top-level category left this way is open to everyone.                                           |
+| Same as the parent category                       | The parent's rule, positions included. On a top-level category this choice reads **Anyone who submits requests (default)**.              |
 | **Anyone who submits requests**                   | Every member who can raise a request may pick the line.                                                                                  |
 | **Only the owner and the positions chosen below** | The line's owner, the owner of its category (or of any category above it) and the positions ticked under **Also allow these positions**. |
 
@@ -438,7 +438,7 @@ Nobody else sees a restricted line in the request form's picker, and a request t
 
 - **Finance managers** (the Treasurer) are not held to the rule and can charge any line.
 - **A request already on a line stays editable** after the line is restricted; the rule applies to choosing the line.
-- **A budget owner needs no Treasurer for this.** On **Finance > My Budgets**, **Who can charge your lines** lists the categories you own (or that sit under one you own). **Edit** opens **Who can charge** _category_ with the same choices. The Treasurer sets any category from **Finance > Settings**.
+- **A budget owner needs no Treasurer for this.** On **Finance > My Budgets**, **Who can charge your lines** lists the categories you own (or that sit under one you own). The pencil beside one opens **Who can charge** _category_ with the same choices. The Treasurer sets any category from **Finance > Settings**.
 
 ![The category settings dialog for Officer brass with Who can charge these lines set to Only the owner and the positions chosen below, and the positions ticked under Also allow these positions](./images/11-24-category-charge-access.png)
 
@@ -2640,12 +2640,15 @@ setting only tells the report which budget to show.
 
 **Spent** counts payments dated on or before that day, and a voided check
 stops counting from the day it was voided. **Amendments** count from the day
-they were confirmed. So a report through March 31, run in April, reads the
-same as one run on March 31 would have.
+they were confirmed. So a report through March 31 reads the same whenever it
+is run after that day, and its **Spent** and **Amendments** match what a
+report run on March 31 itself showed.
 
 **Committed** -- approved requests not yet paid -- appears only on a report
-through today. The system does not record what was committed on an earlier
-date, so a report for a past date leaves the column out rather than guess.
+through today, where it comes off **Remaining** and counts in **Used**. The
+system does not record what was committed on an earlier date, so a report for
+a past date leaves the column out rather than guess, and its **Remaining** and
+**Used** leave commitments out too.
 
 > **Hint:** If a line shows _"The line's running total reads …"_ under its
 > name, the budget's spent total does not match the payments recorded against

@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JL",
+  "title": "Budget vs Actual for a Board Meeting",
+  "callout": "Finance → Reports → Budget vs actual",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Board meeting coming up? Open Finance, then Reports. Budget vs actual opens on the active fiscal year.",
+      "caption": "Finance → Reports → Budget vs actual"
+    },
+    {
+      "id": "today",
+      "say": "It starts through today, so it shows Committed: approved spending not yet paid, which comes off what remains.",
+      "caption": "Through today: Committed shown"
+    },
+    {
+      "id": "through",
+      "say": "For the meeting, set Through to the last day of last month.",
+      "caption": "Through: the last day of last month"
+    },
+    {
+      "id": "lines",
+      "say": "Each line shows its original budget, amendments, the budget, what was spent, what remains, and the percent used.",
+      "caption": "Original · Amendments · Budget · Spent · Remaining · Used"
+    },
+    {
+      "id": "amendment",
+      "say": "Spent counts payments dated through that day. An amendment counts from the day it was confirmed, so this one, confirmed since, is left out.",
+      "caption": "Amendments count once confirmed"
+    },
+    {
+      "id": "same",
+      "say": "So a report through a past date reads the same whenever it is run. Committed is left out, because commitments are not recorded by date.",
+      "caption": "A past date: no Committed column"
+    },
+    {
+      "id": "csv",
+      "say": "Download the CSV for the board packet, or print it.",
+      "speak": "Download the C S V for the board packet, or print it.",
+      "caption": "Download CSV · Print"
+    }
+  ]
+}

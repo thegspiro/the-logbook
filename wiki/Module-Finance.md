@@ -617,7 +617,7 @@ a transaction reference cannot be recorded twice.
 | Outside the accountable plan | Expense lines claimed after the deadline, for payroll                                                                               |
 | Expenses by member           | What each member was reimbursed in a period (the payments register, by member)                                                      |
 | Dues delinquency             | Dues due in a period: collection totals, and each member overdue today                                                              |
-| Purchases by vendor          | A year's approved and paid purchase requests, by vendor                                                                             |
+| Purchases by vendor          | A year's purchase requests by vendor: approved, ordered and received as Open, paid as Paid                                          |
 | Screening costs              | Expected medical screening costs from today to the year's end, by billing month and requirement, against the chosen budget category |
 
 The functional class is set on a budget category and inherited by its

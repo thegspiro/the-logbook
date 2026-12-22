@@ -408,6 +408,8 @@ services.
 | 8jh | Editing and Retiring a Dues Schedule                                                   | Standalone    |
 | 8ji | Fixing a Draft Expense Report                                                          | Standalone    |
 | 8jj | Reconciling the Check Register with the Bank                                           | Standalone    |
+| 8jk | Who Can Charge a Category's Lines                                                      | Standalone    |
+| 8jl | Budget vs Actual for a Board Meeting                                                   | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

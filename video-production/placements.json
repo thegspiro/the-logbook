@@ -4306,6 +4306,26 @@
       "heading": "## Reports"
     }
   ],
+  "8jk-restrict-category-lines": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Who Can Charge a Category's Lines"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Setting up the year"
+    }
+  ],
+  "8jl-budget-vs-actual": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Running budget vs actual for a meeting"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reports"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

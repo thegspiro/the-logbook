@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JK",
+  "title": "Who Can Charge a Category's Lines",
+  "callout": "Budget Categories → Who can charge these lines",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Only the quartermaster and the captains should charge the Officer brass line. In Finance Settings, tap the edit button beside Officer brass.",
+      "caption": "Budget Categories → Edit Officer brass"
+    },
+    {
+      "id": "access",
+      "say": "Who can charge these lines follows the parent category, Quartermaster, which is open to anyone. Choose Only the owner and the positions chosen below.",
+      "caption": "Only the owner and the positions chosen below"
+    },
+    {
+      "id": "positions",
+      "say": "The quartermaster owns this category, so they can always charge it. Under Also allow these positions, tick Captain, then tap Save.",
+      "caption": "Also allow: Captain → Save"
+    },
+    {
+      "id": "saved",
+      "say": "Category saved. Officer brass is now restricted to the owner and chosen positions. The Uniform shirts line stays open.",
+      "caption": "Restricted to the owner and chosen positions"
+    },
+    {
+      "id": "member",
+      "say": "Now a firefighter starts a new purchase request. The Budget list offers Uniform shirts, but not Officer brass.",
+      "caption": "Hidden from everyone else"
+    },
+    {
+      "id": "refused",
+      "say": "A request that names a restricted line anyway is refused. The treasurer can still charge any line.",
+      "caption": "Treasurer: any line"
+    }
+  ]
+}
