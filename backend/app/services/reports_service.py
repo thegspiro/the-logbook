@@ -2800,7 +2800,7 @@ class ReportsService:
                 progress_map[key] = {
                     "status": getattr(record.status, "value", record.status),
                     "completed_at": record.completed_at,
-                    "created_at": record.created_at,
+                    "entered_at": record.entered_at,
                 }
 
         # Build group data
@@ -2833,10 +2833,10 @@ class ReportsService:
                 for sid in group_step_ids:
                     prog = progress_map.get(f"{p.id}:{sid}")
                     if prog:
-                        if prog["created_at"] and (
-                            first_entry is None or prog["created_at"] < first_entry
+                        if prog["entered_at"] and (
+                            first_entry is None or prog["entered_at"] < first_entry
                         ):
-                            first_entry = prog["created_at"]
+                            first_entry = prog["entered_at"]
                         if prog["completed_at"] and (
                             last_completion is None
                             or prog["completed_at"] > last_completion
@@ -2859,7 +2859,9 @@ class ReportsService:
                 all_completed = True
                 for sid in group_step_ids:
                     prog = progress_map.get(f"{p.id}:{sid}")
-                    if prog:
+                    # A row alone is not arrival: every stage has one from the
+                    # day the applicant is added.
+                    if prog and prog["entered_at"]:
                         reached = True
                         if prog["status"] != StepProgressStatus.COMPLETED.value:
                             all_completed = False
@@ -2914,9 +2916,9 @@ class ReportsService:
                 days_list = []
                 for p in prospects:
                     prog = progress_map.get(f"{p.id}:{step.id}")
-                    if prog and prog["created_at"] and prog["completed_at"]:
+                    if prog and prog["entered_at"] and prog["completed_at"]:
                         days_list.append(
-                            (prog["completed_at"] - prog["created_at"]).days
+                            (prog["completed_at"] - prog["entered_at"]).days
                         )
                 avg_step_days = (
                     round(sum(days_list) / len(days_list), 1) if days_list else 0
@@ -2930,7 +2932,9 @@ class ReportsService:
                     == StepProgressStatus.COMPLETED.value
                 )
                 reached_count = sum(
-                    1 for p in prospects if f"{p.id}:{step.id}" in progress_map
+                    1
+                    for p in prospects
+                    if progress_map.get(f"{p.id}:{step.id}", {}).get("entered_at")
                 )
                 rate = (
                     round(completed / reached_count * 100, 1)

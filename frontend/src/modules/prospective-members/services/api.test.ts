@@ -9,6 +9,7 @@ function makeStepProgress(
 ): BackendStepProgressResponse {
   return {
     prospect_id: 'prospect-1',
+    entered_at: null,
     completed_at: null,
     completed_by: null,
     notes: null,
@@ -241,6 +242,7 @@ describe('mapProspectToApplicant', () => {
         id: 'sp-1',
         step_id: 'step-1',
         status: StepProgressStatus.COMPLETED,
+        entered_at: '2026-01-01T00:00:00Z',
         completed_at: '2026-01-02T12:00:00Z',
         completed_by: 'user-42',
         notes: 'Approved by chief',
@@ -279,6 +281,44 @@ describe('mapProspectToApplicant', () => {
     expect(entry?.completed_at).toBe('2026-01-02T12:00:00Z');
     expect(entry?.completed_by).toBe('user-42');
     expect(entry?.notes).toBe('Approved by chief');
+  });
+
+  // Every stage's row is created with the application, so created_at is the
+  // application date on all of them.
+  it('dates each stage from when it was reached, not from the application', () => {
+    const applied = '2026-11-25T14:00:00Z';
+    const stepProgress = [
+      makeStepProgress({
+        id: 'sp-1',
+        step_id: 'step-1',
+        status: StepProgressStatus.COMPLETED,
+        created_at: applied,
+        entered_at: applied,
+        completed_at: '2026-12-03T15:00:00Z',
+      }),
+      makeStepProgress({
+        id: 'sp-2',
+        step_id: 'step-2',
+        status: StepProgressStatus.IN_PROGRESS,
+        created_at: applied,
+        entered_at: '2026-12-03T15:00:00Z',
+      }),
+    ];
+
+    const result = mapProspectToApplicant({
+      ...makeProspectResponse(stepProgress),
+      current_step_id: 'step-2',
+      created_at: applied,
+    });
+
+    expect(result.stage_history.map((entry) => entry.entered_at)).toEqual([applied, '2026-12-03T15:00:00Z']);
+    expect(result.stage_entered_at).toBe('2026-12-03T15:00:00Z');
+  });
+
+  it('gives no entry date to an applicant who is on no stage', () => {
+    const result = mapProspectToApplicant({ ...makeProspectResponse([]), current_step_id: null });
+
+    expect(result.stage_entered_at).toBeUndefined();
   });
 
   it('falls back to manual_approval when step is null', () => {

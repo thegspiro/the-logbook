@@ -731,10 +731,12 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                             {applicant.current_stage_name ?? 'Unknown stage'}
                           </span>
                         </div>
-                        <div className="text-theme-text-muted mt-1 flex items-center gap-1 text-xs">
-                          <Clock className="h-3 w-3" />
-                          Entered {formatDateTime(applicant.stage_entered_at, tz)}
-                        </div>
+                        {applicant.stage_entered_at && (
+                          <div className="text-theme-text-muted mt-1 flex items-center gap-1 text-xs">
+                            <Clock className="h-3 w-3" />
+                            Entered {formatDateTime(applicant.stage_entered_at, tz)}
+                          </div>
+                        )}
                       </div>
 
                       {/* Target Role */}
@@ -1108,12 +1110,11 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                                     {isSkipped && <span className="sr-only"> (Skipped)</span>}
                                   </p>
                                   <p className="text-theme-text-muted mt-0.5 text-xs">
-                                    Entered {formatDateTime(entry.entered_at, tz)}
+                                    {entry.entered_at && <>Entered {formatDateTime(entry.entered_at, tz)}</>}
                                     {entry.completed_at && (
                                       <>
-                                        {' '}
-                                        &middot; {isSkipped ? 'Skipped' : 'Completed'}{' '}
-                                        {formatDateTime(entry.completed_at, tz)}
+                                        {entry.entered_at && <> &middot; </>}
+                                        {isSkipped ? 'Skipped' : 'Completed'} {formatDateTime(entry.completed_at, tz)}
                                       </>
                                     )}
                                   </p>

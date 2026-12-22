@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**470 tables · 7117 columns · 1556 foreign keys**
+**470 tables · 7118 columns · 1556 foreign keys**
 
 ---
 
@@ -657,7 +657,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`prospect_event_links`](#prospect_event_links) | `ProspectEventLink` | 6 | Links a prospective member to an upcoming event. |
 | [`prospect_form_requests`](#prospect_form_requests) | `ProspectFormRequest` | 21 | A follow-up form sent to one applicant from one Follow-up Form stage. |
 | [`prospect_interviews`](#prospect_interviews) | `ProspectInterview` | 13 | Interview record for a prospective member. |
-| [`prospect_step_progress`](#prospect_step_progress) | `ProspectStepProgress` | 10 | Tracks a prospect's progress on each pipeline step. |
+| [`prospect_step_progress`](#prospect_step_progress) | `ProspectStepProgress` | 11 | Tracks a prospect's progress on each pipeline step. |
 | [`prospective_members`](#prospective_members) | `ProspectiveMember` | 40 | Prospective member record, kept separate from the users table. |
 
 ### Nfc_Tag
@@ -10823,6 +10823,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `prospect_id` | VARCHAR(36) | no | FK, UQ-IDX |  | → `prospective_members.id` ON DELETE CASCADE |
 | `step_id` | VARCHAR(36) | no | FK, IDX |  | → `membership_pipeline_steps.id` ON DELETE CASCADE |
 | `status` | ENUM(`pending`, `in_progress`, `completed`, `skipped`) | no |  | `pending` |  |
+| `entered_at` | DATETIME | yes |  |  |  |
 | `completed_at` | DATETIME | yes |  |  |  |
 | `completed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `notes` | TEXT | yes |  |  |  |

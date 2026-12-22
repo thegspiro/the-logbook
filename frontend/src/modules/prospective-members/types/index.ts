@@ -719,7 +719,8 @@ export interface StageHistoryEntry {
    * been moved back out of.
    */
   status: StepProgressStatus;
-  entered_at: string;
+  /** When the applicant last moved onto this stage. */
+  entered_at?: string | undefined;
   completed_at?: string | undefined;
   completed_by?: string | undefined;
   completed_by_name?: string | undefined;
@@ -758,7 +759,8 @@ export interface Applicant {
   current_stage_approver_labels?: Record<string, string> | undefined;
   /** Whether the stage is marked Required. A required stage cannot be skipped. */
   current_stage_required?: boolean | undefined;
-  stage_entered_at: string;
+  /** When the applicant last moved onto the current stage; absent when they are on none. */
+  stage_entered_at?: string | undefined;
   target_membership_type: TargetMembershipType;
   target_role_id?: string | undefined;
   target_role_name?: string | undefined;
@@ -1290,6 +1292,8 @@ export interface BackendStepProgressResponse {
   prospect_id: string;
   step_id: string;
   status: StepProgressStatus;
+  /** Null for a stage not reached. `created_at` is the application date on every stage. */
+  entered_at: string | null;
   completed_at: string | null;
   completed_by: string | null;
   notes: string | null;

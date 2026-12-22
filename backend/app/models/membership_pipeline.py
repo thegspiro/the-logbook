@@ -650,6 +650,12 @@ class ProspectStepProgress(Base):
         nullable=False,
         server_default="pending",
     )
+    # When the applicant last moved onto this stage; NULL while it is still
+    # ahead of them. Not ``created_at``: a row is written for every stage the
+    # day the applicant is added, so that is the application date on all of them.
+    entered_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     completed_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
