@@ -31,6 +31,7 @@ from app.models.medical_screening import (
 from app.schemas.finance import (
     ScreeningInvoiceChargesUpdate,
     ScreeningInvoiceCreate,
+    ScreeningInvoiceResponse,
     ScreeningInvoiceUpdate,
     ScreeningVisitChargeResponse,
 )
@@ -1088,6 +1089,18 @@ class TestTheClinicIsEncrypted:
         assert "Valley" not in stored
         assert "Valley" not in fingerprint
         assert invoice["vendor_name"] == "Valley Occupational Health"
+
+    async def test_the_list_leaves_the_notes_to_the_audited_detail(self, db_session):
+        # The list is not audited, so it must not carry free text that may
+        # name a member; the detail read is, and does.
+        org = await _org(db_session)
+        invoice = await _open_invoice(db_session, org, notes="Jordan's recheck")
+
+        [row] = await ScreeningInvoiceService(db_session).list_invoices(org)
+
+        assert "notes" not in row
+        assert "notes" not in ScreeningInvoiceResponse.model_fields
+        assert invoice["notes"] == "Jordan's recheck"
 
     async def test_the_stored_notes_are_ciphertext(self, db_session):
         org = await _org(db_session)

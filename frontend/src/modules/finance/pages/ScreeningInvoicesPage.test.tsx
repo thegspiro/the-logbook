@@ -41,7 +41,6 @@ const invoice: ScreeningInvoice = {
   amount: '300.00',
   status: 'open',
   paidOn: null,
-  notes: null,
   visitCount: 1,
   matchedTotal: '150.00',
   difference: '150.00',
@@ -71,6 +70,7 @@ const john: ScreeningVisitCharge = {
 
 const detail = (overrides: Partial<ScreeningInvoiceDetail> = {}): ScreeningInvoiceDetail => ({
   ...invoice,
+  notes: null,
   visits: [jane],
   ...overrides,
 });

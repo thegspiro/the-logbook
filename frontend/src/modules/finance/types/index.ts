@@ -2186,7 +2186,6 @@ export interface ScreeningInvoice {
   amount: MonetaryAmount;
   status: ScreeningInvoiceStatus;
   paidOn: string | null;
-  notes: string | null;
   visitCount: number;
   /** The covered visits' costs summed. */
   matchedTotal: MonetaryAmount;
@@ -2198,6 +2197,8 @@ export interface ScreeningInvoice {
 }
 
 export interface ScreeningInvoiceDetail extends ScreeningInvoice {
+  /** Only in the detail, whose read the server audits. */
+  notes: string | null;
   visits: ScreeningVisitCharge[];
 }
 

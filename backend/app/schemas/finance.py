@@ -1856,7 +1856,6 @@ class ScreeningInvoiceResponse(BaseModel):
     amount: Decimal
     status: str
     paid_on: Optional[date] = None
-    notes: Optional[str] = None
     visit_count: int
     # The matched visits' costs summed; a visit with no cost counts as none.
     matched_total: Decimal
@@ -1869,6 +1868,9 @@ class ScreeningInvoiceResponse(BaseModel):
 
 
 class ScreeningInvoiceDetailResponse(ScreeningInvoiceResponse):
+    # Free text that may name a member or a finding: only in the detail,
+    # whose read is audited, never in the list.
+    notes: Optional[str] = None
     visits: list[ScreeningVisitChargeResponse]
 
 

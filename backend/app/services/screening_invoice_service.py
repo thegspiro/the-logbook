@@ -203,7 +203,6 @@ class ScreeningInvoiceService:
             "amount": _money(invoice.amount),
             "status": getattr(status, "value", status),
             "paid_on": invoice.paid_on,
-            "notes": invoice.notes,
             "visit_count": totals.get("visit_count", 0),
             "matched_total": matched,
             "difference": _money(invoice.amount - matched),
@@ -278,6 +277,7 @@ class ScreeningInvoiceService:
         ).all()
         return {
             **self._invoice_row(invoice, totals.get(str(invoice.id))),
+            "notes": invoice.notes,
             "visits": [self._visit_row(*row) for row in rows],
         }
 
@@ -345,6 +345,7 @@ class ScreeningInvoiceService:
         }
         return {
             **self._invoice_row(invoice, totals),
+            "notes": invoice.notes,
             "visits": [
                 self._visit_row(c, *names.get(str(c.screening_record_id), (None, None)))
                 for c in charges
