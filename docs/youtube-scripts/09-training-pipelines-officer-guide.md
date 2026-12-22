@@ -533,8 +533,8 @@ exam's settings, Jamie taking it, and Jamie's program page.]**
 
 > "Jamie answers the questions, and presses Submit."
 
-> "The Logbook grades it on the spot. A hundred percent, and eighty was enough
-> to pass."
+> "It's graded on the spot. Jamie scores one hundred percent, and only needed
+> eighty to pass."
 
 > "And the score is already in Jamie's program. Nobody typed it in. Phase one is
 > finished, and Jamie moves on to Training Shifts automatically. If your exam is
