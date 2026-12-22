@@ -20908,3 +20908,178 @@ endpoints do, orders the ledger by received time and derives the row's paid
 total, paid date and status from it as `_apply_payment_totals` does. Names,
 amounts and numbers are invented. Narration scored 1.00 on all six lines; the
 short runs 45 seconds with the end card.]**
+
+## SHORT 8JZ: Charging a Request to a Grant
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Charging a request to a
+grant" and "What happens on the grant", Finance)
+**Audience:** Members who raise purchase requests; grant managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **New Purchase Request** with its title,
+description and vendor typed and **Budget** on Equipment. Down to **Paid from
+grant**, reading **Not paid from a grant**, with **Budget** and **Restricted
+fund** below it.]**
+
+> "Is a grant paying for this purchase? Charge it on the request itself. On
+> New Purchase Request, find Paid from grant."
+
+**[0:07 — SCREEN: **Paid from grant** takes Lakeshore Equipment Grant; the
+list holds only the department's Awarded, Active and Reporting grants, by
+name. **Grant budget line** appears, on **Choose a line**.]**
+
+> "It lists only grants that are awarded, active or reporting, by name and
+> never with amounts. Choose the grant."
+
+**[0:14 — SCREEN: **Estimated Amount** is typed. **Save draft** with the line
+still on **Choose a line**: "Choose the grant's budget line, or choose Not
+paid from a grant" under the line box, which takes the focus. Nothing is
+saved.]**
+
+> "Enter the amount. Leave the line on Choose a line, and the save is refused
+> until you pick one."
+
+**[0:23 — SCREEN: **Grant budget line** takes Thermal imaging cameras
+(Equipment); the message goes, and **Budget** and **Restricted fund**
+disappear. "Draft saved at 10:00 AM".]**
+
+> "Pick the grant budget line. Budget and the restricted fund disappear,
+> because the grant line is the whole charge."
+
+**[0:30 — SCREEN: **Save draft**; the toast "Purchase request saved as a
+draft"; the request's page shows **Paid from grant**: "Lakeshore Equipment
+Grant — Thermal imaging cameras".]**
+
+> "Save the draft. The request shows the grant and the line it is paid from."
+
+**[0:37 — SCREEN: After approval, a grant manager's phone: the grant's
+**Budget** tab. The Thermal imaging cameras line shows the request's amount
+under **Reserved**, nothing under **Spent**, and **Remaining** lowered by
+it.]**
+
+> "Once it is fully approved, the amount shows as reserved on the grant line.
+> When it is paid, it is recorded as spending on the grant."
+
+**Production:** new footage, on a phone. The requester holds only
+**finance.request**; `GET /finance/grant-lines` (`chargeable_grant_lines`)
+sends open grants and their lines by name, with no amounts or funder. The
+picker is `GrantLineSelect`, and the refusal is `GRANT_LINE_REQUIRED`
+(`utils/grantLinePick.ts`); the autosave is held while a grant has no line.
+Choosing a line clears **Budget** and the restricted fund before hiding them,
+and the server refuses a grant line beside either ("Charge a grant line or a
+department budget line, not both"). Final approval reserves the amount on the
+line (`adjust_reserved`); payment turns it into a Finance expenditure on the
+grant. No dollar figure is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jz-charge-to-grant`). Filmed
+as planned. The approval between the last two shots is not filmed: the
+stand-in server moves the request to approved and raises the line's reserved
+by its estimate, as `adjust_reserved` does, before the grant manager (who
+holds only **fundraising.view**) opens the grant. Choosing the line also sends
+the cover picker's figure-free shortfall check, answered "not short", so no
+cover box appears. While the grant has no line the form's save status still
+reads "Saving soon…", although no save is coming (the autosave is held); this
+is visible in the refusal shot. Fixed after filming: the form now reads
+"Choose the grant's budget line to start saving a draft." Asserted: the grant
+list's options exactly (three open grants of five, sorted by name, no amount),
+the line list's options, the refusal and its focus with nothing sent, the
+**Budget** and **Restricted fund** boxes gone once the line is chosen, exactly
+two writes in order — the shortfall check with `{"amount": "8400.00"}` and the
+autosave's create with exactly `{title, estimatedAmount: "8400.00", priority:
+"medium", fiscalYearId, description, vendor, grantBudgetItemId}` and no budget
+line — **Save draft** sending nothing more, the request page's **Paid from
+grant** text, the grant line's Reserved, Spent and Remaining, and no GET left
+unmocked. The stand-in server applies `chargeable_grant_lines`,
+`available_for`, the create schema's one-charge-target and cover rules and
+`assert_grant_line_chargeable`. Names, amounts and grants are invented.
+Narration scored 0.95 on the first line and 1.00 on the other five; the short
+runs 50 seconds with the end card.]**
+
+## SHORT 8KA: Covering a Grant Overrun
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Covering a Grant Overrun" and
+"Cover approvals (budget-line owners)", Finance)
+**Audience:** Members who raise purchase requests, budget-line owners
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **New Purchase Request** with its title, description
+and vendor typed. **Paid from grant** takes the Regional Communications Grant,
+then **Grant budget line** takes Portable radios (Equipment); the **Budget**
+and restricted-fund boxes give way.]**
+
+> "These radios are paid from a grant. Under Paid from grant, choose the
+> grant, then its budget line."
+
+**[0:07 — SCREEN: **Estimated Amount** is typed, more than the line can still
+pay. The form shows "This request is more than this grant line has left. Add a
+second account to cover the difference." and a **Cover the difference from**
+box. No figure appears; the draft saves itself.]**
+
+> "Enter more than that line has left, and the form says so, with no figures.
+> It asks for a second account."
+
+**[0:14 — SCREEN: **Cover the difference from** offers Apparatus,
+Communications and Training (not Public Education, which has no owner, nor the
+Lieutenant's own Station Supplies, nor the restricted Turnout Gear).
+Communications is chosen.]**
+
+> "Under Cover the difference from, choose a department budget line. Only
+> lines with an owner other than you are listed."
+
+**[0:21 — SCREEN: **Save draft**, then **Submit for Approval** on the request's
+page. It reads **Pending Approval**, **Covered by** Communications, "Waiting
+on the line's owner".]**
+
+> "Save the draft, and submit it. The line's owner is emailed, and decides
+> first."
+
+**[0:30 — SCREEN: The Communications Officer's phone, **Finance → Approvals**.
+Under **Cover approvals** and its text, one card: the request's title, "Purchase
+request · PR-…", "Requested by Sam Delgado", and the full amount, with
+**Approve** and **Deny**.]**
+
+> "As that line's owner, open Approvals in Finance. Under Cover approvals, the
+> request waits, with its full amount."
+
+**[0:39 — SCREEN: **Approve**; "Covered. The request goes on to approval." The
+section reads "Nothing is waiting on you."]**
+
+> "Approve, and the request goes on to its normal approval. Deny it, and the
+> whole request is denied."
+
+**Production:** new footage. The requester holds only **finance.request**, so
+the form learns "short or not" from `POST
+/finance/grant-lines/{line}/shortfall-check` and never a figure, and the
+cover list comes from `GET /finance/cover-lines`. The owner also holds only
+**finance.request**: **Approvals** appears for them because their position
+owns a budget line, and the page is the cover section alone. No dollar figure
+is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ka-cover-grant-overrun`).
+Filmed as planned. The form's check is `POST
+/finance/grant-lines/{line}/shortfall-check`, not the `covers-amount` the
+design note of 2026-12-20 names. The draft autosaves twice — once when the
+amount makes it savable, with the grant line and no cover, and again when the
+cover is chosen — so the request writes are a create and an update, not one
+save; **Save draft** then sends nothing. After submit the requester's page
+also shows the figure-free "This request is more than its grant line has
+left." and, under **Approval Timeline**, "This request has no approval steps."
+while the cover waits: the chain's steps are made only when the owner
+approves. The deny path is told, not shown. The handbook said the cover list
+names lines "as _Line (Category)_"; the picker names them as the **Budget** box
+does, and the handbook now says so. Asserted: exactly five writes in order,
+each body exactly — the shortfall check once after the typing stopped
+(`{"amount": "2400.00"}`), the autosave's create (no cover) and update (every
+field the form owns, `coverBudgetId` set), the submit with no body, and the
+owner's approve with `{}` — plus the picker's three options, the request
+page's **Covered by** and its status line, the card's title link, number,
+requester and amount, the toast, the empty section afterwards, and no GET left
+unmocked. The stand-in server applies `list_cover_lines`,
+`_assert_cover_line_allowed`, the create, update and submit rules (one charge
+target, a cover only beside a grant line, `_hold_for_cover`),
+`pending_cover_approvals` with `cover_approval_subjects`, `approve_cover`'s
+actor checks and the figure redaction. Names, amounts and the grant are
+invented. Narration scored 0.91, 1.00, 0.92, 1.00, 1.00 and 1.00; the short
+runs 50 seconds with the end card.]**

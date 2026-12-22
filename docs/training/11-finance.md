@@ -1901,9 +1901,10 @@ position you hold.
   short, not by how much. If you change the amount so the line covers it, the
   box goes away and the cover you chose is cleared.
 - **The list names lines, not amounts.** It shows the lines of the request's
-  fiscal year you may charge, as _Line (Category)_. Lines with no owner, and
-  lines your own position owns, are left out, because someone else has to
-  agree. Changing the fiscal year clears the choice.
+  fiscal year you may charge, named as the **Budget** box names them (the
+  category, with its station if it has one). Lines with no owner, and lines
+  your own position owns, are left out, because someone else has to agree.
+  Changing the fiscal year clears the choice.
 - **Ten checks a day.** A member who cannot see grant figures may check one
   grant line ten times in 24 hours. After that the form shows, in small text,
   _"Too many checks on this grant line today. Save the request and Finance will

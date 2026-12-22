@@ -4460,6 +4460,26 @@
       "heading": "## Dues"
     }
   ],
+  "8jz-charge-to-grant": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Charging a request to a grant"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Paying from a grant"
+    }
+  ],
+  "8ka-cover-grant-overrun": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Covering a Grant Overrun"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Covering a grant overrun"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
