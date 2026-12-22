@@ -194,7 +194,10 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   skipped as already recorded; one whose hours differ is held for review and
   imported only when the officer ticks **Import anyway**. Repeats within the
   same file are caught the same way, and the confirm step checks again, so a
-  re-uploaded file imports nothing twice.
+  re-uploaded file imports nothing twice. A file holds at most 5,000 rows
+  (blank lines do not count); a longer one is refused when it is uploaded, so
+  split a larger history into several files. The same limit applies to the
+  API-only record upload, `POST /training/records/import-csv`.
 - **Registry Integration** — NFPA Standards, NREMT Certifications and Pro Board
   one-click import with source URL citations and last-updated timestamps
 - **National Registry Standard Linkage** — Training categories link to NREMT

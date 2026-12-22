@@ -116,9 +116,9 @@ POST   /api/v1/training/records/import-csv                 # CSV import with par
 GET    /api/v1/training/records/member-status              # Monthly Status roster: each active member's activity in a period (training.manage)
 PATCH  /api/v1/training/records/{id}                       # Update a record (member is told what changed; optional ?reason=)
 DELETE /api/v1/training/records/{id}?reason=…              # Void a record, reason required (cancels, un-applies pipeline credit, tells the member) (training.manage)
-POST   /api/v1/training/import/parse                       # Historical import: parse CSV and preview (training.manage)
-POST   /api/v1/training/import/recheck                     # Historical import: re-check rows after course mapping, saves nothing (training.manage)
-POST   /api/v1/training/import/confirm                     # Historical import: execute (training.manage)
+POST   /api/v1/training/import/parse                       # Historical import: parse CSV and preview; over 5,000 rows is 413 (training.manage)
+POST   /api/v1/training/import/recheck                     # Historical import: re-check rows after course mapping, saves nothing; at most 5,000 rows (training.manage)
+POST   /api/v1/training/import/confirm                     # Historical import: execute; at most 5,000 rows (training.manage)
 GET    /api/v1/training/dashboard-summary                  # Officer dashboard widget data
 GET    /api/v1/training/compliance-summary/{user_id}       # Member compliance card (green/yellow/red)
 GET    /api/v1/training/compliance-matrix                  # Members x requirements standing
