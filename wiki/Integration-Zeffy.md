@@ -160,12 +160,9 @@ encrypted and is not returned by the payments list.
   other. Leave them out with the link's start date if the treasurer also typed
   them in.
 - Zeffy supports USD and CAD. Nothing is converted.
-- _(GF2-27; owner decision 2026-12-16, not yet built: the sync will change a
-  donation only when Zeffy's own figure changed)_ The sync writes Zeffy's amount and **Completed** back onto
-  a Zeffy-created donation whenever they differ, on every webhook and every
-  hourly sync for seven days. A treasurer's hand edit — a refund made outside
-  Zeffy marked **Refunded**, or a corrected amount — is put back within the
-  hour.
+- _(2026-12-22, GF2-27)_ The sync changes a Zeffy-created donation only when
+  Zeffy's own figure for the payment changed, so a treasurer's hand edit stands
+  until then. Before, it was put back within the hour.
 - _(GF2-28; owner decision 2026-12-16, not yet built: masked on anonymous
   gifts for view-only callers, and the receipt URL no longer copied into
   notes)_ The payments list returns the payer's name and receipt to

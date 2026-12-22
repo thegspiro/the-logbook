@@ -12,8 +12,11 @@ Security:
   integration with no webhook id configured is rejected outright rather than
   trusted — this endpoint mutates payment state, so an unverifiable delivery
   is worth nothing.
-- Replay-protected, and the capture id is unique per organization, so a
-  redelivered notification can never pay an order twice.
+- The capture id is unique per organization, so a redelivered notification can
+  never pay an order twice. There is deliberately no replay cache in front of
+  it: one records a delivery before the payment is, so a delivery that failed
+  partway was answered "duplicate" on PayPal's retry and the money was never
+  recorded. The retry now finishes what the first delivery started.
 - Every delivery is audit-logged.
 
 PayPal retries until it receives a 2xx, so anything we deliberately decline to
@@ -37,7 +40,6 @@ from app.services.integration_services.paypal_service import (
     verify_webhook_signature,
 )
 from app.services.storefront_service import StorefrontService
-from app.utils.webhook_replay import is_duplicate_webhook
 
 router = APIRouter(
     prefix="/public/v1/webhooks/paypal",
@@ -80,7 +82,6 @@ async def paypal_inbound_webhook(
             detail="Integration not found",
         )
 
-    body = await request.body()
     try:
         payload = await request.json()
     except Exception:
@@ -101,10 +102,6 @@ async def paypal_inbound_webhook(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid signature",
         )
-
-    # Ack duplicates with 200 so PayPal stops retrying.
-    if await is_duplicate_webhook(f"paypal:{integration_id}", body):
-        return {"status": "ignored", "reason": "duplicate"}
 
     capture = extract_capture(payload)
     if capture is None:
