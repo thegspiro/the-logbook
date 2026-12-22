@@ -38,6 +38,7 @@ from app.models.training import (
     EnrollmentStatus,
     ProgramEnrollment,
     Shift,
+    ShiftAssignment,
     TrainingProgram,
 )
 from app.models.user import User
@@ -1484,6 +1485,135 @@ class TestNobodyRidesWithoutASeat:
         )
         assert err is None, err
 
+    @staticmethod
+    def _seats(monkeypatch, svc, rig, capacity):
+        async def display(_org, _ids):
+            return {rig: SimpleNamespace(seating_capacity=capacity, positions=None)}
+
+        monkeypatch.setattr(svc, "_get_apparatus_map", display)
+
+    async def test_a_crew_list_longer_than_the_engine_is_refused_even_in_a_given_up_seat(
+        self, db_session, dept, monkeypatch
+    ):
+        svc = SchedulingService(db_session)
+        rig = await _rig(db_session, dept, ENGINE)
+        shift, err = await _on_rig(svc, dept, rig, crew=[*ENGINE, "firefighter"])
+        assert err is None, err
+        self._seats(monkeypatch, svc, rig, 4)
+        result, err = await svc.set_training_seats(
+            shift.id, dept.org, IN_A_FIREFIGHTERS_SEAT
+        )
+        assert result is None
+        assert "more crew seats than the apparatus has seats" in err
+
+    async def test_a_training_seat_can_come_off_a_shift_that_is_too_big(
+        self, db_session, dept, monkeypatch
+    ):
+        svc = SchedulingService(db_session)
+        rig = await _rig(db_session, dept, ENGINE)
+        shift, err = await _on_rig(
+            svc,
+            dept,
+            rig,
+            training=[
+                *IN_A_FIREFIGHTERS_SEAT,
+                {"position": "officer", "in_place_of": "firefighter"},
+            ],
+        )
+        assert err is None, err
+        self._seats(monkeypatch, svc, rig, 3)
+        for seats in (IN_A_FIREFIGHTERS_SEAT, []):
+            shift, err = await svc.set_training_seats(shift.id, dept.org, seats)
+            assert err is None, err
+
+    async def test_a_longer_crew_list_does_not_give_the_engine_more_seats(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        rig = await _rig(db_session, dept, ENGINE)
+        shift, err = await _on_rig(svc, dept, rig, training=IN_A_FIREFIGHTERS_SEAT)
+        assert err is None, err
+        result, err = await svc.update_shift(
+            uuid.UUID(shift.id),
+            dept.org,
+            {
+                "positions": [
+                    {"position": p, "required": True} for p in [*ENGINE, "ems"]
+                ]
+            },
+        )
+        assert result is None
+        assert "no seat left" in err
+
+    async def test_a_crew_list_is_not_a_limit_the_engine_never_stated(
+        self, db_session, dept
+    ):
+        svc = SchedulingService(db_session)
+        rig = await _rig(db_session, dept, [])
+        shift, err = await _on_rig(svc, dept, rig, crew=ENGINE)
+        assert err is None, err
+        shift, err = await svc.set_training_seats(shift.id, dept.org, ["driver"])
+        assert err is None, err
+
+    async def test_moving_a_headcount_shift_to_a_smaller_rig_counts_who_is_aboard(
+        self, db_session, dept, monkeypatch
+    ):
+        svc = SchedulingService(db_session)
+        big = await _rig(db_session, dept, [], min_staffing=1)
+        small = await _rig(db_session, dept, [], min_staffing=1)
+        shift, err = await _on_rig(svc, dept, big)
+        assert err is None, err
+
+        async def display(_org, _ids):
+            return {
+                big: SimpleNamespace(seating_capacity=4, positions=None),
+                small: SimpleNamespace(seating_capacity=2, positions=None),
+            }
+
+        monkeypatch.setattr(svc, "_get_apparatus_map", display)
+        shift, err = await svc.set_training_seats(shift.id, dept.org, ["driver"])
+        assert err is None, err
+        for name in ("fern", "olive"):
+            _, err = await _assign(svc, dept, shift, name, "firefighter")
+            assert err is None, err
+        result, err = await svc.update_shift(
+            uuid.UUID(shift.id), dept.org, {"apparatus_id": small}
+        )
+        assert result is None
+        assert "no seat left" in err
+
+    @pytest.mark.parametrize("free", [False, True])
+    async def test_naming_an_officer_never_moves_the_last_one_into_the_trainees_seat(
+        self, db_session, dept, free
+    ):
+        svc = SchedulingService(db_session)
+        rig = await _rig(db_session, dept, ENGINE)
+        shift, err = await _on_rig(svc, dept, rig, training=IN_A_FIREFIGHTERS_SEAT)
+        assert err is None, err
+        db_session.add(
+            ShiftAssignment(
+                id=_uid(),
+                organization_id=dept.org,
+                shift_id=shift.id,
+                user_id=dept.users["held"],
+                position="officer",
+            )
+        )
+        await db_session.flush()
+        if not free:
+            _, err = await _assign(svc, dept, shift, "fern", "firefighter")
+            assert err is None, err
+        result, err = await svc.update_shift(
+            uuid.UUID(shift.id),
+            dept.org,
+            {"shift_officer_id": dept.users["olive"]},
+        )
+        if free:
+            assert err is None, err
+        else:
+            assert result is None
+            assert "none free" in err
+
 
 @pytest.mark.integration
 class TestBumpingAMemberForATrainee:
@@ -1619,6 +1749,57 @@ class TestWhetherATraineeFillsTheSeatTheyRideIn:
         assert body["attendee_count"] == 0
         seat = body["roster"][0]
         assert (seat["crew_seat"], seat["counts_as_crew"]) == ("ems", False)
+
+    async def test_a_seat_gated_on_medical_clearance_is_never_filled_by_a_trainee(
+        self, db_session, dept, monkeypatch
+    ):
+        svc, shift = await self._crewed(db_session, dept, "firefighter")
+
+        for enforcement, counts in (("warn", 1), ("block", 0)):
+
+            async def rule(_db, _org, enforcement=enforcement):
+                return enforcement, frozenset({"firefighter"})
+
+            monkeypatch.setattr(
+                "app.services.scheduling_service.load_medical_clearance_rule", rule
+            )
+            body = await _riders(svc, dept, shift)
+            assert body["attendee_count"] == counts, enforcement
+
+    async def test_a_trainee_barred_from_driving_this_rig_does_not_fill_its_driver_seat(
+        self, db_session, dept, monkeypatch
+    ):
+        svc, shift = await self._crewed(db_session, dept, "firefighter")
+
+        async def barred(_user, _shift, _org, position):
+            return "Not qualified on this apparatus" if position else None
+
+        monkeypatch.setattr(svc, "_check_driver_qualification_message", barred)
+        assert (await _riders(svc, dept, shift))["attendee_count"] == 0
+
+    async def test_trainees_are_paired_with_seats_in_the_order_they_joined(self):
+        svc = SchedulingService(None)
+        shift = SimpleNamespace(
+            id="s",
+            positions=[{"position": p, "required": True} for p in ENGINE],
+            training_positions=[
+                {"position": "driver", "in_place_of": "firefighter"},
+                {"position": "driver"},
+            ],
+        )
+        first, second = (
+            SimpleNamespace(
+                id=name,
+                shift_id="s",
+                user_id=name,
+                position="training:driver",
+                assignment_status="assigned",
+                created_at=datetime(2026, 12, day),
+            )
+            for name, day in (("z", 1), ("a", 2))
+        )
+        for order in ([first, second], [second, first]):
+            assert svc.trainee_riding_seats([shift], order) == {"z": "firefighter"}
 
     async def test_the_open_shift_filter_and_coverage_agree(self, db_session, dept):
         for given_up, crew, short in (

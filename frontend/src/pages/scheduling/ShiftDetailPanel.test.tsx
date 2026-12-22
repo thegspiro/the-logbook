@@ -1430,6 +1430,27 @@ describe('ShiftDetailPanel crew count while loading', () => {
     expect(await screen.findByRole('button', { name: /Fill All Open \(2\)/ })).toBeInTheDocument();
   });
 
+  it('counts the seats this shift names, not the usual ones for its apparatus', async () => {
+    const shortened = {
+      ...sized,
+      positions: [
+        { position: 'officer', required: true },
+        { position: 'driver', required: true },
+        { position: 'firefighter', required: true },
+      ],
+      apparatus_positions: [
+        { position: 'officer', required: true },
+        { position: 'driver', required: true },
+        { position: 'firefighter', required: true },
+        { position: 'firefighter', required: true },
+      ],
+    };
+    renderWithRouter(<ShiftDetailPanel shift={shortened as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByText(/3 open/)).toBeInTheDocument();
+    expect(screen.queryByText(/4 open/)).not.toBeInTheDocument();
+  });
+
   it('still reports an empty crew as zero once the roster has loaded', async () => {
     renderWithRouter(<ShiftDetailPanel shift={sized as never} onClose={vi.fn()} />);
 

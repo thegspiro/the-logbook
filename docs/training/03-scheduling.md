@@ -2226,7 +2226,8 @@ crew seat they are using. A qualified firefighter learning to drive, in a
 firefighter's seat, still counts as that firefighter. A member who is not
 cleared for that seat does not count, and the calendar shows the shift as
 short, such as **Short 3/4**, although no seat is open. A trainee in a spare
-seat does not count. A trainee is never counted as the shift's driver or
+seat does not count. Nor does one in a seat your department blocks on medical
+clearance, so that the schedule never shows who is cleared. A trainee is never counted as the shift's driver or
 officer. The trainee's training program is recorded on the assignment, so the
 draft report at close-out is made against it.
 

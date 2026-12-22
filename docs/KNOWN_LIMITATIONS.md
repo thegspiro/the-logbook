@@ -75,6 +75,12 @@ engine could carry five people. The guide is
 
 - An apparatus that states neither a **Seating Capacity** nor crew positions
   has no limit to hold a shift to.
+- A trainee never counts toward a seat the department **blocks** on medical
+  clearance, even when they are cleared. The crew count is shown to everyone on
+  the schedule, so counting only the cleared trainees would show who is not.
+- Naming a new shift officer is refused when it would move the member already
+  in the officer seat into the seat a trainee is using. Move or remove that
+  member first.
 - Outside a training shift, an officer can still assign more people than the
   apparatus seats when the shift names no positions. That was already the case
   and is deliberate: see `enforce_capacity` in `scheduling_service.py`.

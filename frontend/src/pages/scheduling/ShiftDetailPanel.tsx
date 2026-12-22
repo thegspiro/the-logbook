@@ -432,7 +432,12 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     picks: {},
   });
 
-  const apparatusPositions = useMemo(() => shift.apparatus_positions ?? [], [shift.apparatus_positions]);
+  // The shift's own seats when it names any, as the calendar and the server's
+  // seat checks read them; the apparatus's usual ones otherwise.
+  const apparatusPositions = useMemo(
+    () => (shift.positions?.length ? shift.positions : (shift.apparatus_positions ?? [])),
+    [shift.positions, shift.apparatus_positions]
+  );
   const hasApparatusPositions = apparatusPositions.length > 0;
   // A community outreach sheet's seats are all plain volunteer seats, and the
   // server refuses a signup that does not name the role (tour guide,

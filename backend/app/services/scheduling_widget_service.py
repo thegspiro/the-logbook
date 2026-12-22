@@ -163,6 +163,14 @@ class SchedulingWidgetService:
                 or not _is_trainee(shift_by_id.get(str(item.shift_id)), item)
             )
         )
+        held = Counter(
+            (
+                str(item.shift_id),
+                str(filling.get(str(item.id), item.position) or "").casefold(),
+            )
+            for item in on_shifts
+            if item.assignment_status in ACTIVE_ASSIGNMENTS
+        )
         gaps = 0
         open_slots = 0
         for shift in shifts:
@@ -177,12 +185,20 @@ class SchedulingWidgetService:
                 if isinstance(normalized_positions, list)
                 else []
             )
-            required = (
-                len(required_positions)
-                if position
-                else max(len(required_positions), shift.min_staffing or 0)
+            # Seat by seat, as open shifts are found: somebody in an optional
+            # seat does not cover a required one that is empty.
+            needed = Counter(
+                str(slot.get("position") or "").casefold()
+                for slot in required_positions
             )
-            missing = max(required - crew_by_shift[str(shift.id)], 0)
+            missing = sum(
+                max(count - held[(str(shift.id), name)], 0)
+                for name, count in needed.items()
+            )
+            if not position:
+                missing = max(
+                    missing, (shift.min_staffing or 0) - crew_by_shift[str(shift.id)]
+                )
             open_slots += missing
             gaps += int(missing > 0 and _as_utc(shift.start_time) >= today_end)
 

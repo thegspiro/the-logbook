@@ -63,6 +63,7 @@ async def test_overnight_shift_counts_for_today_and_finalized_shift_is_closed():
         id="assignment-1",
         shift_id="shift-1",
         user_id="user-1",
+        position="officer",
         assignment_status="assigned",
     )
     db.execute = AsyncMock(side_effect=[_rows([overnight]), _rows([assignment])])
@@ -184,3 +185,34 @@ async def test_a_trainee_cleared_for_the_seat_they_ride_in_fills_it(monkeypatch)
             "org-1", date(2099, 8, 20), date(2099, 8, 27), position=position
         )
         assert result["open_slots"] == missing, position
+
+
+async def test_a_member_in_an_optional_seat_does_not_fill_a_required_one():
+    db = MagicMock()
+    db.get = AsyncMock(
+        return_value=SimpleNamespace(timezone="UTC", settings={"modules": {}})
+    )
+    shift = SimpleNamespace(
+        id="shift-1",
+        start_time=datetime(2099, 8, 21, 8),
+        end_time=datetime(2099, 8, 21, 20),
+        positions=[
+            {"position": "driver", "required": True},
+            {"position": "firefighter", "required": False},
+        ],
+        min_staffing=1,
+        is_finalized=False,
+        activities={},
+    )
+    rider = SimpleNamespace(
+        id="rider",
+        shift_id="shift-1",
+        user_id="user-1",
+        position="firefighter",
+        assignment_status="confirmed",
+    )
+    db.execute = AsyncMock(side_effect=[_rows([shift]), _rows([rider])])
+    result = await SchedulingWidgetService(db).summarize(
+        "org-1", date(2099, 8, 20), date(2099, 8, 27)
+    )
+    assert result["open_slots"] == 1

@@ -507,6 +507,12 @@ NOT_REQUESTERS_SUPERVISOR = (
 )
 
 
+def _seated_order(assignment: Any) -> Tuple[str, str]:
+    """Oldest first, then by id where two were seated in the same second."""
+    created = getattr(assignment, "created_at", None)
+    return (created.isoformat() if created else "~", str(assignment.id))
+
+
 class SchedulingService:
     """Service for scheduling management"""
 
@@ -864,7 +870,7 @@ class SchedulingService:
             riding = getattr(apparatus, "crew_positions", None) or getattr(
                 apparatus, "positions", None
             )
-            seats = max(len(SchedulingService.normalize_positions(riding)), len(slots))
+            seats = len(SchedulingService.normalize_positions(riding))
         if not seats:
             return None
         spare_used = sum(
@@ -903,7 +909,8 @@ class SchedulingService:
         """assignment id -> the crew seat a trainee rides in, for those in one.
 
         Several training seats for one seat are matched to their trainees in
-        the order given, so a caller reads the assignments oldest first.
+        the order they took them, whatever order the caller holds them in, so
+        every screen and the printed roster pair them alike.
         """
         given_up: Dict[str, List[Tuple[str, Optional[str]]]] = {}
         by_id = {str(shift.id): shift for shift in shifts}
@@ -920,7 +927,7 @@ class SchedulingService:
                     )
                 ]
         riding: Dict[str, str] = {}
-        for assignment in assignments:
+        for assignment in sorted(assignments, key=_seated_order):
             pairs = given_up.get(str(assignment.shift_id))
             if not pairs:
                 continue
@@ -949,6 +956,10 @@ class SchedulingService:
         firefighter learning to drive still fills the firefighter's seat they
         ride in. One who is not cleared, or who rides in a spare seat, is
         absent here and is not crew.
+
+        A seat the department blocks on medical clearance is never filled this
+        way, cleared or not. The whole department sees whether a trainee
+        counts, so counting only the cleared ones would show who is not.
         """
         riding = self.trainee_riding_seats(shifts, assignments)
         if not riding:
@@ -971,6 +982,7 @@ class SchedulingService:
             .scalars()
             .all()
         }
+        enforcement, gated = await load_medical_clearance_rule(self.db, organization_id)
         eligibility = ShiftEligibilityService(self.db)
         filled: Dict[str, str] = {}
         for assignment in trainees:
@@ -978,10 +990,16 @@ class SchedulingService:
             member = members.get(str(assignment.user_id))
             if member is None:
                 continue
+            if enforcement == "block" and seat.casefold() in gated:
+                continue
             cleared = await eligibility.get_eligible_positions(
                 member, str(organization_id), str(assignment.shift_id)
             )
-            if seat.casefold() in {str(name).casefold() for name in cleared}:
+            if seat.casefold() not in {str(name).casefold() for name in cleared}:
+                continue
+            if not await self._check_driver_qualification_message(
+                str(member.id), str(assignment.shift_id), str(organization_id), seat
+            ):
                 filled[str(assignment.id)] = seat
         return filled
 
@@ -3082,6 +3100,14 @@ class SchedulingService:
                     f"them first."
                 )
 
+        if displaced_rows and getattr(shift, "training_positions", None):
+            await self._refuse_displacing_into_a_trainees_seat(
+                shift,
+                organization_id,
+                leaving={str(officer_id), *(str(r.user_id) for r in displaced_rows)},
+                displaced=len(displaced_rows),
+            )
+
         if existing_assignment:
             # Officer already assigned — update their position to "officer"
             if existing_assignment.position != ShiftPosition.OFFICER:
@@ -3102,6 +3128,58 @@ class SchedulingService:
         # If a different member had the "officer" position, move them to "firefighter"
         for displaced in displaced_rows:
             displaced.position = ShiftPosition.FIREFIGHTER
+
+    async def _refuse_displacing_into_a_trainees_seat(
+        self,
+        shift: Shift,
+        organization_id: UUID | str,
+        *,
+        leaving: Set[str],
+        displaced: int,
+    ) -> None:
+        """Refuse an officer change that would put one more person on the rig.
+
+        The outgoing officer moves to a firefighter seat, and on a training
+        shift the trainee may be using it.
+        """
+        rows = await self.db.execute(
+            select(ShiftAssignment.user_id, ShiftAssignment.position)
+            .where(
+                ShiftAssignment.shift_id == str(shift.id),
+                ShiftAssignment.organization_id == str(organization_id),
+                ShiftAssignment.assignment_status.notin_(
+                    self.INACTIVE_ASSIGNMENT_STATUSES
+                ),
+            )
+            .with_for_update()
+        )
+        staying = [
+            str(getattr(position, "value", position)).casefold()
+            for user_id, position in rows.all()
+            if str(user_id) not in leaving
+            and self.training_seat_on_shift(shift, position) is None
+        ]
+        firefighter = ShiftPosition.FIREFIGHTER.value
+        if self.normalize_positions(shift.positions):
+            free = sum(
+                str(slot.get("position") or "").casefold() == firefighter
+                for slot in self._crew_slots_left(shift)
+            ) - staying.count(firefighter)
+            full = free < displaced
+        else:
+            balance = await self._shift_seat_balance(
+                shift,
+                organization_id,
+                shift.training_positions,
+                len(staying) + displaced + 1,
+            )
+            full = balance is not None and balance < 0
+        if full:
+            raise ValueError(
+                "Naming a new shift officer moves the member in the officer seat "
+                "to a firefighter seat, and this training shift has none free. "
+                "Move or remove them first."
+            )
 
     async def _requalify_drivers_for_shift_change(
         self,
@@ -3360,9 +3438,14 @@ class SchedulingService:
             old_officer_id = shift.shift_officer_id
             old_when = (shift.shift_date, shift.start_time, shift.end_time)
             training_positions = getattr(shift, "training_positions", None)
+            crew_aboard = (
+                await self._crew_aboard(shift, organization_id)
+                if training_positions
+                else 0
+            )
             old_balance = (
                 await self._shift_seat_balance(
-                    shift, organization_id, training_positions
+                    shift, organization_id, training_positions, crew_aboard
                 )
                 if training_positions
                 else None
@@ -3395,7 +3478,7 @@ class SchedulingService:
             # than putting one more person on the rig than it seats.
             if training_positions:
                 balance = await self._shift_seat_balance(
-                    shift, organization_id, training_positions
+                    shift, organization_id, training_positions, crew_aboard
                 )
                 if balance is not None and balance < min(old_balance or 0, 0):
                     await self.db.rollback()
@@ -7559,11 +7642,18 @@ class SchedulingService:
             seats,
             (0 if slots else await self._crew_aboard(shift, organization_id, leaving)),
         )
-        if (
-            balance is not None
-            and balance < 0
-            and any("in_place_of" not in seat for seat in seats)
-        ):
+        # Taking a training seat off is always allowed: it never adds a rider.
+        fewer = len(seats) < len(
+            normalize_training_positions(getattr(shift, "training_positions", None))
+        )
+        if seats and not fewer and balance is not None and balance < 0:
+            if all("in_place_of" in seat for seat in seats):
+                return (
+                    [],
+                    "This shift has more crew seats than the apparatus has seats. "
+                    "Take a crew seat off the shift, or correct the apparatus's "
+                    "seating capacity, before adding a trainee.",
+                )
             if not slots:
                 return (
                     [],
