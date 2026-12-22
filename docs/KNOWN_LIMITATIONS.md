@@ -15948,7 +15948,7 @@ officer or the requester outside the system.
 - leave it with the officer, and change the notice to say an officer will
   decide and whom to speak to.
 
-✅ **Owner decision 2026-12-16: the named colleague accepts first, and only then does the request reach an officer; declining closes it.** _(Built 2026-12-22.)_ Until the colleague accepts, officers do not see the request in their queue or counts and cannot approve or deny it. The colleague may still decline after accepting, until an officer decides. Accepting is refused once either seat has changed hands.
+✅ **Owner decision 2026-12-16: the named colleague accepts first, and only then does the request reach an officer; declining closes it.** _(Built 2026-12-22.)_ Until the colleague accepts, officers do not see the request in their queue or counts and cannot approve or deny it. The colleague may still decline after accepting, until an officer decides. Accepting is refused once either seat has changed hands. An exchange the colleague declined first, or that was withdrawn or expired unanswered, never reaches an officer either: it and its reason stay with the two members.
 
 ### SCH2-90 (LOW) — A shift cancelled after members checked in leaves their hours pending for good
 

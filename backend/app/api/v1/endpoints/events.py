@@ -3407,7 +3407,8 @@ async def override_rsvp_attendance(
     Override attendance details for an RSVP (manager action)
 
     Allows managers to correct check-in/check-out times and credit hours
-    for attendees who had issues with the automated system.
+    for attendees who had issues with the automated system. With
+    ``add_member``, a member who never answered is added in the same write.
 
     **Authentication required**
     **Allowed: events.manage; training.manage on a Training event; or the
@@ -3444,6 +3445,7 @@ async def override_rsvp_attendance(
             "override_fields": list(
                 override_data.model_dump(exclude_unset=True).keys()
             ),
+            "added_member": getattr(rsvp, "was_added", False),
             "acting_as": access,
         },
         user_id=str(current_user.id),

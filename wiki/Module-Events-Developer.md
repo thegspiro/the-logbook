@@ -160,7 +160,7 @@ GET    /events/{id}/rsvp-history                 # RSVP activity (attendance acc
 GET    /events/{id}/eligible-members             # Active members for manual check-in (attendance access)
 POST   /events/{id}/add-attendee                 # Add attendee (attendance access)
 POST   /events/{id}/bulk-add-attendees           # Bulk add (attendance access); moves the waitlist once after all rows, duplicate ids ignored (2026-12-16, #5317)
-PATCH  /events/{id}/rsvps/{user_id}/override     # Edit Times override (attendance access; not an organizer on Training)
+PATCH  /events/{id}/rsvps/{user_id}/override     # Edit Times override (attendance access; not an organizer on Training; add_member: true also adds one with no answer)
 DELETE /events/{id}/rsvps/{user_id}              # Remove attendee (attendance access)
 POST   /events/{id}/promote-waitlist             # Promote from waitlist (manage); works with no cap since 2026-12-15 (#5282)
 POST   /events/{id}/send-reminders               # Reminders to non-respondents or all members; sends to send_event_reminders' list (leave rule), 400 on a draft or with nobody due (manage; 2026-12-16, #5322)

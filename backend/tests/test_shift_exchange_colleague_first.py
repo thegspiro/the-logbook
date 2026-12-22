@@ -5,7 +5,7 @@ the colleague accepts, and declining closes it.
 """
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import select
 
 from app.models.notification import NotificationLog
-from app.models.training import ShiftAssignment, SwapRequestStatus
+from app.models.training import ShiftAssignment, ShiftSwapRequest, SwapRequestStatus
 from app.models.user import User
 from app.services.scheduling_service import SWAP_REQUESTS_URL, SchedulingService
 from tests.test_shift_exchange_qualification import (
@@ -195,6 +195,83 @@ async def test_declining_closes_it(db_session, exchange, accepted_first):
     )
     assert result is None
     assert err == "Swap request is no longer pending"
+
+
+async def _officer_sees(exchange) -> tuple[list[str], bool]:
+    """The officers' list, and whether opening the request by id finds it."""
+    svc, org, m = exchange["svc"], exchange["org"], exchange["m"]
+    rows, total = await svc.get_swap_requests(org, viewer_id=m["manager"])
+    assert total == len(rows)
+    found = await svc.get_swap_request_for_officer(exchange["id"], org, m["manager"])
+    return [row.id for row in rows], found is not None
+
+
+@pytest.mark.parametrize("accepted_first", [False, True])
+async def test_one_declined_before_it_was_accepted_stays_with_the_two_members(
+    exchange, accepted_first
+):
+    svc, org, m = exchange["svc"], exchange["org"], exchange["m"]
+    assert await _officer_sees(exchange) == ([], False)
+    if accepted_first:
+        await svc.respond_to_swap_offer(
+            exchange["id"], org, m["engineer2"], accept=True
+        )
+    await svc.respond_to_swap_offer(exchange["id"], org, m["engineer2"], accept=False)
+
+    seen = ([str(exchange["id"])], True) if accepted_first else ([], False)
+    assert await _officer_sees(exchange) == seen
+    for participant in ("engineer", "engineer2"):
+        assert await svc.get_swap_request_for_officer(
+            exchange["id"], org, m[participant]
+        )
+
+
+async def test_one_withdrawn_unanswered_stays_with_the_two_members(exchange):
+    svc, org, m = exchange["svc"], exchange["org"], exchange["m"]
+    _, err = await svc.cancel_swap_request(exchange["id"], org, m["engineer"])
+    assert err is None
+    assert await _officer_sees(exchange) == ([], False)
+
+
+@pytest.mark.parametrize("reviewer", ["manager", None])
+async def test_one_an_officer_decided_before_colleagues_were_asked_is_kept(
+    db_session, exchange, reviewer
+):
+    """The reviewer is NULL once that officer's account is deleted."""
+    m = exchange["m"]
+    swap = await db_session.get(ShiftSwapRequest, str(exchange["id"]))
+    swap.status = SwapRequestStatus.DENIED
+    swap.reviewed_by = m[reviewer] if reviewer else None
+    await db_session.commit()
+    assert await _officer_sees(exchange) == ([str(exchange["id"])], True)
+
+
+@pytest.mark.parametrize("accepted_first", [False, True])
+async def test_an_expiry_tells_the_officer_only_of_one_that_reached_them(
+    db_session, exchange, accepted_first
+):
+    svc, org, m = exchange["svc"], exchange["org"], exchange["m"]
+    if accepted_first:
+        await svc.respond_to_swap_offer(
+            exchange["id"], org, m["engineer2"], accept=True
+        )
+
+    expired = await svc.expire_stale_swap_offers(
+        org, today=exchange["a"].shift_date - timedelta(days=1)
+    )
+
+    assert expired == 1
+    notices = (
+        await db_session.scalars(
+            select(NotificationLog).where(
+                NotificationLog.category == "shift_swap_expired"
+            )
+        )
+    ).all()
+    told = {str(notice.recipient_id): notice.message for notice in notices}
+    assert (m["lieutenant"] in told) is accepted_first
+    assert ("duty officer" in told[m["engineer"]]) is accepted_first
+    assert m["engineer2"] in told
 
 
 @pytest.mark.parametrize("who", ["engineer", "manager"])

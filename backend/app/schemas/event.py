@@ -1223,6 +1223,19 @@ class RSVPOverride(BaseModel):
             "longer than the event"
         ),
     )
+    add_member: bool = Field(
+        False,
+        description=(
+            "Record a member who may not have answered: they are added and "
+            "their times saved together, or neither is"
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _an_added_member_was_there(self) -> "RSVPOverride":
+        if self.add_member and self.override_check_in_at is None:
+            raise ValueError("Enter when the member arrived")
+        return self
 
     @field_validator("override_check_in_at", "override_check_out_at")
     @classmethod

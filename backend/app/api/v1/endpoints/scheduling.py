@@ -3739,8 +3739,8 @@ async def get_swap_request(
     """Get a specific swap request"""
     service = SchedulingService(db)
     if user_has_permission(current_user, "scheduling.manage"):
-        result = await service.get_swap_request_by_id(
-            request_id, current_user.organization_id
+        result = await service.get_swap_request_for_officer(
+            request_id, current_user.organization_id, current_user.id
         )
     else:
         result = await service.get_swap_request_for_user_by_id(

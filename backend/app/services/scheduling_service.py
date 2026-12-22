@@ -9206,7 +9206,8 @@ class SchedulingService:
         """Get swap requests with optional filtering and pagination.
 
         Without ``user_id`` this is the officers' list, which an exchange
-        joins only once its named colleague has accepted it. ``viewer_id``
+        joins only once its named colleague has accepted it; one they declined
+        first, or that ended unanswered, never does. ``viewer_id``
         keeps the officer's own exchanges on it either way.
         """
         query = select(ShiftSwapRequest).where(
@@ -9223,7 +9224,7 @@ class SchedulingService:
                 )
             )
         else:
-            reached_officers = ~ShiftSwapRequest.awaiting_target
+            reached_officers = ~ShiftSwapRequest.kept_between_members
             query = query.where(
                 or_(
                     reached_officers,
@@ -9291,6 +9292,24 @@ class SchedulingService:
         result = await self.db.execute(query)
         shift_swap_request: Optional[ShiftSwapRequest] = result.scalar_one_or_none()
         return shift_swap_request
+
+    async def get_swap_request_for_officer(
+        self, request_id: UUID, organization_id: UUID | str, viewer_id: UUID | str
+    ) -> Optional[ShiftSwapRequest]:
+        """One request as the officers' list shows it: an exchange that never
+        reached them is found only by a member who is in it."""
+        swap_request = await self.get_swap_request_by_id(request_id, organization_id)
+        if (
+            swap_request is not None
+            and swap_request.kept_between_members
+            and str(viewer_id)
+            not in (
+                str(swap_request.requesting_user_id),
+                str(swap_request.target_user_id),
+            )
+        ):
+            return None
+        return swap_request
 
     async def get_swap_request_for_user_by_id(
         self, request_id: UUID, organization_id: UUID | str, user_id: UUID | str
@@ -10763,6 +10782,9 @@ class SchedulingService:
     ) -> None:
         """Tell the offerer, the member they asked, and the duty officer.
 
+        An exchange its colleague never accepted had not reached an officer,
+        so the duty officer is not told of that one.
+
         Email-first, per the notification policy: the in-app entry is an
         addition to the mail, never a substitute for it. Failures here are
         logged rather than raised — an unsent notice must not roll back the
@@ -10777,6 +10799,7 @@ class SchedulingService:
         yours = wording.yours(shift_date_str)
         offer = wording.offer
         recipients: List[Tuple[str, str, str]] = []
+        tell_officer = not swap_request.kept_between_members
 
         if swap_request.requesting_user_id:
             recipients.append(
@@ -10785,8 +10808,12 @@ class SchedulingService:
                     f"{yours[0].upper()}{yours[1:]} is still yours",
                     (
                         f"Nobody accepted your offer to cover {shift_date_str}, "
-                        f"so the {wording.held} stays on your roster. The duty "
-                        f"officer has been notified."
+                        f"so the {wording.held} stays on your roster."
+                        + (
+                            " The duty officer has been notified."
+                            if tell_officer
+                            else ""
+                        )
                     ),
                 )
             )
@@ -10801,7 +10828,7 @@ class SchedulingService:
                     ),
                 )
             )
-        if shift.shift_officer_id:
+        if shift.shift_officer_id and tell_officer:
             recipients.append(
                 (
                     str(shift.shift_officer_id),

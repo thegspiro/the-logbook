@@ -530,6 +530,10 @@ request pending; declining denies it. `ShiftSwapRequest.awaiting_target` is the
 one reading of "not answered yet", in Python and SQL; the officer list, the admin
 hub counts and `POST /swap-requests/{id}/review` all leave those requests out.
 Exchanges pending when the migration ran also wait for their colleague.
+`ShiftSwapRequest.kept_between_members` adds the ones that closed that way
+(declined first, withdrawn or expired unanswered): the officer list,
+`GET /swap-requests/{id}` and the expiry notice leave them out for an officer who
+is not in the exchange.
 
 **Two-way exchanges.** `GET /shifts/{id}/exchange-candidates` lists only pairs
 where both members are cleared for the seat they would take, and answers

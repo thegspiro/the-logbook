@@ -21,6 +21,7 @@ from app.schemas.event import (
     RSVPCreate,
     RSVPOverride,
 )
+from app.services.attendance_correction import CORRECTION_CONFIRM_PREFIX
 from app.services.event_attendance_petition_service import (
     EventAttendancePetitionService,
 )
@@ -118,16 +119,45 @@ async def _officer_times(db, dept, event_id, who) -> None:
     assert error is None
 
 
+async def _late(db, dept, event_id, who, *, hours_early=0, **fields):
+    """The Add a member form, for an event whose check-in has closed."""
+    event = await db.get(Event, event_id)
+    return await EventService(db).override_rsvp_attendance(
+        event_id,
+        dept[who],
+        dept["org"],
+        dept["Officer"],
+        RSVPOverride(
+            override_check_in_at=event.start_datetime - timedelta(hours=hours_early),
+            override_check_out_at=event.end_datetime,
+            add_member=True,
+            **fields,
+        ),
+    )
+
+
+async def _late_ok(db, dept, event_id, who) -> None:
+    _, error = await _late(db, dept, event_id, who)
+    assert error is None
+
+
 async def _occupied(db, dept, event_id) -> int:
     stats = await EventService(db).get_event_stats(event_id, dept["org"])
     assert stats is not None
     return stats.capacity_percentage
 
 
+async def _responses(db, event_id) -> list[str]:
+    rows = await db.scalars(
+        select(EventRSVP.user_id).where(EventRSVP.event_id == event_id)
+    )
+    return list(rows)
+
+
 class TestCheckingInToAFullEvent:
     @pytest.mark.parametrize(
         "check_in",
-        [_self_check_in, _officer_check_in, _officer_adds, _officer_times],
+        [_self_check_in, _officer_check_in, _officer_adds, _officer_times, _late_ok],
     )
     async def test_a_waitlisted_member_is_present_without_a_seat(
         self, db_session, dept, check_in
@@ -152,6 +182,63 @@ class TestCheckingInToAFullEvent:
 
         row = await _row(db_session, dept, event_id, "Walkin")
         assert (row.status, row.present_without_seat) == (RSVPStatus.GOING, True)
+
+    @pytest.mark.parametrize(("seats", "seated"), [(1, False), (2, True)])
+    async def test_a_member_recorded_late_takes_only_a_free_seat(
+        self, db_session, dept, seats, seated
+    ):
+        event_id = await _event(db_session, dept, seats=seats)
+        await _answer(db_session, dept, event_id, "Holder", RSVPStatus.GOING)
+
+        added, error = await _late(db_session, dept, event_id, "Walkin")
+
+        assert error is None
+        assert added.was_added is True
+        row = await _row(db_session, dept, event_id, "Walkin")
+        assert (row.status, row.checked_in) == (RSVPStatus.GOING, True)
+        assert row.present_without_seat is not seated
+        assert row.override_duration_minutes == 120
+
+    async def test_recording_late_keeps_the_answer_given_before(self, db_session, dept):
+        event_id = await _event(db_session, dept, seats=5)
+        await _answer(db_session, dept, event_id, "Maybe", RSVPStatus.MAYBE)
+
+        await _late_ok(db_session, dept, event_id, "Maybe")
+
+        row = await _row(db_session, dept, event_id, "Maybe")
+        assert (row.status, row.answer_before_check_in) == (RSVPStatus.GOING, "maybe")
+
+    async def test_times_nobody_confirmed_add_nobody(self, db_session, dept):
+        event_id = await _event(db_session, dept, seats=5)
+
+        _, error = await _late(db_session, dept, event_id, "Walkin", hours_early=3)
+
+        assert error.startswith(CORRECTION_CONFIRM_PREFIX)
+        await db_session.commit()
+        assert await _responses(db_session, event_id) == []
+
+        _, error = await _late(
+            db_session,
+            dept,
+            event_id,
+            "Walkin",
+            hours_early=3,
+            confirm_outside_event=True,
+        )
+        assert error is None
+        assert await _responses(db_session, event_id) == [dept["Walkin"]]
+
+    async def test_a_member_of_another_department_is_not_added(self, db_session, dept):
+        event_id = await _event(db_session, dept, seats=5)
+        other = await _insert_org(db_session)
+        outsider = await _insert_user(db_session, other, "Outsider")
+        await db_session.commit()
+
+        _, error = await _late(
+            db_session, {**dept, "Outsider": outsider}, event_id, "Outsider"
+        )
+
+        assert error == "User not found in organization"
 
     async def test_a_seat_that_is_free_is_taken(self, db_session, dept):
         event_id = await _event(db_session, dept, seats=2)

@@ -5561,6 +5561,23 @@ class EventService:
         result = await self.db.execute(query)
         return event, list(result.scalars().all())
 
+    async def _may_be_added(
+        self, event: Event, user_id: UUID | str, organization_id: UUID | str
+    ) -> Optional[str]:
+        """Why an officer may not put this member on the event, or None."""
+        if event.is_cancelled:
+            return "Cannot add attendees to a cancelled event"
+        user = await self.db.scalar(
+            select(User)
+            .where(User.id == str(user_id))
+            .where(User.organization_id == str(organization_id))
+        )
+        if not user:
+            return "User not found in organization"
+        if not await may_attend_events(self.db, user):
+            return SUSPENDED_FROM_EVENTS
+        return None
+
     async def manager_add_attendee(
         self,
         event_id: UUID,
@@ -5598,25 +5615,12 @@ class EventService:
         if not event:
             return None, "Event not found"
 
-        if event.is_cancelled:
-            return None, "Cannot add attendees to a cancelled event"
-
         if attendance_is_finalized(event):
             return None, attendance_locked_error("adding an attendee")
 
-        # Verify target user belongs to organization
-        user_result = await self.db.execute(
-            select(User)
-            .where(User.id == str(user_id))
-            .where(User.organization_id == str(organization_id))
-        )
-        user = user_result.scalar_one_or_none()
-
-        if not user:
-            return None, "User not found in organization"
-
-        if not await may_attend_events(self.db, user):
-            return None, SUSPENDED_FROM_EVENTS
+        refusal = await self._may_be_added(event, user_id, organization_id)
+        if refusal:
+            return None, refusal
 
         # Check if RSVP already exists
         existing_result = await self.db.execute(
@@ -5752,6 +5756,12 @@ class EventService:
 
         Allows managers to fix check-in/check-out times and credit hours
         for attendees who had issues scanning in/out.
+
+        ``add_member`` also records somebody with no answer on the event. It
+        is one write under the event's lock because ``mark_present`` needs to
+        know what they had really answered: added as Going first, a member
+        took a seat at a full event and lost the answer a postponement
+        restores (EV2-83).
         """
         # Verify event exists and belongs to organization
         event_result = await self.db.execute(
@@ -5769,6 +5779,11 @@ class EventService:
         if attendance_is_finalized(event):
             return None, attendance_locked_error("correcting attendance")
 
+        if override_data.add_member:
+            refusal = await self._may_be_added(event, user_id, organization_id)
+            if refusal:
+                return None, refusal
+
         # Get the RSVP
         rsvp_result = await self.db.execute(
             select(EventRSVP)
@@ -5777,11 +5792,26 @@ class EventService:
         )
         rsvp = rsvp_result.scalar_one_or_none()
 
-        if not rsvp:
-            return None, "RSVP not found for this user"
-
         now = datetime.now(dt_timezone.utc)
-        override_fields = override_data.model_dump(exclude_unset=True)
+        earlier = rsvp.status if rsvp is not None else None
+        # Joins the session below, once nothing can refuse the times.
+        added = rsvp is None
+        if rsvp is None:
+            if not override_data.add_member:
+                return None, "RSVP not found for this user"
+            rsvp = EventRSVP(
+                organization_id=str(organization_id),
+                event_id=str(event_id),
+                user_id=str(user_id),
+                status=RSVPStatus.GOING,
+                guest_count=0,
+                responded_at=now,
+                checked_in=False,
+            )
+
+        override_fields = override_data.model_dump(
+            exclude_unset=True, exclude={"add_member"}
+        )
         confirmed = override_fields.pop("confirm_outside_event", False)
 
         # Validate override times if both provided
@@ -5866,13 +5896,16 @@ class EventService:
                 max(0, previous_span),
             }
 
+        if added:
+            self.db.add(rsvp)
+
         for field, value in override_fields.items():
             setattr(rsvp, field, value)
 
         # If overriding check-in time, also mark as checked in
         if override_fields.get("override_check_in_at"):
             rsvp.checked_in = True
-            await mark_present(self.db, event, rsvp, rsvp.status)
+            await mark_present(self.db, event, rsvp, earlier)
             if not rsvp.checked_in_at:
                 rsvp.checked_in_at = override_fields["override_check_in_at"]
 
@@ -5895,6 +5928,8 @@ class EventService:
 
         await self.db.commit()
         await self.db.refresh(rsvp)
+        # Transient, for the audit entry; see manager_add_attendee.
+        rsvp.was_added = added
 
         return rsvp, None
 

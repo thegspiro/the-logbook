@@ -720,6 +720,8 @@ class EventRSVP(Base):
         # gave up Going seats on a capped event, for a caller filling the
         # waitlist once after several changes.
         freed_seats: bool
+        # Nor this: override_rsvp_attendance added the member with the times.
+        was_added: bool
 
     __table_args__ = (
         Index("ix_event_rsvps_user_id", "user_id"),

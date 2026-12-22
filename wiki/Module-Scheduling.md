@@ -491,7 +491,8 @@ approval re-checks it: a pair that lapsed while pending is refused with
 `LB-SCHED-002`, which a duty officer may override (`override_qualification` on
 the review, noted on the request and audited). _(2026-12-22, SCH2-87)_ The
 named member answers first: until they accept (`target_accepted_at`) officers
-neither see nor may review the request, and declining closes it. The override waives only that
+neither see nor may review the request, and declining closes it; one that ends
+without their acceptance stays with the two members. The override waives only that
 position check; leave, overlap, capacity and the EVOC driver block still apply.
 One-way offers and moves are not gated by this rule.
 

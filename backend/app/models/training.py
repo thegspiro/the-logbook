@@ -27,7 +27,7 @@ from sqlalchemy import (
     event,
 )
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select, text, update
+from sqlalchemy import or_, select, text, update
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
@@ -5272,6 +5272,43 @@ class ShiftSwapRequest(Base):
             cls.target_user_id.isnot(None),
             cls.requesting_shift_id.isnot(None),
             cls.target_accepted_at.is_(None),
+        )
+
+    @hybrid_property
+    def kept_between_members(self) -> bool:
+        """An exchange that closed, or is still open, without its colleague
+        ever agreeing. It never reached an officer, so neither it nor its
+        reason is shown to one who is not in it. ``reviewed_by`` tells the
+        colleague's own refusal from an officer's decision made before the
+        colleague was asked first."""
+        return bool(
+            self.target_user_id
+            and self.requesting_shift_id
+            and self.target_accepted_at is None
+            and (
+                self.status in (SwapRequestStatus.PENDING, SwapRequestStatus.CANCELLED)
+                or self.reviewed_by == self.target_user_id
+            )
+        )
+
+    @kept_between_members.inplace.expression
+    @classmethod
+    def _kept_between_members_expression(cls) -> ColumnElement[bool]:
+        # Each nullable column is tested for NULL first: the officer list
+        # negates this, and NOT NULL would drop the row instead of keeping it.
+        return and_(
+            cls.target_user_id.isnot(None),
+            cls.requesting_shift_id.isnot(None),
+            cls.target_accepted_at.is_(None),
+            or_(
+                cls.status.in_(
+                    (SwapRequestStatus.PENDING, SwapRequestStatus.CANCELLED)
+                ),
+                and_(
+                    cls.reviewed_by.isnot(None),
+                    cls.reviewed_by == cls.target_user_id,
+                ),
+            ),
         )
 
     def __repr__(self):
