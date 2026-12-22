@@ -13469,7 +13469,7 @@ For one department's archive this is acceptable today. It grows with the archive
 **The decision:** keep it, cache the loaded records for a short time, or move the
 paging into SQL.
 
-✅ **Owner decision 2026-12-16: move the paging into SQL.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: move the paging into SQL.** Built 2026-12-22 (#5598).
 Each list orders, filters by decade and pages in SQL and loads only its own page; a
 record's page loads that record and what it links to; What's New loads at most its
 limit of each kind; the sitemap reads ids only; an article list asks once for all of
@@ -13546,7 +13546,7 @@ the address.
 **The decision:** show the entry whenever the module is on, or keep it as an
 administrator's entry point.
 
-✅ **Owner decision 2026-12-15: show the entry whenever the module is on.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: show the entry whenever the module is on.** Built 2026-12-22 (#5598).
 
 ### FE2-11 — A due date reads overdue on its own day
 
@@ -13558,7 +13558,7 @@ York. Grants already works around it locally.
 **The decision:** read date-only values in the department's zone (this changes
 which items are coloured overdue), or leave it.
 
-✅ **Owner decision 2026-12-15: read date-only values in the department's time zone.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: read date-only values in the department's time zone.** Built 2026-12-22 (#5598).
 
 ### FE2-12 — After one recovery reload, the next deployment shows the error page
 
@@ -13570,7 +13570,7 @@ the next deployment.
 **The decision:** allow another reload after a time window (for example 10
 minutes), accepting a rare second reload, or keep the once-per-tab rule.
 
-✅ **Owner decision 2026-12-15: allow another recovery reload after 10 minutes.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: allow another recovery reload after 10 minutes.** Built 2026-12-22 (#5598).
 
 ### FE2-13 — A list can be left past its last page
 
@@ -13582,7 +13582,7 @@ rows. Deleting already steps back a page there; completing does not.
 **The decision:** have the shared pager move back to the last page by itself
 (this touches every list that uses it), or fix each page as found.
 
-✅ **Owner decision 2026-12-15: the shared pager moves back to the last page by itself.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: the shared pager moves back to the last page by itself.** Built 2026-12-22 (#5598).
 
 ## Onboarding — Decisions From App Review B25 Pass 8 (2026-12-05)
 
@@ -13603,7 +13603,7 @@ minted, which means copying encrypted credentials between session rows;
 (b) have the wizard re-save every step on resume; or (c) correct the message and
 tell the operator which steps to redo.
 
-✅ **Owner decision 2026-12-16: a new setup session carries the lapsed session's saved steps forward, encrypted credentials included.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: a new setup session carries the lapsed session's saved steps forward, encrypted credentials included.** Built 2026-12-22 (#5598).
 
 ### ONB2-14 (LOW) — Four onboarding routes have no caller
 
@@ -13615,7 +13615,7 @@ session and CSRF and refuse after completion.
 
 **The decision:** remove them (an API surface change) or keep them as they are.
 
-✅ **Owner decision 2026-12-16: remove the four onboarding routes nothing calls.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: remove the four onboarding routes nothing calls.** Built 2026-12-22 (#5598).
 
 ### ONB2-15 (LOW) — Onboarding failure paths log raw exception text
 
@@ -13639,7 +13639,7 @@ so the error banner's Retry can only report "Password is required".
 **The decision:** keep the passwords until the next submit, or hide Retry on that
 page so the owner re-enters them.
 
-✅ **Owner decision 2026-12-16: keep the password fields after a failed owner creation until the next submit, so Retry works.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: keep the password fields after a failed owner creation until the next submit, so Retry works.** Built 2026-12-22 (#5598).
 
 ### ONB2-31 (LOW) — IT and backup contacts cannot be changed after setup
 
@@ -13654,7 +13654,7 @@ organization's settings by hand. Found while filming the setup guides
 **The decision:** add an IT contacts section to Settings, or drop the step's
 "keep them current" wording and say where the list lives.
 
-✅ **Owner decision 2026-12-16: add an IT & Backup Contacts section to Organization Settings.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: add an IT & Backup Contacts section to Organization Settings.** Built 2026-12-22 (#5598).
 
 ## Onboarding — Decisions From App Review B25 Pass 6 (2026-11-30)
 
@@ -13689,7 +13689,7 @@ The choice page was changed earlier to stop exactly this overwrite.
 platform matches (`GET /session/data` already says whether storage is
 configured), or keep the current behaviour.
 
-✅ **Owner decision 2026-12-15: show "Credentials already saved" with a Keep option when the platform matches.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: show "Credentials already saved" with a Keep option when the platform matches.** Built 2026-12-22 (#5598).
 
 ## Security & Audit — Decisions From App Review B23 Pass 6 (2026-11-30)
 
@@ -13720,7 +13720,7 @@ the last row of page 1 appears again and the total rises on every view.
 leave the viewer's own reads out of the default list. The read is recorded
 either way.
 
-✅ **Owner decision 2026-12-15: page behind a fixed anchor taken from the first load.** The viewer's own read is still recorded and listed. Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: page behind a fixed anchor taken from the first load.** The viewer's own read is still recorded and listed. Built 2026-12-22 (#5598).
 
 ### SEC2-13 — Error Monitor route permission
 
@@ -13744,7 +13744,7 @@ on the next hourly tick, not at the next slot.
 
 **The decision:** whether a settings change should wait for the next slot.
 
-✅ **Owner decision 2026-12-15: a settings change waits for the next scheduled slot.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-15: a settings change waits for the next scheduled slot.** Built 2026-12-22 (#5598).
 
 ## Medical Screening — Decisions From App Review B1 Pass 7 (2026-11-30)
 
@@ -16264,7 +16264,7 @@ empty list.
 SEC8-4 (pass 8), SEC7-6 and SEC7-7 (pass 7), and SEC2-11 to SEC2-14 (pass 6)
 are unchanged.
 
-✅ **Owner decision 2026-12-16: severity is typed as `SeverityLevel` after lower-casing; an unknown value gets a 422.** Built 2026-12-22 (#PRNUM).
+✅ **Owner decision 2026-12-16: severity is typed as `SeverityLevel` after lower-casing; an unknown value gets a 422.** Built 2026-12-22 (#5598).
 
 ## Public Portal — Decisions From App Review B26 Pass 9 (2026-12-11)
 
