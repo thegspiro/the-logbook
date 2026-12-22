@@ -633,10 +633,20 @@ class GrantApplication(Base):
         "GrantOpportunity", back_populates="applications"
     )
     budget_items: Mapped[list["GrantBudgetItem"]] = relationship(
-        "GrantBudgetItem", back_populates="application", cascade="all, delete-orphan"
+        "GrantBudgetItem",
+        back_populates="application",
+        cascade="all, delete-orphan",
+        # The Budget tab renders this collection as it comes; order it the way
+        # list_budget_items does, by the line's own sort order.
+        order_by="(GrantBudgetItem.sort_order, GrantBudgetItem.id)",
     )
     expenditures: Mapped[list["GrantExpenditure"]] = relationship(
-        "GrantExpenditure", back_populates="application", cascade="all, delete-orphan"
+        "GrantExpenditure",
+        back_populates="application",
+        cascade="all, delete-orphan",
+        # Newest first, as list_expenditures returns them: the Expenditures
+        # tab renders this collection directly.
+        order_by="(desc(GrantExpenditure.expenditure_date), GrantExpenditure.id)",
     )
     compliance_tasks: Mapped[list["GrantComplianceTask"]] = relationship(
         "GrantComplianceTask",
