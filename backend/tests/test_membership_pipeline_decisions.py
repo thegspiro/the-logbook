@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy import select, text
 
-from app.models.election import Election, ElectionStatus, Vote
+from app.models.election import Candidate, Election, ElectionStatus, Vote
 from app.models.membership_pipeline import (
     ProspectActivityLog,
     ProspectElectionPackage,
@@ -352,6 +352,89 @@ class TestAClosedApplicationLeavesTheBallot:
         assert results.overall_results == []
         package = await self._read(db_session, ProspectElectionPackage, package_id)
         assert package.status == "ready"
+
+    async def _called_off_after_one_answer(self, db, org_id, admin_id):
+        """The only ballot in answers just the applicant's vote, then that
+        vote is called off."""
+        svc, prospect_id, _, election_id = await self._on_a_ballot(db, org_id, admin_id)
+        await db.execute(
+            text(
+                "UPDATE elections SET quorum_type = 'count', quorum_value = 1, "
+                "ballot_items = JSON_SET(ballot_items, "
+                "'$[1].require_attendance', false, "
+                "'$[1].eligible_voter_types', JSON_ARRAY('all')) WHERE id = :id"
+            ),
+            {"id": election_id},
+        )
+        db.expire_all()
+        opened = await self._open(db, org_id, election_id)
+        item_id = opened.ballot_items[1]["id"]
+        elections = ElectionService(db)
+        _, error = await elections.submit_member_ballot(
+            admin_id,
+            uuid.UUID(election_id),
+            org_id,
+            [
+                {"ballot_item_id": "budget", "choice": "abstain"},
+                {"ballot_item_id": item_id, "choice": "approve"},
+            ],
+        )
+        assert error is None
+        await svc.update_prospect(
+            prospect_id, org_id, {"status": "withdrawn"}, admin_id
+        )
+        db.expire_all()
+        return elections, election_id, item_id
+
+    async def test_an_answer_to_a_called_off_vote_is_not_turnout(
+        self, db_session, org_and_admin
+    ):
+        org_id, admin_id = org_and_admin
+        elections, election_id, _ = await self._called_off_after_one_answer(
+            db_session, org_id, admin_id
+        )
+
+        stats = await elections.get_election_stats(uuid.UUID(election_id), org_id)
+        election = await self._read(db_session, Election, election_id)
+        votes, voters, _ = await elections.get_vote_totals(election, org_id)
+        assert (stats.total_votes_cast, stats.total_voters) == (0, 0)
+        assert (votes, voters) == (0, 0)
+
+        await elections.close_election(uuid.UUID(election_id), org_id)
+        results = await elections.get_election_results(election_id, org_id)
+        assert results.total_votes == 0
+        assert results.quorum_met is False
+
+    async def test_a_copy_leaves_a_called_off_votes_choices_behind(
+        self, db_session, org_and_admin
+    ):
+        org_id, admin_id = org_and_admin
+        elections, election_id, item_id = await self._called_off_after_one_answer(
+            db_session, org_id, admin_id
+        )
+        start = datetime.now(timezone.utc) + timedelta(days=30)
+
+        clone, error = await elections.clone_election(
+            uuid.UUID(election_id),
+            org_id,
+            admin_id,
+            title="April Meeting",
+            start_date=start,
+            end_date=start + timedelta(hours=2),
+            include_candidates=True,
+        )
+
+        assert error is None
+        copied = await db_session.execute(
+            select(Candidate.position).where(Candidate.election_id == clone.id)
+        )
+        assert item_id not in copied.scalars().all()
+        original = await db_session.execute(
+            select(Candidate.id)
+            .where(Candidate.election_id == election_id)
+            .where(Candidate.position == item_id)
+        )
+        assert original.scalars().all()
 
     async def test_a_decided_vote_stands(self, db_session, org_and_admin):
         org_id, admin_id = org_and_admin

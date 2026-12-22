@@ -10,6 +10,7 @@ ELEC2-49: the slate is final once voting opens or nominations close.
 
 import json
 import uuid
+from io import BytesIO
 from types import SimpleNamespace
 
 import pytest
@@ -117,6 +118,41 @@ class TestRunoffAfterClose(flow.TestElectionSetup):
 
         assert voided is not None
         assert await _runoffs(db_session, data["election_id"]) == 1
+
+    @pytest.mark.parametrize("method", ["simple_majority", "ranked_choice"])
+    async def test_voiding_the_only_ballot_after_close_starts_no_runoff(
+        self, db_session, setup_election, method
+    ):
+        """With no votes left the seat is unfilled, not tied."""
+        data = setup_election
+        await _update_election(
+            db_session,
+            data["election_id"],
+            enable_runoffs=1,
+            voting_method=method,
+            victory_condition="majority",
+        )
+        svc = ElectionService(db_session)
+        vote, err = await svc.cast_vote(
+            user_id=uuid.UUID(data["user1_id"]),
+            election_id=uuid.UUID(data["election_id"]),
+            candidate_id=uuid.UUID(data["candidate_a_id"]),
+            position="Chief",
+            organization_id=uuid.UUID(data["org_id"]),
+            vote_rank=1 if method == "ranked_choice" else None,
+        )
+        assert err is None
+        await _close(svc, data)
+
+        await svc.soft_delete_vote(
+            uuid.UUID(vote.id),
+            data["user3_id"],
+            "Cast in error, confirmed with the member",
+            data["org_id"],
+            uuid.UUID(data["election_id"]),
+        )
+
+        assert await _runoffs(db_session, data["election_id"]) == 0
 
     async def test_voiding_while_voting_is_open_settles_nothing(
         self, db_session, setup_election
@@ -260,6 +296,36 @@ class TestStuckPaperBatch(nominations.TestNominationSetup):
         assert [r["action"] for r in election.results_revisions] == [
             "paper_batch_confirmed"
         ]
+
+    async def test_the_certified_results_count_it(
+        self, db_session, setup_org_and_users, monkeypatch
+    ):
+        """The first download confirms the batch, so it must also tally it."""
+        org_id, recorder, _ = setup_org_and_users
+        officers = await self._officers(db_session, org_id)
+        election_id, _ = await self._stuck_batch(
+            db_session, org_id, recorder, officers, closed=True
+        )
+        rendered = {}
+
+        def _render(data, meta):
+            rendered["data"] = data
+            return BytesIO(b"%PDF")
+
+        monkeypatch.setattr(
+            "app.utils.certified_results_pdf.render_certified_results_pdf", _render
+        )
+        svc = ElectionService(db_session)
+
+        _, err, _ = await svc.build_certified_results_pdf(
+            uuid.UUID(election_id), org_id
+        )
+
+        assert err is None
+        data = rendered["data"]
+        assert [b["status"] for b in data["batches"]] == ["confirmed"]
+        assert data["results"]["total_votes"] == 2
+        assert data["stats"]["manual_votes"] == 2
 
     async def test_one_attestation_short_stays_pending(
         self, db_session, setup_org_and_users
