@@ -488,21 +488,29 @@ Amounts are kept to the cent, with no rounding drift.
 
 1. Open **Finance > Budgets**.
 2. Select **Add budget line** (shown only to finance managers).
-3. Select the **fiscal year**. Only Draft and Active years are offered; a closed
-   year is refused with _This fiscal year is closed_.
-4. Select a **category**.
+3. Select the **fiscal year**. It starts on the year the list is showing. Only
+   Draft and Active years are offered; a closed year — a closing one included —
+   is refused with _This fiscal year is closed_.
+4. Select a **category**. Only active categories are offered.
 5. Optionally select a **station** to scope the line to one facility. Leave it
    on **Department-wide** for a line that belongs to no station. The station's
    name is what members see when they pick the line on a request.
 6. Enter the **amount budgeted** (zero or greater). Once the year's budget has
-   gone to the board — board review, adopted, active or closing — a new line
-   must start at **zero**; add it, then record an amendment for its amount.
+   gone to the board — board review, adopted or active — a new line must start
+   at **zero**; add it, then record an amendment for its amount. A draft year
+   still taking requests or in leadership review takes any amount.
 7. Optionally select an **owner position** — see
    [Budget Owners](#budget-owners). Left empty, the form says which owner the
    line takes from its category ("Uses the category's owner: Training
    Officer"), or "No owner" when the category has none.
 8. Optionally add **notes**.
-9. Select **Add budget line**. The list reloads with the new line.
+9. Select **Add budget line**. The toast reads _Budget line added_, and the
+   list reloads with the new line, switching to its fiscal year if it was
+   showing another. Nothing is spent or encumbered yet, so **Remaining** is the
+   whole amount.
+
+There is no limit of one line per category: a second line on the same category
+and year is accepted, for example one per station.
 
 ### Editing a Budget
 

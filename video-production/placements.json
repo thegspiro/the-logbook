@@ -4002,6 +4002,16 @@
       "heading": "## Dues"
     }
   ],
+  "8ig-create-budget": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating a Budget"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Setting up the year"
+    }
+  ],
   "8ih-budget-category": [
     {
       "file": "docs/training/11-finance.md",

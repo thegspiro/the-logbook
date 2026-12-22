@@ -16603,6 +16603,93 @@ card.]**
 
 ---
 
+## SHORT 8IG: Creating a Budget Line
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Budget", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance → Budgets** on this year's active budget
+(**FY 2026 (Active)**), its totals. Tap **Add budget line**.]**
+
+> "Next year's budget needs a fire prevention line. In Finance, under Budgets,
+> tap Add budget line."
+
+**[0:07 — SCREEN: The **Add budget line** dialog. **Fiscal year** starts on
+**FY 2026 (Active)**; it offers only that and **FY 2027 (Draft)**. Choose
+**FY 2027 (Draft)**.]**
+
+> "This year is already in force, so a new line there starts at zero. Pick
+> next year's draft instead."
+
+**[0:13 — SCREEN: **Category** set to **Fire Prevention**; **Station** left on
+**Department-wide**; **Owner position** on **Use the category's owner**, with
+the hint "Uses the category's owner: Fire Marshal".]**
+
+> "Choose the category. With no owner picked, the line takes the category's
+> owner, the Fire Marshal."
+
+**[0:20 — SCREEN: **Amount budgeted** 9500; **Owner position** changed to
+**Public Education Officer**, the hint now "This line's own owner, in place of
+the category's."]**
+
+> "Enter $9,500 as the amount budgeted, then give the line its own owner, the
+> Public Education Officer."
+
+**[0:27 — SCREEN: **Add budget line**; the toast "Budget line added"; the
+list switches to **FY 2027**.]**
+
+> "Tap Add budget line. The list switches to next year."
+
+**[0:33 — SCREEN: The Fire Prevention card: **Department-wide**, **Owner**
+Public Education Officer, **Budgeted** $9,500, **Spent** $0, **Encumbered**
+$0, **Remaining** $9,500.]**
+
+> "Fire Prevention shows $9,500 budgeted and $9,500 remaining, since nothing is
+> spent yet."
+
+**Production:** new footage, on a phone. The page is `BudgetsPage.tsx` and the
+form `BudgetFormDialog.tsx`; **Add budget line** shows only to a holder of
+**finance.manage**, which `POST /finance/budgets` requires, and the station
+and owner pickers read `/finance/station-options` and
+`/finance/position-options` (also **finance.manage**). Fiscal year, Category
+and Amount budgeted (zero or more) are required; Station, Owner position and
+Notes are optional. The year picker starts on the year the list shows and
+offers draft and active years only; the category picker offers active
+categories only. `FinanceService.create_budget` refuses a closed year (a
+closing year is closed) with "This fiscal year is closed. Budget lines can
+only be added to a draft or active fiscal year.", and, where amounts move only
+by amendment (`_amount_by_amendment`: active, or a draft at board review or
+adopted), any amount but zero. There is no one-line-per-category rule. After
+saving, `handleSaved` switches the list to the new line's year and re-fetches
+it.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ig-create-budget`). Three years
+exist: FY 2025 closed (not offered, asserted), FY 2026 active with Fuel and
+Turnout Gear, and FY 2027 a draft still taking requests with a Fuel line. The
+active-year zero rule is said, not shown: the year is switched before any
+amount is typed, so no refusal is sent. The narration says nothing of the
+station, which stays Department-wide on screen, and leaves Notes empty. The
+year names follow the render date. Asserted: the year picker's options and
+starting value, the category picker's active-only options (a retired Dress
+Uniforms is left out), the inherited-owner hint and its replacement; one
+`POST /finance/budgets` body, exactly `{fiscalYearId: <FY 2027>, categoryId:
+<Fire Prevention>, amountBudgeted: "9500.00", ownerPositionId: <Public
+Education Officer>}` (blank station and notes omitted); no other write; the
+toast; the page's year switched to FY 2027; the card's Department-wide,
+owner, $9,500 budgeted, $0 spent and encumbered, $9,500 remaining, with
+Turnout Gear no longer listed; no GET is left unmocked. The stand-in server
+applies `BudgetCreate` and `create_budget`'s checks. The handbook listed a
+closing year among those that take a new line at zero (it is refused as
+closed), and did not say the picker starts on the listed year, that only
+active categories are offered, that a draft before board review takes any
+amount, or what happens after saving; it was corrected with this short. Names
+and figures are invented. Narration scored 1.00 on all six lines; the short
+runs 45 seconds with the end card.]**
+
+---
+
 ## SHORT 8IH: Creating a Budget Category
 
 **Length:** 40 seconds
