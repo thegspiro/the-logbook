@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-488 videos, 11 with a link.
+490 videos, 11 with a link.
 
 ## Generated so far
 
@@ -399,6 +399,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ko-mileage-trips-vertical.mp4`: Claiming Mileage with a Trip Log
 - [ ] `8kp-which-chain-vertical.mp4`: Which Approval Chain a Request Uses
 - [ ] `8kq-step-statuses-vertical.mp4`: Reading a Request's Approval Steps
+- [ ] `8kr-budget-totals-vertical.mp4`: Reading the Budgets Page
+- [ ] `8ks-year-statuses-vertical.mp4`: What a Fiscal Year's Status Lets You Do
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
 - [ ] `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
@@ -1634,6 +1636,12 @@ YouTube link; an empty one is still to upload.
 - `8kq-step-statuses-vertical.mp4`: Reading a Request's Approval Steps
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Approval Step Statuses
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
+- `8kr-budget-totals-vertical.mp4`: Reading the Budgets Page
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Budget Summary
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Pages
+- `8ks-year-statuses-vertical.mp4`: What a Fiscal Year's Status Lets You Do
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Fiscal Year Statuses
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Closing the year
 - `8l-texts-vertical.mp4`: Not Getting Department Texts?
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices

@@ -190,6 +190,9 @@ A fiscal year defines the accounting period for your department. All budgets, pu
 
 ### Fiscal Year Statuses
 
+<!-- video: 8ks-year-statuses-vertical.mp4 -->
+<!-- /video -->
+
 | Status      | Meaning                                                                                                                                                                          |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Draft**   | Being set up. Lines are added and edited; from Board review on, an amount changes only by a confirmed amendment. Members can already file requests for it, such as a new course. |
@@ -783,6 +786,9 @@ Select any budget in the list (or, as an owner, on **My Budgets**) to open its d
 > that must handle the Treasurer's own requests a second approver step.
 
 ### Budget Summary
+
+<!-- video: 8kr-budget-totals-vertical.mp4 -->
+<!-- /video -->
 
 The **Budgets** page opens on the active fiscal year and sums the lines it
 shows into four cards:

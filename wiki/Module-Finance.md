@@ -71,6 +71,9 @@ may still deny (withdraw) it.
 <!-- video: 8ki-budget-detail-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8kr-budget-totals-vertical.mp4 -->
+<!-- /video -->
+
 | Page                     | Route                                   | Who                                                   |
 | ------------------------ | --------------------------------------- | ----------------------------------------------------- |
 | Finance dashboard        | `/finance`                              | `finance.view`                                        |
@@ -616,6 +619,9 @@ or closes anything.
 ## Closing the year
 
 <!-- video: 8hr-close-fiscal-year-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ks-year-statuses-vertical.mp4 -->
 <!-- /video -->
 
 1. **Begin year-end close** on the active year. It reads **Closing**: members
