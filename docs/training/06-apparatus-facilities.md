@@ -361,6 +361,9 @@ Deleting a record needs full apparatus management.
 
 ## Fuel and Mileage Logs
 
+<!-- video: 8hj-fuel-log-vertical.mp4 -->
+<!-- /video -->
+
 Record each fill-up on the vehicle's **Fuel Logs** tab. You need the same
 permissions as for logging maintenance.
 
