@@ -38,6 +38,7 @@ services.
 | 17  | The Treasurer's Guide — The Department's Money, Start to Finish         | Treasurers, spending approvers         | 26–31 min   |
 | 18  | The Historian's Guide — Keeping the Department's Story                  | Historians, clearance reviewers        | 24–29 min   |
 | 19  | The Event Manager's Guide — Set It Up, Run the Door, Close It Out       | Event managers, secretaries, officers  | 19–23 min   |
+| 22  | The Quartermaster's Guide — Getting Gear Out and Getting It Back        | Quartermasters, supply officers        | 22–27 min   |
 | 23  | The Inventory Manager's Guide — Know What You Own, and Where It Is      | Inventory managers, supply officers    | 19–23 min   |
 
 > **Scripts 5 and 16 are one guide in two parts.** They were a single 26-minute
@@ -66,6 +67,11 @@ services.
 > setting events up (1–7), check-in, the door and changes of plan (8–10), and closing
 > out, credit and the routine (11–14). Outreach requests and volunteer sheets are left
 > to the community outreach series.
+
+> **Script 22 is a series of 15 short episodes.** The job and its words (1–2), getting
+> gear out to members (3–7), limits and loans (8–9), getting gear back (10–12), and
+> planning, the department store and the routine (13–15). Script 23 covers the stock
+> itself: the catalog, reorders, receiving, maintenance and write-offs.
 
 > **Script 23 is a series of 15 short episodes about the stock itself.** Building
 > the catalog (1–5), labels, shelves and counting (6–8), running low, ordering,
