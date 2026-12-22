@@ -266,7 +266,7 @@ Expired.
 - **Renew by adding a new record**, not by editing the old one. Grading uses the
   person's most recent satisfying record of each type, so history stays intact.
 - **Self-recorded.** A record whose status was last set by the person it is
-  about carries a **Self-recorded** badge. It still counts; it tells you nobody
+  about carries a **Self-recorded** badge. It tells you nobody
   else has saved its result. Anyone else saving the record with its status
   clears the badge. _(2026-12-07)_ Records a member books or marks done from
   **Your physicals** carry it too.
@@ -398,8 +398,8 @@ applicable requirement sees no box.
   instead."). The confirmation and the reminders behave as for an officer's
   booking.
 - **Mark done** opens **Mark it done** (**Date it was done**, today or
-  earlier). The record becomes **Completed**, counts at once, and is
-  **Self-recorded**. It completes the appointment booked for that date or
+  earlier). _(2026-12-22)_ The record becomes **Waiting on the
+  Doctor**, so an on-time visit keeps them compliant, and is **Self-recorded**. It completes the appointment booked for that date or
   earlier; a booking for a later date stays booked. A second completion for
   the same date is refused.
 - **Claim the time as admin hours** appears only when **Credit physicals to**

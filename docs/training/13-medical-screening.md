@@ -377,8 +377,8 @@ member inside a grace period is still cleared.
   take a seat that needs clearance.
 - **A screening a member marks done themselves does not clear them for duty**
   until someone who can manage screenings edits and saves that record, which
-  removes its **Self-recorded** badge. It counts on the Compliance tab at once,
-  as before; only the duty determination waits. Without this, a member could
+  removes its **Self-recorded** badge. _(2026-12-22)_ On the Compliance tab it is
+  [waiting on the doctor](#waiting-on-the-doctor-2026-12-22). Without this, a member could
   clear themselves for a seat that needs clearance, even over an earlier
   failed result.
 
@@ -638,8 +638,9 @@ screening permission, from **Your physicals** on the Physicals page: they set
 the appointment date and later mark it done. See
 [Booking and marking done your own physical](#booking-and-marking-done-your-own-physical-2026-12-07).
 Those records carry the **Self-recorded** badge too, so you can tell them
-apart. A record the member marks done is saved as **Completed** and counts
-toward compliance at once.
+apart. _(2026-12-22)_ A record the member marks done is saved as
+**Waiting on the Doctor**, not Completed. A visit on time keeps them compliant;
+set it to **Passed** or **Failed** when the doctor answers.
 
 ### Status Workflow
 
@@ -1015,13 +1016,14 @@ box too.
    The times must fall on the **Date it was done**, in your department's
    timezone; a window on another day, or one running past midnight, is
    refused and nothing is saved.
-4. Select **Mark done**. The message is **Marked done.**, or **Marked done.
-   Your hours are waiting for approval.** when you claimed hours.
+4. Select **Mark done**. The message is **Marked done, waiting on the
+   doctor.** When you claimed hours it adds **Your hours are waiting for
+   approval.**
 
 What happens:
 
-- The screening is saved as **Completed**, counts toward compliance at once,
-  and carries the **Self-recorded** badge so officers can see you entered it.
+- _(2026-12-22)_ The screening is saved as **Waiting on the Doctor**. If you
+  went before it was due, you stay up to date while you wait. It carries the **Self-recorded** badge so officers can see you entered it.
 - _(2026-12-14)_ It does **not** clear you for duty until an officer who can
   manage screenings checks and saves the record. Until then, a seat on a shift
   that needs medical clearance may still be refused to you.

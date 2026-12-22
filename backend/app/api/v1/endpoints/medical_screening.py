@@ -1014,7 +1014,7 @@ async def complete_my_screening(
 ):
     """Mark the signed-in member's own screening done.
 
-    It counts toward compliance at once and is shown as self-recorded. With
+    It waits on the doctor's result and is shown as self-recorded. With
     ``hours_start`` and ``hours_end``, the time is claimed as a pending
     admin-hours entry in the department's category for physicals.
 

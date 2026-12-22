@@ -286,9 +286,9 @@ which is Short 8DL. Use an invented clinic with a 555 number.]**
 
 ### WHAT COMES BACK TO YOU (0:25 – 0:50)
 
-**[SCREEN: Records tab: a Completed record with the amber Self-recorded badge.]**
+**[SCREEN: Records tab: a Waiting on the Doctor record with the amber Self-recorded badge.]**
 
-> "When a member marks one done, it counts as done right away, and it shows up on your Records tab with an amber badge that says Self-recorded. You won't get an email about it, so make a habit of looking."
+> "When a member marks one done, it waits on the doctor, just like one you enter. If they went on time, they stay compliant. It shows up on your Records tab with an amber badge that says Self-recorded. You won't get an email about it, so make a habit of looking."
 
 **[CALLOUT: "Amber badge = nobody has checked this yet"]**
 

@@ -161,6 +161,9 @@ would mean locking on the member across sheets during every promotion.
   up to 6 months early completes the year.
 - **The first annual is due within 13 months of the entry screening** unless the
   Chief allows more.
+- **A physical a member marks done themselves waits on the doctor too**, rather
+  than completing the year. This replaces the 2026-12-07 answer that it counts
+  at once.
 - **A missing birthday has no fallback date.** It is listed for the coordinator
   to add, and the member's current clearance stands until then.
 

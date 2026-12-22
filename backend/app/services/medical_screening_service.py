@@ -558,7 +558,10 @@ def _grade(
         if expiring_soon:
             expiring_soon_count += 1
 
-        self_recorded = bool(latest and latest.self_recorded)
+        # A visit still waiting is the one an officer acts on next, so the badge
+        # speaks of it even when it does not decide the standing.
+        named = current.waiting or latest
+        self_recorded = bool(named and named.self_recorded)
         if is_compliant:
             compliant_count += 1
             if self_recorded:
