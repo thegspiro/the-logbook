@@ -16080,3 +16080,101 @@ Narration scored 0.93 on the second line ("My Budgets" heard as "my budget")
 and 1.00 on the other five; the short runs 47 seconds with the end card. The
 handbook said the Who can charge your lines card sits below the lines; it sits
 above them, and the handbook is corrected.]**
+
+---
+
+## SHORT 8IA: Who Will Approve This
+
+**Length:** 44 seconds
+**Extracted From:** Standalone (the handbook's "Previewing Chain Resolution",
+Finance guide)
+**Audience:** Members raising purchase requests, expense reports and check
+requests; treasurers checking how their approval chains route
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance > Purchase Requests > New Purchase
+Request** ("Your request is saved as a draft as you type. Submit it for
+approval from the next page."). Type the title "Four fog nozzles for Engine
+2".]**
+
+> "Before you send a purchase request, you can see who will approve it. Start
+> a new one and give it a title."
+
+**[0:07 — SCREEN: Type 3200 in **Estimated Amount**. Below the Budget picker,
+**Who will approve this**: _Standard Purchases_, "Chief Approval — waits on
+Fire Chief position", and "At this amount it also needs a second, different
+approver."]**
+
+> "Type the estimated amount. Who will approve this appears below, with the
+> chain that applies and who each step waits on."
+
+**[0:14 — SCREEN: Choose **Equipment** in **Budget**; the panel changes to
+_Equipment Purchases_.]**
+
+> "Now choose the Equipment budget line. Equipment has its own chain, so the
+> panel changes to it."
+
+**[0:20 — SCREEN: The panel: "Captain Approval — approved automatically at
+this amount" (a green tick), "Chief Approval — waits on Fire Chief position",
+"Treasurer Notification — notified, nothing to approve" (a bell), and the
+second-approver line.]**
+
+> "The captain's step is approved automatically at this amount, and the
+> treasurer is only notified. It also needs a second approver."
+
+**[0:28 — SCREEN: Change the amount to 350. The panel: "No approval chain
+applies, so a finance approver decides it by hand." The second-approver line
+is gone.]**
+
+> "Change the amount to three hundred fifty dollars. No chain covers that, so
+> a finance approver decides it by hand."
+
+**[0:35 — SCREEN: Under the form, "Draft saved at 10:00 AM", **Discard
+draft**, **Close** and **Save draft**. Nothing is tapped.]**
+
+> "The draft saves as you type, but nothing goes for approval until you
+> submit it."
+
+**Production:** new footage, on a phone. The member holds `finance.request`
+only. The panel is `ApprovalRoutePreview.tsx`, on `PurchaseRequestFormPage`
+(and the expense report and check request forms, and a draft's own page),
+shown once the amount is above zero and asked again 400 ms after the amount
+or the line changes. Everything it shows is the answer of
+`GET /finance/approval-chains/route-preview` (`entity_type`, `amount`,
+`budget_id`), `FinanceService.preview_request_route`: `_request_chain` takes
+a purchase or check request's line's category (an expense report is routed on
+its total alone), `resolve_approval_chain` considers active chains of that
+type only and `pick_approval_chain` scores them (category +4, range +2,
+default +1; both ends of a range included). `describe_route` marks an approval
+step auto-approved when the amount is under its **Auto-approve under ($)**,
+gives a notification step no approver, names each approver as
+`describe_assignee` does ("Fire Chief position"), and sets
+`second_approver_required` at or over `threshold_for` the request type. With
+no chain, or one with no steps, the answer is `manual`. Meanwhile the form's
+autosave (`useDraftAutosave`) creates the draft once it has a title, a fiscal
+year and an amount, and updates it as it changes; nothing is submitted.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ia-who-will-approve`). Filmed as
+planned. The department's purchase-request chains are _Equipment Purchases_
+(Equipment category, $500 and over: Captain Approval, auto-approved under
+$5,000; Chief Approval; Treasurer Notification) and _Standard Purchases_
+(the default, $500 and over: Chief Approval); a check-request chain is never
+a candidate. The dual-approval threshold is $2,500. The member sees the
+budget lines by name only, without the amount left, as a member who owns
+none of them does. The Estimated Amount box starts at 0, so the capture
+selects it before typing; typed after the 0 it reads "03200". The panel sits
+below the Budget picker, too far from the amount to frame both on a phone,
+so each change of amount is typed and then the screen moves to the panel.
+Asserted: the panel's text word for word at each stage; the preview asked
+with `purchase_request`, the amount (`3200.00`, then `350.00`) and the line
+on the form; exactly three writes, the draft's autosave —
+`POST /finance/purchase-requests` with `{title, estimatedAmount: "3200.00",
+priority: "medium", fiscalYearId}`, then `PUT /finance/purchase-requests/{id}`
+with every field the form owns after the line is chosen and again after the
+amount changes; no submit; no GET left unmocked. The stand-in server applies
+the rules above. Names, chains and amounts are invented. Narration scored
+1.00 on all six lines; the short runs 44 seconds with the end card. The
+handbook said a draft shows the panel "beside Submit for Approval" (it is on
+the draft's page, in the Approval Timeline card for a purchase request, well
+below that button) and that the budget line changes it on every form (not on
+an expense report); corrected.]**

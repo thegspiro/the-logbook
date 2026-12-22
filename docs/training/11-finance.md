@@ -950,11 +950,13 @@ step takes exactly one address.
 ### Previewing Chain Resolution
 
 Members see it for themselves: the purchase request, expense report and check
-request forms show **Who will approve this** as the amount and budget line are
-filled in, and a draft shows it again beside **Submit for Approval**. It lists
-the chain that will apply, who each step waits on, which steps the amount
-approves automatically, and whether a second approver is needed. When no chain
-applies it says a finance approver decides by hand.
+request forms show **Who will approve this** once an amount is entered, and it
+changes as the amount and the budget line change (an expense report is routed
+on its total alone, so its line does not matter). A draft's own page shows it
+again until the draft is submitted. It lists the chain that will apply, who
+each step waits on, which steps the amount approves automatically, and whether
+a second approver is needed. When no chain applies it says a finance approver
+decides by hand.
 
 There is no preview tool on the Approval Chains page itself. To check how a
 chain you are configuring will route, start a request with the amount and

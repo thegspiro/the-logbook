@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IA",
+  "title": "Who Will Approve This",
+  "callout": "New Purchase Request → Who will approve this",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Before you send a purchase request, you can see who will approve it. Start a new one and give it a title.",
+      "caption": "Finance → New Purchase Request"
+    },
+    {
+      "id": "amount",
+      "say": "Type the estimated amount. Who will approve this appears below, with the chain that applies and who each step waits on.",
+      "caption": "Who will approve this"
+    },
+    {
+      "id": "budget",
+      "say": "Now choose the Equipment budget line. Equipment has its own chain, so the panel changes to it.",
+      "caption": "Budget: Equipment → its own chain"
+    },
+    {
+      "id": "steps",
+      "say": "The captain's step is approved automatically at this amount, and the treasurer is only notified. It also needs a second approver.",
+      "caption": "Auto-approved, notified, second approver"
+    },
+    {
+      "id": "smaller",
+      "say": "Change the amount to $350. No chain covers that, so a finance approver decides it by hand.",
+      "speak": "Change the amount to three hundred fifty dollars. No chain covers that, so a finance approver decides it by hand.",
+      "caption": "No chain applies → decided by hand"
+    },
+    {
+      "id": "draft",
+      "say": "The draft saves as you type, but nothing goes for approval until you submit it.",
+      "caption": "Nothing is sent until you submit"
+    }
+  ]
+}

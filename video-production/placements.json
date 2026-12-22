@@ -3942,6 +3942,16 @@
       "heading": "## Permissions"
     }
   ],
+  "8ia-who-will-approve": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Previewing Chain Resolution"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",
