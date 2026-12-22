@@ -603,8 +603,9 @@ class EmailService:
         # concurrent sends.
         self.last_message_history_id: Optional[str] = None
         # Copied address (casefolded) -> whether the server took it, for the
-        # most recent SMTP batch. The batch's own results are per message and
-        # answer for the To address alone.
+        # current send. A send's own results are per message and answer for the
+        # To address alone. Cleared as each send starts, because one instance
+        # sends many messages.
         self._copy_outcomes: Dict[str, bool] = {}
 
     def _make_message_id(self) -> str:
@@ -1052,16 +1053,34 @@ class EmailService:
         return server
 
     def _smtp_send(self, recipients: List[str], message: str) -> None:
-        """Synchronous SMTP send — called via asyncio.to_thread."""
+        """Synchronous SMTP send — called via asyncio.to_thread.
+
+        Raises when the first recipient is refused. ``sendmail`` raises only
+        when every address is, so a message whose copy was taken and whose
+        addressee was not would otherwise count as sent, which the batch path
+        already does not allow.
+        """
         server = self._smtp_connect()
         try:
-            server.sendmail(
+            refused = server.sendmail(
                 self._smtp_config["from_email"],
                 recipients,
                 message,
             )
         finally:
             server.quit()
+        self._note_copy_outcomes(recipients, refused)
+        if recipients and recipients[0] in (refused or {}):
+            raise smtplib.SMTPRecipientsRefused(refused)
+
+    def _note_copy_outcomes(
+        self, recipients: Sequence[str], refused: Optional[Dict[str, Any]]
+    ) -> None:
+        for copy in recipients[1:]:
+            key = copy.casefold()
+            self._copy_outcomes[key] = self._copy_outcomes.get(
+                key, False
+            ) or copy not in (refused or {})
 
     def _smtp_send_batch(self, messages: List[Tuple[List[str], str]]) -> List[bool]:
         """Send multiple emails through a single SMTP connection.
@@ -1079,7 +1098,6 @@ class EmailService:
         first connection is open, so messages already delivered are never
         reported as failed.
         """
-        self._copy_outcomes = {}
         server = self._smtp_connect()
         results: List[bool] = []
         from_email = self._smtp_config["from_email"]
@@ -1101,12 +1119,7 @@ class EmailService:
                         # proxy) lands here. The message is the member's: a
                         # copy that reached someone else does not make it sent.
                         sent = not (recipients and recipients[0] in (refused or {}))
-                        for copy in recipients[1:]:
-                            key = copy.casefold()
-                            taken = copy not in (refused or {})
-                            self._copy_outcomes[key] = (
-                                self._copy_outcomes.get(key, False) or taken
-                            )
+                        self._note_copy_outcomes(recipients, refused)
                         if not sent:
                             logger.error(
                                 "Batch email refused for its primary recipient; "
@@ -1643,6 +1656,7 @@ class EmailService:
         self, messages: Sequence[BatchMessage]
     ) -> List[bool]:
         """The transport half of :meth:`send_batch`."""
+        self._copy_outcomes = {}
         if self._gmail_api_config is not None:
             # The Gmail API takes the same MIME the SMTP path sends, so both
             # message shapes are served.
@@ -1726,6 +1740,7 @@ class EmailService:
             )
             return 0, len(to_emails)
 
+        self._copy_outcomes = {}
         if apply_template_copies and db is not None and template_type:
             cc_emails, bcc_emails = await self._with_template_copies(
                 db, template_type, to_emails, cc_emails, bcc_emails
@@ -2117,8 +2132,8 @@ class EmailService:
     ) -> Dict[str, str]:
         """Email fingerprint -> member id, for the addresses that are members'.
 
-        An applicant's address is left out unless the application became that
-        member's own account. A member can type any unused address into their
+        An applicant's address is left out unless an application at that
+        address became that member's own account. A member can type any unused address into their
         profile and nothing verifies it, so without this a member who entered
         an applicant's address would be shown the subjects of that applicant's
         later emails.
@@ -2132,13 +2147,14 @@ class EmailService:
         prints = {fp for a in addresses for fp in email_fingerprints(a)}
         if not org_id or not prints:
             return {}
-        someone_elses_application = exists().where(
+        application = exists().where(
             ProspectiveMember.organization_id == org_id,
             ProspectiveMember.email_hash == User.email_hash,
-            or_(
-                ProspectiveMember.transferred_user_id.is_(None),
-                ProspectiveMember.transferred_user_id != User.id,
-            ),
+        )
+        # Any one of them is enough: a member who withdrew once and then
+        # joined on a second application still has the first on file.
+        became_this_member = application.where(
+            ProspectiveMember.transferred_user_id == User.id
         )
         # In a savepoint so a failure cannot leave the caller's session
         # unusable, and caught so it costs the Send Log entry and not the
@@ -2149,7 +2165,7 @@ class EmailService:
                     select(User.email_hash, User.id).where(
                         User.organization_id == org_id,
                         User.email_hash.in_(prints),
-                        ~someone_elses_application,
+                        or_(~application, became_this_member),
                     )
                 )
                 return {str(fp): str(member_id) for fp, member_id in result.all()}

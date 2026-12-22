@@ -18,7 +18,7 @@ import pytest
 from app.api.v1.endpoints.notifications import list_logs
 from app.api.v1.endpoints.organizations import get_setup_checklist
 from app.models.email_template import MessageHistory, MessageHistoryStatus
-from app.models.membership_pipeline import ProspectiveMember
+from app.models.membership_pipeline import ProspectiveMember, ProspectStatus
 from app.models.notification import NotificationLog
 from app.models.user import Organization, User
 from app.schemas.notifications import (
@@ -238,6 +238,54 @@ class TestWhatTheMemberIsShown:
             failed = await _subjects(db_session, org, member, failed_only=True)
             assert failed == ([] if taken else ["Your ballot"])
 
+    async def test_a_refused_copy_does_not_carry_over_to_the_next_send(
+        self, db_session
+    ):
+        # A scheduled task sends every alert through one EmailService, some as
+        # a batch (two addresses) and some as a single message.
+        org = await _org(db_session)
+        first, second, officer = [
+            await _member(db_session, org, n) for n in ("first", "second", "officer")
+        ]
+        service = EmailService(org)
+        no_user = (550, b"no such user")
+        server = MagicMock()
+        server.sendmail.side_effect = [
+            {officer.email: no_user},
+            {officer.email: no_user},
+            {},
+            {second.email: no_user},
+        ]
+
+        with (
+            patch.object(service, "_smtp_connect", return_value=server),
+            patch.object(EmailService, "can_send", new=True),
+        ):
+
+            async def _alert(to, subject):
+                return await service.send_email(
+                    to_emails=to,
+                    subject=subject,
+                    html_body="<p>x</p>",
+                    cc_emails=[officer.email],
+                    db=db_session,
+                )
+
+            await _alert([first.email, "home@example.com"], "Alert one")
+            await _alert([second.email], "Alert two")
+            outcome = await _alert([second.email], "Alert three")
+
+        rows, _, _ = await NotificationsService(db_session).get_logs(
+            org.id, recipient_id=officer.id
+        )
+        assert {r.subject: r.delivered for r in rows} == {
+            "Alert one": False,
+            "Alert two": True,
+            "Alert three": True,
+        }
+        # The copy was taken and the addressee was not: that is not a sent email.
+        assert outcome == (0, 1)
+
 
 class TestTheEmailBelongsToThePersonItWasSentTo:
     async def test_taking_over_an_address_does_not_show_its_earlier_email(
@@ -273,8 +321,20 @@ class TestTheEmailBelongsToThePersonItWasSentTo:
         await _emailed(db_session, org, [me.email], "Your application")
         assert await _subjects(db_session, org, me) == []
 
-        # Once the application is the member's own account, their email is theirs.
-        applicant.transferred_user_id = me.id
+        # Once an application is the member's own account, their email is
+        # theirs, even with an earlier withdrawn application still on file.
+        applicant.status = ProspectStatus.WITHDRAWN
+        await db_session.flush()
+        db_session.add(
+            ProspectiveMember(
+                organization_id=org.id,
+                first_name="Me",
+                last_name="Member",
+                email=me.email,
+                status=ProspectStatus.TRANSFERRED,
+                transferred_user_id=me.id,
+            )
+        )
         await db_session.flush()
         await _emailed(db_session, org, [me.email], "Welcome aboard")
         assert await _subjects(db_session, org, me) == ["Welcome aboard"]
