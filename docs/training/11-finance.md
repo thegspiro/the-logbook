@@ -414,6 +414,9 @@ Nobody else sees a restricted line in the request form's picker, and a request t
 
 ### Retiring a Category
 
+<!-- video: 8ho-retire-a-category-vertical.mp4 -->
+<!-- /video -->
+
 To retire a category, delete it. A category that has budget lines, budget
 requests or approval chains is **deactivated** instead of deleted: its budget
 lines in every fiscal year are kept, and a category-specific approval chain
