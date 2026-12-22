@@ -279,6 +279,7 @@ class TestAKeyBelongsToOneChange:
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("_initialize_database")
 class TestTwoCopiesArrivingTogether:
     """On two real connections: the second waits for the first, then answers
     with what the first one made."""
