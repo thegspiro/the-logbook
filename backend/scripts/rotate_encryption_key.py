@@ -52,6 +52,7 @@ from sqlalchemy import text  # noqa: E402
 
 from app.core.database import async_session_factory, database_manager  # noqa: E402
 from app.core.security import (  # noqa: E402
+    canonical_name,
     decrypt_data,
     decrypts_with_current_key,
     email_fingerprint,
@@ -194,6 +195,7 @@ _PLAIN_COLUMNS = [
         ],
     ),
     ("form_submissions", "id", ["sensitive_data"]),
+    ("screening_invoices", "id", ["vendor_name", "notes"]),
     ("prospect_form_requests", "id", ["token", "draft_data", "changes"]),
     (
         "screening_records",
@@ -307,7 +309,12 @@ _FINGERPRINT_COLUMNS = [
     ("event_external_attendees", "email", "email_hash"),
     ("store_orders", "customer_email", "customer_email_hash"),
     ("donors", "email", "email_hash"),
+    ("screening_invoices", "vendor_name", "vendor_name_hash"),
 ]
+
+# Tables whose fingerprint is of a canonical form, not the value as typed:
+# the same ``canonical`` the model's keep_email_fingerprint call passes.
+_FINGERPRINT_CANONICAL = {"screening_invoices": canonical_name}
 
 
 def _summary_addresses(summary: str) -> list[str]:
@@ -331,7 +338,8 @@ async def _rotate_fingerprints(session, stats, commit: bool) -> None:
             except (InvalidTag, InvalidToken, ValueError):
                 stats["unreadable"] += 1
                 continue
-            expected = email_fingerprint(plain)
+            canonical = _FINGERPRINT_CANONICAL.get(table)
+            expected = email_fingerprint(canonical(plain) if canonical else plain)
             if expected == current:
                 stats["current"] += 1
                 continue

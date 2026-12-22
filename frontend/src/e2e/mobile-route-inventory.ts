@@ -513,6 +513,12 @@ export const MOBILE_ROUTE_COVERAGE: readonly MobileRouteCoverage[] = [
     detail: 'fast route-level mobile presentation ratchet',
   },
   {
+    path: '/finance/screening-invoices',
+    source: 'src/modules/finance/routes.tsx',
+    coverage: 'ratchet',
+    detail: 'fast route-level mobile presentation ratchet',
+  },
+  {
     path: '/finance/settings/quickbooks',
     source: 'src/modules/finance/routes.tsx',
     coverage: 'ratchet',

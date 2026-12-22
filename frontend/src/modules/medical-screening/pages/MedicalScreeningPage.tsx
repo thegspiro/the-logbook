@@ -18,6 +18,7 @@ import {
   Edit2,
   BookOpen,
   Library,
+  Receipt,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useMedicalScreeningStore } from '../store/medicalScreeningStore';
@@ -31,6 +32,7 @@ import { SelfRecordedBadge } from '../components/SelfRecordedBadge';
 import { useCanViewNarrative } from '../hooks/useCanViewNarrative';
 import { costSummary } from '../utils/screeningCost';
 import { useAuthStore } from '../../../stores/authStore';
+import { useEnabledModules } from '../../../hooks/useEnabledModules';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { getErrorMessage } from '../../../utils/errorHandling';
@@ -70,6 +72,7 @@ export const MedicalScreeningPage: React.FC = () => {
   // The route opens on `.view`; every create, edit and delete needs `.manage`
   // (MS2-11), so a reader is not offered a form the server will refuse.
   const canManage = useAuthStore((state) => state.checkPermission('medical_screening.manage'));
+  const { isModuleOn } = useEnabledModules();
   const [showRequirementForm, setShowRequirementForm] = useState(false);
   const [editingRequirement, setEditingRequirement] = useState<ScreeningRequirement | null>(null);
   const [showAdoptStandard, setShowAdoptStandard] = useState(false);
@@ -233,16 +236,28 @@ export const MedicalScreeningPage: React.FC = () => {
               </button>
             </div>
           ) : activeTab === 'records' ? (
-            <button
-              onClick={() => {
-                setEditingRecord(null);
-                setShowRecordForm(true);
-              }}
-              className="btn-primary flex shrink-0 items-center gap-2 text-sm font-medium"
-            >
-              <Plus className="h-4 w-4" />
-              Add Record
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {/* The coordinator matches clinic invoices to visits too (owner decision 2026-12-18). */}
+              {isModuleOn('finance') && (
+                <Link
+                  to="/finance/screening-invoices"
+                  className="btn-secondary flex shrink-0 items-center gap-2 text-sm font-medium"
+                >
+                  <Receipt className="h-4 w-4" aria-hidden="true" />
+                  Clinic invoices
+                </Link>
+              )}
+              <button
+                onClick={() => {
+                  setEditingRecord(null);
+                  setShowRecordForm(true);
+                }}
+                className="btn-primary flex shrink-0 items-center gap-2 text-sm font-medium"
+              >
+                <Plus className="h-4 w-4" />
+                Add Record
+              </button>
+            </div>
           ) : undefined
         }
       />

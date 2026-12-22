@@ -36,7 +36,9 @@ from app.core.encrypted_types import (
     EncryptedJSON,
     EncryptedReference,
     EncryptedText,
+    keep_email_fingerprint,
 )
+from app.core.security import canonical_name
 from app.core.utils import generate_uuid
 
 if TYPE_CHECKING:
@@ -90,6 +92,13 @@ class ScreeningChargePayer(str, enum.Enum):
 
     DEPARTMENT = "department"
     MEMBER = "member"
+
+
+class ScreeningInvoiceStatus(str, enum.Enum):
+    """Where a clinic's invoice stands: still being matched, or paid."""
+
+    OPEN = "open"
+    PAID = "paid"
 
 
 # --- Models ---
@@ -608,6 +617,14 @@ class ScreeningCharge(Base):
     override_set_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # The clinic invoice this visit is billed on. One column rather than a
+    # link table, so a visit is on one invoice at most by construction.
+    invoice_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("screening_invoices.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -628,6 +645,93 @@ class ScreeningCharge(Base):
         UniqueConstraint("screening_record_id", name="uq_screening_charge_record"),
         Index("idx_screening_charge_org_visit", "organization_id", "visit_date"),
     )
+
+
+class ScreeningInvoice(Base):
+    """A clinic's bill for screening visits, and the visits it covers.
+
+    Owner decision 2026-12-18: the treasurer or the physicals coordinator
+    records the invoice and marks which visits it covers. Finance may see each
+    visit's member, date and cost, never what kind of screening it was: the
+    visits are reached through :class:`ScreeningCharge`, which carries none.
+
+    ``amount`` is what the clinic billed. It is kept apart from the sum of
+    the matched visits so that a disagreement between the two shows rather
+    than being overwritten. A paid invoice's visits are frozen: their cost,
+    payer and date no longer change, and their totals are kept on the invoice
+    itself (``settled_*``) in case a visit's record is later removed.
+    """
+
+    __tablename__ = "screening_invoices"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # Encrypted: the invoice links visits to members, so the clinic beside
+    # them says who saw each member, as provider_name does on the record.
+    # vendor_name_hash (a keyed fingerprint of canonical_name: accents, case
+    # and spacing aside) is what
+    # the duplicate check and its unique key compare.
+    vendor_name: Mapped[str] = mapped_column(EncryptedText, nullable=False)
+    vendor_name_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    invoice_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    invoice_date: Mapped[date] = mapped_column(Date, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    status: Mapped[ScreeningInvoiceStatus] = mapped_column(
+        Enum(
+            ScreeningInvoiceStatus,
+            name="screening_invoice_status_enum",
+            values_callable=lambda x: [e.value for e in x],
+        ),
+        nullable=False,
+        default=ScreeningInvoiceStatus.OPEN,
+        server_default=ScreeningInvoiceStatus.OPEN.value,
+    )
+    paid_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # What the visits came to when the invoice was marked paid. A visit's
+    # charge goes when its record does -- an applicant purged, a record
+    # removed with its member -- and a paid invoice must still say what the
+    # money covered. Identity-free on purpose: counts and money only.
+    settled_visit_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    settled_total: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(10, 2), nullable=True
+    )
+    settled_unpriced: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Free text joined to members through the charges: encrypted like the
+    # clinic's name, since a note may name a member or a finding.
+    notes: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    created_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        # The same clinic's invoice number entered twice is the same bill.
+        # MySQL lets NULLs repeat, so invoices without a number are not held
+        # to it.
+        UniqueConstraint(
+            "organization_id",
+            "vendor_name_hash",
+            "invoice_number",
+            name="uq_screening_invoice_number",
+        ),
+        Index("idx_screening_invoice_org_date", "organization_id", "invoice_date"),
+    )
+
+
+keep_email_fingerprint(
+    ScreeningInvoice.vendor_name, "vendor_name_hash", canonical=canonical_name
+)
 
 
 class ScreeningInfoPage(Base):

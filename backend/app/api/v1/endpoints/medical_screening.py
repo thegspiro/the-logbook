@@ -548,9 +548,17 @@ async def delete_record(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("medical_screening.manage")),
 ):
-    """Delete a screening record."""
+    """Delete a screening record.
+
+    **Requires permission: medical_screening.manage**
+
+    A visit a paid clinic invoice covers is refused with 400.
+    """
     service = MedicalScreeningService(db)
-    deleted = await service.delete_record(record_id, current_user.organization_id)
+    try:
+        deleted = await service.delete_record(record_id, current_user.organization_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

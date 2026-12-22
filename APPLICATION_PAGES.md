@@ -1502,6 +1502,7 @@ switched on under Settings → Modules.
 | `/finance/my-dues`                         | My Dues                      | Authenticated                                                            |
 | `/finance/dues`                            | Dues                         | `finance.view`                                                           |
 | `/finance/reports`                         | Finance Reports              | `finance.view`                                                           |
+| `/finance/screening-invoices`              | Screening Invoices           | `finance.manage` or `medical_screening.manage`                           |
 | `/finance/approvals`                       | Approvals                    | `finance.approve` or `finance.request`                                   |
 | `/finance/settings`                        | Finance Settings             | `finance.manage`                                                         |
 | `/finance/settings/approval-chains`        | Approval Chains              | `finance.configure_approvals`                                            |

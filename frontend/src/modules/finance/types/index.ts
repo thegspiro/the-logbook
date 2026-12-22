@@ -2156,6 +2156,65 @@ export interface ScreeningCostForecastReport {
   requirements: ScreeningCostRequirement[];
 }
 
+/**
+ * One screening visit as finance sees it: who, when and what it cost. Never
+ * the kind of screening or its result (owner decision 2026-12-18).
+ */
+export interface ScreeningVisitCharge {
+  id: string;
+  memberId: string | null;
+  memberName: string;
+  visitDate: string;
+  /** Null while nothing prices the visit. */
+  cost: MonetaryAmount | null;
+  paidBy: 'department' | 'member';
+  invoiceId: string | null;
+}
+
+export const SCREENING_INVOICE_STATUS = {
+  OPEN: 'open',
+  PAID: 'paid',
+} as const;
+export type ScreeningInvoiceStatus = (typeof SCREENING_INVOICE_STATUS)[keyof typeof SCREENING_INVOICE_STATUS];
+
+export interface ScreeningInvoice {
+  id: string;
+  vendorName: string;
+  invoiceNumber: string | null;
+  invoiceDate: string;
+  /** What the clinic billed. */
+  amount: MonetaryAmount;
+  status: ScreeningInvoiceStatus;
+  paidOn: string | null;
+  visitCount: number;
+  /** The covered visits' costs summed. */
+  matchedTotal: MonetaryAmount;
+  /** amount - matchedTotal. */
+  difference: MonetaryAmount;
+  /** Covered visits with no cost yet, so the difference is not final. */
+  unpricedVisits: number;
+  createdAt: string | null;
+}
+
+export interface ScreeningInvoiceDetail extends ScreeningInvoice {
+  /** Only in the detail, whose read the server audits. */
+  notes: string | null;
+  visits: ScreeningVisitCharge[];
+}
+
+export interface ScreeningInvoicePayload {
+  vendorName: string;
+  invoiceNumber?: string | null | undefined;
+  invoiceDate: string;
+  amount: string;
+  notes?: string | null | undefined;
+}
+
+export interface ScreeningInvoiceUpdatePayload extends Partial<ScreeningInvoicePayload> {
+  status?: ScreeningInvoiceStatus | undefined;
+  paidOn?: string | null | undefined;
+}
+
 export interface FundBalancesReport {
   funds: FundBalance[];
   received: MonetaryAmount;

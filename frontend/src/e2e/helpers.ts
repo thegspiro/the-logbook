@@ -2161,6 +2161,41 @@ const CHECK_REQUESTS = (
   approvalSteps: [approvalStep('check_request', id, status === 'pending_approval' ? 'pending' : 'approved')],
 }));
 
+// A clinic invoice for screening visits, camel-cased like every finance
+// response: one open, short by a visit, one paid.
+const SCREENING_INVOICES = [
+  {
+    id: 'e2e-screening-invoice-1',
+    vendorName: 'Valley Occupational Health',
+    invoiceNumber: 'VOH-2026-118',
+    invoiceDate: '2026-11-30',
+    amount: '600.00',
+    status: 'open',
+    paidOn: null,
+    notes: null,
+    visitCount: 3,
+    matchedTotal: '450.00',
+    difference: '150.00',
+    unpricedVisits: 0,
+    createdAt: '2026-12-02T15:00:00Z',
+  },
+  {
+    id: 'e2e-screening-invoice-2',
+    vendorName: 'Valley Occupational Health',
+    invoiceNumber: 'VOH-2026-104',
+    invoiceDate: '2026-10-31',
+    amount: '300.00',
+    status: 'paid',
+    paidOn: '2026-11-10',
+    notes: null,
+    visitCount: 2,
+    matchedTotal: '300.00',
+    difference: '0.00',
+    unpricedVisits: 0,
+    createdAt: '2026-11-01T15:00:00Z',
+  },
+];
+
 const REIMBURSEMENT_TYPES = [
   {
     id: 'e2e-rt-emt',
@@ -5540,6 +5575,7 @@ const routes = ({
   ['**/api/v1/finance/check-requests**', () => (empty ? [] : CHECK_REQUESTS)],
   ['**/api/v1/finance/reimbursement-types**', () => (empty ? [] : REIMBURSEMENT_TYPES)],
   ['**/api/v1/finance/reimbursement-requests**', () => (empty ? [] : REIMBURSEMENT_REQUESTS)],
+  ['**/api/v1/finance/screening-invoices**', () => (empty ? [] : SCREENING_INVOICES)],
   [
     '**/api/v1/finance/my-dues**',
     () =>

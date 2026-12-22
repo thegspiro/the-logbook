@@ -19,6 +19,7 @@ from app.models.medical_screening import (
     ScreeningBillingCadence,
     ScreeningCharge,
     ScreeningChargePayer,
+    ScreeningInvoice,
     ScreeningRecord,
     ScreeningRequirement,
     ScreeningStatus,
@@ -48,6 +49,7 @@ from app.services.screening_costs import (
     position_costs_for_storage,
     stored_position_costs,
 )
+from app.services.screening_invoice_service import frozen_by_paid_invoice
 from app.services.screening_member_view import get_member_view
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -457,6 +459,14 @@ def visit_cost(
 MAX_FORECAST_YEARS = 3
 
 
+#: Refusal for a change to a visit a paid clinic invoice covers.
+PAID_INVOICE_MESSAGE = (
+    "This visit is on a clinic invoice that has been paid, so its date, cost "
+    "and payer can no longer change. Ask the treasurer to mark the invoice "
+    "open first if it needs correcting."
+)
+
+
 def visit_held_on(record: ScreeningRecord, today: date) -> Optional[date]:
     """The day a record says a paid visit took place, or None if it says none.
 
@@ -738,10 +748,25 @@ class MedicalScreeningService:
         data: ScreeningRequirementUpdate,
     ) -> Optional[ScreeningRequirement]:
         """Update a screening requirement."""
-        requirement = await self.get_requirement(requirement_id, organization_id)
+        updates = data.model_dump(exclude_unset=True)
+        repricing = bool(
+            updates.keys() & {"standard_cost", "position_costs", "billing_cadence"}
+        )
+        # Locked first when the terms change: charging the held visits below
+        # locks records, and a record save locks its requirement before its
+        # record (_lock_linked_requirement). Taking the requirement after the
+        # records here would let the two deadlock.
+        requirement = await self.get_requirement(
+            requirement_id, organization_id, for_update=repricing
+        )
         if not requirement:
             return None
-        updates = data.model_dump(exclude_unset=True)
+        if repricing:
+            # A visit whose day has come but that no one has listed yet has
+            # no charge, and would be priced when it gets one. Charge those
+            # now, at the terms in force on their day, before the new terms
+            # replace them.
+            await self.charge_held_visits(organization_id)
         if "position_costs" in updates:
             # Replaced whole, through the same check a create gets.
             updates["position_costs"] = await self._settle_position_costs(
@@ -1146,10 +1171,17 @@ class MedicalScreeningService:
         )
 
     async def delete_record(self, record_id: str, organization_id: str) -> bool:
-        """Delete a screening record."""
+        """Delete a screening record.
+
+        Raises ``ValueError`` for a visit a paid clinic invoice covers:
+        deleting it would take its cost out of money already spent.
+        """
         record = await self.get_record(record_id, organization_id)
         if not record:
             return False
+        charge = await self._locked_charge(record)
+        if charge is not None and await frozen_by_paid_invoice(self.db, charge):
+            raise ValueError(PAID_INVOICE_MESSAGE)
         await self.db.delete(record)
         await self.db.flush()
         return True
@@ -1202,15 +1234,44 @@ class MedicalScreeningService:
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        result = await self.db.execute(
-            select(ScreeningCharge)
-            .where(
-                ScreeningCharge.screening_record_id == record.id,
-                ScreeningCharge.organization_id == record.organization_id,
-            )
-            .with_for_update()
+        # Invoice before charge: the order the invoice side takes them in
+        # (ScreeningInvoiceService.set_charges and marking paid), so a save
+        # here and a payment there serialize instead of deadlocking. The
+        # invoice is found by a plain read, then share-locked before the
+        # charge is.
+        charge_filter = (
+            ScreeningCharge.screening_record_id == record.id,
+            ScreeningCharge.organization_id == record.organization_id,
         )
-        return result.scalar_one_or_none()
+        invoice_id = (
+            await self.db.execute(
+                select(ScreeningCharge.invoice_id).where(*charge_filter)
+            )
+        ).scalar_one_or_none()
+        if invoice_id is not None:
+            await self.db.execute(
+                select(ScreeningInvoice.id)
+                .where(
+                    ScreeningInvoice.id == invoice_id,
+                    ScreeningInvoice.organization_id == record.organization_id,
+                )
+                .with_for_update(read=True)
+            )
+        charge = (
+            await self.db.execute(
+                select(ScreeningCharge)
+                .where(*charge_filter)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if charge is not None and charge.invoice_id != invoice_id:
+            # Put on (or moved to) an invoice between the two reads. Taking
+            # that invoice's lock now would be the deadlocking order.
+            raise ValueError(
+                "This visit was just matched to a clinic invoice. Save it again."
+            )
+        return charge
 
     async def sync_charge(
         self, record: ScreeningRecord, *, reprice: bool = False
@@ -1229,6 +1290,16 @@ class MedicalScreeningService:
         held_on = visit_held_on(
             record, await resolve_org_today(self.db, record.organization_id)
         )
+        if charge is not None and await frozen_by_paid_invoice(self.db, charge):
+            # The money is spent: the visit stays as it was paid for.
+            terms = await self._visit_terms(record) if reprice else None
+            if (
+                held_on != charge.visit_date
+                or terms is not None
+                and (charge.standard_cost, charge.billing_cadence) != terms
+            ):
+                raise ValueError(PAID_INVOICE_MESSAGE)
+            return charge
         if held_on is None:
             if charge is not None:
                 await self.db.delete(charge)
@@ -1255,6 +1326,47 @@ class MedicalScreeningService:
         await self.db.flush()
         await self.db.refresh(charge)
         return charge
+
+    async def charge_held_visits(self, organization_id: str) -> int:
+        """Charge visits whose recorded date has arrived since they were saved.
+
+        A result saved with a date still to come has no charge until that
+        day (:func:`visit_held_on`), and nothing else revisits it then. The
+        invoice screens call this before listing visits, so a visit is there
+        to match once its day comes. Idempotent: :meth:`sync_charge` locks the
+        record and the charge's unique key holds one charge per visit.
+
+        Looks back a year, which covers any clinic's billing cycle; status is
+        ciphertext (MS-18), so a booking or waiver with a date is read and
+        passed over in Python. Returns how many charges were made.
+        """
+        today = await resolve_org_today(self.db, organization_id)
+        records = (
+            (
+                await self.db.execute(
+                    select(ScreeningRecord)
+                    .outerjoin(
+                        ScreeningCharge,
+                        ScreeningCharge.screening_record_id == ScreeningRecord.id,
+                    )
+                    .where(
+                        ScreeningRecord.organization_id == organization_id,
+                        ScreeningRecord.completed_date.is_not(None),
+                        ScreeningRecord.completed_date <= today,
+                        ScreeningRecord.completed_date >= today - timedelta(days=366),
+                        ScreeningCharge.id.is_(None),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        made = 0
+        for record in records:
+            if visit_held_on(record, today) is not None:
+                if await self.sync_charge(record) is not None:
+                    made += 1
+        return made
 
     async def get_charge(
         self, record_id: str, organization_id: str
@@ -1299,6 +1411,19 @@ class MedicalScreeningService:
         changes = data.model_dump(exclude_unset=True)
         if changes.get("paid_by") is not None:
             changes["paid_by"] = ScreeningChargePayer(changes["paid_by"])
+        altered = {
+            key for key, value in changes.items() if getattr(charge, key) != value
+        }
+        if altered and await frozen_by_paid_invoice(self.db, charge):
+            raise ValueError(PAID_INVOICE_MESSAGE)
+        if (
+            charge.invoice_id is not None
+            and changes.get("paid_by") == ScreeningChargePayer.MEMBER
+        ):
+            raise ValueError(
+                "This visit is on a clinic invoice, so the department paid "
+                "for it. Take it off the invoice first if the member paid."
+            )
         if "cost_override" in changes and changes["cost_override"] != (
             charge.cost_override
         ):
