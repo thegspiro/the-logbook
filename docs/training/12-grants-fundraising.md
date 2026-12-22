@@ -617,6 +617,9 @@ each goal. Filter by status or type.
 
 ### Creating a Campaign
 
+<!-- video: 8ie-create-campaign-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 1. Select **Grants & Fundraising → Campaigns**, then **New Campaign**.

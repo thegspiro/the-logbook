@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-423 videos, 10 with a link.
+424 videos, 10 with a link.
 
 ## Generated so far
 
@@ -332,6 +332,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8ib-grant-expenditure-vertical.mp4`: Recording Outside Spending on a Grant
 - [ ] `8ic-waive-dues-vertical.mp4`: Waiving a Member's Dues
 - [ ] `8id-fundraising-event-vertical.mp4`: Adding a Fundraising Event
+- [ ] `8ie-create-campaign-vertical.mp4`: Creating a Fundraising Campaign
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
@@ -1365,6 +1366,9 @@ YouTube link; an empty one is still to upload.
 - `8id-fundraising-event-vertical.mp4`: Adding a Fundraising Event
   - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Adding a Fundraising Event
   - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Pages
+- `8ie-create-campaign-vertical.mp4`: Creating a Fundraising Campaign
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Creating a Campaign
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Enums
 - `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Close-out rules
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Close-Out Rules and Other Shift Settings

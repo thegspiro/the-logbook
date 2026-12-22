@@ -435,6 +435,9 @@ The full column list for each table is in the generated
 
 ### Enums
 
+<!-- video: 8ie-create-campaign-vertical.mp4 -->
+<!-- /video -->
+
 | Enum                     | Values                                                                                                                                  |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `ApplicationStatus`      | researching, preparing, internal_review, submitted, under_review, awarded, denied, active, reporting, closed                            |
