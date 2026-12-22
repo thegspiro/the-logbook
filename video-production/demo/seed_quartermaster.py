@@ -19,7 +19,8 @@ import argparse
 import os
 from datetime import datetime, timedelta, timezone
 
-from seed_demo_data import items, pick
+# seed_inventory puts seed_demo_data's folder on the path, so items and pick
+# come through it.
 from seed_inventory import (
     QUARTERMASTER,
     Seeder,
@@ -27,6 +28,8 @@ from seed_inventory import (
     ahead,
     check_database,
     database,
+    items,
+    pick,
 )
 
 NOW = datetime.now(timezone.utc)

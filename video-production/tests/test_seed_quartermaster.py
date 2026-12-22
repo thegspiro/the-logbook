@@ -1,6 +1,7 @@
 """The counter's lists refer to each other by name, so the names must agree."""
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -25,6 +26,17 @@ SIZED = {
 }
 COUNTED = SIZED | {row[0] for row in seed.COUNTED}
 PEOPLE = {row[2] for row in (*seed_inventory.MEMBERS, *seed.NEWCOMERS)}
+
+
+def test_it_starts_on_its_own():
+    # This file imports seed_inventory first, which would hide an import that
+    # only works once that module has set the path.
+    run = subprocess.run(
+        [sys.executable, str(HERE / "demo" / "seed_quartermaster.py"), "--help"],
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode == 0, run.stderr
 
 
 def test_nobody_shares_a_username():
