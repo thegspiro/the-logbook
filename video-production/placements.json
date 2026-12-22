@@ -4440,6 +4440,26 @@
       "heading": "## Reports"
     }
   ],
+  "8jx-budget-owners": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Budget Owners"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Permissions"
+    }
+  ],
+  "8jy-dues-payment-history": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Payment History"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

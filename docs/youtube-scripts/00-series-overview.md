@@ -455,6 +455,8 @@ services.
 | 8ju | When No Approval Chain Applies                                                         | Standalone    |
 | 8jv | Spending a Restricted Fund                                                             | Standalone    |
 | 8jw | Classifying Expenses for the Annual Return                                             | Standalone    |
+| 8jx | Who Owns a Budget Line                                                                 | Standalone    |
+| 8jy | A Member's Dues Payment History                                                        | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

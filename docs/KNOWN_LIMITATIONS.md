@@ -17206,6 +17206,13 @@ it.
   follow.** A reimbursement request's page reads Finance › Reimbursement
   Requests, a list that needs `finance.request`, `finance.view` or
   `finance.manage`.
+- **A returned dues check cannot be taken back off a member's dues.** A
+  recorded dues payment cannot be edited, removed or reversed (the amount must
+  be more than zero, and there is no delete or reversal route), so a check
+  that bounces still counts toward what the member has paid. The payment
+  history identifies which payment it was by its reference. Decide whether a
+  finance manager may record a reversal, with a reason, that reopens the
+  balance.
 - **The Approvals queue still lists your own request.** Since 2026-12-22 a
   request's page withholds **Approve** from its requester and from the officer
   who raised a cash advance for a member (`approve_refusal`), but

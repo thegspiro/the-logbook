@@ -20733,3 +20733,178 @@ own footnote, which the film shows in its old wording, and the endpoint's
 docstring made the same claim and were corrected after filming. Names, vendors and amounts are invented. Narration
 scored 1.00 on all six lines; the short runs 52 seconds with the end
 card.]**
+
+---
+
+## SHORT 8JX: Who Owns a Budget Line
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Budget Owners", Finance
+guide)
+**Audience:** Treasurers and Finance managers deciding who answers for each
+budget line
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, **Budget Categories**:
+Apparatus (Owner: Fleet Officer), Public Education (Owner: No owner), Training
+(Owner: No owner), Turnout Gear (Owner: Quartermaster). Tap the pencil beside
+Training.]**
+
+> "A budget line belongs to a position, not a person. In Finance Settings,
+> Training has no owner. Tap the edit button beside it."
+
+**[0:08 — SCREEN: **Edit Budget Category**. **Owner position** reads **No
+owner**, hinted "Budget lines in this category without an owner of their own
+belong to this position."; choose **Training Officer**, then tap **Save**.]**
+
+> "Under Owner position, choose Training Officer. Lines in this category
+> without an owner of their own now belong to it. Then select Save."
+
+**[0:17 — SCREEN: The toast "Category saved"; Training now reads "Owner:
+Training Officer".]**
+
+> "Category saved. Whoever holds Training Officer owns these lines in every
+> fiscal year, and the next officer inherits them."
+
+**[0:28 — SCREEN: **Finance → Budgets**, this year's active budget, as cards:
+Public Education, Department-wide, Owner "—"; Training, Department-wide, and
+Training, Station 2, each Owner "Training Officer (from category)".]**
+
+> "In Budgets, Public Education has no owner, so it shows a dash. Both
+> Training lines read Training Officer, from category."
+
+**[0:36 — SCREEN: Tap the Station 2 Training line; its page reads Owner
+"Training Officer (from category)". Tap **Edit**: **Edit budget line**, the
+amount read-only (the year is active), **Owner position** "Use the category's
+owner", hinted "Uses the category's owner: Training Officer". Choose
+**Captain**; the hint now "This line's own owner, in place of the
+category's."]**
+
+> "The line for Station 2 should answer to its captain. Open it, tap Edit, and
+> choose Captain as its owner position."
+
+**[0:43 — SCREEN: Tap **Save budget line**; the toast "Budget line saved",
+Owner **Captain**. **Back to Budgets**: the Station 2 line reads Captain, the
+department-wide line still "Training Officer (from category)".]**
+
+> "Save budget line. Its own owner overrides the category's. Owning a line
+> never lets the owner set its amount."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The category's owner is `CategoryModal`'s **Owner
+position** on **Finance Settings**, saved with `PUT
+/finance/budget-categories/{id}` (the dialog's whole edit payload, blanks as
+null); the line's is `BudgetFormDialog`'s, saved with `PUT
+/finance/budgets/{id}` (notes, station and owner, and the amount only where
+the line's `amountEditable` is true). Both endpoints require
+**finance.manage**. The rule is `finance_budget_ownership.resolve_owner`: a
+line's own owner, else its category's (its own category only, not a parent's),
+reported as `effectiveOwnerPositionName` and `ownerInherited`, which
+`budgetOwnerLabel` words as "X (from category)", or "—" when there is none.
+Ownership is read from the line and category as stored, never from the
+current fiscal year, so it covers every year; `owned_budgets_query` resolves
+it to whoever holds the position. Ownership grants no write on amounts,
+owners or stations (8HZ shows what an owner sees).
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jx-budget-owners`). Filmed as
+planned, with one wording change: a line with neither owner shows a dash
+(—) in the Budgets list and on its page, not the words "No owner" (those are
+the category list's and the line form's hint); the narration says so and
+the handbook's Budget Owners section is corrected. Moving to Budgets happens
+off camera. The year is active, so the line's amount is read-only and the
+form leaves it out. Asserted: each category's owner line before and after;
+exactly two writes — `PUT /finance/budget-categories/cat-training` with
+exactly `{name: "Training", description: "Courses, instructors and
+certification fees", ownerPositionId: "pos-training-officer", qbAccountName:
+null, functionalClass: "program", parentCategoryId: null, chargeAccess: null,
+chargePositionIds: []}`, and `PUT /finance/budgets/<Station 2 line>` with
+exactly `{notes: null, stationId: "fac-station-2", ownerPositionId:
+"pos-captain"}`; both toasts; every line's category, station and owner on the
+Budgets list before and after, and the owner hints in the line's form; no GET
+left unmocked. The stand-in server applies `resolve_owner`, the category
+update's name, parent, owner and position checks, and `update_budget`'s
+station and owner checks and its refusal of a changed amount in an active
+year. Names and amounts are invented. Narration scored 1.00 on five lines and
+0.95 on the last ("category's" heard as "categories"); the short runs 54
+seconds with the end card.]**
+
+---
+
+## SHORT 8JY: A Member's Dues Payment History
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Payment History", Finance)
+**Audience:** Treasurers, finance officers, auditors
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**. Dana Whitfield's annual dues:
+**Amount Paid** $150.00, **Status** Paid, a **Paid Date**, and only the
+history icon on her row.]**
+
+> "Dana's dues read Paid. But her row shows only the total, and the date of
+> the last payment."
+
+**[0:06 — SCREEN: Tap the history icon ("Payment history for Dana
+Whitfield"); **Payment history** opens: "Dana Whitfield: $150.00 paid of
+$150.00."]**
+
+> "To see how she paid, tap the history icon on her row. Payment history
+> opens."
+
+**[0:11 — SCREEN: The three entries, oldest first: $50.00, **Check · Ref.
+2210**, "First of three installments, as agreed at the board meeting.";
+$50.00, **Cash · Ref. R-0117**, "Paid at the business meeting; receipt
+given."; each with the date and time it was received.]**
+
+> "Each payment is its own entry: the amount, the method, the check or
+> receipt number, any notes, and when it was received."
+
+**[0:18 — SCREEN: **Recorded by Jamie Brooks** under the first two,
+**Recorded by Alex Tester** under the third ($50.00, **Check · Ref.
+2238**).]**
+
+> "Each one also names the officer who recorded it. Here, three installments,
+> entered by two treasurers."
+
+**[0:25 — SCREEN: Hold on the list; the dialog offers only **Close**.]**
+
+> "So when the bank returns a check, its number tells you which payment it
+> was. Nothing here can be edited or removed."
+
+**[0:35 — SCREEN: Riya Patel, who can view Finance but not manage it, on her
+own phone: **Dues** lists only her own record, Partial, with no **Record
+payment** or **Waive**; her history icon opens her one card payment.]**
+
+> "Without the Finance manager permission, you see only your own dues, and
+> your own payment history."
+
+**Production:** new footage. The officer needs **finance.view** and
+**finance.manage**: `GET /finance/dues` and `GET
+/finance/dues/{id}/payments` confine anyone without **finance.manage** to
+their own dues, and the ledger answers 404 for another member's. Read-only;
+no dollar figure is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jy-dues-payment-history`).
+The planned "a former member" recorder is not filmed: it cannot occur.
+`dues_payments.recorded_by` is `ON DELETE SET NULL`, so when an officer's
+account is permanently deleted the payment keeps no recorder id, and
+`DuesLedgerDialog` shows its "Recorded by a former member" fallback only when
+an id survives without a name; such a payment shows no "Recorded by" line at
+all, like a Zeffy payment credited before 2026-11-21. An anonymized officer
+keeps a row and is named by the placeholder anonymization gives them. The
+handbook's claim was corrected; the dialog's dead fallback is reported, not
+changed. The bounced check is told, not shown: the ledger has no reversal
+entry and a payment cannot be edited or removed, so a returned check stays in
+the total, and the short says only that the reference identifies it (the
+handbook now says so too). The handbook's **Required Permission: finance
+viewer** is right only for a viewer's own dues; any member's history needs
+**finance.manage**, which the last shot shows and the handbook now states.
+Asserted: the row's figures and its single button, the dialog's summary line,
+every entry's amount, method, reference, notes and recorder in order, the
+viewer's one-row list with no management buttons, exactly the two ledgers
+read (Dana's, then Riya's own), no write of any kind, and no GET left
+unmocked. The stand-in server confines the list and the ledger as the
+endpoints do, orders the ledger by received time and derives the row's paid
+total, paid date and status from it as `_apply_payment_totals` does. Names,
+amounts and numbers are invented. Narration scored 1.00 on all six lines; the
+short runs 45 seconds with the end card.]**

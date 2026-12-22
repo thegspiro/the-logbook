@@ -702,7 +702,8 @@ reassignment.
 - A **line** may name its own owner position, which overrides the category's.
 - A line with no owner of its own **inherits** its category's. The Budgets list
   shows this as "Training Officer (from category)".
-- A line with neither has **No owner**.
+- A line with neither has no owner. The Budgets list and the line's page show
+  a dash (—) as its owner; the line's **Owner position** hint reads "No owner".
 
 Ownership covers a line in every fiscal year, past ones included. Only a
 finance manager sets amounts, owners and stations; owning a line never lets a
@@ -2596,18 +2597,28 @@ payments**. See
 
 ### Payment History
 
-**Required Permission:** finance viewer
+**Required Permission:** finance viewer for your own dues; finance manager for
+any member's _(corrected 2026-12-22)_
 
 Click the history icon on a member's row to open **Payment history**: the full
-list of payments received against those dues -- amount, method, reference, notes,
-when it was received and **who recorded it** _(2026-11-06)_ ("a former member" if
-that officer's account is gone; nothing for a Zeffy payment credited before 2026-11-21, and the confirming treasurer for one since). The dues record itself shows only the running total and the most recent
-payment's detail, so the history is where you go to answer "what did they
-actually pay, and when?"
+list of payments received against those dues, oldest first -- amount, method,
+reference, notes, when it was received and **who recorded it** _(2026-11-06)_.
+A payment shows no recorder if the officer's account was permanently deleted
+or if it is a Zeffy payment credited before 2026-11-21; a Zeffy payment since
+then names the treasurer who confirmed it. _(Corrected 2026-12-22: this guide
+said a deleted officer reads "a former member"; deleting the account clears
+the link, so nothing is shown.)_ The dues record itself shows only the running
+total and the most recent payment's detail, so the history is where you go to
+answer "what did they actually pay, and when?"
+
+A finance viewer who is not a finance manager sees only their own dues on the
+Dues page, so the history they can open is their own.
 
 This matters at audit time: the summary figure alone cannot show that a $100
-balance was three separate installments, or which of them was the check that
-bounced.
+balance was three separate installments, or, by its check number, which of
+them was the check that bounced. The history is read-only: a payment cannot
+be edited or removed, and there is no reversal entry, so a returned check
+still counts in the amount paid.
 
 ### Waiving Dues
 

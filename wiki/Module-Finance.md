@@ -52,7 +52,9 @@ the positions screen. See [Role System](Role-System).
 
 **Ownership is not a permission.** A budget line or category can name an
 **owner position**; whoever holds it sees that line on **My Budgets**, including
-its transactions, without `finance.view`. Ownership opens reads only.
+its transactions, without `finance.view`. Ownership never sets a line's
+amount, owner or station; an owner may set who can charge a category they own,
+file next year's budget requests for their lines and decide cover approvals.
 
 **Nobody approves their own request.** Whoever holds `finance.approve`, the
 requester can never approve or issue their own purchase, check or report — they
