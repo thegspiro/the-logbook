@@ -116,6 +116,11 @@ const SummaryCards: React.FC<{ summary: DuesSummary }> = ({ summary }) => (
 // Main Page Component
 // =============================================================================
 
+// What a waiver forgives: the part not already paid. This mirrors the
+// backend's waived_portion (finance_service.py), which the dues summary uses,
+// so the dialog names the same amount the Outstanding figure drops by.
+const waivedPortion = (dues: MemberDues): number => Math.max(Number(dues.amountDue) - Number(dues.amountPaid), 0);
+
 const DuesManagementPage: React.FC = () => {
   const tz = useTimezone();
   const { confirm } = useConfirm();
@@ -536,7 +541,7 @@ const DuesManagementPage: React.FC = () => {
         title="Waive dues"
         message={
           dialog?.kind === 'waive'
-            ? `${memberLabelOf(dialog.dues)} will no longer owe ${formatCurrency(dialog.dues.amountDue)} on this schedule. Payments cannot be recorded against waived dues until the waiver is reversed.`
+            ? `${memberLabelOf(dialog.dues)} will no longer owe ${formatCurrency(waivedPortion(dialog.dues))} on this schedule. Payments cannot be recorded against waived dues until the waiver is reversed.`
             : undefined
         }
         label="Reason"

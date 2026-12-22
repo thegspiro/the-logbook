@@ -333,6 +333,16 @@ describe('member dues', () => {
     expect(toastSuccess).toHaveBeenCalledWith('Dues waived');
   });
 
+  it('names only the unpaid balance as forgiven when partly paid dues are waived', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole('button', { name: 'Waive the dues for Terry Heather' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Terry Heather will no longer owe $100.00 on this schedule.');
+    expect(dialog).not.toHaveTextContent('$120.00');
+  });
+
   it('offers a waived record only a reversal, which needs a reason', async () => {
     unwaive.mockResolvedValue(dues({ id: 'd-ann', status: 'pending' }));
     const user = userEvent.setup();
