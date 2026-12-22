@@ -1570,6 +1570,9 @@ is **voided** instead (below).
 
 ### Voiding an Issued Check
 
+<!-- video: 8ik-void-check-vertical.mp4 -->
+<!-- /video -->
+
 > **Voiding a reimbursement check** puts its expense report back to **Approved**, takes its spending off the budget lines, and reopens the purchase request it claimed back, so the finance office can send another check. If the check had already gone to QuickBooks, the next export reverses exactly the entry it sent.
 
 If a check needs to be voided after issuance (e.g., lost in the mail, payment cancelled):
