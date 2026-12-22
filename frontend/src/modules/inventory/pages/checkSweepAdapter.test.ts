@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { toLapStops } from './checkSweepAdapter';
-import { contentsAreSealed, sealBlockers, shownQuantity, stopItems } from './checkLapModel';
+import { contentsAreSealed, sealBlockers, shownQuantity, stillAsked, stopItems } from './checkLapModel';
 
 import type { CheckTemplateCompartment, CheckTemplateItem } from '@/modules/inventory/types/equipmentCheck';
 
@@ -278,6 +278,25 @@ describe('toLapStops — seals', () => {
     expect(stops[0]?.seal?.status).toBe('intact');
     expect(stops[0]?.seal?.cleared).toBe(false);
     expect(contentsAreSealed(stops[0] as never)).toBe(false);
+  });
+
+  it('still asks for a line the tag had no count to stand behind, in a pocket too', () => {
+    const [stop] = toLapStops({
+      compartments: [
+        bag({ items: [item({ id: 'morphine' }), item({ id: 'light' })] }),
+        comp({ id: 'pocket', parentCompartmentId: 'bag', items: [item({ id: 'gauze' }), item({ id: 'tape' })] }),
+      ],
+      seals: {
+        bag: {
+          sealNumber: 'M2-40871',
+          intact: true,
+          confirmed: true,
+          cleared: true,
+          clearedItemIds: ['morphine', 'gauze'],
+        },
+      },
+    });
+    expect(stillAsked(stop as never).map((i) => i.id)).toEqual(['light', 'tape']);
   });
 
   it('records a broken seal', () => {

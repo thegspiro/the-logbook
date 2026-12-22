@@ -161,12 +161,29 @@ describe('EquipmentCheckForm tamper seals', () => {
       ...template,
       compartments: template.compartments.map((bag) => ({ ...bag, items: [...bag.items, flashlight] })),
     };
-    renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={withLine as never} />);
+    const view = renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={withLine as never} />);
 
     await user.click(await screen.findByRole('button', { name: /Seal intact — clear 1 check/ }));
 
     expect(screen.getByText('Flashlight')).toBeInTheDocument();
     expect(screen.queryByText('Morphine 10mg')).not.toBeInTheDocument();
+
+    // Somebody records a first flashlight count while this check sits in a
+    // draft. The seal still cleared only what it cleared when it was read.
+    const draftOf = { organizationId: 'org-1', userId: 'user-1', shiftId: 'shift-1', templateId: 'tmpl-1' };
+    await waitFor(async () => {
+      const draft = await loadEquipmentCheckDraft<{ seals: Record<string, { clearedItemIds?: string[] }> }>({
+        ...draftOf,
+        templateRevision: '1',
+      });
+      expect(draft?.contents.seals['bag-1']?.clearedItemIds).toEqual(['ti-1']);
+    });
+    view.unmount();
+    mockGetLastCheckResults.mockResolvedValue({ 'ti-2': { status: 'pass', quantity_found: 2 } });
+    renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={withLine as never} />);
+    expect(await screen.findByText('Flashlight')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Morphine 10mg')).not.toBeInTheDocument());
+    expect(screen.getByText('Flashlight')).toBeInTheDocument();
   });
 
   // Status still comes from the number, so a carried shortfall files as a

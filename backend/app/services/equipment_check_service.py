@@ -393,6 +393,29 @@ class EquipmentCheckService:
             checklist.apparatus_type and checklist.apparatus_type == ref.type_slug
         )
 
+    async def _part_filed_on(
+        self,
+        started: _StartedChecklist,
+        shift_id: str,
+        organization_id: str,
+        checked_by: Optional[str],
+    ) -> bool:
+        """Whether this shift holds an incomplete check on this version.
+
+        ``checked_by`` limits it to that member's own; None is a manager, who
+        may finish anybody's.
+        """
+        query = select(ShiftEquipmentCheck.id).where(
+            ShiftEquipmentCheck.organization_id == organization_id,
+            ShiftEquipmentCheck.shift_id == shift_id,
+            ShiftEquipmentCheck.template_id == started.checklist.id,
+            ShiftEquipmentCheck.template_revision == started.revision,
+            ShiftEquipmentCheck.overall_status == "incomplete",
+        )
+        if checked_by is not None:
+            query = query.where(ShiftEquipmentCheck.checked_by == checked_by)
+        return (await self.db.execute(query.limit(1))).scalars().first() is not None
+
     async def get_template_revision(
         self,
         template_id: str,
@@ -2795,7 +2818,15 @@ class EquipmentCheckService:
                 str(template_id), organization_id, content_revision
             )
             if started is not None:
-                if not await self._started_checklist_applies(
+                # Where the version is aimed now decides a check not yet filed.
+                # One already filed part-way was this shift's when it was, and
+                # stays so if the officer has since listed other checklists.
+                if not await self._part_filed_on(
+                    started,
+                    shift_id,
+                    organization_id,
+                    None if allow_manage else checked_by,
+                ) and not await self._started_checklist_applies(
                     started, shift, organization_id, position
                 ):
                     raise ValueError("Template is not applicable to this shift")

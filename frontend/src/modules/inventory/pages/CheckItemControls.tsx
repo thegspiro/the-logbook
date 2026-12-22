@@ -85,6 +85,8 @@ export interface CheckItemSpec {
    * 12 for the next crew rather than resetting to par.
    */
   carriedQuantity?: number | null | undefined;
+  /** The confirmed seal around this line had no earlier count to stand behind. */
+  notClearedBySeal?: boolean | undefined;
 
   // Expiry
   expirationDate?: string | null | undefined;

@@ -1506,7 +1506,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
    * Nor can it answer for a count nobody has carried forward: the seal says
    * "as last counted", and there is no last count. That row stays in view.
    */
-  const sealClearableIn = useCallback(
+  const sealCanClear = useCallback(
     (compartment: CheckTemplateCompartment) =>
       checkableIn(compartment).filter(
         (item) =>
@@ -1518,6 +1518,17 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           (item.checkType === 'function' || (item.checkType === 'count' && !needsFirstCount(item)))
       ),
     [checkableIn, needsFirstCount]
+  );
+
+  /** What the seal has cleared, or would if it were confirmed now. */
+  const sealClearableIn = useCallback(
+    (compartment: CheckTemplateCompartment) => {
+      const seal = seals[compartment.id];
+      const clearedIds = seal?.cleared ? seal.clearedItemIds : undefined;
+      if (!clearedIds) return sealCanClear(compartment);
+      return checkableIn(compartment).filter((item) => clearedIds.includes(item.id));
+    },
+    [checkableIn, sealCanClear, seals]
   );
 
   /** True while the seal is standing in for this compartment's contents count. */
@@ -1548,13 +1559,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
    */
   const confirmSealIntact = useCallback(
     (compartment: CheckTemplateCompartment, sealNumber: string, clearContents: boolean) => {
+      const cleared = clearContents ? sealCanClear(compartment) : [];
       setSeals((prev) => ({
         ...prev,
-        [compartment.id]: { sealNumber, intact: true, confirmed: true, cleared: clearContents },
+        [compartment.id]: {
+          sealNumber,
+          intact: true,
+          confirmed: true,
+          cleared: clearContents,
+          ...(clearContents ? { clearedItemIds: cleared.map((item) => item.id) } : {}),
+        },
       }));
-      if (clearContents) acceptShownCounts(sealClearableIn(compartment));
+      acceptShownCounts(cleared);
     },
-    [acceptShownCounts, sealClearableIn]
+    [acceptShownCounts, sealCanClear]
   );
 
   const reportSealBroken = useCallback((compartment: CheckTemplateCompartment, sealNumber: string) => {

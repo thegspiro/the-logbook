@@ -44,11 +44,18 @@ describe('equipment-check drafts', () => {
     );
     await saveEquipmentCheckDraft({ ...base, userId: 'user-b', shiftId: 'theirs' }, passed, 5_000);
 
+    await saveEquipmentCheckDraft(
+      { ...base, shiftId: 'noted' },
+      { results: { i1: { status: 'not_checked', notes: 'Bracket cracked' } } },
+      4_500
+    );
+
     expect(await listStartedDrafts(owner, 6_000)).toEqual([
+      { shiftId: 'noted', templateId: 'template-a', updatedAt: 4_500 },
       { shiftId: 'standalone', templateId: 'template-a', updatedAt: 3_000 },
       { shiftId: 'shift-a', templateId: 'template-a', updatedAt: 2_000 },
     ]);
-    expect(await listStartedDrafts(owner, 3_001 + EQUIPMENT_CHECK_DRAFT_RETENTION_MS)).toEqual([]);
+    expect(await listStartedDrafts(owner, 4_501 + EQUIPMENT_CHECK_DRAFT_RETENTION_MS)).toEqual([]);
   });
 
   it('reports a deletion that did not commit', async () => {

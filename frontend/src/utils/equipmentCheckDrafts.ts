@@ -145,15 +145,17 @@ export interface StartedDraft {
 }
 
 interface DraftAnswers {
-  results?: Record<string, { status?: string }>;
+  results?: Record<string, { status?: string; notes?: string }>;
   seals?: Record<string, { confirmed?: boolean }>;
   overallNotes?: string;
 }
 
-/** Opening a checklist saves its carried counts, which nobody has checked yet. */
+/** Opening a checklist saves its carried counts, which are nobody's answer yet. */
 function hasAnswers(contents: DraftAnswers | null | undefined): boolean {
   return (
-    Object.values(contents?.results ?? {}).some((r) => r.status != null && r.status !== 'not_checked') ||
+    Object.values(contents?.results ?? {}).some(
+      (r) => (r.status != null && r.status !== 'not_checked') || Boolean(r.notes?.trim())
+    ) ||
     Object.values(contents?.seals ?? {}).some((s) => s.confirmed) ||
     Boolean(contents?.overallNotes?.trim())
   );

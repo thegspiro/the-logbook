@@ -81,7 +81,11 @@ function carried(item: CheckTemplateItem, lastResults: Record<string, LastCheckI
   return item.quantityOnTruck ?? lastResults?.[item.id]?.quantity_found;
 }
 
-function toItemSpec(item: CheckTemplateItem, source: SweepSource): CheckItemSpec {
+function toItemSpec(
+  item: CheckTemplateItem,
+  source: SweepSource,
+  clearedIds: ReadonlySet<string> | undefined
+): CheckItemSpec {
   const last = source.lastResults?.[item.id];
   const isCount = normalizeCheckType(item.checkType) === CheckType.COUNT;
   const parValue = par(item);
@@ -104,6 +108,7 @@ function toItemSpec(item: CheckTemplateItem, source: SweepSource): CheckItemSpec
     ...(isCount && floorValue !== null ? { passFloor: floorValue } : {}),
     ...(isCount && item.unitOfMeasure ? { countUnit: item.unitOfMeasure } : {}),
     ...(carriedValue !== undefined ? { carriedQuantity: carriedValue } : {}),
+    ...(isCount && clearedIds && !clearedIds.has(item.id) ? { notClearedBySeal: true } : {}),
     ...(expiry !== undefined ? { expirationDate: expiry } : {}),
     ...(item.inventoryItemId !== undefined ? { inventoryItemId: item.inventoryItemId } : {}),
     ...(item.expirationWarningDays !== undefined ? { expirationWarningDays: item.expirationWarningDays } : {}),
@@ -195,9 +200,14 @@ export function toLapStops(source: SweepSource): LapStop[] {
 
   const bySortOrder = (a: CheckTemplateCompartment, b: CheckTemplateCompartment) => a.sortOrder - b.sortOrder;
 
-  const build = (compartment: CheckTemplateCompartment): LapStop => {
+  // `sealedAround` is what the tag enclosing this pocket cleared; a pocket with
+  // a tag of its own answers to that one instead.
+  const build = (compartment: CheckTemplateCompartment, sealedAround?: ReadonlySet<string>): LapStop => {
     const pockets = (childrenOf.get(compartment.id) ?? []).slice().sort(bySortOrder);
     const seal = toSeal(compartment, source);
+    const answered = source.seals?.[compartment.id];
+    const clearedHere = answered?.cleared && answered.clearedItemIds ? new Set(answered.clearedItemIds) : undefined;
+    const clearedIds = compartment.isSealed ? clearedHere : sealedAround;
     return {
       id: compartment.id,
       name: compartment.isInline ? INLINE_STOP_NAME : compartment.name,
@@ -208,10 +218,13 @@ export function toLapStops(source: SweepSource): LapStop[] {
       items: compartment.items
         .slice()
         .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((item) => toItemSpec(item, source)),
-      ...(pockets.length > 0 ? { children: pockets.map(build) } : {}),
+        .map((item) => toItemSpec(item, source, clearedIds)),
+      ...(pockets.length > 0 ? { children: pockets.map((pocket) => build(pocket, clearedIds)) } : {}),
     };
   };
 
-  return roots.slice().sort(bySortOrder).map(build);
+  return roots
+    .slice()
+    .sort(bySortOrder)
+    .map((compartment) => build(compartment));
 }

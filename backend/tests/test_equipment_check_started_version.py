@@ -20,6 +20,7 @@ from app.models.apparatus import (
 )
 from app.models.training import (
     BasicApparatus,
+    Shift,
     ShiftEquipmentCheck,
     ShiftEquipmentCheckItem,
     ShiftEquipmentCheckSeal,
@@ -225,6 +226,46 @@ class TestAShiftCheck:
 
         with pytest.raises(ValueError, match="not applicable"):
             await _submit(db_session, dept, started_on)
+
+    @pytest.mark.parametrize("manager", [True, False])
+    async def test_a_part_filed_check_finishes_after_the_shift_changes_checklists(
+        self, db_session, dept, monkeypatch, manager
+    ):
+        started_on = await _revision(db_session, dept)
+        saved = await _submit(
+            db_session, dept, started_on, items=_answers(dept, helmet="not_checked")
+        )
+        saved_id, shift_id = saved.id, saved.shift_id
+        await dept.service.delete_item(dept.helmet_id, dept.org_id)
+
+        async def replaced(*_args):
+            return False
+
+        monkeypatch.setattr(dept.service, "_started_checklist_applies", replaced)
+
+        async def finish(on_shift):
+            shift = await db_session.get(Shift, on_shift)
+            shift.shift_officer_id = dept.user_id
+            await db_session.flush()
+            return await dept.service.submit_check(
+                on_shift,
+                dept.org_id,
+                dept.user_id,
+                {
+                    "template_id": dept.template_id,
+                    "content_revision": started_on,
+                    "items": _answers(dept),
+                },
+                allow_manage=manager,
+            )
+
+        done = await finish(shift_id)
+        assert (done.id, done.overall_status) == (saved_id, "pass")
+
+        # A shift with nothing filed is held to what it lists now.
+        other = await _shift(db_session, dept.org_id, dept.engine, TODAY)
+        with pytest.raises(ValueError, match="not applicable"):
+            await finish(other.id)
 
     async def test_a_shift_that_names_other_checklists_refuses_it(
         self, db_session, dept, monkeypatch
