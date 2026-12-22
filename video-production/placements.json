@@ -4186,6 +4186,26 @@
       "heading": "## Reimbursement requests"
     }
   ],
+  "8iy-reimbursement-type": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Setting Up Reimbursement Types (Treasurer)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
+  "8iz-next-year-request": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Requesting Next Year's Budget (Line Owners)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Next year's budget"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

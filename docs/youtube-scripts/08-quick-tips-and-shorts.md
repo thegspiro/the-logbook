@@ -18267,3 +18267,203 @@ applies `read_answers`, `missing_proof`, `open_to_claim`, `is_past_due`,
 verify, and `stage_state`. Narration scored 1.00 on five lines and 0.94 on
 the answer line (the transcriber hears "past the course"); the short runs 52
 seconds with the end card.]**
+
+---
+
+## SHORT 8IY: Setting Up a Reimbursement Type
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Setting Up Reimbursement
+Types (Treasurer)", Finance)
+**Audience:** Treasurers and finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Reimbursement Types** (Finance's quick link,
+under Administration › Finance › Settings), one card listed: **EMT school**,
+"Paid from: Training & Certification", "Approved by: Default chain", "3
+requests filed". Tap **Add type**.]**
+
+> "Members can ask the department to pay for a course. From Finance, open
+> Reimbursement Types, and tap Add type."
+
+**[0:07 — SCREEN: The **Add a reimbursement type** form: **Name** "Rescue
+course", **What it covers** typed, **Offered to members** left ticked,
+**Budget category** set to **Training & Certification**; **Approval chain**
+stays **Default**.]**
+
+> "Name the type, say what it covers, and choose the budget category it is
+> paid from."
+
+**[0:12 — SCREEN: **Cost lines**: **Add a cost line**, "Tuition", **Required**
+ticked; **Add a cost line** again, "Books", left unticked.]**
+
+> "Add cost lines for Tuition and Books. Tick Required on Tuition, so every
+> request prices it."
+
+**[0:18 — SCREEN: **Completion questions**: **Add a question**, "Passed the
+course" (**Yes or no**, **Required**); **Add a question**, "Certificate date",
+answer set to **Date**, **Proof** ticked.]**
+
+> "Then the completion questions: Passed the course, yes or no, and
+> Certificate date, a date that needs proof."
+
+**[0:26 — SCREEN: **Completion deadline (days)** 60, its hint beneath: "Days
+after the course end date to send the completion claim. The member is
+emailed 14 days before; …".]**
+
+> "Members get sixty days after the course ends to send the completion
+> claim."
+
+**[0:30 — SCREEN: **Payout plan**: **Add a stage** (it starts at 100%), named
+"Enrollment", 50%, **Once approved**, **The vendor**; **Add a stage**,
+"Certification", 50%, **Once completion is verified**, **The member**.]**
+
+> "In the payout plan, pay half to the vendor once approved, and half to the
+> member once completion is verified. The shares must add up to one hundred
+> percent."
+
+**[0:39 — SCREEN: Tap **Add type** at the foot of the form. The toast
+"Request type added"; the list now shows **Rescue course** under EMT school:
+"Paid from: Training & Certification", "Approved by: Default chain", "Costs:
+Tuition, Books", "0 requests filed", with a bin.]**
+
+> "Tap Add type. The new type is listed with its budget category and its
+> costs."
+
+**Production:** new footage, on a phone, as the Treasurer holding
+**finance.manage** (the page and the write) and **finance.view** (the budget
+category and approval chain pickers). The page is
+`ReimbursementTypesSettingsPage.tsx` with `ReimbursementTypeDialog.tsx`; the
+rules are `ReimbursementTypeCreate` in
+`backend/app/schemas/reimbursement_request.py` and `create_type` in
+`reimbursement_request_service.py`. The shares are checked to add up to 100%
+by the form and again by the server. Only an active chain whose **Applies To**
+is Reimbursement Requests is offered under **Approval chain**. This is the
+type 8IX's member claims against.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8iy-reimbursement-type`). The
+page is opened at its address rather than through the Finance dashboard's
+quick link, which the opening line names. The form's fields run Name, What it
+covers, Offered to members, Budget category, Approval chain, Cost lines,
+Preferred vendors, Documents, Completion questions, Completion deadline
+(days), Payout plan and Eligibility; the short skips preferred vendors,
+documents and eligibility, which the handbook's table and its picture cover.
+The first stage added starts at 100%, so it is cut to 50 before the second is
+added; the second starts blank. The type, Rescue course, is the one 8IX's
+member claims against: two completion questions, a 60-day window and the
+Enrollment / Certification plan. On a 390-pixel phone the payout stage's
+**When** and **Who** selects are narrower than their longest choices, so they
+read "Once completion is v…" and "Member or vend…" (the app's layout, filmed
+as it is). Asserted: exactly one write, `POST /finance/reimbursement-types`,
+with exactly `{name: "Rescue course", description: <typed>, isActive: true,
+budgetCategoryId: <Training & Certification>, approvalChainId: null,
+costLines: [{label: "Tuition", required: true}, {label: "Books", required:
+false}], preferredVendors: [], documents: [], gates: {allowedStatuses: null,
+minMembershipMonths: null, maxPerRequest: null, maxPerMemberPerYear: null,
+maxRequestsPerYear: null}, completionQuestions: [{label: "Passed the
+course", kind: "yes_no", required: true, proofRequired: false}, {label:
+"Certificate date", kind: "date", required: true, proofRequired: true}],
+payoutStages: [{label: "Enrollment", share: "50.00", after: "approval",
+payee: "vendor"}, {label: "Certification", share: "50.00", after:
+"completion", payee: "member"}], completionWindowDays: 60}`; the dialog's
+defaults (Offered to members ticked, Approval chain Default with only the
+reimbursement chain offered, a new question Yes or no and Required, a new
+stage 100% once completion is verified to Member or vendor); the toast; the
+new card; no GET is left unmocked. The stand-in server applies
+`ReimbursementTypeCreate` (unknown fields refused, labels unique ignoring
+case, shares adding up to exactly 100, a 1–730 day window),
+`_validate_type_refs` and `_name_taken`, and answers with the stored shapes
+`_type_values` writes. Narration scored 1.00 on five lines, 0.94 on the
+questions line (the transcriber hears "pass the course") and 0.93 on the
+payout line; the short runs 49 seconds with the end card. The handbook's
+field table was reordered to follow the form, and a line on saving added.]**
+
+---
+
+## SHORT 8IZ: Requesting Next Year's Budget
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "Requesting Next Year's Budget
+(Line Owners)" and "Planning Next Year (Treasurer)", Finance)
+**Audience:** Members whose position owns a budget line
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as a member holding only **finance.request**
+whose position owns a budget line. Tap **More**; the menu opens with
+**Finance** expanded: **My Budgets**, **Next year's budget**, **My Dues**,
+**My Purchase Requests**.]**
+
+> "The Treasurer has started next year's budget, and your position owns a
+> line in it. Open the menu."
+
+**[0:05 — SCREEN: Tap **Next year's budget**. The page of that name: "Propose
+what each budget line your position owns needs next year."]**
+
+> "Under Finance, tap Next year's budget. It appears once you own a line in
+> the draft year."
+
+**[0:12 — SCREEN: The banner "Requests close {date}" — "Requests for {next
+year} stay open through the end of the deadline day." Below, **Your budget
+lines in {next year}** and the card "Turnout Gear · Department-wide",
+"Owner: Quartermaster", **Budgeted {this year}** $24,000.00, **Spent {this
+year}** $17,385.40, **Requested** "No request yet".]**
+
+> "The banner says when requests close. Your line shows this year's budget,
+> and what has been spent, to compare."
+
+**[0:19 — SCREEN: Tap **Request an amount**. The dialog of that name: "What
+Turnout Gear · Department-wide needs in {next year}. It is saved as a draft;
+the Treasurer sees it once you submit it. …" Type 27500 in **Amount
+requested** and a reason in **Justification**.]**
+
+> "Tap Request an amount. Enter the amount you are asking for, and a
+> justification that says what it is for."
+
+**[0:26 — SCREEN: Tap **Save draft**. The toast "Draft request saved. Submit
+it when it is ready."; the card is badged **Draft**, **Requested**
+$27,500.00, with **Submit**, **Edit** and **Delete draft**.]**
+
+> "Tap Save draft. The card shows your draft and the amount requested.
+> Nothing goes to the Treasurer yet."
+
+**[0:34 — SCREEN: Tap **Submit**. The toast "Request submitted to the
+Treasurer"; the card is badged **Submitted**, with **Edit** and
+**Withdraw**.]**
+
+> "When it is ready, tap Submit. The Treasurer is emailed, and until the
+> deadline you can still edit or withdraw it."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request** (it opens the year list; every budget-request endpoint
+needs only a session). The page is `BudgetRequestsPage.tsx` with
+`BudgetRequestDialog.tsx`; the menu entry is offered on `plansNextYear` from
+`GET /finance/my-budgets/summary`. Whether requests are open is the server's
+`requests_open` (a draft, unlocked year in the requests stage, through the
+deadline day on the department's calendar); the create and submit rules are
+`create_request` and `submit_request` in
+`finance_budget_request_service.py`. A draft saves with either field blank;
+Submit needs both.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8iz-next-year-request`). The
+member is the E2E fixture's Alex Tester, holding the invented Quartermaster
+position, which owns the department-wide Turnout Gear line. The department
+runs a July–June fiscal year, so the capture day's year is active (FY
+2026-2027 on a December 2026 capture) and next year (FY 2027-2028) is a draft
+in the **Taking requests** stage, its deadline 21 days after the capture day
+(Jan 12, 2027 on a 2026-12-22 capture), and its one draft-year line copied
+at this year's $24,000.00. The justification reads "Six sets of turnout gear
+reach their ten-year retirement date next year, and two new recruits need
+gear of their own." The capture starts on **My Dues** and opens the menu
+from **More**; the plan's order holds. **Propose a new line** is on screen
+(the member holds a position) but not used. Asserted: exactly two writes —
+`POST /finance/budget-requests` with exactly `{fiscalYearId, budgetId,
+requestedAmount: "27500.00", justification}` and `POST
+/finance/budget-requests/{id}/submit` with no body; the banner, the card's
+figures, badge and buttons before and after each, both toasts, no **Fiscal
+year** picker (one draft year) and no **Budget requests** review entry in the
+menu; no GET is left unmocked. The stand-in server applies
+`BudgetRequestCreate`, `create_request` (draft year, the line in it, the
+deadline, one live request per line) and `submit_request` (draft only, while
+open, both fields present). Narration scored 1.00 on five lines and 0.94 on
+the Save draft line (the transcriber hears "Treasury"); the short runs 47
+seconds with the end card.]**
