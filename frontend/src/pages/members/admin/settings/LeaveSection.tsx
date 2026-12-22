@@ -223,7 +223,7 @@ const LeaveSection: React.FC<Props> = ({ save, saveDebounced }) => {
                 >
                   {positions.map((position) => (
                     <li key={position.id}>
-                      <label className="touch-target-phone flex cursor-pointer items-center gap-2 text-sm">
+                      <label className="touch-target-phone flex cursor-pointer items-center justify-start gap-2 text-sm">
                         <input
                           type="checkbox"
                           className="form-checkbox"

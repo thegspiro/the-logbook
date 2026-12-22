@@ -61,15 +61,17 @@ export const UpcomingDueList: React.FC<{ items: UpcomingItem[] }> = ({ items }) 
       {items.map((item) => {
         const Icon = ICON_FOR(item);
         return (
-          <li key={item.key} className={`card flex items-center justify-between gap-3 p-3 ${BORDER[item.urgency]}`}>
-            <div className="flex min-w-0 items-center gap-3">
+          <li key={item.key} className={`card split-row gap-x-3 gap-y-2 p-3 sm:items-center ${BORDER[item.urgency]}`}>
+            <div className="split-row-main flex items-center gap-3">
               <Icon className="text-theme-text-muted h-5 w-5 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-theme-text-primary text-sm font-medium">{item.title}</p>
                 <p className="text-theme-text-muted text-xs">{item.detail}</p>
               </div>
             </div>
-            <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${PILL[item.urgency]}`}>
+            <span
+              className={`ml-8 shrink-0 self-start rounded-full px-2.5 py-1 text-xs font-semibold sm:ml-auto sm:self-auto ${PILL[item.urgency]}`}
+            >
               {describe(item)}
             </span>
           </li>
