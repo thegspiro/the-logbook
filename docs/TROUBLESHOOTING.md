@@ -2662,7 +2662,7 @@ Since 2026-09-28 each decision sends the member a bell entry linking to **My Iss
 > weekly and monthly task at the time in its `SCHEDULE` entry (the times
 > above), on the department's timezone from organization settings, not the
 > server's. At startup a task whose time has already passed that day, and which
-> has not run that day, runs once (#PRNUM);
+> has not run that day, runs once (#5573);
 > one whose time is still to come waits for it, and a weekly or monthly task
 > waits for its day. Before 2026-12-09 every task ran at startup and then every
 > 24 hours (7 or 30 days) from then, so its hour followed the last restart.

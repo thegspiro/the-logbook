@@ -888,7 +888,7 @@ the sign-in — the password changed, access was removed in the Google account,
 or the grant expired. Select **Reconnect with Google**; publishing continues
 into the same calendar if it still exists.
 
-> **After an outage** _(#PRNUM)_. If Google or Microsoft cannot be reached,
+> **After an outage** _(#5573)_. If Google or Microsoft cannot be reached,
 > each event that could not be published is tried again, first after a few
 > minutes and then less often, but never more than six hours apart. It is
 > published once the service is back. To publish the waiting events straight

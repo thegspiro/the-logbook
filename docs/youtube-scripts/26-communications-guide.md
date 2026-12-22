@@ -428,7 +428,7 @@ undone, and keeps the CC and BCC lists.]**
 
 **[PRODUCTION NOTE — 2026-12-22. The contact details are the department's own, so changing
 them here changes them in Organization Settings. The footer library is saved whole:
-a save made after somebody else's is refused, with a button to load the latest (#PRNUM). Gmail's apps recolour
+a save made after somebody else's is refused, with a button to load the latest (#5573). Gmail's apps recolour
 mail whatever is chosen. Shorts 8AA, 8W and 8BZ each show one of these beats.]**
 
 ---

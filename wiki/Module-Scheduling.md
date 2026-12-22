@@ -38,7 +38,7 @@ reports.
   decide which seats a member may take, enforced on self-signup and on officer
   assignment alike
 - **Shift Conflict Detection** — prevents duplicate assignment and overlapping
-  shift times, including two claims made at the same moment _(#PRNUM)_
+  shift times, including two claims made at the same moment _(#5573)_
 - **Shift Officer Assignment** — assigning the "Officer" seat makes that member
   the shift officer, who then holds per-shift authority over the crew
 - **Understaffing Indicators** — staffing chips and warnings when a shift is
@@ -1115,7 +1115,7 @@ the department's timezone _(2026-12-09, #5092,
 that time has already passed today and the task has not run today, and
 otherwise waits for it. The day of each task's last run is kept in Redis
 beside the scheduler claim, so a restart or a takeover does not repeat one
-_(#PRNUM, CI2-11)_. So
+_(#5573, CI2-11)_. So
 `trainee_report_escalation` sends at 08:00 department time rather than at
 whatever hour the backend last restarted. The paragraph below describes the
 2026-12-06 fix, which still applies to the short-interval tasks. Before, the loop seeded each task's last run

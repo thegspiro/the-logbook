@@ -334,7 +334,7 @@ Set these deliberately and write them down; auditors and insurers ask.
   after a logical error when the MySQL data volume is intact.
   `docker-compose.minimal.yml`, the ARM override (`docker-compose.arm.yml`,
   MariaDB) and the Unraid stacks (`unraid/*.yml`) carry the same settings
-  (the last two since #PRNUM). The binary logs use disk on the database volume
+  (the last two since #5573). The binary logs use disk on the database volume
   in proportion to how much is written.
 - **RPO (max acceptable data loss)** = your offsite backup interval for total
   host or volume loss (unless you also ship binary logs offsite). The default

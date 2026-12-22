@@ -446,7 +446,7 @@ templates use this" before one is deleted. A template's `footer_key` of NULL
 counts toward the library's `default_key`. `GET` also returns a `version`.
 `PUT` takes `{ version, default_key, footers }`, where `version` is the one
 the edit started from: a `PUT` after someone else's save returns `409` and
-changes nothing _(#PRNUM)_. It takes 1–12 footers with unique keys, and
+changes nothing _(#5573)_. It takes 1–12 footers with unique keys, and
 `default_key` must name one of them. It replaces the library **whole** — a
 per-footer save could leave `default_key` naming a footer the same request
 deleted.

@@ -891,7 +891,7 @@ the times without a restart.
   whose time has passed, including those that ran at their time that morning.
   A task that does not record what it sent, such as the low-stock alert
   email, sends it a second time that day. The same happens when another
-  worker takes over the scheduler. _(No longer so since #PRNUM.)_
+  worker takes over the scheduler. _(No longer so since #5573.)_
 - **Medical screening appointment reminders are hourly now** (#5093). The
   `medical_screening_appointment_reminders` task is checked every hour and
   sends only between 06:00 and 12:00 on the department's clock; repeat runs
@@ -2087,7 +2087,7 @@ should not have to discover by being surprised.
 
 ### Unraid and ARM databases keep binary logs and flush every commit (2026-12-22)
 
-Nothing blocks a restart, and there is no migration (#PRNUM). This applies to
+Nothing blocks a restart, and there is no migration (#5573). This applies to
 `unraid/docker-compose-unraid.yml`,
 `unraid/docker-compose-build-from-source.yml` and `docker-compose.arm.yml`.
 

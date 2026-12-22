@@ -3296,7 +3296,7 @@ shows no editor. Because a save replaces the whole library, editing a half
 loaded one would erase the footers it missed.
 
 If someone else saves the footers while you are editing them, your save is
-refused and the tab says so _(#PRNUM)_. Your changes stay on the screen. Copy
+refused and the tab says so _(#5573)_. Your changes stay on the screen. Copy
 any wording you want to keep, press **Load the latest**, and make your changes
 again.
 
@@ -4132,7 +4132,7 @@ hours from that moment, so a restart at 15:00 moved the morning reminders to
 > _(2026-12-06)_. A failed run for your department appears on the
 > [Error Monitor](#error-monitoring) as **Scheduled task**.
 
-> **A restart does not repeat a daily task** _(#PRNUM)_. The server records the
+> **A restart does not repeat a daily task** _(#5573)_. The server records the
 > day each daily, weekly and monthly task last ran, so restarting it at 15:00
 > no longer sends the 07:00 low-stock email again. A task that has not run yet
 > today still catches up. The record is kept in Redis: if Redis is cleared or

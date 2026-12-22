@@ -564,7 +564,7 @@ with **Try again**; before, it opened an empty editor whose save deleted every
 footer but the one just added. `GET` returns a `version`, a fingerprint of the
 library, and the `PUT` sends it back: a save made after somebody else's gets a
 `409`, and the tab keeps the unsaved edits on screen with a **Load the latest**
-button _(#PRNUM, MSG2-25)_. _(2026-12-11, MSG2-39)_ The save takes the organization row lock that the member email policy
+button _(#5573, MSG2-25)_. _(2026-12-11, MSG2-39)_ The save takes the organization row lock that the member email policy
 writers take, so a footer save can no longer write an older email policy back
 over a newer one, and it writes an `email_footers_updated` audit event
 (category `settings`) naming the default and footer keys before and after,
