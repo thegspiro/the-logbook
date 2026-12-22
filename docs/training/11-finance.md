@@ -1535,6 +1535,9 @@ While a check is paying a report, neither **Pay by Check**, **Mark Paid** nor **
 
 ### The Deadline for Claiming Expenses
 
+<!-- video: 8jp-expense-deadline-vertical.mp4 -->
+<!-- /video -->
+
 An accountable plan also expects expenses to be claimed promptly. The IRS treats **60 days** after the expense as a reasonable time; a reimbursement for an expense claimed later may have to be reported as taxable pay. Your department chooses what happens to a late line:
 
 | Setting   | What happens to a line older than the deadline when the report is submitted                                                                                     |
@@ -2539,6 +2542,9 @@ a list of only their own dues.
 ---
 
 ### My Dues — for every member
+
+<!-- video: 8jo-my-dues-vertical.mp4 -->
+<!-- /video -->
 
 **Required Permission:** none beyond signing in _(2026-11-06)_
 

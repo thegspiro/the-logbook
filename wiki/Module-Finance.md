@@ -265,6 +265,9 @@ step tied with a pending one is sent a link that is refused.
 <!-- video: 8ht-two-approvers-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8jp-expense-deadline-vertical.mp4 -->
+<!-- /video -->
+
 Five cards on **Approval Chains** are written through the organization
 settings, so only `settings.manage` can change them — the finance officers they
 bind cannot lift them. Three are below; **Mileage rate** and **Cash advance
@@ -573,6 +576,9 @@ or closes anything.
 <!-- /video -->
 
 <!-- video: 8jh-retire-dues-schedule-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jo-my-dues-vertical.mp4 -->
 <!-- /video -->
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,

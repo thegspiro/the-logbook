@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-459 videos, 10 with a link.
+461 videos, 10 with a link.
 
 ## Generated so far
 
@@ -369,6 +369,8 @@ YouTube link; an empty one is still to upload.
 - [ ] `8jl-budget-vs-actual-vertical.mp4`: Budget vs Actual for a Board Meeting
 - [ ] `8jm-claim-purchase-back-vertical.mp4`: Paying Yourself Back for a Purchase
 - [ ] `8jn-screening-costs-vertical.mp4`: Forecasting Screening Costs
+- [ ] `8jo-my-dues-vertical.mp4`: Checking Your Own Dues
+- [ ] `8jp-expense-deadline-vertical.mp4`: The Deadline for Claiming Expenses
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
@@ -1514,6 +1516,12 @@ YouTube link; an empty one is still to upload.
   - Placed in [11-finance.md](../docs/training/11-finance.md) › Screening Costs
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1. Set up requirements
+- `8jo-my-dues-vertical.mp4`: Checking Your Own Dues
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › My Dues — for every member
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8jp-expense-deadline-vertical.mp4`: The Deadline for Claiming Expenses
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › The Deadline for Claiming Expenses
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Rules set by a settings administrator
 - `8k-data-export-vertical.mp4`: Download Your Whole Record
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Personal Data Export
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data
