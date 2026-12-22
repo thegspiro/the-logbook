@@ -760,7 +760,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({
                         <span className="inline-flex items-center gap-1 text-yellow-700 dark:text-yellow-400">
                           <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> Needs review: {row.review_reason}
                         </span>
-                        <label className="text-theme-text-primary touch-target-phone mt-1 flex items-center gap-2">
+                        <label className="text-theme-text-primary touch-target-phone mt-1 flex items-center justify-start gap-2">
                           <input
                             type="checkbox"
                             className="form-checkbox"

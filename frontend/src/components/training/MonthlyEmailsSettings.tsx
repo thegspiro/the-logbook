@@ -115,7 +115,7 @@ const PositionPicker: React.FC<{
           // An empty list is stored as the default, so the last one stays.
           const isLast = checked && selected.length === 1;
           return (
-            <label key={option.key} className="touch-target-phone flex items-center gap-2 text-sm">
+            <label key={option.key} className="touch-target-phone flex items-center justify-start gap-2 text-sm">
               <input
                 type="checkbox"
                 className="form-checkbox"
@@ -218,7 +218,7 @@ const MonthlyEmailsSettings: React.FC<MonthlyEmailsSettingsProps> = ({
             </div>
 
             <label
-              className="touch-target-phone mt-3 flex items-center gap-2 text-sm"
+              className="touch-target-phone mt-3 flex items-center justify-start gap-2 text-sm"
               title={canEditRequired ? undefined : NOT_YOURS_TO_CHANGE}
             >
               <input
