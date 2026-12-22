@@ -3838,7 +3838,10 @@ class TrainingProgramService:
                 if tier_exemptions.exempts(member, requirement):
                     # The compliance screens grade the member on nothing here
                     # (TR2-6), so the program asks nothing of them either.
-                    # Decided on every sync: a tier change brings it back.
+                    # Decided on every sync, so a tier change brings it back
+                    # until the enrollment completes. A completed one stays
+                    # completed, as when any other credit later lapses
+                    # (_LIVE_ENROLLMENT_STATUSES).
                     ev = replace(
                         ev, status=TrainingStatus.COMPLETED.value, excused=True
                     )

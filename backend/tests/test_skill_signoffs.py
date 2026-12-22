@@ -8,7 +8,7 @@ until a named evaluator confirms it.
 from datetime import date, timedelta
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.models.training import (
     MemberCompetency,
@@ -155,6 +155,31 @@ class TestFilingTheReport:
                 redact_fields=["skills_observed"],
             )
         assert await _checkoffs(db_session, dept) == []
+
+    async def test_one_decided_during_the_edit_is_kept(
+        self, db_session, dept  # noqa: F811
+    ):
+        await _skill(db_session, dept, _roles(dept))
+        report = await _file_report(db_session, dept, dept["officer"])
+        service = ShiftCompletionService(db_session)
+        read = service._report_checkoffs
+
+        async def read_then_somebody_decides(*args):
+            rows = await read(*args)
+            assert [row.status for row in rows] == ["pending"]
+            await db_session.execute(
+                update(SkillCheckoff)
+                .where(SkillCheckoff.id == rows[0].id)
+                .values(status="failed")
+                .execution_options(synchronize_session=False)
+            )
+            return rows
+
+        service._report_checkoffs = read_then_somebody_decides
+        report.skills_observed = []
+        await service._drop_unlisted_pending_signoffs(report)
+
+        assert [c.status for c in await _checkoffs(db_session, dept)] == ["failed"]
 
 
 class TestDeciding:

@@ -53,6 +53,7 @@ from app.services.training_waiver_service import (
     override_covers,
     total_months_in_period,
 )
+from app.utils.certification_currency import current_certificate
 from app.utils.compliance_profiles import ordered_profiles
 from app.utils.duty_shifts import duty_shifts_only
 from app.utils.hours import meets_required_hours
@@ -1695,9 +1696,10 @@ def _grade_member_requirement(
     # ---- CERTIFICATION requirements: match by linked course, name, type, or
     # cert number (see certification_record_matches) ----
     if req_type == RequirementType.CERTIFICATION.value:
-        matching = [r for r in completed if certification_record_matches(req, r)]
-        if matching:
-            latest = max(matching, key=lambda r: r.completion_date or date.min)
+        latest = current_certificate(
+            r for r in completed if certification_record_matches(req, r)
+        )
+        if latest is not None:
             latest_comp = (
                 latest.completion_date.isoformat() if latest.completion_date else None
             )

@@ -50,6 +50,22 @@ def is_certificate(record: Any) -> bool:
     )
 
 
+def current_certificate(records: Iterable[Any]) -> Optional[Any]:
+    """The record that says where a member stands on one certification.
+
+    ``records`` are the completed ones that match the requirement. The latest
+    certificate among them is the answer; a later class without one leaves it
+    where it was, as in :func:`not_renewed`. With no certificate at all the
+    latest record is.
+    """
+    matching = list(records)
+    return max(
+        [r for r in matching if is_certificate(r)] or matching,
+        key=lambda r: r.completion_date or date.min,
+        default=None,
+    )
+
+
 def _same_card(newer: Any) -> ColumnElement[bool]:
     return or_(
         newer.course_id == TrainingRecord.course_id,

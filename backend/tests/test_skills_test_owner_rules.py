@@ -199,16 +199,19 @@ class TestWhoseReturnTouchesTheClock:
 @pytest.mark.integration
 class TestVoidingOneOfTwoPasses:
     @pytest.mark.parametrize(
-        ("second_validated", "kept"),
+        ("voided_validated", "second_validated", "kept"),
         [
-            (timedelta(hours=1), True),
-            (None, False),
+            (timedelta(0), timedelta(hours=1), True),
+            (timedelta(0), None, False),
             # Validated before the recertification that began this cycle.
-            (timedelta(days=400), False),
+            (timedelta(0), timedelta(days=400), False),
+            # So was the voided one: this cycle's credit never came from it.
+            (timedelta(days=390), timedelta(days=400), True),
+            (timedelta(days=390), None, True),
         ],
     )
     async def test_the_other_pass_keeps_the_requirement(
-        self, db_session, dept, second_validated, kept
+        self, db_session, dept, voided_validated, second_validated, kept
     ):
         now = datetime.now(timezone.utc)
         requirement = TrainingRequirement(
@@ -249,7 +252,7 @@ class TestVoidingOneOfTwoPasses:
                 result="pass",
                 validated_at=None if ago is None else now - ago,
             )
-            for ago in (timedelta(0), second_validated)
+            for ago in (voided_validated, second_validated)
         ]
         db_session.add_all(
             [

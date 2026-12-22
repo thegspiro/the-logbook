@@ -83,19 +83,26 @@ async function markFailedOrRetry(
  * it was this device's own; null when it may have been somebody else's.
  *
  * A tab closed with a save in flight never hears its answer, so the marks
- * queued behind it carry the version that save used up. The server holding
- * nothing but scoring this device sent shows nobody else's marks are at stake.
+ * queued behind it carry the version that save used up. Nobody else's work is
+ * at stake when the server is one write past that version and holds what this
+ * device sent, at the stopwatch reading it was sent with. The marks alone do
+ * not show it: another device can have saved only a later time, or an officer
+ * put an earlier mark back.
  */
 async function versionOfOwnSave(
   ctx: SkillsFlushContext,
   entry: SkillsPendingEntry | null,
   err: unknown
 ): Promise<number | null> {
-  if (!entry?.sentScoring?.length || ctx.transport.statusOf(err) !== 409) return null;
+  const sent = entry?.sentScoring;
+  if (!sent || entry.baseVersion === undefined || ctx.transport.statusOf(err) !== 409) return null;
   const current = await ctx.transport.get(`${BASE}/tests/${entry.testId}`);
   if (current.status !== 'draft' && current.status !== 'in_progress') return null;
-  const own = entry.sentScoring.some((sent) => localScoringCoversServer(current.section_results, sent));
-  return own ? (current.version ?? null) : null;
+  const own =
+    current.version === entry.baseVersion + 1 &&
+    (sent.elapsed_seconds ?? null) === (current.elapsed_seconds ?? null) &&
+    localScoringCoversServer(current.section_results, sent.section_results);
+  return own ? current.version : null;
 }
 
 export async function flushSkillsEntry(

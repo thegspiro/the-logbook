@@ -39,7 +39,7 @@ import {
 } from 'lucide-react';
 import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
 import toast from 'react-hot-toast';
-import { localScoringCoversServer } from '../utils/skillsTestScoring';
+import { localScoringCoversServer, sameScoring, type SentScoring } from '../utils/skillsTestScoring';
 import { useSkillsTestingStore } from '../stores/skillsTestingStore';
 import { skillsTestingService } from '../services/api';
 import { useAuthStore } from '../stores/authStore';
@@ -1220,13 +1220,13 @@ export const ActiveSkillTestPage: React.FC = () => {
   // making only when the scorecard or the clock has moved off it: comparing
   // against the state at mount instead made merely opening a test a change.
   const savedScoringRef = useRef<{ testId: string; json: string } | null>(null);
-  // The scoring this screen last sent, newest last, kept until its answer is
-  // known: what the server may be holding if the page goes away meanwhile.
-  const sentScoringRef = useRef<SectionResult[][]>([]);
+  // The scoring this screen last sent: what the server may be holding if the
+  // page goes away before the answer is known.
+  const sentScoringRef = useRef<SentScoring | null>(null);
   // Saves share one version number, so they go one at a time.
   const savingRef = useRef<Promise<void> | null>(null);
-  const noteSent = useCallback((results: SectionResult[] | null | undefined) => {
-    sentScoringRef.current = [...sentScoringRef.current.slice(-2), results ?? []];
+  const noteSent = useCallback((results: SectionResult[] | null | undefined, elapsed: number | undefined) => {
+    sentScoringRef.current = { section_results: results ?? [], elapsed_seconds: elapsed };
   }, []);
   // Read by the exit save, which runs after this screen has let go of the test.
   const versionRef = useRef<{ testId: string; version: number | undefined } | null>(null);
@@ -1253,7 +1253,7 @@ export const ActiveSkillTestPage: React.FC = () => {
     loadedTestIdRef.current = testId;
     if (!previousTestId || previousTestId === testId) return;
 
-    sentScoringRef.current = [];
+    sentScoringRef.current = null;
     setReviewing(false);
     setReviewNotes({});
     setSubmitting(false);
@@ -1447,7 +1447,7 @@ export const ActiveSkillTestPage: React.FC = () => {
     if (test?.status !== FormStatus.DRAFT || transitionRef.current) return;
 
     const markInProgress = async (): Promise<void> => {
-      noteSent(test.section_results);
+      noteSent(test.section_results, state.activeTestTimer);
       try {
         await updateTest(test.id, {
           status: 'in_progress',
@@ -1475,7 +1475,7 @@ export const ActiveSkillTestPage: React.FC = () => {
         // examiner reloads, rather than quietly replacing their colleague's
         // marks with a local snapshot that never saw them.
         if (!localScoringCoversServer(fresh.section_results, localResults)) throw err;
-        noteSent(localResults);
+        noteSent(localResults, latest.activeTestTimer);
         await updateTest(test.id, {
           status: 'in_progress',
           section_results: localResults,
@@ -1568,7 +1568,7 @@ export const ActiveSkillTestPage: React.FC = () => {
         if (transitionRef.current) await transitionRef.current;
         const stored = useSkillsTestingStore.getState().currentTest;
         const version = stored?.id === currentTest.id ? stored.version : currentTest.version;
-        if (updates.section_results) noteSent(updates.section_results);
+        if (updates.section_results) noteSent(updates.section_results, updates.elapsed_seconds);
         const saved = await updateTest(currentTest.id, {
           ...updates,
           ...(reportingResume ? { resumed: true } : {}),
@@ -1674,17 +1674,58 @@ export const ActiveSkillTestPage: React.FC = () => {
     enabled: currentTest != null && !reviewing && !conflict && isTestLive(currentTest.status),
   });
 
+  /** The scorecard as it will be filed: recorded criteria plus the review
+   *  screen's section notes, which ride along as a reserved criterion entry. */
+  const mergeReviewNotes = useCallback((): SectionResult[] => {
+    return templateSections.map((section) => {
+      const existing = currentTest?.section_results?.find((sr) => sr.section_id === section.id);
+      const sectionNotes = reviewNotes[section.id] ?? '';
+      const finalCriteria = [...(existing?.criteria_results ?? [])];
+
+      if (sectionNotes) {
+        const noteId = `${section.id}-review-notes`;
+        const noteIndex = finalCriteria.findIndex((cr) => cr.criterion_id === noteId);
+        const existingNoteEntry = finalCriteria[noteIndex];
+        if (existingNoteEntry) {
+          // A copy: the entry itself belongs to the store.
+          finalCriteria[noteIndex] = { ...existingNoteEntry, notes: sectionNotes };
+        } else {
+          finalCriteria.push({
+            criterion_id: noteId,
+            criterion_label: 'Section Review Notes',
+            passed: null,
+            notes: sectionNotes,
+          });
+        }
+      }
+
+      return {
+        section_id: section.id,
+        section_name: existing?.section_name ?? section.name,
+        criteria_results: finalCriteria,
+      };
+    });
+  }, [templateSections, currentTest?.section_results, reviewNotes]);
+
   // Marks made since the last autosave are saved on the way out. The snapshot
   // is taken every render because by the time the exit runs, the store may
   // already have let go of the test.
   const exitSnapshotRef = useRef<{ test: SkillTest; elapsed: number } | null>(null);
   useEffect(() => {
     const canSave = currentTest != null && !conflict && !discarding && isTestLive(currentTest.status);
-    if (canSave) exitSnapshotRef.current = { test: currentTest, elapsed: activeTestTimer };
+    // While it is being submitted, the scorecard is the one with the review
+    // notes: without them the snapshot looked like newer marks, and saving it
+    // took the notes off again.
+    if (canSave) {
+      exitSnapshotRef.current = {
+        test: submitting ? { ...currentTest, section_results: mergeReviewNotes() } : currentTest,
+        elapsed: activeTestTimer,
+      };
+    }
     // A test that finished or was discarded has nothing left to save; one that
     // was merely unloaded keeps its snapshot for the exit below.
     else if (currentTest != null) exitSnapshotRef.current = null;
-  }, [currentTest, activeTestTimer, conflict, discarding]);
+  }, [currentTest, activeTestTimer, conflict, discarding, submitting, mergeReviewNotes]);
 
   const saveOnExit = useCallback(
     async (keepalive: boolean) => {
@@ -1701,8 +1742,8 @@ export const ActiveSkillTestPage: React.FC = () => {
         // the device instead, which survives the tab being closed, and are
         // sent once the one on its way has settled.
         const results = test.section_results ?? [];
-        const newest = sentScoringRef.current[sentScoringRef.current.length - 1];
-        if (newest && JSON.stringify(newest) === JSON.stringify(results)) return;
+        const newest = sentScoringRef.current;
+        if (newest && sameScoring(newest.section_results, results)) return;
         const version = known();
         const inFlight = Promise.all([savingRef.current, transitionRef.current]);
         try {
@@ -1713,7 +1754,7 @@ export const ActiveSkillTestPage: React.FC = () => {
               elapsed_seconds: elapsed,
               ...(version !== undefined ? { expected_version: version } : {}),
             },
-            [...sentScoringRef.current],
+            newest,
             inFlight
           );
         } catch (err: unknown) {
@@ -1860,37 +1901,6 @@ export const ActiveSkillTestPage: React.FC = () => {
     },
     [loadTest]
   );
-
-  /** The scorecard as it will be filed: recorded criteria plus the review
-   *  screen's section notes, which ride along as a reserved criterion entry. */
-  const mergeReviewNotes = useCallback((): SectionResult[] => {
-    return templateSections.map((section) => {
-      const existing = currentTest?.section_results?.find((sr) => sr.section_id === section.id);
-      const sectionNotes = reviewNotes[section.id] ?? '';
-      const finalCriteria = [...(existing?.criteria_results ?? [])];
-
-      if (sectionNotes) {
-        const noteId = `${section.id}-review-notes`;
-        const existingNoteEntry = finalCriteria.find((cr) => cr.criterion_id === noteId);
-        if (existingNoteEntry) {
-          existingNoteEntry.notes = sectionNotes;
-        } else {
-          finalCriteria.push({
-            criterion_id: noteId,
-            criterion_label: 'Section Review Notes',
-            passed: null,
-            notes: sectionNotes,
-          });
-        }
-      }
-
-      return {
-        section_id: section.id,
-        section_name: existing?.section_name ?? section.name,
-        criteria_results: finalCriteria,
-      };
-    });
-  }, [templateSections, currentTest?.section_results, reviewNotes]);
 
   /** "Submit Test" — ask first; this is the point of no return. */
   const requestSubmit = useCallback(() => {
