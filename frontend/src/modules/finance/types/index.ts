@@ -2679,6 +2679,9 @@ export interface ReimbursementRequestRecord {
   /** Questions that need proof and have no file yet. */
   missingProof: string[];
   canClaim: boolean;
+  /** Approved, no claim sent, and the claim's deadline has passed: no claim
+   * is taken while the request waits to lapse. */
+  completionPastDue: boolean;
   canVerify: boolean;
   /** Whether the viewer may move the claim's deadline later. */
   canExtendDeadline: boolean;

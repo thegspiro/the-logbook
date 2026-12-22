@@ -16,6 +16,7 @@ After approval the member claims the course is done
 claim or sends it back; nobody verifies their own.
 """
 
+from datetime import date
 from decimal import Decimal
 from typing import Optional
 
@@ -132,19 +133,32 @@ _ATTACH_OPEN_TO_REQUESTER = (
 )
 
 
-def _takes_files(request: ReimbursementRequest, *, requester: bool) -> bool:
+def _claim_still_open(request: ReimbursementRequest, today: date) -> bool:
+    """Approved with no claim sent and its deadline not passed. Past the
+    deadline the claim is gone (ReimbursementRequestService.claim_completion
+    refuses it), so proof for it is no longer added or taken away either."""
+    return open_to_claim(request) and not is_past_due(request, today)
+
+
+def _takes_files(
+    request: ReimbursementRequest, *, requester: bool, today: date
+) -> bool:
     if not requester:
         return request.status in OPEN_STATUSES
-    return request.status in _ATTACH_OPEN_TO_REQUESTER or open_to_claim(request)
+    return request.status in _ATTACH_OPEN_TO_REQUESTER or _claim_still_open(
+        request, today
+    )
 
 
 def _file_removable(
-    request: ReimbursementRequest, attachment: ReimbursementRequestDocument
+    request: ReimbursementRequest,
+    attachment: ReimbursementRequestDocument,
+    today: date,
 ) -> bool:
     """Any file of a draft; once submitted its files are what it was decided
     on, apart from completion proof not yet sent with a claim."""
     return request.status == ReimbursementRequestStatus.DRAFT or (
-        attachment.for_completion and open_to_claim(request)
+        attachment.for_completion and _claim_still_open(request, today)
     )
 
 
@@ -333,8 +347,9 @@ async def _detail(
     )
     payload.can_edit = is_draft and may_change
     payload.can_submit = payload.can_edit
+    today = await service.today_for(org_id)
     payload.can_attach = may_change and _takes_files(
-        request, requester=not _manages(viewer)
+        request, requester=not _manages(viewer), today=today
     )
     payload.attachments = [
         ReimbursementAttachmentResponse(
@@ -349,7 +364,7 @@ async def _detail(
             ),
             uploaded_by=a.uploaded_by,
             created_at=a.created_at,
-            can_remove=may_change and _file_removable(request, a),
+            can_remove=may_change and _file_removable(request, a, today),
         )
         for a in request.attachments
     ]
@@ -358,10 +373,10 @@ async def _detail(
         or []
     )
     # Past its deadline, a request waiting for the daily pass to lapse it (or
-    # held open by a payment under way) takes no claim, so none is offered.
-    claimable = open_to_claim(request) and not is_past_due(
-        request, await service.today_for(org_id)
-    )
+    # held open by a payment under way) takes no claim, so none is offered,
+    # and the page says why rather than dropping the section.
+    claimable = _claim_still_open(request, today)
+    payload.completion_past_due = open_to_claim(request) and is_past_due(request, today)
     if claimable:
         payload.missing_proof = missing_proof(request.request_type, request)
     payload.can_claim = (
@@ -1230,7 +1245,11 @@ async def upload_reimbursement_document(
     )
     if request is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
-    if not _takes_files(request, requester=requester is not None):
+    if not _takes_files(
+        request,
+        requester=requester is not None,
+        today=await service.today_for(org_id),
+    ):
         raise HTTPException(
             status_code=400,
             detail="A file can't be attached to a request in this status",
@@ -1305,12 +1324,12 @@ async def remove_reimbursement_document(
     attachment = await service.get_attachment(request, attachment_id)
     if attachment is None:
         raise HTTPException(status_code=404, detail="File not found")
-    if not _file_removable(request, attachment):
+    if not _file_removable(request, attachment, await service.today_for(org_id)):
         raise HTTPException(
             status_code=400,
             detail=(
                 "Files can be removed only while the request is a draft, "
-                "or proof before the claim is sent"
+                "or proof before the claim is sent and its deadline passes"
             ),
         )
     await db.delete(attachment)

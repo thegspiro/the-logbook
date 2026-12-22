@@ -174,6 +174,7 @@ const request = (over: Partial<ReimbursementRequestRecord> = {}): ReimbursementR
   canClaim: false,
   canVerify: false,
   canExtendDeadline: false,
+  completionPastDue: false,
   canAttach: true,
   canEdit: true,
   canSubmit: true,
@@ -741,6 +742,27 @@ describe('the completion deadline', () => {
       await screen.findByText('Send the completion claim by Aug 28, 2027, or the approval lapses.')
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Extend deadline' })).not.toBeInTheDocument();
+  });
+
+  it('says the claim can no longer be sent once the deadline has passed', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false, completionPastDue: true }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText(
+        'The last day to send the completion claim was Aug 28, 2027. No claim can be sent now, and the approval will lapse unless the finance office extends the deadline.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/or the approval lapses/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send completion claim' })).not.toBeInTheDocument();
+  });
+
+  it('lets a finance manager extend a deadline that has passed', async () => {
+    api.getRequest.mockResolvedValue(approved({ canClaim: false, completionPastDue: true, canExtendDeadline: true }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText(/The last day to send the completion claim was Aug 28, 2027/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Extend deadline' })).toBeInTheDocument();
   });
 
   it('drops the deadline once a claim has been sent', async () => {

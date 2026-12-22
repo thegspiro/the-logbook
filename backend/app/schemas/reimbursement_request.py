@@ -572,6 +572,9 @@ class ReimbursementRequestResponse(UTCResponseBase):
     # Questions that need proof and have no file yet.
     missing_proof: list[str] = []
     can_claim: bool = False
+    # Approved, no claim sent, and the claim's deadline has passed: the claim
+    # is no longer taken while the request waits to lapse.
+    completion_past_due: bool = False
     can_verify: bool = False
     # Whether the viewer may move the claim's deadline later.
     can_extend_deadline: bool = False

@@ -2227,7 +2227,10 @@ lapsed"_. A lapsed request cannot be claimed or paid; file a new one. The
 check runs once a day, in the morning. A request with a payment under way, or
 in a locked year, is left alone and checked again the next day. Once the date
 has passed, **Send completion claim** is no longer offered, even before the
-request shows **Lapsed**.
+request shows **Lapsed**: the **Completion** section says _"The last day to
+send the completion claim was …. No claim can be sent now, and the approval
+will lapse unless the finance office extends the deadline."_ Completion proof
+can no longer be attached or removed then either.
 
 **Finance managers** can select **Extend deadline** on the request before a
 claim is sent, choose a **New last day** and give a **Reason**. The new day
