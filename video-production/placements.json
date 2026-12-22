@@ -3773,5 +3773,15 @@
       "file": "docs/training/05-inventory.md",
       "heading": "## Inventory Overview"
     }
+  ],
+  "23-inventory-16-phone": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## NFC Tags"
+    },
+    {
+      "file": "wiki/Inventory-NFC-Tags.md",
+      "heading": "## Using the tags"
+    }
   ]
 }

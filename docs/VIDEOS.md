@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-393 videos, 10 with a link.
+394 videos, 10 with a link.
 
 ## Generated so far
 
@@ -423,6 +423,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `23-inventory-13-inspect.mp4`: Inspections and Repairs
 - [ ] `23-inventory-14-letgo.mp4`: Let It Go
 - [ ] `23-inventory-15-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+- [ ] `23-inventory-16-phone.mp4`: Your Phone Is the Scanner
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -1625,3 +1626,6 @@ YouTube link; an empty one is still to upload.
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Write-Off Requests
 - `23-inventory-15-routine.mp4`: Your Weekly, Monthly and Yearly Routine
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Inventory Overview
+- `23-inventory-16-phone.mp4`: Your Phone Is the Scanner
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › NFC Tags
+  - Placed in [Inventory-NFC-Tags.md](../wiki/Inventory-NFC-Tags.md) › Using the tags

@@ -186,6 +186,9 @@ turn it on themselves, which their grant does not allow.
 
 ## Using the tags
 
+<!-- video: 23-inventory-16-phone.mp4 -->
+<!-- /video -->
+
 ### In the distribute and return scanner
 
 Open **Distribute** or **Return** for a member as usual. Next to **Start
