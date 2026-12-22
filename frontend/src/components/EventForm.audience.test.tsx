@@ -167,6 +167,33 @@ describe('EventForm audience and attendance mode', () => {
     });
   });
 
+  // The positions list may be cached and behind the event; a save that does
+  // not touch the audience must send what the event holds, or a series save
+  // would read the difference as a change and replace later dates' lists.
+  it('sends a saved position its positions list does not show', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <EventForm
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+        editingEventId="evt-1"
+        initialData={{
+          title: 'Board meeting',
+          start_datetime: '2026-04-01T23:00:00Z',
+          end_datetime: '2026-04-02T01:00:00Z',
+          is_restricted: true,
+          audience_position_ids: ['pos-board', 'pos-new'],
+        }}
+      />
+    );
+
+    expect(await screen.findByLabelText('Board of Directors')).toBeChecked();
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(submitted(onSubmit).audience_position_ids).toEqual(['pos-board', 'pos-new']);
+  });
+
   describe('editing', () => {
     const restricted: Partial<EventCreate> = {
       title: 'Board meeting',

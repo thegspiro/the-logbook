@@ -22,7 +22,23 @@ export interface SeriesScopeChoiceProps {
   /** The series' first event, as an ISO instant, when the occurrence is a later one. */
   seriesStart?: string | undefined;
   tz?: string | undefined;
+  /** A restricted meeting edited by someone who can change who is invited. */
+  restricted?: boolean | undefined;
 }
+
+/**
+ * What each choice does to who is invited. A series save sends only the
+ * lists that changed (utils/eventSeriesChanges.ts), and the server replaces
+ * each one sent on every later date, so a member invited to one later date
+ * stays invited unless the Also invite list itself is changed here.
+ */
+const AudienceScopeNote: React.FC = () => (
+  <p className="mt-3">
+    Who is invited: This event only changes this date. With This and all future events, each list you change here
+    (positions, Also invite, Leave out) replaces that list on every later date; a list you leave as it is keeps each
+    date&apos;s own.
+  </p>
+);
 
 const DATE_ONLY: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
 
@@ -30,7 +46,7 @@ const DATE_ONLY: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short'
 const seriesDate = (iso: string, tz?: string) => formatDateCustom(iso, DATE_ONLY, tz);
 
 /** The banner the single-page edit form has always drawn above itself. */
-export const SeriesScopeBanner: React.FC<SeriesScopeChoiceProps> = ({ value, onChange }) => (
+export const SeriesScopeBanner: React.FC<SeriesScopeChoiceProps> = ({ value, onChange, restricted }) => (
   <div className="mb-6 flex items-start gap-3 rounded-lg border border-indigo-300 bg-indigo-50 p-4 dark:border-indigo-500/30 dark:bg-indigo-500/10">
     <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
     <div className="text-sm text-indigo-700 dark:text-indigo-300">
@@ -62,6 +78,7 @@ export const SeriesScopeBanner: React.FC<SeriesScopeChoiceProps> = ({ value, onC
           </label>
         </div>
       </fieldset>
+      {restricted && <AudienceScopeNote />}
     </div>
   </div>
 );
@@ -74,6 +91,7 @@ export const SeriesScopeReview: React.FC<SeriesScopeChoiceProps> = ({
   seriesEnd,
   rolling,
   tz,
+  restricted,
 }) => {
   const day = occurrenceStart ? seriesDate(occurrenceStart, tz) : undefined;
   const through = !rolling && seriesEnd ? ` (through ${seriesDate(seriesEnd, tz)})` : '';
@@ -120,6 +138,7 @@ export const SeriesScopeReview: React.FC<SeriesScopeChoiceProps> = ({
             session-attendance requirement linked there is kept, and can be removed but not chosen again.
             {rolling && ' With This and all future events, occurrences added later copy these changes too.'}
           </p>
+          {restricted && <AudienceScopeNote />}
         </fieldset>
       </div>
     </div>
