@@ -208,6 +208,14 @@ export const ReplacementDateFields: React.FC<ControlProps & { today: Date }> = (
   const days = date ? daysUntil(date, today) : null;
   const past = days !== null && days < 0;
 
+  // A resumed check or a restored draft answers after this has mounted. Still
+  // closed, nothing has been typed here, so the restored date is the answer.
+  if (!open && answer?.expirationFound) {
+    setOpen(true);
+    setDate(answer.expirationFound);
+    setLot(answer.lotFound ?? '');
+  }
+
   if (!open) {
     return (
       <button

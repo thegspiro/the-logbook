@@ -1219,13 +1219,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       .then((record) => {
         if (cancelled) return;
         const seed: Record<string, ItemResult> = {};
+        const lines = new Map(allItems.map((line) => [line.id, line]));
         for (const item of record.items) {
           if (!item.templateItemId) continue;
+          // A date on record came from this check or a later one, so it stands.
+          const line = lines.get(item.templateItemId);
+          const undated = line !== undefined && canRecordReplacementDate(line) && !line.expirationDate;
           seed[item.templateItemId] = {
             status: item.status,
             quantityFound: item.quantityFound,
             levelReading: item.levelReading,
             notes: item.notes,
+            ...(undated && item.expirationFound
+              ? { expirationFound: item.expirationFound, lotFound: item.lotFound || undefined }
+              : {}),
           };
         }
         // A draft only exists after the last submit (a successful submit
@@ -1253,7 +1260,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [existingCheckId, previewMode]);
+  }, [existingCheckId, previewMode, allItems]);
 
   // --------------------------------------------------------------------------
   // Unsaved changes warning
