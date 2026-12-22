@@ -324,8 +324,15 @@ INCLUDE_SPECS: tuple[TableSpec, ...] = (
         "events",
         # A Training template's details name a member (instructor_id and
         # name, which _scrub_json's keys do not catch) and an org-local
-        # course id, so none of it leaves the installation.
-        null_columns=("training_details",),
+        # course id, so none of it leaves the installation. A restricted
+        # template's meeting link can carry its join passcode, and its
+        # positions are this installation's ids inside JSON, which an import
+        # does not remap.
+        null_columns=(
+            "training_details",
+            "virtual_meeting_url",
+            "audience_position_ids",
+        ),
     ),
     TableSpec(EventRequestEmailTemplate, "events"),
     # ---- Membership ----

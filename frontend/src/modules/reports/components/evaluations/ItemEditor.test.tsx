@@ -203,7 +203,7 @@ describe('ItemEditor', () => {
 
     expect(lastChange()).toMatchObject({ tool: 'goal_review', allow_na: false, data_block: null, weight: 0 });
     expect(screen.queryByLabelText('Data shown with this item')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Evaluator comment')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Comment box')).not.toBeInTheDocument();
     expect(screen.getByText(/does not count toward any grade/)).toBeInTheDocument();
   });
 });
@@ -263,5 +263,51 @@ describe('ItemEditor number boxes while a value is typed', () => {
 
     await user.type(from, '12');
     expect(lastChange().data_block?.scoring_rule?.bands[0]?.min).toBe(12);
+  });
+});
+
+// The backend stores a weight as a whole number and refuses anything else, so
+// a typed decimal must not reach the draft.
+describe('ItemEditor settings the backend would refuse or ignore', () => {
+  beforeEach(() => {
+    changes.mockReset();
+  });
+
+  it('stores a typed decimal weight as a whole number', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={{ ...newItem('Training', []), weight: 40 }} />);
+
+    const weight = screen.getByLabelText('Weight in overall (%)');
+    await user.clear(weight);
+    await user.type(weight, '12.6');
+
+    expect(lastChange().weight).toBe(13);
+  });
+
+  // Rounding 12.6 to 13 must not rewrite the box mid-number: the next digit
+  // would then be appended to 13 and read 137, stored as 100.
+  it('lets a decimal be typed to the end before showing the whole number', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={{ ...newItem('Training', []), weight: 40 }} />);
+
+    const weight = screen.getByLabelText('Weight in overall (%)');
+    await user.clear(weight);
+    await user.type(weight, '12.67');
+    expect(lastChange().weight).toBe(13);
+
+    await user.tab();
+    expect(weight).toHaveValue(13);
+  });
+
+  it('offers no comment setting on a written answer, which has no comment box', () => {
+    render(<Harness initial={withTool(newItem('Summary', []), 'narrative')} />);
+
+    expect(screen.queryByLabelText('Comment box')).not.toBeInTheDocument();
+  });
+
+  it('names the comment setting for both parts that fill it in', () => {
+    render(<Harness initial={newItem('Training', [])} />);
+
+    expect(screen.getByLabelText('Comment box')).toBeInTheDocument();
   });
 });
