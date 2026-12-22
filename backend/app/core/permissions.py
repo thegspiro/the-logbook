@@ -2113,7 +2113,10 @@ def member_rank_permissions(user: Any) -> list[str]:
     if not user.rank:
         return []
     stored = getattr(user, "stored_rank_permissions", None)
-    if isinstance(stored, list):
+    # A department can name its own rank after an office ("Safety Officer").
+    # That office's position is not the rank's mirror.
+    mirrored = str(user.rank).lower() in RANK_MIRRORING_POSITION_SLUGS
+    if mirrored and isinstance(stored, list):
         return stored
     return get_rank_default_permissions(str(user.rank))
 

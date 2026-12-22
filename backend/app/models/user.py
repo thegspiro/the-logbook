@@ -117,7 +117,7 @@ from app.core.encrypted_types import (
     EncryptedText,
     keep_email_fingerprint,
 )
-from app.core.permissions import RANK_MIRRORING_POSITION_SLUGS, position_mirrors_rank
+from app.core.permissions import position_mirrors_rank
 from app.core.utils import generate_uuid
 from app.utils.member_badge import generate_badge_code
 from app.utils.member_names import format_display_name, format_legal_name
@@ -1057,7 +1057,8 @@ class Position(Base):
 # The stored permission list of the system position mirroring this member's
 # rank, or None when the organization has none. Loaded with every User so the
 # synchronous permission helpers can read it; go through
-# ``member_rank_permissions``, which applies the registry fallback.
+# ``member_rank_permissions``, which applies the registry fallback and ignores
+# an office that shares a custom rank's name.
 # ``expire_on_flush=False``: any flush of the member would otherwise expire it,
 # and re-reading it from synchronous code cannot await.
 User.stored_rank_permissions = column_property(  # type: ignore[attr-defined]
@@ -1065,7 +1066,6 @@ User.stored_rank_permissions = column_property(  # type: ignore[attr-defined]
     .where(
         Position.organization_id == User.organization_id,
         Position.slug == User.rank,
-        Position.slug.in_(sorted(RANK_MIRRORING_POSITION_SLUGS)),
         Position.is_system.is_(True),
     )
     .correlate(User.__table__)
