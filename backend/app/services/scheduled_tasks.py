@@ -5592,6 +5592,7 @@ async def run_crr_resident_details_retention(db: AsyncSession) -> Dict[str, Any]
                         "organization_id": organization_id,
                         "activities_cleared": cleared,
                     },
+                    organization_id=organization_id,
                 )
             await db.commit()
         except Exception as exc:
@@ -5651,6 +5652,7 @@ async def run_youth_firesetter_retention(db: AsyncSession) -> Dict[str, Any]:
                         "organization_id": organization_id,
                         "cases_cleared": cleared,
                     },
+                    organization_id=organization_id,
                 )
             await db.commit()
         except Exception as exc:

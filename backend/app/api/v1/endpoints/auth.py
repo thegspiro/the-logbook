@@ -1566,6 +1566,10 @@ async def mfa_verify_setup(
             "user_id": str(current_user.id),
             "organization_id": str(current_user.organization_id),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -1583,6 +1587,7 @@ async def mfa_verify_setup(
 @router.post("/mfa/disable", dependencies=[rate_limit_login(_session_account)])
 async def mfa_disable(
     data: MFAVerify,
+    request: Request,
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
@@ -1618,6 +1623,10 @@ async def mfa_disable(
             "user_id": str(current_user.id),
             "organization_id": str(current_user.organization_id),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -1773,6 +1782,7 @@ async def mfa_status(
 @router.post("/mfa/recovery-codes", dependencies=[rate_limit_login(_session_account)])
 async def mfa_regenerate_recovery_codes(
     data: MFAVerify,
+    request: Request,
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
@@ -1831,6 +1841,10 @@ async def mfa_regenerate_recovery_codes(
             "user_id": str(current_user.id),
             "organization_id": str(current_user.organization_id),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -2012,6 +2026,10 @@ async def passkey_register(
             "passkey_id": str(passkey.id),
             "synced": bool(passkey.backed_up),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -2064,6 +2082,10 @@ async def passkey_delete(
             "organization_id": str(current_user.organization_id),
             "passkey_id": str(passkey_id),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -2127,6 +2149,10 @@ async def passkey_regenerate_recovery_codes(
             "organization_id": str(current_user.organization_id),
             "method": "passkey",
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -2166,6 +2192,7 @@ async def get_mfa_policy(
 @router.put("/mfa/policy", response_model=MFAPolicy)
 async def set_mfa_policy(
     data: MFAPolicy,
+    request: Request,
     current_user: User = Depends(
         require_permission("settings.manage", "organization.update_settings")
     ),
@@ -2202,6 +2229,10 @@ async def set_mfa_policy(
             "mfa_required": bool(data.mfa_required),
             "passkeys_enabled": passkey_service.passkeys_allowed(new_settings),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     return MFAPolicy(
         mfa_required=bool(data.mfa_required),

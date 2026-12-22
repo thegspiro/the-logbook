@@ -215,6 +215,8 @@ async def push_members_to_salesforce(
             "organization_id": org_id,
             **counts,
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
     )
 
     return {
@@ -270,6 +272,8 @@ async def push_training_to_salesforce(
             "organization_id": org_id,
             **counts,
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
     )
 
     return {
@@ -345,6 +349,8 @@ async def push_events_to_salesforce(
             "updated": updated,
             "failed": failed,
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
     )
 
     return {
@@ -406,6 +412,8 @@ async def pull_contacts_from_salesforce(
             "inbound_enabled": inbound_enabled,
             **counts,
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
     )
 
     return {
@@ -673,6 +681,8 @@ async def salesforce_oauth_callback(
             "integration_id": integration_id,
             "instance_url": instance_url or new_config.get("instance_url", ""),
         },
+        # The signed state names the department but not who started the connection.
+        organization_id=org_id,
     )
 
     return _connect_result_redirect(None)

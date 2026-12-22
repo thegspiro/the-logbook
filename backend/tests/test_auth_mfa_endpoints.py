@@ -37,6 +37,7 @@ from app.core.error_codes import ErrorCode
 from app.core.security import create_mfa_pending_token
 from app.schemas.auth import MFALogin, MFAVerify, UserLogin
 from app.services import mfa_service
+from tests.fake_request import fake_request
 
 
 def _route(path: str, method: str):
@@ -197,6 +198,7 @@ class TestTotpConsumedAcrossMfaRoutes:
             patch("app.api.v1.endpoints.auth.notify_security_event", new=AsyncMock()),
         ):
             result = await mfa_regenerate_recovery_codes(
+                request=fake_request(),
                 data=MFAVerify(code=code),
                 background_tasks=AsyncMock(),
                 current_user=user,
@@ -757,6 +759,7 @@ class TestMfaLastTimestepClearedOnSecretChange:
             patch("app.api.v1.endpoints.auth.notify_security_event", new=AsyncMock()),
         ):
             result = await mfa_disable(
+                request=fake_request(),
                 data=MFAVerify(code=code),
                 background_tasks=AsyncMock(),
                 current_user=user,
@@ -794,6 +797,7 @@ class TestMfaLastTimestepClearedOnSecretChange:
             patch("app.api.v1.endpoints.auth.notify_security_event", new=AsyncMock()),
         ):
             await mfa_disable(
+                request=fake_request(),
                 data=MFAVerify(code=old_code),
                 background_tasks=AsyncMock(),
                 current_user=user,

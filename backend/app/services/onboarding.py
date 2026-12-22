@@ -1739,7 +1739,11 @@ class OnboardingService:
         # Seed default data for the new organization
         await self._seed_default_data(owner_username=status.admin_username)
 
-        # Log completion
+        # No member is signed in to attribute this to, so the department is named
+        # outright: a row with neither never appears in its audit log.
+        organization_id = await self.db.scalar(
+            select(Organization.id).order_by(Organization.created_at.asc()).limit(1)
+        )
         await log_audit_event(
             db=self.db,
             event_type="onboarding.completed",
@@ -1750,6 +1754,7 @@ class OnboardingService:
                 "admin_user": status.admin_username,
                 "enabled_modules": status.enabled_modules,
             },
+            organization_id=organization_id,
         )
 
         # Refresh server-computed updated_at to prevent MissingGreenlet

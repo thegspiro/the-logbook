@@ -192,6 +192,7 @@ async def backfill_paypal_captures(
                 "match_status": event.status.value if event.status else None,
                 "matched_order_id": event.matched_order_id,
             },
+            organization_id=organization_id,
         )
         await db.commit()
         recorded += 1

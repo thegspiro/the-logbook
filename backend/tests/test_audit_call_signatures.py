@@ -14,6 +14,12 @@ reached only by a request no test made.
 The check is static, over the AST, so it covers every call site without having
 to drive each endpoint: bind the call's argument shape against both
 signatures, the way the interpreter would.
+
+The second half of the file checks a mistake the interpreter cannot see: a call
+that names neither the member nor the department as an argument, only inside
+``event_data``. Nothing reads those keys to fill the row's columns, so the row
+is stored as a platform-level one and the department's audit log never lists
+it. Every two-factor and passkey change was recorded that way.
 """
 
 import ast
@@ -21,6 +27,21 @@ import inspect
 from pathlib import Path
 
 from app.core.audit import AuditLogger, log_audit_event
+
+# Events with no department to name. Everything else passes ``user_id`` (the
+# department is resolved from the member) or ``organization_id``. Each entry is
+# (file, event_type as written at the call).
+PLATFORM_LEVEL = {
+    # Refused before authentication: the caller is an address, not a member.
+    ("app/core/security_middleware.py", "'security.ip_blocked'"),
+    # The chain is shared by the whole installation, as are its archives.
+    ("app/services/security_monitoring.py", "'log_tampering_detected'"),
+    ("app/services/scheduled_tasks.py", "'audit_log_archival'"),
+    # The reset deletes every member and department; the helper's event_type
+    # is a parameter because it writes both the start and the failure.
+    ("app/api/v1/onboarding.py", "event_type"),
+    ("app/api/v1/onboarding.py", "'onboarding.reset_completed'"),
+}
 
 BACKEND = Path(__file__).resolve().parents[1]
 APP = BACKEND / "app"
@@ -102,3 +123,47 @@ def test_a_call_in_the_wrong_shape_is_reported():
     (right_call,) = _audit_calls(right)
     assert _bind_errors(wrong_call)
     assert _bind_errors(right_call) == []
+
+
+def _event_type(call: ast.Call) -> str:
+    for keyword in call.keywords:
+        if keyword.arg == "event_type":
+            return ast.unparse(keyword.value)
+    return ast.unparse(call.args[1])
+
+
+def _names_its_department(call: ast.Call) -> bool:
+    return bool({"user_id", "organization_id"} & {k.arg for k in call.keywords})
+
+
+def test_every_audit_call_names_a_member_or_a_department():
+    unattributed = {
+        (path.relative_to(BACKEND).as_posix(), _event_type(call)): call.lineno
+        for path, call in _all_audit_calls()
+        if not _names_its_department(call)
+    }
+    missing = sorted(
+        f"{file}:{lineno}: {event}"
+        for (file, event), lineno in unattributed.items()
+        if (file, event) not in PLATFORM_LEVEL
+    )
+    assert not missing, (
+        "log_audit_event called without user_id or organization_id, so the "
+        "department's audit log will never show the row:\n" + "\n".join(missing)
+    )
+    stale = sorted(PLATFORM_LEVEL - set(unattributed))
+    assert not stale, f"PLATFORM_LEVEL names calls that no longer exist: {stale}"
+
+
+def test_naming_the_department_only_in_the_event_data_is_not_enough():
+    (inside,) = _audit_calls(
+        ast.parse(
+            "log_audit_event(db=db, event_type='t', event_category='c',"
+            " severity='info', event_data={'user_id': 'u', 'organization_id': 'o'})"
+        )
+    )
+    (outside,) = _audit_calls(
+        ast.parse("log_audit_event(db, 't', 'c', 'info', {}, organization_id='o')")
+    )
+    assert not _names_its_department(inside)
+    assert _names_its_department(outside)
