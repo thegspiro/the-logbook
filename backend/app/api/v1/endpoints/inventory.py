@@ -209,6 +209,8 @@ from app.services.equipment_request_notifications import (
 )
 from app.services.inventory_service import (
     InventoryService,
+    LotHoldsUnitsError,
+    LotQuantityChangedError,
     LotReceivedAgainstReorderError,
     StorageAreaNotEmptyError,
     is_pool_without_stock,
@@ -3870,7 +3872,11 @@ async def transfer_inventory_item(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
-    """Explicitly transfer custody; stale confirmations fail rather than overwrite."""
+    """Explicitly transfer custody; stale confirmations fail rather than overwrite.
+
+    An item returned poor or damaged is quarantined instead of handed on: the
+    response says ``quarantined`` and carries no ``new_record_id``.
+    """
     service = InventoryService(db)
     result, error = await service.transfer_item_holding(
         **request.model_dump(),
@@ -5707,7 +5713,8 @@ async def create_write_off_request(
 
     Write-off reasons: lost, damaged_beyond_repair, obsolete, stolen, other.
     The request is created in 'pending' status and must be approved by a
-    supervisor before the item is retired from inventory.
+    supervisor before the item is retired from inventory. Refused for a pool
+    item, one already lost, stolen or retired, and one with a request pending.
 
     **Authentication required**
     **Requires permission: inventory.manage**
@@ -5776,7 +5783,8 @@ async def review_write_off_request(
     Approve or deny a write-off request.
 
     On approval, the item is automatically marked as lost/stolen or retired
-    depending on the write-off reason.
+    depending on the write-off reason, and leaves the active inventory. The
+    member who filed the request cannot approve it.
 
     **Authentication required**
     **Requires permission: inventory.manage**
@@ -6714,6 +6722,8 @@ async def update_issuance_charge(
     Record a cost-recovery charge on an issuance (for lost/damaged items).
 
     Set charge_status to "charged" to bill the member, or "waived" to forgive.
+    A charge needs an amount. Changing one already applied, including back to
+    "pending", needs a reason, which the audit log keeps.
 
     **Authentication required**
     **Requires permission: inventory.manage**
@@ -6724,6 +6734,8 @@ async def update_issuance_charge(
         organization_id=current_user.organization_id,
         charge_status=data.charge_status,
         charge_amount=data.charge_amount,
+        reason=data.reason,
+        actor=current_user,
     )
 
     if not success:
@@ -6731,20 +6743,6 @@ async def update_issuance_charge(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=sanitize_error_message(error or "Unknown error"),
         )
-
-    await log_audit_event(
-        db=db,
-        event_type="inventory_issuance_charged",
-        event_category="inventory",
-        severity="info",
-        event_data={
-            "issuance_id": str(issuance_id),
-            "charge_status": data.charge_status,
-            "charge_amount": str(data.charge_amount) if data.charge_amount else None,
-        },
-        user_id=str(current_user.id),
-        username=current_user.username,
-    )
 
     # The org filter is redundant — update_issuance_charge above resolves the
     # issuance in-org and the handler 400s otherwise — and is here so the
@@ -8028,13 +8026,21 @@ async def update_item_lot(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
-    """Update a stock lot (quantity, expiration, lot number, notes)."""
+    """Update a stock lot (quantity, expiration, lot number, notes).
+
+    A quantity is sent with ``expected_quantity``, the count it was loaded with;
+    409 when the lot has changed since.
+    """
     service = InventoryService(db)
     try:
         lot = await service.update_lot(
             lot_id=lot_id,
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
+        )
+    except LotQuantityChangedError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -8049,11 +8055,15 @@ async def delete_item_lot(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
-    """Delete a stock lot. A lot received against a reorder is refused (409)."""
+    """Delete a stock lot.
+
+    Refused (409) while it holds units, or when it was received against a
+    reorder.
+    """
     service = InventoryService(db)
     try:
         deleted = await service.delete_lot(lot_id, str(current_user.organization_id))
-    except LotReceivedAgainstReorderError as e:
+    except (LotHoldsUnitsError, LotReceivedAgainstReorderError) as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )

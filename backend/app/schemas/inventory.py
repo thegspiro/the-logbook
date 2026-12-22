@@ -1028,8 +1028,22 @@ class InventoryLotUpdate(BaseModel):
     lot_number: Optional[str] = Field(None, max_length=100)
     expiration_date: Optional[date] = None
     quantity: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    expected_quantity: Optional[int] = Field(
+        None,
+        ge=0,
+        le=INT32_MAX,
+        description="The quantity the editor loaded; required with quantity",
+    )
     received_date: Optional[date] = None
     notes: Optional[FreeText] = None
+
+    @model_validator(mode="after")
+    def _quantity_names_what_it_replaces(self) -> "InventoryLotUpdate":
+        if self.quantity is not None and self.expected_quantity is None:
+            raise ValueError(
+                "Send expected_quantity, the quantity you loaded, with quantity"
+            )
+        return self
 
 
 class InventoryLotResponse(InventoryLotBase):
@@ -1782,10 +1796,13 @@ class InventoryTransferRequest(BaseModel):
 class InventoryTransferResponse(BaseModel):
     item_id: UUID
     old_record_id: UUID
-    new_record_id: UUID
+    # None when the item came back unserviceable and was quarantined instead of
+    # handed on.
+    new_record_id: Optional[UUID] = None
     old_holder_id: UUID
     new_holder_id: UUID
     holding_type: Literal["assignment", "checkout"]
+    quarantined: bool = False
 
 
 class DistributeItemsResponse(BaseModel):
@@ -2527,6 +2544,9 @@ class IssuanceChargeRequest(BaseModel):
         ge=0,
         description="Amount to charge (defaults to unit_cost_at_issuance)",
         le=MONEY_MAX,
+    )
+    reason: Optional[FreeText] = Field(
+        None, description="Required to change a charge already applied"
     )
 
 

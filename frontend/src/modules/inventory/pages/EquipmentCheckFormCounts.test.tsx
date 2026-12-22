@@ -234,7 +234,7 @@ describe('EquipmentCheckForm quantity seeding', () => {
 
   it('reveals exceptional Pass/Fail outcomes only after a failure is selected', async () => {
     const user = userEvent.setup();
-    render({ name: 'Portable light', checkType: 'function' });
+    render({ name: 'Portable light', checkType: 'function', isRequired: false });
 
     expect(await screen.findByRole('button', { name: 'Pass' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Fail' })).toBeInTheDocument();
@@ -254,7 +254,7 @@ describe('EquipmentCheckForm quantity seeding', () => {
   // they answer or which one was chosen: the choice was shown by colour alone.
   it("groups each item's answers under its name and marks the chosen one", async () => {
     const user = userEvent.setup();
-    render({ name: 'Portable light', checkType: 'function' });
+    render({ name: 'Portable light', checkType: 'function', isRequired: false });
 
     const answers = await screen.findByRole('group', { name: 'Portable light' });
     const pass = within(answers).getByRole('button', { name: 'Pass' });

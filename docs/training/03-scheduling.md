@@ -3415,7 +3415,8 @@ their own.
 **When an item fails.** After you select **Fail**, two more choices appear:
 
 - **Not on truck** — it is not on this truck, or does not apply to it. This
-  counts as answered, not as a failure.
+  counts as answered, not as a failure. _(2026-12-22)_ It is offered only on
+  optional items; a required item has to be checked.
 - **Out of service** — it is on the truck but cannot be used. This counts as a
   failure.
 
@@ -3546,7 +3547,9 @@ You can only replace a lot that is actually on that item.
 Select **Submit Report** at the bottom of the form.
 
 - **Submit Report stays greyed out** until every _required_ item is answered.
-  A line under it counts what is still outstanding.
+  A line under it counts what is still outstanding. _(2026-12-22)_ The Logbook
+  also refuses a check with a required item unanswered when it is sent, whichever
+  screen it came from.
 - **Optional items** can be skipped. If any are unanswered, The Logbook asks
   _"Submit an incomplete check?"_, says how many items are unchecked, and warns
   that the report will be filed as incomplete. Choose **Go back** or **Submit
@@ -3613,20 +3616,19 @@ The Logbook marks some items failed whatever you selected:
 - an item whose expiry date on record has passed;
 - a count below its par.
 
-**The truck's deficiency flag.** When a fully answered check has any failure,
-the truck is flagged with a **Deficiency** badge. The flag clears only when a
-later fully answered check passes every item. A check filed incomplete leaves
-the flag as it was. Logging a repair does not clear it.
+**The truck's deficiency flag.** When a check has any item failed or out of
+service, officers are alerted and the truck is flagged with a **Deficiency**
+badge. _(2026-12-22)_ This happens even if the check was filed incomplete or had
+no shift. The flag clears only when a later fully answered check passes every
+item. A check filed incomplete with no failure leaves the flag as it was.
+Logging a repair does not clear it.
 
-> **Decided, not yet built (EC2-19 to EC2-24, 2026-12-15).** Today a passing
-> check on any of a truck's checklists clears its flag. The owner decided that
-> the flag will clear only when every checklist's latest check on that truck
-> is free of open findings, as Fleet Readiness already judges it, and that any
-> failed or out-of-service item will alert officers and flag the truck
-> whatever the check's overall result. A required item will have to be
-> answered before a check is filed, and **not applicable** will not count as
-> an answer for one. A check already started, or saved offline, will be filed
-> against the checklist as it was when the check began.
+> **Decided, not yet built (EC2-20 to EC2-22 and EC2-24, 2026-12-15).** Today a
+> passing check on any of a truck's checklists clears its flag. The owner
+> decided that the flag will clear only when every checklist's latest check on
+> that truck is free of open findings, as Fleet Readiness already judges it. A
+> check already started, or saved offline, will be filed against the checklist
+> as it was when the check began.
 
 #### Equipment Check Edge Cases
 
@@ -3653,7 +3655,8 @@ submit equipment checks can run one:
 2. Select **Unscheduled checklist**.
 3. Pick the checklist, complete it and submit.
 
-The check is saved with no shift and still counts in the reports.
+The check is saved with no shift and still counts in the reports. A failed or
+out-of-service item alerts officers, as on a shift check.
 
 **Fleet Readiness** (for officers) shows each truck, its last check and
 anything it is due or owes. Select a truck to see its outstanding checks,

@@ -1189,7 +1189,11 @@ class TestUpdateLot:
         updated = await service.update_lot(
             lot_id=lot.id,
             organization_id=org_id,
-            data={"quantity": 25, "lot_number": "LOT-2"},
+            data={
+                "quantity": 25,
+                "expected_quantity": 10,
+                "lot_number": "LOT-2",
+            },
         )
         assert updated is lot
         assert lot.quantity == 25

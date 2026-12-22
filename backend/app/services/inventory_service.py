@@ -110,6 +110,7 @@ from app.models.user import (
 from app.schemas.inventory import is_inspection_type
 from app.schemas.user import resolve_profile_visibility
 from app.services.inventory_sightings import add_sighting, record_creation_sightings
+from app.services.separation_of_duties import assert_different_person
 from app.utils.color_names import canonical_color, normalize_color
 from app.utils.election_pdf_style import department_identity
 from app.utils.garment_styles import (
@@ -175,6 +176,13 @@ _FORCED_CONDITION: dict[ItemStatus, ItemCondition] = {
 
 # Statuses that require assigned_to_user_id to be set
 _REQUIRES_ASSIGNED_USER = {ItemStatus.ASSIGNED}
+
+# INV2-26: approving one closed every member's issuance of the item, and a
+# write-off carries no quantity to say how many units were lost.
+_POOL_ITEM_NOT_WRITTEN_OFF = (
+    "Pool items cannot be written off whole. Return the units as damaged, or "
+    "correct the stock count."
+)
 
 _POOL_ITEM_IS_ISSUED = (
     "Pool items are issued from stock, not checked out or assigned whole. "
@@ -528,6 +536,31 @@ class CategoryHasItemsError(ValueError):
         )
 
 
+class LotHoldsUnitsError(ValueError):
+    """A stock lot still holding units cannot be deleted (INV2-14).
+
+    Deleting it removed the units from the count with no record of where they
+    went. Setting the quantity to 0 first is that record: the lot stays, with
+    the count an officer entered.
+    """
+
+    def __init__(self, quantity: int) -> None:
+        super().__init__(
+            f"This lot still holds {quantity} unit{'' if quantity == 1 else 's'}, "
+            "so it cannot be deleted. Set its quantity to 0 first."
+        )
+
+
+class LotQuantityChangedError(ValueError):
+    """The lot's count moved after the editor loaded it (INV2-11, a 409)."""
+
+    def __init__(self, current: int) -> None:
+        super().__init__(
+            f"This lot's quantity changed to {current} while you were editing. "
+            "Nothing was saved. Check the current count and try again."
+        )
+
+
 class LotReceivedAgainstReorderError(ValueError):
     """A stock lot is the record of a reorder's receipt and cannot be deleted.
 
@@ -868,13 +901,11 @@ class InventoryService:
         """Close out a written-off item's outstanding records so it no longer
         appears in any member's equipment list.
 
-        For individual items the active assignment is ended and the item is
+        The active assignment is ended and the item is
         unassigned, and any open checkout is closed: a checkout does not set
         ``assigned_to_user_id``, and one left open kept counting as overdue
-        and, checked in later, returned the written-off item to service. For
-        pool items every open issuance is marked returned and
-        ``quantity_issued`` is reduced — but the units are NOT added back to
-        ``quantity`` because written-off stock is gone, not recovered.
+        and, checked in later, returned the written-off item to service. Pool
+        items never reach here: a write-off of one is refused (INV2-26).
         """
         now = datetime.now(timezone.utc)
 
@@ -903,21 +934,6 @@ class InventoryService:
             checkout.is_overdue = False
             checkout.checked_in_at = now
             checkout.return_condition = ItemCondition.OUT_OF_SERVICE
-
-        if item.tracking_type == TrackingType.POOL:
-            iss_result = await self.db.execute(
-                select(ItemIssuance).where(
-                    ItemIssuance.item_id == item.id,
-                    ItemIssuance.organization_id == str(organization_id),
-                    ItemIssuance.is_returned.is_(False),
-                )
-            )
-            for issuance in iss_result.scalars().all():
-                issuance.is_returned = True
-                issuance.returned_at = now
-                item.quantity_issued = max(
-                    0, (item.quantity_issued or 0) - issuance.quantity_issued
-                )
 
     # ------------------------------------------------------------------
     # Shared helpers
@@ -1372,7 +1388,7 @@ class InventoryService:
                 select(func.count(InventoryItem.id)).where(
                     InventoryItem.category_id == str(category_id),
                     InventoryItem.organization_id == str(organization_id),
-                    InventoryItem.active.is_(True),
+                    InventoryItem.is_findable,
                 )
             )
             if count_result.scalar():
@@ -2958,7 +2974,10 @@ class InventoryService:
                 )
             )
 
-        if active_only:
+        # A lost or stolen item is outside the active set (INV2-31), so asking
+        # for that status names inactive rows: this list is where an officer
+        # finds one that turned up, to return it to service.
+        if active_only and status not in (ItemStatus.LOST, ItemStatus.STOLEN):
             query = query.where(InventoryItem.active.is_(True))
 
         # None means "either"; False is the "needs a label" worklist.
@@ -3944,6 +3963,19 @@ class InventoryService:
                 if new_qty < 0:
                     return None, "Pool item quantity cannot be negative"
 
+            # INV2-14: an item with lots is counted from them and nothing reads
+            # this column, so accepting the edit would answer "saved" and
+            # change no count.
+            if (
+                "quantity" in update_data
+                and update_data["quantity"] != item.quantity
+                and await self._item_is_lot_stocked(str(item.id), str(organization_id))
+            ):
+                return None, (
+                    "This item is counted from its stock lots. Change the "
+                    "quantity on the lot instead."
+                )
+
             # Taking an item out of active inventory is retire_item's job
             # alone, never this method's — whether requested directly
             # (`active: false`) or via the equivalent `status`/`condition`
@@ -3975,9 +4007,13 @@ class InventoryService:
             # could be handed to a member while still hidden from active
             # inventory. Nothing in this codebase reactivates a retired
             # item, so there is no legitimate status/condition change to
-            # allow here while the item is inactive.
-            if not item.active and (
-                "status" in update_data or "condition" in update_data
+            # allow here while the item is inactive. A lost or stolen item is
+            # inactive too, but it can turn up: moving it to another status
+            # makes it active again (InventoryItem._leave_active_set).
+            if (
+                not item.active
+                and item.status not in (ItemStatus.LOST, ItemStatus.STOLEN)
+                and ("status" in update_data or "condition" in update_data)
             ):
                 return None, "Item is retired; status and condition cannot be changed"
 
@@ -4784,15 +4820,15 @@ class InventoryService:
                     "Item is not a pool-tracked item. Use assign for individual items.",
                 )
 
-            if not item.active:
-                return None, "Item is retired or inactive"
-
+            # Status first: a lost item is inactive too, and "lost" says more.
             if item.status in _UNISSUABLE_STATUSES:
                 return (
                     None,
                     f"Item is {item.status.value.replace('_', ' ')} and cannot "
                     f"be issued",
                 )
+            if not item.active:
+                return None, "Item is retired or inactive"
             if item.condition in _UNISSUABLE_CONDITIONS:
                 return (
                     None,
@@ -6569,7 +6605,7 @@ class InventoryService:
             .where(
                 InventoryItem.id == str(item_id),
                 InventoryItem.organization_id == org_id,
-                InventoryItem.active.is_(True),
+                InventoryItem.is_findable,
             )
             .options(selectinload(InventoryItem.category))
             .limit(1)
@@ -6607,7 +6643,7 @@ class InventoryService:
             select(InventoryItem)
             .where(
                 InventoryItem.organization_id == org_id,
-                InventoryItem.active.is_(True),
+                InventoryItem.is_findable,
                 or_(
                     InventoryItem.barcode == code,
                     InventoryItem.serial_number == code,
@@ -6669,7 +6705,7 @@ class InventoryService:
             select(InventoryItem)
             .where(
                 InventoryItem.organization_id == org_id,
-                InventoryItem.active.is_(True),
+                InventoryItem.is_findable,
                 or_(
                     *[
                         col.ilike(search_term, escape=LIKE_ESCAPE_CHAR)
@@ -6969,8 +7005,19 @@ class InventoryService:
         organization_id: UUID | str,
         performed_by: UUID | str,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-        """Atomically close one custody record and open its successor."""
+        """Return an item from one member and hand it to another, in one step.
+
+        The old holding is closed by the same code as any other return, so the
+        holder's return notice is received, they are notified, and their
+        auto-archive check runs (INV2-27, owner decision 2026-12-16). An item
+        that comes back poor or damaged is quarantined for maintenance instead
+        of handed on: the result then carries no ``new_record_id``.
+        """
+        conflict = "Holding changed; rescan the item"
         try:
+            # The order every return path takes its locks in: the notices, the
+            # item, then the holding.
+            await self._lock_open_return_notices(organization_id, item_id)
             item = await self._get_item_locked(item_id, organization_id)
             if not item or item.tracking_type != TrackingType.INDIVIDUAL:
                 return None, "Individual item not found"
@@ -6979,13 +7026,11 @@ class InventoryService:
             if str(new_holder_id) == str(current_holder_id):
                 return None, "New holder must be different from current holder"
 
-            now = datetime.now(timezone.utc)
-            # The two custody ledgers have different columns, so each branch
-            # below narrows these to its own record type.
             old: ItemAssignment | CheckOutRecord | None
-            new: ItemAssignment | CheckOutRecord
+            new: ItemAssignment | CheckOutRecord | None = None
+            error: Optional[str] = None
             if holding_type == "assignment":
-                result = await self.db.execute(
+                old = await self.db.scalar(
                     select(ItemAssignment)
                     .where(
                         ItemAssignment.id == str(current_record_id),
@@ -6995,28 +7040,22 @@ class InventoryService:
                         ItemAssignment.is_active.is_(True),
                     )
                     .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
-                old = result.scalar_one_or_none()
                 if not old:
-                    return None, "Holding changed; rescan the item"
-                old.is_active = False
-                old.returned_date = now
-                old.returned_by = str(performed_by)
-                old.return_condition = return_condition
-                old.return_notes = transfer_reason
-                new = ItemAssignment(
-                    organization_id=str(organization_id),
-                    item_id=str(item_id),
-                    user_id=str(new_holder_id),
-                    assigned_by=str(performed_by),
-                    assignment_type=old.assignment_type,
-                    assignment_reason=transfer_reason,
-                    expected_return_date=old.expected_return_date,
-                    is_active=True,
+                    return None, conflict
+                returned, error = await self.unassign_item(
+                    item_id,
+                    organization_id,
+                    performed_by,
+                    return_condition=return_condition,
+                    return_notes=transfer_reason,
+                    expected_user_id=current_holder_id,
+                    assignment_id=current_record_id,
+                    commit=False,
                 )
-                item.status = ItemStatus.ASSIGNED
             else:
-                checkout_lookup = await self.db.execute(
+                old = await self.db.scalar(
                     select(CheckOutRecord)
                     .where(
                         CheckOutRecord.id == str(current_record_id),
@@ -7026,45 +7065,68 @@ class InventoryService:
                         CheckOutRecord.is_returned.is_(False),
                     )
                     .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
-                old = checkout_lookup.scalar_one_or_none()
                 if not old:
-                    return None, "Holding changed; rescan the item"
-                old.is_returned = True
-                old.checked_in_at = now
-                old.checked_in_by = str(performed_by)
-                old.return_condition = return_condition
-                old.damage_notes = transfer_reason
-                new = CheckOutRecord(
-                    organization_id=str(organization_id),
-                    item_id=str(item_id),
-                    user_id=str(new_holder_id),
-                    checked_out_by=str(performed_by),
-                    expected_return_at=old.expected_return_at,
-                    checkout_reason=transfer_reason,
-                    checkout_condition=return_condition,
-                    is_returned=False,
+                    return None, conflict
+                returned, error = await self.checkin_item(
+                    current_record_id,
+                    organization_id,
+                    performed_by,
+                    return_condition,
+                    damage_notes=transfer_reason,
+                    commit=False,
                 )
-                item.status = ItemStatus.CHECKED_OUT
-            self.db.add(new)
-            item.assigned_to_user_id = (
-                str(new_holder_id) if holding_type == "assignment" else None
-            )
-            item.assigned_date = now if holding_type == "assignment" else None
-            await self.db.flush()
+            if not returned:
+                await self.db.rollback()
+                return None, error or conflict
+
+            quarantined = item.status != ItemStatus.AVAILABLE
+            if not quarantined:
+                if isinstance(old, ItemAssignment):
+                    new, error = await self.assign_item_to_user(
+                        item_id,
+                        new_holder_id,
+                        organization_id,
+                        performed_by,
+                        assignment_type=old.assignment_type,
+                        reason=transfer_reason,
+                        expected_return_date=old.expected_return_date,
+                        commit=False,
+                    )
+                else:
+                    new, error = await self.checkout_item(
+                        item_id,
+                        new_holder_id,
+                        organization_id,
+                        performed_by,
+                        expected_return_at=old.expected_return_at,
+                        reason=transfer_reason,
+                        commit=False,
+                    )
+                if new is None:
+                    await self.db.rollback()
+                    return None, error or conflict
+
+            old_record_id = str(old.id)
+            new_record_id = str(new.id) if new is not None else None
             await log_audit_event(
                 db=self.db,
-                event_type="inventory_item_transferred",
+                event_type=(
+                    "inventory_item_transfer_quarantined"
+                    if quarantined
+                    else "inventory_item_transferred"
+                ),
                 event_category="inventory",
                 severity="warning",
                 event_data={
                     "item_id": str(item_id),
-                    "old_record_id": old.id,
-                    "new_record_id": new.id,
+                    "old_record_id": old_record_id,
+                    "new_record_id": new_record_id,
                     "old_holder_id": str(current_holder_id),
                     "new_holder_id": str(new_holder_id),
                     "holding_type": holding_type,
-                    "return_condition": return_condition.value,
+                    "return_condition": ItemCondition(return_condition).value,
                     "reason": transfer_reason,
                     "immediate": immediate,
                 },
@@ -7072,17 +7134,30 @@ class InventoryService:
                 organization_id=str(organization_id),
             )
             await self.db.commit()
-            return {
-                "item_id": str(item_id),
-                "old_record_id": old.id,
-                "new_record_id": new.id,
-                "old_holder_id": str(current_holder_id),
-                "new_holder_id": str(new_holder_id),
-                "holding_type": holding_type,
-            }, None
         except Exception as exc:
             await self.db.rollback()
             return None, str(exc)
+
+        # After the commit, as in unassign_item: a failure here must not report
+        # a transfer that is already saved as failed.
+        try:
+            from app.services.member_archive_service import check_and_auto_archive
+
+            await check_and_auto_archive(
+                self.db, str(current_holder_id), str(organization_id)
+            )
+        except Exception as e:
+            logger.warning("Auto-archive check failed after transfer: {}", e)
+
+        return {
+            "item_id": str(item_id),
+            "old_record_id": old_record_id,
+            "new_record_id": new_record_id,
+            "old_holder_id": str(current_holder_id),
+            "new_holder_id": str(new_holder_id),
+            "holding_type": holding_type,
+            "quarantined": quarantined,
+        }, None
 
     async def batch_return(
         self,
@@ -7596,20 +7671,35 @@ class InventoryService:
         clearance_id: Optional[str] = None,
         clearance_item_id: Optional[str] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-        """Create a write-off request for an inventory item."""
+        """Create a write-off request for an inventory item.
+
+        The item's row is locked so two requests for one item cannot both find
+        none pending (pitfall #27).
+        """
         try:
-            result = await self.db.execute(
-                select(InventoryItem).where(
-                    InventoryItem.id == item_id,
-                    InventoryItem.organization_id == organization_id,
-                )
-            )
-            item = result.scalar_one_or_none()
+            item = await self._get_item_locked(item_id, organization_id)
             if not item:
                 return None, "Item not found"
 
             if item.status == ItemStatus.RETIRED:
                 return None, "Item is already retired"
+            if item.status in (ItemStatus.LOST, ItemStatus.STOLEN):
+                return None, f"Item is already marked {item.status.value}"
+            if item.tracking_type == TrackingType.POOL:
+                return None, _POOL_ITEM_NOT_WRITTEN_OFF
+
+            pending = await self.db.scalar(
+                select(WriteOffRequest.id)
+                .where(
+                    WriteOffRequest.item_id == str(item_id),
+                    WriteOffRequest.organization_id == str(organization_id),
+                    WriteOffRequest.status == WriteOffStatus.PENDING,
+                )
+                .limit(1)
+                .with_for_update()
+            )
+            if pending:
+                return None, "This item already has a write-off request pending"
 
             valid_reasons = {
                 "lost",
@@ -7913,17 +8003,22 @@ class InventoryService:
                 return None, f"Request already {wo.status.value}"
 
             if decision == "approved":
+                # Denying your own request only withdraws it, so that is
+                # allowed; approving it would skip the second person.
+                assert_different_person(
+                    reviewed_by,
+                    wo.requested_by,
+                    action="approve",
+                    record="write-off request",
+                )
                 # Serialize approval with item mutations; the client snapshot below
                 # then acts as an optimistic precondition rather than stale UI data.
                 if wo.item_id:
-                    await self.db.execute(
-                        select(InventoryItem)
-                        .where(
-                            InventoryItem.id == wo.item_id,
-                            InventoryItem.organization_id == organization_id,
-                        )
-                        .with_for_update()
-                    )
+                    held = await self._get_item_locked(wo.item_id, organization_id)
+                    if held and held.tracking_type == TrackingType.POOL:
+                        return None, _POOL_ITEM_NOT_WRITTEN_OFF
+                    if held and held.status in (ItemStatus.LOST, ItemStatus.STOLEN):
+                        return None, f"Item is already marked {held.status.value}"
                 live = await self._write_off_item_detail(wo, organization_id)
                 if expected_item_status != live.get(
                     "current_status"
@@ -8749,28 +8844,86 @@ class InventoryService:
         organization_id: UUID | str,
         charge_status: str,
         charge_amount: Optional[Decimal] = None,
+        *,
+        reason: Optional[str] = None,
+        actor: User,
     ) -> Tuple[bool, Optional[str]]:
-        """Update the charge status and amount on an issuance record."""
-        result = await self.db.execute(
-            select(ItemIssuance)
-            .where(ItemIssuance.id == str(issuance_id))
-            .where(ItemIssuance.organization_id == str(organization_id))
-        )
-        issuance = result.scalar_one_or_none()
-        if not issuance:
-            return False, "Issuance record not found"
+        """Set what a member is charged for an issuance, and audit it.
 
-        issuance.charge_status = ChargeStatus(charge_status)
-        if charge_amount is not None:
-            issuance.charge_amount = charge_amount
-        elif charge_status == "charged" and issuance.unit_cost_at_issuance:
-            # Default to the cost snapshot × quantity
-            issuance.charge_amount = (
-                issuance.unit_cost_at_issuance * issuance.quantity_issued
+        An applied charge may be reversed or corrected, with a reason (INV2-63,
+        owner decision 2026-12-16). The reason and the figures it replaced are
+        kept in the audit log, written in the same transaction as the change.
+        """
+        try:
+            # Locked so the "was it already applied" check below is made on the
+            # row this call changes, not on one another officer just charged.
+            result = await self.db.execute(
+                select(ItemIssuance)
+                .where(ItemIssuance.id == str(issuance_id))
+                .where(ItemIssuance.organization_id == str(organization_id))
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
+            issuance = result.scalar_one_or_none()
+            if not issuance:
+                return False, "Issuance record not found"
 
-        await self.db.commit()
-        return True, None
+            new_status = ChargeStatus(charge_status)
+            new_amount: Optional[Decimal] = None
+            if new_status == ChargeStatus.CHARGED:
+                new_amount = charge_amount
+                if new_amount is None and issuance.unit_cost_at_issuance:
+                    # Default to the cost snapshot × quantity
+                    new_amount = (
+                        issuance.unit_cost_at_issuance * issuance.quantity_issued
+                    )
+                if not new_amount or new_amount <= 0:
+                    return False, (
+                        "Enter an amount above $0 to charge. To bill nothing, "
+                        "waive the charge instead."
+                    )
+
+            old_status = issuance.charge_status
+            old_amount = issuance.charge_amount
+            if old_status == new_status and old_amount == new_amount:
+                return True, None
+
+            was_applied = old_status == ChargeStatus.CHARGED
+            reason = (reason or "").strip() or None
+            if was_applied and not reason:
+                return False, "Give a reason for changing a charge already applied"
+
+            issuance.charge_status = new_status
+            # Only a charge carries an amount: a waived or reversed one that
+            # kept its old figure still read as money owed.
+            issuance.charge_amount = new_amount
+
+            await log_audit_event(
+                db=self.db,
+                event_type=(
+                    "inventory_issuance_charge_changed"
+                    if was_applied
+                    else "inventory_issuance_charged"
+                ),
+                event_category="inventory",
+                severity="warning" if was_applied else "info",
+                event_data={
+                    "issuance_id": str(issuance_id),
+                    "charge_status": new_status.value,
+                    "charge_amount": str(new_amount) if new_amount else None,
+                    "previous_status": old_status.value if old_status else None,
+                    "previous_amount": str(old_amount) if old_amount else None,
+                    "reason": reason,
+                },
+                user_id=str(actor.id),
+                username=actor.username,
+                organization_id=str(organization_id),
+            )
+            await self.db.commit()
+            return True, None
+        except Exception:
+            await self.db.rollback()
+            raise
 
     async def get_charges(
         self,
@@ -10033,15 +10186,16 @@ class InventoryService:
         return all(r.category_id for r in rows)
 
     async def _get_lot(
-        self, lot_id: str, organization_id: str
+        self, lot_id: str, organization_id: str, *, for_update: bool = False
     ) -> Optional[InventoryLot]:
-        """Fetch a lot scoped to the organization."""
-        lot: Optional[InventoryLot] = await self.db.scalar(
-            select(InventoryLot).where(
-                InventoryLot.id == lot_id,
-                InventoryLot.organization_id == organization_id,
-            )
+        """Fetch a lot scoped to the organization, optionally locking its row."""
+        query = select(InventoryLot).where(
+            InventoryLot.id == lot_id,
+            InventoryLot.organization_id == organization_id,
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        lot: Optional[InventoryLot] = await self.db.scalar(query)
         return lot
 
     async def list_lots(self, item_id: str, organization_id: str) -> List[InventoryLot]:
@@ -10450,6 +10604,11 @@ class InventoryService:
     ) -> Optional[InventoryLot]:
         """Update a stock lot.
 
+        A quantity is written only over the one the editor loaded, sent as
+        ``expected_quantity``: units a crew drew while the form was open would
+        otherwise come back as stock that does not exist. A stale edit saves
+        nothing and raises ``LotQuantityChangedError`` (INV2-11).
+
         Raises ``ValueError`` if `data` sends an explicit null against a
         NOT NULL column (`quantity`) — callers already catch `ValueError`
         from the sibling `add_lots_bulk` on this same router and convert it
@@ -10465,6 +10624,19 @@ class InventoryService:
             [lot.inventory_item_id], organization_id, required_item_types
         ):
             return None
+        expected = data.pop("expected_quantity", None)
+        # An explicit null is left for apply_updates to refuse by name.
+        if data.get("quantity") is not None:
+            # The item is locked before its lots, the order issue and return
+            # take them in.
+            await self._get_item_locked(lot.inventory_item_id, organization_id)
+            lot = await self._get_lot(lot_id, organization_id, for_update=True)
+            if not lot:
+                return None
+            if lot.quantity != expected:
+                current = lot.quantity
+                await self.db.rollback()
+                raise LotQuantityChangedError(current)
         apply_updates(lot, data, skip={"id", "organization_id", "inventory_item_id"})
         await self.db.commit()
         await self.db.refresh(lot)
@@ -10481,8 +10653,8 @@ class InventoryService:
         ``required_item_types``: the lot's item is re-validated under lock
         (``_items_in_domain_locked``); a miss returns ``False``.
 
-        Raises ``LotReceivedAgainstReorderError`` for a lot a reorder receipt
-        points at.
+        Raises ``LotHoldsUnitsError`` for a lot that still holds units, and
+        ``LotReceivedAgainstReorderError`` for one a reorder receipt points at.
         """
         lot = await self._get_lot(lot_id, organization_id)
         if not lot:
@@ -10490,6 +10662,10 @@ class InventoryService:
         if required_item_types is not None and not await self._items_in_domain_locked(
             [lot.inventory_item_id], organization_id, required_item_types
         ):
+            return False
+        item = await self._get_item_locked(lot.inventory_item_id, organization_id)
+        lot = await self._get_lot(lot_id, organization_id, for_update=True)
+        if not lot:
             return False
         receipt = (
             await self.db.execute(
@@ -10508,7 +10684,16 @@ class InventoryService:
             if po_number:
                 label += f" (PO {po_number})"
             raise LotReceivedAgainstReorderError(label)
+        if lot.quantity:
+            raise LotHoldsUnitsError(lot.quantity)
         await self.db.delete(lot)
+        await self.db.flush()
+        # Without its last lot the item is counted from its own quantity again,
+        # and whatever that column last held would reappear as stock.
+        if item and not await self._item_is_lot_stocked(
+            str(item.id), str(organization_id)
+        ):
+            item.quantity = 0
         await self.db.commit()
         return True
 

@@ -52,8 +52,7 @@ describe('ChargeManagementPanel', () => {
     mockUpdateIssuanceCharge.mockResolvedValue({});
   });
 
-  // A charge is final once applied, and a blank or $0 amount was applied as
-  // "charged $0.00" with no Charge or Waive left to correct it.
+  // A blank or $0 amount was applied as "charged $0.00".
   it('applies a charge only for an amount above $0, and names its dialog', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ChargeManagementPanel />);
@@ -75,6 +74,33 @@ describe('ChargeManagementPanel', () => {
     await user.click(apply);
 
     await waitFor(() => expect(mockUpdateIssuanceCharge).toHaveBeenCalledWith('is-1', 'charged', 12.5));
+  });
+
+  // INV2-63: an applied charge can be taken back, with a reason.
+  it('reverses an applied charge only with a reason', async () => {
+    mockGetCharges.mockResolvedValue({
+      items: [{ ...pending, charge_status: 'charged', charge_amount: 45 }],
+      total: 1,
+      total_pending: 0,
+      total_charged: 45,
+      total_waived: 0,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ChargeManagementPanel />);
+    await screen.findAllByText('Nitrile Gloves');
+
+    await user.click(firstOf(screen.getAllByRole('button', { name: 'Reverse charge' })));
+    const dialog = screen.getByRole('dialog', { name: 'Reverse Charge' });
+    expect(within(dialog).getByText(/takes back the \$45\.00 charge.*audit log/)).toBeInTheDocument();
+    const confirm = within(dialog).getByRole('button', { name: 'Reverse Charge' });
+    expect(confirm).toBeDisabled();
+
+    await user.type(within(dialog).getByRole('textbox', { name: /Reason/ }), ' Wrong member ');
+    await user.click(confirm);
+
+    await waitFor(() =>
+      expect(mockUpdateIssuanceCharge).toHaveBeenCalledWith('is-1', 'pending', undefined, 'Wrong member')
+    );
   });
 
   // `out_of_service` has two underscores; replacing only the first showed
